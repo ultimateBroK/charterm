@@ -100,89 +100,88 @@ export function BlogMasthead({
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top Editorial Folio Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-border-subtle">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-micro tabular-nums text-muted-foreground">
-            <span className="uppercase tracking-[0.16em] font-medium text-foreground/90">
-              Charterm Monographs
-            </span>
-            <span aria-hidden="true" className="text-border-strong">
-              /
-            </span>
-            <span>{totalPosts} bài</span>
-            <span aria-hidden="true">·</span>
-            <span>{activeCategories.length} chuyên mục</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {totalReadMinutes} phút (~{approxHours}h đọc)
-            </span>
-            {filteredCount !== totalPosts && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="text-primary">Đang lọc {filteredCount}</span>
-              </>
-            )}
-          </div>
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 py-3 sm:py-3.5">
+          {/* Left: Compact Eyebrow Metadata + Serif Title */}
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
+              <span className="uppercase tracking-[0.16em] font-medium text-foreground/90">
+                Charterm Monographs
+              </span>
+              <span aria-hidden="true" className="text-border-strong">
+                /
+              </span>
+              <span>{totalPosts} bài</span>
+              <span aria-hidden="true">·</span>
+              <span>{activeCategories.length} chuyên mục</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {totalReadMinutes} phút (~{approxHours}h đọc)
+              </span>
+              {filteredCount !== totalPosts && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-primary">Đang lọc {filteredCount}</span>
+                </>
+              )}
+            </div>
 
-          <button
-            type="button"
-            onClick={onOpenCommand}
-            className="inline-flex items-center gap-2 rounded-sm border border-border bg-card/75 backdrop-blur-md px-2.5 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-card hover:border-border-strong transition-colors cursor-pointer"
-          >
-            <SearchIcon className="size-3 text-primary" />
-            <span>Tìm nhanh</span>
-            <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-xs border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
-              /
-            </kbd>
-          </button>
-        </div>
-
-        {/* Asymmetric 12-Col Broadsheet Title Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end py-8 sm:py-11">
-          <div className="lg:col-span-7">
-            <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[56px] tracking-[-0.028em] leading-[1.04] text-foreground text-balance">
+            <h1 className="font-serif font-normal text-2xl sm:text-[28px] lg:text-[31px] tracking-[-0.025em] leading-[1.08] text-foreground text-balance">
               Khảo Cứu &amp; Chuyên Đề
             </h1>
           </div>
 
-          <div className="lg:col-span-5 space-y-4 lg:pb-1">
-            <p className="text-[14.5px] sm:text-[15px] text-foreground/85 leading-[1.65] text-pretty">
-              Lưu trữ chuyên khảo về cấu trúc thị trường tài chính, tâm lý hành vi, kiến trúc AI
-              và phân tích thể chế — thiết kế cho việc đọc sâu và đối chiếu dữ liệu.
+          {/* Right: 1-Line Editorial Scope + Quick Category Links + Command Search */}
+          <div className="flex flex-col lg:items-end gap-1.5 shrink-0">
+            <p className="hidden xl:block text-xs text-foreground/75 max-w-md line-clamp-1 text-right">
+              Lưu trữ chuyên khảo về cấu trúc thị trường tài chính, tâm lý hành vi, kiến trúc AI và phân tích thể chế.
             </p>
 
-            {activeCategories.length > 0 && (
-              <nav
-                aria-label="Đi nhanh tới chuyên mục"
-                className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 border-t border-border-subtle text-micro font-mono tabular-nums"
-              >
-                {activeCategories.map((cat) => {
-                  const count = categoryCounts[cat.id] ?? 0;
-                  if (onSelectCategory) {
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+              {activeCategories.length > 0 && (
+                <nav
+                  aria-label="Đi nhanh tới chuyên mục"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro font-mono tabular-nums"
+                >
+                  {activeCategories.map((cat) => {
+                    const count = categoryCounts[cat.id] ?? 0;
+                    if (onSelectCategory) {
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => onSelectCategory(cat.id)}
+                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        >
+                          <span>{cat.shortLabel}</span>
+                          <span className="text-foreground/70">{count}</span>
+                        </button>
+                      );
+                    }
                     return (
-                      <button
+                      <span
                         key={cat.id}
-                        type="button"
-                        onClick={() => onSelectCategory(cat.id)}
-                        className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 text-muted-foreground"
                       >
                         <span>{cat.shortLabel}</span>
                         <span className="text-foreground/70">{count}</span>
-                      </button>
+                      </span>
                     );
-                  }
-                  return (
-                    <span
-                      key={cat.id}
-                      className="inline-flex items-center gap-1.5 text-muted-foreground"
-                    >
-                      <span>{cat.shortLabel}</span>
-                      <span className="text-foreground/70">{count}</span>
-                    </span>
-                  );
-                })}
-              </nav>
-            )}
+                  })}
+                </nav>
+              )}
+
+              <button
+                type="button"
+                onClick={onOpenCommand}
+                className="inline-flex items-center gap-2 rounded-sm border border-border bg-card/75 backdrop-blur-md px-2.5 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-card hover:border-border-strong transition-colors cursor-pointer"
+              >
+                <SearchIcon className="size-3 text-primary" />
+                <span>Tìm nhanh</span>
+                <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-xs border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
+                  /
+                </kbd>
+              </button>
+            </div>
           </div>
         </div>
       </div>

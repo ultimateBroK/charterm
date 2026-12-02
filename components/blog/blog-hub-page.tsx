@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
+import { motion, useReducedMotion } from "motion/react";
 import {
   CheckIcon,
   LayoutGridIcon,
@@ -44,6 +45,7 @@ import { Tooltip } from "@/components/panelui/tooltip";
 type HubViewMode = "editorial" | "grid" | "index";
 
 const PAGE_SIZE = 9;
+const HUB_EASE = [0.22, 1, 0.36, 1] as const;
 
 const SORT_OPTIONS: { value: BlogSortOption; label: string; description: string }[] = [
   { value: "featured", label: "Tiêu điểm", description: "Ưu tiên bài nổi bật" },
@@ -54,6 +56,7 @@ const SORT_OPTIONS: { value: BlogSortOption; label: string; description: string 
 
 export function BlogHubPage() {
   const location = useLocation();
+  const reduce = useReducedMotion();
 
   const initialCategory = useMemo<BlogPostCategory | "all">(() => {
     const param = new URLSearchParams(location.searchStr || "").get("category");
@@ -208,19 +211,27 @@ export function BlogHubPage() {
     );
   };
 
-  const renderStandardCard = (post: BlogPost) => {
+  const renderStandardCard = (post: BlogPost, idx = 0) => {
     return (
-      <article
+      <motion.article
         key={post.slug}
-        className="group flex flex-col justify-between gap-3.5 pb-6 border-b border-border-subtle"
+        initial={reduce ? false : { opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: "some" }}
+        transition={{
+          duration: 0.38,
+          delay: Math.min((idx % 3) * 0.045, 0.14),
+          ease: HUB_EASE,
+        }}
+        className="group flex flex-col justify-between gap-2.5 pb-4 border-b border-border-subtle"
       >
         <Link
           to="/blog/$slug"
           params={{ slug: post.slug }}
-          className="flex flex-col gap-3 flex-1"
+          className="flex flex-col gap-2.5 flex-1"
         >
           {post.coverImage && (
-            <div className="aspect-[16/10] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20">
               <img
                 src={post.coverImage}
                 alt={post.title}
@@ -231,7 +242,7 @@ export function BlogHubPage() {
             </div>
           )}
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
               <span className={cn("truncate", getBlogCategoryTextClass(post.category))}>
                 {post.categoryName}
@@ -239,37 +250,41 @@ export function BlogHubPage() {
               <span className="shrink-0">{post.readTime}</span>
             </div>
 
-            <h3 className="font-serif font-medium text-[19px] sm:text-[20px] leading-[1.28] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
               {post.title}
             </h3>
 
-            <p className="text-[13.5px] text-muted-foreground leading-[1.62] line-clamp-3">
+            <p className="text-[13px] text-muted-foreground leading-[1.56] line-clamp-2">
               {post.excerpt}
             </p>
           </div>
         </Link>
 
-        <div className="flex items-center justify-between gap-2 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 pt-0.5 text-micro font-mono tabular-nums text-muted-foreground">
           <span className="truncate">
             {post.author.name} · {post.date}
           </span>
           {renderCopyAction(post)}
         </div>
-      </article>
+      </motion.article>
     );
   };
 
   const renderLeadEditorialCard = (post: BlogPost) => {
     return (
-      <article
+      <motion.article
         key={post.slug}
-        className="group md:col-span-2 lg:col-span-3 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 pb-8 border-b border-border items-center"
+        initial={reduce ? false : { opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: "some" }}
+        transition={{ duration: 0.4, ease: HUB_EASE }}
+        className="group md:col-span-2 lg:col-span-3 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 pb-4 border-b border-border items-center"
       >
         {post.coverImage && (
           <Link
             to="/blog/$slug"
             params={{ slug: post.slug }}
-            className="md:col-span-6 aspect-[16/10] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20"
+            className="md:col-span-4 aspect-[16/9] max-h-[192px] w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20"
           >
             <img
               src={post.coverImage}
@@ -283,11 +298,11 @@ export function BlogHubPage() {
 
         <div
           className={cn(
-            "flex flex-col justify-between gap-4",
-            post.coverImage ? "md:col-span-6" : "md:col-span-12",
+            "flex flex-col justify-between gap-3",
+            post.coverImage ? "md:col-span-8" : "md:col-span-12",
           )}
         >
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro font-mono tabular-nums text-muted-foreground">
               <span
                 className={cn(
@@ -304,18 +319,12 @@ export function BlogHubPage() {
             </div>
 
             <Link to="/blog/$slug" params={{ slug: post.slug }} className="block">
-              <h3 className="font-serif font-medium text-2xl sm:text-[28px] tracking-[-0.022em] leading-[1.18] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+              <h3 className="font-serif font-medium text-xl sm:text-[22px] tracking-[-0.02em] leading-[1.2] text-foreground group-hover:text-primary transition-colors line-clamp-2">
                 {post.title}
               </h3>
             </Link>
 
-            {post.subtitle && (
-              <p className="text-[14px] text-foreground/80 leading-[1.55] line-clamp-2">
-                {post.subtitle}
-              </p>
-            )}
-
-            <p className="text-[14px] text-muted-foreground leading-[1.65] line-clamp-3 max-w-[60ch]">
+            <p className="text-[13.5px] text-muted-foreground leading-[1.58] line-clamp-2 max-w-[66ch]">
               {post.excerpt}
             </p>
 
@@ -347,14 +356,14 @@ export function BlogHubPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle text-micro font-mono tabular-nums text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle text-micro font-mono tabular-nums text-muted-foreground">
             <span className="truncate">
               {post.author.name} · {post.date}
             </span>
             {renderCopyAction(post)}
           </div>
         </div>
-      </article>
+      </motion.article>
     );
   };
 
@@ -371,60 +380,60 @@ export function BlogHubPage() {
       />
 
       {showSpotlight && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-4 sm:pb-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-3.5 pb-1.5">
           <BlogSpotlight posts={bannerPosts} />
         </div>
       )}
 
-      {/* Sticky Editorial Filter Bar */}
+      {/* Slim Sticky Editorial Filter Bar */}
       <div
         ref={articlesSectionRef}
-        className="sticky top-0 z-20 mt-4 bg-background/92 backdrop-blur-md border-y border-border-subtle"
+        className="sticky top-0 z-20 mt-1.5 bg-background/92 backdrop-blur-md border-y border-border-subtle"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-5 overflow-x-auto scrollbar-none border-b border-border-subtle/70">
-            {BLOG_CATEGORIES.map((cat) => {
-              const count = categoryCounts[cat.id] ?? 0;
-              if (cat.id !== "all" && count === 0) return null;
-              const isSelected = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectCategory(cat.id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 py-2.5 text-caption whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0",
-                    isSelected
-                      ? "border-foreground text-foreground font-medium"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <span>{cat.label}</span>
-                  <span className="font-mono text-micro tabular-nums opacity-65">{count}</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 py-1.5">
+            <div className="flex items-center gap-4 overflow-x-auto scrollbar-none">
+              {BLOG_CATEGORIES.map((cat) => {
+                const count = categoryCounts[cat.id] ?? 0;
+                if (cat.id !== "all" && count === 0) return null;
+                const isSelected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectCategory(cat.id)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 py-2 text-caption whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0",
+                      isSelected
+                        ? "border-foreground text-foreground font-medium"
+                        : "border-transparent text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span>{cat.label}</span>
+                    <span className="font-mono text-micro tabular-nums opacity-65">{count}</span>
+                  </button>
+                );
+              })}
 
-            {activeTag && (
-              <div className="shrink-0 py-1.5">
-                <Chip
-                  size="sm"
-                  color="primary"
-                  onRemove={() => {
-                    setActiveTag(null);
-                    setPage(1);
-                  }}
-                >
-                  #{activeTag}
-                </Chip>
-              </div>
-            )}
-          </div>
+              {activeTag && (
+                <div className="shrink-0 py-1">
+                  <Chip
+                    size="sm"
+                    color="primary"
+                    onRemove={() => {
+                      setActiveTag(null);
+                      setPage(1);
+                    }}
+                  >
+                    #{activeTag}
+                  </Chip>
+                </div>
+              )}
+            </div>
 
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 py-2.5">
-            <div className="flex flex-1 flex-wrap items-center gap-2">
-              <div className="flex-1 min-w-[200px] sm:max-w-xs">
+            <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2 shrink-0">
+              <div className="w-full sm:w-48 xl:w-52">
                 <Input.Group size="sm">
                   <Input.Addon>
                     <SearchIcon className="size-3.5" />
@@ -456,7 +465,7 @@ export function BlogHubPage() {
                 </Input.Group>
               </div>
 
-              <div className="w-40 shrink-0">
+              <div className="w-32 sm:w-36 shrink-0">
                 <Select
                   items={SORT_OPTIONS}
                   value={sortBy}
@@ -483,9 +492,7 @@ export function BlogHubPage() {
                   </Select.Content>
                 </Select>
               </div>
-            </div>
 
-            <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
               <Tabs
                 variant="segmented"
                 value={viewMode}
@@ -515,8 +522,8 @@ export function BlogHubPage() {
       </div>
 
       {/* Main Article Archive */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 space-y-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 space-y-4 pb-10">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
           <div className="flex items-baseline gap-2.5">
             <h2 className="text-micro font-mono font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Lưu trữ chuyên khảo
@@ -556,74 +563,81 @@ export function BlogHubPage() {
 
         {pagedPosts.length > 0 ? (
           <>
-            {viewMode === "editorial" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-8">
-                {pagedPosts.map((post, idx) =>
-                  !showSpotlight && safePage === 1 && idx === 0 && pagedPosts.length >= 3
-                    ? renderLeadEditorialCard(post)
-                    : renderStandardCard(post),
-                )}
-              </div>
-            )}
+            <motion.div
+              key={`${viewMode}-${selectedCategory}-${safePage}`}
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, ease: HUB_EASE }}
+            >
+              {viewMode === "editorial" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+                  {pagedPosts.map((post, idx) =>
+                    !showSpotlight && safePage === 1 && idx === 0 && pagedPosts.length >= 3
+                      ? renderLeadEditorialCard(post)
+                      : renderStandardCard(post, idx),
+                  )}
+                </div>
+              )}
 
-            {viewMode === "grid" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-7">
-                {pagedPosts.map((post) => renderStandardCard(post))}
-              </div>
-            )}
+              {viewMode === "grid" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5">
+                  {pagedPosts.map((post, idx) => renderStandardCard(post, idx))}
+                </div>
+              )}
 
-            {viewMode === "index" && (
-              <Frame>
-                <Frame.Header>
-                  <Frame.Title className="font-mono text-xs uppercase tracking-wider">
-                    Danh mục khảo cứu
-                  </Frame.Title>
-                  <Frame.Action className="font-mono text-xs tabular-nums">
-                    {filteredPosts.length} bài viết
-                  </Frame.Action>
-                </Frame.Header>
-                <Frame.Panel>
-                  {pagedPosts.map((post, idx) => {
-                    const rowNumber = String((safePage - 1) * PAGE_SIZE + idx + 1).padStart(2, "0");
-                    return (
-                      <Frame.Row
-                        key={post.slug}
-                        chevron
-                        render={<Link to="/blog/$slug" params={{ slug: post.slug }} />}
-                      >
-                        <Frame.Content>
-                          <Frame.Title className="font-serif font-medium text-[15.5px] tracking-[-0.012em]">
-                            <span className="mr-2.5 font-mono text-micro tabular-nums text-muted-foreground">
-                              {rowNumber}
+              {viewMode === "index" && (
+                <Frame>
+                  <Frame.Header>
+                    <Frame.Title className="font-mono text-xs uppercase tracking-wider">
+                      Danh mục khảo cứu
+                    </Frame.Title>
+                    <Frame.Action className="font-mono text-xs tabular-nums">
+                      {filteredPosts.length} bài viết
+                    </Frame.Action>
+                  </Frame.Header>
+                  <Frame.Panel>
+                    {pagedPosts.map((post, idx) => {
+                      const rowNumber = String((safePage - 1) * PAGE_SIZE + idx + 1).padStart(2, "0");
+                      return (
+                        <Frame.Row
+                          key={post.slug}
+                          chevron
+                          render={<Link to="/blog/$slug" params={{ slug: post.slug }} />}
+                        >
+                          <Frame.Content>
+                            <Frame.Title className="font-serif font-medium text-[15.5px] tracking-[-0.012em]">
+                              <span className="mr-2.5 font-mono text-micro tabular-nums text-muted-foreground">
+                                {rowNumber}
+                              </span>
+                              <span>{post.title}</span>
+                            </Frame.Title>
+                            <Frame.Description className="leading-[1.55]">
+                              {post.excerpt}
+                            </Frame.Description>
+                          </Frame.Content>
+                          <Frame.Actions className="hidden sm:flex">
+                            <span
+                              className={cn(
+                                "text-micro font-mono",
+                                getBlogCategoryTextClass(post.category),
+                              )}
+                            >
+                              {post.categoryName}
                             </span>
-                            <span>{post.title}</span>
-                          </Frame.Title>
-                          <Frame.Description className="leading-[1.55]">
-                            {post.excerpt}
-                          </Frame.Description>
-                        </Frame.Content>
-                        <Frame.Actions className="hidden sm:flex">
-                          <span
-                            className={cn(
-                              "text-micro font-mono",
-                              getBlogCategoryTextClass(post.category),
-                            )}
-                          >
-                            {post.categoryName}
-                          </span>
-                          <span className="text-micro font-mono tabular-nums text-muted-foreground">
-                            {post.date}
-                          </span>
-                          <span className="text-micro font-mono tabular-nums text-muted-foreground">
-                            · {post.readTime}
-                          </span>
-                        </Frame.Actions>
-                      </Frame.Row>
-                    );
-                  })}
-                </Frame.Panel>
-              </Frame>
-            )}
+                            <span className="text-micro font-mono tabular-nums text-muted-foreground">
+                              {post.date}
+                            </span>
+                            <span className="text-micro font-mono tabular-nums text-muted-foreground">
+                              · {post.readTime}
+                            </span>
+                          </Frame.Actions>
+                        </Frame.Row>
+                      );
+                    })}
+                  </Frame.Panel>
+                </Frame>
+              )}
+            </motion.div>
 
             {totalPages > 1 && (
               <div className="pt-4 border-t border-border-subtle">

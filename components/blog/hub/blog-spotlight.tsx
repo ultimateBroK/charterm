@@ -78,7 +78,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
     () => posts.slice(pageStart, pageStart + FOLIO_PAGE_SIZE),
     [posts, pageStart],
   );
-  const rangeEnd = Math.min(pageStart + sidePicks.length, posts.length);
 
   const folioRanges = useMemo(() => {
     const ranges: { start: number; end: number; label: string }[] = [];
@@ -245,8 +244,8 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
       />
 
       {/* Top Archival Calibration Bar */}
-      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-border-subtle px-4 sm:px-6 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5 font-mono text-micro tabular-nums text-muted-foreground">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-1.5">
+        <div className="flex min-w-0 items-center gap-2 font-mono text-micro tabular-nums text-muted-foreground">
           <span
             aria-hidden="true"
             className={cn(
@@ -282,6 +281,31 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
 
         {posts.length > 1 && (
           <div className="flex items-center gap-2 shrink-0">
+            {/* Compact Folio Range Pills */}
+            {folioRanges.length > 1 && (
+              <div className="hidden xl:flex items-center gap-1 pr-1 font-mono text-[10.5px] tabular-nums">
+                {folioRanges.map((range) => {
+                  const isCurrentRange = range.start === pageStart;
+                  return (
+                    <button
+                      key={range.label}
+                      type="button"
+                      onClick={() => selectIndex(range.start)}
+                      aria-pressed={isCurrentRange}
+                      className={cn(
+                        "rounded-xs border px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isCurrentRange
+                          ? "border-border-strong bg-background text-foreground font-medium"
+                          : "border-transparent text-muted-foreground hover:border-border-subtle hover:text-foreground",
+                      )}
+                    >
+                      {range.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Interactive Story Scrubber */}
             <div
               role="tablist"
@@ -298,14 +322,14 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     aria-selected={isActive}
                     aria-label={`Xem tiêu điểm ${idx + 1}: ${post.title}`}
                     onClick={() => selectIndex(idx)}
-                    className="group py-1.5 px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                    className="group py-1 px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                   >
                     <span
                       className={cn(
                         "block h-1 rounded-full transition-all duration-300",
                         isActive
-                          ? "w-7"
-                          : "w-2.5 bg-border-strong/75 group-hover:bg-foreground/45",
+                          ? "w-6"
+                          : "w-2 bg-border-strong/75 group-hover:bg-foreground/45",
                       )}
                       style={
                         isActive
@@ -357,23 +381,126 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
         )}
       </div>
 
-      {/* Main 12-Col Asymmetric Exhibition Grid */}
+      {/* Horizontal 12-Col Widescreen Banner Stage */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        {/* Left 8 Cols — Monograph Exhibition Stage */}
-        <article className="relative lg:col-span-8 p-5 sm:p-7 lg:p-8 flex flex-col justify-between gap-6">
+        {/* Left 4 Cols — Framed Cover Artwork Plate */}
+        <div className="lg:col-span-4 p-3 sm:p-3.5 flex items-center">
+          {activePost.coverImage ? (
+            <div
+              ref={plateRef}
+              onMouseMove={handlePlatePointerMove}
+              onMouseLeave={handlePlatePointerLeave}
+              className="blog-cover-plate-shadow relative w-full overflow-hidden rounded-sm border border-border-subtle bg-muted/20"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activePost.slug}
+                  initial={
+                    shouldReduceMotion
+                      ? false
+                      : { opacity: 0, x: direction * 18, scale: 0.985 }
+                  }
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={
+                    shouldReduceMotion
+                      ? undefined
+                      : { opacity: 0, x: direction * -18, scale: 0.985 }
+                  }
+                  transition={{ duration: 0.4, ease: STAGE_EASE }}
+                  className="relative"
+                >
+                  <Link
+                    to="/blog/$slug"
+                    params={{ slug: activePost.slug }}
+                    className="group relative block aspect-[16/10] w-full max-h-[206px] overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <motion.img
+                      src={activePost.coverImage}
+                      alt={activePost.title}
+                      decoding="async"
+                      style={
+                        shouldReduceMotion
+                          ? undefined
+                          : { x: plateTranslateX, y: plateTranslateY }
+                      }
+                      className="size-full scale-[1.035] object-cover transition-transform duration-500 ease-out group-hover:scale-[1.055]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/55 via-transparent to-transparent opacity-80"
+                    />
+
+                    {/* Anchored Bottom-Left Archival Plate Stamp */}
+                    <div className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-xs border border-border-subtle bg-background/88 backdrop-blur-md px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-foreground/90">
+                      <span className="font-semibold tracking-[0.12em]">
+                        PLATE {folioNumber}
+                      </span>
+                      <span aria-hidden="true" className="text-border-strong">
+                        ·
+                      </span>
+                      <span>{activePost.readTime}</span>
+                    </div>
+
+                    {/* Anchored Top-Right Open Cue */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2.5 right-2.5 inline-flex size-6 items-center justify-center rounded-xs border border-border-subtle bg-background/85 backdrop-blur-md text-foreground/80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                    >
+                      <ArrowUpRightIcon className="size-3.5" />
+                    </div>
+                  </Link>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Auto-advance progress hair flush along bottom edge */}
+              {posts.length > 1 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border-subtle/50"
+                >
+                  {isAutoRunning ? (
+                    <motion.div
+                      key={`progress-${activePost.slug}-${safeIndex}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{
+                        duration: AUTO_ADVANCE_MS / 1000,
+                        ease: "linear",
+                      }}
+                      className="h-full w-full origin-left"
+                      style={{ backgroundColor: "var(--cover-accent)" }}
+                    />
+                  ) : (
+                    <div
+                      className="h-full w-full origin-left opacity-45"
+                      style={{ backgroundColor: "var(--cover-accent)" }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="aspect-[16/10] w-full max-h-[206px] rounded-sm border border-border-subtle bg-muted/20 flex items-center justify-center font-mono text-xs text-muted-foreground">
+              PLATE {folioNumber}
+            </div>
+          )}
+        </div>
+
+        {/* Center 5 Cols — Editorial Headline, Excerpt & CTA */}
+        <article className="relative lg:col-span-5 p-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3">
           {/* Oversized Ghosted Folio Numeral */}
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none absolute right-5 top-3 sm:right-8 sm:top-5 z-0 overflow-hidden"
+            className="pointer-events-none select-none absolute right-4 top-2 z-0 overflow-hidden"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={`folio-${activePost.slug}`}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.36, ease: STAGE_EASE }}
-                className="block font-serif italic text-[88px] sm:text-[120px] lg:text-[144px] leading-none tracking-[-0.06em]"
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.34, ease: STAGE_EASE }}
+                className="block font-serif italic text-[72px] lg:text-[92px] leading-none tracking-[-0.06em]"
                 style={{
                   color: "color-mix(in oklab, var(--cover-accent) 13%, transparent)",
                 }}
@@ -383,193 +510,81 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             </AnimatePresence>
           </div>
 
-          <div className="relative z-10 space-y-6">
-            {/* Interactive Cover Plate */}
-            {activePost.coverImage && (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`copy-${activePost.slug}`}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.34, ease: STAGE_EASE }}
+              className="relative z-10 space-y-2.5"
+            >
               <div
-                ref={plateRef}
-                onMouseMove={handlePlatePointerMove}
-                onMouseLeave={handlePlatePointerLeave}
-                className="blog-cover-plate-shadow relative overflow-hidden rounded-sm border border-border-subtle bg-muted/20"
+                className="border-s-2 pl-3.5 space-y-1.5 transition-colors duration-500"
+                style={{ borderColor: "var(--cover-accent)" }}
               >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={activePost.slug}
-                    initial={
-                      shouldReduceMotion
-                        ? false
-                        : { opacity: 0, x: direction * 18, scale: 0.985 }
-                    }
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={
-                      shouldReduceMotion
-                        ? undefined
-                        : { opacity: 0, x: direction * -18, scale: 0.985 }
-                    }
-                    transition={{ duration: 0.42, ease: STAGE_EASE }}
-                    className="relative"
-                  >
-                    <Link
-                      to="/blog/$slug"
-                      params={{ slug: activePost.slug }}
-                      className="group relative block aspect-[16/9] w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <motion.img
-                        src={activePost.coverImage}
-                        alt={activePost.title}
-                        decoding="async"
-                        style={
-                          shouldReduceMotion
-                            ? undefined
-                            : { x: plateTranslateX, y: plateTranslateY }
-                        }
-                        className="size-full scale-[1.035] object-cover transition-transform duration-500 ease-out group-hover:scale-[1.055]"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/55 via-transparent to-transparent opacity-80"
-                      />
-
-                      {/* Anchored Bottom-Left Archival Plate Stamp */}
-                      <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-xs border border-border-subtle bg-background/88 backdrop-blur-md px-2.5 py-1 font-mono text-micro tabular-nums text-foreground/90">
-                        <span className="font-semibold tracking-[0.12em]">
-                          PLATE {folioNumber}
-                        </span>
-                        <span aria-hidden="true" className="text-border-strong">
-                          ·
-                        </span>
-                        <span>{activePost.readTime}</span>
-                        <span aria-hidden="true" className="hidden sm:inline text-border-strong">
-                          ·
-                        </span>
-                        <span className="hidden sm:inline text-muted-foreground">
-                          {activePost.date}
-                        </span>
-                      </div>
-
-                      {/* Anchored Top-Right Open Cue */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-xs border border-border-subtle bg-background/85 backdrop-blur-md text-foreground/80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                      >
-                        <ArrowUpRightIcon className="size-3.5" />
-                      </div>
-                    </Link>
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Auto-advance progress hair flush along bottom edge */}
-                {posts.length > 1 && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-border-subtle/50"
-                  >
-                    {isAutoRunning ? (
-                      <motion.div
-                        key={`progress-${activePost.slug}-${safeIndex}`}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{
-                          duration: AUTO_ADVANCE_MS / 1000,
-                          ease: "linear",
-                        }}
-                        className="h-full w-full origin-left"
-                        style={{ backgroundColor: "var(--cover-accent)" }}
-                      />
-                    ) : (
-                      <div
-                        className="h-full w-full origin-left opacity-45"
-                        style={{ backgroundColor: "var(--cover-accent)" }}
-                      />
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground sm:hidden">
+                  <span
+                    className={cn(
+                      "uppercase tracking-[0.12em] font-medium",
+                      getBlogCategoryTextClass(activePost.category),
                     )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Layered Editorial Typography & Specimen Colophon */}
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={`copy-${activePost.slug}`}
-                initial={
-                  shouldReduceMotion ? false : { opacity: 0, y: 10 }
-                }
-                animate={{ opacity: 1, y: 0 }}
-                exit={
-                  shouldReduceMotion ? undefined : { opacity: 0, y: -8 }
-                }
-                transition={{ duration: 0.35, ease: STAGE_EASE }}
-                className="space-y-4"
-              >
-                <div
-                  className="border-l-2 pl-4 sm:pl-5 space-y-2.5 transition-colors duration-500"
-                  style={{ borderColor: "var(--cover-accent)" }}
-                >
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-micro tabular-nums text-muted-foreground sm:hidden">
-                    <span
-                      className={cn(
-                        "uppercase tracking-[0.12em] font-medium",
-                        getBlogCategoryTextClass(activePost.category),
-                      )}
-                    >
-                      {activePost.categoryName}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{activePost.readTime}</span>
-                  </div>
-
-                  <Link
-                    to="/blog/$slug"
-                    params={{ slug: activePost.slug }}
-                    className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                   >
-                    <h2 className="font-serif font-medium text-[26px] sm:text-[32px] lg:text-[38px] tracking-[-0.025em] leading-[1.1] text-foreground group-hover:text-primary transition-colors text-balance">
-                      {activePost.title}
-                    </h2>
-                  </Link>
-
-                  <p className="text-[14.5px] sm:text-[15.5px] text-muted-foreground leading-[1.64] max-w-[58ch] line-clamp-3 text-pretty">
-                    {activePost.excerpt}
-                  </p>
+                    {activePost.categoryName}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activePost.readTime}</span>
                 </div>
 
-                {activePost.stats && activePost.stats.length > 0 && (
-                  <dl className="flex flex-wrap items-stretch gap-2 pt-0.5 font-mono text-micro tabular-nums">
-                    {activePost.stats.slice(0, 2).map((stat, idx) => (
-                      <div
-                        key={idx}
-                        className="inline-flex items-center gap-2 rounded-xs border border-border-subtle bg-background/55 px-2.5 py-1.5"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: "var(--cover-accent)" }}
-                        />
-                        <dt className="text-muted-foreground">{stat.label}:</dt>
-                        <dd className="text-foreground font-medium">{stat.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
+                <Link
+                  to="/blog/$slug"
+                  params={{ slug: activePost.slug }}
+                  className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                >
+                  <h2 className="font-serif font-medium text-xl sm:text-[22px] lg:text-[24px] tracking-[-0.022em] leading-[1.18] text-foreground group-hover:text-primary transition-colors line-clamp-2 text-balance">
+                    {activePost.title}
+                  </h2>
+                </Link>
+
+                <p className="text-[13px] sm:text-[13.5px] text-muted-foreground leading-[1.52] line-clamp-2 text-pretty">
+                  {activePost.excerpt}
+                </p>
+              </div>
+
+              {activePost.stats && activePost.stats.length > 0 && (
+                <dl className="flex flex-wrap items-stretch gap-1.5 pt-0.5 font-mono text-[11px] tabular-nums">
+                  {activePost.stats.slice(0, 2).map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-xs border border-border-subtle bg-background/55 px-2 py-1"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: "var(--cover-accent)" }}
+                      />
+                      <dt className="text-muted-foreground">{stat.label}:</dt>
+                      <dd className="text-foreground font-medium">{stat.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </motion.div>
+          </AnimatePresence>
 
           {/* Bottom Colophon Row */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border-subtle">
-            <div className="min-w-0 text-micro font-mono text-muted-foreground truncate">
-              <span className="font-sans font-medium text-caption text-foreground">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border-subtle">
+            <div className="min-w-0 text-micro font-mono tabular-nums text-muted-foreground truncate">
+              <span className="font-sans font-medium text-xs text-foreground">
                 {activePost.author.name}
               </span>
-              {activePost.author.role && (
-                <span className="hidden sm:inline"> — {activePost.author.role}</span>
-              )}
+              <span className="hidden sm:inline"> · {activePost.date}</span>
             </div>
 
             <Link
               to="/blog/$slug"
               params={{ slug: activePost.slug }}
-              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-sm bg-foreground px-4 py-2 text-caption font-medium text-background hover:opacity-90 active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-foreground px-3 py-1.5 text-xs font-medium text-background hover:opacity-90 active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Đọc chuyên đề</span>
               <ArrowRightIcon className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -577,19 +592,9 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           </div>
         </article>
 
-        {/* Right 4 Cols — Living Editorial Index Spine */}
-        <aside className="lg:col-span-4 lg:border-l border-t lg:border-t-0 border-border-subtle flex flex-col justify-between bg-background/30">
-          <div className="flex items-baseline justify-between gap-3 px-5 py-3.5 border-b border-border-subtle">
-            <span className="text-micro font-mono font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Mục lục nổi bật
-            </span>
-            <span className="text-micro font-mono tabular-nums text-muted-foreground">
-              {String(pageStart + 1).padStart(2, "0")}–{String(rangeEnd).padStart(2, "0")} /{" "}
-              {totalCountLabel}
-            </span>
-          </div>
-
-          <ol className="divide-y divide-border-subtle flex-1">
+        {/* Right 3 Cols — Compact 5-Item Editorial Index Spine */}
+        <aside className="lg:col-span-3 lg:border-l border-t lg:border-t-0 border-border-subtle flex flex-col bg-background/30">
+          <ol className="divide-y divide-border-subtle flex-1 flex flex-col justify-between">
             {sidePicks.map((pick, idx) => {
               const globalIndex = pageStart + idx;
               const isCurrent = pick.slug === activePost.slug;
@@ -599,7 +604,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               return (
                 <li
                   key={pick.slug}
-                  className="relative transition-colors duration-300"
+                  className="relative flex-1 flex items-center transition-colors duration-300"
                   style={
                     isCurrent
                       ? {
@@ -619,14 +624,14 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     />
                   )}
 
-                  <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                  <div className="flex w-full items-center justify-between gap-2.5 px-3.5 py-2">
                     <button
                       type="button"
                       onClick={() => selectIndex(globalIndex)}
                       aria-current={isCurrent ? "true" : undefined}
-                      className="group min-w-0 flex-1 text-left space-y-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
+                      className="group min-w-0 flex-1 text-left space-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
                     >
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro font-mono tabular-nums text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-mono tabular-nums text-muted-foreground">
                         <span
                           className={cn(
                             "font-semibold transition-colors",
@@ -644,12 +649,12 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                           {categoryMeta.shortLabel}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>{pick.readTime}</span>
+                        <span className="shrink-0">{pick.readTime}</span>
                       </div>
 
                       <p
                         className={cn(
-                          "font-serif font-medium text-[15.5px] sm:text-[16.5px] leading-[1.3] line-clamp-2 transition-colors",
+                          "font-serif font-medium text-[13.5px] leading-snug line-clamp-1 transition-colors",
                           isCurrent
                             ? "text-foreground"
                             : "text-foreground/85 group-hover:text-foreground",
@@ -657,72 +662,34 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       >
                         {pick.title}
                       </p>
-
-                      {isCurrent && (
-                        <div className="flex items-center justify-between gap-2 pt-0.5 text-micro font-mono tabular-nums text-muted-foreground">
-                          <span className="truncate">
-                            {pick.author.name} · {pick.date}
-                          </span>
-                        </div>
-                      )}
                     </button>
 
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      {pick.coverImage && (
-                        <button
-                          type="button"
-                          onClick={() => selectIndex(globalIndex)}
-                          aria-label={`Xem trước ${pick.title}`}
-                          className="group/thumb w-20 aspect-[4/3] overflow-hidden rounded-sm border border-border-subtle bg-muted/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <img
-                            src={pick.coverImage}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className={cn(
-                              "size-full object-cover transition-all duration-300 ease-out group-hover/thumb:scale-[1.05]",
-                              isCurrent
-                                ? "opacity-100 saturate-100"
-                                : "opacity-60 saturate-50 hover:opacity-100 hover:saturate-100",
-                            )}
-                          />
-                        </button>
+                    <Link
+                      to="/blog/$slug"
+                      params={{ slug: pick.slug }}
+                      aria-label={`Mở bài viết ${pick.title}`}
+                      className={cn(
+                        "inline-flex size-6 shrink-0 items-center justify-center rounded-xs border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isCurrent
+                          ? "border-border-strong bg-background/70 text-foreground hover:text-primary"
+                          : "border-border-subtle text-muted-foreground hover:border-border-strong hover:text-foreground",
                       )}
-
-                      {isCurrent ? (
-                        <Link
-                          to="/blog/$slug"
-                          params={{ slug: pick.slug }}
-                          className="inline-flex items-center gap-1 font-mono text-micro font-medium text-foreground hover:text-primary transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xs"
-                        >
-                          <span>Đọc ngay</span>
-                          <ArrowUpRightIcon className="size-3" />
-                        </Link>
-                      ) : (
-                        <Link
-                          to="/blog/$slug"
-                          params={{ slug: pick.slug }}
-                          aria-label={`Mở bài viết ${pick.title}`}
-                          className="inline-flex size-6 items-center justify-center rounded-xs border border-border-subtle text-muted-foreground hover:border-border-strong hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <ArrowUpRightIcon className="size-3" />
-                        </Link>
-                      )}
-                    </div>
+                    >
+                      <ArrowUpRightIcon className="size-3" />
+                    </Link>
                   </div>
                 </li>
               );
             })}
           </ol>
 
-          {/* Bottom Folio Shelf Pagination */}
+          {/* Compact Mobile/Tablet Folio Switcher */}
           {folioRanges.length > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-border-subtle">
-              <span className="font-mono text-micro uppercase tracking-[0.12em] text-muted-foreground">
+            <div className="xl:hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-t border-border-subtle">
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
                 Folio
               </span>
-              <div className="flex flex-wrap items-center gap-1 font-mono text-micro tabular-nums">
+              <div className="flex flex-wrap items-center gap-1 font-mono text-[10.5px] tabular-nums">
                 {folioRanges.map((range) => {
                   const isCurrentRange = range.start === pageStart;
                   return (
@@ -732,7 +699,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       onClick={() => selectIndex(range.start)}
                       aria-pressed={isCurrentRange}
                       className={cn(
-                        "rounded-xs border px-2 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "rounded-xs border px-1.5 py-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         isCurrentRange
                           ? "border-border-strong bg-background text-foreground font-medium"
                           : "border-transparent text-muted-foreground hover:border-border-subtle hover:text-foreground",
