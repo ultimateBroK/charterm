@@ -54,7 +54,7 @@
 
 | Route | Hub | Built For |
 | :--- | :--- | :--- |
-| `/` | **Trading Terminal** | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons, Playbook overlay toggle), 8 indicator presets, docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud` (10-TF confluence + EMA 89), avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
+| `/` | **Trading Terminal** | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons, Playbook overlay toggle), 6 indicator presets, docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud` (10-TF confluence + EMA 89), avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
 | `/macro` | **Macro & Intelligence** | Live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, UTC/UTC+7 dual timeline scrubber, Economic Calendar (`?tab=calendar`), and Pearson Log-Returns Correlation observatory (`?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | Shared Account Spine, MT5 Live + Prop Firm Reset Guard (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) + 20W `HeatmapChart` / `DayGrid` calendar (`/portfolio`), **Gate.io Finance** multi-wallet NAV, Gate Stocks/ETF, Dividends & Simple Earn (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + counterfactual equity). |
 | `/playbook` | **Price Action Playbook** | Consolidated 4-tab `Inspector` workspace (`H1 → M5`) — Live 8-Step PA Funnel (`/playbook`), unified 3-column **Pre-Trade Gate** (9-pt A+ Scorecard + Live Position Sizing + SOP Checklist + on-demand Anti-DCA Sheet at `?tab=pretrade`; legacy aliases `?tab=scorecard`, `?tab=sizing`), **Live Signals** multi-pair tracker (`?tab=live`), and **100-Trade Backtest** MAE/MFE audit (`?tab=backtest`; legacy alias `?tab=audit`). |
@@ -243,7 +243,7 @@ Start with the track that matches what you need right now — or browse the full
 
 | Role | Start Here | What You'll Learn |
 | :--- | :--- | :--- |
-| **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | 5 hubs, 8 presets, Vela Replay, drawings, 9 Playbook sound packs & neural TTS |
+| **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | 5 hubs, 6 presets, Vela Replay, drawings, 9 Playbook sound packs & neural TTS |
 | **MT5, Gate & Prop Trader** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, 6 Telegram APIs |
 | **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 17 tools, ICT/SMC glossary |
 | **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) | WebGL2 `AuroraChart`, 54 PanelUI primitives, Rust FFI, 38 REST APIs, Dual SQLite schema |

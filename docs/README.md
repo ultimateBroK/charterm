@@ -43,7 +43,7 @@ docs/
 │   ├── theme-split.png                # AMOLED Obsidian vs Cool Paper Light split
 │   └── screens/                       # 9 framed individual hub & feature captures
 ├── 1-user-guide/                      # Trader manuals
-│   ├── overview.md                    # 5 Hubs, AuroraChart, 8 presets, Replay, Drawings, Audio Desk
+│   ├── overview.md                    # 5 Hubs, AuroraChart, 6 presets, Replay, Drawings, Audio Desk
 │   ├── mt5-telegram.md                # MT5 Native MCP (22345–22350), Gate Finance, Reset Guard, Telegram
 │   ├── zen-wellness.md                # MtfHud, 9-pt A+ scorecard, Shadow Audit 6 biases, Risk Guard
 │   ├── prompts.md                     # 4-part formula & scenario prompts for all 17 AI tools
@@ -70,7 +70,7 @@ docs/
 ## Complete Guide Index
 
 ### 1. User Guide
-- **[Overview](./1-user-guide/overview.md)** — Tour of all 5 hubs (including consolidated 4-tab `/playbook` with Pre-Trade Gate), WebGL2 `AuroraChart`, **8 indicator presets**, docked drawing toolbar, Vela Bar Replay, **9 Playbook / 7 Trading sound packs**, and Kokoro/Piper neural voice callouts.
+- **[Overview](./1-user-guide/overview.md)** — Tour of all 5 hubs (including consolidated 4-tab `/playbook` with Pre-Trade Gate), WebGL2 `AuroraChart`, **6 indicator presets**, docked drawing toolbar, Vela Bar Replay, **9 Playbook / 7 Trading sound packs**, and Kokoro/Piper neural voice callouts.
 - **[MT5 Native MCP, Gate Finance & Telegram](./1-user-guide/mt5-telegram.md)** — Multi-port MT5 MCP discovery (`22345–22350`), `/api/mt5/events` live SSE stream, `/api/mt5/strategy-fingerprint`, **Gate.io Finance Dashboard (`/portfolio?tab=gate`)**, Prop Firm Reset Guard with 230° `ChallengeMeters`, and **6 Telegram endpoints**.
 - **[Discipline, `MtfHud` & Shadow Audit](./1-user-guide/zen-wellness.md)** — 10-TF `MtfHud`, 9-point A+ criteria (`>= 7/9` Grade A, `>= 8/9` engine gate), Shadow Audit 6 behavioral biases, Counterfactual Equity Delta, and calm desk audio cues.
 - **[Prompt Library (17 AI Tools)](./1-user-guide/prompts.md)** — 4-part prompt formula and scenario-grouped copy-paste prompts covering all 17 AI Copilot tools.

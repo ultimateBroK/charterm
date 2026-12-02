@@ -3,7 +3,7 @@
 # User Guide: Research Desk Overview
 
 > [!TIP]
-> **TL;DR:** Charterm splits your trading day across **5 dedicated hubs** (`/` Terminal, `/macro`, `/portfolio`, `/playbook`, `/chat`), pairs a GPU WebGL2 chart with **8 Pure Price Action presets**, and adds a live **Audio Desk** (9 Playbook sound packs + offline Kokoro/Piper neural voice callouts).
+> **TL;DR:** Charterm splits your trading day across **5 dedicated hubs** (`/` Terminal, `/macro`, `/portfolio`, `/playbook`, `/chat`), pairs a GPU WebGL2 chart with **6 Pure Price Action presets**, and adds a live **Audio Desk** (9 Playbook sound packs + offline Kokoro/Piper neural voice callouts).
 
 <p align="center">
   <img src="../assets/screens/terminal.png" alt="Charterm Trading Terminal showing WebGL2 AuroraChart, docked drawing toolbar, and Trading Cockpit" width="100%" />
@@ -18,7 +18,7 @@
 
 | Hub | Route | Sub-Views | What Lives Inside |
 | :--- | :--- | :--- | :--- |
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons, Playbook overlay toggle), **8 indicator presets**, docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist sidebar, and Mobile Cockpit Drawer. |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons, Playbook overlay toggle), **6 indicator presets**, docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist sidebar, and Mobile Cockpit Drawer. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | Live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, interactive UTC/UTC+7 timeline scrubber, Economic Calendar (Forex Factory / FXEmpire with stale cache fallback), and Pearson Log-Returns Correlation observatory (2–6 symbols). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Shared Account Spine, MT5 Live + Prop Firm Reset Guard (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) + 20W `HeatmapChart` / `DayGrid` calendar, **Gate.io Finance** multi-wallet NAV, Stocks/ETF, Dividends & Simple Earn (`?tab=gate`), Trade Journal & Backtest Lab (`TradeChartReviewDialog`, CSV/Markdown export), and **Shadow Audit** (6 behavioral biases + counterfactual equity). |
 | **Price Action Playbook** | `/playbook` | `/playbook`<br>`/playbook?tab=pretrade`<br>`/playbook?tab=live`<br>`/playbook?tab=backtest` | Consolidated 4-tab `Inspector` workspace (`H1 → M5`): live 8-Step PA Funnel (`/playbook`), unified 3-column **Pre-Trade Gate** (`?tab=pretrade`; legacy aliases `?tab=scorecard`, `?tab=sizing`), **Live Signals** tracker (`?tab=live`), and **100-Trade Backtest** MAE/MFE audit (`?tab=backtest`; legacy alias `?tab=audit`). |
@@ -56,20 +56,18 @@
 - **Watchlist Sidebar**: Toggle left watchlist panel or open full multi-pair view at `/?tab=watchlist` (edits persist to SQLite `kv` key `desk:watchlist:symbols`, max 8 symbols; reset via `bun run db:clean`).
 - **Candle Countdown (`CandleCountdownBadge`)**: Live timer to current bar close.
 
-### 2.3 All 8 Indicator Presets (`lib/desk/indicator-profiles.ts`)
+### 2.3 All 6 Indicator Presets (`lib/desk/indicator-profiles.ts`)
 
 Presets toggle visibility across **9 overlay keys** (`mtf_dash`, `ema`, `vwap`, `ob`, `liq`, `htf`, `kz`, `breaks`, `pp`) stored in local preferences:
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
-| `trend_mtf` | Trend & MTF Confluence | `EMA 89` trend filter + `MtfHud` 10-TF dashboard + structure breaks |
-| `vwap` | Session VWAP | Session Anchored VWAP + StdDev bands + structure breaks |
-| `key_levels` | Key Levels & Sessions | HTF levels (`PDH/PDL`, `2D H/L`, `PWH/PWL`) + ICT Killzones + breaks |
-| `smc_blocks` | SMC Blocks *(terminal default)* | Order Blocks (`+OB`/`-OB`), Breaker Blocks (`+BB`/`-BB`), 50% Mean Threshold, breaks |
-| `smc_pro` | Full SMC Pro Desk | OB & BB + HTF Levels + Killzones + EMA 89 + MTF Fib Pivots + breaks |
-| `pivots` | MTF Fibonacci Pivots | Auto-adapted D1/W1/M1 Fibonacci Pivots (`P`, `R1–R5`, `S1–S5`) + breaks |
+| `trend_mtf` | Trend Bias | `EMA 89` trend filter + `MtfHud` confluence + structure breaks |
+| `trend_pullback` | Combo 1 · Trend Sniper *(terminal default)* | `MtfHud` + `EMA 89` + Anchored VWAP ±1.5σ + Order Blocks (`50% MT`) + ICT Killzones + breaks |
+| `sweep_reversal` | Combo 2 · Sweep Reversal | HTF levels (`PDH/PDL`, `2D H/L`, `PWH/PWL`) + OB/BB + Liquidity Sweeps + ICT Killzones + breaks |
+| `range_reversion` | Combo 3 · Range Mean-Rev | `MtfHud` conflict + Anchored VWAP ±1.5σ + MTF Fib Pivots + Liquidity Sweeps + breaks |
+| `smc_pro` | A+ Pre-Trade Gate | `MtfHud` + `EMA 89` + HTF levels + MTF Fib Pivots + OB/BB + Liquidity Sweeps + ICT Killzones + breaks |
 | `clean` | Naked Price Action | Raw candlesticks only (all 9 overlays off) |
-| `full` | All Layers | All 9 indicator layers enabled simultaneously |
 
 ### 2.4 Docked Drawing Toolbar, Vela Bar Replay, Playbook Overlay & Bottom Dock
 - **Docked Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`, terminal header)**: Localized labels, OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), and **8 tools**: `cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`.

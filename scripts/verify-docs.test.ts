@@ -200,9 +200,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("overview.md documents all 8 indicator presets and Playbook/Trading sound packs + neural TTS", () => {
+  test("overview.md documents all 6 indicator presets and Playbook/Trading sound packs + neural TTS", () => {
     const presets = extractIndicatorPresetsFromCode();
-    expect(presets.length).toBe(8);
+    expect(presets.length).toBe(6);
 
     const overview = readRepoFile("docs/1-user-guide/overview.md");
     for (const preset of presets) {
