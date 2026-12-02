@@ -12,9 +12,9 @@ export const MINIMUM_SPAN = 1;
  * reaches the bar, the surface closes behind it, and only then does the bar's
  * own title arrive.
  */
-export const LARGE_EXIT: readonly [number, number] = [0, 0.45];
-export const SURFACE_ARRIVE: readonly [number, number] = [0.35, 0.75];
-export const BAR_TITLE_ARRIVE: readonly [number, number] = [0.6, 1];
+export const LARGE_EXIT: readonly [number, number] = [0.16, 0.86];
+export const SURFACE_ARRIVE: readonly [number, number] = [0.06, 0.42];
+export const BAR_TITLE_ARRIVE: readonly [number, number] = [0.68, 1];
 
 /** A part of the collapse, as a start and an end between 0 and 1. */
 export type FadeStep = readonly [number, number];

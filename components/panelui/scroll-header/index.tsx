@@ -107,16 +107,9 @@ import type { ElementType as RenderElementType } from 'react';
 import { tv } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 import {
-  BAR_TITLE_ARRIVE,
-  LARGE_EXIT,
-  SURFACE_ARRIVE,
-  bandHeight,
   collapseProgress,
-  contentShift,
   isCrossing,
   snapTarget,
-  stretchOf,
-  type FadeStep,
 } from './scroll-header-math';
 
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */
@@ -129,26 +122,8 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
  */
 const BAR_HEIGHT = 56;
 
-/** How long a bar with no large block takes to close, when there is no distance to interpolate over. */
-const BAR_ONLY_HANDOVER = 200;
-
 /** The collection's curve, so a hand-over here moves like one anywhere else. */
 const EASE = 'ease-[cubic-bezier(0.3,0.7,0.1,1)]';
-
-/** The ordered fade ranges, written once as CSS so the browser does the interpolating. */
-const LARGE_OPACITY = fadeOut(LARGE_EXIT);
-const SURFACE_OPACITY = fadeIn(SURFACE_ARRIVE);
-const BAR_TITLE_OPACITY = fadeIn(BAR_TITLE_ARRIVE);
-
-/** One ramp travelling from hidden to shown across a step of the collapse. */
-function fadeIn([from, to]: FadeStep): string {
-  return `clamp(0, calc((var(--scroll-header-fade, 0) - ${from}) / ${to - from}), 1)`;
-}
-
-/** One ramp travelling from shown to hidden across a step of the collapse. */
-function fadeOut([from, to]: FadeStep): string {
-  return `clamp(0, calc((${to} - var(--scroll-header-fade, 0)) / ${to - from}), 1)`;
-}
 
 /**
  * A layout effect that is safe to run while the component is rendered on the
@@ -177,14 +152,11 @@ const scrollHeaderVariants = tv({
     // bar's backdrop is not clipped by an ancestor's rounded corner, only by
     // its own: without it the cover shows square past a rounded frame.
     root: 'relative w-full rounded-[inherit]',
-    // The box that keeps its height while the band inside it shrinks.
-    sticky: 'pointer-events-none sticky top-0 z-30 w-full rounded-t-[inherit]',
-    band: 'pointer-events-auto relative w-full overflow-hidden rounded-t-[inherit]',
-    spacer: 'w-full',
-    bar: 'absolute inset-x-0 top-0 z-20 flex items-center gap-3 rounded-t-[inherit] px-6',
-    surface: 'pointer-events-none absolute inset-0 rounded-t-[inherit] border-b',
+    bar: 'sticky top-0 z-30 flex w-full items-center gap-3 rounded-t-[inherit] px-6',
+    surface:
+      'pointer-events-none absolute inset-0 rounded-t-[inherit] border-b transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
     large: 'relative z-10 flex flex-col gap-1.5 px-6 pb-6',
-    cover: 'pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-t-[inherit]',
+    cover: 'pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-t-[inherit] [contain:paint]',
     actions: 'relative ml-auto flex shrink-0 items-center gap-2',
     titleLarge: 'block text-3xl font-bold tracking-tight text-balance text-foreground sm:text-4xl',
     titleBar: 'relative block min-w-0 flex-1 truncate text-base font-semibold tracking-tight text-foreground',
@@ -196,7 +168,7 @@ const scrollHeaderVariants = tv({
       // A real material: the content passing under the bar stays legible as
       // shape and colour while losing the detail that would compete with the
       // title on top. The fill behind it is what keeps the title readable.
-      blur: { surface: 'border-border bg-background/75 backdrop-blur-xl' },
+      blur: { surface: 'border-border bg-background/88 backdrop-blur-md' },
       plain: { surface: 'border-border bg-background' },
       none: { surface: 'border-transparent bg-transparent' },
     },
@@ -222,6 +194,8 @@ export type ScrollHeaderScrollSource =
 interface ScrollHeaderContextValue {
   /** Whether the bar has taken over, published once per crossing. */
   collapsed: boolean;
+  /** Whether the scroller has left the top edge (> 8px). */
+  scrolled: boolean;
   /** Whether a large block was written as a part, whether measured or not. */
   hasLarge: boolean;
   /** Whether a bar was written as a part. */
@@ -311,6 +285,7 @@ function ScrollHeaderRoot({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const largeRef = useRef<HTMLDivElement | null>(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
 
   const { parts, content } = useMemo(() => splitChildren(children), [children]);
@@ -320,7 +295,7 @@ function ScrollHeaderRoot({
 
   // Everything the frame loop needs is read through refs, so the loop and its
   // listener are created once rather than rebuilt whenever a prop changes.
-  const state = useRef({ offset: 0, large: 0, collapsed: false });
+  const state = useRef({ offset: 0, large: 0, collapsed: false, scrolled: false });
   // The first read after mount positions the bar; it is not a crossing, and a
   // page that arrived scrolled should not be told that it just scrolled.
   const mounted = useRef(false);
@@ -346,41 +321,33 @@ function ScrollHeaderRoot({
   };
 
   /**
-   * The one write the scroll makes: the collapse's numbers as custom
-   * properties, and React state only where the progress reached an end.
+   * Native compositor-friendly crossing update: flips React state only when
+   * leaving the top (> 8px) or crossing the hero collapse threshold.
    */
   const apply = useCallback((offset: number) => {
-    const root = rootRef.current;
     const large = state.current.large;
-    const { threshold, stretch, hasBar, reducedMotion, onCollapsedChange } = config.current;
+    const { threshold, hasBar, onCollapsedChange } = config.current;
 
-    const stretchPx = stretchOf(offset, stretch && !reducedMotion);
+    const nextScrolled = offset > 8;
     const progress = hasBar ? collapseProgress(offset, large, threshold) : 0;
-    // Under reduced motion the bar still condenses; it is the fades that stop
-    // travelling. They change once, at the crossing, and a short transition
-    // spends them there rather than across the whole scroll.
-    const fade = reducedMotion ? (progress >= 1 ? 1 : 0) : progress;
-    const band = bandHeight(config.current.barBand, large, offset, stretchPx);
-    const shift = contentShift(offset, large, stretchPx);
-
-    if (root) {
-      root.style.setProperty('--scroll-header-fade', String(fade));
-      root.style.setProperty('--scroll-header-band', `${band}px`);
-      root.style.setProperty('--scroll-header-shift', `${shift}px`);
-      root.style.setProperty('--scroll-header-rest', `${config.current.barBand + large}px`);
-    }
 
     state.current.offset = offset;
-    const next = progress >= 1;
+    const next = hasBar && progress >= 1;
     if (!mounted.current) {
-      // A page can arrive already scrolled. Put the bar in its right state
-      // without reporting it as something that just happened.
+      state.current.scrolled = nextScrolled;
+      setScrolled(nextScrolled);
       state.current.collapsed = next;
       setCollapsed(next);
-    } else if (isCrossing(next, state.current.collapsed)) {
-      state.current.collapsed = next;
-      setCollapsed(next);
-      onCollapsedChange?.(next);
+    } else {
+      if (nextScrolled !== state.current.scrolled) {
+        state.current.scrolled = nextScrolled;
+        setScrolled(nextScrolled);
+      }
+      if (isCrossing(next, state.current.collapsed)) {
+        state.current.collapsed = next;
+        setCollapsed(next);
+        onCollapsedChange?.(next);
+      }
     }
   }, []);
 
@@ -478,11 +445,11 @@ function ScrollHeaderRoot({
   }, [apply, scrollRef]);
 
   const context = useMemo<ScrollHeaderContextValue>(
-    () => ({ collapsed, hasLarge, hasBar, barBand, setLargeNode }),
-    [collapsed, hasLarge, hasBar, barBand, setLargeNode]
+    () => ({ collapsed, scrolled, hasLarge, hasBar, barBand, setLargeNode }),
+    [collapsed, scrolled, hasLarge, hasBar, barBand, setLargeNode]
   );
 
-  const { root, sticky, band, spacer } = scrollHeaderVariants();
+  const { root } = scrollHeaderVariants();
 
   return (
     <ScrollHeaderContext.Provider value={context}>
@@ -490,35 +457,29 @@ function ScrollHeaderRoot({
         {...props}
         ref={composeRefs(rootRef, ref)}
         data-slot="scroll-header"
+        data-scrolled={scrolled ? '' : undefined}
         data-collapsed={collapsed ? '' : undefined}
         className={root({ className })}
         style={style}
       >
-        <div
-          className={sticky()}
-          data-slot="scroll-header-sticky"
-          style={{
-            // A global nav above the page can be cleared from CSS without a prop.
-            top: 'var(--scroll-header-top, 0px)',
-            height: 'var(--scroll-header-rest, auto)',
-          }}
-        >
+        {parts.bar}
+        {(parts.cover || parts.large) && (
           <div
-            className={band()}
-            data-slot="scroll-header-band"
-            style={{ height: 'var(--scroll-header-band, auto)' }}
+            data-slot="scroll-header-hero"
+            className="relative w-full overflow-hidden rounded-t-[inherit]"
+            style={hasBar ? { marginTop: -barBand, paddingTop: barBand } : undefined}
           >
             {parts.cover}
-            <div
-              aria-hidden="true"
-              className={spacer()}
-              data-slot="scroll-header-spacer"
-              style={{ height: barBand }}
-            />
-            {parts.large}
-            {parts.bar}
+            {parts.large && (
+              <div
+                data-slot="scroll-header-large-viewport"
+                className="relative z-10"
+              >
+                {parts.large}
+              </div>
+            )}
           </div>
-        </div>
+        )}
         {content}
       </div>
     </ScrollHeaderContext.Provider>
@@ -552,7 +513,7 @@ function ScrollHeaderBar({
   render,
   ...props
 }: ScrollHeaderBarProps & RenderProp<'div'>) {
-  const { barBand, hasLarge } = useScrollHeader('ScrollHeader.Bar');
+  const { barBand, scrolled } = useScrollHeader('ScrollHeader.Bar');
   const slots = scrollHeaderVariants({ surface, divider });
 
   return useRender({
@@ -566,23 +527,15 @@ function ScrollHeaderBar({
         style: { height: barBand, ...style },
         children: (
           <>
-            {/*
-              The surface is one layer rather than a class toggled at the
-              crossing: the opacity travels with the scroll, and the divider is
-              inside it, so the hairline cannot arrive on a different curve.
-            */}
             <div
               aria-hidden="true"
               data-slot="scroll-header-surface"
               className={cn(
                 slots.surface(),
                 'motion-reduce:transition-opacity motion-reduce:duration-200',
-                EASE,
-                !hasLarge && 'transition-opacity'
               )}
               style={{
-                opacity: SURFACE_OPACITY,
-                transitionDuration: hasLarge ? undefined : `${BAR_ONLY_HANDOVER}ms`,
+                opacity: scrolled ? 1 : 0,
               }}
             />
             <ScrollHeaderSlotContext.Provider value="bar">
@@ -633,8 +586,6 @@ function ScrollHeaderLarge({
           EASE
         ),
         style: {
-          transform: 'translateY(var(--scroll-header-shift, 0px))',
-          opacity: LARGE_OPACITY,
           pointerEvents: hidden ? 'none' : undefined,
           ...style,
         },
@@ -687,11 +638,18 @@ function ScrollHeaderTitle({
         'aria-hidden': hidden || undefined,
         className: cn(
           slot === 'bar' ? slots.titleBar({ className }) : slots.titleLarge({ className }),
-          'motion-reduce:transition-opacity motion-reduce:duration-200',
-          EASE
+          slot === 'bar' &&
+            'transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-opacity',
+          slot !== 'bar' && EASE,
         ),
         style: {
-          opacity: slot === 'bar' ? (hasLarge ? BAR_TITLE_OPACITY : 1) : undefined,
+          opacity: slot === 'bar' ? (hasLarge ? (collapsed ? 1 : 0) : 1) : undefined,
+          transform:
+            slot === 'bar' && hasLarge
+              ? collapsed
+                ? 'translateY(0px)'
+                : 'translateY(5px)'
+              : undefined,
           ...style,
         },
       },
