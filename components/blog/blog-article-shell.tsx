@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   AlignLeftIcon,
   ArrowUpIcon,
@@ -1368,7 +1368,12 @@ export function BlogArticleShell({
         <Toolbar.Button render={<Menu.Trigger />} label="Tùy chỉnh hiển thị đọc">
           <span className="font-serif text-xs font-semibold">Aa</span>
         </Toolbar.Button>
-        <Menu.Content side="bottom" align="end" sideOffset={8}>
+        <Menu.Content
+          side="bottom"
+          align="end"
+          sideOffset={8}
+          className="rounded-2xl border-border/80 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
+        >
           <Menu.Group>
             <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
             <Menu.RadioGroup
@@ -1517,10 +1522,10 @@ export function BlogArticleShell({
           {mounted &&
             typeof document !== "undefined" &&
             createPortal(
-              <div className="lg:hidden fixed inset-x-3 sm:inset-x-auto sm:right-6 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12 z-40 flex items-center justify-center sm:justify-end gap-2 pointer-events-none">
+              <div className="lg:hidden fixed inset-x-3 sm:inset-x-auto sm:right-6 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12 z-40 flex items-center justify-center sm:justify-end pointer-events-none">
                 <div
                   data-slot="mobile-reader-dock"
-                  className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 w-full sm:w-auto sm:max-w-[420px] min-w-0"
+                  className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 flex-1 sm:flex-initial sm:w-auto sm:max-w-[420px] min-w-0"
                 >
                   <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
                     <Sheet.Trigger
@@ -1543,7 +1548,10 @@ export function BlogArticleShell({
                       <MobileTocProgress store={progressStore} />
                     </Sheet.Trigger>
 
-                    <Sheet.Content size="half">
+                    <Sheet.Content
+                      size="half"
+                      className="border border-border/80 bg-card/76 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
+                    >
                       <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
                       <Sheet.Body className="space-y-3">
                         <MobileTocSheetProgress store={progressStore} color={theme.panelColor} />
@@ -1588,7 +1596,12 @@ export function BlogArticleShell({
                     >
                       <span className="font-serif text-[13px] font-semibold leading-none">Aa</span>
                     </Menu.Trigger>
-                    <Menu.Content side="top" align="end" sideOffset={10}>
+                    <Menu.Content
+                      side="top"
+                      align="end"
+                      sideOffset={10}
+                      className="rounded-2xl border-border/80 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
+                    >
                       <Menu.Group>
                         <Menu.GroupLabel>Cỡ chữ</Menu.GroupLabel>
                         <Menu.RadioGroup
@@ -1634,27 +1647,29 @@ export function BlogArticleShell({
                   </Menu>
                 </div>
 
-                <AnimatePresence>
-                  {showBackToTop && (
-                    <motion.div
-                      initial={reduce ? false : { opacity: 0, scale: 0.85 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={reduce ? undefined : { opacity: 0, scale: 0.85 }}
-                      className="pointer-events-auto shrink-0"
-                    >
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={scrollToTop}
-                        className="size-11 rounded-full border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/48"
-                        title="Trở về đầu trang"
-                        aria-label="Trở về đầu trang"
-                      >
-                        <ArrowUpIcon className="size-4" />
-                      </Button>
-                    </motion.div>
+                <div
+                  aria-hidden={!showBackToTop || undefined}
+                  className={cn(
+                    "shrink-0 flex items-center justify-end transition-[width,margin] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                    showBackToTop ? "w-11 ml-2 pointer-events-auto" : "w-0 ml-0 pointer-events-none",
                   )}
-                </AnimatePresence>
+                >
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    tabIndex={showBackToTop ? 0 : -1}
+                    onClick={scrollToTop}
+                    className={cn(
+                      "size-11 shrink-0 rounded-full border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/48",
+                      "transition-[opacity,transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                      showBackToTop ? "opacity-100 scale-100" : "opacity-0 scale-75",
+                    )}
+                    title="Trở về đầu trang"
+                    aria-label="Trở về đầu trang"
+                  >
+                    <ArrowUpIcon className="size-4" />
+                  </Button>
+                </div>
               </div>,
               document.body,
             )}

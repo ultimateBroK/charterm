@@ -12,7 +12,7 @@ import {
   Minimize2Icon,
   Share2Icon,
 } from "lucide-react";
-import { getBlogPostBySlug } from "@/lib/blog/posts-data";
+import { BLOG_POSTS, getBlogPostBySlug } from "@/lib/blog/posts-data";
 import {
   extractCoverPaletteFromUrl,
   getCachedCoverPalette,
@@ -215,6 +215,10 @@ function FocusModeBarButton() {
 
 export function BlogPostView({ slug }: { slug: string }) {
   const post = getBlogPostBySlug(slug);
+  const postIndex = BLOG_POSTS.findIndex((p) => p.slug === slug);
+  const issueNumber = String(
+    postIndex >= 0 ? BLOG_POSTS.length - postIndex : 1,
+  ).padStart(2, "0");
   const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
@@ -361,7 +365,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                           : "opacity-100 translate-y-0 pointer-events-auto",
                       )}
                     >
-                      <Breadcrumb size="sm" maxItems={2} className="min-w-0">
+                      <Breadcrumb size="sm" maxItems={2} className="min-w-0 text-muted-foreground/80">
                         <Breadcrumb.List className="flex-nowrap">
                           <Breadcrumb.Item className="shrink-0">
                             <Breadcrumb.Link render={<Link to="/blog" />}>
@@ -495,19 +499,54 @@ export function BlogPostView({ slug }: { slug: string }) {
                           },
                         }}
                       >
-                        <ScrollHeader.Description className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-micro font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                          <span
-                            aria-hidden="true"
-                            className="size-1.5 rounded-full shrink-0"
-                            style={{ backgroundColor: "var(--cover-accent)" }}
-                          />
-                          <span>{post.categoryName}</span>
-                          <span className="md:hidden inline-flex items-center gap-1.5 text-muted-foreground/80">
-                            <span aria-hidden="true">·</span>
+                        <ScrollHeader.Description
+                          render={<div />}
+                          className="space-y-2.5 text-muted-foreground"
+                        >
+                          {/* Row 1: Archival Monograph Issue Stamp + Category */}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className="inline-flex items-baseline gap-1 rounded-full border px-2.5 py-0.5 backdrop-blur-sm shrink-0"
+                              style={{
+                                borderColor: "color-mix(in oklab, var(--cover-accent) 32%, var(--border))",
+                                backgroundColor: "color-mix(in oklab, var(--cover-accent) 11%, transparent)",
+                              }}
+                            >
+                              <span
+                                className="font-serif italic text-[12px] font-semibold leading-none"
+                                style={{ color: "var(--cover-accent)" }}
+                              >
+                                No.
+                              </span>
+                              <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] tabular-nums text-foreground">
+                                {issueNumber}
+                              </span>
+                            </span>
+                            <span className="text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-foreground/85 truncate">
+                              {post.categoryName}
+                            </span>
+                          </div>
+
+                          {/* Chromatic Accent Lead Rule */}
+                          <div aria-hidden="true" className="flex items-center">
+                            <span
+                              className="h-[2px] w-9 rounded-full shrink-0"
+                              style={{ backgroundColor: "var(--cover-accent)" }}
+                            />
+                            <span className="h-px flex-1 bg-gradient-to-r from-border-strong/75 via-border/45 to-transparent" />
+                          </div>
+
+                          {/* Row 2 (Mobile): Edge-to-Edge Date & Read-Time Ledger */}
+                          <div className="md:hidden flex items-center justify-between gap-3 font-mono text-[10.5px] uppercase tracking-[0.12em] tabular-nums text-muted-foreground">
                             <span>{post.date}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{post.readTime}</span>
-                          </span>
+                            <span className="inline-flex items-center gap-1.5 shrink-0 text-foreground/80">
+                              <ClockIcon
+                                className="size-3 shrink-0"
+                                style={{ color: "var(--cover-accent)" }}
+                              />
+                              <span>{post.readTime}</span>
+                            </span>
+                          </div>
                         </ScrollHeader.Description>
                       </motion.div>
 
@@ -523,7 +562,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         <ScrollHeader.Title
                           render={<h1 />}
-                          className="font-serif font-semibold text-[24px] sm:text-[32px] lg:text-[36px] xl:text-[40px] tracking-[-0.025em] leading-[1.18] sm:leading-[1.14] text-foreground text-balance pb-0.5"
+                          className="font-serif font-semibold text-[25px] sm:text-[32px] lg:text-[36px] xl:text-[40px] tracking-[-0.028em] leading-[1.16] sm:leading-[1.14] text-foreground text-balance pb-0.5"
                         >
                           {post.title}
                         </ScrollHeader.Title>
