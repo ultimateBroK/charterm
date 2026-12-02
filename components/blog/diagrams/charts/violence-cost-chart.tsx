@@ -65,7 +65,7 @@ const VIOLENCE_LABELS: Record<string, string> = {
   rebellionRisk: "Rủi Ro Bị Bật Lại / Bạo Loạn (%)",
 };
 
-export function EvilViolenceCostChart() {
+export function ViolenceCostChart() {
   const [activeMode, setActiveMode] = useState<"comparison" | "mechanisms">("comparison");
   const [selectedStage, setSelectedStage] = useState<number>(2);
 

@@ -19,7 +19,7 @@ const BUBBLE_LABELS: Record<string, string> = {
   cloPrivateCredit: "CLO / Leveraged Loans (2024) - Tỷ USD",
 };
 
-export function EvilWallstreetBubbleEvolutionChart() {
+export function WallStreetBubbleEvolutionChart() {
   return (
     <BlogChartFrame
       tone="success"

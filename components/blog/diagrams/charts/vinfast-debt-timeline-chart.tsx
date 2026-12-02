@@ -19,7 +19,7 @@ const DEBT_LABELS: Record<string, string> = {
   accumulatedLoss: "Lỗ Lũy Kế VinFast (Tỷ VNĐ)",
 };
 
-export function EvilVinfastDebtTimelineChart() {
+export function VinfastDebtTimelineChart() {
   return (
     <BlogChartFrame
       tone="warning"

@@ -51,8 +51,8 @@ import {
   ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
-import { EvilViolenceCostChart } from "../diagrams/evil-charts/evil-violence-cost-chart";
-import { EvilPersonaRadarChart } from "../diagrams/evil-charts/evil-persona-radar-chart";
+import { ViolenceCostChart } from "../diagrams/charts/violence-cost-chart";
+import { PersonaMatrixChart } from "../diagrams/charts/persona-matrix-chart";
 
 /* ------------------------------------------------------------------ */
 /* Table of Contents Sections                                         */
@@ -496,8 +496,8 @@ export function ChuHeoChanCuuArticle() {
               </ArticleParagraph>
             </ArticlePillarCard>
 
-            {/* EvilChart: Mô hình Tiết Kiệm Chi Phí Bạo Lực */}
-            <EvilViolenceCostChart />
+            {/* Chart: Mô hình Tiết Kiệm Chi Phí Bạo Lực */}
+            <ViolenceCostChart />
 
             <ArticleCallout variant="neutral" icon={LockIcon} title="Ống giảm thanh cho khẩu súng">
               <ul className="list-disc list-inside space-y-1.5 text-xs sm:text-sm">
@@ -791,8 +791,8 @@ export function ChuHeoChanCuuArticle() {
               </AnimatePresence>
             </div>
 
-            {/* EvilChart: Radar 5 Chiều So Sánh 3 Persona & Bộ Lọc Cui Bono */}
-            <EvilPersonaRadarChart />
+            {/* Chart: Radar 5 Chiều So Sánh 3 Persona & Bộ Lọc Cui Bono */}
+            <PersonaMatrixChart />
           </div>
         </ArticleSection>
 

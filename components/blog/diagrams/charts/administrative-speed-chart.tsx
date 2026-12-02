@@ -20,7 +20,7 @@ const SYSTEM_COMPARISON_DATA: RadarChartDatum[] = [
   { attribute: "Rủi Ro Sụp Đổ Domino (F1)", threeTier: 20, twoTier: 92 },
 ];
 
-export function EvilAdministrativeSpeedChart() {
+export function AdministrativeSpeedChart() {
   const [activeTab, setActiveTab] = useState<"radar" | "feedback">("radar");
 
   return (

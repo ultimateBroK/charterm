@@ -23,7 +23,7 @@ import {
   ArticleImage,
 } from "../../blog-article-shell";
 import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
-import { EvilTransitRadarChart } from "../../diagrams/evil-charts/evil-transit-radar-chart";
+import { TransitInfrastructureChart } from "../../diagrams/charts/transit-infrastructure-chart";
 
 export function Part3VanhDai1VaXanhSM() {
   return (
@@ -214,7 +214,7 @@ graph TD
           />
         </div>
 
-        <EvilTransitRadarChart />
+        <TransitInfrastructureChart />
 
         <ArticleParagraph className="font-semibold text-foreground pt-3">
           Sự thật doanh số VinFast và Bản hợp đồng nô lệ Xanh SM:

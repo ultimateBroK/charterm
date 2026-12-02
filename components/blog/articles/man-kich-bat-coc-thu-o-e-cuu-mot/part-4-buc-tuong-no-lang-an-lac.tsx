@@ -22,8 +22,8 @@ import {
 } from "../../blog-article-shell";
 import { Button } from "@/components/panelui/button";
 import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
-import { EvilVinhomesFinancialChart } from "../../diagrams/evil-charts/evil-vinhomes-financial-chart";
-import { EvilVinfastDebtTimelineChart } from "../../diagrams/evil-charts/evil-vinfast-debt-timeline-chart";
+import { VinhomesFinancialChart } from "../../diagrams/charts/vinhomes-financial-chart";
+import { VinfastDebtTimelineChart } from "../../diagrams/charts/vinfast-debt-timeline-chart";
 
 const FIVE_QUESTIONS = [
   { q: "– Tiền thật đâu?", sub: "Dòng tiền từ hoạt động kinh doanh cốt lõi hay từ phát hành trái phiếu và vay đảo nợ?" },
@@ -87,7 +87,7 @@ export function Part4BucTuongNoLangAnLac() {
           caption="Hình 33: Cơ cấu dư nợ vay của VIC tính đến cuối quý II/2024 (Nguồn: Vietcap) — Gần 30% là nợ USD"
         />
 
-        <EvilVinfastDebtTimelineChart />
+        <VinfastDebtTimelineChart />
 
         <ArticleParagraph className="font-semibold text-foreground pt-3">
           Vậy con bò sữa Vinhomes có đủ sức để vắt ra tiền cứu mẹ không?
@@ -123,7 +123,7 @@ export function Part4BucTuongNoLangAnLac() {
           caption="Hình 35: Lợi nhuận gộp Vinhomes giảm sâu xuống 29.7% và chi phí lãi vay đốt hơn 900 tỷ đồng mỗi tháng"
         />
 
-        <EvilVinhomesFinancialChart />
+        <VinhomesFinancialChart />
 
         <ArticleParagraph>
           Doanh thu tăng lên 13.847 tỷ thực chất là cú &quot;xả hàng tồn&quot; giá rẻ (giá vốn đội lên 9.723 tỷ khiến biên lợi nhuận gộp teo tóp chỉ còn 29,7% so với 60-70% trước đây). Phần lớn doanh thu đến từ bán buôn (bulk sales) nội bộ cho VMI JSC chứ bán lẻ cá nhân sụt giảm mạnh. Doanh thu tài chính sụt 76% (từ 9.704 tỷ → 2.373 tỷ) trong khi chi phí tài chính đội lên 73% (3.040 tỷ, mỗi tháng đốt hơn 900 tỷ trả lãi).

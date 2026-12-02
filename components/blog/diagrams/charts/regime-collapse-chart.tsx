@@ -49,7 +49,7 @@ const REGIME_LABELS: Record<string, string> = {
   sponsorAbandon: "Cường Quốc Buông Tay",
 };
 
-export function EvilRegimeCollapseChart() {
+export function RegimeCollapseChart() {
   const [activeTab, setActiveTab] = useState<"simulator" | "history">("simulator");
 
   const [economicPain, setEconomicPain] = useState<number>(75);

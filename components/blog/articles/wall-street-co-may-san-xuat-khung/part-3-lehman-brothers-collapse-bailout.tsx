@@ -28,7 +28,7 @@ import {
 } from "../../blog-article-shell";
 import { Badge } from "@/components/panelui/badge";
 import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
-import { EvilWallstreetLeverageChart } from "../../diagrams/evil-charts/evil-wallstreet-leverage-chart";
+import { WallStreetLeverageChart } from "../../diagrams/charts/wall-street-leverage-chart";
 
 export function Part3LehmanBrothersCollapseBailout() {
   return (
@@ -192,7 +192,7 @@ export function Part3LehmanBrothersCollapseBailout() {
           />
         </div>
 
-        <EvilWallstreetLeverageChart />
+        <WallStreetLeverageChart />
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}

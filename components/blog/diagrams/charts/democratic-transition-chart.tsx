@@ -46,7 +46,7 @@ const VACUUM_SCENARIOS: {
   },
 ];
 
-export function EvilDemocraticTransitionChart() {
+export function DemocraticTransitionChart() {
   const [activeTab, setActiveTab] = useState<"radar" | "vacuum">("radar");
 
   return (

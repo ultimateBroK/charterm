@@ -40,7 +40,7 @@ const CUI_BONO_CASES = [
   },
 ];
 
-export function EvilPersonaRadarChart() {
+export function PersonaMatrixChart() {
   const [activeTab, setActiveTab] = useState<"radar" | "cuibono">("radar");
 
   return (

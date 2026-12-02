@@ -24,7 +24,7 @@ import {
 } from "../../blog-article-shell";
 import { Badge } from "@/components/panelui/badge";
 import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
-import { EvilEnergyPieChart } from "../../diagrams/evil-charts/evil-energy-pie-chart";
+import { EnergyMixChart } from "../../diagrams/charts/energy-mix-chart";
 
 export function Part2NghichLyDienThanVinfast() {
   const [copiedQuote, setCopiedQuote] = useState<string | null>(null);
@@ -225,7 +225,7 @@ export function Part2NghichLyDienThanVinfast() {
           </div>
         </div>
 
-        <EvilEnergyPieChart />
+        <EnergyMixChart />
 
         <ArticleParagraph>
           Tức là năng lượng tái tạo không bằng một góc điện than và thủy điện. Khi mặt trời lặn hoặc gió lặng, áp lực dồn hoàn toàn lên việc đốt than.

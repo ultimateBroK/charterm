@@ -30,7 +30,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
-import { EvilWallstreetBubbleEvolutionChart } from "../../diagrams/evil-charts/evil-wallstreet-bubble-evolution-chart";
+import { WallStreetBubbleEvolutionChart } from "../../diagrams/charts/wall-street-bubble-evolution-chart";
 
 export function Part4ShadowBankingCloTimebomb() {
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
@@ -210,7 +210,7 @@ export function Part4ShadowBankingCloTimebomb() {
           Thị trường CLO toàn cầu đã vượt <strong>1.4 nghìn tỷ USD</strong> (chiếm 70% thị trường institutional loans Mỹ). Năm 2024, lượng phát hành CLO đạt kỷ lục 191 tỷ USD chỉ trong 11 tháng. Thị trường CDS bảo hiểm nợ ngầm đạt <strong>4.3 nghìn tỷ USD</strong>, trong đó các hãng bảo hiểm nhân thọ (như Apollo/Athene) đang ôm bom nợ lớn nhất.
         </ArticleParagraph>
 
-        <EvilWallstreetBubbleEvolutionChart />
+        <WallStreetBubbleEvolutionChart />
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}

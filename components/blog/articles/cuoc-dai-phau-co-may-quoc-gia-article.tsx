@@ -46,8 +46,8 @@ import {
   ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
-import { EvilFourEnginesChart } from "../diagrams/evil-charts/evil-four-engines-chart";
-import { EvilAdministrativeSpeedChart } from "../diagrams/evil-charts/evil-administrative-speed-chart";
+import { FourEnginesChart } from "../diagrams/charts/four-engines-chart";
+import { AdministrativeSpeedChart } from "../diagrams/charts/administrative-speed-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
@@ -475,8 +475,8 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               ))}
             </div>
 
-            {/* EvilChart: Phân tích 4 Động Cơ Kinh Tế & Tái Cấu Trúc Nợ */}
-            <EvilFourEnginesChart />
+            {/* Chart: Phân tích 4 Động Cơ Kinh Tế & Tái Cấu Trúc Nợ */}
+            <FourEnginesChart />
 
             <ArticleImage
               src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/fig-06.png"
@@ -564,8 +564,8 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               Bằng cách xóa sổ hoàn toàn cấp Huyện, dòng lệnh trở thành đường ống thẳng trơn láng. Khi cần giải phóng mặt bằng cho đại dự án, lệnh từ Chủ tịch Tỉnh bắn thẳng xuống Chủ tịch Xã thi hành ngay lập tức, không còn phải qua khâu đàm phán lòng vòng.
             </ArticleParagraph>
 
-            {/* EvilChart: Đối sánh Mô hình Quản trị 3 Cấp vs 2 Cấp Siêu Tốc */}
-            <EvilAdministrativeSpeedChart />
+            {/* Chart: Đối sánh Mô hình Quản trị 3 Cấp vs 2 Cấp Siêu Tốc */}
+            <AdministrativeSpeedChart />
 
             <ArticleImage
               src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/fig-09.png"

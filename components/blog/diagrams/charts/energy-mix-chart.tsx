@@ -13,7 +13,7 @@ const ENERGY_PIE_DATA: PieDatum[] = [
   { label: "Điện Nhập khẩu", value: 1.33, color: "chart-5" },
 ];
 
-export function EvilEnergyPieChart() {
+export function EnergyMixChart() {
   return (
     <BlogChartFrame
       tone="warning"

@@ -39,8 +39,8 @@ import {
   ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
-import { EvilRegimeCollapseChart } from "../diagrams/evil-charts/evil-regime-collapse-chart";
-import { EvilDemocraticTransitionChart } from "../diagrams/evil-charts/evil-democratic-transition-chart";
+import { RegimeCollapseChart } from "../diagrams/charts/regime-collapse-chart";
+import { DemocraticTransitionChart } from "../diagrams/charts/democratic-transition-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
@@ -451,8 +451,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               ))}
             </div>
 
-            {/* EvilChart: Mô phỏng Động lực học 3 Trụ Cột Sụp Đổ */}
-            <EvilRegimeCollapseChart />
+            {/* Chart: Mô phỏng Động lực học 3 Trụ Cột Sụp Đổ */}
+            <RegimeCollapseChart />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5">
               <ArticleImage
@@ -597,8 +597,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               </ol>
             </ArticleCard>
 
-            {/* EvilChart: Ma Trận 5 Điều Kiện Chuyển Đổi Dân Chủ Hòa Bình */}
-            <EvilDemocraticTransitionChart />
+            {/* Chart: Ma Trận 5 Điều Kiện Chuyển Đổi Dân Chủ Hòa Bình */}
+            <DemocraticTransitionChart />
           </div>
         </ArticleSection>
 

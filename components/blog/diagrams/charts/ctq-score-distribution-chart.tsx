@@ -32,7 +32,7 @@ const CTQ_LABELS: Record<string, string> = {
   nationalRate: "Phổ chuẩn Toàn Quốc (%)",
 };
 
-export function EvilCtqScoreDistributionChart() {
+export function CtqScoreDistributionChart() {
   const [activeTab, setActiveTab] = useState<"overview" | "social" | "paradox">("overview");
   const [examRooms, setExamRooms] = useState<number>(15);
   const [minutesPerCode, setMinutesPerCode] = useState<number>(30);

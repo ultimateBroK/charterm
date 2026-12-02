@@ -16,7 +16,7 @@ const VINHOMES_LABELS: Record<string, string> = {
   q1_2025: "Quý 1/2025",
 };
 
-export function EvilVinhomesFinancialChart() {
+export function VinhomesFinancialChart() {
   return (
     <BlogChartFrame
       tone="destructive"

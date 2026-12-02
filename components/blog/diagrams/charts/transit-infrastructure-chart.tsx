@@ -14,7 +14,7 @@ const TRANSIT_DATA: RadarChartDatum[] = [
   { subject: "Không xe cá nhân", Hanoi: 12, Beijing: 90, London: 92, Paris: 89 },
 ];
 
-export function EvilTransitRadarChart() {
+export function TransitInfrastructureChart() {
   return (
     <BlogChartFrame
       tone="info"

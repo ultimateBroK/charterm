@@ -9,19 +9,19 @@ import { LatexMath } from "./latex-math";
 import { InteractiveSmcCandlestickChart } from "./interactive-smc-candlestick-chart";
 import { BlogChartFrame } from "./blog-chart-frame";
 import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
-import { EvilAdministrativeSpeedChart } from "./evil-charts/evil-administrative-speed-chart";
-import { EvilCtqScoreDistributionChart } from "./evil-charts/evil-ctq-score-distribution-chart";
-import { EvilDemocraticTransitionChart } from "./evil-charts/evil-democratic-transition-chart";
-import { EvilEnergyPieChart } from "./evil-charts/evil-energy-pie-chart";
-import { EvilFourEnginesChart } from "./evil-charts/evil-four-engines-chart";
-import { EvilPersonaRadarChart } from "./evil-charts/evil-persona-radar-chart";
-import { EvilRegimeCollapseChart } from "./evil-charts/evil-regime-collapse-chart";
-import { EvilTransitRadarChart } from "./evil-charts/evil-transit-radar-chart";
-import { EvilVinfastDebtTimelineChart } from "./evil-charts/evil-vinfast-debt-timeline-chart";
-import { EvilVinhomesFinancialChart } from "./evil-charts/evil-vinhomes-financial-chart";
-import { EvilViolenceCostChart } from "./evil-charts/evil-violence-cost-chart";
-import { EvilWallstreetBubbleEvolutionChart } from "./evil-charts/evil-wallstreet-bubble-evolution-chart";
-import { EvilWallstreetLeverageChart } from "./evil-charts/evil-wallstreet-leverage-chart";
+import { AdministrativeSpeedChart } from "./charts/administrative-speed-chart";
+import { CtqScoreDistributionChart } from "./charts/ctq-score-distribution-chart";
+import { DemocraticTransitionChart } from "./charts/democratic-transition-chart";
+import { EnergyMixChart } from "./charts/energy-mix-chart";
+import { FourEnginesChart } from "./charts/four-engines-chart";
+import { PersonaMatrixChart } from "./charts/persona-matrix-chart";
+import { RegimeCollapseChart } from "./charts/regime-collapse-chart";
+import { TransitInfrastructureChart } from "./charts/transit-infrastructure-chart";
+import { VinfastDebtTimelineChart } from "./charts/vinfast-debt-timeline-chart";
+import { VinhomesFinancialChart } from "./charts/vinhomes-financial-chart";
+import { ViolenceCostChart } from "./charts/violence-cost-chart";
+import { WallStreetBubbleEvolutionChart } from "./charts/wall-street-bubble-evolution-chart";
+import { WallStreetLeverageChart } from "./charts/wall-street-leverage-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -104,15 +104,15 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(html).not.toContain("bg-slate-950");
   });
 
-  it("renders all 13 blog evil-charts with PanelUI Frame under SSR without crashing", () => {
+  it("renders all 13 blog charts with PanelUI Frame under SSR without crashing", () => {
     const tabbedCharts = [
-      { name: "EvilCtqScoreDistributionChart", el: <EvilCtqScoreDistributionChart /> },
-      { name: "EvilRegimeCollapseChart", el: <EvilRegimeCollapseChart /> },
-      { name: "EvilViolenceCostChart", el: <EvilViolenceCostChart /> },
-      { name: "EvilAdministrativeSpeedChart", el: <EvilAdministrativeSpeedChart /> },
-      { name: "EvilDemocraticTransitionChart", el: <EvilDemocraticTransitionChart /> },
-      { name: "EvilFourEnginesChart", el: <EvilFourEnginesChart /> },
-      { name: "EvilPersonaRadarChart", el: <EvilPersonaRadarChart /> },
+      { name: "CtqScoreDistributionChart", el: <CtqScoreDistributionChart /> },
+      { name: "RegimeCollapseChart", el: <RegimeCollapseChart /> },
+      { name: "ViolenceCostChart", el: <ViolenceCostChart /> },
+      { name: "AdministrativeSpeedChart", el: <AdministrativeSpeedChart /> },
+      { name: "DemocraticTransitionChart", el: <DemocraticTransitionChart /> },
+      { name: "FourEnginesChart", el: <FourEnginesChart /> },
+      { name: "PersonaMatrixChart", el: <PersonaMatrixChart /> },
     ];
     for (const item of tabbedCharts) {
       const html = renderToString(item.el);
@@ -121,12 +121,12 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     }
 
     const staticCharts = [
-      <EvilEnergyPieChart key="energy" />,
-      <EvilTransitRadarChart key="transit" />,
-      <EvilVinfastDebtTimelineChart key="vinfast" />,
-      <EvilVinhomesFinancialChart key="vinhomes" />,
-      <EvilWallstreetBubbleEvolutionChart key="bubble" />,
-      <EvilWallstreetLeverageChart key="leverage" />,
+      <EnergyMixChart key="energy" />,
+      <TransitInfrastructureChart key="transit" />,
+      <VinfastDebtTimelineChart key="vinfast" />,
+      <VinhomesFinancialChart key="vinhomes" />,
+      <WallStreetBubbleEvolutionChart key="bubble" />,
+      <WallStreetLeverageChart key="leverage" />,
     ];
     for (const el of staticCharts) {
       const html = renderToString(el);

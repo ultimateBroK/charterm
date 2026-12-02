@@ -18,7 +18,7 @@ const LEVERAGE_LABELS: Record<string, string> = {
   leverageRatio: "Đòn bẩy tài chính (x:1)",
 };
 
-export function EvilWallstreetLeverageChart() {
+export function WallStreetLeverageChart() {
   return (
     <BlogChartFrame
       tone="destructive"

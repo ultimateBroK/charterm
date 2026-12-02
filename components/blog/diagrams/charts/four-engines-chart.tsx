@@ -66,7 +66,7 @@ const RESTRUCTURE_OBJECTIVES = [
   },
 ];
 
-export function EvilFourEnginesChart() {
+export function FourEnginesChart() {
   const [activeTab, setActiveTab] = useState<"engines" | "restructure">("engines");
 
   return (

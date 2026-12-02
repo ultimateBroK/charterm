@@ -171,20 +171,53 @@ describe("Blog codebase migration compliance", () => {
     expect(violations).toEqual([]);
   });
 
-  it("uses native PanelUI charts instead of EvilCharts, bans raw range inputs, and eliminates slop emojis", () => {
-    const diagramFiles = walkTsx(path.join(process.cwd(), "components/blog/diagrams"));
+  it("uses native PanelUI charts with standardized names instead of EvilCharts, bans raw range inputs, and eliminates slop emojis", () => {
+    const evilChartsDir = path.join(process.cwd(), "components/blog/diagrams/evil-charts");
+    const chartsDir = path.join(process.cwd(), "components/blog/diagrams/charts");
     const allBlogFiles = [...files, ...walkTsx(path.join(process.cwd(), "lib/blog"))];
     const emojiRe = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u2600-\u27BF]/gu;
     const violations: string[] = [];
 
-    for (const file of diagramFiles) {
+    if (existsSync(evilChartsDir)) {
+      violations.push("components/blog/diagrams/evil-charts directory must not exist");
+    }
+
+    if (!existsSync(chartsDir)) {
+      violations.push("components/blog/diagrams/charts directory is missing");
+    } else {
+      for (const name of readdirSync(chartsDir)) {
+        const full = path.join(chartsDir, name);
+        if (!statSync(full).isFile()) continue;
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*-chart\.tsx$/.test(name) || name.startsWith("evil-")) {
+          violations.push(`components/blog/diagrams/charts/${name} violates <semantic-topic>-chart.tsx convention`);
+          continue;
+        }
+        const expectedExport = name
+          .replace(/\.tsx$/, "")
+          .split("-")
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join("");
+        const src = readFileSync(full, "utf8");
+        if (!new RegExp(`export function ${expectedExport}\\s*\\(`).test(src)) {
+          violations.push(`components/blog/diagrams/charts/${name} must export function ${expectedExport}()`);
+        }
+      }
+    }
+
+    for (const file of files) {
       const src = readFileSync(file, "utf8");
       const rel = path.relative(process.cwd(), file);
       if (src.includes("@/components/evilcharts/")) {
         violations.push(`${rel} still imports @/components/evilcharts/`);
       }
+      if (src.includes("evil-charts")) {
+        violations.push(`${rel} still references evil-charts`);
+      }
       if (/<Evil[A-Za-z0-9]+/.test(src)) {
         violations.push(`${rel} still renders <Evil*Chart>`);
+      }
+      if (/\bEvil[A-Z][A-Za-z0-9]*Chart\b/.test(src) || src.includes("EvilChart")) {
+        violations.push(`${rel} still references Evil*Chart / EvilChart`);
       }
     }
 
