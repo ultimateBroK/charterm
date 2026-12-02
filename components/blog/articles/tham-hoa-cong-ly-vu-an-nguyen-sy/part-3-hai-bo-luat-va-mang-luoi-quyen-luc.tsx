@@ -38,6 +38,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
       <ArticleSection
         id="hai-bo-luat-dac-quyen-dang-vien"
         title="“Hai Bộ Luật” & Cơ Chế Đặc Quyền Nomenklatura Của Giới Tinh Hoa"
+        subtitle="Vì sao cùng một hành vi gây tai nạn chết người lại có hai tốc độ tố tụng và hai tiêu chuẩn xử lý hoàn toàn khác biệt."
         icon={Building2Icon}
       >
         <ArticleParagraph>
@@ -109,6 +110,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
       <ArticleSection
         id="mang-luoi-quyen-luc-hung-yen"
         title="Chiếc Ô Quyền Lực Phe Cánh Hưng Yên & Sự Thăng Tiến Của Lâm Thị Phương Thanh"
+        subtitle="Truy vết mối liên hệ nhân sự cấp cao và hành trình quyền lực giúp hồ sơ vụ án rơi vào vùng im lặng kéo dài."
         icon={NetworkIcon}
       >
         <ArticleParagraph>

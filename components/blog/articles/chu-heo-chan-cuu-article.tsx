@@ -32,6 +32,8 @@ import {
   RotateCcwIcon,
   ArrowRightIcon,
   TrendingUpIcon,
+  CrosshairIcon,
+  EyeOffIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
@@ -114,7 +116,7 @@ const PERSONAS = [
     title: "1. Cừu Ngoan (99% Đám đông)",
     tag: "Tuân thủ Mù quáng",
     subtitle: "Hành động vì 'SỢ và TIN'",
-    icon: "🐑",
+    Icon: UsersIcon,
     color: "emerald",
     behavior: "Dừng đèn đỏ vì tin đèn đỏ là 'đạo đức'. Đóng đủ các loại phí vì tin vào lòng yêu nước trên TV. Tin vào 'bánh vẽ' vĩ mô 10 năm nữa sẽ đến đồng cỏ xanh.",
     fatalFlaw: "Tự động tắt chế độ phản biện khi thấy bằng cấp hay sắc phục; khi sói đến thì chờ 'Nhà nước giải cứu' và xếp hàng vào lò mổ mà vẫn tưởng đi tắm.",
@@ -125,7 +127,7 @@ const PERSONAS = [
     title: "2. Phá luật Ngu dốt (Tội phạm vặt / Trẻ trâu)",
     tag: "Bản năng & Hỗn loạn",
     subtitle: "Phá luật để 'Chứng tỏ bản thân'",
-    icon: "🐺",
+    Icon: CrosshairIcon,
     color: "red",
     behavior: "Vượt đèn đỏ để ra vẻ ngầu, trốn thuế lộ liễu, thách thức bộ máy cưỡng chế bằng sự manh động thiếu tính toán.",
     fatalFlaw: "Thiếu hiểu biết về cán cân lực lượng, làm mồi ngon cho bộ máy bạo lực hợp pháp trừng phạt thích đáng.",
@@ -136,7 +138,7 @@ const PERSONAS = [
     title: "3. Kẻ Săn mồi Thận trọng (Sói mặc Vest)",
     tag: "Hòa nhập nhưng Không hòa tan",
     subtitle: "Hành động vì 'TÍNH TOÁN LỢI ÍCH & SINH TỒN'",
-    icon: "🕶️",
+    Icon: EyeOffIcon,
     color: "amber",
     behavior: "Dừng đèn đỏ vì tính toán: 'Vượt đèn tiết kiệm 30s nhưng rủi ro tai nạn/phạt là quá cao'. Đóng thuế như 'chi phí kinh doanh' trả cho băng mafia lớn nhất để yên ổn làm ăn. Luôn tích lũy Vàng, Tiền mặt, Tri thức thực chiến, Phương án B & C.",
     fatalFlaw: "Bị đám đông gọi là 'thực dụng' hoặc 'hèn nhát' — nhưng chính là kẻ duy nhất sống sót nguyên vẹn khi biến cố lớn ập đến.",
@@ -226,9 +228,8 @@ export function ChuHeoChanCuuArticle() {
       sections={SECTIONS}
       themeColor="emerald"
       topicLabel="Triết học Xã hội & Quyền lực"
-      readTime="12 phút"
+      readTime="12 phút đọc"
     >
-      <div className="space-y-6 sm:space-y-8 text-foreground leading-relaxed">
         {/* ============================================================ */}
         {/* HERO BANNER & QUOTE                                          */}
         {/* ============================================================ */}
@@ -266,14 +267,6 @@ export function ChuHeoChanCuuArticle() {
             <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Ảo ảnh về kẻ chăn dắt">
               Vậy nếu bất chợt, chú heo chăn cừu này biến thành con sói hung ác, giết hết con này đến con khác thì cả lũ chết gần hết rồi mới biết: Vì chúng <strong>mù quáng tin ở kẻ chăn dắt</strong> chứ không còn tin ở <strong>bản năng sinh tồn</strong> của mình — thứ vốn dĩ dẫn chúng đến những đồng cỏ xanh và nguồn nước mát.
             </ArticleCallout>
-
-            {/* Satirical Art 1 */}
-            <ArticleImage
-              src="/images/blog/chu-heo-chan-cuu/cover.jpg"
-              alt="Animal Farm (1954) – The EOFFTV Review - Chú heo chăn cừu"
-              caption="Hình ảnh minh họa: Animal Farm (1954) — Bi kịch của bầy súc vật giao phó số phận cho kẻ có tài hùng biện."
-              priority
-            />
           </div>
         </ArticleSection>
 
@@ -654,7 +647,7 @@ export function ChuHeoChanCuuArticle() {
                     onClick={() => setSelectedCuiBono(idx)}
                     className={cn(
                       "rounded-full text-xs cursor-pointer",
-                      selectedCuiBono === idx && "bg-emerald-600 hover:bg-emerald-500 text-white"
+                      selectedCuiBono === idx && "bg-primary hover:bg-primary/90 text-primary-foreground"
                     )}
                   >
                     Case {idx + 1}: {item.policy.split("&")[0]}
@@ -758,7 +751,7 @@ export function ChuHeoChanCuuArticle() {
                         : "border-border/60 bg-card/40 hover:bg-accent/40"
                     )}
                   >
-                    <div className="text-xl mb-1">{p.icon}</div>
+                    <p.Icon className="size-5 text-primary mb-1.5" />
                     <div className="font-bold text-sm text-foreground">{p.title}</div>
                     <div className="text-xs text-muted-foreground">{p.tag}</div>
                   </button>
@@ -773,9 +766,13 @@ export function ChuHeoChanCuuArticle() {
                   exit={{ opacity: 0, y: -10 }}
                   className="rounded-2xl border border-emerald-500/30 bg-card/80 p-5 space-y-3"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="text-base font-bold text-foreground">
-                      {PERSONAS[selectedPersona].icon} {PERSONAS[selectedPersona].title}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-base font-bold text-foreground flex items-center gap-2">
+                      {(() => {
+                        const ActiveIcon = PERSONAS[selectedPersona].Icon;
+                        return <ActiveIcon className="size-4 text-primary shrink-0" />;
+                      })()}
+                      <span>{PERSONAS[selectedPersona].title}</span>
                     </div>
                     <Badge variant="outline" className="text-xs font-mono text-emerald-400 border-emerald-500/30">
                       {PERSONAS[selectedPersona].subtitle}
@@ -880,8 +877,9 @@ export function ChuHeoChanCuuArticle() {
                   })}
                 </div>
                 {poll1Vote !== null && (
-                  <div className="text-xs text-emerald-500 font-mono">
-                    ✓ Cảm ơn bạn đã bình chọn! Ý kiến của bạn đã được ghi nhận.
+                  <div className="text-xs text-success font-mono flex items-center gap-1.5">
+                    <CheckIcon className="size-3.5 shrink-0" />
+                    <span>Cảm ơn bạn đã bình chọn! Ý kiến của bạn đã được ghi nhận.</span>
                   </div>
                 )}
               </div>
@@ -938,8 +936,9 @@ export function ChuHeoChanCuuArticle() {
                   })}
                 </div>
                 {poll2Vote !== null && (
-                  <div className="text-xs text-emerald-500 font-mono">
-                    ✓ Cảm ơn bạn đã bình chọn! Ý kiến của bạn đã được ghi nhận.
+                  <div className="text-xs text-success font-mono flex items-center gap-1.5">
+                    <CheckIcon className="size-3.5 shrink-0" />
+                    <span>Cảm ơn bạn đã bình chọn! Ý kiến của bạn đã được ghi nhận.</span>
                   </div>
                 )}
               </div>
@@ -985,7 +984,7 @@ export function ChuHeoChanCuuArticle() {
                 href="https://viettalk.substack.com/p/chu-heo-chan-cuu"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-2xs"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack
@@ -993,7 +992,6 @@ export function ChuHeoChanCuuArticle() {
             </div>
           </div>
         </ArticleSection>
-      </div>
     </BlogArticleShell>
   );
 }

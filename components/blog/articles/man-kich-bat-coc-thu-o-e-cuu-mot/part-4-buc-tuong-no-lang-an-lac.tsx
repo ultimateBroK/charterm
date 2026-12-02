@@ -35,7 +35,7 @@ const FIVE_QUESTIONS = [
 
 export function Part4BucTuongNoLangAnLac() {
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* SECTION 9: BỨC TƯỜNG NỢ 2026 & 'BÒ SỮA' VINHOMES            */}
       {/* ------------------------------------------------------------ */}
@@ -249,6 +249,6 @@ graph TD
           </div>
         </ArticleCard>
       </ArticleSection>
-    </div>
+    </>
   );
 }

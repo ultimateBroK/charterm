@@ -51,6 +51,7 @@ export function Part4DauMoVenezuela() {
         id="dau-mo-venezuela-asphalt"
         sectionBadge="P4.1"
         badge="Phần 4: Dầu mỏ Venezuela"
+        icon={FlameIcon}
         title="4.1. Asphalt Coup, Barroso II & Căn Bệnh Hà Lan Dame Dos"
         subtitle="Trầm tích Faja del Orinoco 1.200 tỷ thùng, giếng Barroso II phun trào và sự sụp đổ của hiệp ước Punto Fijo."
       >
@@ -243,6 +244,7 @@ export function Part4DauMoVenezuela() {
         id="hugo-chavez-cach-mang-bolivar"
         sectionBadge="P4.2"
         badge="Phần 4: Dầu mỏ Venezuela"
+        icon={ShieldAlertIcon}
         title="4.2. Hugo Chávez — Cú Lừa Hiến Pháp & Ảo Ảnh Thịnh Vượng"
         subtitle="Đảo chính 1992, triết luận Luật của kẻ cai trị, Hiến pháp 1999 và đòn thanh trừng 18.000 chuyên gia PDVSA."
       >
@@ -332,6 +334,7 @@ export function Part4DauMoVenezuela() {
         id="expropiese-quoc-huu-hoa"
         sectionBadge="P4.3"
         badge="Phần 4: Dầu mỏ Venezuela"
+        icon={AlertTriangleIcon}
         title="4.3. Cơn Điên 'Expropiese' & Tận Diệt Doanh Nghiệp Tư Nhân"
         subtitle="Quốc hữu hóa toàn diện, tư bản đỏ Boligarchs, bẫy tỷ giá CADIVI và cái chết bi tráng của Franklin Brito."
       >
@@ -458,6 +461,7 @@ export function Part4DauMoVenezuela() {
         id="trieu-dai-maduro-sup-do"
         sectionBadge="P4.4"
         badge="Phần 4: Dầu mỏ Venezuela"
+        icon={SkullIcon}
         title="4.4. Triều Đại Maduro — Ma Túy, Vàng Máu Arco Minero & Cấm Vận Dầu Mỏ"
         subtitle="Siêu lạm phát xóa 14 số 0, Cartel de los Soles, Quốc hội bù nhìn ANC và 7.7 triệu người dân đào tẩu."
       >
@@ -563,6 +567,7 @@ export function Part4DauMoVenezuela() {
         id="loi-ket-bai-hoc-lich-su"
         sectionBadge="P5.1"
         badge="Tổng kết & Bài học"
+        icon={SparklesIcon}
         title="5.1. Chu Kỳ Bi Kịch 500 Năm, Triết Luận Thị Trường & Tài Nguyên Kỷ Nguyên AI"
         subtitle="Lịch sử lặp lại lần đầu là bi kịch, lần thứ hai là trò hề. Bài học xương máu về thể chế và thị trường tự do."
       >

@@ -14,8 +14,6 @@ import {
   ZapIcon,
   SlidersIcon,
   ExternalLinkIcon,
-  CopyIcon,
-  CheckIcon,
   HelpCircleIcon,
   RotateCcwIcon,
   SplitIcon,
@@ -25,9 +23,13 @@ import {
   ArrowRightIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Alert } from "@/components/panelui/alert";
 import { Card } from "@/components/panelui/card";
-import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
+import { Frame } from "@/components/panelui/frame";
+import { Slider } from "@/components/panelui/slider";
+import { Tabs } from "@/components/panelui/tabs";
+import { BlogChartStatCard } from "@/components/blog/diagrams/blog-chart-frame";
 import {
   BlogArticleShell,
   ArticleSection,
@@ -37,6 +39,7 @@ import {
   ArticlePillarCard,
   ArticleQuote,
   ArticleImage,
+  ArticleCodeBlock,
   type BlogSectionItem,
 } from "../blog-article-shell";
 
@@ -260,87 +263,68 @@ export function NewKindOfModelArticle() {
         </ArticleParagraph>
 
         {/* Interactive Primitive Switcher */}
-        <div className="space-y-4 my-5">
-          <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-muted/60 border border-border">
-            {(["choice", "score", "noul"] as PrimitiveType[]).map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setSelectedPrimitive(type)}
-                className={cn(
-                  "px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2",
-                  selectedPrimitive === type
-                    ? "bg-blue-600 text-white shadow-xs font-mono"
-                    : "text-muted-foreground hover:text-foreground hover:bg-background/60"
-                )}
-              >
-                <span>{PRIMITIVES_DATA[type].name}</span>
-                <span className="text-[10px] opacity-75">({PRIMITIVES_DATA[type].vietnameseName})</span>
-              </button>
-            ))}
-          </div>
-
-          <Card className="p-5 sm:p-6 rounded-2xl border-border bg-card/90 space-y-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-foreground">
-                  Primitive: <span className="font-mono text-blue-500">{PRIMITIVES_DATA[selectedPrimitive].name}</span> — {PRIMITIVES_DATA[selectedPrimitive].vietnameseName}
-                </h3>
-                <p className="text-xs text-muted-foreground pt-0.5">
-                  {PRIMITIVES_DATA[selectedPrimitive].purpose}
-                </p>
-              </div>
-              <Badge variant="outline" className="text-xs font-mono border-blue-500/30 text-blue-400">
+        <Frame variant="band" className="my-4">
+          <Frame.Header>
+            <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+              <CpuIcon className="size-3.5 text-info shrink-0" />
+              <span>Primitive: {PRIMITIVES_DATA[selectedPrimitive].name} — {PRIMITIVES_DATA[selectedPrimitive].vietnameseName}</span>
+            </Frame.Title>
+            <Frame.Description className="text-xs">
+              {PRIMITIVES_DATA[selectedPrimitive].purpose}
+            </Frame.Description>
+            <Frame.Action>
+              <Badge variant="info" size="sm" className="font-mono">
                 System One Primitive
               </Badge>
-            </div>
+            </Frame.Action>
+          </Frame.Header>
 
-            <div className="p-3 rounded-lg bg-muted/50 border border-border text-xs text-foreground/85 font-medium">
+          <Frame.Panel className="p-3.5 sm:p-4 space-y-3.5">
+            <Tabs
+              variant="segmented"
+              value={selectedPrimitive}
+              onValueChange={(next) => {
+                if (next) setSelectedPrimitive(next as PrimitiveType);
+              }}
+            >
+              <Tabs.List aria-label="Chọn System One Primitive">
+                {(["choice", "score", "noul"] as PrimitiveType[]).map((type) => (
+                  <Tabs.Trigger key={type} value={type} className="text-xs font-mono">
+                    <span>{PRIMITIVES_DATA[type].name}</span>
+                    <span className="text-[10px] opacity-75">({PRIMITIVES_DATA[type].vietnameseName})</span>
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+            </Tabs>
+
+            <div className="p-3 rounded-lg bg-muted/40 border border-border-subtle text-xs text-foreground/85 font-medium">
               <strong>Ví dụ câu hỏi: </strong>{PRIMITIVES_DATA[selectedPrimitive].exampleQuestion}
             </div>
 
             {/* Code Viewer: Input State vs Output Json */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <div className="text-xs font-mono text-muted-foreground flex items-center justify-between">
-                  <span>Input Request (State + Questions)</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 text-[11px] px-2 text-muted-foreground"
-                    onClick={() => handleCopy(PRIMITIVES_DATA[selectedPrimitive].inputCode)}
-                  >
-                    <CopyIcon className="size-3 mr-1" /> Copy
-                  </Button>
-                </div>
-                <pre className="p-3.5 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto border border-zinc-800 leading-relaxed max-h-72">
-                  {PRIMITIVES_DATA[selectedPrimitive].inputCode}
-                </pre>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="text-xs font-mono text-muted-foreground flex items-center justify-between">
-                  <span>Output Response (Decision + Probabilities)</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 text-[11px] px-2 text-muted-foreground"
-                    onClick={() => handleCopy(PRIMITIVES_DATA[selectedPrimitive].outputCode)}
-                  >
-                    <CopyIcon className="size-3 mr-1" /> Copy
-                  </Button>
-                </div>
-                <pre className="p-3.5 rounded-xl bg-zinc-950 text-emerald-400 text-xs font-mono overflow-x-auto border border-zinc-800 leading-relaxed max-h-72">
-                  {PRIMITIVES_DATA[selectedPrimitive].outputCode}
-                </pre>
-              </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+              <ArticleCodeBlock
+                title="Input Request (State + Questions)"
+                language="json"
+                code={PRIMITIVES_DATA[selectedPrimitive].inputCode}
+                className="my-0"
+              />
+              <ArticleCodeBlock
+                title="Output Response (Decision + Probabilities)"
+                language="json"
+                code={PRIMITIVES_DATA[selectedPrimitive].outputCode}
+                className="my-0"
+              />
             </div>
 
-            <div className="text-xs text-blue-400/90 font-mono bg-blue-500/10 p-2.5 rounded-lg border border-blue-500/20">
-              💡 {PRIMITIVES_DATA[selectedPrimitive].highlight}
-            </div>
-          </Card>
-        </div>
+            <Alert tone="info" variant="plain">
+              <Alert.Icon />
+              <Alert.Description className="text-xs font-mono">
+                {PRIMITIVES_DATA[selectedPrimitive].highlight}
+              </Alert.Description>
+            </Alert>
+          </Frame.Panel>
+        </Frame>
       </ArticleSection>
 
       {/* ============================================================ */}
@@ -495,31 +479,32 @@ export function NewKindOfModelArticle() {
         </ArticleParagraph>
 
         {/* Interactive Smart Routing Simulator */}
-        <div className="space-y-4 my-6">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <SlidersIcon className="size-3.5 text-blue-500" />
-              Mô Phỏng Kiến Trúc Định Tuyến Phân Tầng (Smart Routing)
-            </span>
-            <Badge variant="outline" className="text-xs font-mono border-blue-500/30 text-blue-400">
-              Interactive Simulator
-            </Badge>
-          </div>
+        <Frame variant="band" className="my-4">
+          <Frame.Header>
+            <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+              <SlidersIcon className="size-3.5 text-info shrink-0" />
+              <span>Mô Phỏng Kiến Trúc Định Tuyến Phân Tầng (Smart Routing)</span>
+            </Frame.Title>
+            <Frame.Action>
+              <Badge variant="info" dot size="sm" className="font-mono">
+                Interactive Simulator
+              </Badge>
+            </Frame.Action>
+          </Frame.Header>
 
-          <Card className="p-5 sm:p-6 rounded-2xl border-border bg-card/90 space-y-5 shadow-sm">
-            <div className="space-y-2">
-              <div className="flex justify-between items-center text-sm">
-                <span className="font-semibold text-foreground">Ngưỡng tự tin kích hoạt tự động (Confidence Threshold):</span>
-                <span className="font-mono font-bold text-blue-500 text-base">{(confidenceThreshold * 100).toFixed(0)}%</span>
-              </div>
-              <input
-                type="range"
-                min="0.5"
-                max="0.95"
-                step="0.05"
-                value={confidenceThreshold}
-                onChange={(e) => setConfidenceThreshold(Number.parseFloat(e.target.value))}
-                className="w-full accent-blue-600 cursor-pointer"
+          <Frame.Panel className="p-3.5 sm:p-4 space-y-4">
+            <div className="space-y-1.5">
+              <Slider
+                variant="fill"
+                color="info"
+                size="sm"
+                label="Ngưỡng tự tin kích hoạt tự động (Confidence Threshold)"
+                min={50}
+                max={95}
+                step={5}
+                value={Math.round(confidenceThreshold * 100)}
+                onValueChange={(v) => setConfidenceThreshold(v / 100)}
+                format={(v) => `${v}%`}
               />
               <div className="flex justify-between text-[11px] font-mono text-muted-foreground">
                 <span>50% (Chấp nhận rủi ro)</span>
@@ -528,31 +513,35 @@ export function NewKindOfModelArticle() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-              <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-500/30 space-y-1">
-                <div className="text-[11px] font-mono uppercase text-blue-600 dark:text-blue-400 font-bold">Xử lý tự động qua Jev</div>
-                <div className="text-2xl font-black text-foreground">{automatedPercent}%</div>
-                <div className="text-xs text-muted-foreground">Tốc độ ~0.6s • Chi phí thấp</div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-500/30 space-y-1">
-                <div className="text-[11px] font-mono uppercase text-purple-600 dark:text-purple-400 font-bold">Chuyển tiếp Frontier LLM/Human</div>
-                <div className="text-2xl font-black text-foreground">{humanEscalationPercent}%</div>
-                <div className="text-xs text-muted-foreground">Trường hợp mơ hồ • Độ an toàn tối đa</div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 space-y-1">
-                <div className="text-[11px] font-mono uppercase text-emerald-600 dark:text-emerald-400 font-bold">Gia tốc toàn hệ thống</div>
-                <div className="text-2xl font-black text-foreground">{speedGain.toFixed(1)}x</div>
-                <div className="text-xs text-muted-foreground">Tối ưu chi phí & tài nguyên</div>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <BlogChartStatCard
+                tone="info"
+                label="Xử lý tự động qua Jev"
+                value={`${automatedPercent}%`}
+                hint="Tốc độ ~0.6s · Chi phí thấp"
+              />
+              <BlogChartStatCard
+                tone="warning"
+                label="Chuyển tiếp Frontier LLM/Human"
+                value={`${humanEscalationPercent}%`}
+                hint="Trường hợp mơ hồ · Độ an toàn tối đa"
+              />
+              <BlogChartStatCard
+                tone="success"
+                label="Gia tốc toàn hệ thống"
+                value={`${speedGain.toFixed(1)}x`}
+                hint="Tối ưu chi phí & tài nguyên"
+              />
             </div>
 
-            <div className="text-xs text-foreground/80 leading-relaxed bg-muted/40 p-3 rounded-lg border border-border">
-              <strong>Kịch bản: </strong>Nếu người dùng hỏi một câu rõ ràng (&gt;{Math.round(confidenceThreshold * 100)}%), Jev tự động ra quyết định gửi câu trả lời ngay lập tức. Nếu người dùng hỏi câu trúc trắc, khó hiểu, xác suất bị phân mảnh, hệ thống tự động đẩy về cho hỗ trợ viên con người hoặc gọi GPT-4o / Claude 3.5 Sonnet.
-            </div>
-          </Card>
-        </div>
+            <Alert tone="info" variant="plain">
+              <Alert.Icon />
+              <Alert.Description className="text-xs leading-relaxed">
+                <strong>Kịch bản: </strong>Nếu người dùng hỏi một câu rõ ràng (&gt;{Math.round(confidenceThreshold * 100)}%), Jev tự động ra quyết định gửi câu trả lời ngay lập tức. Nếu người dùng hỏi câu trúc trắc, khó hiểu, xác suất bị phân mảnh, hệ thống tự động đẩy về cho hỗ trợ viên con người hoặc gọi GPT-4o / Claude 3.5 Sonnet.
+              </Alert.Description>
+            </Alert>
+          </Frame.Panel>
+        </Frame>
 
         <ArticleCard variant="default" className="p-6 space-y-4">
           <div className="text-sm font-mono font-bold uppercase tracking-wider text-blue-500 flex items-center gap-2">

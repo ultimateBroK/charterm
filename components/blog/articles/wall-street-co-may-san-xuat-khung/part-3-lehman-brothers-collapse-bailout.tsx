@@ -32,13 +32,14 @@ import { EvilWallstreetLeverageChart } from "../../diagrams/evil-charts/evil-wal
 
 export function Part3LehmanBrothersCollapseBailout() {
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* SECTION 11: FED CHEAP MONEY & CANTILLON EFFECT              */}
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="tien-re-fed-cantillon"
         title="11. Dòng Sông 'Tiền Rẻ' của FED & Hiệu Ứng Bất Bình Đẳng Cantillon"
+        subtitle="Lãi suất 1% sau khủng hoảng dot-com bơm phồng giá tài sản và đẩy dòng tiền vào cơn sốt cho vay dưới chuẩn."
         icon={CoinsIcon}
         badge="Cội nguồn cơn say bất động sản"
       >
@@ -90,6 +91,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       <ArticleSection
         id="ninja-loans-vo-no-mbs"
         title="12. Quá Trình Bơm Bong Bóng: NINJA Loans, ARM 2/28 &amp; Cú Sụp Đổ Domino"
+        subtitle="Khi các khoản vay không cần thu nhập lẫn tài sản hết thời hạn ưu đãi và kéo sập cả chuỗi MBS gắn nhãn AAA."
         icon={TrendingDownIcon}
         badge="Gãy dòng tiền thế chấp"
       >
@@ -149,6 +151,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       <ArticleSection
         id="lehman-brothers-sup-do"
         title="13. Cơn Hấp Hối của Lehman Brothers: Vụ Phá Sản Lớn Nhất Lịch Sử Hoa Kỳ"
+        subtitle="Cuối tuần định mệnh tháng 9/2008 khi đòn bẩy 31:1 mất thanh khoản qua đêm và làm đóng băng thị trường repo toàn cầu."
         icon={SkullIcon}
         badge="15/09/2008: Ngày định mệnh"
       >
@@ -172,17 +175,17 @@ export function Part3LehmanBrothersCollapseBailout() {
           <MermaidDiagram
             title="Hiệu Ứng Domino Sụp Đổ Của Lehman Brothers & Đóng Băng Hệ Thống (09/2008)"
             chart={`flowchart TD
-    FED["📉 Fed Nâng Lãi Suất 1% ➔ 5.25%"] --> SUB["🏚️ Làn Sóng Vỡ Nợ Thế Chấp Dưới Chuẩn Subprime"]
-    SUB --> SEC["📉 Giá Trị MBS / CDO Lao Dốc ➔ Không Có Người Mua"]
-    SEC --> REPO["🚫 Thị Trường Repo Cắt Ký Quỹ & Cắt Vay Nóng"]
-    REPO --> LEH["💥 Lehman Brothers Cạn Thanh Khoản<br/>• Đòn bẩy 31:1 ➔ Vốn tự có bốc hơi sạch<br/>• Phá sản ngày 15/09/2008 ($691 Tỷ Nợ)"]
-    LEH --> RPF["⚠️ Quỹ Tiền Tệ Reserve Primary Fund 'Break the Buck'<br/>(Thủng mốc 1 USD/cổ phiếu)"]
-    RPF --> FREEZE["🧊 Đóng Băng Toàn Bộ Thị Trường Commercial Paper Toàn Cầu"]
-    FREEZE --> GOV["🏛️ Chính Phủ & Fed Can Thiệp Khẩn Cấp<br/>(Cứu AIG $182B + Gói TARP $700B)"]
+    FED["[FED] Nâng Lãi Suất 1% → 5.25%"] --> SUB["Làn Sóng Vỡ Nợ Thế Chấp Dưới Chuẩn Subprime"]
+    SUB --> SEC["Giá Trị MBS / CDO Lao Dốc → Không Có Người Mua"]
+    SEC --> REPO["Thị Trường Repo Cắt Ký Quỹ & Cắt Vay Nóng"]
+    REPO --> LEH["[LEHMAN] Cạn Thanh Khoản<br/>• Đòn bẩy 31:1 → Vốn tự có bốc hơi sạch<br/>• Phá sản ngày 15/09/2008 ($691 Tỷ Nợ)"]
+    LEH --> RPF["Quỹ Tiền Tệ Reserve Primary Fund 'Break the Buck'<br/>(Thủng mốc 1 USD/cổ phiếu)"]
+    RPF --> FREEZE["[FREEZE] Đóng Băng Toàn Bộ Thị Trường Commercial Paper Toàn Cầu"]
+    FREEZE --> GOV["[TARP] Chính Phủ & Fed Can Thiệp Khẩn Cấp<br/>(Cứu AIG $182B + Gói TARP $700B)"]
 
-    classDef shockStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef freezeStyle fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
-    classDef govStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
+    classDef shockStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef freezeStyle fill:#141417,stroke:#3b82f6,stroke-width:1.5px,color:#f4f4f5;
+    classDef govStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
     class FED,SUB,SEC shockStyle;
     class REPO,LEH,RPF,FREEZE freezeStyle;
     class GOV govStyle;`}
@@ -198,6 +201,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       <ArticleSection
         id="fannie-freddie-ap-luc-bac-kinh"
         title="14. Fannie Mae / Freddie Mac &amp; Cú Đòi Nợ 'Hạt Nhân' Từ Bắc Kinh"
+        subtitle="Sức ép từ chủ nợ nắm giữ hàng trăm tỷ USD trái phiếu GSE buộc Washington phải quốc hữu hóa bảo lãnh thanh toán."
         icon={BuildingIcon}
         badge="Địa chính trị tài chính ngầm"
       >
@@ -241,6 +245,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       <ArticleSection
         id="warren-buffett-keo-goldman"
         title="15. Kèo 'Thuốc Độc' của Warren Buffett &amp; Đêm Thoát Xác 21/9 của Goldman Sachs"
+        subtitle="Cách các định chế đầu cơ chuyển đổi quy chế thành ngân hàng thương mại trong một đêm để tiếp cận cửa sổ vay khẩn cấp của FED."
         icon={HandshakeIcon}
         badge="Bán linh hồn lấy niềm tin"
       >
@@ -280,6 +285,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       <ArticleSection
         id="cuu-tro-tarp-700-ty"
         title="16. Gói Cứu Trợ TARP 700 Tỷ USD: Ép Uống Thuốc Độc &amp; Ai Thực Sự Trả Giá?"
+        subtitle="Tư nhân hóa lợi nhuận thời kỳ tăng trưởng và xã hội hóa thua lỗ lên vai người đóng thuế khi khủng hoảng nổ ra."
         icon={VoteIcon}
         badge="Cứu trợ qua cửa sau"
       >
@@ -307,21 +313,21 @@ export function Part3LehmanBrothersCollapseBailout() {
           <MermaidDiagram
             title="Cơ Chế 'Giải Cứu Cửa Sau' (Backdoor Bailout) Qua Tập Đoàn AIG"
             chart={`flowchart TD
-    TAX["👥 Tiền Thuế Người Dân Mỹ"] --> FED["🏛️ Fed New York & Bộ Tài Chính Mỹ<br/>(Hank Paulson & Tim Geithner)"]
-    FED -->|"Bơm $182 Tỷ Cứu Trợ Khẩn Cấp"| AIG["🏢 AIG (Tập đoàn Bảo hiểm Khổng lồ)"]
-    
+    TAX["Tiền Thuế Người Dân Mỹ"] --> FED["[FED] Fed New York & Bộ Tài Chính Mỹ<br/>(Hank Paulson & Tim Geithner)"]
+    FED -->|"Bơm $182 Tỷ Cứu Trợ Khẩn Cấp"| AIG["[AIG] Tập đoàn Bảo hiểm Khổng lồ"]
+
     subgraph PAYOUT["CHI TRẢ 100 CENTS / DOLLAR CHO CÁC ĐỐI TÁC PHÁI SINH CDS"]
-        AIG -->|"$12.9 Tỷ USD"| GS["💰 Goldman Sachs (Cựu công ty Hank Paulson)"]
-        AIG -->|"$11.9 Tỷ USD"| SG["🏦 Société Générale (Pháp)"]
-        AIG -->|"$11.8 Tỷ USD"| DB["🏦 Deutsche Bank (Đức)"]
-        AIG -->|"$6.8 Tỷ USD"| ML["🏦 Merrill Lynch / Bank of America"]
-        AIG -->|"$4.9 Tỷ USD"| BARC["🏦 Barclays (Anh Quốc)"]
+        AIG -->|"$12.9 Tỷ USD"| GS["Goldman Sachs (Cựu công ty Hank Paulson)"]
+        AIG -->|"$11.9 Tỷ USD"| SG["Société Générale (Pháp)"]
+        AIG -->|"$11.8 Tỷ USD"| DB["Deutsche Bank (Đức)"]
+        AIG -->|"$6.8 Tỷ USD"| ML["Merrill Lynch / Bank of America"]
+        AIG -->|"$4.9 Tỷ USD"| BARC["Barclays (Anh Quốc)"]
     end
 
-    classDef taxStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef fedStyle fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
-    classDef aigStyle fill:#d97706,stroke:#fbbf24,stroke-width:2px,color:#fff;
-    classDef bankStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
+    classDef taxStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef fedStyle fill:#141417,stroke:#3b82f6,stroke-width:1.5px,color:#f4f4f5;
+    classDef aigStyle fill:#141417,stroke:#f59e0b,stroke-width:1.5px,color:#f4f4f5;
+    classDef bankStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
     class TAX taxStyle;
     class FED fedStyle;
     class AIG aigStyle;
@@ -397,6 +403,6 @@ export function Part3LehmanBrothersCollapseBailout() {
           />
         </div>
       </ArticleSection>
-    </div>
+    </>
   );
 }

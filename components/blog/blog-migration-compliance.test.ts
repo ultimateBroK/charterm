@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { BLOG_POSTS } from "@/lib/blog/posts-data";
 
 function walkTsx(dir: string): string[] {
   const out: string[] = [];
@@ -10,6 +11,29 @@ function walkTsx(dir: string): string[] {
     else if (full.endsWith(".ts") || full.endsWith(".tsx")) {
       if (!full.endsWith(".test.ts") && !full.endsWith(".test.tsx")) out.push(full);
     }
+  }
+  return out;
+}
+
+function getArticleSourceMap(): Map<string, { mainSrc: string; allSrc: string; mainRel: string }> {
+  const postViewSrc = readFileSync(
+    path.join(process.cwd(), "components/blog/blog-post-view.tsx"),
+    "utf8",
+  );
+  const articlesDir = path.join(process.cwd(), "components/blog/articles");
+  const out = new Map<string, { mainSrc: string; allSrc: string; mainRel: string }>();
+
+  for (const m of postViewSrc.matchAll(
+    /"([^"]+)":\s*\(\)\s*=>\s*import\("\.\/articles\/([^"]+)"\)/g,
+  )) {
+    const slug = m[1];
+    const relModule = `${m[2]}.tsx`;
+    const mainPath = path.join(articlesDir, relModule);
+    const mainSrc = readFileSync(mainPath, "utf8");
+    const subDir = path.join(articlesDir, relModule.replace(/-article\.tsx$/, ""));
+    const partFiles = existsSync(subDir) && statSync(subDir).isDirectory() ? walkTsx(subDir) : [];
+    const allSrc = [mainSrc, ...partFiles.map((f) => readFileSync(f, "utf8"))].join("\n");
+    out.set(slug, { mainSrc, allSrc, mainRel: path.relative(process.cwd(), mainPath) });
   }
   return out;
 }
@@ -62,6 +86,127 @@ describe("Blog codebase migration compliance", () => {
         violations.push(`${path.relative(process.cwd(), file)} contains ${match[0]}`);
       }
     }
+    expect(violations).toEqual([]);
+  });
+
+  it("ensures all 22 articles keep TOC IDs valid, avoid duplicate cover images, and sync shell metadata", () => {
+    const sourceMap = getArticleSourceMap();
+    const violations: string[] = [];
+
+    for (const post of BLOG_POSTS) {
+      const entry = sourceMap.get(post.slug);
+      if (!entry) {
+        violations.push(`Missing article loader entry for slug: ${post.slug}`);
+        continue;
+      }
+
+      const secBlockMatch = entry.allSrc.match(/const SECTIONS[\s\S]*?=\s*\[([\s\S]*?)\]\s*(?:as const)?;/);
+      if (secBlockMatch) {
+        const secIds = [...secBlockMatch[1].matchAll(/id:\s*["']([^"']+)["']/g)].map((m) => m[1]);
+        const domIds = new Set([...entry.allSrc.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
+        for (const id of secIds) {
+          if (!domIds.has(id)) {
+            violations.push(`${entry.mainRel}: TOC section id "${id}" not found in DOM`);
+          }
+        }
+      }
+
+      if (post.coverImage && entry.allSrc.includes(post.coverImage)) {
+        violations.push(`${entry.mainRel}: duplicates Hero coverImage "${post.coverImage}" in body`);
+      }
+
+      const shellMatch = entry.mainSrc.match(/<BlogArticleShell\b([\s\S]*?)>/);
+      if (shellMatch) {
+        const props = shellMatch[1];
+        const themeMatch = props.match(/themeColor=["']([^"']+)["']/);
+        const readMatch = props.match(/readTime=["']([^"']+)["']/);
+        if (post.themeColor && themeMatch?.[1] !== post.themeColor) {
+          violations.push(
+            `${entry.mainRel}: themeColor "${themeMatch?.[1]}" !== posts-data "${post.themeColor}"`,
+          );
+        }
+        if (readMatch?.[1] !== post.readTime) {
+          violations.push(
+            `${entry.mainRel}: readTime "${readMatch?.[1]}" !== posts-data "${post.readTime}"`,
+          );
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("enforces editorial primitives, semantic surfaces, and consistent section headers across all articles", () => {
+    const articleFiles = files.filter((file) => {
+      const rel = path.relative(path.join(process.cwd(), "components/blog"), file);
+      return rel.startsWith(`articles${path.sep}`);
+    });
+    const darkOnlyPattern =
+      /\b(?:bg-(?:slate|zinc|neutral|gray)-9\d\d|bg-black(?:\/\d+)?|text-zinc-(?:100|200|300)|text-white)\b/;
+    const violations: string[] = [];
+
+    for (const file of articleFiles) {
+      const src = readFileSync(file, "utf8");
+      const rel = path.relative(process.cwd(), file);
+
+      const darkMatch = src.match(darkOnlyPattern);
+      if (darkMatch) {
+        violations.push(`${rel} contains dark-only class ${darkMatch[0]}`);
+      }
+      if (/<section\b/.test(src)) {
+        violations.push(`${rel} contains raw <section> (use ArticleSection or ArticleEpigraph)`);
+      }
+      if (/<img\b/.test(src)) {
+        violations.push(`${rel} contains raw <img> (use ArticleImage)`);
+      }
+
+      for (const m of src.matchAll(/<ArticleSection\b[\s\S]*?\n\s*>/g)) {
+        const tag = m[0];
+        if (!/\bicon=/.test(tag) || !/\bsubtitle=/.test(tag)) {
+          violations.push(`${rel} has ArticleSection missing icon or subtitle`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("uses native PanelUI charts instead of EvilCharts, bans raw range inputs, and eliminates slop emojis", () => {
+    const diagramFiles = walkTsx(path.join(process.cwd(), "components/blog/diagrams"));
+    const allBlogFiles = [...files, ...walkTsx(path.join(process.cwd(), "lib/blog"))];
+    const emojiRe = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u2600-\u27BF]/gu;
+    const violations: string[] = [];
+
+    for (const file of diagramFiles) {
+      const src = readFileSync(file, "utf8");
+      const rel = path.relative(process.cwd(), file);
+      if (src.includes("@/components/evilcharts/")) {
+        violations.push(`${rel} still imports @/components/evilcharts/`);
+      }
+      if (/<Evil[A-Za-z0-9]+/.test(src)) {
+        violations.push(`${rel} still renders <Evil*Chart>`);
+      }
+    }
+
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      const rel = path.relative(process.cwd(), file);
+      if (/<input\s[^>]*type=["']range["']/.test(src)) {
+        violations.push(`${rel} contains raw <input type="range"> (use PanelUI Slider)`);
+      }
+    }
+
+    for (const file of allBlogFiles) {
+      const src = readFileSync(file, "utf8");
+      const rel = path.relative(process.cwd(), file);
+      const matches = (src.match(emojiRe) || []).filter(
+        (ch) => ch !== "©" && ch !== "®" && ch !== "™",
+      );
+      if (matches.length > 0) {
+        violations.push(`${rel} contains emoji(s): ${[...new Set(matches)].join(" ")}`);
+      }
+    }
+
     expect(violations).toEqual([]);
   });
 });

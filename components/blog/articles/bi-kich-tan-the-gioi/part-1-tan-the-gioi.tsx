@@ -40,6 +40,7 @@ export function Part1TanTheGioi() {
         id="tan-the-gioi-columbus"
         sectionBadge="P1.1"
         badge="Phần 1: Tân thế giới"
+        icon={CompassIcon}
         title="1.1. Sai Số Columbus & Cuộc Săn Hương Liệu"
         subtitle="Hải trình 1492 gian khổ, sai số toán học 25% làm teo nhỏ Trái Đất và mở ra cuộc tranh giành thuộc địa đẫm máu."
       >
@@ -56,13 +57,6 @@ export function Part1TanTheGioi() {
         <ArticleParagraph>
           Ba chiếc tàu <strong>Santa Maria</strong>, <strong>Pinta</strong> và <strong>Niña</strong> trôi dạt trên biển hàng tháng trời chở theo 90 gã đàn ông lênh đênh giữa đại dương mênh mông không biết ngày về. Chiếc tàu đáng lẽ phải là nơi trú ẩn an toàn nhất giờ chẳng khác nào những cỗ quan tài gỗ chờ ngày chìm vào bụng cá.
         </ArticleParagraph>
-
-        {/* Cover Image */}
-        <ArticleImage
-          src="/images/blog/bi-kich-tan-the-gioi/cover.jpg"
-          alt="Santa Maria Cristoforo Colombo"
-          caption="Santa Maria Cristoforo Colombo — Một trong những chiếc thuyền buồm (caravel) nổi tiếng nhất lịch sử nhân loại"
-        />
 
         {/* 4 Cơn ác mộng sinh tử trên biển */}
         <div className="my-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -324,6 +318,7 @@ export function Part1TanTheGioi() {
         id="vang-bac-va-no-le"
         sectionBadge="P1.2"
         badge="Phần 1: Tân thế giới"
+        icon={CoinsIcon}
         title="1.2. Vàng Bạc, Lương Thực & Khế Ước Nô Lệ Đại Tây Dương"
         subtitle="Dòng thác bạc Potosí làm điên đảo châu Âu, cuộc trao đổi sinh học Columbian Exchange và cái giá diệt chủng người bản địa."
       >

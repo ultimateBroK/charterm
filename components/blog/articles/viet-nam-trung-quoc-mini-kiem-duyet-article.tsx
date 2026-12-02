@@ -155,14 +155,16 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
   };
 
   return (
-    <BlogArticleShell sections={SECTIONS} themeColor="red">
+    <BlogArticleShell sections={SECTIONS} themeColor="red" readTime="25 phút đọc">
       {/* ============================================================ */}
       {/* SECTION 1: CÁI BÓNG CỦA NGƯỜI KHỔNG LỒ                        */}
       {/* ============================================================ */}
       <ArticleSection
         id="mo-dau-ngu-ngon"
         title="Cái Bóng Của Người Khổng Lồ: Nhãn Dán 'Trung Quốc Thu Nhỏ' Đến Từ Đâu?"
+        subtitle="Bối cảnh định kiến địa chính trị và câu hỏi cốt lõi về ranh giới giữa sao chép thể chế và biến thể địa phương."
         badge="Dẫn nhập"
+        icon={SparklesIcon}
       >
         <ArticleCard variant="red">
           <div className="space-y-1 mb-2">
@@ -202,7 +204,9 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
       <ArticleSection
         id="so-sanh-kiem-duyet"
         title="Vạn Lý Hỏa Thành (Great Firewall) vs. Bức Tường Tre (Bamboo Firewall)"
+        subtitle="So sánh hạ tầng kỹ thuật kiểm duyệt mạng: từ chặn tuyệt đối theo mô hình Trung Quốc sang cơ chế mềm dẻo nhưng răn đe của Việt Nam."
         badge="Phần 1"
+        icon={ShieldAlertIcon}
       >
         <ArticleCard variant="default">
           <ArticleParagraph>
@@ -282,7 +286,9 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
       <ArticleSection
         id="vung-cam-va-phap-ly"
         title="Chiếc Lồng Vô Hình: Điều 331, Điều 117 & Hiệu Ứng Gây Tê Liệt (Chilling Effect)"
+        subtitle="Cách các điều khoản luật hình sự định nghĩa mở tạo ra cơ chế tự kiểm duyệt sâu bên trong từng người dùng mạng."
         badge="Phần 2"
+        icon={ScaleIcon}
       >
         <ArticleCard variant="indigo">
           <ArticleParagraph>
@@ -334,7 +340,9 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
       <ArticleSection
         id="ngu-ngon-trai-suc-vat"
         title="Chiếu Rọi Từ 'Trại Súc Vật': Ba Mảnh Ghép Của Cỗ Máy Toàn Trị"
+        subtitle="Đối chiếu ngôn ngữ tuyên truyền, thao túng ký ức và bộ máy dư luận với ngụ ngôn chính trị kinh điển của George Orwell."
         badge="Phần 3"
+        icon={BookOpenIcon}
       >
         <ArticleCard variant="amber">
           <ArticleParagraph>
@@ -346,7 +354,7 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
             {ORWELL_FIGURES.map((item, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-xl border border-border/80 bg-card/60 dark:bg-black/40 space-y-2 hover:border-primary/40 transition-colors"
+                className="p-4 rounded-xl border border-border/80 bg-card/60 dark:bg-muted/30 space-y-2 hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs sm:text-sm font-bold text-foreground">{item.character}</h4>
@@ -379,7 +387,9 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
       <ArticleSection
         id="goc-nhin-da-chieu"
         title="Việt Nam Có Thực Sự Là 'Bản Sao Hoàn Chỉnh' Của Trung Quốc?"
+        subtitle="Những điểm khác biệt về quy mô thị trường, mức độ mở với nền tảng phương Tây và giới hạn tài chính của bộ máy kiểm soát."
         badge="Phần 4"
+        icon={GlobeIcon}
       >
         <ArticleCard variant="default">
           <ArticleParagraph>
@@ -430,7 +440,9 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
       <ArticleSection
         id="khao-sat-va-suy-ngam"
         title="Khảo Sát Cộng Đồng & Tuyên Ngôn Về Tự Do Ngôn Luận"
+        subtitle="Tổng hợp góc nhìn đa chiều và bài học tỉnh thức về quyền lên tiếng trong không gian số."
         badge="Kết luận"
+        icon={RadioIcon}
       >
         <div className="p-4 sm:p-6 rounded-2xl border border-primary/30 bg-primary/5 space-y-4">
           <div className="flex items-center gap-2">

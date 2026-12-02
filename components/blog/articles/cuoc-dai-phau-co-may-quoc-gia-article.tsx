@@ -32,6 +32,7 @@ import {
   FileSpreadsheetIcon,
   DollarSignIcon,
   GaugeIcon,
+  TargetIcon,
 } from "lucide-react";
 import {
   BlogArticleShell,
@@ -206,7 +207,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
       topicLabel="Cải cách Thể chế & Kinh tế Chính trị"
       readTime="20 phút đọc"
     >
-      <div className="space-y-8 sm:space-y-12">
         {/* ============================================================ */}
         {/* HERO BANNER & 3 CORE QUESTIONS                               */}
         {/* ============================================================ */}
@@ -255,13 +255,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                 </p>
               </ArticleCard>
             </div>
-
-            <ArticleImage
-              src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/cover.png"
-              alt="Cuộc đại phẫu cỗ máy quốc gia 1.7.2025"
-              caption="Hình 1: Cuộc đại phẫu cỗ máy quốc gia 1.7.2025 — Ngày 'Phép Vua' kết liễu 'Lệ Làng'."
-              priority
-            />
 
             <ArticleParagraph>
               Cái tên &ldquo;tinh gọn bộ máy&rdquo; chỉ là cách nói uyển ngữ; thực chất đây là chiến dịch <strong>phá vỡ và xóa sổ hoàn toàn cấu trúc quyền lực địa phương (local power structures)</strong> đã tồn tại hàng ngàn năm. Mỗi tỉnh trước đây là một &ldquo;tiểu vương quốc&rdquo; với bộ máy, nhóm lợi ích và mạng lưới bảo kê doanh nghiệp sân sau riêng biệt.
@@ -337,7 +330,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-4">
               <div className="rounded-xl border border-blue-200/90 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">🇩🇰 Đan Mạch (2007)</div>
+                <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">DK · Đan Mạch (2007)</div>
                 <div className="text-xs font-bold text-foreground">Cải cách Kommunalreformen</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Xóa bỏ 13 hạt, giảm đô thị từ 271 xuống 98 theo nguyên lý &ldquo;kinh tế quy mô&rdquo; (economies of scale) để cung cấp dịch vụ công hiệu quả hơn.
@@ -345,7 +338,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </div>
 
               <div className="rounded-xl border border-amber-200/90 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-800 dark:text-amber-400">🇯🇵 Nhật Bản (1999-2010)</div>
+                <div className="text-xs font-mono font-bold text-amber-800 dark:text-amber-400">JP · Nhật Bản (1999-2010)</div>
                 <div className="text-xs font-bold text-foreground">Sáp nhập Thời kỳ Bình Thành (Heisei)</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Giảm từ 3.232 xuống 1.727 đô thị do già hóa dân số và khủng hoảng ngân sách địa phương, nhưng trải qua hơn 10 năm tham vấn dân chủ rộng rãi.
@@ -353,7 +346,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </div>
 
               <div className="rounded-xl border border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-rose-700 dark:text-rose-400">🇬🇷 Hy Lạp (2011)</div>
+                <div className="text-xs font-mono font-bold text-rose-700 dark:text-rose-400">GR · Hy Lạp (2011)</div>
                 <div className="text-xs font-bold text-foreground">Chương trình Kallikratis</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Cắt giảm tàn bạo từ 1.034 xuống 325 đô thị sau khủng hoảng nợ công kinh hoàng. Áp đặt từ trên xuống để cứu vãn nền tài chính kiệt quệ — gần giống Việt Nam nhất.
@@ -432,8 +425,9 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                   <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed">
                     {PREPARATION_STAGES[activeStage].action}
                   </p>
-                  <div className="text-xs font-mono text-amber-900 dark:text-amber-300/90 pt-2 border-t border-border/60 dark:border-amber-500/20">
-                    🎯 Ý nghĩa chiến lược: {PREPARATION_STAGES[activeStage].significance}
+                  <div className="text-xs font-mono text-amber-900 dark:text-amber-300/90 pt-2 border-t border-border/60 dark:border-amber-500/20 flex items-start gap-1.5">
+                    <TargetIcon className="size-3.5 shrink-0 mt-0.5" />
+                    <span>Ý nghĩa chiến lược: {PREPARATION_STAGES[activeStage].significance}</span>
                   </div>
                 </motion.div>
               </AnimatePresence>
@@ -563,7 +557,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Trước đây dòng chỉ đạo đi qua: <strong>Trung ương ➔ Tỉnh ➔ Huyện ➔ Xã</strong>. Cấp Huyện đóng vai trò như một bức tường lửa (firewall) vừa giảm tốc, vừa lọc và bóp méo mệnh lệnh vì lợi ích cục bộ.
+              Trước đây dòng chỉ đạo đi qua: <strong>Trung ương → Tỉnh → Huyện → Xã</strong>. Cấp Huyện đóng vai trò như một bức tường lửa (firewall) vừa giảm tốc, vừa lọc và bóp méo mệnh lệnh vì lợi ích cục bộ.
             </ArticleParagraph>
 
             <ArticleParagraph>
@@ -806,7 +800,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                 href="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors shadow-2xs shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-2xs shrink-0"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack
@@ -814,7 +808,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             </div>
           </div>
         </ArticleSection>
-      </div>
     </BlogArticleShell>
   );
 }

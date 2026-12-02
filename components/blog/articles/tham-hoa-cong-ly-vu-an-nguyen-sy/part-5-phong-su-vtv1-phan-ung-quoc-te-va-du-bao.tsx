@@ -19,6 +19,7 @@ import {
   CompassIcon,
   AwardIcon,
   TvIcon,
+  SwordsIcon,
 } from "lucide-react";
 import {
   ArticleSection,
@@ -45,6 +46,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
       <ArticleSection
         id="phong-su-vtv1-man-kich-tay-trang"
         title="Bản Tin Thời Sự VTV1 19h30 Ngày 17/8/2026: Vở Kịch Tẩy Trắng Phản Tác Dụng"
+        subtitle="Giải phẫu bản tin truyền hình công bố đơn bãi nại sau 444 ngày im lặng và phản ứng ngược từ dư luận."
         icon={TvIcon}
       >
         <ArticleParagraph>
@@ -118,6 +120,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
       <ArticleSection
         id="phan-ung-quoc-te-kinh-te-fdi"
         title="Làn Sóng Báo Chí Quốc Tế & Cú Đòn Giáng Vào Niềm Tin FDI"
+        subtitle="Tín hiệu rủi ro pháp quyền khi các hãng tin và giới đầu tư nước ngoài quan sát cách vận hành của hệ thống tư pháp."
         icon={GlobeIcon}
       >
         <ArticleParagraph>
@@ -159,6 +162,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
       <ArticleSection
         id="du-bao-ket-luan-hai-kich-ban"
         title="Dự Báo Tương Lai: 2 Kịch Bản Chính Trị & Sự Sụp Đổ Của Niềm Tin Thể Chế"
+        subtitle="Hai ngã rẽ xử lý khủng hoảng tính chính danh và bài học dài hạn cho kỷ cương pháp lý."
         icon={ScaleIcon}
       >
         <div className="flex flex-wrap gap-2 my-6">
@@ -168,7 +172,8 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
             onClick={() => setSelectedScenario("scenario-1")}
             className="text-xs sm:text-sm font-semibold"
           >
-            🛡️ Kịch bản 1: Hạ cánh an toàn & Im lặng đồng lõa
+            <ShieldCheckIcon className="size-3.5" />
+            <span>Kịch bản 1: Hạ cánh an toàn &amp; Im lặng đồng lõa</span>
           </Button>
           <Button
             size="sm"
@@ -176,7 +181,8 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
             onClick={() => setSelectedScenario("scenario-2")}
             className="text-xs sm:text-sm font-semibold"
           >
-            ⚔️ Kịch bản 2: Đốt lò thanh trừng phe phái
+            <SwordsIcon className="size-3.5" />
+            <span>Kịch bản 2: Đốt lò thanh trừng phe phái</span>
           </Button>
         </div>
 
@@ -198,7 +204,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
                   Bà Thanh tiếp tục giữ ghế Bộ trưởng vì nắm giữ quá nhiều bí mật nhạy cảm trong thời gian công tác tại Lạng Sơn, Ban Tuyên giáo và Văn phòng Trung ương Đảng. Bộ máy sẽ tung ra các drama showbiz lớn khác để thu hút sự chú ý của đám đông, chôn vùi Gốc cây 55 vào quên lãng.
                 </p>
                 <p className="text-sm text-amber-500 font-medium">
-                  ➔ Cái giá phải trả: Mất sạch tính chính danh và niềm tin của toàn bộ thế hệ trẻ vào pháp luật!
+                  → Cái giá phải trả: Mất sạch tính chính danh và niềm tin của toàn bộ thế hệ trẻ vào pháp luật!
                 </p>
               </Card>
             </motion.div>

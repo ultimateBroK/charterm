@@ -16,6 +16,8 @@ import {
   CpuIcon,
   Building2Icon,
   HelpCircleIcon,
+  GaugeIcon,
+  FlaskConicalIcon,
 } from "lucide-react";
 import {
   ArticleSection,
@@ -40,6 +42,7 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
       <ArticleSection
         id="nghi-van-chay-an-ho-so"
         title="Các Nghi Vấn Đáng Ngờ, Màn Kịch Nồng Độ Cồn & Lỗi Sai Hành Chính"
+        subtitle="Phân tích những điểm bất thường trong biên bản hiện trường, kết quả đo nồng độ cồn 0.000 và 14 tháng đình trệ hồ sơ."
         icon={SearchIcon}
       >
         <ArticleParagraph>
@@ -54,7 +57,8 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
             onClick={() => setActiveTab("speed")}
             className="text-xs sm:text-sm font-semibold"
           >
-            🚗 Nghịch lý vận tốc 70-80 km/h
+            <GaugeIcon className="size-3.5" />
+            <span>Nghịch lý vận tốc 70-80 km/h</span>
           </Button>
           <Button
             size="sm"
@@ -62,7 +66,8 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
             onClick={() => setActiveTab("alcohol")}
             className="text-xs sm:text-sm font-semibold"
           >
-            🧪 Màn kịch nồng độ cồn 0.000
+            <FlaskConicalIcon className="size-3.5" />
+            <span>Màn kịch nồng độ cồn 0.000</span>
           </Button>
           <Button
             size="sm"
@@ -70,7 +75,8 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
             onClick={() => setActiveTab("errors")}
             className="text-xs sm:text-sm font-semibold"
           >
-            📄 Biên bản chắp vá & lỗi ngớ ngẩn
+            <FileTextIcon className="size-3.5" />
+            <span>Biên bản chắp vá &amp; lỗi ngớ ngẩn</span>
           </Button>
           <Button
             size="sm"
@@ -78,7 +84,8 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
             onClick={() => setActiveTab("procedure")}
             className="text-xs sm:text-sm font-semibold"
           >
-            ⏳ Vi phạm thời hạn tố tụng Đ172
+            <ClockIcon className="size-3.5" />
+            <span>Vi phạm thời hạn tố tụng Đ172</span>
           </Button>
         </div>
 
@@ -222,7 +229,7 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
               Làm chết 01 người, gây thương tích cho 01 người (ông Hùng): Khung hình phạt từ <strong>01 năm đến 05 năm tù giam</strong>.
             </p>
             <p className="text-sm text-amber-500 font-medium">
-              ➔ Mục tiêu chạy án: Ép kết quả cồn về 0 để kéo từ Khoản 2 xuống Khoản 1, từ đó tìm đường áp dụng Điều 29 BLHS miễn truy cứu TNHS!
+              → Mục tiêu chạy án: Ép kết quả cồn về 0 để kéo từ Khoản 2 xuống Khoản 1, từ đó tìm đường áp dụng Điều 29 BLHS miễn truy cứu TNHS!
             </p>
           </Card>
 
@@ -235,7 +242,7 @@ export function Part2NghiVanChayAnVaHoSoDieuTra() {
               Khung hình phạt từ <strong>03 năm đến 10 năm tù giam</strong>. Án phạt bắt buộc tù giam, việc bồi thường tiền hay bãi nại <strong>hoàn toàn không có giá trị đình chỉ vụ án</strong>.
             </p>
             <p className="text-sm text-red-400 font-medium">
-              ➔ Đâm chết người rồi bỏ trốn khỏi hiện trường là tình tiết tăng nặng định khung không thể chối cãi!
+              → Đâm chết người rồi bỏ trốn khỏi hiện trường là tình tiết tăng nặng định khung không thể chối cãi!
             </p>
           </Card>
         </div>

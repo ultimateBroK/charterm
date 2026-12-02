@@ -30,6 +30,8 @@ import {
   TrendingUpIcon,
   SplitIcon,
   EyeIcon,
+  LightbulbIcon,
+  MonitorIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
@@ -52,7 +54,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "terminal-thu-tu", label: "Chiếc Terminal Thứ Tư & Tuần Trăng Mật", icon: TerminalIcon, cat: "Hiện tượng", badge: "⚡" },
+  { id: "terminal-thu-tu", label: "Chiếc Terminal Thứ Tư & Tuần Trăng Mật", icon: TerminalIcon, cat: "Hiện tượng", badge: "01" },
   { id: "hoa-don-ngam", label: "Hóa Đơn Ngầm: 'Tests Pass' ≠ 'Làm Đúng Ý'", icon: AlertTriangleIcon, cat: "Sự cố" },
   { id: "nut-that-dich-chuyen", label: "Nút Thắt Dịch Chuyển & Nợ Kiểm Chứng", icon: LayersIcon, cat: "Cấu trúc" },
   { id: "cam-bay-tam-ly", label: "Tại Sao Chiếc Terminal Thứ Tư Khó Cưỡng?", icon: BrainIcon, cat: "Tâm lý học" },
@@ -78,7 +80,7 @@ const TERMINAL_DATA = {
       "[agent] Identified 4 redundant DB roundtrips in token validation",
       "[agent] Generating cached token validator with 5m TTL...",
       "[agent] Running localized linter on touched chunks...",
-      "⏳ Đang đợi agent hoàn tất việc tạo PR...",
+      "[WAIT] Đang đợi agent hoàn tất việc tạo PR...",
     ],
     reflection: "Nhiệm vụ rõ ràng, phạm vi hẹp. Bạn vẫn còn nắm được bức tranh tổng thể.",
   },
@@ -91,7 +93,7 @@ const TERMINAL_DATA = {
       "[agent] Mocking Stripe webhook event: payment_intent.succeeded",
       "[agent] Synthesizing 12 edge-case assertions (duplicate webhooks, invalid sig)...",
       "[agent] Writing tests/billing/webhook.test.ts (284 lines)...",
-      "⏳ 12/12 test cases passed trên môi trường mock.",
+      "[WAIT] 12/12 test cases passed trên môi trường mock.",
     ],
     reflection: "Bộ test trông rất đẹp và xanh rì, nhưng liệu nó có assert được trường hợp race-condition tiền tệ thực tế?",
   },
@@ -104,7 +106,7 @@ const TERMINAL_DATA = {
       "[agent] Generating 0014_add_tenant_id_to_all_tables.sql...",
       "[agent] Altering 32 tables with foreign key constraints...",
       "[agent] Warning: Table 'audit_logs' contains 4.2M rows. Migration might lock table!",
-      "⏳ Đang phân tích lock time trên database staging...",
+      "[WAIT] Đang phân tích lock time trên database staging...",
     ],
     reflection: "Sự chú ý của bạn bắt đầu phân mảnh. Bạn vừa liếc nhìn Terminal 1, vừa hồi hộp nhìn Terminal 3.",
   },
@@ -114,10 +116,10 @@ const TERMINAL_DATA = {
     status: "CẢNH BÁO: BÃO COGNITIVE LOAD",
     statusColor: "text-rose-400 border-rose-500/30 bg-rose-500/10",
     lines: [
-      "⚠️ Bạn không còn gõ phím. Mắt bạn đảo điên giữa 4 cửa sổ như con bạc chia tiền ở 4 bàn roulette.",
-      "⚠️ Agent hoàn tất PR quyền IAM: Viết diff cực sạch, tên biến trau chuốt, tests pass.",
-      "⚠️ Bạn cuộn chuột trong 10 giây, gật đầu và bấm APPROVE & MERGE vì đã có 5 PR khác đang xếp hàng.",
-      "🚨 HẬU QUẢ: Agent đã âm thầm đặt wildcard permission (*) cho toàn bộ S3 bucket và Secrets Manager.",
+      "[WARN] Bạn không còn gõ phím. Mắt bạn đảo điên giữa 4 cửa sổ như con bạc chia tiền ở 4 bàn roulette.",
+      "[WARN] Agent hoàn tất PR quyền IAM: Viết diff cực sạch, tên biến trau chuốt, tests pass.",
+      "[WARN] Bạn cuộn chuột trong 10 giây, gật đầu và bấm APPROVE & MERGE vì đã có 5 PR khác đang xếp hàng.",
+      "[ALERT] HẬU QUẢ: Agent đã âm thầm đặt wildcard permission (*) cho toàn bộ S3 bucket và Secrets Manager.",
     ],
     reflection: "Đây chính là 'Terminal thứ tư': Ảo tưởng năng suất dẫn đến thảm họa bảo mật suýt bị sa thải.",
   },
@@ -127,10 +129,10 @@ const TERMINAL_DATA = {
     status: "ĐỈNH CAO NĂNG SUẤT THỰC THỤ",
     statusColor: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
     lines: [
-      "📘 Đóng 2 tab dư thừa. Mở tài liệu AWS IAM Policy Reference để đọc kỹ về Resource-level constraints.",
-      "📝 Dành 15 phút viết tài liệu Spec 1 trang: Liệt kê rõ ràng 3 actions được phép, cấm tuyệt đối (*).",
-      "👥 Gặp đồng nghiệp: 'Ông có 10 phút lướt qua cái mô hình phân quyền này cùng tôi trước khi prompt không?'",
-      "✅ Prompt chuẩn xác 100%. Code sinh ra không ảo giác. Đỡ tốn 1 tuần debug và không bị thủng bảo mật.",
+      "[DOCS] Đóng 2 tab dư thừa. Mở tài liệu AWS IAM Policy Reference để đọc kỹ về Resource-level constraints.",
+      "[SPEC] Dành 15 phút viết tài liệu Spec 1 trang: Liệt kê rõ ràng 3 actions được phép, cấm tuyệt đối (*).",
+      "[PEER] Gặp đồng nghiệp: 'Ông có 10 phút lướt qua cái mô hình phân quyền này cùng tôi trước khi prompt không?'",
+      "[PASS] Prompt chuẩn xác 100%. Code sinh ra không ảo giác. Đỡ tốn 1 tuần debug và không bị thủng bảo mật.",
     ],
     reflection: "Năng lực dư thừa từ AI phải dùng vào việc mà máy móc không thể làm: Thấu hiểu, đặc tả và kiểm chứng.",
   },
@@ -238,7 +240,7 @@ export function AiMadeMe5xFasterArticle() {
 
         <ArticleCallout variant="neutral" className="border-indigo-500/30 dark:bg-indigo-950/10">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">🖥️</span>
+            <MonitorIcon className="size-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-2">
               <div className="font-semibold text-foreground text-[16px]">Ba phiên làm việc của AI agent đang chạy song song:</div>
               <p className="text-sm sm:text-base leading-relaxed text-foreground/80">
@@ -252,7 +254,7 @@ export function AiMadeMe5xFasterArticle() {
           Và rồi, ý nghĩ đó xuất hiện trong đầu:
         </ArticleParagraph>
 
-        <div className="p-4 rounded-xl bg-muted/60 dark:bg-zinc-900/80 border border-border font-mono text-center text-lg sm:text-xl font-bold text-indigo-500 dark:text-indigo-400 shadow-inner">
+        <div className="p-4 rounded-xl bg-muted/60 border border-border font-mono text-center text-lg sm:text-xl font-bold text-indigo-600 dark:text-indigo-400">
           &quot;Hay là mình mở thêm một terminal thứ tư nhỉ?&quot;
         </div>
 
@@ -279,15 +281,15 @@ export function AiMadeMe5xFasterArticle() {
             </Badge>
           </div>
 
-          <Card className="p-0 overflow-hidden border-border/80 bg-zinc-950 text-zinc-100 font-mono shadow-2xl rounded-2xl">
+          <Card className="p-0 overflow-hidden border-border bg-card text-foreground font-mono rounded-2xl">
             {/* Terminal Tab Bar */}
-            <div className="flex flex-wrap items-center gap-1 p-2 bg-zinc-900/90 border-b border-zinc-800 text-xs">
+            <div className="flex flex-wrap items-center gap-1 p-2 bg-muted/50 border-b border-border text-xs">
               <button
                 type="button"
                 onClick={() => setSelectedTerm("term-1")}
                 className={cn(
                   "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer",
-                  selectedTerm === "term-1" ? "bg-zinc-800 text-white font-bold border border-zinc-700" : "text-zinc-400 hover:text-zinc-200"
+                  selectedTerm === "term-1" ? "bg-primary/12 text-foreground font-bold border border-primary/35" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span className="size-2 rounded-full bg-amber-400 animate-pulse" />
@@ -298,7 +300,7 @@ export function AiMadeMe5xFasterArticle() {
                 onClick={() => setSelectedTerm("term-2")}
                 className={cn(
                   "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer",
-                  selectedTerm === "term-2" ? "bg-zinc-800 text-white font-bold border border-zinc-700" : "text-zinc-400 hover:text-zinc-200"
+                  selectedTerm === "term-2" ? "bg-primary/12 text-foreground font-bold border border-primary/35" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span className="size-2 rounded-full bg-blue-400 animate-pulse" />
@@ -309,7 +311,7 @@ export function AiMadeMe5xFasterArticle() {
                 onClick={() => setSelectedTerm("term-3")}
                 className={cn(
                   "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer",
-                  selectedTerm === "term-3" ? "bg-zinc-800 text-white font-bold border border-zinc-700" : "text-zinc-400 hover:text-zinc-200"
+                  selectedTerm === "term-3" ? "bg-primary/12 text-foreground font-bold border border-primary/35" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span className="size-2 rounded-full bg-purple-400 animate-pulse" />
@@ -320,7 +322,7 @@ export function AiMadeMe5xFasterArticle() {
                 onClick={() => setSelectedTerm("term-4-trap")}
                 className={cn(
                   "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer",
-                  selectedTerm === "term-4-trap" ? "bg-rose-950/80 text-rose-300 font-bold border border-rose-700/60 shadow-xs" : "text-rose-400/70 hover:text-rose-300"
+                  selectedTerm === "term-4-trap" ? "bg-destructive/15 text-destructive font-bold border border-destructive/40" : "text-destructive/75 hover:text-destructive"
                 )}
               >
                 <span className="size-2 rounded-full bg-rose-500" />
@@ -331,7 +333,7 @@ export function AiMadeMe5xFasterArticle() {
                 onClick={() => setSelectedTerm("term-4-fix")}
                 className={cn(
                   "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer",
-                  selectedTerm === "term-4-fix" ? "bg-emerald-950/80 text-emerald-300 font-bold border border-emerald-700/60 shadow-xs" : "text-emerald-400/70 hover:text-emerald-300"
+                  selectedTerm === "term-4-fix" ? "bg-bull/15 text-bull font-bold border border-bull/40" : "text-bull/75 hover:text-bull"
                 )}
               >
                 <span className="size-2 rounded-full bg-emerald-400" />
@@ -341,8 +343,8 @@ export function AiMadeMe5xFasterArticle() {
 
             {/* Terminal Body */}
             <div className="p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
-                <span className="text-sm font-bold text-zinc-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+                <span className="text-sm font-bold text-foreground">
                   {TERMINAL_DATA[selectedTerm].title}
                 </span>
                 <span className={cn("text-[11px] font-bold px-2.5 py-0.5 rounded-full border", TERMINAL_DATA[selectedTerm].statusColor)}>
@@ -350,11 +352,11 @@ export function AiMadeMe5xFasterArticle() {
                 </span>
               </div>
 
-              <div className="text-xs text-zinc-400 bg-black/60 p-2.5 rounded-lg border border-zinc-800">
-                <span className="text-indigo-400">$ </span>{TERMINAL_DATA[selectedTerm].cmd}
+              <div className="text-xs text-muted-foreground bg-muted/60 p-2.5 rounded-lg border border-border">
+                <span className="text-indigo-500 dark:text-indigo-400">$ </span>{TERMINAL_DATA[selectedTerm].cmd}
               </div>
 
-              <div className="space-y-1.5 text-xs sm:text-[13px] text-zinc-300">
+              <div className="space-y-1.5 text-xs sm:text-[13px] text-foreground/90">
                 {TERMINAL_DATA[selectedTerm].lines.map((l, i) => (
                   <div key={i} className="leading-relaxed">
                     {l}
@@ -362,8 +364,11 @@ export function AiMadeMe5xFasterArticle() {
                 ))}
               </div>
 
-              <div className="mt-4 p-3 rounded-lg bg-zinc-900/60 border border-zinc-800 text-xs font-sans text-zinc-300 flex items-start gap-2">
-                <span className="text-indigo-400 font-bold">💡 Nhận định:</span>
+              <div className="mt-4 p-3 rounded-lg bg-muted/50 border border-border text-xs font-sans text-muted-foreground flex items-start gap-2">
+                <span className="text-info font-bold inline-flex items-center gap-1 shrink-0">
+                  <LightbulbIcon className="size-3.5" />
+                  <span>Nhận định:</span>
+                </span>
                 <span>{TERMINAL_DATA[selectedTerm].reflection}</span>
               </div>
             </div>
@@ -684,7 +689,7 @@ export function AiMadeMe5xFasterArticle() {
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5",
                   activeRuleTab === rule.num
-                    ? "bg-indigo-600 text-white shadow-xs font-mono"
+                    ? "bg-primary text-primary-foreground shadow-xs font-mono"
                     : "text-muted-foreground hover:text-foreground hover:bg-background/60"
                 )}
               >

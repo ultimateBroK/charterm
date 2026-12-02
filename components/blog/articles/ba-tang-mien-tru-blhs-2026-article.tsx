@@ -65,7 +65,7 @@ const SECTIONS: BlogSectionItem[] = [
     id: "mien-trach-nhiem-va-ky-luat",
     label: "Cửa ra tuyệt đối: Miễn trước khởi tố và Miễn kỷ luật Đảng – Nhà nước",
     icon: FileCheckIcon,
-    cat: "Tầng miễn trừ II",
+    cat: "Miễn trách nhiệm & kỷ luật",
   },
   {
     id: "quyen-loi-vat-chat-tang-ba",
@@ -416,7 +416,6 @@ export function BaTangMienTruBlhs2026Article() {
       topicLabel="Tư pháp & Thể chế Chính trị"
       readTime="24 phút đọc"
     >
-      <div className="space-y-8 sm:space-y-12">
         {/* Epigraph / Opening thesis */}
         <ArticleEpigraph
           kicker="Giải phẫu Bộ luật Hình sự 2026 & Gói chính sách 8 tháng"
@@ -426,34 +425,6 @@ export function BaTangMienTruBlhs2026Article() {
           author="Hồ sơ đối chiếu lập pháp · BLHS 2026 · NQ 37/2026/QH16 · NĐ 370 & 426/2026"
           date="Tháng 12, 2026"
         />
-
-        {/* Quick Metadata Chips */}
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="destructive" size="sm" className="font-mono">
-            BLHS (sửa đổi) · 20/11/2026
-          </Badge>
-          <Badge variant="secondary" size="sm" className="font-mono">
-            Hiệu lực 01/03/2027 · 417 điều
-          </Badge>
-          <Badge variant="warning" size="sm" className="font-mono">
-            Nghị quyết 37/2026/QH16
-          </Badge>
-          <Badge variant="info" size="sm" className="font-mono">
-            CAND: Phụ cấp 15–45 %
-          </Badge>
-        </div>
-
-        {/* 5-Cell KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {KPI_CARDS.map((item) => (
-            <Card key={item.value} className="p-4 flex flex-col justify-between gap-2 bg-card/80">
-              <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                {item.value}
-              </div>
-              <div className="text-xs leading-snug text-muted-foreground">{item.label}</div>
-            </Card>
-          ))}
-        </div>
 
         {/* ============================================================ */}
         {/* SECTION 1: BỐN VĂN BẢN, MỘT GÓI                              */}
@@ -471,6 +442,17 @@ export function BaTangMienTruBlhs2026Article() {
           <ArticleParagraph>
             Trong một nhà nước cộng sản vận hành theo cơ chế tập trung dân chủ, Đảng nắm quyền lãnh đạo tuyệt đối toàn diện (Điều 4 Hiến pháp), còn bộ máy hành chính và lực lượng vũ trang là hai cánh tay thực thi. Khi chiến dịch “đốt lò” siết quá chặt vào cánh tay hành chính, nó tạo ra một nghịch lý sống còn cho chính quyền: bộ máy càng sợ sai thì tăng trưởng kinh tế càng hụt hơi, mà tăng trưởng chậm lại chính là thứ đe dọa tính chính danh thực dụng của chế độ. Gói chính sách 2026 ra đời để tháo van ở đúng ba chỗ: <strong>tha trách nhiệm pháp lý cho người thi hành công vụ</strong>, <strong>hoãn tố tụng cho người ký duyệt dự án</strong>, và <strong>tăng tiền trực tiếp cho người cầm súng giữ ổn định</strong>.
           </ArticleParagraph>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {KPI_CARDS.map((item) => (
+              <Card key={item.value} className="p-4 flex flex-col justify-between gap-2 bg-card/80">
+                <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                  {item.value}
+                </div>
+                <div className="text-xs leading-snug text-muted-foreground">{item.label}</div>
+              </Card>
+            ))}
+          </div>
 
           <ArticleCard className="p-0 overflow-hidden">
             <Table density="comfortable" striped framed>
@@ -1018,7 +1000,6 @@ export function BaTangMienTruBlhs2026Article() {
             </Table>
           </ArticleCard>
         </ArticleSection>
-      </div>
     </BlogArticleShell>
   );
 }

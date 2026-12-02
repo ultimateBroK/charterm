@@ -37,7 +37,6 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
-  ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
 
@@ -136,6 +135,7 @@ export function TheBigConOfAgenticAiArticle() {
       sections={SECTIONS}
       themeColor="amber"
       topicLabel="Agentic AI & Triết học Công nghệ"
+      readTime="20 phút đọc"
     >
       {/* ============================================================ */}
       {/* HERO INTRODUCTION & IMPERIAL COLLEGE 2009                     */}
@@ -148,13 +148,6 @@ export function TheBigConOfAgenticAiArticle() {
         <ArticleParagraph>
           Giảng viên môn nhập môn lập trình của chúng tôi khi đó thường dặn sinh viên: <strong>Hãy phác thảo giải pháp cho các bài tập lớn bằng bút và giấy trước khi ngồi vào gõ mã trên máy tính.</strong> Lý do rất mộc mạc: Quá trình viết và vẽ tay chậm rãi, có chủ đích đó giúp ta thiết lập một sự thấu hiểu sâu sắc hơn đối với vấn đề và dẫn tới những giải pháp tối ưu hơn nhiều.
         </ArticleParagraph>
-
-        {/* Cover Image with caption */}
-        <ArticleImage
-          src="/images/blog/the-big-con-of-agentic-ai/cover.jpg"
-          alt="The Big Con of Agentic AI - Gerd Altmann Pixabay"
-          caption="Ảo tưởng về sự ủy thác tuyệt đối: Khi sự bóng bẩy bên ngoài che lấp đi sự rỗng ruột trong năng lực tư duy nội tại. Ảnh: Gerd Altmann từ Pixabay."
-        />
 
         <ArticleParagraph>
           Hôm nay, lời khuyên ấy có lẽ còn xác đáng hơn bất kỳ thời điểm nào trong lịch sử. Lời hứa hẹn đầy mê hoặc của AI đã cuốn hút cả các cá nhân, tổ chức lẫn chính phủ:
@@ -239,15 +232,15 @@ export function TheBigConOfAgenticAiArticle() {
         <div className="my-6 p-5 rounded-xl bg-card border border-border/80 space-y-3 font-mono text-xs sm:text-sm">
           <div className="flex items-center gap-3 text-muted-foreground">
             <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">1</span>
-            <span>Tổ chức càng ít thực hiện chức năng nội bộ ➔ Càng ít biết cách làm.</span>
+            <span>Tổ chức càng ít thực hiện chức năng nội bộ → Càng ít biết cách làm.</span>
           </div>
           <div className="flex items-center gap-3 text-muted-foreground">
             <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">2</span>
-            <span>Càng ít biết cách làm ➔ Càng phụ thuộc nặng nề vào sự trợ giúp từ bên ngoài.</span>
+            <span>Càng ít biết cách làm → Càng phụ thuộc nặng nề vào sự trợ giúp từ bên ngoài.</span>
           </div>
           <div className="flex items-center gap-3 text-muted-foreground">
             <span className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">3</span>
-            <span>Càng chi nhiều tiền thuê ngoài ➔ Càng không thể xây dựng tri thức nội tại để chấm dứt sự phụ thuộc đó.</span>
+            <span>Càng chi nhiều tiền thuê ngoài → Càng không thể xây dựng tri thức nội tại để chấm dứt sự phụ thuộc đó.</span>
           </div>
         </div>
 

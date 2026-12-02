@@ -47,6 +47,7 @@ export function Part1MaTranCongLyVaHienTruong() {
       <ArticleSection
         id="loi-noi-dau-ma-tran-cong-ly"
         title="Lời Nói Đầu & Ma Trận 'Công Lý' Trong Thể Chế Rule By Law"
+        subtitle="Đặt vụ án vào bức tranh phân tầng quyền lực nơi luật pháp vận hành theo quy tắc 'rule by law' thay vì 'rule of law'."
         icon={ScaleIcon}
       >
         <ArticleQuote
@@ -105,7 +106,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               onClick={() => setSelectedCaseTab("ly-cuong")}
               className="text-xs sm:text-sm font-semibold"
             >
-              🇨🇳 Vụ Lý Cương (Trung Quốc 2010)
+              CN · Vụ Lý Cương (Trung Quốc 2010)
             </Button>
             <Button
               size="sm"
@@ -113,7 +114,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               onClick={() => setSelectedCaseTab("red-bull")}
               className="text-xs sm:text-sm font-semibold"
             >
-              🇹🇭 Vụ Thái tử Red Bull (Thái Lan 2012)
+              TH · Vụ Thái tử Red Bull (Thái Lan 2012)
             </Button>
             <Button
               size="sm"
@@ -121,7 +122,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               onClick={() => setSelectedCaseTab("chaebol")}
               className="text-xs sm:text-sm font-semibold"
             >
-              🇰🇷 Cậu ấm Chaebol (Hàn Quốc)
+              KR · Cậu ấm Chaebol (Hàn Quốc)
             </Button>
           </div>
 
@@ -186,17 +187,12 @@ export function Part1MaTranCongLyVaHienTruong() {
       <ArticleSection
         id="dien-bien-tai-nan-30-5-2025"
         title="Diễn Biến Vụ Tai Nạn Kinh Hoàng Ngày 30/5/2025 Trên Phố Nguyễn Huy Tự"
+        subtitle="Tái dựng hiện trường va chạm trên tuyến phố rộng chưa đầy 4 mét và tình tiết người đi cùng rời khỏi xe."
         icon={CarIcon}
       >
         <ArticleParagraph>
           Đường Nguyễn Huy Tự (quận Hai Bà Trưng, Hà Nội) có chiều dài vỏn vẹn 280m, chiều rộng khoảng 6m. Tuyến đường này thường xuyên bị thu hẹp lòng đường do ô tô đỗ một bên, lòng đường thực tế lưu thông chỉ còn khoảng 3.5m đến 4m.
         </ArticleParagraph>
-
-        <ArticleImage
-          src="/images/blog/tham-hoa-cong-ly-vu-an-nguyen-sy/cover.jpg"
-          alt="Bản đồ khu vực đường Nguyễn Huy Tự"
-          caption="Bản đồ khu vực đường Nguyễn Huy Tự, nơi xảy ra vụ tai nạn ngày 30/5/2025"
-        />
 
         <div className="my-6 space-y-4">
           <ArticleCallout variant="danger" title="Thời điểm và cơ chế va chạm lúc 13h10 - 13h15 ngày 30/5/2025">

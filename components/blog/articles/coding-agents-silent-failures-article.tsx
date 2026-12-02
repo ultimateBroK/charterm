@@ -14,8 +14,6 @@ import {
   SearchIcon,
   CpuIcon,
   ExternalLinkIcon,
-  CopyIcon,
-  CheckIcon,
   TerminalIcon,
   SlidersIcon,
   ArrowRightIcon,
@@ -38,6 +36,7 @@ import {
   ArticlePillarCard,
   ArticleQuote,
   ArticleImage,
+  ArticleCodeBlock,
   type BlogSectionItem,
 } from "../blog-article-shell";
 
@@ -119,18 +118,11 @@ export function CodingAgentsSilentFailuresArticle() {
   const [promoInput, setPromoInput] = useState("SAVE20");
   const [pipelineStep, setPipelineStep] = useState<PipelineStep>("step-1");
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedSnippet, setCopiedSnippet] = useState<"demo" | "pipeline" | null>(null);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
-  };
-
-  const handleCopySnippet = (kind: "demo" | "pipeline", text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedSnippet(kind);
-    setTimeout(() => setCopiedSnippet(null), 2000);
   };
 
   const handleApplyPromo = () => {
@@ -289,32 +281,15 @@ export function CodingAgentsSilentFailuresArticle() {
             <div className="space-y-2">
               <div className="text-xs font-mono text-muted-foreground flex flex-wrap items-center justify-between gap-2">
                 <span>Mã JavaScript do AI Agent sinh ra:</span>
-                <div className="flex items-center gap-2">
-                  <Badge variant={activeTab === "broken" ? "destructive" : "success"} size="sm" className="font-mono">
-                    {activeTab === "broken" ? "LỖI HÀNH VI NGẦM" : "ĐÃ BẮT TRỌN LỖI"}
-                  </Badge>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() =>
-                      handleCopySnippet(
-                        "demo",
-                        `function applyPromo() {\n  const code = document.getElementById('promo-input').value;\n  if (code === 'SAVE20') {\n    let tot = parseFloat(localStorage.getItem('cartTotal'));\n    tot *= 0.8;\n    document.getElementById('msg').innerText = 'Discount applied!';\n${
-                          activeTab === "broken"
-                            ? "    // BUG: Quên cập nhật #total và localStorage.setItem('cartTotal', tot);"
-                            : "    document.getElementById('total').innerText = '$' + tot.toFixed(2);\n    localStorage.setItem('cartTotal', tot);"
-                        }\n  }\n}`,
-                      )
-                    }
-                    className="gap-1 font-mono"
-                  >
-                    {copiedSnippet === "demo" ? <CheckIcon className="size-3 text-bull" /> : <CopyIcon className="size-3" />}
-                    <span>{copiedSnippet === "demo" ? "Đã chép" : "Chép"}</span>
-                  </Button>
-                </div>
+                <Badge variant={activeTab === "broken" ? "destructive" : "success"} size="sm" className="font-mono">
+                  {activeTab === "broken" ? "LỖI HÀNH VI NGẦM" : "ĐÃ BẮT TRỌN LỖI"}
+                </Badge>
               </div>
-              <pre className="p-4 rounded-xl bg-zinc-950 text-zinc-200 text-xs font-mono overflow-x-auto border border-border leading-relaxed">
-                {`function applyPromo() {
+              <ArticleCodeBlock
+                title={activeTab === "broken" ? "applyPromo.js · Phiên bản lỗi ngầm" : "applyPromo.js · Đã sửa theo FlowCheck"}
+                language="javascript"
+                className="my-0"
+                code={`function applyPromo() {
   const code = document.getElementById('promo-input').value;
   if (code === 'SAVE20') {
     let tot = parseFloat(localStorage.getItem('cartTotal'));
@@ -322,14 +297,14 @@ export function CodingAgentsSilentFailuresArticle() {
     // Cập nhật UI thông báo
     document.getElementById('msg').innerText = 'Discount applied!';
 ${activeTab === "broken"
-  ? `    // 🚨 BUG TAI HẠI: Quên cập nhật hiển thị tổng tiền
-    // 🚨 BUG TAI HẠI: Quên localStorage.setItem('cartTotal', tot);`
-  : `    // ✅ FlowCheck cảnh báo dòng bị thiếu:
+  ? `    // [BUG] TAI HẠI: Quên cập nhật hiển thị tổng tiền
+    // [BUG] TAI HẠI: Quên localStorage.setItem('cartTotal', tot);`
+  : `    // [PASS] FlowCheck cảnh báo dòng bị thiếu:
     document.getElementById('total').innerText = '$' + tot.toFixed(2);
     localStorage.setItem('cartTotal', tot);`}
   }
 }`}
-              </pre>
+              />
             </div>
           </Card>
         </div>
@@ -461,27 +436,12 @@ ${activeTab === "broken"
               {PIPELINE_STEPS[pipelineStep].desc}
             </p>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-mono text-muted-foreground">
-                <span>Mẫu cú pháp / Mã thực thi tương ứng:</span>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => handleCopySnippet("pipeline", PIPELINE_STEPS[pipelineStep].code)}
-                  className="gap-1 font-mono"
-                >
-                  {copiedSnippet === "pipeline" ? (
-                    <CheckIcon className="size-3 text-bull" />
-                  ) : (
-                    <CopyIcon className="size-3" />
-                  )}
-                  <span>{copiedSnippet === "pipeline" ? "Đã chép" : "Chép"}</span>
-                </Button>
-              </div>
-              <pre className="p-3.5 rounded-xl bg-zinc-950 text-cyan-300 text-xs font-mono overflow-x-auto border border-border leading-relaxed">
-                {PIPELINE_STEPS[pipelineStep].code}
-              </pre>
-            </div>
+            <ArticleCodeBlock
+              title="Mẫu cú pháp / Mã thực thi tương ứng"
+              language={PIPELINE_STEPS[pipelineStep].tag}
+              className="my-0"
+              code={PIPELINE_STEPS[pipelineStep].code}
+            />
           </ArticleCard>
         </div>
       </ArticleSection>

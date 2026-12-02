@@ -41,6 +41,7 @@ export function Part2Venezuela() {
         id="venezuela-cacao-bolivar"
         sectionBadge="P2.1"
         badge="Phần 2: Venezuela"
+        icon={AnchorIcon}
         title="2.1. Trùm Cacao, Simón Bolívar & Kỷ Nguyên Lãnh Chúa Caudillismo"
         subtitle="Từ 'Tiểu Venice' bùn lầy, quý tộc Grandes Cacaos khởi nghĩa vì túi tiền đến trăm năm nội chiến giành đặc quyền lãnh chúa."
       >

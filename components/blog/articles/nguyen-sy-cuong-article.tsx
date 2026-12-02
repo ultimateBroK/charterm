@@ -50,6 +50,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
@@ -189,29 +190,11 @@ export function NguyenSyCuongArticle() {
         id="tong-quan"
         badge="Tổng quan nghiên cứu"
         title="1. Bản chất sự kiện & Giới hạn tác động chính trị"
+        subtitle="Đánh giá mức độ lan tỏa dư luận và ranh giới phản ứng chính trị xoay quanh vụ tai nạn BMW 30/5/2025."
         icon={SparklesIcon}
         themeColor="blue"
       >
         <ArticleCard className="space-y-5">
-          {/* Editorial Hero Visual Banner */}
-          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-border-subtle bg-black/60 group shadow-md">
-            <img
-              src="/images/blog/nguyen-sy-cuong-cover.jpg"
-              alt="Biểu tượng Cán cân Tư pháp và Thể chế tại Hà Nội"
-              className="w-full h-52 sm:h-80 object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-zinc-300 font-mono">
-              <span className="flex items-center gap-1.5 font-medium">
-                <ScaleIcon className="size-4 text-blue-400" />
-                Ảnh minh họa nghiên cứu: Thể chế tư pháp & Nguyên tắc Thượng tôn pháp luật
-              </span>
-              <Badge variant="outline" className="text-[10px] border-blue-400/40 text-blue-300 bg-blue-950/80 hidden sm:inline-flex">
-                Policy Insights Desk
-              </Badge>
-            </div>
-          </div>
-
           <ArticleParagraph>
             Vụ việc <strong className="text-blue-400 font-bold">Nguyễn Sỹ Cương</strong> — cựu Đại biểu Quốc hội điều khiển xe BMW lao sang làn ngược chiều tông tử vong nữ sinh 18 tuổi tại Hà Nội ngày 30/5/2025, sau 14 tháng im lặng được truyền thông đưa tin “đủ điều kiện miễn truy cứu trách nhiệm hình sự” — về bản chất là một{" "}
             <strong className="text-foreground underline decoration-blue-500/40 underline-offset-4 font-bold">
@@ -251,6 +234,7 @@ export function NguyenSyCuongArticle() {
         id="timeline-14-thang"
         badge="Biên niên sử sự kiện"
         title="2. Timeline 14 Tháng: Từ Hiện Trường Đến Bản Tin Thời Sự 17/8/2026"
+        subtitle="Lần theo diễn biến hơn một năm im lặng tố tụng cho đến bản tin Thời sự mở đường miễn truy cứu trách nhiệm."
         icon={ClockIcon}
         themeColor="amber"
       >
@@ -321,6 +305,7 @@ export function NguyenSyCuongArticle() {
         id="giai-ma-phap-ly"
         badge="Phân tích Pháp lý Chuyên sâu"
         title="3. Giải Mã Pháp Lý: Điều 260 vs. Khoản 3 Điều 29 Bộ Luật Hình Sự"
+        subtitle="Đối chiếu khung hình phạt tội vi phạm giao thông gây hậu quả nghiêm trọng với điều kiện áp dụng chế định miễn trách nhiệm."
         icon={GavelIcon}
         themeColor="blue"
       >
@@ -454,6 +439,7 @@ export function NguyenSyCuongArticle() {
         id="mang-luoi-quyen-luc"
         badge="Hồ sơ nhân vật & Thể chế"
         title="4. Mạng Lưới Quyền Lực Gia Thế & Nghịch Lý Lịch Sử"
+        subtitle="Hồ sơ quan chức liên đới và nghịch lý khi vị trí thực thi đặc quyền lại từng gắn với phát ngôn chống đặc quyền."
         icon={BuildingIcon}
         themeColor="indigo"
       >
@@ -524,6 +510,7 @@ export function NguyenSyCuongArticle() {
         id="cuoc-chien-truyen-thong"
         badge="Phân tích Tuyên truyền & Kiểm duyệt"
         title="5. Cuộc Chiến Truyền Thông & Vũ Khí Hóa Nhãn Dán 'Phản Động'"
+        subtitle="Cách báo chí chính thống viết tắt danh tính và chiến thuật quy chụp động cơ chính trị đối với người đặt câu hỏi."
         icon={RadioIcon}
         themeColor="red"
       >
@@ -563,28 +550,16 @@ export function NguyenSyCuongArticle() {
         id="phan-ung-xa-hoi"
         badge="Xã hội học & Không gian số"
         title="6. Phản Ứng Xã Hội: Từ 'Cây Công Lý' Đến Sự Thức Tỉnh Của Gen Z"
+        subtitle="Không gian tưởng niệm dân sự tại số 55 Nguyễn Huy Tự và bước chuyển nhận thức về bình đẳng trước pháp luật."
         icon={MapPinIcon}
         themeColor="emerald"
       >
         <ArticleCard variant="blue" className="space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-          {/* Justice Tree Memorial Visual */}
-          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-border-subtle bg-black/60 group my-2 shadow-md">
-            <img
-              src="/images/blog/justice-tree-memorial.jpg"
-              alt="Hiện trường tưởng niệm tại Cây Công Lý số 55 Nguyễn Huy Tự, Hà Nội"
-              className="w-full h-48 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-            <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-zinc-300 font-mono">
-              <span className="flex items-center gap-1.5 font-medium">
-                <MapPinIcon className="size-3.5 text-amber-400" />
-                Biểu tượng "Cây Công Lý" (55 Nguyễn Huy Tự, Hà Nội) — Hoa và nến tưởng niệm nạn nhân Mina
-              </span>
-              <Badge variant="outline" className="text-[10px] border-amber-400/40 text-amber-300 bg-black/80 hidden sm:inline-flex">
-                Tháng 8/2026
-              </Badge>
-            </div>
-          </div>
+          <ArticleImage
+            src="/images/blog/justice-tree-memorial.jpg"
+            alt="Hiện trường tưởng niệm tại Cây Công Lý số 55 Nguyễn Huy Tự, Hà Nội"
+            caption='Biểu tượng "Cây Công Lý" (55 Nguyễn Huy Tự, Hà Nội) — Hoa và nến tưởng niệm nạn nhân Mina (Tháng 8/2026)'
+          />
 
           <div className="space-y-3 text-foreground/90">
             <div className="flex gap-2.5">
@@ -606,6 +581,7 @@ export function NguyenSyCuongArticle() {
         id="tac-dong-chinh-danh"
         badge="Khoa học Chính trị & Thể chế"
         title="7. Tác Động Tính Chính Danh & Đánh Giá Sự Tồn Vong Của Thể Chế"
+        subtitle="Chi phí xói mòn niềm tin công chúng khi xử lý vụ việc đi ngược cam kết thượng tôn pháp luật."
         icon={ScaleIcon}
         themeColor="blue"
       >
@@ -663,6 +639,7 @@ export function NguyenSyCuongArticle() {
         id="so-sanh-quoc-te"
         badge="Nghiên cứu Đối chiếu Quốc tế"
         title="8. So Sánh Quốc Tế: Bài Học Từ Vụ 'Bố Tôi Là Lý Cương' (Trung Quốc 2010)"
+        subtitle="Đối chiếu cách xử lý khủng hoảng dư luận và tố tụng hình sự giữa vụ Lý Khởi Minh và vụ Nguyễn Sỹ Cương."
         icon={GlobeIcon}
         themeColor="red"
       >
@@ -703,6 +680,7 @@ export function NguyenSyCuongArticle() {
         id="du-bao-ket-luan"
         badge="Kết luận & Dự báo"
         title="9. Dự Báo Kịch Bản Tương Lai & Tổng Kết Nghiên Cứu"
+        subtitle="Các kịch bản tố tụng tiếp theo và hệ quả dài hạn đối với kỷ cương pháp lý."
         icon={ShieldCheckIcon}
         themeColor="blue"
       >

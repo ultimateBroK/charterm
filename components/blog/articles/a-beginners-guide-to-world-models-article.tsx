@@ -23,6 +23,7 @@ import {
   WorkflowIcon,
   BinaryIcon,
   BoxesIcon,
+  ImageIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
@@ -37,6 +38,7 @@ import {
   ArticlePillarCard,
   ArticleQuote,
   ArticleImage,
+  ArticleCodeBlock,
   type BlogSectionItem,
 } from "../blog-article-shell";
 
@@ -116,6 +118,7 @@ export function BeginnersGuideToWorldModelsArticle() {
       sections={SECTIONS}
       themeColor="blue"
       topicLabel="Deep Learning & Trí tuệ Không gian"
+      readTime="9 phút đọc"
     >
       {/* ============================================================ */}
       {/* HERO INTRODUCTION                                           */}
@@ -128,13 +131,6 @@ export function BeginnersGuideToWorldModelsArticle() {
         <ArticleParagraph>
           Nói một cách mộc mạc nhất: <strong>World Model là mô hình AI mô phỏng các quy luật vận động của thực tại — bao gồm vật lý học, tương tác va chạm giữa các vật thể và quan hệ nhân quả.</strong>
         </ArticleParagraph>
-
-        {/* Cover Image with caption */}
-        <ArticleImage
-          src="/images/blog/a-beginners-guide-to-world-models/cover.jpg"
-          alt="AI World Models - Latent Space & Physical Simulation"
-          caption="Mô hình Thế giới (World Model): AI không chỉ ghi nhớ dữ liệu mà xây dựng một bản đồ mô phỏng tâm trí, dự đoán tương lai trước khi hành động."
-        />
 
         <ArticleParagraph>
           Hiện nay, các World Model đang là trái tim cung cấp sức mạnh cho <strong>robot học (robotics), xe tự hành (autonomous driving)</strong> và các hệ sinh thái <strong>sinh video tương tác thời gian thực</strong>. Lý do là vì chúng cho phép trí tuệ nhân tạo có thể <em>&quot;suy nghĩ thấu đáo trước khi hành động&quot;</em> thông qua việc chạy hàng ngàn mô phỏng tâm trí (mental simulations) trong không gian số trước khi thực hiện một cử động cơ học thực tế.
@@ -433,17 +429,26 @@ export function BeginnersGuideToWorldModelsArticle() {
 
             <div className="space-y-3 text-muted-foreground">
               <div className="p-3 rounded-lg bg-muted/20 border border-border/50">
-                <strong className="text-foreground block mb-1">⚡ Dự đoán của Dynamics Network:</strong>
+                <strong className="text-foreground flex items-center gap-1.5 mb-1">
+                  <ZapIcon className="size-3.5 text-warning shrink-0" />
+                  <span>Dự đoán của Dynamics Network:</span>
+                </strong>
                 {actionInfo.dynamicsPredict}
               </div>
 
               <div className="p-3 rounded-lg bg-muted/20 border border-border/50">
-                <strong className="text-foreground block mb-1">📐 Dịch chuyển trong không gian tiềm ẩn (Latent Shift):</strong>
+                <strong className="text-foreground flex items-center gap-1.5 mb-1">
+                  <CompassIcon className="size-3.5 text-info shrink-0" />
+                  <span>Dịch chuyển trong không gian tiềm ẩn (Latent Shift):</span>
+                </strong>
                 {actionInfo.latentShift}
               </div>
 
               <div className="p-3 rounded-lg bg-muted/20 border border-border/50">
-                <strong className="text-foreground block mb-1">🖼️ Khung hình tái tạo qua Decoder:</strong>
+                <strong className="text-foreground flex items-center gap-1.5 mb-1">
+                  <ImageIcon className="size-3.5 text-primary shrink-0" />
+                  <span>Khung hình tái tạo qua Decoder:</span>
+                </strong>
                 {actionInfo.visualEffect}
               </div>
             </div>
@@ -456,10 +461,10 @@ export function BeginnersGuideToWorldModelsArticle() {
             <Code2Icon className="size-4 text-emerald-400" /> Hiện Thực Hóa Bằng Mã Nguồn PyTorch
           </h4>
 
-          <div className="p-4 rounded-xl bg-black/90 text-zinc-200 font-mono text-xs overflow-x-auto border border-zinc-800 space-y-2">
-            <div className="text-zinc-500">// 1. Khởi tạo Dynamics Module nhận Latent State (128) + Action Embedding (32)</div>
-            <pre className="text-emerald-400 leading-relaxed">
-{`class Dynamics(nn.Module):
+          <ArticleCodeBlock
+            title="1. Khởi tạo Dynamics Module nhận Latent State (128) + Action Embedding (32)"
+            language="python"
+            code={`class Dynamics(nn.Module):
     def __init__(self):
         super().__init__()
         self.action_embedding = nn.Embedding(N_ACTIONS, 32)
@@ -475,8 +480,7 @@ export function BeginnersGuideToWorldModelsArticle() {
         action_emb = self.action_embedding(action)
         x = torch.cat([latent, action_emb], dim=1)
         return self.net(x)`}
-            </pre>
-          </div>
+          />
 
           <ArticleCallout variant="neutral" title="Hàm Mất Mát Kép (Dual Loss Function)" icon={BinaryIcon}>
             <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed font-mono">

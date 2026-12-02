@@ -28,6 +28,8 @@ import {
   FileTextIcon,
   DollarSignIcon,
   TvIcon,
+  ZapIcon,
+  ScrollTextIcon,
 } from "lucide-react";
 import {
   BlogArticleShell,
@@ -316,9 +318,8 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
       sections={SECTIONS}
       themeColor="blue"
       topicLabel="Triết học Chính trị Cổ điển & Phê phán Xã hội"
-      readTime="18 phút đọc"
+      readTime="16 phút đọc"
     >
-      <div className="space-y-8 sm:space-y-12">
         {/* ============================================================ */}
         {/* HERO BANNER & PRIMARY QUOTE                                  */}
         {/* ============================================================ */}
@@ -348,13 +349,6 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             <ArticleParagraph>
               Và thực tế nước Mỹ đang đi vào nền độc tài chuyên chế của một đám đông MAGA đội mũ đỏ, tay vẫy cờ Liên Minh miền Nam. Nhưng nó không phải sự bộc phát mà là cả một quá trình tích lũy khi chính đám Elite Mỹ tự tạo ra con quái vật mà không nghĩ đến ngày nó quay lại cắn chính mình.
             </ArticleParagraph>
-
-            <ArticleImage
-              src="/images/blog/khi-bao-chua-sinh-ra-tu-nen-dan-chu/cover.png"
-              alt="r/VietTalk - Khi Bạo chúa sinh ra từ nền dân chủ: Nước Mỹ đang giãy chết"
-              caption="Hình 1: Khi Bạo chúa sinh ra từ nền dân chủ — Biểu tượng phân rã của siêu cường thế giới."
-              priority
-            />
 
             <ArticleParagraph>
               Trong bài phân tích trước về toàn cầu hóa, chúng ta đã thấy hố nứt sâu hoắm giữa tầng lớp dân lao động nghèo khổ bị bỏ rơi ở vùng nông thôn và các bang vành đai rỉ sét (Rust Belt) miền Trung Tây nước Mỹ. Toàn cầu hóa đã rút sạch các nhà máy thép, xe hơi, linh kiện máy móc sang Trung Quốc và các nước gia công giá rẻ. Sự phình to tài sản của tầng lớp tài phiệt Phố Wall đã nảy sinh ra hai thế giới hoàn toàn tách biệt, không còn điểm chung.
@@ -633,7 +627,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                 <div className="text-xs font-mono font-bold text-blue-400 uppercase flex items-center gap-2">
                   <HistoryIcon className="size-4" /> Biên Niên Sử 9 Vết Nứt Lòng Tin Nước Mỹ
                 </div>
-                <span className="text-[11px] text-muted-foreground font-mono">1961 ➔ 2024</span>
+                <span className="text-[11px] text-muted-foreground font-mono">1961 → 2024</span>
               </div>
 
               <div className="space-y-3">
@@ -650,8 +644,9 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                     </div>
                     <div className="text-xs sm:text-sm font-semibold text-foreground/90">{item.title}</div>
                     <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
-                    <div className="text-[11px] font-mono text-amber-900 dark:text-amber-400/90 pt-1 border-t border-border/40">
-                      ⚡ Di chứng: {item.impact}
+                    <div className="text-[11px] font-mono text-amber-900 dark:text-amber-400/90 pt-1 border-t border-border/40 flex items-start gap-1.5">
+                      <ZapIcon className="size-3.5 shrink-0 mt-0.5" />
+                      <span>Di chứng: {item.impact}</span>
                     </div>
                   </div>
                 ))}
@@ -713,15 +708,21 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
 
                   <div className="space-y-2 pt-1 border-t border-border/40 text-xs">
                     <div className="text-muted-foreground">
-                      <span className="font-mono text-[10px] font-bold text-amber-900 dark:text-amber-400">🏛️ La Mã / Lịch sử: </span>
+                      <span className="font-mono text-[10px] font-bold text-amber-900 dark:text-amber-400 inline-flex items-center gap-1 mr-1">
+                        <LandmarkIcon className="size-3 shrink-0" />
+                        <span>La Mã / Lịch sử:</span>
+                      </span>
                       {item.rome}
                     </div>
                     <div className="text-muted-foreground">
-                      <span className="font-mono text-[10px] font-bold text-purple-900 dark:text-purple-400">📜 Đại Thanh / Ottoman: </span>
+                      <span className="font-mono text-[10px] font-bold text-purple-900 dark:text-purple-400 inline-flex items-center gap-1 mr-1">
+                        <ScrollTextIcon className="size-3 shrink-0" />
+                        <span>Đại Thanh / Ottoman:</span>
+                      </span>
                       {item.qing}
                     </div>
                     <div className="text-foreground font-medium bg-blue-50 dark:bg-blue-500/10 p-2 rounded-lg border border-blue-200 dark:border-blue-500/20">
-                      <span className="font-mono text-[10px] font-bold text-blue-900 dark:text-blue-400">🇺🇸 Nước Mỹ hôm nay: </span>
+                      <span className="font-mono text-[10px] font-bold text-blue-900 dark:text-blue-400 mr-1">US · Nước Mỹ hôm nay:</span>
                       {item.us}
                     </div>
                   </div>
@@ -917,7 +918,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                 href="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors shadow-2xs shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-2xs shrink-0"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack
@@ -925,7 +926,6 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             </div>
           </div>
         </ArticleSection>
-      </div>
     </BlogArticleShell>
   );
 }

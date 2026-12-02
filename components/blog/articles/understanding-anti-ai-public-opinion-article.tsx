@@ -32,7 +32,6 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
-  ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
 
@@ -117,6 +116,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       sections={SECTIONS}
       themeColor="amber"
       topicLabel="Xã hội học Công nghệ & Phân tích Dư luận"
+      readTime="7 phút đọc"
     >
       {/* ============================================================ */}
       {/* HERO INTRODUCTION                                           */}
@@ -125,13 +125,6 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
         <ArticleParagraph>
           Con người hoàn toàn có khả năng chấp nhận những sự <strong>đánh đổi cay đắng (tradeoffs)</strong> một khi họ nhìn thấy giá trị thực sự mang lại. Nhưng nếu họ không thấy chút giá trị nào — mà chỉ thấy gánh nặng đổ dồn lên vai — điều gì sẽ xảy ra?
         </ArticleParagraph>
-
-        {/* Cover Image with caption */}
-        <ArticleImage
-          src="/images/blog/understanding-anti-ai-public-opinion/cover.jpeg"
-          alt="Understanding Anti-AI Public Opinion - Elena Mozhvilo Unsplash"
-          caption="Cán cân công lý và lợi ích bị lệch: Khi chi phí tài nguyên đè nặng lên cộng đồng nhưng giá trị thực tế của AI lại trở nên vô hình. Ảnh: Elena Mozhvilo trên Unsplash."
-        />
 
         <ArticleParagraph>
           Trong vài tuần qua, truyền thông quốc tế rộ lên những cuộc thảo luận gay gắt xung quanh một hiện tượng đáng kinh ngạc: <strong>Tại sao nhận thức của công chúng về trí tuệ nhân tạo lại ngày càng trở nên tiêu cực và căm phẫn đến vậy?</strong>
@@ -273,7 +266,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       {/* SECTION 3: THE BATTLE OVER DATA CENTERS                      */}
       {/* ============================================================ */}
       <ArticleSection
-        id="cu-lua-the-he-moi"
+        id="cuoc-chien-data-center"
         sectionBadge="03"
         title="Tâm Điểm Bùng Nổ: Tại Sao Làn Sóng Biểu Tình Nhắm Vào Data Center?"
         subtitle="Khi chính phủ buông lỏng quản lý, chính quyền địa phương trở thành pháo đài duy nhất để người dân lên tiếng."

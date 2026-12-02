@@ -160,14 +160,16 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
   const privacyScore = Object.values(checkedItems).filter(Boolean).length;
 
   return (
-    <BlogArticleShell sections={SECTIONS} themeColor="indigo">
+    <BlogArticleShell sections={SECTIONS} themeColor="indigo" readTime="35 phút đọc">
       {/* ============================================================ */}
       {/* SECTION 0: LỜI MỞ ĐẦU & GIẤC MỘNG VĨ CUỒNG                  */}
       {/* ============================================================ */}
       <ArticleSection
         id="mo-dau-orwell"
         title="Lời Mở Đầu: Trại Súc Vật Kỹ Thuật Số (Digital Panopticon)"
+        subtitle="Từ giấc mơ số hóa toàn diện đến nguy cơ tập trung quyền lực giám sát tuyệt đối vào một điểm nút."
         badge="Dẫn nhập"
+        icon={SparklesIcon}
       >
         <ArticleCard variant="indigo">
           <div className="space-y-1 mb-2">
@@ -196,7 +198,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="giai-ma-huyen-thoai"
         title="Hệ Thống Kiểm Soát Công Dân Ở Trung Quốc: Giải Mã Huyền Thoại vs Thực Tế"
+        subtitle="Tách bạch huyền thoại truyền thông phương Tây về điểm số toàn dân với thực tế phân mảnh của hạ tầng tín dụng Trung Quốc."
         badge="Phần 1"
+        icon={EyeIcon}
       >
         <ArticleParagraph>
           Khi tra cứu bằng từ khóa <em>“Social Credit in China”</em>, thường mày chỉ thấy đúng một nội dung duy nhất theo mô-típ: Một bảng điểm thần thánh 3 chữ số với cả đống camera nhận diện khuôn mặt và những hình ảnh mang tính chất bêu rếu người đi đường vì vi phạm luật giao thông, rồi kết luận đó là <strong>Hệ thống Tín dụng Xã hội (Social Credit System)</strong>.
@@ -209,12 +213,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           Để hiểu rõ ngọn ngành, trước tiên cần phải quay về thời kỳ những năm 1990-2000. Lúc đó, Trung Quốc từ một nước thế giới thứ ba nghèo rớt mồng tơi bỗng vụt lên phát triển nhanh chóng mặt kể từ khi Đặng Tiểu Bình thực hiện chính sách mở cửa <em>“mèo đen mèo trắng, miễn là bắt được chuột”</em>.
           Hàng triệu người trẻ sinh ra trong vòng ảnh hưởng của chính sách một con vào những năm 1980 trở thành lực lượng lao động chính tạo ra của cải và làm nền cho thời kỳ bùng nổ kinh tế. Chi phí nhân công thấp đến mức rẻ mạt: nếu mày không chấp nhận, một người từ Sơn Đông, Quý Châu hay Cam Túc sẵn sàng chịu vắt khô 12h/ngày với mức lương bằng 8h.
         </ArticleCallout>
-
-        <ArticleImage
-          src="/images/blog/trai-suc-vat-ky-thuat-so-digital/cover.jpg"
-          alt="Life and death in Apple's forbidden city"
-          caption="Ảnh bìa: Life and death in Apple's forbidden city | Apple | The Guardian"
-        />
 
         <ArticleParagraph>
           Điều đó thu hút các công ty nước ngoài đến mở nhà máy, xưởng xí nghiệp để đầu tư lợi nhuận ngược vào đất nước tỷ dân. Sự tăng trưởng nhanh khủng khiếp này được thể hiện bằng con số GDP đẹp mã, nhưng <strong>lòng tin xã hội lúc này hoàn toàn vỡ vụn</strong> khi dân quê rời bỏ làng xóm để di cư lên thành phố, ở trong chung cư cao tầng, làm việc sấp mặt để trả tiền thuê nhà và không hề biết mặt hàng xóm của mình là ai.
@@ -282,7 +280,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="3-mang-kiem-soat"
         title="Sự Thật Trần Trụi: 3 Mảng Kiểm Soát Ở Trung Quốc & Jack Ma Bị 'Thiến' Quyền Lực"
+        subtitle="Ba trụ cột Sesame Credit, danh sách đen Laolai của Tòa án Tối cao và bài học quyền lực khi Ant Group bị siết cổ."
         badge="Phần 2"
+        icon={LayersIcon}
       >
         <ArticleParagraph>
           Ở Trung Quốc, cái gọi là hệ thống “niềm tin công chúng” thực chất được chia làm <strong>3 mảng hoàn toàn riêng biệt</strong>:
@@ -291,7 +291,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         {/* 3 Pillars */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-5">
           <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/20 space-y-2">
-            <Badge className="bg-blue-500 text-white font-mono text-[10px]">Mảng 1: Tài chính tư nhân</Badge>
+            <Badge variant="info" size="sm" className="font-mono text-[10px]">Mảng 1: Tài chính tư nhân</Badge>
             <h4 className="text-sm font-bold text-foreground">Sesame Credit (Alipay)</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Năm 2015, PBoC cấp phép cho 8 cty tư nhân (Ant Financial, Tencent) chạy thử nghiệm chấm điểm tín dụng cá nhân 350-950 điểm dựa trên 5 chiều dữ liệu tiêu dùng Taobao/Alipay để miễn tiền đặt cọc thuê xe, khách sạn.
@@ -299,7 +299,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           </div>
 
           <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 space-y-2">
-            <Badge className="bg-rose-500 text-white font-mono text-[10px]">Mảng 2: Tòa án Tối cao</Badge>
+            <Badge variant="destructive" size="sm" className="font-mono text-[10px]">Mảng 2: Tòa án Tối cao</Badge>
             <h4 className="text-sm font-bold text-foreground">Hệ thống Laolai (失信被执行人)</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Danh sách con nợ già mồm trốn thi hành án dân sự (*zxgk.court.gov.cn*). Chặn mua vé máy bay, tàu cao tốc theo logic <em>If/Then</em> lập trình đơn thuần khi có lệnh tòa án, không cần AI suy diễn.
@@ -307,7 +307,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           </div>
 
           <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 space-y-2">
-            <Badge className="bg-emerald-500 text-white font-mono text-[10px]">Mảng 3: Doanh nghiệp & Quan chức</Badge>
+            <Badge variant="success" size="sm" className="font-mono text-[10px]">Mảng 3: Doanh nghiệp & Quan chức</Badge>
             <h4 className="text-sm font-bold text-foreground">Danh sách Đỏ / Đen DN</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Mục tiêu gốc của hệ thống: Phạt cty gian lận an toàn xây dựng, trốn thuế, hạn chế đấu thầu; và công cụ chính trị ép các hãng hàng không quốc tế đổi tên Đài Loan năm 2018.
@@ -376,10 +376,10 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
                 <div className="font-semibold text-foreground">Đặc quyền được mở khóa:</div>
                 <div className="text-muted-foreground text-[11px]">
                   {currentScore >= 700
-                    ? "✨ Thuê xe hơi không cọc, đặt phòng KS cao cấp, hỗ trợ visa nhanh Singapore/Luxembourg"
+                    ? "Thuê xe hơi không cọc, đặt phòng KS cao cấp, hỗ trợ visa nhanh Singapore/Luxembourg"
                     : currentScore >= 600
-                    ? "🚲 Thuê xe đạp & sạc dự phòng không cần cọc, vay tiêu dùng lãi suất thấp"
-                    : "🔒 Phải đặt cọc 100% tiền mặt cho mọi dịch vụ, giới hạn hạn mức tín dụng"}
+                    ? "Thuê xe đạp & sạc dự phòng không cần cọc, vay tiêu dùng lãi suất thấp"
+                    : "Phải đặt cọc 100% tiền mặt cho mọi dịch vụ, giới hạn hạn mức tín dụng"}
                 </div>
               </div>
             </div>
@@ -434,7 +434,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="black-mirror-vinh-thanh"
         title="Black Mirror Ngoài Đời Thực: Thí Nghiệm Vinh Thành & Cỗ Máy Chạy Bằng Cơm"
+        subtitle="Thất bại của mô hình chấm điểm đạo đức 1.000 điểm tại Vinh Thành và sự trỗi dậy của bệnh thành tích hình thức."
         badge="Phần 3"
+        icon={FlameIcon}
       >
         <ArticleParagraph>
           Tập phim nổi tiếng <em>Nosedive</em> trong series Black Mirror thực chất lấy cảm hứng từ chính thí nghiệm có thật tại <strong>thành phố Vinh Thành (Rongcheng, tỉnh Sơn Đông)</strong> với nửa triệu dân khi quan chức nơi đây cố gắng hiện thực hóa bảng điểm như game online.
@@ -500,7 +502,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="kien-truc-he-thong"
         title="Tham Vọng Sao Chép & Bài Toán Kiến Trúc Hệ Thống: Phân Tán vs Tập Trung"
+        subtitle="Vì sao hệ thống giám sát thời gian thực toàn quốc thất bại về mặt kỹ thuật nếu gom toàn bộ dữ liệu về một máy chủ trung tâm."
         badge="Phần 4"
+        icon={CpuIcon}
       >
         <ArticleParagraph>
           Căn bệnh xuất phát từ các chuyến thăm của Bộ Công An sang Trung Quốc trong khuôn khổ “Dự án 06” và Trung tâm Dữ liệu Quốc gia. Phía Trung Quốc thường dắt khách sang Vinh Thành hay Hàng Châu cho xem giao diện (UI) lấp lánh với hàng nghìn camera nhận diện, nhưng giấu nhẹm đội quân “chạy bằng cơm” phía sau.
@@ -552,7 +556,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="bai-hoc-estonia-xroad"
         title="Kỳ Tích e-Estonia: Nền Tảng X-Road, Mật Mã SplitKey & Bẫy 'Quyền Lực Một Nửa'"
+        subtitle="Đối chiếu kiến trúc phân quyền dịch vụ của Estonia với rủi ro công nghệ SplitKey khi khóa máy chủ nằm trong tay bộ máy an ninh."
         badge="Phần 5"
+        icon={ServerIcon}
       >
         <ArticleParagraph>
           Tháng 6/2025, đoàn lãnh đạo cấp cao Việt Nam sang thăm trụ sở <strong>Cybernetica</strong> tại Estonia — cha đẻ của hệ thống <strong>X-Road</strong> và công nghệ định danh <strong>Smart-ID (SplitKey)</strong> nhằm đề xuất thành lập Tổ công tác chung (Joint Task Force).
@@ -571,7 +577,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
           <ArticleCard variant="emerald">
             <div className="space-y-1 mb-2">
-              <Badge className="bg-emerald-500 text-white text-[10px]">Tư duy thể chế e-Estonia</Badge>
+              <Badge variant="success" size="sm" className="text-[10px]">Tư duy thể chế e-Estonia</Badge>
               <h3 className="text-sm font-bold text-foreground">RIA trực thuộc Bộ Kinh tế & Truyền thông</h3>
             </div>
             <ArticleParagraph className="text-xs">
@@ -584,14 +590,15 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
 
           <ArticleCard variant="indigo">
             <div className="space-y-1 mb-2">
-              <Badge className="bg-indigo-500 text-white text-[10px]">Mật mã học & Rủi ro</Badge>
+              <Badge variant="info" size="sm" className="text-[10px]">Mật mã học & Rủi ro</Badge>
               <h3 className="text-sm font-bold text-foreground">Công nghệ SplitKey & Quyền phủ quyết sự tồn tại</h3>
             </div>
             <ArticleParagraph className="text-xs">
               Khóa bí mật <code>K = k1 + k2</code> được tách đôi: <code>k1</code> nằm trong chip điện thoại người dân (Client-side), <code>k2</code> nằm trên server nhà nước cấp phép (Server-side). Không bao giờ hợp thể lại thành K ở bất kỳ đâu.
             </ArticleParagraph>
             <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-900 dark:text-rose-300 font-medium mt-2">
-              ⚠️ <strong>Mặt tối:</strong> Chính quyền nắm <code>k2</code> nắm <strong>“Quyền phủ quyết sự tồn tại” (The power to veto existence)</strong>. Chỉ cần đóng băng <code>k2</code> trên server, công dân bị tước quyền ký mọi giao dịch tài chính, đất đai, y tế ngay lập tức!
+              <AlertTriangleIcon className="size-3.5 inline mr-1 text-warning align-text-bottom" />
+              <strong>Mặt tối:</strong> Chính quyền nắm <code>k2</code> nắm <strong>“Quyền phủ quyết sự tồn tại” (The power to veto existence)</strong>. Chỉ cần đóng băng <code>k2</code> trên server, công dân bị tước quyền ký mọi giao dịch tài chính, đất đai, y tế ngay lập tức!
             </div>
           </ArticleCard>
         </div>
@@ -648,7 +655,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="sieu-ung-dung-vneid"
         title="Tham Vọng Siêu Ứng Dụng VNeID: Gom Dữ Liệu Tập Trung & Triệt Tiêu Tiền Mặt"
+        subtitle="Từ sinh trắc học ngân hàng Quyết định 2345 đến lộ trình tích hợp định danh, tài chính và hồ sơ công dân vào một điểm đơn."
         badge="Phần 6"
+        icon={SmartphoneIcon}
       >
         <ArticleParagraph>
           Cách đây 5 năm, 60-70 triệu người dân bị cưỡng ép làm CCCD gắn chip giữa đại dịch COVID và sau đó là định danh mức 2 trên VNeID để Siêu bộ Công An nắm toàn bộ thông tin hành chính.
@@ -747,7 +756,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
       <ArticleSection
         id="phong-ve-so-ket-luan"
         title="Vậy Giờ Làm Gì? Phòng Vệ Số & Sự Phản Kháng Thụ Động"
+        subtitle="Thực hành vệ sinh dữ liệu cá nhân, giảm phụ thuộc thanh toán tập trung và giữ quyền tự chủ trước hạ tầng số."
         badge="Phần 7"
+        icon={ShieldCheckIcon}
       >
         <ArticleParagraph>
           Con cháu sau này sẽ không chửi kẻ cai trị, vì bản chất con sói là phải ăn thịt. Nó sẽ chửi chính thế hệ cha ông: <strong>Tại sao thấy cái lồng sắt dựng lên sờ sờ mà vẫn ngoan ngoãn chui vào, thậm chí tranh nhau chui vào cho nhanh để được khen là công dân gương mẫu?</strong>
@@ -805,7 +816,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
             <div className="p-3 rounded-xl bg-muted/40 border border-border/60 flex items-center justify-between text-xs font-mono">
               <span>Điểm phòng vệ số của bạn:</span>
               <span className="font-bold text-indigo-700 dark:text-indigo-400">
-                {privacyScore} / 5 ({privacyScore >= 4 ? "🛡️ Rất Tốt" : privacyScore >= 2 ? "⚠️ Tương Đối" : "🚨 Cần Cải Thiện Ngay"})
+                {privacyScore} / 5 ({privacyScore >= 4 ? "Rất Tốt" : privacyScore >= 2 ? "Tương Đối" : "Cần Cải Thiện Ngay"})
               </span>
             </div>
           </div>

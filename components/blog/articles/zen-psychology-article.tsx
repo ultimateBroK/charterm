@@ -32,9 +32,17 @@ import {
   SearchIcon,
   ArrowLeftIcon,
   ClockIcon,
+  PauseIcon,
+  ArrowDownIcon,
+  CircleDotIcon,
+  LeafIcon,
+  SproutIcon,
+  WavesIcon,
+  ZapIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
+import { Canvas } from "@/components/panelui/canvas";
 import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
 import { Table } from "@/components/panelui/table";
@@ -44,7 +52,7 @@ import { Table } from "@/components/panelui/table";
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "tong-quan", label: "Tổng quan & Hero", icon: SparklesIcon, cat: "Khởi đầu", badge: "⚡" },
+  { id: "tong-quan", label: "Tổng quan & Hero", icon: SparklesIcon, cat: "Khởi đầu", badge: "00" },
   { id: "mo-dau", label: "Đấu trường tâm trí", icon: BrainIcon, cat: "Tâm lý học" },
   { id: "ty-le-80-20", label: "Tỷ lệ vàng 80/20 & Kỷ luật", icon: ScaleIcon, cat: "Tâm lý học" },
   { id: "bay-fomo", label: "Bẫy FOMO & Hội chứng Đu đỉnh", icon: FlameIcon, cat: "Cạm bẫy tâm lý" },
@@ -187,49 +195,53 @@ const BOX_BREATHING_PHASES = [
     key: "inhale",
     label: "Hít vào",
     guide: "Nạp đầy oxy • Mở rộng lồng ngực",
-    icon: "🌬️",
+    Icon: WindIcon,
     targetScale: 1.32,
-    color: "text-emerald-600 dark:text-emerald-400",
-    badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
-    glowClass: "from-emerald-500/25 via-teal-500/20 to-cyan-500/20 border-emerald-400/60 shadow-[0_0_40px_rgba(16,185,129,0.35)]",
+    color: "text-success",
+    badgeClass: "bg-success/15 text-success border-success/40",
+    glowClass: "bg-success/10 border-success/50",
+    ringClass: "text-success",
   },
   {
     key: "holdIn",
     label: "Giữ hơi",
     guide: "Nín thở • Giữ tâm tĩnh lặng",
-    icon: "⏸️",
+    Icon: PauseIcon,
     targetScale: 1.32,
-    color: "text-amber-600 dark:text-amber-400",
-    badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40",
-    glowClass: "from-amber-500/25 via-orange-500/20 to-emerald-500/20 border-amber-400/60 shadow-[0_0_40px_rgba(245,158,11,0.35)]",
+    color: "text-warning",
+    badgeClass: "bg-warning/15 text-warning border-warning/40",
+    glowClass: "bg-warning/10 border-warning/50",
+    ringClass: "text-warning",
   },
   {
     key: "exhale",
     label: "Thở ra",
     guide: "Thả lỏng toàn thân • Xua tan áp lực",
-    icon: "💨",
+    Icon: ArrowDownIcon,
     targetScale: 1.0,
-    color: "text-cyan-600 dark:text-cyan-400",
-    badgeClass: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-500/40",
-    glowClass: "from-cyan-500/25 via-teal-500/20 to-blue-500/20 border-cyan-400/60 shadow-[0_0_40px_rgba(6,182,212,0.35)]",
+    color: "text-info",
+    badgeClass: "bg-info/15 text-info border-info/40",
+    glowClass: "bg-info/10 border-info/50",
+    ringClass: "text-info",
   },
   {
     key: "holdOut",
     label: "Tĩnh lặng",
     guide: "Khoảng không nghỉ ngơi • Buông thư bình an",
-    icon: "🧘",
+    Icon: CircleDotIcon,
     targetScale: 1.0,
-    color: "text-purple-600 dark:text-purple-400",
-    badgeClass: "bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/40",
-    glowClass: "from-purple-500/25 via-indigo-500/20 to-emerald-500/20 border-purple-400/60 shadow-[0_0_40px_rgba(168,85,247,0.35)]",
+    color: "text-primary",
+    badgeClass: "bg-primary/15 text-primary border-primary/40",
+    glowClass: "bg-primary/10 border-primary/50",
+    ringClass: "text-primary",
   },
 ] as const;
 
 import {
+  ArticleEpigraph,
   ArticleParagraph,
   ArticleQuote,
   ArticleSection,
-  ArticleSubheading,
   BlogArticleShell,
   type BlogSectionItem,
 } from "@/components/blog/blog-article-shell";
@@ -281,35 +293,35 @@ export function ZenPsychologyArticle() {
       sections={SECTIONS}
       themeColor="emerald"
       topicLabel="Tâm lý Zen"
-      readTime="12 phút"
+      readTime="12 phút đọc"
     >
-      <div className="space-y-10 sm:space-y-12 text-foreground leading-relaxed">
         {/* Monograph Epigraph */}
-        <section id="tong-quan" className="scroll-mt-24">
-          <ArticleQuote
-            quote="Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm."
-            context="Triết lý Zen & Market Psychology · Tâm Bất Biến Giữa Dòng Đời Biến Động"
-          />
-        </section>
+        <ArticleEpigraph
+          id="tong-quan"
+          kicker="Triết lý Zen & Tâm lý Giao dịch"
+          icon={SparklesIcon}
+          themeColor="emerald"
+          quote="Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm."
+          author="Zen Trading Desk · Tâm Bất Biến Giữa Dòng Đời Biến Động"
+        />
 
         {/* Section: Đấu Trường Tâm Trí */}
         <ArticleSection
           id="mo-dau"
-          badge="Mở đầu"
+          badge="Tâm lý học"
           title="Thị Trường Tài Chính — Đấu Trường của Tâm Trí"
+          subtitle="Phân tích kỹ thuật chỉ chiếm 20% thành công; 80% còn lại nằm ở bản lĩnh tâm lý và quản trị rủi ro."
           icon={BrainIcon}
         >
-          <div className="space-y-4">
-            <ArticleParagraph className="first-letter:font-serif first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-semibold first-letter:text-primary first-letter:mr-3 first-letter:float-left first-letter:leading-[0.9]">
-              Trong thế giới giao dịch tài chính (Stock, Crypto, Forex, Commodities), hầu hết nhà đầu tư dành 80% thời gian để tìm kiếm "chén thánh" phân tích kỹ thuật hoặc mô hình dự báo vĩ mô. Tuy nhiên, thực tế khốc liệt đã chứng minh rằng: Phân tích kỹ thuật và kiến thức thị trường chỉ chiếm 20% thành công, 80% còn lại được quyết định bởi Quản trị Rủi ro và Tâm lý Giao dịch.
-            </ArticleParagraph>
-            <ArticleParagraph>
-              Thị trường tài chính là một tấm gương phản chiếu trần trụi nhất bản ngã con người: <strong>Lòng tham</strong>, <strong>sự sợ hãi</strong>, <strong>hy vọng ảo tưởng</strong> và <strong>sự tiếc nuối</strong>. Khi biểu đồ nến nhảy vọt hoặc cắm đầu rơi tự do, nhịp tim và cảm xúc của trader bị kéo theo trong một chuỗi phản ứng sinh hóa mất kiểm soát.
-            </ArticleParagraph>
-            <ArticleParagraph>
-              Đó là lý do tại sao <strong>Triết lý Zen (Thiền tông)</strong> — vốn tập trung vào Chánh niệm (Mindfulness), sự Hiện diện (Presence), Buông bỏ cái tôi (Egolessness) và Chấp nhận vô thường (Anicca) — trở thành kim chỉ nam tối thượng cho những trader muốn thoát khỏi vòng xoáy cảm xúc để đạt tới trạng thái <span className="text-foreground font-semibold">"Giữ tâm bất biến giữa dòng đời biến động"</span>.
-            </ArticleParagraph>
-          </div>
+          <ArticleParagraph lead>
+            Trong thế giới giao dịch tài chính (Stock, Crypto, Forex, Commodities), hầu hết nhà đầu tư dành 80% thời gian để tìm kiếm &quot;chén thánh&quot; phân tích kỹ thuật hoặc mô hình dự báo vĩ mô. Tuy nhiên, thực tế khốc liệt đã chứng minh rằng: Phân tích kỹ thuật và kiến thức thị trường chỉ chiếm 20% thành công, 80% còn lại được quyết định bởi Quản trị Rủi ro và Tâm lý Giao dịch.
+          </ArticleParagraph>
+          <ArticleParagraph>
+            Thị trường tài chính là một tấm gương phản chiếu trần trụi nhất bản ngã con người: <strong>Lòng tham</strong>, <strong>sự sợ hãi</strong>, <strong>hy vọng ảo tưởng</strong> và <strong>sự tiếc nuối</strong>. Khi biểu đồ nến nhảy vọt hoặc cắm đầu rơi tự do, nhịp tim và cảm xúc của trader bị kéo theo trong một chuỗi phản ứng sinh hóa mất kiểm soát.
+          </ArticleParagraph>
+          <ArticleParagraph>
+            Đó là lý do tại sao <strong>Triết lý Zen (Thiền tông)</strong> — vốn tập trung vào Chánh niệm (Mindfulness), sự Hiện diện (Presence), Buông bỏ cái tôi (Egolessness) và Chấp nhận vô thường (Anicca) — trở thành kim chỉ nam tối thượng cho những trader muốn thoát khỏi vòng xoáy cảm xúc để đạt tới trạng thái <strong>&quot;Giữ tâm bất biến giữa dòng đời biến động&quot;</strong>.
+          </ArticleParagraph>
         </ArticleSection>
 
         {/* Section: Tỷ lệ 80/20 */}
@@ -317,15 +329,16 @@ export function ZenPsychologyArticle() {
           id="ty-le-80-20"
           badge="Tỷ lệ vàng thành công"
           title="Quy Luật 80/20: Tâm Lý & Quản Trị Rủi Ro vs Phân Tích"
+          subtitle="Phương pháp kỹ thuật là điều kiện cần, nhưng kiểm soát cảm xúc và khối lượng mới là điều kiện đủ để sinh tồn."
           icon={ScaleIcon}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <Card className="border border-border bg-card p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 gap-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-400">Cốt Lõi Quyết Định</span>
-                <Badge className="bg-emerald-600 text-white font-mono font-extrabold text-xs px-2.5 py-0.5">80%</Badge>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-500 dark:text-emerald-400">Cốt Lõi Quyết Định</span>
+                <Badge variant="success" className="font-mono font-extrabold text-xs px-2.5 py-0.5">80%</Badge>
               </div>
-              <div className="text-base sm:text-lg font-bold text-foreground">Tâm Lý Giao Dịch & Quản Trị Rủi Ro</div>
+              <div className="text-base sm:text-lg font-bold text-foreground">Tâm Lý Giao Dịch &amp; Quản Trị Rủi Ro</div>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                 Khả năng giữ kỷ luật cắt lỗ, kiềm chế lòng tham khi thắng lớn, không FOMO khi lỡ sóng và kiểm soát khối lượng lệnh (Position Sizing).
               </p>
@@ -336,7 +349,7 @@ export function ZenPsychologyArticle() {
                 <span className="text-xs sm:text-sm font-mono font-bold uppercase text-muted-foreground">Công Cụ Hỗ Trợ</span>
                 <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5 border-border-subtle">20%</Badge>
               </div>
-              <div className="text-base sm:text-lg font-bold text-foreground">Phân Tích Kỹ Thuật & Vĩ Mô</div>
+              <div className="text-base sm:text-lg font-bold text-foreground">Phân Tích Kỹ Thuật &amp; Vĩ Mô</div>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                 Đọc biểu đồ, chỉ báo kỹ thuật, SMC/Price Action, cấu trúc thị trường và tin tức kinh tế. Là điều kiện cần, nhưng không phải điều kiện đủ để sinh tồn.
               </p>
@@ -344,23 +357,14 @@ export function ZenPsychologyArticle() {
           </div>
         </ArticleSection>
 
-          {/* Section: 3 Bẫy Tâm Lý */}
-          <div className="space-y-6 pt-10 sm:pt-12 border-t border-border-subtle">
-            <header className="space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-                <AlertTriangleIcon className="size-3.5 text-bear" />
-                <span>Phần 1</span>
-              </div>
-              <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-                Giải Mã Các Bẫy Tâm Lý Thị Trường Dưới Góc Nhìn Zen
-              </h2>
-              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-                Khám phá 3 cạm bẫy cảm xúc phổ biến nhất khiến 90% trader cá nhân thua lỗ và cách hóa giải bằng trí tuệ tỉnh thức.
-              </p>
-            </header>
-
-            {/* Trap 1: FOMO */}
-            <section id="bay-fomo">
+        {/* Trap 1: FOMO */}
+        <ArticleSection
+          id="bay-fomo"
+          badge="Cạm bẫy tâm lý"
+          title="1. FOMO (Fear Of Missing Out) — Sự Dính Mắc Vào Tương Lai Giả Định"
+          subtitle="Khám phá cạm bẫy cảm xúc phổ biến nhất khiến 90% trader cá nhân đu đỉnh và cách hóa giải bằng trí tuệ tỉnh thức."
+          icon={FlameIcon}
+        >
               <Card className="p-5 sm:p-6 border-rose-500/30 bg-gradient-to-br from-rose-500/5 via-card to-card gap-4">
                 <div className="flex items-center justify-between flex-wrap gap-2 border-b border-border/40 pb-3.5">
                   <div className="flex items-center gap-3">
@@ -369,9 +373,9 @@ export function ZenPsychologyArticle() {
                     </div>
                     <div>
                       <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
-                        1. FOMO (Fear Of Missing Out) — Sự Dính Mắc Vào Tương Lai Giả Định
+                        Hội chứng sợ bỏ lỡ cơ hội
                       </h3>
-                      <p className="text-xs sm:text-sm text-rose-500 font-mono mt-0.5 font-medium">Căn bệnh phổ biến nhất: Panic Buying & Đu đỉnh</p>
+                      <p className="text-xs sm:text-sm text-rose-500 font-mono mt-0.5 font-medium">Căn bệnh phổ biến nhất: Panic Buying &amp; Đu đỉnh</p>
                     </div>
                   </div>
                   <Badge variant="destructive" className="bg-rose-500/10 text-rose-500 border-rose-500/30 text-xs px-2.5 py-0.5">
@@ -381,8 +385,9 @@ export function ZenPsychologyArticle() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm sm:text-base">
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
-                    <span className="font-bold text-rose-500 uppercase tracking-wider text-xs block">
-                      ⚡ Bản chất tâm lý
+                    <span className="font-bold text-rose-500 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <ZapIcon className="size-3.5 shrink-0" />
+                      <span>Bản chất tâm lý</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       Xảy ra khi bạn thấy một tài sản tăng giá phi mã mà bạn không có vị thế. Cảm giác đau đớn vì bị bỏ lại phía sau kích hoạt bản năng nhảy vào mua đuổi bất chấp tỷ lệ rủi ro.
@@ -390,8 +395,9 @@ export function ZenPsychologyArticle() {
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
-                    <span className="font-bold text-blue-500 uppercase tracking-wider text-xs block">
-                      🧘 Góc nhìn Zen
+                    <span className="font-bold text-blue-500 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <BrainIcon className="size-3.5 shrink-0" />
+                      <span>Góc nhìn Zen</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       FOMO xuất phát từ <strong>sự dính mắc (Attachment)</strong> vào một tương lai chưa xảy ra — ảo tưởng rằng nếu không vào lệnh này, bạn sẽ mất đi cơ hội đổi đời. Zen dạy rằng: <em>Mọi cơ hội trên thị trường là vô tận, nhưng lòng tham của con người thì hữu hạn.</em>
@@ -399,8 +405,9 @@ export function ZenPsychologyArticle() {
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-2xs">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs block">
-                      🌿 Phương pháp Chữa lành
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <LeafIcon className="size-3.5 shrink-0" />
+                      <span>Phương pháp Chữa lành</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       Chấp nhận rằng việc bỏ lỡ một con sóng là điều hoàn toàn bình thường. Sự tiếc nuối là năng lượng tiêu cực hủy hoại lệnh tiếp theo. Hãy thở sâu và đợi nhịp hồi phục tiếp theo của hệ thống.
@@ -408,10 +415,16 @@ export function ZenPsychologyArticle() {
                   </div>
                 </div>
               </Card>
-            </section>
+        </ArticleSection>
 
-            {/* Trap 2: Herd Instinct */}
-            <section id="bay-bay-dan">
+        {/* Trap 2: Herd Instinct */}
+        <ArticleSection
+          id="bay-bay-dan"
+          badge="Cạm bẫy tâm lý"
+          title="2. Bản Năng Bầy Đàn (Herd Instinct) — Sự Ảo Tưởng Về An Toàn"
+          subtitle="Tiếng ồn đám đông, hiệu ứng lan truyền trên mạng xã hội và bẫy thanh khoản của Smart Money."
+          icon={RadioIcon}
+        >
               <Card className="p-5 sm:p-6 border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-card to-card gap-4">
                 <div className="flex items-center justify-between flex-wrap gap-2 border-b border-border/40 pb-3.5">
                   <div className="flex items-center gap-3">
@@ -420,9 +433,9 @@ export function ZenPsychologyArticle() {
                     </div>
                     <div>
                       <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
-                        2. Bản Năng Bầy Đàn (Herd Instinct) — Sự Ảo Tưởng Về An Toàn
+                        Áp lực đồng thuận của số đông
                       </h3>
-                      <p className="text-xs sm:text-sm text-amber-600 dark:text-amber-400 font-mono mt-0.5 font-medium">Tiếng ồn đám đông & bẫy thanh khoản của Smart Money</p>
+                      <p className="text-xs sm:text-sm text-amber-600 dark:text-amber-400 font-mono mt-0.5 font-medium">Tiếng ồn đám đông &amp; bẫy thanh khoản của Smart Money</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs px-2.5 py-0.5">
@@ -432,17 +445,19 @@ export function ZenPsychologyArticle() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm sm:text-base">
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
-                    <span className="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider text-xs block">
-                      ⚡ Bản chất tâm lý
+                    <span className="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <ZapIcon className="size-3.5 shrink-0" />
+                      <span>Bản chất tâm lý</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Con người là loài sinh vật xã hội có thói quen bầy đàn. Khi thấy đám đông trên các diễn đàn, nhóm chat hô hào "Múc tất tay!", não bộ tự động coi đó là tín hiệu an toàn và tắt đi sự nghi ngờ phản biện.
+                      Con người là loài sinh vật xã hội có thói quen bầy đàn. Khi thấy đám đông trên các diễn đàn, nhóm chat hô hào &quot;Múc tất tay!&quot;, não bộ tự động coi đó là tín hiệu an toàn và tắt đi sự nghi ngờ phản biện.
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
-                    <span className="font-bold text-blue-500 uppercase tracking-wider text-xs block">
-                      🧘 Góc nhìn Zen
+                    <span className="font-bold text-blue-500 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <BrainIcon className="size-3.5 shrink-0" />
+                      <span>Góc nhìn Zen</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       Đám đông trong thị trường tài chính thường đại diện cho đám đông thua cuộc (90% trader cá nhân mất tiền). Zen đòi hỏi sự <strong>Độc lập và Tĩnh lặng (Solitude)</strong>. Để nhìn rõ chân tướng sự thật, bạn buộc phải bước ra ngoài tiếng ồn.
@@ -450,8 +465,9 @@ export function ZenPsychologyArticle() {
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-2xs">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs block">
-                      🌿 Phương pháp Chữa lành
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <LeafIcon className="size-3.5 shrink-0" />
+                      <span>Phương pháp Chữa lành</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       Đóng tất cả các nhóm tín hiệu và diễn đàn mạng xã hội khi đang phân tích biểu đồ. Lắng nghe tiếng nói tĩnh lặng, khách quan từ phương pháp và bộ quy tắc giao dịch của chính mình.
@@ -459,10 +475,16 @@ export function ZenPsychologyArticle() {
                   </div>
                 </div>
               </Card>
-            </section>
+        </ArticleSection>
 
-            {/* Trap 3: FUD & Panic Sell */}
-            <section id="bay-fud">
+        {/* Trap 3: FUD & Panic Sell */}
+        <ArticleSection
+          id="bay-fud"
+          badge="Cạm bẫy tâm lý"
+          title="3. FUD (Fear, Uncertainty, Doubt) & Hoảng Loạn Cắt Lỗ Đúng Đáy"
+          subtitle="Phản ứng sinh học 'Chiến hay Biến' khi tài khoản suy giảm và cách chuyển hóa kháng cự thành kỷ luật."
+          icon={ShieldAlertIcon}
+        >
               <Card className="p-5 sm:p-6 border-blue-500/30 bg-gradient-to-br from-blue-500/5 via-card to-card gap-4">
                 <div className="flex items-center justify-between flex-wrap gap-2 border-b border-border/40 pb-3.5">
                   <div className="flex items-center gap-3">
@@ -471,9 +493,9 @@ export function ZenPsychologyArticle() {
                     </div>
                     <div>
                       <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
-                        3. FUD (Fear, Uncertainty, Doubt) & Hoảng Loạn Cắt Lỗ Đúng Đáy
+                        Nỗi sợ hãi, bất định và nghi ngờ
                       </h3>
-                      <p className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-mono mt-0.5 font-medium">Phản ứng sinh học 'Chiến hay Biến' khi tài khoản suy giảm</p>
+                      <p className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-mono mt-0.5 font-medium">Phản ứng sinh học &apos;Chiến hay Biến&apos; khi tài khoản suy giảm</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 text-xs px-2.5 py-0.5">
@@ -483,17 +505,19 @@ export function ZenPsychologyArticle() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm sm:text-base">
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
-                    <span className="font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider text-xs block">
-                      ⚡ Bản chất tâm lý
+                    <span className="font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <ZapIcon className="size-3.5 shrink-0" />
+                      <span>Bản chất tâm lý</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Khi thị trường sụt giảm mạnh bất ngờ, nỗi sợ mất mát kích hoạt hạch hạnh nhân (Amygdala), sinh ra phản ứng "Chiến hay Biến" (Fight or Flight). Trader bán tháo trong hoảng loạn ngay tại vùng đáy kiệt quệ.
+                      Khi thị trường sụt giảm mạnh bất ngờ, nỗi sợ mất mát kích hoạt hạch hạnh nhân (Amygdala), sinh ra phản ứng &quot;Chiến hay Biến&quot; (Fight or Flight). Trader bán tháo trong hoảng loạn ngay tại vùng đáy kiệt quệ.
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
-                    <span className="font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider text-xs block">
-                      🧘 Góc nhìn Zen
+                    <span className="font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <BrainIcon className="size-3.5 shrink-0" />
+                      <span>Góc nhìn Zen</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       Nỗi sợ sinh ra do bạn <strong>chống lại Thực tại (Resistance)</strong>. Bạn muốn thị trường phải đi theo mong muốn chủ quan của bạn, trong khi bản chất thị trường chỉ đi theo con đường khách quan của nó.
@@ -501,8 +525,9 @@ export function ZenPsychologyArticle() {
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-2xs">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs block">
-                      🌿 Phương pháp Chữa lành
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
+                      <LeafIcon className="size-3.5 shrink-0" />
+                      <span>Phương pháp Chữa lành</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       Thay vì chống cự hoặc hoảng hốt trước cú giảm, hãy quan sát nó như một hiện tượng thiên nhiên — giống như cơn mưa rào hay một trận bão tuyết. Nếu vi phạm Stop-loss, chấp nhận cắt lỗ nhẹ nhàng theo đúng kế hoạch.
@@ -510,8 +535,7 @@ export function ZenPsychologyArticle() {
                   </div>
                 </div>
               </Card>
-            </section>
-          </div>
+        </ArticleSection>
 
           {/* Section: 4 Zen Principles */}
           <ArticleSection
@@ -570,7 +594,10 @@ export function ZenPsychologyArticle() {
                       </div>
 
                       <div className="p-3.5 rounded-xl bg-muted/40 border border-border/60 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        <span className="text-emerald-600 dark:text-emerald-400 font-bold block mb-1">💡 Ứng dụng thực chiến:</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5 mb-1">
+                          <LightbulbIcon className="size-3.5 shrink-0" />
+                          <span>Ứng dụng thực chiến:</span>
+                        </span>
                         {prin.actionKey}
                       </div>
                     </Card>
@@ -580,28 +607,14 @@ export function ZenPsychologyArticle() {
             </div>
           </ArticleSection>
 
-          {/* Section: Practical Training Roadmap */}
-          <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
-            <header className="space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-                <TargetIcon className="size-3.5 text-primary" />
-                <span>Phần 3</span>
-              </div>
-              <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-                Phương Pháp Rèn Luyện Kỷ Luật Thép & Tâm Bất Biến
-              </h2>
-              <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-                Toàn bộ lý thuyết sẽ vô nghĩa nếu thiếu công cụ rèn luyện thực chiến. Dưới đây là lộ trình 4 bước được chuẩn hóa cho mỗi phiên giao dịch.
-              </p>
-            </header>
-
-            {/* Step 1: RAIN Matrix */}
-            <section id="ma-tran-rain" className="space-y-4 scroll-mt-24">
-              <ArticleSubheading
-                badge="Bước 1"
-                title="Ma Trận R.A.I.N — Xử Lý Cảm Xúc Cực Đoan Khi Giao Dịch"
-                subtitle="Khi cảm thấy FOMO mãnh liệt hoặc hoảng loạn muốn bán tháo ngoài kế hoạch, hãy kích hoạt ngay lập tức quy trình 4 bước R.A.I.N:"
-              />
+          {/* Step 1: RAIN Matrix */}
+          <ArticleSection
+            id="ma-tran-rain"
+            badge="Phương pháp Zen"
+            title="Ma Trận R.A.I.N — Xử Lý Cảm Xúc Cực Đoan Khi Giao Dịch"
+            subtitle="Khi cảm thấy FOMO mãnh liệt hoặc hoảng loạn muốn bán tháo ngoài kế hoạch, kích hoạt ngay quy trình 4 bước R.A.I.N."
+            icon={TargetIcon}
+          >
 
               {/* RAIN Step Selector */}
               <div className="grid grid-cols-4 gap-2.5">
@@ -646,7 +659,8 @@ export function ZenPsychologyArticle() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:text-base pt-1">
                   <div className="p-4 rounded-xl sm:rounded-2xl bg-muted/40 border border-border/50 space-y-1.5">
                     <span className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 uppercase tracking-wider">
-                      🧘 Hành Động Zen:
+                      <BrainIcon className="size-3.5 shrink-0" />
+                      <span>Hành Động Zen:</span>
                     </span>
                     <p className="text-muted-foreground italic leading-relaxed text-sm sm:text-base">
                       {RAIN_STEPS[activeRainTab].zenAction}
@@ -655,7 +669,8 @@ export function ZenPsychologyArticle() {
 
                   <div className="p-4 rounded-xl sm:rounded-2xl bg-muted/40 border border-border/50 space-y-1.5">
                     <span className="text-xs sm:text-sm font-bold text-primary flex items-center gap-1.5 uppercase tracking-wider">
-                      ⚡ Ứng Dụng Trong Trading:
+                      <ZapIcon className="size-3.5 shrink-0" />
+                      <span>Ứng Dụng Trong Trading:</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                       {RAIN_STEPS[activeRainTab].tradingAction}
@@ -667,15 +682,16 @@ export function ZenPsychologyArticle() {
                   "{RAIN_STEPS[activeRainTab].quote}"
                 </div>
               </Card>
-            </section>
+            </ArticleSection>
 
             {/* Step 2: Ritualized Risk Management */}
-            <section id="quan-tri-rui-ro" className="space-y-4 scroll-mt-24">
-              <ArticleSubheading
-                badge="Bước 2"
-                title="Nghi Thức Quản Lý Rủi Ro Tự Động (Ritualized Risk Management)"
-                subtitle="Để giữ tâm bất biến, cách tốt nhất là loại bỏ quyết định cảm xúc ra khỏi những thời điểm nhạy cảm và áp lực cao."
-              />
+            <ArticleSection
+              id="quan-tri-rui-ro"
+              badge="Kỷ luật thực chiến"
+              title="Nghi Thức Quản Lý Rủi Ro Tự Động (Ritualized Risk Management)"
+              subtitle="Để giữ tâm bất biến, cách tốt nhất là loại bỏ quyết định cảm xúc ra khỏi những thời điểm nhạy cảm và áp lực cao."
+              icon={ShieldCheckIcon}
+            >
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Card className="p-5 border-border/80 dark:border-border/60 bg-card gap-2 hover:border-emerald-500/40 transition-colors shadow-2xs">
@@ -708,15 +724,16 @@ export function ZenPsychologyArticle() {
                   </p>
                 </Card>
               </div>
-            </section>
+            </ArticleSection>
 
             {/* Step 3: Pre-Market Zen Ritual & Interactive Breathing Tool */}
-            <section id="pre-market-zen" className="space-y-4 scroll-mt-24">
-              <ArticleSubheading
-                badge="Bước 3"
-                title="Nghi Thức Định Tâm Trước Phiên (Pre-Market Zen Ritual)"
-                subtitle="Dành 5 phút trước khi mở biểu đồ nến để thanh lọc tâm trí với công cụ Hít Thở Box Breathing và xác nhận 3 Lời Thệ Kỷ Luật:"
-              />
+            <ArticleSection
+              id="pre-market-zen"
+              badge="Kỷ luật thực chiến"
+              title="Nghi Thức Định Tâm Trước Phiên (Pre-Market Zen Ritual)"
+              subtitle="Dành 5 phút trước khi mở biểu đồ nến để thanh lọc tâm trí với công cụ Hít Thở Box Breathing và xác nhận 3 Lời Thệ Kỷ Luật."
+              icon={WindIcon}
+            >
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Interactive Breathing Box Tool */}
@@ -751,107 +768,111 @@ export function ZenPsychologyArticle() {
                     })}
                   </div>
 
-                  {/* Animated Breathing Orb */}
+                  {/* Animated Breathing Orb inside PanelUI Canvas */}
                   {(() => {
                     const currentPhase = BOX_BREATHING_PHASES[breathPhaseIndex];
+                    const PhaseIcon = isBreathing ? currentPhase.Icon : CircleDotIcon;
                     return (
-                      <div className="relative size-44 sm:size-48 flex items-center justify-center my-2">
-                        {/* Outer Animated Aura Orb with Phase-specific Keyframe Motion */}
-                        <motion.div
-                          key={`orb-${breathPhaseIndex}-${isBreathing}`}
-                          initial={
-                            !isBreathing
-                              ? { scale: 1.0, opacity: 0.5 }
-                              : breathPhaseIndex === 0
-                              ? { scale: 1.0, opacity: 0.7 }
-                              : breathPhaseIndex === 1
-                              ? { scale: 1.32, opacity: 0.85 }
-                              : breathPhaseIndex === 2
-                              ? { scale: 1.32, opacity: 0.95 }
-                              : { scale: 1.0, opacity: 0.6 }
-                          }
-                          animate={
-                            !isBreathing
-                              ? { scale: 1.0, opacity: 0.5 }
-                              : breathPhaseIndex === 0
-                              ? { scale: [1.0, 1.32], opacity: [0.7, 1.0] } // Hít vào: mở rộng dần trong 4s
-                              : breathPhaseIndex === 1
-                              ? { scale: [1.32, 1.36, 1.32], opacity: [0.85, 1.0, 0.85] } // Giữ hơi: giữ căng lồng ngực & vi rung năng lượng
-                              : breathPhaseIndex === 2
-                              ? { scale: [1.32, 1.0], opacity: [1.0, 0.7] } // Thở ra: co lại dần trong 4s
-                              : { scale: [1.0, 0.96, 1.0], opacity: [0.6, 0.8, 0.6] } // Tĩnh lặng: buông thư sâu trong khoảng lặng
-                          }
-                          transition={
-                            !isBreathing
-                              ? { duration: 0.5 }
-                              : breathPhaseIndex === 0 || breathPhaseIndex === 2
-                              ? { duration: 4, ease: "easeInOut" }
-                              : { duration: 2, repeat: Infinity, ease: "easeInOut" }
-                          }
-                          className={cn(
-                            "absolute inset-0 rounded-full border-2 bg-gradient-to-br transition-colors duration-500",
-                            isBreathing
-                              ? currentPhase.glowClass
-                              : "bg-emerald-500/10 border-emerald-500/30"
-                          )}
-                        />
-
-                        {/* SVG Progress Ring */}
-                        {isBreathing && (
-                          <svg className="absolute inset-0 size-full -rotate-90 pointer-events-none p-1" viewBox="0 0 100 100">
-                            <circle
-                              cx="50"
-                              cy="50"
-                              r="44"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                              className="text-muted/30"
-                            />
-                            <motion.circle
-                              key={`ring-${breathPhaseIndex}`}
-                              cx="50"
-                              cy="50"
-                              r="44"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="3.5"
-                              strokeLinecap="round"
-                              strokeDasharray="276.46"
-                              initial={{ strokeDashoffset: 276.46 }}
-                              animate={{ strokeDashoffset: 0 }}
-                              transition={{ duration: 4, ease: "linear" }}
+                      <Canvas className="w-full rounded-xl border border-border-subtle bg-card/40 my-1">
+                        <Canvas.Pattern variant="dots" gap={14} size={0.75} strength="18%" fade="edges" />
+                        <Canvas.Spotlight radius={110} />
+                        <Canvas.Content className="p-5 flex flex-col items-center justify-center">
+                          <div className="relative size-40 sm:size-44 flex items-center justify-center">
+                            <motion.div
+                              key={`orb-${breathPhaseIndex}-${isBreathing}`}
+                              initial={
+                                !isBreathing
+                                  ? { scale: 1.0, opacity: 0.5 }
+                                  : breathPhaseIndex === 0
+                                  ? { scale: 1.0, opacity: 0.7 }
+                                  : breathPhaseIndex === 1
+                                  ? { scale: 1.24, opacity: 0.85 }
+                                  : breathPhaseIndex === 2
+                                  ? { scale: 1.24, opacity: 0.95 }
+                                  : { scale: 1.0, opacity: 0.6 }
+                              }
+                              animate={
+                                !isBreathing
+                                  ? { scale: 1.0, opacity: 0.5 }
+                                  : breathPhaseIndex === 0
+                                  ? { scale: [1.0, 1.24], opacity: [0.7, 1.0] }
+                                  : breathPhaseIndex === 1
+                                  ? { scale: [1.24, 1.28, 1.24], opacity: [0.85, 1.0, 0.85] }
+                                  : breathPhaseIndex === 2
+                                  ? { scale: [1.24, 1.0], opacity: [1.0, 0.7] }
+                                  : { scale: [1.0, 0.96, 1.0], opacity: [0.6, 0.8, 0.6] }
+                              }
+                              transition={
+                                !isBreathing
+                                  ? { duration: 0.5 }
+                                  : breathPhaseIndex === 0 || breathPhaseIndex === 2
+                                  ? { duration: 4, ease: "easeInOut" }
+                                  : { duration: 2, repeat: Infinity, ease: "easeInOut" }
+                              }
                               className={cn(
-                                breathPhaseIndex === 0 && "text-emerald-500",
-                                breathPhaseIndex === 1 && "text-amber-500",
-                                breathPhaseIndex === 2 && "text-cyan-500",
-                                breathPhaseIndex === 3 && "text-purple-500"
+                                "absolute inset-0 rounded-full border transition-colors duration-500",
+                                isBreathing
+                                  ? currentPhase.glowClass
+                                  : "bg-primary/10 border-primary/30"
                               )}
                             />
-                          </svg>
-                        )}
 
-                        {/* Center Core Circle with Countdown & Icon */}
-                        <div className="relative z-10 flex flex-col items-center justify-center p-3 text-center space-y-0.5">
-                          <span className="text-3xl sm:text-4xl select-none transition-transform duration-300 transform">
-                            {isBreathing ? currentPhase.icon : "🧘"}
-                          </span>
-                          {isBreathing ? (
-                            <>
-                              <div className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-foreground leading-none">
-                                {secondsLeft}<span className="text-xs sm:text-sm text-muted-foreground ml-0.5 font-normal">s</span>
-                              </div>
-                              <div className={cn("text-xs sm:text-sm font-bold font-mono tracking-wide", currentPhase.color)}>
-                                {currentPhase.label}
-                              </div>
-                            </>
-                          ) : (
-                            <div className="text-xs sm:text-sm font-bold font-mono text-emerald-700 dark:text-emerald-300">
-                              Sẵn sàng
+                            {/* SVG Progress Ring */}
+                            {isBreathing && (
+                              <svg className="absolute inset-0 size-full -rotate-90 pointer-events-none p-1" viewBox="0 0 100 100">
+                                <circle
+                                  cx="50"
+                                  cy="50"
+                                  r="44"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.5"
+                                  className="text-muted/30"
+                                />
+                                <motion.circle
+                                  key={`ring-${breathPhaseIndex}`}
+                                  cx="50"
+                                  cy="50"
+                                  r="44"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="3.5"
+                                  strokeLinecap="round"
+                                  strokeDasharray="276.46"
+                                  initial={{ strokeDashoffset: 276.46 }}
+                                  animate={{ strokeDashoffset: 0 }}
+                                  transition={{ duration: 4, ease: "linear" }}
+                                  className={currentPhase.ringClass}
+                                />
+                              </svg>
+                            )}
+
+                            {/* Center Core Circle with Countdown & Lucide Icon */}
+                            <div className="relative z-10 flex flex-col items-center justify-center p-3 text-center space-y-1">
+                              <PhaseIcon
+                                className={cn(
+                                  "size-6 sm:size-7 transition-colors duration-300",
+                                  isBreathing ? currentPhase.color : "text-primary"
+                                )}
+                              />
+                              {isBreathing ? (
+                                <>
+                                  <div className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-foreground leading-none tabular-nums">
+                                    {secondsLeft}<span className="text-xs sm:text-sm text-muted-foreground ml-0.5 font-normal">s</span>
+                                  </div>
+                                  <div className={cn("text-xs sm:text-sm font-bold font-mono tracking-wide", currentPhase.color)}>
+                                    {currentPhase.label}
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="text-xs sm:text-sm font-bold font-mono text-primary">
+                                  Sẵn sàng
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                      </div>
+                          </div>
+                        </Canvas.Content>
+                      </Canvas>
                     );
                   })()}
 
@@ -878,7 +899,7 @@ export function ZenPsychologyArticle() {
                     variant={isBreathing ? "destructive" : "default"}
                     className={cn(
                       "rounded-full px-6 font-bold shadow-md cursor-pointer text-xs sm:text-sm transition-all",
-                      !isBreathing && "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      !isBreathing && "bg-primary hover:bg-primary/90 text-primary-foreground"
                     )}
                   >
                     {isBreathing ? "Dừng bài thở" : "Bắt đầu thở 4-4-4-4"}
@@ -912,7 +933,7 @@ export function ZenPsychologyArticle() {
                           className={cn(
                             "size-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-colors",
                             vowsChecked[vow.id]
-                              ? "bg-emerald-600 border-emerald-600 text-white"
+                              ? "bg-primary border-primary text-primary-foreground"
                               : "border-muted-foreground/50 bg-card"
                           )}
                         >
@@ -940,22 +961,26 @@ export function ZenPsychologyArticle() {
                   </div>
                 </Card>
               </div>
-            </section>
+            </ArticleSection>
 
             {/* Step 4: Mindful Journaling System */}
-            <section id="nhat-ky-chanh-niem" className="space-y-4 scroll-mt-24">
-              <div className="flex items-end justify-between flex-wrap gap-2.5">
-                <ArticleSubheading
-                  badge="Bước 4"
-                  title="Nhật Ký Giao Dịch Chánh Niệm (Mindful Trading Journal)"
-                  className="pt-0"
-                />
+            <ArticleSection
+              id="nhat-ky-chanh-niem"
+              badge="Tổng kết & Nhật ký"
+              title="Nhật Ký Giao Dịch Chánh Niệm (Mindful Trading Journal)"
+              subtitle="Không chỉ ghi lại giá vào ra, nhật ký Zen Trader ghi chép trạng thái tâm trí và bài học tỉnh thức sau mỗi lệnh."
+              icon={ScrollTextIcon}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <ArticleParagraph className="flex-1 min-w-[260px]">
+                  Nhật ký của một Zen Trader không chỉ ghi lại giá vào, giá ra hay con số lời lỗ cơ học. Nó ghi lại sâu sắc <strong>Trạng thái Tâm trí</strong> và <strong>Bài học tỉnh thức</strong> của mỗi lệnh:
+                </ArticleParagraph>
 
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={copyJournalMarkdown}
-                  className="text-xs sm:text-sm h-8 gap-1.5 rounded-full px-3.5 shadow-2xs cursor-pointer"
+                  className="text-xs sm:text-sm h-8 gap-1.5 rounded-full px-3.5 shadow-2xs cursor-pointer shrink-0"
                 >
                   {journalCopied ? (
                     <>
@@ -970,10 +995,6 @@ export function ZenPsychologyArticle() {
                   )}
                 </Button>
               </div>
-
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Nhật ký của một Zen Trader không chỉ ghi lại giá vào, giá ra hay con số lời lỗ cơ học. Nó ghi lại sâu sắc <strong>Trạng thái Tâm trí</strong> và <strong>Bài học tỉnh thức</strong> của mỗi lệnh:
-              </p>
 
               {/* Responsive Journal Table */}
               <Card className="overflow-hidden">
@@ -1008,7 +1029,10 @@ export function ZenPsychologyArticle() {
                       </Table.Cell>
                       <Table.Cell>Thấy nến M5 đẩy mạnh vượt đỉnh</Table.Cell>
                       <Table.Cell>
-                        <span className="text-success font-semibold whitespace-nowrap">✓ Đã cài SL</span>
+                        <span className="text-success font-semibold whitespace-nowrap inline-flex items-center gap-1">
+                          <CheckIcon className="size-3.5 shrink-0" />
+                          <span>Đã cài SL</span>
+                        </span>
                       </Table.Cell>
                       <Table.Cell className="leading-relaxed text-foreground">
                         Đã vội vã vào lệnh khi chưa có xác nhận ở khung H1. Lần sau cần kiên nhẫn đợi nến H1 đóng cửa hoàn toàn.
@@ -1032,7 +1056,10 @@ export function ZenPsychologyArticle() {
                       </Table.Cell>
                       <Table.Cell>Setup Liquidity Sweep + FVG H4</Table.Cell>
                       <Table.Cell>
-                        <span className="text-success font-semibold whitespace-nowrap">✓ Cài SL 1%</span>
+                        <span className="text-success font-semibold whitespace-nowrap inline-flex items-center gap-1">
+                          <CheckIcon className="size-3.5 shrink-0" />
+                          <span>Cài SL 1%</span>
+                        </span>
                       </Table.Cell>
                       <Table.Cell className="leading-relaxed text-foreground">
                         Tuân thủ 100% checklist. Khi lệnh cán TP, giữ tâm tĩnh lặng, không phấn khích quá đà.
@@ -1041,14 +1068,14 @@ export function ZenPsychologyArticle() {
                   </Table.Body>
                 </Table>
               </Card>
-            </section>
-          </div>
+            </ArticleSection>
 
           {/* Section: Conclusion & Zen Affirmations */}
           <ArticleSection
             id="loi-ket"
             badge="Lời Kết"
             title="Con Đường Của Một Zen Trader"
+            subtitle="Giao dịch tài chính là cuộc chiến duy nhất giữa bạn và chính bản thân bạn."
             icon={SparklesIcon}
           >
             <div className="space-y-3">
@@ -1061,20 +1088,20 @@ export function ZenPsychologyArticle() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-0.5">
-                <span className="text-xl">🌱</span>
+              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-1">
+                <SproutIcon className="size-5 text-success mx-auto" />
                 <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Chiến Thắng</div>
                 <p className="text-[11px] text-muted-foreground">Không làm bạn ngạo mạn hay chủ quan</p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-center space-y-0.5">
-                <span className="text-xl">🌊</span>
+              <div className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-center space-y-1">
+                <WavesIcon className="size-5 text-info mx-auto" />
                 <div className="text-xs font-bold text-blue-600 dark:text-blue-400">Thất Bại</div>
                 <p className="text-[11px] text-muted-foreground">Không làm bạn suy sụp hay hoảng sợ</p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-center space-y-0.5">
-                <span className="text-xl">🧘</span>
+              <div className="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-center space-y-1">
+                <CircleDotIcon className="size-5 text-primary mx-auto" />
                 <div className="text-xs font-bold text-purple-600 dark:text-purple-400">Mỗi Lệnh Giao Dịch</div>
                 <p className="text-[11px] text-muted-foreground">Trở thành một bài thực hành Chánh niệm</p>
               </div>
@@ -1086,7 +1113,6 @@ export function ZenPsychologyArticle() {
             />
           </ArticleSection>
 
-      </div>
     </BlogArticleShell>
   );
 }

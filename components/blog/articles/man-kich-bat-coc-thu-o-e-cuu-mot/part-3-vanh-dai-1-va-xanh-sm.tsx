@@ -27,7 +27,7 @@ import { EvilTransitRadarChart } from "../../diagrams/evil-charts/evil-transit-r
 
 export function Part3VanhDai1VaXanhSM() {
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* SECTION 7: VÀNH ĐAI 1 - MÀN KỊCH ĐÓN ĐƯỜNG                  */}
       {/* ------------------------------------------------------------ */}
@@ -90,10 +90,10 @@ export function Part3VanhDai1VaXanhSM() {
 graph TD
     Ban["LỆNH CẤM XE MÁY XĂNG VÀNH ĐAI 1 (2026)<br/>(Cắt đứt huyết mạch 36 phố phường)"] --> Trap{"Bẫy Cưỡng Chế 4 Lựa Chọn"}
     
-    Trap --> C1["1. Đi bộ / Xe đạp<br/>❌ Hè nóng như lò, đông rét cắt da, khoảng cách xa"]
-    Trap --> C2["2. Đi xe buýt<br/>❌ Kẹt cứng giờ cao điểm, không len lỏi vào ngõ nhỏ"]
-    Trap --> C3["3. Mua ô tô cá nhân<br/>❌ Không có chỗ đỗ xe phố cổ, tự sát giao thông"]
-    Trap --> C4["4. Chuyển sang Xe máy điện<br/>👉 LỐI THOÁT DUY NHẤT ĐƯỢC DỌN SẴN"]
+    Trap --> C1["1. Đi bộ / Xe đạp<br/>[KHÔNG KHẢ THI] Hè nóng như lò, đông rét cắt da, khoảng cách xa"]
+    Trap --> C2["2. Đi xe buýt<br/>[KHÔNG KHẢ THI] Kẹt cứng giờ cao điểm, không len lỏi vào ngõ nhỏ"]
+    Trap --> C3["3. Mua ô tô cá nhân<br/>[KHÔNG KHẢ THI] Không có chỗ đỗ xe phố cổ, tự sát giao thông"]
+    Trap --> C4["4. Chuyển sang Xe máy điện<br/>[DUY NHẤT] LỐI THOÁT ĐƯỢC DỌN SẴN"]
 
     C4 --> Monopolist["RƠI VÀO HỆ SINH THÁI VINFAST / V-GREEN<br/>• Mua xe giá đắt + Trả phí thuê pin cố định hàng tháng<br/>• Độc quyền mạng lưới trạm sạc phủ sẵn trong từng con ngõ"]
 
@@ -304,6 +304,6 @@ graph TD
 `}
         />
       </ArticleSection>
-    </div>
+    </>
   );
 }

@@ -19,6 +19,9 @@ import {
   MusicIcon,
   TreeDeciduousIcon,
   BanIcon,
+  XCircleIcon,
+  BookmarkIcon,
+  PaletteIcon,
 } from "lucide-react";
 import {
   ArticleSection,
@@ -42,6 +45,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
       <ArticleSection
         id="gen-z-the-he-so-khong"
         title="Gen Z: Thế Hệ Của Những Con Số 0 & Tuyên Ngôn 'Chúng Tao Sẽ Không Đẻ'"
+        subtitle="Tâm lý bất lực của thế hệ trẻ khi chứng kiến đặc quyền vượt trên luật pháp và làn sóng phản kháng im lặng."
         icon={UsersIcon}
       >
         <ArticleParagraph>
@@ -56,21 +60,30 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-6">
           <Card className="p-5 sm:p-6 bg-muted/40 border-border">
-            <span className="text-[15px] sm:text-base font-bold text-foreground block mb-1.5">❌ Không Tài Sản, Không Nhà Ở</span>
+            <span className="text-[15px] sm:text-base font-bold text-foreground flex items-center gap-1.5 mb-1.5">
+              <XCircleIcon className="size-4 text-muted-foreground shrink-0" />
+              <span>Không Tài Sản, Không Nhà Ở</span>
+            </span>
             <p className="text-sm sm:text-[14.5px] text-foreground/80 leading-relaxed">
               Giá nhà gấp 30-50 lần thu nhập trung bình. Nhịn ăn 50 năm cũng không mua nổi căn hộ ngoại ô trước cơn sốt đất của liên minh quan chức - tài phiệt.
             </p>
           </Card>
 
           <Card className="p-5 sm:p-6 bg-muted/40 border-border">
-            <span className="text-[15px] sm:text-base font-bold text-foreground block mb-1.5">❌ Không An Sinh, Bất Bình Đẳng</span>
+            <span className="text-[15px] sm:text-base font-bold text-foreground flex items-center gap-1.5 mb-1.5">
+              <XCircleIcon className="size-4 text-muted-foreground shrink-0" />
+              <span>Không An Sinh, Bất Bình Đẳng</span>
+            </span>
             <p className="text-sm sm:text-[14.5px] text-foreground/80 leading-relaxed">
               Gian lận Chuyên Tuyên Quang cướp mất niềm tin khoa cử. Lương khởi điểm 6-8 triệu nhưng gánh nặng chi phí sinh hoạt và phòng trọ tù túng đè bẹp hy vọng.
             </p>
           </Card>
 
           <Card className="p-5 sm:p-6 bg-red-500/10 border-red-500/30">
-            <span className="text-[15px] sm:text-base font-bold text-red-400 block mb-1.5">✊ Không Còn Gì Để Mất</span>
+            <span className="text-[15px] sm:text-base font-bold text-red-400 flex items-center gap-1.5 mb-1.5">
+              <FlameIcon className="size-4 text-red-400 shrink-0" />
+              <span>Không Còn Gì Để Mất</span>
+            </span>
             <p className="text-sm sm:text-[14.5px] text-foreground/85 leading-relaxed">
               Mọi công cụ răn đe bằng nỗi sợ (Thuế, Công an, tịch thu ghế ngồi) chỉ có tác dụng khi người ta có tài sản. Gen Z không có gì để mất nên không sợ hãi!
             </p>
@@ -89,6 +102,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
       <ArticleSection
         id="goc-cay-55-va-phan-ung-xa-hoi"
         title="Gốc Cây 55, MCK (HVL), Bão Mạng Threads & Sự Hoảng Loạn Của Kẻ Cai Trị"
+        subtitle="Từ những bó hoa tưởng niệm trên phố Nguyễn Huy Tự đến làn sóng thảo luận vượt kiểm duyệt trên không gian mạng."
         icon={TreeDeciduousIcon}
       >
         <ArticleParagraph>
@@ -164,22 +178,34 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm text-foreground/85 my-2">
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-              <span className="font-bold text-foreground block mb-1 text-[15px]">🎗️ Nơ trắng trên cặp sách</span>
+              <span className="font-bold text-foreground flex items-center gap-1.5 mb-1 text-[15px]">
+                <BookmarkIcon className="size-4 text-primary shrink-0" />
+                <span>Nơ trắng trên cặp sách</span>
+              </span>
               Học sinh - sinh viên rủ nhau thắt nơ trắng/đen lên balo để tưởng nhớ em Mina. Công an không thể lục soát hàng triệu học sinh trên đường.
             </div>
 
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-              <span className="font-bold text-foreground block mb-1 text-[15px]">🌐 Di tích kỹ thuật số & VPN</span>
+              <span className="font-bold text-foreground flex items-center gap-1.5 mb-1 text-[15px]">
+                <Globe2Icon className="size-4 text-info shrink-0" />
+                <span>Di tích kỹ thuật số &amp; VPN</span>
+              </span>
               Tạo website thắp nến số, dịch hồ sơ vụ án sang 5 thứ tiếng (Anh, Trung, Nhật, Hàn) rải khắp X, Reddit, VOZ và Internet Archive.
             </div>
 
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-              <span className="font-bold text-foreground block mb-1 text-[15px]">🚫 Né bẫy kích động biểu tình</span>
+              <span className="font-bold text-foreground flex items-center gap-1.5 mb-1 text-[15px]">
+                <BanIcon className="size-4 text-destructive shrink-0" />
+                <span>Né bẫy kích động biểu tình</span>
+              </span>
               Không cắn câu các bài viết nặc danh xúi giục xuống đường biểu tình gây rối, biến mọi sự chuẩn bị xe thùng và dùi cui của mật vụ thành vô dụng.
             </div>
 
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
-              <span className="font-bold text-foreground block mb-1 text-[15px]">🎨 Tranh vẽ & Meme châm biếm</span>
+              <span className="font-bold text-foreground flex items-center gap-1.5 mb-1 text-[15px]">
+                <PaletteIcon className="size-4 text-warning shrink-0" />
+                <span>Tranh vẽ &amp; Meme châm biếm</span>
+              </span>
               Hàng ngàn tác phẩm nghệ thuật, tranh minh họa heominiu và bài thơ châm biếm lan truyền không thể dập tắt.
             </div>
           </div>

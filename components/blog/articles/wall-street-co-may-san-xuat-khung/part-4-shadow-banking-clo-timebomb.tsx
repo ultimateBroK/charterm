@@ -42,13 +42,14 @@ export function Part4ShadowBankingCloTimebomb() {
   };
 
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* SECTION 17: DODD-FRANK & VOLCKER RULE RETAIL                 */}
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="tro-he-cai-cach-dodd-frank"
         title="17. Hồi Kết Của Màn Hài Kịch: Đạo Luật Dodd-Frank 2010 &amp; Quy Tắc Volcker Bị Rút Ruột"
+        subtitle="Quá trình vận động hành lang làm suy yếu các điều khoản kiểm soát ngân hàng và miễn trừ cho nhóm ngân hàng khu vực."
         icon={ScaleIcon}
         badge="Cải cách trên giấy tờ"
       >
@@ -107,6 +108,7 @@ export function Part4ShadowBankingCloTimebomb() {
       <ArticleSection
         id="shadow-banking-svb-2023"
         title="18. Con Thú Cũ, Trò Chơi Mới: Rủi Ro Chuyển Nhà Sang Shadow Banking &amp; Vụ Sụp Đổ SVB 2023"
+        subtitle="Khi tín dụng dịch chuyển sang các quỹ tín dụng tư nhân và cú rút tiền số 42 tỷ USD trong hai ngày tại Silicon Valley Bank."
         icon={LockIcon}
         badge="Bài kiểm tra sức chịu đựng giả tạo"
       >
@@ -127,6 +129,7 @@ export function Part4ShadowBankingCloTimebomb() {
       <ArticleSection
         id="clo-qua-bom-hen-gio"
         title="19. CLO (Collateralized Loan Obligations) — Quả Bom Hẹn Giờ Nghìn Tỷ Đôla Thế Kỷ 21"
+        subtitle="Cấu trúc đóng gói nợ vay doanh nghiệp đòn bẩy cao covenant-lite tái lặp kịch bản CDO năm 2008 ở quy mô 1,4 nghìn tỷ USD."
         icon={BombIcon}
         badge="Đứa em song sinh của CDO 2008"
       >
@@ -167,21 +170,21 @@ export function Part4ShadowBankingCloTimebomb() {
           <MermaidDiagram
             title="Cỗ Máy LBO Của Private Equity & Bẫy Nợ CLO Nghìn Tỷ Đôla"
             chart={`flowchart TD
-    PE["🦈 Quỹ Private Equity (Blackstone, KKR, Apollo)<br/>• Bỏ ra 20% vốn tự có<br/>• Vay 80% từ Big Banks (Leveraged Loans)"] -->|"Thâu tóm đòn bẩy (LBO)"| TGT["🏢 Doanh Nghiệp Mục Tiêu (Toys R Us, Staples...)<br/>• Bị ép gánh toàn bộ 80% khoản nợ của thương vụ<br/>• Cắt giảm nhân sự, bán trụ sở, vắt kiệt dòng tiền"]
-    
-    TGT -->|"Trả cổ tức đặc biệt béo bở"| PE
-    
+    PE["[PE] Quỹ Private Equity (Blackstone, KKR, Apollo)<br/>• Bỏ ra 20% vốn tự có<br/>• Vay 80% từ Big Banks (Leveraged Loans)"] -->|"Thâu tóm đòn bẩy (LBO)"| TGT["Doanh Nghiệp Mục Tiêu (Toys R Us, Staples...)<br/>• Bị ép gánh toàn bộ 80% khoản nợ thương vụ<br/>• Cắt giảm nhân sự, bán trụ sở, vắt kiệt dòng tiền"]
+
+    TGT -->|"Trả cổ tức đặc biệt"| PE
+
     subgraph CLO_BOX["CỖ MÁY ĐÓNG GÓI CLO CỦA PHỐ WALL"]
-        LL["📜 Hàng Trăm Khoản Vay Leveraged Loans Rủi Ro"] --> SPV["📦 Gom lại vào SPV (CLO)"]
-        SPV -->|"Phân tầng dòng tiền"| AAA["💎 Lớp Senior AAA (65-70%)<br/>Bán cho Quỹ Hưu trí, Bảo hiểm Nhân thọ (Apollo/Athene)"]
-        SPV -->|"Phân tầng rủi ro"| JNK["🔥 Lớp Equity / Mezzanine (Lãi 15-20%)"]
+        LL["Hàng Trăm Khoản Vay Leveraged Loans Rủi Ro"] --> SPV["Gom lại vào SPV (CLO)"]
+        SPV -->|"Phân tầng dòng tiền"| AAA["[AAA] Lớp Senior (65-70%)<br/>Bán cho Quỹ Hưu trí, Bảo hiểm (Apollo/Athene)"]
+        SPV -->|"Phân tầng rủi ro"| JNK["[TOXIC] Lớp Equity / Mezzanine (Lãi 15-20%)"]
     end
 
     PE -.->|"Bán lại nợ sang"| LL
 
-    classDef peStyle fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
-    classDef tgtStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef cloStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
+    classDef peStyle fill:#141417,stroke:#3b82f6,stroke-width:1.5px,color:#f4f4f5;
+    classDef tgtStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef cloStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
     class PE peStyle;
     class TGT tgtStyle;
     class CLO_BOX,LL,SPV,AAA,JNK cloStyle;`}
@@ -216,6 +219,7 @@ export function Part4ShadowBankingCloTimebomb() {
       <ArticleSection
         id="kich-ban-no-clo-viet-nam"
         title="20. Kịch Bản Quả Bom CLO Phát Nổ &amp; Tác Động Khủng Khiếp Đến Việt Nam"
+        subtitle="Chuỗi truyền dẫn từ đóng băng tín dụng USD toàn cầu tới tỷ giá, xuất khẩu và thị trường tài sản nội địa."
         icon={TrendingDownIcon}
         badge="Dự phóng khủng hoảng"
       >
@@ -265,19 +269,19 @@ export function Part4ShadowBankingCloTimebomb() {
           <MermaidDiagram
             title="Kịch Bản Lan Truyền Khủng Hoảng CLO Đến Nền Kinh Tế Việt Nam"
             chart={`flowchart TD
-    SHOCK["⚡ Mồi Lửa: Lãi Suất Cao Kéo Dài + Suy Thoái Mỹ/EU"] --> ZOM["🧟 Hàng Loạt Doanh Nghiệp Zombie Vỡ Nợ (Leveraged Loans)"]
-    ZOM --> CLO_DOWN["📉 CLO Bị Hạ Bậc Tín Dụng & Quỹ Bảo Hiểm Bán Tháo"]
-    CLO_DOWN --> LIQ_CRUNCH["🧊 Đóng Băng Thanh Khoản Toàn Cầu & Tín Dụng Thắt Chặt"]
-    
+    SHOCK["[SHOCK] Mồi Lửa: Lãi Suất Cao Kéo Dài + Suy Thoái Mỹ/EU"] --> ZOM["Hàng Loạt Doanh Nghiệp Zombie Vỡ Nợ (Leveraged Loans)"]
+    ZOM --> CLO_DOWN["CLO Bị Hạ Bậc Tín Dụng & Quỹ Bảo Hiểm Bán Tháo"]
+    CLO_DOWN --> LIQ_CRUNCH["[CRUNCH] Đóng Băng Thanh Khoản Toàn Cầu & Tín Dụng Thắt Chặt"]
+
     subgraph VN_IMPACT["ẢNH HƯỞNG TRỰC DIỆN ĐẾN VIỆT NAM"]
-        LIQ_CRUNCH --> EXP["📦 Xuất Khẩu Sụt Giảm<br/>(Hủy đơn hàng dệt may, da giày, điện tử)"]
-        LIQ_CRUNCH --> FDI["💸 Dòng Vốn FDI & FII Tháo Chạy<br/>(Áp lực tỷ giá USD/VND tăng cao)"]
-        LIQ_CRUNCH --> NPL["🏦 Nợ Xấu Ngân Hàng Nội Địa Phình To<br/>(Bất động sản & DN xuất khẩu kiệt quệ)"]
+        LIQ_CRUNCH --> EXP["Xuất Khẩu Sụt Giảm<br/>(Hủy đơn hàng dệt may, da giày, điện tử)"]
+        LIQ_CRUNCH --> FDI["Dòng Vốn FDI & FII Tháo Chạy<br/>(Áp lực tỷ giá USD/VND tăng cao)"]
+        LIQ_CRUNCH --> NPL["Nợ Xấu Ngân Hàng Nội Địa Phình To<br/>(Bất động sản & DN xuất khẩu kiệt quệ)"]
     end
 
-    classDef shockStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef crunchStyle fill:#d97706,stroke:#fbbf24,stroke-width:2px,color:#fff;
-    classDef vnStyle fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
+    classDef shockStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef crunchStyle fill:#141417,stroke:#f59e0b,stroke-width:1.5px,color:#f4f4f5;
+    classDef vnStyle fill:#141417,stroke:#3b82f6,stroke-width:1.5px,color:#f4f4f5;
     class SHOCK,ZOM shockStyle;
     class CLO_DOWN,LIQ_CRUNCH crunchStyle;
     class VN_IMPACT,EXP,FDI,NPL vnStyle;`}
@@ -291,6 +295,7 @@ export function Part4ShadowBankingCloTimebomb() {
       <ArticleSection
         id="ket-luan-triet-hoc-5-don-dap-tra"
         title="21. Bản Cáo Trạng 80 Năm: Vạch Trần 5 Ngón Đòn Ngụy Biện Của Giới Kỹ Trị"
+        subtitle="Phản biện năm luận điệu kinh điển thường dùng để biện minh cho vòng lặp bong bóng, giải cứu và bất bình đẳng."
         icon={BookOpenIcon}
         badge="Triết học chính trị & Đòn phản biện"
       >
@@ -357,6 +362,7 @@ export function Part4ShadowBankingCloTimebomb() {
       <ArticleSection
         id="nguon-tai-lieu-tham-khao"
         title="22. Danh Mục Tài Liệu Tham Khảo &amp; Nguồn Tư Liệu Lịch Sử"
+        subtitle="Hệ thống tài liệu lưu trữ, đạo luật Quốc hội Hoa Kỳ và báo cáo điều tra làm nền tảng cho chuyên đề."
         icon={BookOpenIcon}
         badge="Khảo cứu học thuật"
       >
@@ -402,6 +408,6 @@ export function Part4ShadowBankingCloTimebomb() {
           <span>Nền tảng xuất bản Chat Lab Blog</span>
         </div>
       </ArticleSection>
-    </div>
+    </>
   );
 }

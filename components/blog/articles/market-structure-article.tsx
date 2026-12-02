@@ -36,21 +36,56 @@ import {
   SlidersIcon,
   GlobeIcon,
   DollarSignIcon,
+  MapPinIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/panelui/card";
 import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
+import { CandlestickChart, type CandlestickChartDatum } from "@/components/panelui/candlestick-chart";
+import { Frame } from "@/components/panelui/frame";
+import { Slider } from "@/components/panelui/slider";
+import { Tabs } from "@/components/panelui/tabs";
 import { MermaidDiagram } from "@/components/blog/diagrams/mermaid-diagram";
 import { LatexMath } from "@/components/blog/diagrams/latex-math";
 import { InteractiveSmcCandlestickChart } from "@/components/blog/diagrams/interactive-smc-candlestick-chart";
+
+const BOS_CANDLES: CandlestickChartDatum[] = [
+  { label: "Nến 1", open: 100.2, high: 101.0, low: 99.8, close: 100.8 },
+  { label: "Nến 2", open: 100.8, high: 102.0, low: 100.6, close: 101.8 },
+  { label: "Nến 3", open: 101.8, high: 102.0, low: 100.9, close: 101.1 },
+  { label: "Nến 4", open: 101.1, high: 101.6, low: 100.7, close: 101.4 },
+  { label: "Nến 5 (BOS)", open: 101.4, high: 103.6, low: 101.3, close: 103.2 },
+];
+
+const CHOCH_CANDLES: CandlestickChartDatum[] = [
+  { label: "Nến 1", open: 100.6, high: 101.6, low: 100.4, close: 101.4 },
+  { label: "Nến 2", open: 101.4, high: 102.2, low: 101.2, close: 102.0 },
+  { label: "Nến 3", open: 102.0, high: 103.5, low: 101.9, close: 103.1 },
+  { label: "Nến 4", open: 103.1, high: 103.3, low: 101.6, close: 101.9 },
+  { label: "Nến 5 (CHoCH)", open: 101.9, high: 102.1, low: 99.8, close: 100.2 },
+];
+
+const SWEEP_CANDLES: CandlestickChartDatum[] = [
+  { label: "Nến 1", open: 100.2, high: 101.4, low: 100.0, close: 101.2 },
+  { label: "Nến 2", open: 101.2, high: 102.0, low: 100.8, close: 101.7 },
+  { label: "Nến 3", open: 101.7, high: 102.0, low: 101.0, close: 101.2 },
+  { label: "Nến 4", open: 101.2, high: 101.8, low: 100.9, close: 101.5 },
+  { label: "Nến 5 (Sweep)", open: 101.5, high: 103.5, low: 100.3, close: 100.5 },
+];
+
+const FVG_CANDLES: CandlestickChartDatum[] = [
+  { label: "Nến 1", open: 102.0, high: 102.3, low: 100.9, close: 101.2 },
+  { label: "Nến 2 (Đẩy)", open: 101.2, high: 105.0, low: 101.0, close: 104.7 },
+  { label: "Nến 3", open: 104.7, high: 105.5, low: 104.2, close: 105.3 },
+];
 
 /* ------------------------------------------------------------------ */
 /* Table of Contents Sections                                         */
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "tong-quan", label: "Tổng quan & Hero", icon: ZapIcon, cat: "Khởi đầu", badge: "⚡" },
+  { id: "tong-quan", label: "Tổng quan & Hero", icon: ZapIcon, cat: "Khởi đầu", badge: "00" },
   { id: "mo-dau", label: "Bản chất thị trường & Thuật toán IPDA", icon: CpuIcon, cat: "Khởi đầu", badge: "Intro" },
   { id: "bieu-do-smc", label: "Biểu đồ nến tương tác SMC", icon: BarChart3Icon, cat: "Mô phỏng", badge: "Chart" },
   { id: "chuong-1-da-khung", label: "Cấu trúc Đa khung thời gian (HTF - LTF)", icon: GitBranchIcon, cat: "Chương 1: Cấu trúc Đa khung" },
@@ -111,10 +146,10 @@ const SMC_CHECKLIST = [
 ];
 
 import {
+  ArticleEpigraph,
   ArticleParagraph,
   ArticleQuote,
   ArticleSection,
-  ArticleSubheading,
   BlogArticleShell,
   type BlogSectionItem,
 } from "@/components/blog/blog-article-shell";
@@ -156,7 +191,7 @@ export function MarketStructureArticle() {
   }, [checklistState]);
 
   const copyChecklistMarkdown = () => {
-    const md = `### 📋 SMC Institutional Pre-Flight Checklist
+    const md = `### SMC Institutional Pre-Flight Checklist
 - [${checklistState["sweep"] ? "x" : " "}] 1. Liquidity Sweep: Giá đã quét sạch BSL/SSL hoặc Inducement (IDM).
 - [${checklistState["zone"] ? "x" : " "}] 2. Pricing Zone: Vị thế SELL tại Premium (>50%) hoặc BUY tại Discount (<50%).
 - [${checklistState["fvg"] ? "x" : " "}] 3. Fair Value Gap: Có FVG chưa lấp đóng vai trò nam châm / bảo vệ Entry.
@@ -174,29 +209,29 @@ export function MarketStructureArticle() {
       sections={SECTIONS}
       themeColor="amber"
       topicLabel="Cấu trúc SMC"
-      readTime="18 phút"
+      readTime="15 phút đọc"
     >
-      <div className="space-y-10 sm:space-y-12 text-foreground leading-relaxed">
         {/* Monograph Epigraph */}
-        <section id="tong-quan" className="scroll-mt-24">
-          <ArticleQuote
-            quote="Giá không di chuyển ngẫu nhiên. Nó được thuật toán IPDA dẫn dắt chính xác từ vùng thanh khoản này sang vùng thanh khoản khác."
-            context="Smart Money Concepts (SMC) · IPDA Delivery & Liquidity Matrix"
-          />
-        </section>
+        <ArticleEpigraph
+          id="tong-quan"
+          kicker="Smart Money Concepts (SMC) · IPDA Delivery & Liquidity Matrix"
+          icon={ZapIcon}
+          themeColor="amber"
+          quote="Giá không di chuyển ngẫu nhiên. Nó được thuật toán IPDA dẫn dắt chính xác từ vùng thanh khoản này sang vùng thanh khoản khác."
+          author="Quant & SMC Research · Institutional Market Analyst"
+        />
 
         {/* Section: Bản chất thật của thị trường */}
         <ArticleSection
           id="mo-dau"
-          badge="Mở đầu"
+          badge="Khởi đầu"
           title="Bản Chất Thật của Thị Trường Tài Chính & Thuật Toán IPDA"
+          subtitle="Giá được điều phối bởi Thuật toán Phân phối Giá Liên ngân hàng nhằm thu gom thanh khoản và tái cân bằng vùng giá mất hiệu quả."
           icon={CpuIcon}
         >
-          <div className="space-y-4">
-            <ArticleParagraph className="first-letter:font-serif first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-semibold first-letter:text-warn first-letter:mr-3 first-letter:float-left first-letter:leading-[0.9]">
-              Thị trường tài chính (Forex, Crypto, Stock, Indices) không hoạt động hoàn toàn theo quy luật cung cầu ngẫu nhiên của số đông trader cá nhân (Retail Traders). Thực tế, giá được điều phối bởi <strong>IPDA (Interbank Price Delivery Algorithm)</strong> — Thuật toán Phân phối Giá Liên ngân hàng — được các tổ chức tài chính lớn (Smart Money / Institutional Players) vận hành với hai mục tiêu tối thượng:
-            </ArticleParagraph>
-          </div>
+          <ArticleParagraph lead>
+            Thị trường tài chính (Forex, Crypto, Stock, Indices) không hoạt động hoàn toàn theo quy luật cung cầu ngẫu nhiên của số đông trader cá nhân (Retail Traders). Thực tế, giá được điều phối bởi <strong>IPDA (Interbank Price Delivery Algorithm)</strong> — Thuật toán Phân phối Giá Liên ngân hàng — được các tổ chức tài chính lớn (Smart Money / Institutional Players) vận hành với hai mục tiêu tối thượng:
+          </ArticleParagraph>
 
           {/* Interactive IPDA Dual-Engine Visualizer */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -273,28 +308,14 @@ export function MarketStructureArticle() {
           <InteractiveSmcCandlestickChart />
         </ArticleSection>
 
-        {/* CHƯƠNG 1: Cấu trúc Thị trường Chuyên sâu */}
-        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
-          <header className="space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              <GitBranchIcon className="size-3.5 text-warn" />
-              <span>Chương 1</span>
-            </div>
-            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-              Cấu Trúc Thị Trường Chuyên Sâu (Market Structure)
-            </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-              Cấu trúc thị trường là bản đồ dẫn đường của giá. Xác định sai cấu trúc là nguyên nhân hàng đầu dẫn đến các cú "dừng lỗ ảo" (Stop Hunt).
-            </p>
-          </header>
-
-          {/* 1.1. Cấu trúc Đa khung thời gian */}
-          <section id="chuong-1-da-khung" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="1.1"
-              title="Cấu Trúc Đa Khung Thời Gian (Multi-Timeframe Structure)"
-              subtitle="Thị trường hoạt động theo cấu trúc phân hình (Fractal) lồng ghép qua 3 cấp độ khung thời gian:"
-            />
+        {/* 1.1. Cấu trúc Đa khung thời gian */}
+        <ArticleSection
+          id="chuong-1-da-khung"
+          badge="Chương 1 · Cấu trúc Đa khung"
+          title="Cấu Trúc Đa Khung Thời Gian (Multi-Timeframe Structure)"
+          subtitle="Thị trường hoạt động theo cấu trúc phân hình (Fractal) lồng ghép qua 3 cấp độ khung thời gian."
+          icon={GitBranchIcon}
+        >
 
             {/* Interactive Structure Navigator */}
             <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-border/40 text-xs sm:text-sm font-bold font-mono">
@@ -389,174 +410,186 @@ export function MarketStructureArticle() {
                 </div>
               )}
             </Card>
-          </section>
+        </ArticleSection>
 
-          {/* 1.2. Phân biệt BOS và CHoCH */}
-          <section id="chuong-1-bos-choch" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="1.2"
-              title="Phân Biệt BOS, CHoCH & Wick Sweep (Trực Quan Hóa Nến)"
-            />
+        {/* 1.2. Phân biệt BOS và CHoCH */}
+        <ArticleSection
+          id="chuong-1-bos-choch"
+          badge="Chương 1 · Cấu trúc Đa khung"
+          title="Phân Biệt BOS, CHoCH & Wick Sweep (Trực Quan Hóa Nến)"
+          subtitle="Phân biệt ranh giới giữa phá vỡ cấu trúc thật bằng thân nến và bẫy quét râu nến thanh khoản."
+          icon={TrendingUpIcon}
+        >
 
-            {/* Break Type Switcher */}
-            <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-border/40 text-xs sm:text-sm font-bold font-mono">
-              <button
-                onClick={() => setActiveBreakType("bos")}
-                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
-                  activeBreakType === "bos"
-                    ? "bg-card text-emerald-600 dark:text-emerald-400 shadow-xs border border-emerald-500/40"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <span>1. BOS (Body Close)</span>
-              </button>
-              <button
-                onClick={() => setActiveBreakType("choch")}
-                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
-                  activeBreakType === "choch"
-                    ? "bg-card text-amber-600 dark:text-amber-400 shadow-xs border border-amber-500/40"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <span>2. CHoCH (Đảo Chiều)</span>
-              </button>
-              <button
-                onClick={() => setActiveBreakType("sweep")}
-                className={`py-2 px-3 rounded-xl transition-all cursor-pointer ${
-                  activeBreakType === "sweep"
-                    ? "bg-card text-rose-600 dark:text-rose-400 shadow-xs border border-rose-500/40"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <span>3. Wick Sweep (Bẫy Nến)</span>
-              </button>
-            </div>
+            <Frame variant="band" className="my-4">
+              <Frame.Header>
+                <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+                  <TrendingUpIcon className="size-3.5 text-primary shrink-0" />
+                  <span>Mô Phỏng Cấu Trúc Nến: BOS vs CHoCH vs Wick Sweep</span>
+                </Frame.Title>
+                <Frame.Description className="text-xs font-mono">
+                  PanelUI Candlestick • Chọn kịch bản để đối chiếu thân nến và đường thanh khoản
+                </Frame.Description>
+              </Frame.Header>
 
-            {/* Interactive Visual Candlestick Demonstration */}
-            <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
-              {activeBreakType === "bos" && (
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono flex items-center gap-2">
-                      <TrendingUpIcon className="size-4" /> BOS (Break of Structure) — Tiếp Diễn Xu Hướng
-                    </h4>
-                    <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-xs px-2.5 py-0.5">Nến Đóng Body Vượt Đỉnh</Badge>
-                  </div>
+              <Frame.Panel className="p-3.5 sm:p-4 space-y-3.5">
+                <Tabs
+                  variant="segmented"
+                  value={activeBreakType}
+                  onValueChange={(next) => {
+                    if (next) setActiveBreakType(next as "bos" | "choch" | "sweep");
+                  }}
+                >
+                  <Tabs.List aria-label="Loại phá vỡ cấu trúc">
+                    <Tabs.Trigger value="bos" className="text-xs font-mono">
+                      <span>1. BOS (Body Close)</span>
+                    </Tabs.Trigger>
+                    <Tabs.Trigger value="choch" className="text-xs font-mono">
+                      <span>2. CHoCH (Đảo Chiều)</span>
+                    </Tabs.Trigger>
+                    <Tabs.Trigger value="sweep" className="text-xs font-mono">
+                      <span>3. Wick Sweep (Bẫy Nến)</span>
+                    </Tabs.Trigger>
+                  </Tabs.List>
 
-                  <div className="relative h-44 rounded-2xl bg-muted/30 border border-border/40 p-3 flex items-center justify-center overflow-hidden">
-                    <svg className="w-full h-full max-w-md" viewBox="0 0 300 120">
-                      <line x1="20" y1="50" x2="280" y2="50" stroke="#f59e0b" strokeDasharray="4 4" strokeWidth="1.5" />
-                      <text x="25" y="44" fill="#f59e0b" fontSize="10" fontFamily="monospace" fontWeight="bold">SWING HIGH</text>
-                      <text x="210" y="44" fill="#10b981" fontSize="10" fontFamily="monospace" fontWeight="bold">BOS CONFIRMED</text>
+                  <Tabs.Content value="bos" className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <span className="text-sm font-semibold text-success font-mono flex items-center gap-2">
+                        <TrendingUpIcon className="size-4" />
+                        <span>BOS (Break of Structure) — Tiếp Diễn Xu Hướng</span>
+                      </span>
+                      <Badge variant="success" size="sm" className="font-mono">
+                        Nến Đóng Body Vượt Đỉnh
+                      </Badge>
+                    </div>
 
-                      <line x1="60" y1="35" x2="60" y2="90" stroke="#10b981" strokeWidth="1.5" />
-                      <rect x="53" y="50" width="14" height="30" fill="#10b981" rx="2" />
+                    <CandlestickChart
+                      data={BOS_CANDLES}
+                      xDataKey="label"
+                      height={210}
+                      fitOverlays
+                      label="Minh họa BOS đóng thân nến vượt Swing High"
+                    >
+                      <CandlestickChart.Grid />
+                      <CandlestickChart.Candles />
+                      <CandlestickChart.XAxis />
+                      <CandlestickChart.YAxis format={(v) => Number(v).toFixed(1)} />
+                      <CandlestickChart.Tooltip formatValue={(v) => Number(v).toFixed(1)} />
+                      <CandlestickChart.ReferenceLine
+                        y={102.0}
+                        color="warning"
+                        dashArray="4 3"
+                        label="Swing High (102.0)"
+                      />
+                      <CandlestickChart.ReferenceLine
+                        y={103.2}
+                        color="success"
+                        dashArray="4 3"
+                        label="BOS Confirmed (Body Close 103.2)"
+                      />
+                    </CandlestickChart>
 
-                      <line x1="120" y1="60" x2="120" y2="105" stroke="#ef4444" strokeWidth="1.5" />
-                      <rect x="113" y="65" width="14" height="30" fill="#ef4444" rx="2" />
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      Thân nến xanh <strong>đóng cửa dứt khoát</strong> bên trên đường Swing High. Xác nhận lực mua áp đảo tiếp tục đẩy cấu trúc tăng tiến diễn.
+                    </p>
+                  </Tabs.Content>
 
-                      <line x1="190" y1="20" x2="190" y2="85" stroke="#10b981" strokeWidth="1.5" />
-                      <rect x="183" y="28" width="14" height="45" fill="#10b981" rx="2" />
+                  <Tabs.Content value="choch" className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <span className="text-sm font-semibold text-warning font-mono flex items-center gap-2">
+                        <RotateCcwIcon className="size-4" />
+                        <span>CHoCH (Change of Character) — Đảo Chiều Sớm</span>
+                      </span>
+                      <Badge variant="warning" size="sm" className="font-mono">
+                        Phá Vỡ Đáy Xoay Chiều
+                      </Badge>
+                    </div>
 
-                      <circle cx="190" cy="28" r="4" fill="#10b981" />
-                    </svg>
-                  </div>
+                    <CandlestickChart
+                      data={CHOCH_CANDLES}
+                      xDataKey="label"
+                      height={210}
+                      fitOverlays
+                      label="Minh họa CHoCH phá vỡ Structural Higher Low"
+                    >
+                      <CandlestickChart.Grid />
+                      <CandlestickChart.Candles />
+                      <CandlestickChart.XAxis />
+                      <CandlestickChart.YAxis format={(v) => Number(v).toFixed(1)} />
+                      <CandlestickChart.Tooltip formatValue={(v) => Number(v).toFixed(1)} />
+                      <CandlestickChart.ReferenceLine
+                        y={101.2}
+                        color="warning"
+                        dashArray="4 3"
+                        label="Structural Higher Low (101.2)"
+                      />
+                      <CandlestickChart.ReferenceLine
+                        y={100.2}
+                        color="destructive"
+                        dashArray="4 3"
+                        label="CHoCH Detected (100.2)"
+                      />
+                    </CandlestickChart>
 
-                  <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                    Thân nến xanh <strong>đóng cửa dứt khoát</strong> bên trên đường Swing High. Xác nhận lực mua áp đảo tiếp tục đẩy cấu trúc tăng tiến diễn.
-                  </p>
-                </div>
-              )}
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      Nến giảm đóng cửa <strong>xuyên thủng đáy Higher Low gần nhất</strong> tạo ra đỉnh cao nhất. Báo hiệu dòng tiền thông minh đã bắt đầu đổi hướng từ Mua sang Bán.
+                    </p>
+                  </Tabs.Content>
 
-              {activeBreakType === "choch" && (
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400 font-mono flex items-center gap-2">
-                      <RotateCcwIcon className="size-4" /> CHoCH (Change of Character) — Đảo Chiều Sớm
-                    </h4>
-                    <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs px-2.5 py-0.5">Phá Vỡ Đáy Xoay Chiều</Badge>
-                  </div>
+                  <Tabs.Content value="sweep" className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <span className="text-sm font-semibold text-destructive font-mono flex items-center gap-2">
+                        <AlertTriangleIcon className="size-4" />
+                        <span>Wick Sweep — Bẫy Quét Thanh Khoản Của Thuật Toán</span>
+                      </span>
+                      <Badge variant="destructive" size="sm" className="font-mono">
+                        Chỉ Có Râu Nến Vượt Qua
+                      </Badge>
+                    </div>
 
-                  <div className="relative h-44 rounded-2xl bg-muted/30 border border-border/40 p-3 flex items-center justify-center overflow-hidden">
-                    <svg className="w-full h-full max-w-md" viewBox="0 0 300 120">
-                      <line x1="20" y1="70" x2="280" y2="70" stroke="#f59e0b" strokeDasharray="4 4" strokeWidth="1.5" />
-                      <text x="25" y="64" fill="#f59e0b" fontSize="10" fontFamily="monospace" fontWeight="bold">STRUCTURAL HIGHER LOW</text>
-                      <text x="200" y="86" fill="#f59e0b" fontSize="10" fontFamily="monospace" fontWeight="bold">CHoCH DETECTED</text>
+                    <CandlestickChart
+                      data={SWEEP_CANDLES}
+                      xDataKey="label"
+                      height={210}
+                      fitOverlays
+                      label="Minh họa Wick Sweep rút chân dưới mức thanh khoản BSL"
+                    >
+                      <CandlestickChart.Grid />
+                      <CandlestickChart.Candles />
+                      <CandlestickChart.XAxis />
+                      <CandlestickChart.YAxis format={(v) => Number(v).toFixed(1)} />
+                      <CandlestickChart.Tooltip formatValue={(v) => Number(v).toFixed(1)} />
+                      <CandlestickChart.ReferenceLine
+                        y={102.0}
+                        color="destructive"
+                        dashArray="4 3"
+                        label="Liquidity Level BSL (102.0)"
+                      />
+                      <CandlestickChart.ReferenceLine
+                        y={103.5}
+                        color="warning"
+                        dashArray="3 3"
+                        label="Wick Sweep Only (Trap 103.5)"
+                      />
+                    </CandlestickChart>
 
-                      <line x1="70" y1="50" x2="70" y2="90" stroke="#10b981" strokeWidth="1.5" />
-                      <rect x="63" y="55" width="14" height="25" fill="#10b981" rx="2" />
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      <strong className="text-destructive">Cực kỳ nguy hiểm:</strong> Râu nến đâm xuyên qua đỉnh để bẫy phe mua Breakout và khớp Stop Loss của phe Bán, nhưng thân nến rút chân đóng bên dưới. <span className="text-foreground font-semibold">Đây là tín hiệu đảo chiều giảm, KHÔNG PHẢI BOS.</span>
+                    </p>
+                  </Tabs.Content>
+                </Tabs>
+              </Frame.Panel>
+            </Frame>
+        </ArticleSection>
 
-                      <line x1="130" y1="15" x2="130" y2="60" stroke="#10b981" strokeWidth="1.5" />
-                      <rect x="123" y="20" width="14" height="30" fill="#10b981" rx="2" />
-
-                      <line x1="190" y1="40" x2="190" y2="105" stroke="#ef4444" strokeWidth="1.5" />
-                      <rect x="183" y="50" width="14" height="45" fill="#ef4444" rx="2" />
-
-                      <circle cx="190" cy="95" r="4" fill="#ef4444" />
-                    </svg>
-                  </div>
-
-                  <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                    Nến giảm đóng cửa <strong>xuyên thủng đáy Higher Low gần nhất</strong> tạo ra đỉnh cao nhất. Báo hiệu dòng tiền thông minh đã bắt đầu đổi hướng từ Mua sang Bán.
-                  </p>
-                </div>
-              )}
-
-              {activeBreakType === "sweep" && (
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-base sm:text-lg font-bold text-rose-600 dark:text-rose-400 font-mono flex items-center gap-2">
-                      <AlertTriangleIcon className="size-4" /> Wick Sweep — Bẫy Quét Thanh Khoản Của Thuật Toán
-                    </h4>
-                    <Badge className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 text-xs px-2.5 py-0.5">Chỉ Có Râu Nến Vượt Qua</Badge>
-                  </div>
-
-                  <div className="relative h-44 rounded-2xl bg-rose-950/10 border border-rose-500/30 p-3 flex items-center justify-center overflow-hidden">
-                    <svg className="w-full h-full max-w-md" viewBox="0 0 300 120">
-                      <line x1="20" y1="50" x2="280" y2="50" stroke="#ef4444" strokeWidth="1.5" />
-                      <text x="25" y="44" fill="#ef4444" fontSize="10" fontFamily="monospace" fontWeight="bold">LIQUIDITY LEVEL (BSL)</text>
-                      <text x="175" y="20" fill="#ef4444" fontSize="10" fontFamily="monospace" fontWeight="bold">WICK SWEEP ONLY ❌</text>
-
-                      <line x1="80" y1="40" x2="80" y2="90" stroke="#10b981" strokeWidth="1.5" />
-                      <rect x="73" y="50" width="14" height="30" fill="#10b981" rx="2" />
-
-                      <line x1="180" y1="15" x2="180" y2="95" stroke="#ef4444" strokeWidth="1.5" />
-                      <rect x="173" y="55" width="14" height="30" fill="#ef4444" rx="2" />
-
-                      <circle cx="180" cy="15" r="4" fill="#ef4444" />
-                    </svg>
-                  </div>
-
-                  <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                    <strong className="text-rose-600 dark:text-rose-400">Cực kỳ nguy hiểm:</strong> Râu nến đâm xuyên qua đỉnh để bẫy phe mua Breakout và khớp Stop Loss của phe Bán, nhưng thân nến rút chân đóng bên dưới. <span className="text-foreground font-bold">Đây là tín hiệu đảo chiều giảm, KHÔNG PHẢI BOS!</span>
-                  </p>
-                </div>
-              )}
-            </Card>
-          </section>
-        </div>
-
-        {/* CHƯƠNG 2: Ma trận Thanh khoản & Bẫy Dừng lỗ */}
-        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
-          <header className="space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              <TargetIcon className="size-3.5 text-warn" />
-              <span>Chương 2</span>
-            </div>
-            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-              Ma Trận Thanh Khoản (Liquidity Matrix) & Bẫy Dừng Lỗ
-            </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-              Thanh khoản chính là "nhiên liệu" để Smart Money dịch chuyển giá. Giá luôn di chuyển từ vùng thanh khoản này đến vùng thanh khoản khác.
-            </p>
-          </header>
-
-          {/* 2.1. Phân loại các Vùng Thanh khoản Chính */}
-          <section id="chuong-2-thanh-khoan" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="2.1"
-              title="Phân Loại Các Vùng Thanh Khoản Chính (BSL & SSL)"
-            />
+        {/* 2.1. Phân loại các Vùng Thanh khoản Chính */}
+        <ArticleSection
+          id="chuong-2-thanh-khoan"
+          badge="Chương 2 · Thanh khoản & Bẫy giá"
+          title="Phân Loại Các Vùng Thanh Khoản Chính (BSL & SSL)"
+          subtitle="Thanh khoản chính là nhiên liệu để Smart Money dịch chuyển giá từ vùng dừng lỗ này sang vùng dừng lỗ khác."
+          icon={TargetIcon}
+        >
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Card className="p-5 sm:p-6 border-rose-500/30 bg-gradient-to-br from-rose-500/5 via-card to-card gap-3 shadow-2xs">
@@ -572,7 +605,10 @@ export function MarketStructureArticle() {
                   Tập trung các lệnh <strong>Stop Loss của phe Short</strong> và lệnh <strong>Buy Stop</strong> của Retail Breakout Traders.
                 </p>
                 <div className="p-3.5 rounded-xl bg-card border border-border/60 text-xs sm:text-sm font-mono text-muted-foreground space-y-1.5">
-                  <span className="text-foreground font-bold block">📍 Vị trí thường gặp:</span>
+                  <span className="text-foreground font-bold flex items-center gap-1.5">
+                    <MapPinIcon className="size-3.5 text-bear shrink-0" />
+                    <span>Vị trí thường gặp:</span>
+                  </span>
                   <div>• Đỉnh cũ (Old Highs)</div>
                   <div>• Đỉnh bằng nhau (Equal Highs - EQH)</div>
                   <div>• Đỉnh ngày/tuần/tháng trước (PDH / PWH / PMH)</div>
@@ -592,45 +628,48 @@ export function MarketStructureArticle() {
                   Tập trung các lệnh <strong>Stop Loss của phe Long</strong> và lệnh <strong>Sell Stop</strong> của Retail Breakout Traders.
                 </p>
                 <div className="p-3.5 rounded-xl bg-card border border-border/60 text-xs sm:text-sm font-mono text-muted-foreground space-y-1.5">
-                  <span className="text-foreground font-bold block">📍 Vị trí thường gặp:</span>
+                  <span className="text-foreground font-bold flex items-center gap-1.5">
+                    <MapPinIcon className="size-3.5 text-bull shrink-0" />
+                    <span>Vị trí thường gặp:</span>
+                  </span>
                   <div>• Đáy cũ (Old Lows)</div>
                   <div>• Đáy bằng nhau (Equal Lows - EQL)</div>
                   <div>• Đáy ngày/tuần/tháng trước (PDL / PWL / PML)</div>
                 </div>
               </Card>
             </div>
-          </section>
+        </ArticleSection>
 
-          {/* 2.2. Inducement - Interactive Dynamic Simulator */}
-          <section id="chuong-2-inducement" className="space-y-4 scroll-mt-24">
-            <div className="flex items-end justify-between flex-wrap gap-2.5">
-              <ArticleSubheading
-                badge="2.2"
-                title="Inducement (IDM - Bẫy Dụ Dỗ Thanh Khoản)"
-                className="pt-0"
-              />
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsSimulatingIdm(!isSimulatingIdm)}
-                className="h-8 text-xs sm:text-sm font-bold gap-1.5 rounded-full px-3.5 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer shadow-2xs"
-              >
-                {isSimulatingIdm ? (
-                  <>
-                    <RotateCcwIcon className="size-3.5" /> Dừng Mô Phỏng
-                  </>
-                ) : (
-                  <>
-                    <PlayIcon className="size-3.5" /> Chạy Mô Phỏng Quét IDM
-                  </>
-                )}
-              </Button>
-            </div>
-
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+        {/* 2.2. Inducement - Interactive Dynamic Simulator */}
+        <ArticleSection
+          id="chuong-2-inducement"
+          badge="Chương 2 · Thanh khoản & Bẫy giá"
+          title="Inducement (IDM - Bẫy Dụ Dỗ Thanh Khoản)"
+          subtitle="Cấu trúc giá giả được thuật toán tạo ra nhằm kích hoạt tâm lý FOMO của Retail Traders trước khi chạm POI thực sự."
+          icon={AlertTriangleIcon}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ArticleParagraph className="flex-1 min-w-[260px]">
               <strong>Inducement (IDM)</strong> là các cấu trúc giá giả (Minor High / Low) được thuật toán tạo ra nhằm kích hoạt tâm lý FOMO của Retail Traders trước khi chạm vào vùng POI thực sự của Tổ chức:
-            </p>
+            </ArticleParagraph>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsSimulatingIdm(!isSimulatingIdm)}
+              className="h-8 text-xs sm:text-sm font-bold gap-1.5 rounded-full px-3.5 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer shadow-2xs shrink-0"
+            >
+              {isSimulatingIdm ? (
+                <>
+                  <RotateCcwIcon className="size-3.5" /> Dừng Mô Phỏng
+                </>
+              ) : (
+                <>
+                  <PlayIcon className="size-3.5" /> Chạy Mô Phỏng Quét IDM
+                </>
+              )}
+            </Button>
+          </div>
 
             {/* Dynamic Interactive Flow Simulation Card */}
             <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-3.5 overflow-hidden relative shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
@@ -640,7 +679,7 @@ export function MarketStructureArticle() {
                   <span className="font-bold flex items-center gap-2">
                     <ShieldCheckIcon className="size-4" /> VÙNG KHỐI LỆNH TỔ CHỨC (High Probability OB)
                   </span>
-                  <Badge className="bg-emerald-600 text-white font-mono text-xs">Chưa Mitigate</Badge>
+                  <Badge variant="success" className="font-mono text-xs">Chưa Mitigate</Badge>
                 </div>
 
                 {/* IDM Level in the Middle */}
@@ -663,7 +702,7 @@ export function MarketStructureArticle() {
                         : { y: 0, opacity: 0.5 }
                     }
                     transition={{ duration: 3, repeat: isSimulatingIdm ? Infinity : 0, ease: "easeInOut" }}
-                    className="absolute right-12 top-2 size-6 rounded-full bg-amber-500 text-white flex items-center justify-center font-mono text-xs font-extrabold shadow-lg shadow-amber-500/50"
+                    className="absolute right-12 top-2 size-6 rounded-full bg-amber-500 text-primary-foreground flex items-center justify-center font-mono text-xs font-extrabold shadow-lg shadow-amber-500/50"
                   >
                     $
                   </motion.div>
@@ -680,33 +719,19 @@ export function MarketStructureArticle() {
                 Khi Retail Traders đặt lệnh sớm tại IDM, họ vô tình tạo ra một cụm Stop Loss mới. Smart Money sẽ dùng chính lượng Stop Loss này để lấp đầy các hợp đồng lớn của mình với giá tối ưu trước khi đẩy thị trường đi đúng hướng.
               </p>
             </Card>
-          </section>
-        </div>
+        </ArticleSection>
 
-        {/* CHƯƠNG 3: Ma trận Order Flow — Dấu chân của Smart Money */}
-        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
-          <header className="space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              <ShieldCheckIcon className="size-3.5 text-warn" />
-              <span>Chương 3</span>
-            </div>
-            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-              Ma Trận Order Flow — Dấu Chân Của Smart Money
-            </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-              Để đi theo Smart Money, trader cần nhận diện chính xác các dấu chân tổ chức để lại trên biểu đồ giá thông qua các khối lệnh và khoảng trống thanh khoản.
-            </p>
-          </header>
-
-          {/* 3.1. Order Block */}
-          <section id="chuong-3-order-block" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="3.1"
-              title="Order Block (OB) — Vùng Khối Lệnh Tổ Chức Chất Lượng Cao"
-            />
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              <strong>Order Block</strong> là cây nến tăng cuối cùng trước một đợt giảm mạnh, hoặc cây nến giảm cuối cùng trước một đợt tăng mạnh mà tại đó các tổ chức lớn đã khớp một lượng hợp đồng cực lớn.
-            </p>
+        {/* 3.1. Order Block */}
+        <ArticleSection
+          id="chuong-3-order-block"
+          badge="Chương 3 · Vùng giá POI & Imbalance"
+          title="Order Block (OB) — Vùng Khối Lệnh Tổ Chức Chất Lượng Cao"
+          subtitle="Nhận diện chính xác dấu chân tổ chức qua 4 điều kiện lọc Order Block có xác suất phản ứng cao."
+          icon={ShieldCheckIcon}
+        >
+          <ArticleParagraph>
+            <strong>Order Block</strong> là cây nến tăng cuối cùng trước một đợt giảm mạnh, hoặc cây nến giảm cuối cùng trước một đợt tăng mạnh mà tại đó các tổ chức lớn đã khớp một lượng hợp đồng cực lớn.
+          </ArticleParagraph>
 
             {/* 4 Criteria of High Probability OB */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
@@ -746,17 +771,19 @@ export function MarketStructureArticle() {
                 </p>
               </div>
             </div>
-          </section>
+        </ArticleSection>
 
-          {/* 3.2. FVG Interactive CE (50%) Slider & KaTeX Formula */}
-          <section id="chuong-3-fvg" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="3.2"
-              title="FVG (Fair Value Gap) & Công Cụ Trực Quan Hóa Mức CE (50%)"
-            />
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              <strong>FVG</strong> xuất hiện khi thị trường dịch chuyển quá nhanh tạo ra khoảng trống giữa Râu Nến 1 và Râu Nến 3. Kéo thanh trượt để xem quy luật lấp 50% Consequent Encroachment (CE):
-            </p>
+        {/* 3.2. FVG Interactive CE (50%) Slider & KaTeX Formula */}
+        <ArticleSection
+          id="chuong-3-fvg"
+          badge="Chương 3 · Vùng giá POI & Imbalance"
+          title="FVG (Fair Value Gap) & Công Cụ Trực Quan Hóa Mức CE (50%)"
+          subtitle="Khoảng trống mất cân bằng giá giữa râu nến 1 và nến 3 cùng quy luật tái cân bằng tại ngưỡng 50% CE."
+          icon={BoxesIcon}
+        >
+          <ArticleParagraph>
+            <strong>FVG</strong> xuất hiện khi thị trường dịch chuyển quá nhanh tạo ra khoảng trống giữa Râu Nến 1 và Râu Nến 3. Kéo thanh trượt để xem quy luật lấp 50% Consequent Encroachment (CE):
+          </ArticleParagraph>
 
             {/* KaTeX FVG Formula */}
             <LatexMath
@@ -765,70 +792,86 @@ export function MarketStructureArticle() {
               description="Thuật toán IPDA luôn có xu hướng đưa giá quay về kiểm định và lấp đầy ít nhất 50% khoảng trống FVG (Mức CE) trước khi bung mạnh tiếp diễn xu hướng."
             />
 
-            {/* Interactive FVG Retracement Visualizer */}
-            <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
-              <div className="flex items-center justify-between flex-wrap gap-2.5">
-                <span className="text-xs sm:text-sm font-bold font-mono text-foreground flex items-center gap-2">
-                  <SlidersIcon className="size-4 text-amber-500" />
-                  Mức Độ Hồi Quy Lấp FVG (Fill Ratio): <span className="text-amber-600 dark:text-amber-400">{fvgFillSlider}%</span>
-                </span>
-                <Badge
-                  className={
-                    fvgFillSlider >= 50
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-mono text-xs px-2.5 py-0.5"
-                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-mono text-xs px-2.5 py-0.5"
-                  }
+            <Frame variant="band" className="my-4">
+              <Frame.Header>
+                <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+                  <SlidersIcon className="size-3.5 text-warning shrink-0" />
+                  <span>Mô Phỏng Lấp Đầy Khoảng Trống FVG &amp; Ngưỡng 50% CE</span>
+                </Frame.Title>
+                <Frame.Action>
+                  <Badge
+                    variant={fvgFillSlider >= 50 ? "success" : "warning"}
+                    size="sm"
+                    className="font-mono"
+                  >
+                    {fvgFillSlider >= 50 ? (
+                      <>
+                        <CheckIcon className="size-3" />
+                        <span>Đã Chạm Mức 50% CE</span>
+                      </>
+                    ) : (
+                      <span>Chưa Đủ Rebalance (&lt; 50%)</span>
+                    )}
+                  </Badge>
+                </Frame.Action>
+              </Frame.Header>
+
+              <Frame.Panel className="p-3.5 sm:p-4 space-y-3.5">
+                <Slider
+                  variant="fill"
+                  color={fvgFillSlider >= 50 ? "success" : "warning"}
+                  size="sm"
+                  label="Mức Độ Hồi Quy Lấp FVG (Fill Ratio)"
+                  min={0}
+                  max={100}
+                  value={fvgFillSlider}
+                  onValueChange={(v) => setFvgFillSlider(v)}
+                  format={(v) => `${v}%`}
+                />
+
+                <CandlestickChart
+                  data={FVG_CANDLES}
+                  xDataKey="label"
+                  height={210}
+                  fitOverlays
+                  label="Minh họa vùng mất cân bằng FVG 3 nến và mức hồi quy 50% CE"
                 >
-                  {fvgFillSlider >= 50 ? "✓ Đã Chạm Mức 50% CE" : "Chưa Đủ Rebalance (< 50%)"}
-                </Badge>
-              </div>
+                  <CandlestickChart.Grid />
+                  <CandlestickChart.Candles />
+                  <CandlestickChart.XAxis />
+                  <CandlestickChart.YAxis format={(v) => Number(v).toFixed(1)} />
+                  <CandlestickChart.Tooltip formatValue={(v) => Number(v).toFixed(1)} />
+                  <CandlestickChart.ReferenceLine
+                    y={104.2}
+                    color="warning"
+                    dashArray="4 3"
+                    label="FVG Top (Râu Nến 3: 104.2)"
+                  />
+                  <CandlestickChart.ReferenceLine
+                    y={103.25}
+                    color="success"
+                    dashArray=""
+                    label="50% CE Level (103.25)"
+                  />
+                  <CandlestickChart.ReferenceLine
+                    y={Number((104.2 - (fvgFillSlider / 100) * (104.2 - 102.3)).toFixed(2))}
+                    color={fvgFillSlider >= 50 ? "info" : "destructive"}
+                    dashArray="2 2"
+                    label={`Giá hồi: ${fvgFillSlider}% (${(104.2 - (fvgFillSlider / 100) * (104.2 - 102.3)).toFixed(2)})`}
+                  />
+                </CandlestickChart>
+              </Frame.Panel>
+            </Frame>
+        </ArticleSection>
 
-              {/* Slider Input */}
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={fvgFillSlider}
-                onChange={(e) => setFvgFillSlider(Number(e.target.value))}
-                className="w-full accent-amber-500 h-2.5 bg-muted rounded-lg cursor-pointer"
-              />
-
-              {/* Visual Candlestick FVG Diagram */}
-              <div className="relative h-48 rounded-2xl bg-muted/30 border border-border/40 p-3 flex items-center justify-center overflow-hidden">
-                <svg className="w-full h-full max-w-md" viewBox="0 0 300 130">
-                  <line x1="70" y1="20" x2="70" y2="80" stroke="#ef4444" strokeWidth="1.5" />
-                  <rect x="63" y="30" width="14" height="40" fill="#ef4444" rx="2" />
-                  <text x="60" y="95" fill="#888" fontSize="9" fontFamily="monospace">Nến 1</text>
-
-                  <line x1="140" y1="10" x2="140" y2="110" stroke="#10b981" strokeWidth="1.5" />
-                  <rect x="133" y="15" width="14" height="85" fill="#10b981" rx="2" />
-                  <text x="130" y="125" fill="#888" fontSize="9" fontFamily="monospace">Nến 2 (Đẩy)</text>
-
-                  <line x1="210" y1="15" x2="210" y2="70" stroke="#10b981" strokeWidth="1.5" />
-                  <rect x="203" y="20" width="14" height="30" fill="#10b981" rx="2" />
-                  <text x="200" y="85" fill="#888" fontSize="9" fontFamily="monospace">Nến 3</text>
-
-                  <rect x="50" y="30" width="180" height="40" fill="rgba(245, 158, 11, 0.15)" stroke="#f59e0b" strokeDasharray="3 3" rx="4" />
-                  <text x="55" y="45" fill="#f59e0b" fontSize="9" fontFamily="monospace" fontWeight="bold">VÙNG FVG (IMBALANCE)</text>
-
-                  <line x1="50" y1="50" x2="230" y2="50" stroke="#10b981" strokeWidth="1.5" />
-                  <text x="175" y="48" fill="#10b981" fontSize="8" fontFamily="monospace" fontWeight="bold">CE (50% Level)</text>
-
-                  <circle cx="260" cy={70 - (fvgFillSlider * 40) / 100} r="5" fill={fvgFillSlider >= 50 ? "#10b981" : "#f59e0b"} />
-                  <text x="250" y="25" fill="#888" fontSize="8" fontFamily="monospace">
-                    Giá: {fvgFillSlider}%
-                  </text>
-                </svg>
-              </div>
-            </Card>
-          </section>
-
-          {/* 3.3. Breaker Block & Mitigation Block */}
-          <section id="chuong-3-breaker" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="3.3"
-              title="Breaker Block (BB) & Mitigation Block (MB)"
-            />
+        {/* 3.3. Breaker Block & Mitigation Block */}
+        <ArticleSection
+          id="chuong-3-breaker"
+          badge="Chương 3 · Vùng giá POI & Imbalance"
+          title="Breaker Block (BB) & Mitigation Block (MB)"
+          subtitle="Sự đảo vai trò của vùng khối lệnh khi bị xuyên thủng và tiêu chí phân biệt dựa trên yếu tố quét thanh khoản."
+          icon={ActivityIcon}
+        >
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:text-base">
               <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-2.5 shadow-2xs">
@@ -837,7 +880,7 @@ export function MarketStructureArticle() {
                   <Badge variant="outline" className="text-xs text-amber-600 dark:text-amber-400 border-amber-500/30 px-2 py-0.5">Có Quét Liquidity</Badge>
                 </div>
                 <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                  Là một Order Block bị thất bại do cú quét thanh khoản mạnh mẽ. Khi một OB bị đâm thủng hoàn toàn, vai trò của nó bị đảo ngược (Hỗ trợ ➔ Kháng cự hoặc ngược lại). Smart Money quay lại Breaker Block để hòa vốn (Mitigate) các vị thế ngược chiều.
+                  Là một Order Block bị thất bại do cú quét thanh khoản mạnh mẽ. Khi một OB bị đâm thủng hoàn toàn, vai trò của nó bị đảo ngược (Hỗ trợ → Kháng cự hoặc ngược lại). Smart Money quay lại Breaker Block để hòa vốn (Mitigate) các vị thế ngược chiều.
                 </p>
               </Card>
 
@@ -851,30 +894,16 @@ export function MarketStructureArticle() {
                 </p>
               </Card>
             </div>
-          </section>
-        </div>
+        </ArticleSection>
 
-        {/* CHƯƠNG 4: Cơ chế "Dừng Lỗ Ảo" & Kịch bản Sweep & Reclaim */}
-        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
-          <header className="space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              <ShieldAlertIcon className="size-3.5 text-warn" />
-              <span>Chương 4</span>
-            </div>
-            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-              Cơ Chế "Dừng Lỗ Ảo" (Stop Hunt) & Kịch Bản Sweep & Reclaim
-            </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-              "Dừng lỗ ảo" xảy ra khi giá vượt qua điểm Stop Loss của bạn đúng vài pips, khớp lệnh cắt lỗ, sau đó ngay lập tức quay đầu chạy như bay về đích Take Profit dự kiến.
-            </p>
-          </header>
-
-          {/* 4.1. Chu trình AMD */}
-          <section id="chuong-4-ipda-amd" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="4.1"
-              title="Giải Mã Chu Trình Thao Túng IPDA: Mô Hình AMD"
-            />
+        {/* 4.1. Chu trình AMD */}
+        <ArticleSection
+          id="chuong-4-ipda-amd"
+          badge="Chương 4 · Thuật toán IPDA & AMD"
+          title="Giải Mã Chu Trình Thao Túng IPDA: Mô Hình AMD"
+          subtitle="Cơ chế 'dừng lỗ ảo' (Stop Hunt) diễn ra theo chuỗi 3 pha: Tích lũy (A) → Thao túng (M) → Phân phối (D)."
+          icon={ShieldAlertIcon}
+        >
 
             {/* Interactive AMD Phase Switcher */}
             <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-border/40 text-xs sm:text-sm font-bold font-mono">
@@ -943,19 +972,21 @@ export function MarketStructureArticle() {
               chart={`flowchart LR
     A["A: Accumulation<br/>(Tích lũy biên hẹp EQH/EQL)"] -->|"Judas Swing (Bẫy giá giả)"| M["M: Manipulation<br/>(Quét sạch Stop Loss 2 đầu)"]
     M -->|"BOS & Expansion"| D["D: Distribution<br/>(Bùng nổ phân phối về POI vĩ mô)"]`}
-              description="Mô hình kinh điển lặp đi lặp lại hàng ngày trong các phiên giao dịch: Á (Tích lũy) ➔ Âu (Thao túng) ➔ Mỹ (Phân phối)."
+              description="Mô hình kinh điển lặp đi lặp lại hàng ngày trong các phiên giao dịch: Á (Tích lũy) → Âu (Thao túng) → Mỹ (Phân phối)."
             />
-          </section>
+        </ArticleSection>
 
-          {/* 4.2. Kịch bản Sweep & Reclaim 5 bước */}
-          <section id="chuong-4-sweep-reclaim" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="4.2"
-              title="Mô Hình Kịch Bản Quét Thanh Khoản 5 Bước (Sweep & Reclaim)"
-            />
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Để tránh bị dính bẫy dừng lỗ, trader cần kiên nhẫn chờ kịch bản xác nhận Sweep & Reclaim hoàn tất:
-            </p>
+        {/* 4.2. Kịch bản Sweep & Reclaim 5 bước */}
+        <ArticleSection
+          id="chuong-4-sweep-reclaim"
+          badge="Chương 4 · Thuật toán IPDA & AMD"
+          title="Mô Hình Kịch Bản Quét Thanh Khoản 5 Bước (Sweep & Reclaim)"
+          subtitle="Quy trình kiên nhẫn chờ xác nhận rút chân và đảo chiều khung nhỏ để tránh trở thành thanh khoản cho tổ chức."
+          icon={CheckCircle2Icon}
+        >
+          <ArticleParagraph>
+            Để tránh bị dính bẫy dừng lỗ, trader cần kiên nhẫn chờ kịch bản xác nhận Sweep &amp; Reclaim hoàn tất:
+          </ArticleParagraph>
 
             {/* Sequence Diagram for Sweep & Reclaim */}
             <MermaidDiagram
@@ -970,7 +1001,7 @@ export function MarketStructureArticle() {
     Market-->>Retail: Kích hoạt toàn bộ Stop Loss & Bẫy mua đuổi
     IPDA->>Market: Rút chân nến dứt khoát đóng cửa bên trong (Reclaim)
     IPDA->>Market: Tạo tín hiệu CHoCH + FVG ở khung nhỏ M1/M5
-    Market-->>IPDA: Giá hồi về test 50% CE FVG / OB ➔ Bung mạnh về Target`}
+    Market-->>IPDA: Giá hồi về test 50% CE FVG / OB → Bung mạnh về Target`}
               description="Quy trình chuẩn từng bước giúp nhận diện và tham gia lệnh ngay tại thời điểm Smart Money gom hàng xong."
             />
 
@@ -1015,30 +1046,16 @@ export function MarketStructureArticle() {
                 </div>
               </div>
             </div>
-          </section>
-        </div>
+        </ArticleSection>
 
-        {/* CHƯƠNG 5: Quy trình Giao dịch Thực chiến & Bộ Quy tắc */}
-        <div className="space-y-8 pt-10 sm:pt-12 border-t border-border-subtle scroll-mt-24">
-          <header className="space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              <CompassIcon className="size-3.5 text-warn" />
-              <span>Chương 5</span>
-            </div>
-            <h2 className="font-serif text-[25px] sm:text-[30px] lg:text-[33px] font-semibold tracking-[-0.022em] leading-[1.18] text-foreground text-balance">
-              Quy Trình Giao Dịch Thực Chiến & Bộ Quy Tắc
-            </h2>
-            <p className="font-sans text-[15px] sm:text-[16.5px] leading-[1.68] text-muted-foreground text-pretty">
-              Chuẩn hóa các bước lập kế hoạch và bộ lọc kiểm duyệt lệnh trước khi nhấn nút giao dịch trên thị trường.
-            </p>
-          </header>
-
-          {/* 5.1. Interactive Premium vs Discount Range & Position Sizing Calculator */}
-          <section id="chuong-5-quy-trinh" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="5.1"
-              title="Công Cụ Tính Định Giá Cân Bằng (Equilibrium & Premium / Discount)"
-            />
+        {/* 5.1. Interactive Premium vs Discount Range & Position Sizing Calculator */}
+        <ArticleSection
+          id="chuong-5-quy-trinh"
+          badge="Chương 5 · Thực chiến & Kiểm duyệt"
+          title="Công Cụ Tính Định Giá Cân Bằng (Equilibrium & Premium / Discount)"
+          subtitle="Chuẩn hóa vùng mua sỉ Discount, bán lẻ Premium và tỷ lệ Risk:Reward tối thiểu 1:3 trước khi đặt lệnh."
+          icon={CompassIcon}
+        >
 
             {/* Fibonacci Premium / Discount Formula Box with LaTeX */}
             <LatexMath
@@ -1090,14 +1107,20 @@ export function MarketStructureArticle() {
               {/* Range Bar Indicator */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs sm:text-sm font-mono">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">🟢 Discount ({fibLow})</span>
-                  <span className="text-amber-600 dark:text-amber-400 font-bold">Equilibrium 50% = {equilibrium}</span>
-                  <span className="text-rose-600 dark:text-rose-400 font-bold">🔴 Premium ({fibHigh})</span>
+                  <span className="text-success font-bold inline-flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-success shrink-0" />
+                    <span>Discount ({fibLow})</span>
+                  </span>
+                  <span className="text-warning font-bold">Equilibrium 50% = {equilibrium}</span>
+                  <span className="text-destructive font-bold inline-flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-destructive shrink-0" />
+                    <span>Premium ({fibHigh})</span>
+                  </span>
                 </div>
 
                 <div className="relative h-6 w-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 p-0.5 overflow-hidden shadow-inner">
                   <div
-                    className="absolute top-0 bottom-0 w-2.5 bg-white rounded-full shadow-lg transition-all"
+                    className="absolute top-0 bottom-0 w-2.5 bg-foreground rounded-full shadow-lg transition-all"
                     style={{
                       left: `${Math.max(0, Math.min(100, ((currentTestPrice - fibLow) / (fibHigh - fibLow)) * 100))}%`,
                     }}
@@ -1112,25 +1135,27 @@ export function MarketStructureArticle() {
                     {priceZone.label} ({priceZone.pct}%)
                   </strong>
                 </div>
-                <Badge className={priceZone.type === "PREMIUM" ? "bg-rose-600 text-white text-xs px-3 py-1 font-bold" : "bg-emerald-600 text-white text-xs px-3 py-1 font-bold"}>
+                <Badge variant={priceZone.type === "PREMIUM" ? "destructive" : "success"} className="text-xs px-3 py-1 font-bold">
                   {priceZone.action}
                 </Badge>
               </div>
             </Card>
-          </section>
+        </ArticleSection>
 
-          {/* 5.2. Các tắc nghẽn & Killzones */}
-          <section id="chuong-5-tac-nghen" className="space-y-4 scroll-mt-24">
-            <ArticleSubheading
-              badge="5.2"
-              title="Các Tắc Nghẽn Cần Tránh & Khung Giờ Killzones"
-            />
+        {/* 5.2. Các tắc nghẽn & Killzones */}
+        <ArticleSection
+          id="chuong-5-tac-nghen"
+          badge="Chương 5 · Thực chiến & Kiểm duyệt"
+          title="Các Tắc Nghẽn Cần Tránh & Khung Giờ Killzones"
+          subtitle="Ba sai lầm vị trí dừng lỗ, chọn OB yếu và giao dịch sai khung giờ phân phối giá của thuật toán."
+          icon={ClockIcon}
+        >
 
             {/* 3 Common Traps */}
             <div className="space-y-3">
               <div className="p-4 rounded-xl sm:rounded-2xl border border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/5 text-sm sm:text-base space-y-1.5 shadow-2xs">
                 <div className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
-                  <AlertTriangleIcon className="size-4" /> ❌ Rủi ro 1: Đặt Stop Loss ngay tại đỉnh/đáy quá lộ liễu
+                  <AlertTriangleIcon className="size-4" /> Rủi ro 1: Đặt Stop Loss ngay tại đỉnh/đáy quá lộ liễu
                 </div>
                 <p className="text-muted-foreground leading-relaxed text-sm">
                   <strong className="text-foreground">Khắc phục:</strong> Luôn đặt khoảng đệm (Buffer) phù hợp với độ biến động ATR hoặc đặt Stop Loss an toàn phía sau vùng FVG/OB tiếp theo.
@@ -1139,7 +1164,7 @@ export function MarketStructureArticle() {
 
               <div className="p-4 rounded-xl sm:rounded-2xl border border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/5 text-sm sm:text-base space-y-1.5 shadow-2xs">
                 <div className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
-                  <AlertTriangleIcon className="size-4" /> ❌ Rủi ro 2: Vào lệnh tại Order Block "yếu"
+                  <AlertTriangleIcon className="size-4" /> Rủi ro 2: Vào lệnh tại Order Block "yếu"
                 </div>
                 <p className="text-muted-foreground leading-relaxed text-sm">
                   <strong className="text-foreground">Khắc phục:</strong> Bỏ qua các OB không tạo FVG hoặc không quét thanh khoản. Chỉ giao dịch tại OB trực tiếp tham gia phá vỡ cấu trúc.
@@ -1148,58 +1173,58 @@ export function MarketStructureArticle() {
 
               <div className="p-4 rounded-xl sm:rounded-2xl border border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/5 text-sm sm:text-base space-y-2 shadow-2xs">
                 <div className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
-                  <ClockIcon className="size-4" /> ❌ Rủi ro 3: Giao dịch ngoài khung giờ thuật toán (Killzones)
+                  <ClockIcon className="size-4" /> Rủi ro 3: Giao dịch ngoài khung giờ thuật toán (Killzones)
                 </div>
                 <p className="text-muted-foreground leading-relaxed text-sm">
                   <strong className="text-foreground">Khắc phục:</strong> Thuật toán IPDA phân phối giá mạnh nhất vào các phiên giao dịch chính:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 font-mono text-xs sm:text-sm text-foreground">
                   <div className="p-3 rounded-xl bg-card border border-border/60 flex items-center justify-between">
-                    <span>🇬🇧 London Killzone:</span>
+                    <span>UK · London Killzone:</span>
                     <span className="font-bold text-amber-600 dark:text-amber-400">14:00 - 17:00 (VN)</span>
                   </div>
                   <div className="p-3 rounded-xl bg-card border border-border/60 flex items-center justify-between">
-                    <span>🇺🇸 New York Killzone:</span>
+                    <span>US · New York Killzone:</span>
                     <span className="font-bold text-amber-600 dark:text-amber-400">19:30 - 22:30 (VN)</span>
                   </div>
                 </div>
               </div>
             </div>
-          </section>
+        </ArticleSection>
 
-          {/* 5.3. Checklist Kiểm duyệt Lệnh Thực chiến */}
-          <section id="chuong-5-checklist" className="space-y-4 scroll-mt-24">
-            <div className="flex items-end justify-between flex-wrap gap-2.5">
-              <ArticleSubheading
-                badge="5.3"
-                title="Bảng Tổng Kết Quy Trình Kiểm Duyệt Lệnh (Checklist Before Entry)"
-                className="pt-0"
-              />
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={copyChecklistMarkdown}
-                className="text-xs sm:text-sm h-8 gap-1.5 rounded-full px-3.5 cursor-pointer shadow-2xs"
-              >
-                {checklistCopied ? (
-                  <>
-                    <CheckIcon className="size-3.5 text-emerald-500" />
-                    <span className="text-emerald-500">Đã chép Checklist MD</span>
-                  </>
-                ) : (
-                  <>
-                    <CopyIcon className="size-3.5" />
-                    <span>Sao chép Checklist Markdown</span>
-                  </>
-                )}
-              </Button>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/60 text-xs sm:text-sm font-mono">
+        {/* 5.3. Checklist Kiểm duyệt Lệnh Thực chiến */}
+        <ArticleSection
+          id="chuong-5-checklist"
+          badge="Chương 5 · Thực chiến & Kiểm duyệt"
+          title="Bảng Tổng Kết Quy Trình Kiểm Duyệt Lệnh (Checklist Before Entry)"
+          subtitle="Bộ lọc 6 tiêu chí bắt buộc từ quét thanh khoản đến tỷ lệ R:R trước khi kích hoạt lệnh."
+          icon={CheckIcon}
+        >
+          <div className="flex items-center justify-between flex-wrap gap-2.5">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-mono text-muted-foreground">
               <span>Tiến độ điều kiện hợp lệ:</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400">{checklistCount} / {SMC_CHECKLIST.length} Tiêu chí</span>
             </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={copyChecklistMarkdown}
+              className="text-xs sm:text-sm h-8 gap-1.5 rounded-full px-3.5 cursor-pointer shadow-2xs"
+            >
+              {checklistCopied ? (
+                <>
+                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <span className="text-emerald-500">Đã chép Checklist MD</span>
+                </>
+              ) : (
+                <>
+                  <CopyIcon className="size-3.5" />
+                  <span>Sao chép Checklist Markdown</span>
+                </>
+              )}
+            </Button>
+          </div>
 
             {/* Interactive Checklist Box */}
             <div className="space-y-2.5">
@@ -1219,7 +1244,7 @@ export function MarketStructureArticle() {
                     <div
                       className={cn(
                         "mt-0.5 size-5 rounded-md flex items-center justify-center border shrink-0 transition-colors",
-                        isChecked ? "bg-emerald-600 border-emerald-600 text-white" : "border-border bg-card"
+                        isChecked ? "bg-primary border-primary text-primary-foreground" : "border-border bg-card"
                       )}
                     >
                       {isChecked && <CheckIcon className="size-3.5" />}
@@ -1237,9 +1262,7 @@ export function MarketStructureArticle() {
                 );
               })}
             </div>
-          </section>
-        </div>
-      </div>
+        </ArticleSection>
     </BlogArticleShell>
   );
 }

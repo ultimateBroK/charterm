@@ -40,6 +40,7 @@ export function Part3HoaKy() {
         id="troi-day-hoa-ky-monroe"
         sectionBadge="P3.1"
         badge="Phần 3: Đế quốc Hoa Kỳ"
+        icon={FactoryIcon}
         title="3.1. Sự Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe 'Sân Sau'"
         subtitle="Cỗ máy công nghiệp hóa không đối thủ, kiểm soát tài nguyên Nam Mỹ và các cuộc khủng hoảng pháo hạm 1895–1903."
       >
@@ -473,6 +474,7 @@ export function Part3HoaKy() {
         id="con-khat-dau-mo"
         sectionBadge="P3.2"
         badge="Phần 3: Đế quốc Hoa Kỳ"
+        icon={DropletsIcon}
         title="3.2. Cơn Khát Dầu Mỏ Toàn Cầu — Từ Đèn Chiếu Đến Động Cơ Đốt Trong"
         subtitle="Cuộc săn lùng 'vàng đen' toàn cầu, Standard Oil, chính sách Cửa Mở Trung Đông và phòng tuyến dầu mỏ Mexico."
       >

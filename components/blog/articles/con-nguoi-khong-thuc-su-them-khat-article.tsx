@@ -144,7 +144,7 @@ const THREE_PILLARS_COLLAPSE = [
 const SUCCESS_CASE_STUDIES = [
   {
     id: "spain",
-    country: "🇪🇸 Tây Ban Nha",
+    country: "ES · Tây Ban Nha",
     title: "Cái Chết Của Bạo Chúa Franco & Con Ngựa Thành Troy (1975)",
     points: [
       "Di chúc sai lầm của Franco: Trao quyền cho Vua Juan Carlos I vì tưởng ông là bù nhìn ngoan ngoãn; nhưng nhà vua đã dùng chính uy quyền được trao để tháo dỡ toàn bộ chế độ.",
@@ -155,7 +155,7 @@ const SUCCESS_CASE_STUDIES = [
   },
   {
     id: "korea",
-    country: "🇰🇷 Hàn Quốc",
+    country: "KR · Hàn Quốc",
     title: "Khi Con Rồng Kinh Tế Đòi Hỏi Linh Hồn Dân Chủ (1987)",
     points: [
       "Mâu thuẫn nội tại của phát triển: Nền kinh tế công nghệ cao cần lực lượng lao động có học thức — mà người có tri thức thì không chấp nhận bị chăn dắt như cừu.",
@@ -216,7 +216,6 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
       topicLabel="Triết học Chính trị & Tâm lý Học Đám đông"
       readTime="18 phút đọc"
     >
-      <div className="space-y-8 sm:space-y-12">
         {/* ============================================================ */}
         {/* HERO BANNER & PRIMARY QUOTE                                  */}
         {/* ============================================================ */}
@@ -254,13 +253,6 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             <ArticleParagraph>
               Đáp án trần trụi: <strong>Quyền lực độc tài không chỉ được áp đặt từ trên xuống, mà nó được kéo lên từ dưới đáy.</strong> Nó là một nhu cầu, một cơn khát của chính đám đông khi họ đã quá mệt mỏi, hoang mang và tuyệt vọng trước sự hỗn loạn. Một kẻ dân túy xuất hiện cung cấp liều thuốc cho nỗi sợ hãi, và đám đông mất phương hướng lập tức tìm thấy chỗ dựa dẫm.
             </ArticleParagraph>
-
-            <ArticleImage
-              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/cover.png"
-              alt="Con người không thực sự thèm khát tự do"
-              caption="Hình 1: Chiếc lồng tự nguyện — Khi sự tự do biến thành gánh nặng quá sức chịu đựng."
-              priority
-            />
           </div>
         </ArticleSection>
 
@@ -738,7 +730,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                 href="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 transition-colors shadow-2xs shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-2xs shrink-0"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack
@@ -746,7 +738,6 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             </div>
           </div>
         </ArticleSection>
-      </div>
     </BlogArticleShell>
   );
 }

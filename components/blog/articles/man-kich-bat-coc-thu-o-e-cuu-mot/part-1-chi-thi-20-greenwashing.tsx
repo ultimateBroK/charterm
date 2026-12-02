@@ -37,7 +37,7 @@ export function Part1ChiThi20Greenwashing() {
   };
 
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* EXECUTIVE SUMMARY / TLDR BANNER                             */}
       {/* ------------------------------------------------------------ */}
@@ -120,13 +120,6 @@ export function Part1ChiThi20Greenwashing() {
       <ArticleParagraph>
         Tao để sẵn các con số liệu, dẫn nguồn đầy đủ rồi đấy cứ thoải mái mà dùng Google, A.I, Sách vở double-check.
       </ArticleParagraph>
-
-      <ArticleImage
-        src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/cover.jpg"
-        alt="Cartooning Capitalism"
-        caption="Cartooning Capitalism — Bản chất của sự câu kết chính sách và tư bản thân hữu"
-        priority
-      />
 
       {/* ------------------------------------------------------------ */}
       {/* SECTION 1: CHỈ THỊ 20                                        */}
@@ -586,6 +579,6 @@ graph TD
 `}
         />
       </ArticleSection>
-    </div>
+    </>
   );
 }

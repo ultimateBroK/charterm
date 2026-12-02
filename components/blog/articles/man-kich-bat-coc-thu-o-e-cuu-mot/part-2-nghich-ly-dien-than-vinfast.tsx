@@ -36,7 +36,7 @@ export function Part2NghichLyDienThanVinfast() {
   };
 
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* SECTION 5: NGHỊCH LÝ NHIỆT ĐIỆN THAN                         */}
       {/* ------------------------------------------------------------ */}
@@ -423,6 +423,6 @@ graph TD
 `}
         />
       </ArticleSection>
-    </div>
+    </>
   );
 }

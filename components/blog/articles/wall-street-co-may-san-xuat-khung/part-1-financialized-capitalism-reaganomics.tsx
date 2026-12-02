@@ -30,7 +30,7 @@ import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
 
 export function Part1FinancializedCapitalismReaganomics() {
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* EXECUTIVE SUMMARY / TLDR BANNER                             */}
       {/* ------------------------------------------------------------ */}
@@ -150,6 +150,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       <ArticleSection
         id="financialized-capitalism"
         title="1. Financialized Capitalism (Chủ nghĩa Tư bản Tài chính hóa)"
+        subtitle="Khi nền kinh tế Mỹ dịch chuyển từ sản xuất công nghiệp thực sang giao dịch nợ, rủi ro và phái sinh."
         icon={FactoryIcon}
         badge="Bản chất kinh tế thế kỷ 21"
       >
@@ -192,12 +193,6 @@ export function Part1FinancializedCapitalismReaganomics() {
           <li>Việc mua bán <strong>rủi ro</strong> của các món nợ đó.</li>
           <li>Việc <strong>đánh cược</strong> vào sự biến động của tất cả những thứ trên.</li>
         </ul>
-
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/cover.jpg"
-          alt="Inside Job (2010) - Bộ phim tài liệu vạch trần cỗ máy sản xuất khủng hoảng Wall Street"
-          caption="Inside Job (2010) — Bộ phim tài liệu đoạt giải Oscar vạch trần mạng lưới tài phiệt, chính trị gia và học giả kinh tế đứng sau thảm họa tài chính 2008."
-        />
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
@@ -206,6 +201,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       <ArticleSection
         id="dai-suy-thoai-1929-glass-steagall"
         title="2. Đêm trường Mùa đông 1929 & Bức tường Lửa Glass-Steagall 1933"
+        subtitle="Bức tường tách biệt ngân hàng thương mại nhận tiền gửi với ngân hàng đầu tư đầu cơ sau cú sụp đổ Phố Wall 1929."
         icon={HistoryIcon}
         badge="Bài học xương máu"
       >
@@ -271,26 +267,26 @@ export function Part1FinancializedCapitalismReaganomics() {
           <MermaidDiagram
             title="Cơ Chế Bức Tường Lửa Glass-Steagall 1933 (Banking Act)"
             chart={`flowchart TD
-    subgraph COM["🏛️ KHỐI NGÂN HÀNG THƯƠNG MẠI (AN TOÀN)"]
-        D["👥 Người Gửi Tiền (Dân chúng)"] -->|"Gửi tiết kiệm an toàn"| CB["🏦 Commercial Banks (Chase, Citibank...)"]
-        FDIC["🛡️ Bảo Hiểm Tiền Gửi FDIC"] -.->|"Bảo vệ tiền gửi"| CB
-        CB -->|"Cho vay sản xuất & mua nhà thật"| RE["🏭 Nền Kinh Tế Thực (Công nhân, Doanh nghiệp)"]
+    subgraph COM["[COM] KHỐI NGÂN HÀNG THƯƠNG MẠI (AN TOÀN)"]
+        D["Người Gửi Tiền (Dân chúng)"] -->|"Gửi tiết kiệm an toàn"| CB["Commercial Banks (Chase, Citibank...)"]
+        FDIC["Bảo Hiểm Tiền Gửi FDIC"] -.->|"Bảo vệ tiền gửi"| CB
+        CB -->|"Cho vay sản xuất & mua nhà thật"| RE["Nền Kinh Tế Thực (Công nhân, Doanh nghiệp)"]
     end
 
-    WALL["🧱 BỨC TƯỜNG LỬA GLASS-STEAGALL 1933<br/>(CẤM TUYỆT ĐỐI DÙNG TIỀN GỬI ĐÁNH BẠC)"]
+    WALL["[FIREWALL] BỨC TƯỜNG LỬA GLASS-STEAGALL 1933<br/>(CẤM TUYỆT ĐỐI DÙNG TIỀN GỬI ĐÁNH BẠC)"]
 
-    subgraph INV["🎲 KHỐI NGÂN HÀNG ĐẦU TƯ (RỦI RO / SÒNG BẠC)"]
-        HNW["💼 Giới Đầu Tư Giàu Có & Định Chế"] -->|"Vốn mạo hiểm"| IB["🏢 Investment Banks (Goldman, Lehman, Morgan...)"]
-        IB -->|"Tự doanh & Bảo lãnh phát hành"| MKT["📈 Thị Trường Chứng Khoán & Đầu Cơ"]
+    subgraph INV["[INV] KHỐI NGÂN HÀNG ĐẦU TƯ (RỦI RO / SÒNG BẠC)"]
+        HNW["Giới Đầu Tư Giàu Có & Định Chế"] -->|"Vốn mạo hiểm"| IB["Investment Banks (Goldman, Lehman, Morgan...)"]
+        IB -->|"Tự doanh & Bảo lãnh phát hành"| MKT["Thị Trường Chứng Khoán & Đầu Cơ"]
         MKT -.->|"Thua lỗ tự chịu trách nhiệm"| HNW
     end
 
     COM x-.-x WALL
     WALL x-.-x INV
 
-    classDef comStyle fill:#059669,stroke:#34d399,stroke-width:2px,color:#fff;
-    classDef invStyle fill:#dc2626,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef wallStyle fill:#d97706,stroke:#fbbf24,stroke-width:3px,color:#fff;
+    classDef comStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
+    classDef invStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef wallStyle fill:#141417,stroke:#f59e0b,stroke-width:2px,color:#fbbf24;
     class COM,D,CB,FDIC,RE comStyle;
     class INV,HNW,IB,MKT invStyle;
     class WALL wallStyle;`}
@@ -324,6 +320,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       <ArticleSection
         id="reaganomics-hayek-friedman"
         title="3. 'Reaganomics' & Tôn Giáo Thị Trường Tự Do: Milton Friedman & Friedrich Hayek"
+        subtitle="Sự lên ngôi của hệ tư tưởng phi điều tiết, cắt thuế giới siêu giàu và niềm tin tuyệt đối vào thị trường tự sửa sai."
         icon={BookOpenIcon}
         badge="Cuộc cách mạng Tân tự do (Neoliberalism)"
       >
@@ -393,6 +390,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       <ArticleSection
         id="lieu-phap-soc-chile-1982"
         title="4. 'Liệu Pháp Sốc' ở Chile: Thí Nghiệm Đẫm Máu của Chicago Boys & Cú Sụp Đổ 1982"
+        subtitle="Thí nghiệm tháo bỏ kiểm soát tài chính dưới chế độ Pinochet và hệ quả phá sản hàng loạt ngân hàng năm 1982."
         icon={FlameIcon}
         badge="Phòng thí nghiệm Tân tự do"
       >
@@ -470,16 +468,16 @@ export function Part1FinancializedCapitalismReaganomics() {
           <MermaidDiagram
             title="Vòng Lặp Thí Nghiệm 'Liệu Pháp Sốc' Chile (1973 – 1982)"
             chart={`flowchart TD
-    A["⚔️ Đảo Chính Quân Sự 1973<br/>(Augusto Pinochet)"] --> B["📚 Nhóm 'Chicago Boys' Áp Đặt Giáo Điều<br/>(Tư nhân hóa ồ ạt + Cắt giảm thuế + Neo tỷ giá 39 Peso/USD)"]
-    B --> C["🔥 Dòng Vốn Nóng Chảy Vào Đầu Cơ<br/>(Bong bóng bất động sản + Grupos Económicos nợ đầm đìa)"]
-    C --> D["⚡ Cú Sốc Lãi Suất Paul Volcker (FED 21.5%)<br/>(Dòng tiền tháo chạy + Giá đồng sụt giảm thê thảm)"]
-    D --> E["💥 Khủng Hoảng Toàn Diện 1982<br/>(GDP -14.3%, Thất nghiệp >20%, Ngân hàng sụp đổ)"]
-    E --> F["🏛️ Nhà Nước Can Thiệp Ngược Giáo Điều<br/>(Quốc hữu hóa ngân hàng + Xã hội hóa nợ xấu cho dân gánh)"]
-    F --> G["🔄 Công Thức Wall Street Thế Kỷ 21:<br/>'Tư nhân hóa Lợi nhuận — Xã hội hóa Thua lỗ'"]
+    A["[1973] Đảo Chính Quân Sự 1973<br/>(Augusto Pinochet)"] --> B["Nhóm 'Chicago Boys' Áp Đặt Giáo Điều<br/>(Tư nhân hóa ồ ạt + Cắt giảm thuế + Neo tỷ giá 39 Peso/USD)"]
+    B --> C["Dòng Vốn Nóng Chảy Vào Đầu Cơ<br/>(Bong bóng bất động sản + Grupos Económicos nợ đầm đìa)"]
+    C --> D["[SHOCK] Cú Sốc Lãi Suất Paul Volcker (FED 21.5%)<br/>(Dòng tiền tháo chạy + Giá đồng sụt giảm thê thảm)"]
+    D --> E["[1982] Khủng Hoảng Toàn Diện 1982<br/>(GDP -14.3%, Thất nghiệp >20%, Ngân hàng sụp đổ)"]
+    E --> F["Nhà Nước Can Thiệp Ngược Giáo Điều<br/>(Quốc hữu hóa ngân hàng + Xã hội hóa nợ xấu cho dân gánh)"]
+    F --> G["[FORMULA] Công Thức Wall Street Thế Kỷ 21:<br/>'Tư nhân hóa Lợi nhuận — Xã hội hóa Thua lỗ'"]
 
-    classDef stepStyle fill:#1e293b,stroke:#475569,stroke-width:1.5px,color:#f8fafc;
-    classDef shockStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef formulaStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
+    classDef stepStyle fill:#141417,stroke:#52525b,stroke-width:1.5px,color:#f4f4f5;
+    classDef shockStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#fca5a5;
+    classDef formulaStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#6ee7b7;
     class A,B,C,F stepStyle;
     class D,E shockStyle;
     class G formulaStyle;`}
@@ -496,6 +494,6 @@ export function Part1FinancializedCapitalismReaganomics() {
           Thí nghiệm Chile là bài học vỡ lòng cho giới tài phiệt Wall Street: <strong>Tư nhân hóa lợi nhuận trong thời kỳ bong bóng, và Xã hội hóa thua lỗ khi bong bóng nổ tung.</strong> Một mô hình sẽ được nhân rộng ở quy mô toàn cầu trong 3 thập kỷ tiếp theo.
         </ArticleParagraph>
       </ArticleSection>
-    </div>
+    </>
   );
 }

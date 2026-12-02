@@ -143,7 +143,6 @@ export function CtqEducationArticle() {
       topicLabel="Xã hội & Giáo dục"
       readTime="15 phút đọc"
     >
-      <div className="space-y-8 sm:space-y-12">
         {/* ============================================================ */}
         {/* HERO BANNER & QUOTE                                          */}
         {/* ============================================================ */}
@@ -272,14 +271,6 @@ export function CtqEducationArticle() {
               Thông thường, một phổ điểm thi chuẩn sẽ có hình dạng như <strong>cây thông</strong>: phình to ở phần giữa điểm trung bình và thu hẹp dần về hai đầu. Mọi chuyện chỉ trót lọt nếu đề thi năm đó không có tính phân hóa quá cao. Nhưng khi đề thi môn Toán năm 2026 trở nên cực kỳ khó để lọc nhân tài, cỗ máy gian lận không cập nhật kịp tình hình, và sự ngạo mạn chết người đã làm mọi sự vỡ lở.
             </ArticleParagraph>
 
-            {/* Banner báo chí Thanh Niên */}
-            <ArticleImage
-              src="/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg"
-              alt="319/328 thí sinh tại điểm thi Trường THPT chuyên Tuyên Quang sẽ đỗ trường ĐH tốp 1?"
-              caption="Báo Thanh Niên: 319/328 thí sinh tại điểm thi Trường THPT chuyên Tuyên Quang sẽ đỗ trường ĐH tốp 1?"
-              priority
-            />
-
             {/* Thống kê bất thường */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               <div className="rounded-2xl border border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-3.5 text-center space-y-1 shadow-2xs">
@@ -340,7 +331,7 @@ export function CtqEducationArticle() {
                     className={cn(
                       "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer",
                       activeDefense === idx
-                        ? "bg-rose-500 text-white shadow-sm"
+                        ? "bg-destructive text-destructive-foreground shadow-sm"
                         : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                     )}
                   >
@@ -422,7 +413,7 @@ export function CtqEducationArticle() {
                   • Với 24 mã đề riêng biệt trong 1 phòng, tổng thời gian cần thiết để giải là: <code>24 × 30 phút = 720 phút (12 tiếng)</code>.
                 </p>
                 <p className="text-rose-400 font-semibold">
-                  ➔ Lời khai "vào phòng 2-3 phút đứng góc phòng chỉ bài cho cả lớp" đạt tốc độ của động cơ phản lực chứ không phải con người. Đọc đề lên còn chưa hết 2 phút, nói gì đến chuyện giảng giải phương pháp giải toán nâng cao.
+                  → Lời khai "vào phòng 2-3 phút đứng góc phòng chỉ bài cho cả lớp" đạt tốc độ của động cơ phản lực chứ không phải con người. Đọc đề lên còn chưa hết 2 phút, nói gì đến chuyện giảng giải phương pháp giải toán nâng cao.
                 </p>
               </div>
             </ArticleCard>
@@ -751,7 +742,7 @@ export function CtqEducationArticle() {
                 href="https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500 text-white font-semibold hover:bg-rose-600 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-destructive text-destructive-foreground font-semibold hover:bg-destructive/90 transition-colors shadow-2xs"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack
@@ -759,7 +750,6 @@ export function CtqEducationArticle() {
             </div>
           </div>
         </ArticleSection>
-      </div>
     </BlogArticleShell>
   );
 }

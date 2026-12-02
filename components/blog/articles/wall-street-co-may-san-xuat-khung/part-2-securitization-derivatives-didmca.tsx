@@ -30,13 +30,14 @@ import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
 
 export function Part2SecuritizationDerivativesDidmca() {
   return (
-    <div className="space-y-8">
+    <>
       {/* ------------------------------------------------------------ */}
       {/* SECTION 5: NIXON SHOCK, PETRODOLLAR & DIDMCA 1980            */}
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="petrodollar-didmca-1980"
         title="5. Cú Sốc Nixon 1971, Thỏa Thuận Petrodollar & Đạo Luật DIDMCA 1980"
+        subtitle="Khi đồng USD rời bản vị vàng và đạo luật DIDMCA xóa bỏ trần lãi suất để tháo xích dòng vốn đầu cơ."
         icon={CoinsIcon}
         badge="Domino đầu tiên tháo xích Phố Wall"
       >
@@ -96,16 +97,16 @@ export function Part2SecuritizationDerivativesDidmca() {
           <MermaidDiagram
             title="Hệ Thống Tái Chế Petrodollar (Petrodollar Recycling System 1974)"
             chart={`flowchart LR
-    US["🇺🇸 Nước Mỹ (Chính Phủ & Fed)<br/>• In USD tài trợ thâm hụt<br/>• Bảo trợ an ninh quân sự cho Nhà Saud"] -->|"Bảo kê quân sự"| SA["🇸🇦 Saudi Arabia & OPEC<br/>• Bán dầu 100% định giá bằng USD<br/>• Thu về hàng tỷ USD doanh thu"]
-    SA -->|"Tái chế thặng dư tiền dầu"| NY["🏦 Big Banks Phố Wall & Kho Bạc Mỹ<br/>• Citibank, Chase Manhattan<br/>• Mua Trái phiếu Kho bạc Mỹ"]
-    NY -->|"Cho vay nợ lãi suất cao"| LATAM["🌎 Nước Đang Phát Triển / Mỹ Latinh<br/>(Mexico, Brazil, Argentina...)"]
-    WORLD["🌍 Thị Trường Năng Lượng Toàn Cầu"] -->|"Bắt buộc tích trữ USD để mua dầu"| SA
+    US["[US] Nước Mỹ (Chính Phủ & Fed)<br/>• In USD tài trợ thâm hụt<br/>• Bảo trợ an ninh quân sự cho Nhà Saud"] -->|"Bảo kê quân sự"| SA["[SA] Saudi Arabia & OPEC<br/>• Bán dầu 100% định giá bằng USD<br/>• Thu về hàng tỷ USD doanh thu"]
+    SA -->|"Tái chế thặng dư tiền dầu"| NY["[WALL ST] Big Banks Phố Wall & Kho Bạc Mỹ<br/>• Citibank, Chase Manhattan<br/>• Mua Trái phiếu Kho bạc Mỹ"]
+    NY -->|"Cho vay nợ lãi suất cao"| LATAM["[LATAM] Nước Đang Phát Triển / Mỹ Latinh<br/>(Mexico, Brazil, Argentina...)"]
+    WORLD["[GLOBAL] Thị Trường Năng Lượng Toàn Cầu"] -->|"Bắt buộc tích trữ USD để mua dầu"| SA
 
-    classDef usStyle fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
-    classDef saStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
-    classDef nyStyle fill:#d97706,stroke:#fbbf24,stroke-width:2px,color:#fff;
-    classDef latamStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef worldStyle fill:#334155,stroke:#94a3b8,stroke-width:1.5px,color:#fff;
+    classDef usStyle fill:#141417,stroke:#3b82f6,stroke-width:1.5px,color:#f4f4f5;
+    classDef saStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
+    classDef nyStyle fill:#141417,stroke:#f59e0b,stroke-width:1.5px,color:#f4f4f5;
+    classDef latamStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef worldStyle fill:#141417,stroke:#71717a,stroke-width:1.5px,color:#f4f4f5;
     class US usStyle;
     class SA saStyle;
     class NY nyStyle;
@@ -126,6 +127,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       <ArticleSection
         id="khung-hoang-sl-garn-st-germain"
         title="6. Thảm Kịch S&L (Tiết Kiệm & Cho Vay) & Đạo Luật Garn-St. Germain 1982"
+        subtitle="Cách nới lỏng quy định và giữ bảo hiểm tiền gửi FDIC biến hàng nghìn tổ chức tiết kiệm thành canh bạc rủi ro đạo đức."
         icon={FlameIcon}
         badge="Chữa cháy bằng xăng"
       >
@@ -207,6 +209,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       <ArticleSection
         id="securitization-mbs-remic"
         title="7. Cuộc Cách Mạng Securitization: MBS, SMMEA 1984 &amp; REMIC 1986"
+        subtitle="Đóng gói hàng triệu khoản vay thế chấp nhà ở thành chứng khoán MBS và chia lát rủi ro CDO để bán toàn cầu."
         icon={ShuffleIcon}
         badge="Biến nợ thành hàng hóa giao dịch"
       >
@@ -256,25 +259,25 @@ export function Part2SecuritizationDerivativesDidmca() {
           <MermaidDiagram
             title="Quy Trình Chứng Khoán Hóa (Securitization Waterfall) & Phân Tầng Tranches"
             chart={`flowchart TD
-    subgraph POOL["🏠 HÀNG NGHÌN KHOẢN VAY MUA NHÀ (MORTGAGES)"]
-        M1["Gia đình A vay $300k"] & M2["Gia đình B vay $400k"] & M3["Gia đình C vay $250k"] --> SPV["📦 Đóng Gói vào SPV (Công ty Mục đích Đặc biệt)"]
+    subgraph POOL["HÀNG NGHÌN KHOẢN VAY MUA NHÀ (MORTGAGES)"]
+        M1["Gia đình A vay $300k"] & M2["Gia đình B vay $400k"] & M3["Gia đình C vay $250k"] --> SPV["Đóng Gói vào SPV (Công ty Mục đích Đặc biệt)"]
     end
 
-    SPV -->|"Thái mỏng dòng tiền trả nợ"| TR["🍰 CẤU TRÚC PHÂN TẦNG TRANCHES"]
+    SPV -->|"Thái mỏng dòng tiền trả nợ"| TR["CẤU TRÚC PHÂN TẦNG TRANCHES"]
 
     subgraph TRANCHES["CÁC LỚP RỦI RO CHỨNG KHOÁN HÓA"]
-        TR -->|"75-80% dòng tiền (Nhận lãi đầu tiên)"| AAA["💎 Senior Tranche (AAA)<br/>• Rủi ro vỡ nợ thấp nhất<br/>• Lãi suất 4-5%<br/>• Bán cho Quỹ Hưu trí, Bảo hiểm"]
-        TR -->|"15-20% dòng tiền"| BBB["⚠️ Mezzanine Tranche (BBB/AA)<br/>• Chịu lỗ nếu vỡ nợ vừa phải<br/>• Lãi suất 7-9%<br/>• Dùng để tái chế thành CDO!"]
-        TR -->|"5-10% dòng tiền (Chịu lỗ đầu tiên)"| EQ["🔥 Equity / Toxic Waste (Không xếp hạng)<br/>• Lãi suất 15-20%<br/>• Bốc hơi đầu tiên khi có người quỵt nợ"]
+        TR -->|"75-80% dòng tiền (Nhận lãi đầu tiên)"| AAA["[AAA] Senior Tranche<br/>• Rủi ro vỡ nợ thấp nhất<br/>• Lãi suất 4-5%<br/>• Bán cho Quỹ Hưu trí, Bảo hiểm"]
+        TR -->|"15-20% dòng tiền"| BBB["[MEZZ] Mezzanine Tranche (BBB/AA)<br/>• Chịu lỗ nếu vỡ nợ vừa phải<br/>• Lãi suất 7-9%<br/>• Dùng để tái chế thành CDO"]
+        TR -->|"5-10% dòng tiền (Chịu lỗ đầu tiên)"| EQ["[TOXIC] Equity / Toxic Waste (Không xếp hạng)<br/>• Lãi suất 15-20%<br/>• Bốc hơi đầu tiên khi có người quỵt nợ"]
     end
 
-    CRA["🏷️ Moody's & S&P<br/>(Nhận phí phát hành)"] -.->|"Dán nhãn AAA giả tạo"| AAA
+    CRA["Moody's & S&P<br/>(Nhận phí phát hành)"] -.->|"Dán nhãn AAA giả tạo"| AAA
 
-    classDef poolStyle fill:#1e293b,stroke:#475569,stroke-width:1.5px,color:#fff;
-    classDef aaaStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
-    classDef bbbStyle fill:#d97706,stroke:#fbbf24,stroke-width:2px,color:#fff;
-    classDef eqStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef craStyle fill:#6b21a8,stroke:#c084fc,stroke-width:1.5px,color:#fff;
+    classDef poolStyle fill:#141417,stroke:#52525b,stroke-width:1.5px,color:#f4f4f5;
+    classDef aaaStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
+    classDef bbbStyle fill:#141417,stroke:#f59e0b,stroke-width:1.5px,color:#f4f4f5;
+    classDef eqStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef craStyle fill:#141417,stroke:#a855f7,stroke-width:1.5px,color:#f4f4f5;
     class POOL,M1,M2,M3,SPV,TR poolStyle;
     class AAA aaaStyle;
     class BBB bbbStyle;
@@ -326,6 +329,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       <ArticleSection
         id="sec-rule-3a7-shadow-banking"
         title="8. SEC Rule 3a-7 (1992): Bật Đèn Xanh Cho Hệ Thống 'Ngân Hàng Bóng Tối'"
+        subtitle="Miễn trừ giám sát cho các định chế chứng khoán hóa SPV, mở đường cho đòn bẩy khổng lồ ngoài bảng cân đối."
         icon={LockIcon}
         badge="Tắt đèn trong nhà máy"
       >
@@ -349,6 +353,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       <ArticleSection
         id="sup-do-glass-steagall-citigroup"
         title="9. Cuộc Đảo Chính Thể Chế: Vụ Sáp Nhập Citigroup &amp; Khai Tử Glass-Steagall 1999"
+        subtitle="Đạo luật Gramm-Leach-Bliley xóa sổ bức tường lửa 1933, cho phép dùng tiền gửi dân chúng đánh bạc phái sinh."
         icon={Building2Icon}
         badge="Sự trỗi dậy của siêu thị tài chính Leviathan"
       >
@@ -456,6 +461,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       <ArticleSection
         id="derivatives-cfma-2000-cds"
         title="10. Vũ Khí Hủy Diệt Phái Sinh: CFMA 2000, Credit Default Swaps (CDS) &amp; Cỗ Máy AIGFP"
+        subtitle="Cấm cơ quan liên bang quản lý phái sinh OTC và biến hợp đồng bảo hiểm vỡ nợ CDS thành sòng bạc không tài sản đảm bảo."
         icon={ZapIcon}
         badge="Sòng bạc nghìn tỷ trong bóng tối"
       >
@@ -521,20 +527,20 @@ export function Part2SecuritizationDerivativesDidmca() {
           <MermaidDiagram
             title="Tam Giác Độc Hại: MBS (Nguyên Liệu) → CDO (Tái Chế Rác) → CDS (Bảo Hiểm Giả Tạo)"
             chart={`flowchart TD
-    MBS["🏠 Mortgage-Backed Securities (MBS)<br/>• Hàng triệu khoản vay mua nhà Subprime<br/>• Các lát cắt Mezzanine (BBB) ế ẩm không ai mua"] -->|"Gom các lát cắt rác BBB lại"| CDO["📦 Collateralized Debt Obligations (CDO)<br/>• Chiếc hộp thần kỳ thái nhỏ nợ rác lần 2<br/>• Tạo ra ảo ảnh 70% đạt chuẩn AAA"]
-    
-    AIG["🏢 AIG Financial Products (London)<br/>• Joe Cassano bán $527 Tỷ hợp đồng CDS<br/>• Thu phí bảo hiểm đều đặn<br/>• Không giữ bất kỳ đồng vốn dự phòng nào!"] -->|"Bán bảo hiểm vỡ nợ (CDS)"| CDO
+    MBS["[MBS] Mortgage-Backed Securities<br/>• Hàng triệu khoản vay mua nhà Subprime<br/>• Các lát cắt Mezzanine (BBB) ế ẩm không ai mua"] -->|"Gom các lát cắt rác BBB lại"| CDO["[CDO] Collateralized Debt Obligations<br/>• Chiếc hộp thái nhỏ nợ rác lần 2<br/>• Tạo ra ảo ảnh 70% đạt chuẩn AAA"]
 
-    CDO -->|"Được AIG bảo hiểm + Moody's dán nhãn AAA"| BUYERS["🌍 Nhà Đầu Tư Toàn Cầu & Quỹ Hưu Trí<br/>(Mua vì tưởng an toàn tuyệt đối như Trái phiếu Mỹ)"]
+    AIG["[AIG] AIG Financial Products (London)<br/>• Joe Cassano bán $527 Tỷ hợp đồng CDS<br/>• Thu phí bảo hiểm đều đặn<br/>• Không giữ đồng vốn dự phòng nào"] -->|"Bán bảo hiểm vỡ nợ (CDS)"| CDO
 
-    CRASH["💥 Khi Lãi Suất Tăng & Người Vay Quỵt Nợ"] -.->|"CDO sụp đổ"| CDO
-    CRASH -.->|"AIG vỡ nợ vì bị đòi $100+ Tỷ tiền bồi thường"| AIG
+    CDO -->|"Được AIG bảo hiểm + Moody's dán nhãn AAA"| BUYERS["Nhà Đầu Tư Toàn Cầu & Quỹ Hưu Trí<br/>(Mua vì tưởng an toàn như Trái phiếu Mỹ)"]
 
-    classDef mbsStyle fill:#b45309,stroke:#fbbf24,stroke-width:2px,color:#fff;
-    classDef cdoStyle fill:#b91c1c,stroke:#f87171,stroke-width:2px,color:#fff;
-    classDef aigStyle fill:#4338ca,stroke:#818cf8,stroke-width:2px,color:#fff;
-    classDef buyersStyle fill:#047857,stroke:#34d399,stroke-width:2px,color:#fff;
-    classDef crashStyle fill:#7f1d1d,stroke:#ef4444,stroke-width:2px,stroke-dasharray: 5 5,color:#fff;
+    CRASH["[CRASH] Khi Lãi Suất Tăng & Người Vay Vỡ Nợ"] -.->|"CDO sụp đổ"| CDO
+    CRASH -.->|"AIG vỡ nợ vì bị đòi $100+ Tỷ bồi thường"| AIG
+
+    classDef mbsStyle fill:#141417,stroke:#f59e0b,stroke-width:1.5px,color:#f4f4f5;
+    classDef cdoStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,color:#f4f4f5;
+    classDef aigStyle fill:#141417,stroke:#6366f1,stroke-width:1.5px,color:#f4f4f5;
+    classDef buyersStyle fill:#141417,stroke:#10b981,stroke-width:1.5px,color:#f4f4f5;
+    classDef crashStyle fill:#141417,stroke:#ef4444,stroke-width:1.5px,stroke-dasharray: 5 5,color:#fca5a5;
     class MBS mbsStyle;
     class CDO cdoStyle;
     class AIG aigStyle;
@@ -569,6 +575,6 @@ export function Part2SecuritizationDerivativesDidmca() {
           />
         </div>
       </ArticleSection>
-    </div>
+    </>
   );
 }

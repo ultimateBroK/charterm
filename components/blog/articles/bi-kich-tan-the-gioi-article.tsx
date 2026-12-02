@@ -27,6 +27,7 @@ import {
   Maximize2Icon,
   ChevronRightIcon,
   InfoIcon,
+  LandmarkIcon,
 } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -176,7 +177,6 @@ export function BiKichTanTheGioiArticle() {
       topicLabel="Địa chính trị & Lịch sử Kinh tế"
       readTime="45 phút đọc"
     >
-      <div className="space-y-8 sm:space-y-12">
         {/* ============================================================ */}
         {/* HERO BANNER & INTRO META                                     */}
         {/* ============================================================ */}
@@ -303,7 +303,9 @@ export function BiKichTanTheGioiArticle() {
         <div className="my-8 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-card/50 to-background p-6 shadow-xl">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-3xl">🏛️</span>
+              <div className="size-10 rounded-lg border border-warning/30 bg-warning/10 flex items-center justify-center shrink-0">
+                <LandmarkIcon className="size-5 text-warning" />
+              </div>
               <div>
                 <h4 className="font-bold text-foreground">Bocchi981 (r/VietTalk)</h4>
                 <p className="text-xs text-muted-foreground">Tác giả bài luận • Tác phẩm nghiên cứu Địa chính trị & Lịch sử Kinh tế</p>
@@ -330,7 +332,6 @@ export function BiKichTanTheGioiArticle() {
             &quot;Muốn không trở thành nạn nhân của những trò hề lịch sử, cách duy nhất là phải hiểu rõ cách thế giới này thực sự vận hành — không phải qua lăng kính màu hồng của những lời hoa mỹ, mà bằng con mắt sắc lạnh của tư duy kinh tế và bài học lịch sử đẫm máu.&quot;
           </p>
         </div>
-      </div>
     </BlogArticleShell>
   );
 }
