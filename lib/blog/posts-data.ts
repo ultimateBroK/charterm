@@ -26,6 +26,43 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy",
+    title: "Giải phẫu 111 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
+    subtitle:
+      "Kiểm toán toàn bộ lịch sử thực chiến tài khoản Goat Funded Phase 1 ($10.000 · Login 476790922): hệ thống gốc đã đậu quỹ ở lệnh #74 (+$876,70 Shadow), nhưng thuế can thiệp tay (-$441,04) và 9 ngày overtrading (-$685,79) đã hai lần kéo bạn lại trước vạch 93%.",
+    excerpt:
+      "Phân tích dữ liệu MT5 thực tế trên 111 lệnh XAUUSD.X (15/10 – 02/12/2026): từ kỷ luật khối lượng 0,04 lot và R:R 1:3 tới 6 lỗ hổng hành vi — vách đá 5+ lệnh/ngày (-$685,79), bất đối xứng 4,2 lần khi đóng tay sớm (-$1.036,04), bắt đáy ngược sóng giảm -$600/oz (-$241,11), hai hố đen khung giờ H06–07 & H15–16 (-$646,95) và hai cú trượt ở ngưỡng $10.747 / $10.800,30.",
+    category: "trading-psychology",
+    categoryName: "Tâm lý & Kỷ luật Quỹ",
+    themeColor: "amber",
+    readTime: "18 phút đọc",
+    date: "2 Tháng 12, 2026",
+    author: {
+      name: "Charterm Trade Forensics",
+      avatar: "TF",
+      role: "Kiểm toán Nhật ký MT5 & Quản trị Rủi ro Quỹ",
+    },
+    coverImage: "/images/blog/giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy/cover.jpg",
+    featured: true,
+    tags: [
+      "MT5 Audit",
+      "XAUUSD",
+      "Prop Firm",
+      "Goat Funded",
+      "Shadow Counterfactual",
+      "Overtrading",
+      "Tâm lý giao dịch",
+      "Early Exit",
+      "Quản trị rủi ro",
+      "Set and Forget",
+    ],
+    stats: [
+      { label: "Thực tế vs. Shadow", value: "+$435,66 vs. +$876,70" },
+      { label: "Thuế can thiệp tay", value: "-$441,04 (10 EarlyExit)" },
+      { label: "Vách đá Overtrading", value: "-$685,79 trong 9 ngày 5+" },
+    ],
+  },
+  {
     slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
     title: "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.5 và dữ liệu onchain 2026",
     subtitle:

@@ -32,6 +32,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": () =>
+    import("./articles/mt5-prop-journey-audit-article").then((m) => ({
+      default: m.Mt5PropJourneyAuditArticle,
+    })),
   "propr-hyperliquid-prop-firm-luat-va-so-lieu": () =>
     import("./articles/propr-hyperliquid-prop-firm-article").then((m) => ({
       default: m.ProprHyperliquidPropFirmArticle,

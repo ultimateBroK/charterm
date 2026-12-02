@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Giải phẫu 111 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
   "propr-hyperliquid-prop-firm-luat-va-so-lieu": "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.5 và dữ liệu onchain 2026",
   "ba-tang-mien-tru-bo-luat-hinh-su-2026": "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
   "a-beginners-guide-to-world-models": "A Beginner’s Guide to World Models",

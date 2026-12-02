@@ -15,6 +15,7 @@ import { BlogHubPage } from "./blog-hub-page";
 import { CodingAgentsSilentFailuresArticle } from "./articles/coding-agents-silent-failures-article";
 import { BaTangMienTruBlhs2026Article } from "./articles/ba-tang-mien-tru-blhs-2026-article";
 import { ProprHyperliquidPropFirmArticle } from "./articles/propr-hyperliquid-prop-firm-article";
+import { Mt5PropJourneyAuditArticle } from "./articles/mt5-prop-journey-audit-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -38,7 +39,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("22 bài");
+    expect(html).toContain("23 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -61,7 +62,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("22 chuyên khảo");
+    expect(html).toContain("23 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -168,5 +169,23 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/co-che-drawdown-va-equity.jpg");
     expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/mo-hinh-abook-bbook-hyperliquid.jpg");
     expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/vong-doi-tai-khoan-va-ky-luat.jpg");
+  });
+
+  it("renders Mt5PropJourneyAuditArticle cleanly under SSR with verified MT5 forensics and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy",
+      <Mt5PropJourneyAuditArticle />,
+    );
+    expect(html).toContain("476790922");
+    expect(html).toContain("+$435,66");
+    expect(html).toContain("+$876,70");
+    expect(html).toContain("$10.800,30");
+    expect(html).toContain("-$685,79");
+    expect(html).toContain("-$1.036,04");
+    expect(html).toContain("#54652417");
+    expect(html).toContain("#46105144");
+    expect(html).toContain(
+      "/images/blog/giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy/can-thiep-tay-va-ao-giac-kiem-soat.jpg",
+    );
   });
 });
