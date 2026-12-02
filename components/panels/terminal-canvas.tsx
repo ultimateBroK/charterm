@@ -619,6 +619,7 @@ export function TerminalCanvas({
     {
       refreshIntervalMs: mt5RefreshIntervalMs,
       autoRefresh: isAutoRefreshEnabled,
+      staleTime: 0,
     }
   );
   const positions = mt5Data?.positions ?? [];
@@ -1201,7 +1202,7 @@ export function TerminalCanvas({
                 <div
                   role="group"
                   aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-                  className="hidden @[780px]/toolbar:inline-flex items-center min-w-0 overflow-x-auto scrollbar-none"
+                  className="hidden @[960px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
                 >
                   <TimeframeBar
                     timeframe={timeframe}
@@ -1212,13 +1213,13 @@ export function TerminalCanvas({
                 <span
                   role="separator"
                   aria-orientation="vertical"
-                  className="hidden @[780px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
+                  className="hidden @[960px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
                 />
 
                 <div
                   role="group"
                   aria-label={isVi ? "Mẫu và đồng hồ nến" : "Template and candle timer"}
-                  className="hidden @[520px]/toolbar:flex items-center gap-1.5 shrink-0"
+                  className="hidden @[700px]/toolbar:flex items-center gap-1.5 shrink-0"
                 >
                   <ChartTemplateButton
                     indicators={indicators}
@@ -1253,7 +1254,7 @@ export function TerminalCanvas({
                 <span
                   role="separator"
                   aria-orientation="vertical"
-                  className="hidden @[520px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
+                  className="hidden @[700px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
                 />
               </>
             }
@@ -1263,7 +1264,7 @@ export function TerminalCanvas({
                   <Button
                     variant="outline"
                     size="icon-xs"
-                    className={`@[520px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border bg-card touch-manipulation`}
+                    className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border bg-card touch-manipulation`}
                     aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
                     title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
                   >
@@ -1400,7 +1401,7 @@ export function TerminalCanvas({
                   aria-pressed={playbookOverlayEnabled}
                   onClick={togglePlaybookOverlay}
                   className={cn(
-                    "hidden @[520px]/toolbar:inline-flex relative rounded-lg border border-transparent",
+                    "hidden @[700px]/toolbar:inline-flex relative rounded-lg border border-transparent",
                     playbookOverlayEnabled &&
                       "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary"
                   )}
@@ -1432,7 +1433,7 @@ export function TerminalCanvas({
                     else barReplay.startReplay();
                   }}
                   className={cn(
-                    "hidden @[520px]/toolbar:inline-flex rounded-lg border border-transparent",
+                    "hidden @[700px]/toolbar:inline-flex rounded-lg border border-transparent",
                     barReplay.isReplayActive &&
                       "border-warn/45 bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn"
                   )}
@@ -1443,14 +1444,14 @@ export function TerminalCanvas({
             }
             subHeaderSlot={
               <>
-                <div className="@[780px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
+                <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
                   <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
                     <TimeframeBar
                       timeframe={timeframe}
                       onTimeframeChange={handleTimeframeChange}
                     />
                   </div>
-                  <div className="@[520px]/toolbar:hidden shrink-0">
+                  <div className="@[700px]/toolbar:hidden shrink-0">
                     {isMarketClosed ? (
                       <Badge
                         variant="destructive"

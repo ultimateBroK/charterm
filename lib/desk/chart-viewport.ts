@@ -121,6 +121,7 @@ export function dockStripPx(width: number, height: number, coarsePointer: boolea
  */
 export const PHONE_CHROME_H = "desk-phone-h";
 export const PHONE_CHROME_SIZE = "desk-phone-sq";
+export const PHONE_CHROME_SIZE_SM = "desk-phone-sq-sm";
 export const PHONE_CHROME_H_SM = "desk-phone-h-sm";
 export const PHONE_CHROME_PAD = "desk-phone-pad";
 export const PHONE_CHROME_MIN0 = "desk-phone-min0";

@@ -138,7 +138,7 @@ export function DeskChartFrame({
           </div>
 
           {/* Right Controls & Shared Chart Action Toolbar */}
-          <div className="flex flex-1 items-center justify-end gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0 max-w-full">
             {controlsSlot}
 
             {overflowSlot}
@@ -161,7 +161,7 @@ export function DeskChartFrame({
                     onClick={onToggleMeasure}
                     className={cn(
                       "rounded-lg border border-transparent",
-                      hideDrawActionsOnNarrow && "hidden @[520px]/toolbar:inline-flex",
+                      hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       measureActive &&
                         "border-info/45 bg-info/15 text-info hover:bg-info/20 hover:text-info",
                     )}
@@ -181,7 +181,7 @@ export function DeskChartFrame({
                     onClick={onToggleDrawing}
                     className={cn(
                       "relative rounded-lg border border-transparent",
-                      hideDrawActionsOnNarrow && "hidden @[520px]/toolbar:inline-flex",
+                      hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       (drawingOpen || drawingActive) &&
                         "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
                     )}

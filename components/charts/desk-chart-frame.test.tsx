@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { DeskChartFrame } from "./desk-chart-frame";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
+import { TimeframeBar } from "@/components/desk/timeframe-bar";
 
 describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
   it("renders DeskChartFrame with PanelUI Frame default tray, Toolbar actions, and no sm:absolute", () => {
@@ -102,5 +103,34 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     );
     expect(multiPlaybookHtml).toContain('data-testid="playbook-multi-symbol-count"');
     expect(multiPlaybookHtml).toContain("+2");
+  });
+
+  it("wraps DeskChartFrame right controls with ml-auto and aligns narrow draw hiding to @[700px]/toolbar", () => {
+    const html = renderToString(
+      <DeskChartFrame
+        isVi={false}
+        surface="flush"
+        hideDrawActionsOnNarrow={true}
+        onToggleMeasure={() => {}}
+        onToggleDrawing={() => {}}
+        leftSlot={<span>XAUUSD</span>}
+        controlsSlot={<span>Controls</span>}
+      >
+        <div>Canvas</div>
+      </DeskChartFrame>,
+    );
+
+    expect(html).toContain("flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0 max-w-full");
+    expect(html).toContain("hidden @[700px]/toolbar:inline-flex");
+  });
+
+  it("renders TimeframeBar with ring-inset active pill and desk-phone-sq-sm dropdown chevron", () => {
+    const html = renderToString(
+      <TimeframeBar timeframe="m30" onTimeframeChange={() => {}} />,
+    );
+
+    expect(html).toContain("ring-inset");
+    expect(html).toContain("desk-phone-sq-sm");
+    expect(html).toContain("desk-phone-h-sm");
   });
 });

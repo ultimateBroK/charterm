@@ -360,6 +360,12 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     min-width: 0;
     min-height: 0;
   }
+  .desk-phone-sq-sm {
+    width: 1.5rem;
+    height: 1.5rem;
+    min-width: 0;
+    min-height: 0;
+  }
   .desk-phone-h-sm {
     height: 1.5rem;
     min-height: 0;

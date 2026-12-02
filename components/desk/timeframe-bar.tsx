@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { ToggleChevron } from "@/components/ui/collapsible-motion";
 import { cn } from "@/lib/utils";
-import { PHONE_CHROME_H, PHONE_CHROME_H_SM, PHONE_CHROME_PAD } from "@/lib/desk/chart-viewport";
+import { PHONE_CHROME_H, PHONE_CHROME_H_SM, PHONE_CHROME_PAD, PHONE_CHROME_SIZE_SM } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
@@ -246,7 +246,7 @@ function TimeframeBarImpl({
         {/* Pinned pill row + Dropdown trigger */}
         <ButtonGroup
           aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-          className={`h-7 items-center rounded-md border border-border bg-card p-0.5 gap-0.5 pointer-coarse:h-11 pointer-coarse:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-[5px] [&>*+*]:before:inset-y-1.5 shrink-0`}
+          className={`h-7 items-center rounded-md border border-border bg-card p-0.5 gap-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-[5px] [&>*+*]:before:inset-y-1.5 shrink-0`}
         >
           {/* Pinned and unpinned visible buttons sorted chronologically */}
           {visibleBarItems.map((tf) => {
@@ -265,9 +265,9 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  `h-6 min-h-0 min-w-0 px-2 text-[11px] font-mono font-semibold uppercase touch-manipulation pointer-coarse:h-9 pointer-coarse:min-w-10 ${PHONE_CHROME_H_SM} transition-colors`,
+                  `h-[22px] min-h-0 min-w-0 px-2 text-[11px] font-mono font-semibold uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-colors`,
                   isActive
-                    ? "bg-primary/15 text-primary ring-1 ring-primary/35 font-bold hover:not-disabled:bg-primary/20"
+                    ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/40 font-bold hover:not-disabled:bg-primary/20"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -283,7 +283,7 @@ function TimeframeBarImpl({
               data-active={open || undefined}
               aria-expanded={open}
               onClick={() => setOpen((prev) => !prev)}
-              className="size-6 min-h-0 min-w-0 touch-manipulation pointer-coarse:size-9"
+              className={`size-[22px] min-h-0 min-w-0 touch-manipulation pointer-coarse:size-8 ${PHONE_CHROME_SIZE_SM}`}
               title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
               aria-label="Timeframe menu"
             >
