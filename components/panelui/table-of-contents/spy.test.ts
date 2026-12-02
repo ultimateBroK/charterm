@@ -28,6 +28,19 @@ describe("PanelUI TableOfContents spy & contour geometry", () => {
     expect(sectionsInView(sections, 140, 720)).toEqual(["arch", "bench"]);
   });
 
+  it("activates nested subheadings inside an enclosing section and lights consecutive visible subheadings", () => {
+    const nestedSections = [
+      { value: "examples", top: -40, bottom: 900 },
+      { value: "ex-1", top: 60, bottom: 180 },
+      { value: "ex-2", top: 200, bottom: 420 },
+      { value: "ex-3", top: 460, bottom: 720 },
+    ];
+
+    expect(sectionAt(nestedSections, 140)).toBe("ex-1");
+    expect(sectionAt(nestedSections, 220)).toBe("ex-2");
+    expect(sectionsInView(nestedSections, 220, 680)).toEqual(["ex-2", "ex-3"]);
+  });
+
   it("generates S-bend contour SVG path and width across nested depths", () => {
     const rows = [
       { top: 0, bottom: 28, depth: 0 },

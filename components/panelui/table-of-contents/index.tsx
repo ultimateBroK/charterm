@@ -130,7 +130,7 @@ const tableOfContentsVariants = tv({
       `group-data-ready/toc:transition-[clip-path] group-data-ready/toc:duration-300 ${EASE} motion-reduce:transition-none`,
     ],
     contourDot: [
-      'pointer-events-none absolute start-0 top-0 size-[4px] rounded-full bg-foreground',
+      'pointer-events-none absolute start-0 top-0 size-[5px] rounded-full bg-foreground',
       'translate-x-(--toc-dot-x,0px) translate-y-(--toc-dot-y,0px) rtl:-translate-x-(--toc-dot-x,0px)',
       'opacity-0 group-data-ready/toc:opacity-100',
       `group-data-ready/toc:transition-transform group-data-ready/toc:duration-300 ${EASE} motion-reduce:transition-none`,
@@ -146,7 +146,7 @@ const tableOfContentsVariants = tv({
         // own and every section in view reads clearly, with the primary active
         // section emphasized above secondary in-view headings.
         list: 'group/toc overflow-visible before:hidden after:hidden',
-        link: 'data-lit:text-foreground/75 data-active:font-medium data-active:text-foreground',
+        link: 'data-lit:font-medium data-lit:text-foreground data-active:font-medium data-active:text-foreground',
       },
     },
   },

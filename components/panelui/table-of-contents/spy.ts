@@ -63,7 +63,6 @@ export function sectionAt(
   for (const section of ordered) {
     if (section.top > line) break;
     passed = section;
-    if (line < section.bottom) return section.value;
   }
   return passed?.value ?? ordered[0]?.value;
 }
