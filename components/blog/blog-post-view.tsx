@@ -31,6 +31,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "propr-hyperliquid-prop-firm-luat-va-so-lieu": () =>
+    import("./articles/propr-hyperliquid-prop-firm-article").then((m) => ({
+      default: m.ProprHyperliquidPropFirmArticle,
+    })),
   "ba-tang-mien-tru-bo-luat-hinh-su-2026": () =>
     import("./articles/ba-tang-mien-tru-blhs-2026-article").then((m) => ({
       default: m.BaTangMienTruBlhs2026Article,
@@ -404,15 +408,15 @@ export function BlogPostView({ slug }: { slug: string }) {
                 </div>
               </ScrollHeader.Bar>
 
-              <ScrollHeader.Large className="px-0 pt-5 sm:pt-7 pb-8 sm:pb-10">
+              <ScrollHeader.Large className="px-0 pt-4 sm:pt-5 pb-5 sm:pb-6">
                 <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
                   {/* Edge-Pushed Editorial Split: Title Left Edge <-> Cover Plate Right Edge */}
                   <div
                     className={cn(
-                      "flex flex-col gap-8 lg:gap-12 xl:gap-16",
+                      "flex flex-col gap-6 lg:gap-10 xl:gap-14",
                       post.coverImage
                         ? "lg:flex-row lg:items-center lg:justify-between"
-                        : "items-center text-center max-w-3xl mx-auto",
+                        : "items-start text-left max-w-3xl",
                     )}
                   >
                     <motion.div
@@ -426,10 +430,8 @@ export function BlogPostView({ slug }: { slug: string }) {
                         },
                       }}
                       className={cn(
-                        "w-full space-y-4 sm:space-y-5",
-                        post.coverImage
-                          ? "lg:max-w-[52%] xl:max-w-[660px] text-left"
-                          : "text-center",
+                        "w-full space-y-2.5 sm:space-y-3.5 text-left",
+                        post.coverImage && "lg:max-w-[52%] xl:max-w-[660px]",
                       )}
                     >
                       <motion.div
@@ -442,12 +444,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                           },
                         }}
                       >
-                        <ScrollHeader.Description
-                          className={cn(
-                            "inline-flex flex-wrap items-center gap-2 text-micro font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground",
-                            !post.coverImage && "justify-center",
-                          )}
-                        >
+                        <ScrollHeader.Description className="inline-flex flex-wrap items-center gap-2 text-micro font-mono font-medium uppercase tracking-[0.16em] text-muted-foreground">
                           <span
                             aria-hidden="true"
                             className="size-1.5 rounded-full shrink-0"
@@ -473,7 +470,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         <ScrollHeader.Title
                           render={<h1 />}
-                          className="font-serif font-semibold text-[30px] sm:text-[38px] lg:text-[44px] xl:text-[48px] tracking-[-0.025em] leading-[1.12] text-foreground text-balance pb-0.5"
+                          className="font-serif font-semibold text-[26px] sm:text-[32px] lg:text-[36px] xl:text-[40px] tracking-[-0.025em] leading-[1.14] text-foreground text-balance pb-0.5"
                         >
                           {post.title}
                         </ScrollHeader.Title>
@@ -489,10 +486,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                               transition: { duration: 0.48, ease: EDITORIAL_EASE },
                             },
                           }}
-                          className={cn(
-                            "font-sans text-[15.5px] sm:text-[17px] text-foreground/78 leading-[1.62] tracking-[-0.01em] max-w-2xl font-normal text-pretty",
-                            !post.coverImage && "mx-auto",
-                          )}
+                          className="font-sans text-[14.5px] sm:text-[15.5px] text-foreground/78 leading-[1.55] tracking-[-0.01em] max-w-2xl font-normal text-pretty"
                         >
                           {post.subtitle}
                         </motion.p>
@@ -507,17 +501,13 @@ export function BlogPostView({ slug }: { slug: string }) {
                             transition: { duration: 0.44, ease: EDITORIAL_EASE },
                           },
                         }}
-                        className={cn(
-                          "pt-2 flex flex-wrap items-center gap-3",
-                          !post.coverImage && "justify-center",
-                        )}
+                        className="pt-1.5 flex flex-wrap items-center gap-3"
                       >
                         <Avatar
                           size="md"
                           name={post.author.name}
-                          fallback={<span aria-hidden="true">{post.author.avatar}</span>}
                         />
-                        <div className={cn("min-w-0", !post.coverImage && "text-left")}>
+                        <div className="min-w-0 text-left">
                           <div className="text-sm font-semibold text-foreground truncate">
                             {post.author.name}
                           </div>
@@ -578,7 +568,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       initial={reduce ? false : { opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.48, delay: 0.22, ease: EDITORIAL_EASE }}
-                      className="mt-7 sm:mt-9 pt-5 border-t border-border/50 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-border/50"
+                      className="mt-5 sm:mt-6 pt-3.5 border-t border-border/50 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-border/50"
                     >
                       {post.stats.slice(0, 3).map((s, idx) => (
                         <div key={idx} className="sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left">
@@ -596,7 +586,7 @@ export function BlogPostView({ slug }: { slug: string }) {
               </ScrollHeader.Large>
 
               {/* Body Content */}
-              <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pt-8 sm:pt-10 pb-20">
+              <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16 pt-5 sm:pt-6 pb-12">
                 <Suspense fallback={<ArticleSkeleton />}>
                   {mounted ? (
                     <motion.div

@@ -26,6 +26,44 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
+    title: "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.5 và dữ liệu onchain 2026",
+    subtitle:
+      "Nghiên cứu chuyên sâu từ Official Rulebook 24 mục và dữ liệu thời gian thực trên Transparency Dashboard: $7,02M doanh thu, $4,58M chi trả USDC, tỷ lệ đậu 14,05%, tuổi thọ trung vị 1,32 ngày và cẩm nang sống sót trước hai sàn Equity.",
+    excerpt:
+      "Bản phân tích toàn diện quỹ cấp vốn Propr trên hạ tầng Hyperliquid: bảng phí 5 gói Challenge (từ $25 đến gói 1-Step Max 40x Nasdaq/S&P 500), công thức Max Daily Loss v1.0.5, đối chiếu Static vs. Trailing HWM Drawdown, cơ chế Full Profit Sweep khi rút tiền USDC 80%, tỷ trọng thực thi 97,7% B-Book / 2,3% A-Book và 12 ranh giới đỏ Anti-Farming.",
+    category: "market-structure",
+    categoryName: "Hạ tầng Quỹ & Perps Onchain",
+    themeColor: "emerald",
+    readTime: "22 phút đọc",
+    date: "2 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/cover.jpg",
+    sourceUrl: "https://www.propr.xyz/rules",
+    featured: true,
+    tags: [
+      "Propr",
+      "Prop Firm",
+      "Hyperliquid",
+      "Perpetual Futures",
+      "Quản trị rủi ro",
+      "Drawdown",
+      "USDC Payout",
+      "A-Book B-Book",
+      "1-Step Max",
+      "Onchain Transparency",
+    ],
+    stats: [
+      { label: "Chi trả onchain", value: "$4,58M USDC · 8.155 lệnh" },
+      { label: "Tỷ lệ đậu trả phí", value: "14,05% · Trung vị 1,32 ngày" },
+      { label: "Phiên bản luật", value: "Rulebook v1.0.5 · 24 mục" },
+    ],
+  },
+  {
     slug: "ba-tang-mien-tru-bo-luat-hinh-su-2026",
     title: "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
     subtitle:
@@ -39,7 +77,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "2 Tháng 12, 2026",
     author: {
       name: "Charterm Legal Desk",
-      avatar: "⚖️",
+      avatar: "CL",
       role: "Phân tích Thể chế & Pháp lý",
     },
     coverImage: "/images/blog/ba-tang-mien-tru-blhs-2026/cover.jpg",
@@ -74,7 +112,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "8 Tháng 9, 2026",
     author: {
       name: "Mauro Di Pietro",
-      avatar: "🌐",
+      avatar: "MD",
       role: "Lead Data Scientist & Deep Learning Researcher • Towards Data Science",
     },
     coverImage: "/images/blog/a-beginners-guide-to-world-models/cover.jpg",
@@ -110,7 +148,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "19 Tháng 8, 2026",
     author: {
       name: "Stephanie Kirmer",
-      avatar: "⚖️",
+      avatar: "SK",
       role: "Staff Data Scientist & Sociologist of Tech • Towards Data Science",
     },
     coverImage: "/images/blog/understanding-anti-ai-public-opinion/cover.jpeg",
@@ -146,7 +184,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "10 Tháng 7, 2026",
     author: {
       name: "Chinmay Kakatkar",
-      avatar: "🧠",
+      avatar: "CK",
       role: "AI Strategy & Tech Governance Researcher • Towards Data Science",
     },
     coverImage: "/images/blog/the-big-con-of-agentic-ai/cover.jpg",
@@ -182,7 +220,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "18 Tháng 9, 2026",
     author: {
       name: "Reya Vir",
-      avatar: "⚡",
+      avatar: "RV",
       role: "PhD Researcher at Columbia DAP Lab • Towards Data Science",
     },
     coverImage: "/images/blog/coding-agents-silent-failures/cover.jpeg",
@@ -218,7 +256,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "21 Tháng 9, 2026",
     author: {
       name: "Mariya Mansurova",
-      avatar: "🔬",
+      avatar: "MM",
       role: "Data Scientist & AI Researcher • Towards Data Science",
     },
     coverImage: "/images/blog/a-new-kind-of-model-for-ai-decision-making/cover.webp",
@@ -256,7 +294,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "19 Tháng 9, 2026",
     author: {
       name: "Gursimar Singh",
-      avatar: "⚡",
+      avatar: "GS",
       role: "AI & Software Engineer • Towards Data Science",
     },
     coverImage: "/images/blog/ai-made-me-5x-faster/cover.png",
@@ -293,7 +331,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "17 Tháng 9, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "👁️",
+      avatar: "BC",
       role: "Political Analyst • r/VietTalk",
     },
     featured: true,
@@ -331,7 +369,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "23 Tháng 8, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "⚖️",
+      avatar: "BC",
       role: "Philosopher & Legal Analyst • r/VietTalk",
     },
     coverImage: "/images/blog/tham-hoa-cong-ly-vu-an-nguyen-sy/cover.jpg",
@@ -372,7 +410,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "6 Tháng 1, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "👁️",
+      avatar: "BC",
       role: "Philosopher & Tech Analyst • r/VietTalk",
     },
     coverImage: "/images/blog/trai-suc-vat-ky-thuat-so-digital/cover.jpg",
@@ -414,7 +452,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "16 Tháng 8, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "🏦",
+      avatar: "BC",
       role: "Financial & Political Analyst • r/VietTalk",
     },
     coverImage: "/images/blog/wall-street-co-may-san-xuat-khung/cover.jpg",
@@ -459,7 +497,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "16 Tháng 8, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "🚨",
+      avatar: "BC",
       role: "Geopolitical Analyst • r/VietTalk",
     },
     coverImage: "/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/cover.jpg",
@@ -498,7 +536,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "16 Tháng 8, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "🌎",
+      avatar: "BC",
       role: "Geopolitical Analyst • r/VietTalk",
     },
     coverImage: "/images/blog/bi-kich-tan-the-gioi/cover.jpg",
@@ -523,7 +561,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "2 Tháng 7, 2025",
     author: {
       name: "Bocchi981",
-      avatar: "🏛️",
+      avatar: "BC",
       role: "Philosopher • r/VietTalk",
     },
     coverImage: "/images/blog/con-nguoi-khong-thuc-su-them-khat/cover.png",
@@ -548,7 +586,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "2 Tháng 7, 2025",
     author: {
       name: "Bocchi981",
-      avatar: "⚙️",
+      avatar: "BC",
       role: "Philosopher • r/VietTalk",
     },
     coverImage: "/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/cover.png",
@@ -573,7 +611,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "2 Tháng 7, 2025",
     author: {
       name: "Bocchi981",
-      avatar: "🦅",
+      avatar: "BC",
       role: "Philosopher • r/VietTalk",
     },
     coverImage: "/images/blog/khi-bao-chua-sinh-ra-tu-nen-dan-chu/cover.png",
@@ -582,7 +620,7 @@ export const BLOG_POSTS: BlogPost[] = [
     tags: ["Plato Republic", "Bocchi981", "VietTalk", "Dân chủ & Độc tài", "Demagogue", "Khủng hoảng Nước Mỹ", "Lịch sử La Mã", "Triết học Cổ điển"],
     stats: [
       { label: "Văn bản gốc", value: "Plato's Republic (Book VIII)" },
-      { label: "Mô hình diễn tiến", value: "Quý tộc ➔ Dân chủ ➔ Bạo chúa" },
+      { label: "Mô hình diễn tiến", value: "Quý tộc → Dân chủ → Bạo chúa" },
       { label: "Thực tiễn đương đại", value: "Phân cực chính trị & Nợ công Mỹ" },
     ],
   },
@@ -598,7 +636,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "15 Tháng 8, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "🎓",
+      avatar: "BC",
       role: "Philosopher • r/VietTalk",
     },
     coverImage: "/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg",
@@ -623,7 +661,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "12 Tháng 1, 2026",
     author: {
       name: "Bocchi981",
-      avatar: "🐷",
+      avatar: "BC",
       role: "Philosopher • r/VietTalk",
     },
     coverImage: "/images/blog/chu-heo-chan-cuu/cover.jpg",
@@ -648,7 +686,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "17 Tháng 8, 2026",
     author: {
       name: "Policy & Legal Insights Desk",
-      avatar: "⚖️",
+      avatar: "PL",
       role: "Nghiên cứu Pháp luật & Chính sách Công",
     },
     coverImage: "/images/blog/nguyen-sy-cuong-cover.jpg",
@@ -672,7 +710,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "14 Tháng 8, 2026",
     author: {
       name: "Zen Trading Desk",
-      avatar: "🧘",
+      avatar: "ZT",
       role: "Chuyên gia Tâm lý & Market Behavior",
     },
     coverImage: "/images/blog/zen-psychology-cover.jpg",
@@ -696,7 +734,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: "14 Tháng 8, 2026",
     author: {
       name: "Quant & SMC Research",
-      avatar: "⚡",
+      avatar: "QS",
       role: "Institutional Market Analyst",
     },
     coverImage: "/images/blog/market-structure-cover.jpg",

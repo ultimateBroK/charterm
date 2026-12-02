@@ -14,6 +14,7 @@ import { ARTICLE_LOADERS, BlogPostView } from "./blog-post-view";
 import { BlogHubPage } from "./blog-hub-page";
 import { CodingAgentsSilentFailuresArticle } from "./articles/coding-agents-silent-failures-article";
 import { BaTangMienTruBlhs2026Article } from "./articles/ba-tang-mien-tru-blhs-2026-article";
+import { ProprHyperliquidPropFirmArticle } from "./articles/propr-hyperliquid-prop-firm-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -37,7 +38,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("21 bài");
+    expect(html).toContain("22 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -134,5 +135,20 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("/images/blog/ba-tang-mien-tru-blhs-2026/ba-tang-khien.jpg");
     expect(html).toContain("/images/blog/ba-tang-mien-tru-blhs-2026/hanh-lang-tam-hoan.jpg");
     expect(html).toContain("/images/blog/ba-tang-mien-tru-blhs-2026/hai-mat-dong-xu.jpg");
+  });
+
+  it("renders ProprHyperliquidPropFirmArticle cleanly under SSR with verified stats and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu",
+      <ProprHyperliquidPropFirmArticle />,
+    );
+    expect(html).toContain("$4,58M");
+    expect(html).toContain("14,05 %");
+    expect(html).toContain("v1.0.5");
+    expect(html).toContain("Hyperliquid");
+    expect(html).toContain("Full Profit Sweep");
+    expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/co-che-drawdown-va-equity.jpg");
+    expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/mo-hinh-abook-bbook-hyperliquid.jpg");
+    expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/vong-doi-tai-khoan-va-ky-luat.jpg");
   });
 });
