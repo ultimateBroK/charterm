@@ -3,7 +3,7 @@
 import { useEffect, useRef, type HTMLAttributes } from "react";
 import "./gradient-ascii.css";
 
-export type GradientASCIIShape = "horizon" | "pinch" | "rise" | "eclipse";
+export type GradientASCIIShape = "horizon" | "pinch" | "rise" | "eclipse" | "canopy";
 export type GradientASCIIClickEffect = "none" | "wave" | "burst";
 
 export interface GradientASCIIProps extends HTMLAttributes<HTMLDivElement> {
@@ -84,6 +84,7 @@ const SHAPES: Record<GradientASCIIShape, number> = {
   pinch: 1,
   rise: 2,
   eclipse: 3,
+  canopy: 4,
 };
 const CLICK_EFFECTS: Record<GradientASCIIClickEffect, number> = {
   none: 0,
@@ -216,6 +217,23 @@ vec3 eclipse(vec2 p, float time, out float order) {
   return vec3(t, t, 0.0);
 }
 
+vec3 canopy(vec2 p, float time, out float order) {
+  float span = 0.5 * max(uAspect, 1.0);
+  float x = p.x / span;
+  float ax = abs(x);
+  float arch = -0.08 - 0.52 * ax * ax + 0.025 * sin(time * 0.55 + ax * 2.2);
+  float soft = mix(0.14, 0.36, uSoftness);
+  float edge = p.y - arch;
+  float rim = 0.62 * smoothstep(-soft, 0.38, edge);
+  float wing = smoothstep(0.26, 0.9, ax) * smoothstep(-0.56, 0.18, p.y);
+  float spreadVal = clamp(rim + wing * 0.42, 0.0, 1.0);
+  vec2 sun = vec2(0.12 * sin(time * 0.28) * span, 0.52);
+  float dist = length((p - sun) / vec2(1.08 * span, 0.88));
+  float sky = mix(0.42, 1.0, smoothstep(0.12, 1.05, dist));
+  order = clamp((0.5 - p.y) * 0.7 + (1.0 - ax) * 0.25, 0.0, 1.0);
+  return vec3(spreadVal, sky, smoothstep(0.14, 0.62, edge + wing * 0.22));
+}
+
 vec4 tone(float t) {
   float alpha = smoothstep(0.0, 0.38, t);
   float s = smoothstep(0.3, 1.0, t);
@@ -248,7 +266,8 @@ void main() {
   if (uShape == 0) shape = horizon(q, time, order);
   else if (uShape == 1) shape = pinch(q, time, order);
   else if (uShape == 2) shape = rise(q, time, order);
-  else shape = eclipse(q, time, order);
+  else if (uShape == 3) shape = eclipse(q, time, order);
+  else shape = canopy(q, time, order);
 
   float reveal = clamp((uIntro * 1.45 - order) / 0.45, 0.0, 1.0);
   reveal = reveal * reveal * (3.0 - 2.0 * reveal);

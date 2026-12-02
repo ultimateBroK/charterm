@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import type { BlogPost, BlogPostCategory } from "@/lib/blog/posts-data";
+import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme-provider";
 import { BLOG_CATEGORIES } from "./blog-categories";
 import { GradientASCII } from "./gradient-ascii";
@@ -15,6 +16,7 @@ interface BlogMastheadProps {
   onOpenCommand: () => void;
   featuredPost?: BlogPost;
   onSelectCategory?: (category: BlogPostCategory | "all") => void;
+  children?: ReactNode;
 }
 
 // Sequential 7-stop rainbow spectrum (Red -> Orange -> Yellow -> Emerald -> Cyan -> Blue -> Violet)
@@ -45,9 +47,11 @@ export function BlogMasthead({
   categoryCounts,
   onOpenCommand,
   onSelectCategory,
+  children,
 }: BlogMastheadProps) {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === "light";
+  const hasSpotlight = Boolean(children);
 
   const activeCategories = useMemo(
     () => BLOG_CATEGORIES.filter((c) => c.id !== "all" && (categoryCounts[c.id] ?? 0) > 0),
@@ -57,26 +61,29 @@ export function BlogMasthead({
   const approxHours = Math.max(1, Math.round(totalReadMinutes / 60));
 
   return (
-    <header
-      aria-label="Khảo Cứu & Chuyên Đề"
-      className="relative w-full overflow-hidden border-b border-border bg-background"
+    <div
+      data-slot="blog-hero-canopy"
+      className={cn(
+        "relative w-full overflow-hidden bg-background",
+        !hasSpotlight && "border-b border-border",
+      )}
     >
-      <div aria-hidden="true" className="absolute inset-0 size-full">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
         <GradientASCII
           colors={isLight ? LIGHT_RAINBOW_COLORS : DARK_RAINBOW_COLORS}
           colorCycleSpeed={0.35}
-          colorCycleSpan={2.4}
-          shape="horizon"
+          colorCycleSpan={hasSpotlight ? 2.6 : 2.4}
+          shape={hasSpotlight ? "canopy" : "horizon"}
           characters=" .:-=+*#%@"
-          cellSize={16}
-          density={0.78}
-          glyphOpacity={isLight ? 0.68 : 0.82}
-          gradientOpacity={isLight ? 0.72 : 0.86}
-          glow={isLight ? 0.12 : 0.24}
+          cellSize={hasSpotlight ? 15 : 16}
+          density={hasSpotlight ? 0.84 : 0.78}
+          glyphOpacity={isLight ? (hasSpotlight ? 0.72 : 0.68) : hasSpotlight ? 0.88 : 0.82}
+          gradientOpacity={isLight ? (hasSpotlight ? 0.76 : 0.72) : hasSpotlight ? 0.92 : 0.86}
+          glow={isLight ? (hasSpotlight ? 0.14 : 0.12) : hasSpotlight ? 0.3 : 0.24}
           flicker={0.18}
-          softness={0.55}
-          scale={1.12}
-          flow={0.45}
+          softness={hasSpotlight ? 0.74 : 0.55}
+          scale={hasSpotlight ? 1.08 : 1.12}
+          flow={hasSpotlight ? 0.48 : 0.45}
           speed={0.75}
           grain={0.07}
           mouseInteraction
@@ -89,18 +96,49 @@ export function BlogMasthead({
         />
       </div>
 
-      {/* Directional readability scrims so serif typography stays crisp over cycling rainbow phases */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/72 via-background/38 to-background/92"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_78%_82%_at_22%_64%,color-mix(in_oklab,var(--background)_76%,transparent)_0%,transparent_74%)]"
-      />
+      {/* Directional readability scrims so serif typography stays crisp while keeping flank ASCII luminous */}
+      {hasSpotlight ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_0%,transparent_58%,color-mix(in_oklab,var(--background)_68%,transparent)_86%,var(--background)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_54%_62%_at_50%_58%,color-mix(in_oklab,var(--background)_58%,transparent)_0%,color-mix(in_oklab,var(--background)_22%,transparent)_58%,transparent_84%)]"
+          />
+        </>
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 backdrop-blur-[2px] bg-[linear-gradient(180deg,color-mix(in_oklab,var(--background)_92%,transparent)_0%,color-mix(in_oklab,var(--background)_76%,transparent)_60%,color-mix(in_oklab,var(--background)_52%,transparent)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_78%_82%_at_22%_64%,color-mix(in_oklab,var(--background)_76%,transparent)_0%,transparent_74%)]"
+          />
+        </>
+      )}
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 py-3 sm:py-3.5">
+      <header
+        aria-label="Khảo Cứu & Chuyên Đề"
+        className="relative z-10 w-full"
+      >
+        {hasSpotlight && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+48px)] backdrop-blur-md [mask-image:linear-gradient(180deg,black_0%,black_58%,transparent_100%)] [-webkit-mask-image:linear-gradient(180deg,black_0%,black_58%,transparent_100%)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+64px)] bg-[linear-gradient(180deg,var(--background)_0%,color-mix(in_oklab,var(--background)_92%,transparent)_36%,color-mix(in_oklab,var(--background)_72%,transparent)_62%,color-mix(in_oklab,var(--background)_28%,transparent)_82%,transparent_100%)]"
+            />
+          </>
+        )}
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 py-3.5 sm:py-4">
           {/* Left: Compact Eyebrow Metadata + Serif Title */}
           <div className="space-y-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
@@ -132,8 +170,8 @@ export function BlogMasthead({
 
           {/* Right: 1-Line Editorial Scope + Quick Category Links + Command Search */}
           <div className="flex flex-col lg:items-end gap-1.5 shrink-0">
-            <p className="hidden xl:block text-xs text-foreground/75 max-w-md line-clamp-1 text-right">
-              Lưu trữ chuyên khảo về cấu trúc thị trường tài chính, tâm lý hành vi, kiến trúc AI và phân tích thể chế.
+            <p className="hidden xl:block text-xs text-foreground/75 whitespace-nowrap text-right">
+              Chuyên khảo thị trường, tâm lý, AI &amp; thể chế.
             </p>
 
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
@@ -173,11 +211,11 @@ export function BlogMasthead({
               <button
                 type="button"
                 onClick={onOpenCommand}
-                className="inline-flex items-center gap-2 rounded-sm border border-border bg-card/75 backdrop-blur-md px-2.5 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-card hover:border-border-strong transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card/75 backdrop-blur-md px-2.5 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-card hover:border-border-strong transition-colors cursor-pointer"
               >
                 <SearchIcon className="size-3 text-primary" />
                 <span>Tìm nhanh</span>
-                <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-xs border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
+                <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
                   /
                 </kbd>
               </button>
@@ -185,6 +223,9 @@ export function BlogMasthead({
           </div>
         </div>
       </div>
-    </header>
+      </header>
+
+      {children && <div className="relative z-20">{children}</div>}
+    </div>
   );
 }
