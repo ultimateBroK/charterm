@@ -1177,7 +1177,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         midlineLabel: "50%",
         midlineColor: txtCol,
         glassStyle: true,
-        displayMode: options.clarityMode === "full" ? "box" : "ribbon",
+        displayMode: "box",
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,

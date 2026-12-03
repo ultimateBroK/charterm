@@ -1372,7 +1372,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(fullTrails[0]?.opacity, 0.32);
     });
 
-    it("uses Killzone ribbon + OB hover-only 50% MT + compactLabel in focus mode, while full restores box/always", () => {
+    it("keeps Killzone in box mode + uses OB hover-only 50% MT + compactLabel in focus mode, while full restores OB always", () => {
       const focusBoxes = buildCleanBoxes({
         suite: mockSuiteData,
         indicators: PRESETS.smc_pro,
@@ -1382,7 +1382,7 @@ describe("Chart Cleaner Suite", () => {
         clarityMode: "focus",
       });
       const focusKz = focusBoxes.find((b) => b.subKind === "killzone");
-      assert.equal(focusKz?.displayMode, "ribbon");
+      assert.equal(focusKz?.displayMode, "box");
       const focusBullOb = focusBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
       assert.equal(focusBullOb?.midlineVisibility, "hover");
 
