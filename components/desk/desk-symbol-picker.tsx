@@ -1,10 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import {
-  CandlestickChartIcon,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
+import {
   CheckIcon,
   ChevronDownIcon,
+  RotateCcwIcon,
   SearchIcon,
   XIcon,
 } from "lucide-react";
@@ -17,10 +25,9 @@ import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
-import { Input } from "@/components/panelui/input";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
+import { SymbolLogo } from "@/components/desk/symbol-logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type AssetFilter = "all" | AssetClass;
@@ -44,11 +51,19 @@ type SymbolItem = {
   assetClass: AssetClass;
 };
 
-const ALL_DESK_SYMBOLS: SymbolItem[] = Object.values(FOREX_PAIRS).map((pair) => ({
-  symbol: pair.symbol,
-  label: pair.label,
-  assetClass: classifySymbol(pair.symbol).assetClass,
-}));
+const ALL_DESK_SYMBOLS: SymbolItem[] = (() => {
+  const byClass = new Map<AssetClass, SymbolItem[]>();
+  for (const cat of ASSET_ORDER) byClass.set(cat, []);
+  for (const pair of Object.values(FOREX_PAIRS)) {
+    const assetClass = classifySymbol(pair.symbol).assetClass;
+    byClass.get(assetClass)?.push({
+      symbol: pair.symbol,
+      label: pair.label,
+      assetClass,
+    });
+  }
+  return ASSET_ORDER.flatMap((cat) => byClass.get(cat) ?? []);
+})();
 
 export interface DeskSymbolPickerProps {
   symbol: string;
@@ -67,47 +82,51 @@ export interface DeskSymbolPickerProps {
   decimals?: number;
   /** Semantic stance spine indicator for playbook mode. */
   stanceTone?: "buy" | "sell" | "wait" | null;
-  /** Optional Command Palette shortcut button in footer (terminal mode). */
+  /** Accepted for backward compatibility; footer shortcut was removed in sleek list layout. */
   onOpenCommandPalette?: () => void;
   triggerTestId?: string;
   className?: string;
 }
 
+export interface DeskSymbolPickerPanelProps {
+  symbol: string;
+  isVi: boolean;
+  onChoose: (nextSymbol: string) => void;
+  selectedSymbols?: string[];
+  onToggleSymbol?: (targetSymbol: string) => void;
+  onResetSymbols?: () => void;
+  isMultiMode: boolean;
+}
+
 /**
- * Shared PanelUI instrument selector across Terminal and Playbook.
- * Uses PanelUI Button, Input.Group, ButtonGroup, ScrollArea, Badge, and RollingNumber.
+ * Inner panel body of DeskSymbolPicker, exported for direct SSR/unit verification.
  */
-export function DeskSymbolPicker({
+export function DeskSymbolPickerPanel({
   symbol,
   isVi,
-  onSelect,
+  onChoose,
   selectedSymbols,
   onToggleSymbol,
   onResetSymbols,
-  variant = "terminal",
-  livePrice = null,
-  priceTrend = "flat",
-  decimals = 2,
-  stanceTone = null,
-  onOpenCommandPalette,
-  triggerTestId,
-  className,
-}: DeskSymbolPickerProps) {
-  const [open, setOpen] = useState(false);
+  isMultiMode,
+}: DeskSymbolPickerPanelProps) {
   const [query, setQuery] = useState("");
   const [assetFilter, setAssetFilter] = useState<AssetFilter>("all");
+  const [highlightedIndex, setHighlightedIndex] = useState(() => {
+    const upper = symbol.toUpperCase();
+    const idx = ALL_DESK_SYMBOLS.findIndex((item) => item.symbol.toUpperCase() === upper);
+    return idx >= 0 ? idx : 0;
+  });
+  const [keyboardNavTick, setKeyboardNavTick] = useState(0);
 
-  const activeAssetClass = useMemo(() => classifySymbol(symbol).assetClass, [symbol]);
-  const activeAssetLabel = isVi
-    ? ASSET_LABELS[activeAssetClass].shortVi
-    : ASSET_LABELS[activeAssetClass].shortEn;
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
 
-  const isMultiMode = variant === "playbook" && Array.isArray(selectedSymbols) && typeof onToggleSymbol === "function";
   const multiSet = useMemo(
     () => new Set((selectedSymbols ?? [symbol]).map((s) => s.toUpperCase())),
     [selectedSymbols, symbol],
   );
-  const extraCount = isMultiMode && selectedSymbols.length > 1 ? selectedSymbols.length - 1 : 0;
 
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -130,11 +149,445 @@ export function DeskSymbolPicker({
     })).filter((g) => g.items.length > 0);
   }, [assetFilter, query]);
 
-  const handleChoose = (nextSymbol: string) => {
-    onSelect(nextSymbol);
-    setOpen(false);
-    setQuery("");
-  };
+  const flatItems = useMemo(() => grouped.flatMap((g) => g.items), [grouped]);
+
+  const itemIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    flatItems.forEach((item, idx) => map.set(item.symbol, idx));
+    return map;
+  }, [flatItems]);
+
+  const safeHighlightedIndex =
+    flatItems.length === 0 ? -1 : Math.min(highlightedIndex, flatItems.length - 1);
+
+  useEffect(() => {
+    itemRefs.current.length = flatItems.length;
+  }, [flatItems.length]);
+
+  useEffect(() => {
+    if (keyboardNavTick === 0 || safeHighlightedIndex < 0) return;
+    itemRefs.current[safeHighlightedIndex]?.scrollIntoView({ block: "nearest" });
+  }, [safeHighlightedIndex, keyboardNavTick]);
+
+  const handleQueryChange = useCallback((next: string) => {
+    setQuery(next);
+    setHighlightedIndex(0);
+    setKeyboardNavTick((t) => t + 1);
+  }, []);
+
+  const handleFilterChange = useCallback((next: AssetFilter) => {
+    setAssetFilter(next);
+    setHighlightedIndex(0);
+    setKeyboardNavTick((t) => t + 1);
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const handlePanelKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLDivElement>) => {
+      if (flatItems.length === 0) return;
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const nextIdx =
+          safeHighlightedIndex < 0 ? 0 : (safeHighlightedIndex + 1) % flatItems.length;
+        setHighlightedIndex(nextIdx);
+        setKeyboardNavTick((t) => t + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const nextIdx =
+          safeHighlightedIndex <= 0 ? flatItems.length - 1 : safeHighlightedIndex - 1;
+        setHighlightedIndex(nextIdx);
+        setKeyboardNavTick((t) => t + 1);
+      } else if (e.key === "Enter") {
+        const targetEl = e.target as HTMLElement | null;
+        const canTriggerChoice =
+          targetEl === inputRef.current ||
+          targetEl === e.currentTarget ||
+          targetEl?.getAttribute("role") === "listbox";
+        if (!canTriggerChoice) return;
+        const target = flatItems[safeHighlightedIndex];
+        if (target) {
+          e.preventDefault();
+          onChoose(target.symbol);
+        }
+      }
+    },
+    [flatItems, onChoose, safeHighlightedIndex],
+  );
+
+  const handleRowPointerMove = useCallback(
+    (flatIdx: number, e: PointerEvent<HTMLDivElement>) => {
+      if (flatIdx < 0) return;
+      const last = lastPointerPosRef.current;
+      if (last && Math.abs(e.clientX - last.x) <= 1 && Math.abs(e.clientY - last.y) <= 1) {
+        return;
+      }
+      lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
+      setHighlightedIndex(flatIdx);
+    },
+    [],
+  );
+
+  const activeFilterLabel =
+    assetFilter === "all"
+      ? null
+      : isVi
+        ? ASSET_LABELS[assetFilter].vi
+        : ASSET_LABELS[assetFilter].en;
+
+  return (
+    <div
+      data-slot="symbol-picker-panel"
+      onKeyDown={handlePanelKeyDown}
+      className="flex flex-col"
+    >
+      {isMultiMode && selectedSymbols ? (
+        <div className="border-b border-border/55 bg-foreground/[0.03] px-3 py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[10.5px]">
+            <span className="font-medium text-muted-foreground">
+              {isVi
+                ? `Cặp Playbook đang chọn (${selectedSymbols.length})`
+                : `Playbook Pairs (${selectedSymbols.length})`}
+            </span>
+            {onResetSymbols && (selectedSymbols.length > 1 || selectedSymbols[0] !== "XAUUSD") ? (
+              <button
+                type="button"
+                onClick={() => onResetSymbols()}
+                className="font-mono text-[10px] text-primary hover:underline cursor-pointer"
+              >
+                {isVi ? "Chỉ XAUUSD" : "XAUUSD only"}
+              </button>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {selectedSymbols.map((sel) => {
+              const isActive = sel.toUpperCase() === symbol.toUpperCase();
+              return (
+                <div
+                  key={sel}
+                  className={cn(
+                    "inline-flex items-center rounded-md border font-mono text-[10.5px] transition-colors",
+                    isActive
+                      ? "border-primary/45 bg-primary/12 text-primary font-semibold"
+                      : "border-border/70 bg-card text-foreground",
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onChoose(sel)}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 cursor-pointer"
+                  >
+                    <SymbolLogo symbol={sel} size="xs" ringClassName="ring-card" />
+                    <span>{sel}</span>
+                  </button>
+                  {selectedSymbols.length > 1 && onToggleSymbol ? (
+                    <button
+                      type="button"
+                      onClick={() => onToggleSymbol(sel)}
+                      aria-label={isVi ? `Bỏ ${sel}` : `Remove ${sel}`}
+                      className="pr-1 py-0.5 text-muted-foreground hover:text-bear cursor-pointer"
+                    >
+                      <XIcon className="size-2.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Flush Spotlight Search Header */}
+      <div className="flex h-9.5 items-center gap-2 border-b border-border/55 bg-foreground/[0.02] px-3">
+        <SearchIcon
+          className={cn(
+            "size-3.5 shrink-0 transition-colors duration-150",
+            query.trim().length > 0 ? "text-primary" : "text-muted-foreground",
+          )}
+          aria-hidden="true"
+        />
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          onChange={(e) => handleQueryChange(e.target.value)}
+          aria-label={isVi ? "Tìm mã tài sản" : "Search trading symbol"}
+          placeholder={
+            isVi ? "Tìm mã (XAUUSD, EURUSD, BTC...)" : "Search symbol (XAUUSD, EURUSD, BTC...)"
+          }
+          className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/75"
+          autoFocus
+        />
+        {query ? (
+          <button
+            type="button"
+            onClick={() => {
+              handleQueryChange("");
+              inputRef.current?.focus({ preventScroll: true });
+            }}
+            aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
+            className="flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+          >
+            <XIcon className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : (
+          <kbd className="hidden sm:inline-flex shrink-0 items-center rounded border border-border/60 bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] font-medium leading-none text-muted-foreground/80">
+            ESC
+          </kbd>
+        )}
+      </div>
+
+      {/* Sleek Flat Category Filter Bar */}
+      <div
+        role="tablist"
+        aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
+        className="flex items-center justify-between gap-0.5 overflow-x-auto border-b border-border/55 px-2 py-1.5 [scrollbar-width:none]"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={assetFilter === "all"}
+          onClick={() => handleFilterChange("all")}
+          className={cn(
+            "shrink-0 rounded-md px-2 py-1 font-sans text-[11px] font-medium transition-colors duration-150 cursor-pointer",
+            assetFilter === "all"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+          )}
+        >
+          {isVi ? "Tất cả" : "All"}
+        </button>
+        {ASSET_ORDER.map((cat) => {
+          const isActive = assetFilter === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => handleFilterChange(cat)}
+              className={cn(
+                "shrink-0 rounded-md px-2 py-1 font-sans text-[11px] font-medium transition-colors duration-150 cursor-pointer",
+                isActive
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+              )}
+            >
+              {isVi ? ASSET_LABELS[cat].vi : ASSET_LABELS[cat].en}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Scrollable Single-Column Instrument List */}
+      <ScrollArea className="h-[316px] max-h-[56dvh]" viewportClassName="py-1.5 ps-1.5 pe-2.5">
+        {grouped.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2.5 py-10 px-4 text-center">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-foreground">
+                {query
+                  ? isVi
+                    ? `Không tìm thấy mã "${query}"`
+                    : `No symbols found for "${query}"`
+                  : isVi
+                    ? "Không có mã phù hợp trong nhóm này."
+                    : "No matching symbols in this category."}
+              </p>
+              {activeFilterLabel ? (
+                <p className="text-[11px] text-muted-foreground">
+                  {isVi
+                    ? `Đang lọc theo: ${activeFilterLabel}`
+                    : `Filtered by: ${activeFilterLabel}`}
+                </p>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setAssetFilter("all");
+                setHighlightedIndex(0);
+                inputRef.current?.focus({ preventScroll: true });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-accent cursor-pointer"
+            >
+              <RotateCcwIcon className="size-3" aria-hidden="true" />
+              <span>{isVi ? "Đặt lại bộ lọc" : "Reset filter"}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {grouped.map((group) => (
+              <div key={group.assetClass} className="space-y-1">
+                <div className="flex items-center gap-2 px-2 pt-0.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/75">
+                    {isVi ? ASSET_LABELS[group.assetClass].vi : ASSET_LABELS[group.assetClass].en}
+                  </span>
+                  <span className="h-px flex-1 bg-border/45" aria-hidden="true" />
+                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground/60">
+                    {group.items.length}
+                  </span>
+                </div>
+
+                <div
+                  role="listbox"
+                  aria-label={isVi ? ASSET_LABELS[group.assetClass].vi : ASSET_LABELS[group.assetClass].en}
+                  className="flex flex-col gap-0.5"
+                >
+                  {group.items.map((item) => {
+                    const flatIdx = itemIndexMap.get(item.symbol) ?? -1;
+                    const isHighlighted = flatIdx === safeHighlightedIndex;
+                    const isSelected = item.symbol === symbol;
+                    const isChecked = multiSet.has(item.symbol.toUpperCase());
+                    const canUncheck = !isChecked || (selectedSymbols?.length ?? 1) > 1;
+
+                    return (
+                      <div
+                        key={item.symbol}
+                        ref={(el) => {
+                          if (flatIdx >= 0) itemRefs.current[flatIdx] = el;
+                        }}
+                        role="option"
+                        aria-selected={isSelected}
+                        data-highlighted={isHighlighted ? "true" : undefined}
+                        onPointerMove={(e) => handleRowPointerMove(flatIdx, e)}
+                        className={cn(
+                          "group/row flex items-center justify-between gap-1 rounded-xl border transition-colors duration-100 min-w-0",
+                          isSelected && isHighlighted
+                            ? "border-primary/55 bg-primary/18 text-primary"
+                            : isSelected
+                              ? "border-primary/30 bg-primary/10 text-primary"
+                              : isHighlighted
+                                ? "border-border-strong/80 bg-foreground/[0.09] text-foreground"
+                                : isChecked && isMultiMode
+                                  ? "border-primary/25 bg-primary/5 text-foreground"
+                                  : "border-transparent bg-transparent text-foreground",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onChoose(item.symbol)}
+                          className="flex h-8.5 flex-1 min-w-0 items-center gap-2 px-2 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+                        >
+                          <SymbolLogo
+                            symbol={item.symbol}
+                            size="md"
+                            ringClassName="ring-popover"
+                          />
+                          <span className="font-mono text-[12px] font-semibold tracking-tight shrink-0">
+                            {item.symbol}
+                          </span>
+                          <span
+                            className={cn(
+                              "ml-auto text-right text-[11px] truncate",
+                              isSelected
+                                ? "text-primary/80"
+                                : isHighlighted
+                                  ? "text-foreground/75"
+                                  : "text-muted-foreground",
+                            )}
+                          >
+                            {item.label}
+                          </span>
+                          {!isMultiMode ? (
+                            <span className="w-4 shrink-0 flex items-center justify-center">
+                              {isSelected ? (
+                                <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+                              ) : null}
+                            </span>
+                          ) : null}
+                        </button>
+
+                        {isMultiMode && onToggleSymbol ? (
+                          <button
+                            type="button"
+                            disabled={!canUncheck}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleSymbol(item.symbol);
+                            }}
+                            aria-pressed={isChecked}
+                            aria-label={
+                              isChecked
+                                ? isVi
+                                  ? `Bỏ chọn ${item.symbol}`
+                                  : `Unselect ${item.symbol}`
+                                : isVi
+                                  ? `Thêm ${item.symbol}`
+                                  : `Add ${item.symbol}`
+                            }
+                            title={
+                              isChecked
+                                ? isVi
+                                  ? "Bỏ khỏi danh sách quét"
+                                  : "Remove from scan list"
+                                : isVi
+                                  ? "Thêm vào danh sách quét"
+                                  : "Add to scan list"
+                            }
+                            className={cn(
+                              "mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                              isChecked
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border/80 bg-background/60 text-transparent hover:border-primary/60",
+                            )}
+                          >
+                            <CheckIcon className="size-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </ScrollArea>
+    </div>
+  );
+}
+
+/**
+ * Shared PanelUI instrument selector across Terminal and Playbook.
+ * Uses PanelUI Button, ScrollArea, Badge, RollingNumber, and bespoke inline SVG SymbolLogo badges.
+ */
+export function DeskSymbolPicker({
+  symbol,
+  isVi,
+  onSelect,
+  selectedSymbols,
+  onToggleSymbol,
+  onResetSymbols,
+  variant = "terminal",
+  livePrice = null,
+  priceTrend = "flat",
+  decimals = 2,
+  stanceTone = null,
+  onOpenCommandPalette: _onOpenCommandPalette,
+  triggerTestId,
+  className,
+}: DeskSymbolPickerProps) {
+  const [open, setOpen] = useState(false);
+
+  const activeAssetClass = useMemo(() => classifySymbol(symbol).assetClass, [symbol]);
+  const activeAssetLabel = isVi
+    ? ASSET_LABELS[activeAssetClass].shortVi
+    : ASSET_LABELS[activeAssetClass].shortEn;
+
+  const isMultiMode =
+    variant === "playbook" &&
+    Array.isArray(selectedSymbols) &&
+    typeof onToggleSymbol === "function";
+  const extraCount = isMultiMode && selectedSymbols.length > 1 ? selectedSymbols.length - 1 : 0;
+
+  const handleChoose = useCallback(
+    (nextSymbol: string) => {
+      onSelect(nextSymbol);
+      setOpen(false);
+    },
+    [onSelect],
+  );
 
   const spineToneClass =
     stanceTone === "buy"
@@ -146,13 +599,7 @@ export function DeskSymbolPicker({
           : "bg-primary";
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setQuery("");
-      }}
-    >
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -177,7 +624,7 @@ export function DeskSymbolPicker({
         >
           {variant === "terminal" ? (
             <>
-              <CandlestickChartIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+              <SymbolLogo symbol={symbol} size="sm" ringClassName="ring-card" />
               <span className="font-bold text-xs tracking-tight text-foreground">{symbol}</span>
               {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
                 <Badge
@@ -206,6 +653,7 @@ export function DeskSymbolPicker({
           ) : (
             <>
               <span className={cn("w-[3px] h-4 rounded-full shrink-0", spineToneClass)} aria-hidden="true" />
+              <SymbolLogo symbol={symbol} size="sm" ringClassName="ring-card" />
               <span className="font-bold text-foreground tracking-tight">{symbol}</span>
               <Badge
                 variant="secondary"
@@ -226,250 +674,31 @@ export function DeskSymbolPicker({
               ) : null}
             </>
           )}
-          <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+          <ChevronDownIcon
+            className={cn(
+              "size-3 text-muted-foreground shrink-0 transition-transform duration-150",
+              open && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
         </Button>
       </PopoverTrigger>
 
       <PopoverContent
         align="start"
-        className="w-[min(24.5rem,calc(100dvw-1rem))] p-0 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg z-50"
+        sideOffset={6}
+        data-dropdown-motion="true"
+        className="w-[min(22rem,calc(100dvw-1rem))] p-0 overflow-hidden rounded-2xl z-50"
       >
-        {isMultiMode && selectedSymbols ? (
-          <div className="border-b border-border/70 bg-muted/25 px-2.5 py-2 space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-[10.5px]">
-              <span className="font-medium text-muted-foreground">
-                {isVi
-                  ? `Cặp Playbook đang chọn (${selectedSymbols.length})`
-                  : `Playbook Pairs (${selectedSymbols.length})`}
-              </span>
-              {onResetSymbols && (selectedSymbols.length > 1 || selectedSymbols[0] !== "XAUUSD") ? (
-                <button
-                  type="button"
-                  onClick={() => onResetSymbols()}
-                  className="font-mono text-[10px] text-primary hover:underline cursor-pointer"
-                >
-                  {isVi ? "Chỉ XAUUSD" : "XAUUSD only"}
-                </button>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              {selectedSymbols.map((sel) => {
-                const isActive = sel.toUpperCase() === symbol.toUpperCase();
-                return (
-                  <div
-                    key={sel}
-                    className={cn(
-                      "inline-flex items-center rounded-md border font-mono text-[10.5px] transition-colors",
-                      isActive
-                        ? "border-primary/50 bg-primary/15 text-primary font-semibold"
-                        : "border-border/70 bg-card text-foreground",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleChoose(sel)}
-                      className="px-1.5 py-0.5 cursor-pointer"
-                    >
-                      {sel}
-                    </button>
-                    {selectedSymbols.length > 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => onToggleSymbol(sel)}
-                        aria-label={isVi ? `Bỏ ${sel}` : `Remove ${sel}`}
-                        className="pr-1 py-0.5 text-muted-foreground hover:text-bear cursor-pointer"
-                      >
-                        <XIcon className="size-2.5" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Search Bar */}
-        <div className="border-b border-border/70 p-2">
-          <Input.Group size="sm" className="bg-background/70">
-            <Input.Addon align="start">
-              <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </Input.Addon>
-            <Input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                isVi ? "Tìm mã (XAUUSD, EURUSD, BTC...)" : "Search symbol (XAUUSD, EURUSD, BTC...)"
-              }
-              className="text-xs font-mono placeholder:font-sans"
-              autoFocus
-            />
-            {query ? (
-              <Input.Addon align="end" className="pe-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => setQuery("")}
-                  aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                  className="size-5 rounded text-muted-foreground"
-                >
-                  <XIcon className="size-3" aria-hidden="true" />
-                </Button>
-              </Input.Addon>
-            ) : null}
-          </Input.Group>
-        </div>
-
-        {/* Asset Class Filter Track */}
-        <div className="overflow-x-auto border-b border-border/70 bg-muted/35 px-2 py-1.5 [scrollbar-width:none]">
-          <ButtonGroup
-            aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
-            className="w-max min-w-full"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-pressed={assetFilter === "all"}
-              onClick={() => setAssetFilter("all")}
-              className="h-6 px-2 font-mono text-[10.5px]"
-            >
-              {isVi ? "Tất cả" : "All"}
-            </Button>
-            {ASSET_ORDER.map((cat) => (
-              <Button
-                key={cat}
-                type="button"
-                variant="ghost"
-                size="xs"
-                aria-pressed={assetFilter === cat}
-                onClick={() => setAssetFilter(cat)}
-                className="h-6 px-2 font-mono text-[10.5px]"
-              >
-                {isVi ? ASSET_LABELS[cat].vi : ASSET_LABELS[cat].en}
-              </Button>
-            ))}
-          </ButtonGroup>
-        </div>
-
-        {/* Scrollable Grouped Symbol List */}
-        <ScrollArea className="h-[300px] max-h-[55dvh]" viewportClassName="p-2 space-y-2.5">
-          {grouped.length === 0 ? (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              {query
-                ? isVi
-                  ? `Không tìm thấy mã "${query}"`
-                  : `No symbols found for "${query}"`
-                : isVi
-                  ? "Không tìm thấy mã phù hợp."
-                  : "No matching symbols."}
-            </div>
-          ) : (
-            grouped.map((group) => (
-              <div key={group.assetClass} className="space-y-1">
-                <div className="flex items-center justify-between px-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                  <span>
-                    {isVi ? ASSET_LABELS[group.assetClass].vi : ASSET_LABELS[group.assetClass].en}
-                  </span>
-                  <Badge variant="outline" size="sm" className="h-4 px-1 text-[9.5px] font-mono">
-                    {group.items.length}
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-2 gap-1">
-                  {group.items.map((item) => {
-                    const isSelected = item.symbol === symbol;
-                    const isChecked = multiSet.has(item.symbol.toUpperCase());
-                    const canUncheck = !isChecked || (selectedSymbols?.length ?? 1) > 1;
-                    return (
-                      <div
-                        key={item.symbol}
-                        className={cn(
-                          "flex items-center justify-between gap-1 rounded-lg border transition-colors min-w-0",
-                          isSelected
-                            ? "border-primary/50 bg-primary/12 text-primary"
-                            : isChecked && isMultiMode
-                              ? "border-primary/30 bg-primary/5 text-foreground"
-                              : "border-border/60 bg-card text-foreground hover:border-border hover:bg-muted/50",
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleChoose(item.symbol)}
-                          className="flex-1 min-w-0 px-2 py-1.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-l-lg"
-                        >
-                          <div className="font-mono text-[11px] font-semibold leading-tight truncate">
-                            {item.symbol}
-                          </div>
-                          <div className="text-[10px] text-muted-foreground truncate">
-                            {item.label}
-                          </div>
-                        </button>
-                        {isMultiMode ? (
-                          <button
-                            type="button"
-                            disabled={!canUncheck}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onToggleSymbol(item.symbol);
-                            }}
-                            aria-pressed={isChecked}
-                            aria-label={
-                              isChecked
-                                ? isVi
-                                  ? `Bỏ chọn ${item.symbol}`
-                                  : `Unselect ${item.symbol}`
-                                : isVi
-                                  ? `Thêm ${item.symbol}`
-                                  : `Add ${item.symbol}`
-                            }
-                            title={
-                              isChecked
-                                ? isVi
-                                  ? "Bỏ khỏi danh sách quét"
-                                  : "Remove from scan list"
-                                : isVi
-                                  ? "Thêm vào danh sách quét"
-                                  : "Add to scan list"
-                            }
-                            className={cn(
-                              "mr-1.5 flex size-5 shrink-0 items-center justify-center rounded border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-                              isChecked
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border/80 bg-background/60 text-transparent hover:border-primary/60",
-                            )}
-                          >
-                            <CheckIcon className="size-3" aria-hidden="true" />
-                          </button>
-                        ) : isSelected ? (
-                          <CheckIcon className="mr-2 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
-        </ScrollArea>
-
-        {/* Optional Command Palette Shortcut */}
-        {onOpenCommandPalette ? (
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() => {
-              setOpen(false);
-              setQuery("");
-              onOpenCommandPalette();
-            }}
-            className="w-full h-auto py-2 border-t border-border/70 bg-muted/30 rounded-none gap-1.5 text-[11px] text-primary"
-          >
-            <SearchIcon className="size-3" aria-hidden="true" />
-            <span>{isVi ? "Mở Command Palette (⌘K)" : "Open Command Palette (⌘K)"}</span>
-          </Button>
-        ) : null}
+        <DeskSymbolPickerPanel
+          symbol={symbol}
+          isVi={isVi}
+          onChoose={handleChoose}
+          selectedSymbols={selectedSymbols}
+          onToggleSymbol={onToggleSymbol}
+          onResetSymbols={onResetSymbols}
+          isMultiMode={isMultiMode}
+        />
       </PopoverContent>
     </Popover>
   );
