@@ -591,7 +591,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-72 p-3 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg z-50 space-y-3 text-xs"
+                className="w-72 p-3 rounded-xl z-50 space-y-3 text-xs"
               >
                 <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">

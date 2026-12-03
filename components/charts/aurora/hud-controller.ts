@@ -487,30 +487,41 @@ export class HUDController {
         if (boxW >= 6 && boxH >= 4) {
           const accent = hoveredBox.borderColor || hoveredBox.labelColor || "#38bdf8";
           ctx.save();
-          if (hoveredBox.subKind === "killzone" && hoveredBox.displayMode === "ribbon") {
-            ctx.fillStyle = colorToRgba(accent, 0.07);
-            ctx.fillRect(xLeft, minY, boxW, boxH);
-            ctx.strokeStyle = colorToRgba(accent, 0.72);
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.moveTo(xLeft, snap(minY));
-            ctx.lineTo(xRight, snap(minY));
-            ctx.moveTo(xLeft, snap(maxY));
-            ctx.lineTo(xRight, snap(maxY));
-            ctx.stroke();
-            if (hoveredBox.midline && boxH >= 12) {
-              const midY = snap((minY + maxY) / 2);
-              ctx.strokeStyle = colorToRgba(hoveredBox.midlineColor || accent, 0.65);
-              ctx.lineWidth = 1;
-              ctx.setLineDash([3, 3]);
-              ctx.beginPath();
-              ctx.moveTo(xLeft, midY);
-              ctx.lineTo(xRight, midY);
-              ctx.stroke();
+          if (hoveredBox.subKind === "killzone") {
+            const isRibbonKz = hoveredBox.displayMode === "ribbon";
+            if (isRibbonKz) {
+              ctx.fillStyle = colorToRgba(accent, 0.07);
+              ctx.fillRect(xLeft, minY, boxW, boxH);
+              ctx.strokeStyle = colorToRgba(accent, 0.72);
+              ctx.lineWidth = 1.25;
               ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(xLeft, snap(minY));
+              ctx.lineTo(xRight, snap(minY));
+              ctx.moveTo(xLeft, snap(maxY));
+              ctx.lineTo(xRight, snap(maxY));
+              ctx.stroke();
             }
-          } else if (hoveredBox.subKind !== "killzone") {
+            const shouldDrawKzMidline =
+              hoveredBox.midline &&
+              hoveredBox.top > hoveredBox.bottom &&
+              boxH >= 12 &&
+              (isRibbonKz || hoveredBox.midlineVisibility === "hover");
+            if (shouldDrawKzMidline) {
+              const midPrice = (hoveredBox.top + hoveredBox.bottom) / 2;
+              const midY = snap(priceToScreenY(midPrice, viewport.priceRange, activeMainH));
+              if (Number.isFinite(midY) && midY > minY + 2 && midY < maxY - 2) {
+                ctx.strokeStyle = colorToRgba(hoveredBox.midlineColor || accent, 0.65);
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(xLeft, midY);
+                ctx.lineTo(xRight, midY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+            }
+          } else {
             ctx.strokeStyle = colorToRgba(accent, 0.85);
             ctx.lineWidth = 1.5;
             ctx.setLineDash([]);

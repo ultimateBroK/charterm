@@ -21,6 +21,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import type { ChartDrawingTool, MagnetMode } from "./drawings";
 
@@ -123,7 +124,6 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             size="sm"
             orientation="vertical"
             aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
-            className="bg-popover/95"
           >
             <Toolbar.Button
               label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
@@ -164,7 +164,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 
       {/* Selected Drawing Quick Action Pill */}
       {selectedDrawingId && (
-        <div className="pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex items-center gap-1.5 rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-[11px] font-mono shadow-md">
+        <div className={cn("pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-mono", FROSTED_TOOLTIP_SURFACE)}>
           <span className="text-muted-foreground">
             {isVi ? "Đã chọn hình vẽ" : "Drawing selected"}
           </span>
@@ -197,7 +197,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             size="sm"
             orientation={isDesktop ? "vertical" : "horizontal"}
             aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-            className="bg-popover/95 overflow-x-auto scrollbar-none"
+            className="overflow-x-auto scrollbar-none"
           >
           <Toolbar.Group
             value={activeTool}

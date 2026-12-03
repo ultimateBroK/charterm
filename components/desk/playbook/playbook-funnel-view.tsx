@@ -601,7 +601,7 @@ export function PlaybookFunnelView({
                       side="left"
                       align="end"
                       collisionPadding={12}
-                      className="w-[min(20rem,calc(100vw-1.5rem))] p-3 space-y-2.5 text-xs bg-popover border-border"
+                      className="w-[min(20rem,calc(100vw-1.5rem))] p-3 space-y-2.5 text-xs"
                     >
                       <div className="font-semibold text-[13px] text-foreground">
                         {isVi ? activeStage.questionVi : activeStage.questionEn}

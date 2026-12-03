@@ -33,6 +33,11 @@ import {
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 
 export type AiCopilotDeckProps = {
   settings: LabSettings;
@@ -184,7 +189,8 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-provider"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 space-y-3 transition-shadow",
+          "rounded-2xl p-3 sm:p-3.5 space-y-3 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "ai-provider" && "ring-2 ring-primary/60",
         )}
       >
@@ -240,8 +246,8 @@ export function AiCopilotDeck({
                   className={cn(
                     "flex min-h-[52px] flex-col justify-between gap-1.5 rounded-xl border p-2.5 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border bg-background/50 text-muted-foreground hover:border-border-strong hover:text-foreground",
+                      ? FROSTED_PANEL_CARD_ACTIVE
+                      : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -452,7 +458,8 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-thinking"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 flex items-center justify-between gap-3 transition-shadow",
+          "rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-3 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "ai-thinking" && "ring-2 ring-primary/60",
         )}
       >
@@ -480,7 +487,8 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-apikey"
         className={cn(
-          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 space-y-2.5 transition-shadow",
+          "rounded-2xl p-3 sm:p-3.5 space-y-2.5 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "ai-apikey" && "ring-2 ring-primary/60",
         )}
       >

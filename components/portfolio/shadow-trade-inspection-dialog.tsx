@@ -372,7 +372,7 @@ export function ShadowTradeInspectionDialog({
         showClose={false}
         blur={false}
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[min(92vw,1140px)] flex flex-col gap-0 p-0 rounded-l-[22px] rounded-r-none border-l border-border bg-background shadow-2xl overflow-hidden text-foreground",
+          "w-[96vw] max-w-[96vw] sm:max-w-[min(92vw,1140px)] flex flex-col gap-0 p-0 rounded-l-[22px] rounded-r-none overflow-hidden text-foreground",
           isFullscreenChart && "sm:max-w-[98vw]"
         )}
       >

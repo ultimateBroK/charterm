@@ -599,6 +599,7 @@ export function renderBoxes(
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = b.borderWidth ?? (hasPriceBounds ? 1.1 : 1);
 
+        let kzMidY: number | null = null;
         if (hasPriceBounds) {
           if (isKillzone) {
             ctx.strokeStyle = colorToRgba(strokeColor, (isDark ? 0.38 : 0.48) * borderScale);
@@ -606,6 +607,31 @@ export function renderBoxes(
             ctx.globalAlpha = 1;
             ctx.setLineDash([]);
             ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
+            if (
+              b.midline &&
+              b.midlineVisibility !== "hover" &&
+              b.top > b.bottom &&
+              boxWidth >= 16 &&
+              boxHeight >= 12
+            ) {
+              const midPrice = (b.top + b.bottom) / 2;
+              const rawMidY = snap(priceToScreenY(midPrice, viewport.priceRange, mainPlotHeight));
+              if (Number.isFinite(rawMidY) && rawMidY > minY + 2 && rawMidY < maxY - 2) {
+                kzMidY = rawMidY;
+                ctx.strokeStyle = colorToRgba(
+                  b.midlineColor || strokeColor,
+                  (isDark ? 0.55 : 0.62) * borderScale,
+                );
+                ctx.lineWidth = 1;
+                ctx.globalAlpha = 1;
+                ctx.setLineDash(DASH_DASHED);
+                ctx.beginPath();
+                ctx.moveTo(snap(xLeft), kzMidY);
+                ctx.lineTo(snap(xRight), kzMidY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+            }
           } else {
             // Top & bottom High/Low rails
             const hDash = b.borderStyle === "dashed" ? DASH_DASHED : [];
@@ -692,12 +718,53 @@ export function renderBoxes(
                 visibleLeft + 2,
                 Math.min(visibleRight - labelW - 2, visibleMidX - labelW / 2),
               );
+              const preferredY =
+                kzMidY != null
+                  ? kzMidY - LABEL_HEIGHT - 1
+                  : (minY + maxY) / 2 - LABEL_HEIGHT / 2;
               const labelY = Math.max(
                 minY + 2,
-                Math.min(maxY - LABEL_HEIGHT - 2, (minY + maxY) / 2 - LABEL_HEIGHT / 2),
+                Math.min(maxY - LABEL_HEIGHT - 2, preferredY),
               );
               if (boxHeight >= LABEL_HEIGHT + 4 && visibleRight - visibleLeft >= labelW + 4) {
                 submitFlatLabel(ctx, baseLabel, labelX, labelY, LABEL_PRIORITY.session, labelStyle);
+                if (
+                  kzMidY != null &&
+                  !fastPass &&
+                  !isZoomedOut &&
+                  b.midlineLabel &&
+                  boxHeight >= 32 &&
+                  !isSessionDimmed
+                ) {
+                  const midFont = `500 9.5px ${LABEL_FONT_FAMILY}`;
+                  const midStyle = {
+                    color: colorToRgba(
+                      b.midlineColor || b.labelColor || strokeColor,
+                      isDark ? 0.78 : 0.85,
+                    ),
+                    background: null,
+                    font: midFont,
+                  };
+                  const { w: midW } = measureFlatLabel(ctx, b.midlineLabel, midStyle);
+                  const midX = Math.max(visibleLeft + 4, visibleRight - midW - 2);
+                  const midLabelY = Math.max(
+                    minY + 2,
+                    Math.min(maxY - LABEL_HEIGHT - 2, kzMidY - LABEL_HEIGHT + 1),
+                  );
+                  if (
+                    visibleRight - visibleLeft >= labelW + midW * 2 + 12 &&
+                    midX > labelX + labelW + 4
+                  ) {
+                    submitFlatLabel(
+                      ctx,
+                      b.midlineLabel,
+                      midX,
+                      midLabelY,
+                      LABEL_PRIORITY.session,
+                      midStyle,
+                    );
+                  }
+                }
               }
             } else {
               submitFlatLabel(ctx, baseLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {

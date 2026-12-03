@@ -1372,7 +1372,7 @@ export function BlogArticleShell({
           side="bottom"
           align="end"
           sideOffset={8}
-          className="rounded-2xl border-border/80 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
+          className="rounded-2xl"
         >
           <Menu.Group>
             <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
@@ -1550,7 +1550,6 @@ export function BlogArticleShell({
 
                     <Sheet.Content
                       size="half"
-                      className="border border-border/80 bg-card/76 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
                     >
                       <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
                       <Sheet.Body className="space-y-3">
@@ -1600,7 +1599,7 @@ export function BlogArticleShell({
                       side="top"
                       align="end"
                       sideOffset={10}
-                      className="rounded-2xl border-border/80 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]"
+                      className="rounded-2xl"
                     >
                       <Menu.Group>
                         <Menu.GroupLabel>Cỡ chữ</Menu.GroupLabel>

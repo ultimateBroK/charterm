@@ -32,6 +32,7 @@ import {
 import { Usage } from "@/components/panelui/usage";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { cn } from "@/lib/utils";
+import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import { formatDateTimeSeparated } from "@/lib/time/display";
 import {
   PROVIDERS,
@@ -928,7 +929,10 @@ const AssistantActionBar: FC = () => {
           side="bottom"
           align="start"
           sideOffset={6}
-          className="aui-action-bar-more-content bg-popover border border-border shadow-md text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-40 overflow-hidden rounded-xl p-1.5"
+          className={cn(
+            "aui-action-bar-more-content data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-40 overflow-hidden rounded-xl p-1.5",
+            FROSTED_POPOVER_SURFACE,
+          )}
         >
           <MessageMetadataHeader />
           <ActionBarPrimitive.Copy asChild>

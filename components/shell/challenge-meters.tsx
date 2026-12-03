@@ -34,6 +34,7 @@ import { DurationFlow } from "@/components/desk/rolling-time";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 
 const RAIL_CARD_CHALLENGE_KEY = "charterm:rail-card-challenge";
 const LEGACY_RAIL_CARD_CHALLENGE_KEY = "chat-lab:rail-card-challenge";
@@ -417,7 +418,7 @@ export function ChallengeMeters({
 
                     <GaugeTooltip
                       position="value"
-                      className="rounded-lg border border-border-strong bg-popover text-popover-foreground shadow-lg px-2.5 py-1.5"
+                      className={cn("rounded-lg px-2.5 py-1.5", FROSTED_TOOLTIP_SURFACE)}
                     >
                       {() => (
                         <div className="flex flex-col gap-0.5 text-[11px]">
@@ -575,7 +576,7 @@ export function ChallengeMeters({
                   </GaugeText>
                   <GaugeTooltip
                     position="top"
-                    className="rounded-lg border border-border-strong bg-popover text-popover-foreground shadow-lg px-2.5 py-1.5"
+                    className={cn("rounded-lg px-2.5 py-1.5", FROSTED_TOOLTIP_SURFACE)}
                   >
                     {() => (
                       <div className="flex flex-col gap-0.5 text-[11px]">
@@ -753,7 +754,7 @@ export function ChallengeMeters({
                   </GaugeText>
                   <GaugeTooltip
                     position="top"
-                    className="rounded-lg border border-border-strong bg-popover text-popover-foreground shadow-lg px-2.5 py-1.5"
+                    className={cn("rounded-lg px-2.5 py-1.5", FROSTED_TOOLTIP_SURFACE)}
                   >
                     {() => (
                       <div className="flex flex-col gap-0.5 text-[11px]">

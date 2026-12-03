@@ -62,7 +62,7 @@ function CopilotDrawerHeader({
   modelName?: string;
 }) {
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3.5 bg-card">
+    <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3.5 bg-card/40 dark:bg-card/35">
       {/* Left: Bot Icon + Title + Model Badge */}
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0 shadow-xs">
@@ -227,7 +227,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
         detached={false}
         showClose={false}
         blur={false}
-        className="w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col border-l border-border-strong rounded-l-[22px] rounded-r-none gap-0 overflow-hidden"
+        className="w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col rounded-l-[22px] rounded-r-none gap-0 overflow-hidden"
       >
         <Sheet.Title className="sr-only">AI Copilot Workspace</Sheet.Title>
         <CopilotDrawerHeader

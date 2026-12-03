@@ -38,6 +38,7 @@ import { TradingCalendarCard } from "./trading-calendar-card";
 import { TradingRadarCards } from "./trading-radar-cards";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,
@@ -99,7 +100,7 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   const isPos = (point.cumulativePnl ?? 0) >= 0;
 
   return (
-    <div className="bg-popover border border-border rounded-xl p-3 shadow-lg min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+    <div className={cn("rounded-xl p-3 min-w-[190px] text-xs font-sans space-y-1.5 z-50", FROSTED_TOOLTIP_SURFACE)}>
       <div className="font-bold text-foreground pb-1 border-b border-border/75 text-xs">
         {label || point.date}
       </div>
@@ -183,7 +184,7 @@ function CustomDailyPnlTooltip({
   const isPos = pnl > 0;
 
   return (
-    <div className="bg-popover border border-border rounded-xl p-3 shadow-lg min-w-[180px] text-xs font-sans space-y-1.5 z-50">
+    <div className={cn("rounded-xl p-3 min-w-[180px] text-xs font-sans space-y-1.5 z-50", FROSTED_TOOLTIP_SURFACE)}>
       <div className="flex items-center justify-between gap-3 pb-1 border-b border-border/75">
         <span className="font-bold text-foreground">{point.date}</span>
         {point.fullDate && (
@@ -690,7 +691,7 @@ export function TradingOverviewCard({
                 align="end"
                 sideOffset={8}
                 collisionPadding={12}
-                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover border-border p-3 rounded-2xl shadow-lg text-xs select-none"
+                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin p-3 rounded-2xl text-xs select-none"
               >
                 <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -1487,7 +1488,7 @@ export function TradingOverviewCard({
               align="end"
               sideOffset={8}
               collisionPadding={12}
-              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin bg-popover border-border p-3 rounded-2xl shadow-lg text-xs select-none"
+              className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin p-3 rounded-2xl text-xs select-none"
             >
               <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">

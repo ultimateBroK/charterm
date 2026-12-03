@@ -14,6 +14,10 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import {
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 import { PlaybookSoundPanel } from "./playbook-sound-panel";
 
 export type AudioStudioDeckProps = {
@@ -59,8 +63,8 @@ export function AudioStudioDeck({
           className={cn(
             "flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
             channel === "mt5"
-              ? "border-primary bg-primary/10 text-foreground"
-              : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
+              ? FROSTED_PANEL_CARD_ACTIVE
+              : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
           )}
         >
           <div className="min-w-0">
@@ -94,8 +98,8 @@ export function AudioStudioDeck({
           className={cn(
             "flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
             channel === "playbook"
-              ? "border-primary bg-primary/10 text-foreground"
-              : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
+              ? FROSTED_PANEL_CARD_ACTIVE
+              : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
           )}
         >
           <div className="min-w-0">

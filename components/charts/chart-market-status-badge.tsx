@@ -155,7 +155,7 @@ export function ChartMarketStatusBadge({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-[min(20rem,calc(100dvw-1rem))] sm:w-96 p-3.5 rounded-xl border border-border bg-popover text-popover-foreground shadow-xl z-50 space-y-3"
+        className="w-[min(20rem,calc(100dvw-1rem))] sm:w-96 p-3.5 rounded-xl z-50 space-y-3"
       >
         {/* Header Strip */}
         <div className="flex items-center justify-between border-b border-border/60 pb-2.5">

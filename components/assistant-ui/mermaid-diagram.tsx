@@ -53,6 +53,7 @@ import {
   type MermaidFlowNode,
 } from "@/lib/mermaid-to-flow";
 import { cn } from "@/lib/utils";
+import { FROSTED_WINDOW_SURFACE } from "@/components/panelui/frosted-surface";
 
 export type MermaidDiagramProps = SyntaxHighlighterProps & {
   className?: string;
@@ -369,7 +370,11 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Diagram Fullscreen"
-                className="aui-mermaid-zoom-overlay bg-background fixed inset-0 z-50 flex flex-col"
+                className={cn(
+                  "aui-mermaid-zoom-overlay fixed inset-0 z-50 flex flex-col",
+                  FROSTED_WINDOW_SURFACE,
+                  "border-0 rounded-none",
+                )}
               >
                 <div className="border-border bg-muted/40 flex items-center justify-between border-b px-4 py-2.5">
                   <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">

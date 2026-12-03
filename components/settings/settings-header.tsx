@@ -25,6 +25,7 @@ import {
 import { stopAllTradingSounds, unlockTradingAudio } from "@/lib/audio/trading-sound";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { cn } from "@/lib/utils";
+import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   searchSettingsIndex,
   type SettingsDeckId,
@@ -202,7 +203,10 @@ export function SettingsHeader({
             <div
               role="listbox"
               aria-label={isVi ? "Kết quả tìm kiếm cài đặt" : "Settings search results"}
-              className="absolute inset-x-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-border-strong bg-card/80 dark:bg-popover/80 backdrop-blur-md backdrop-saturate-150 p-1.5 shadow-[var(--btn-frosted-shadow)]"
+              className={cn(
+                "absolute inset-x-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl p-1.5",
+                FROSTED_POPOVER_SURFACE,
+              )}
             >
               {results.length === 0 ? (
                 <p className="px-3 py-4 text-center text-xs text-muted-foreground">

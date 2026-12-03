@@ -239,7 +239,7 @@ const DrawerThreadPopover: FC = () => {
       <PopoverContent
         align="start"
         side="bottom"
-        className="w-72 p-0 overflow-hidden bg-popover border border-border shadow-md z-[110]"
+        className="w-72 p-0 overflow-hidden z-[110]"
       >
         <div className="flex h-9 items-center justify-between border-b border-border/30 px-3 text-xs font-semibold text-foreground">
           <span>{t.chat.threads}</span>

@@ -362,7 +362,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
           side="bottom"
           align="start"
           sideOffset={6}
-          className="w-80 p-3 bg-popover text-popover-foreground border border-border/80 shadow-xl font-sans text-caption space-y-2.5"
+          className="w-80 p-3 font-sans text-caption space-y-2.5"
         >
           {/* Model & Rule Header */}
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">

@@ -21,6 +21,11 @@ import { TOOLS } from "@/lib/ai/prompts/constants";
 import { LOCALES, LOCALE_LABEL, useI18n, type Locale } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 
 const ALL_TOOL_IDS = Object.values(TOOLS);
 
@@ -198,8 +203,8 @@ export function DeskDisplayDeck({
                     className={cn(
                       "flex min-h-[44px] sm:min-h-[40px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "border-border bg-background/50 text-muted-foreground hover:border-border-strong hover:text-foreground",
+                        ? FROSTED_PANEL_CARD_ACTIVE
+                        : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
                     )}
                   >
                     <div className="min-w-0">
@@ -285,7 +290,8 @@ export function DeskDisplayDeck({
         <section
           data-setting-section="desk-pwa"
           className={cn(
-            "rounded-2xl border border-border bg-card p-3.5 sm:p-4 flex flex-col justify-center transition-shadow",
+            "rounded-2xl p-3.5 sm:p-4 flex flex-col justify-center transition-shadow",
+            FROSTED_PANEL_CARD,
             highlightedSection === "desk-pwa" && "ring-2 ring-primary/60",
           )}
         >

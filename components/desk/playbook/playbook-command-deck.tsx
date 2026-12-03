@@ -235,7 +235,7 @@ export function PlaybookCommandDeck({
                     <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs bg-popover border-border">
+                <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <span className="font-semibold text-foreground">
                       {isVi ? "Thiết lập Playbook" : "Playbook Setup"}

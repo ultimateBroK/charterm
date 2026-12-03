@@ -260,10 +260,7 @@ export function SettingsShell({
         showGrabber={false}
         blur={false}
         data-settings-door="right"
-        className={cn(
-          "w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden",
-          "border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]",
-        )}
+        className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
       >
         <span
           aria-hidden="true"
@@ -282,10 +279,7 @@ export function SettingsShell({
         detached={true}
         showClose={false}
         showGrabber={false}
-        className={cn(
-          "h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-[28px] p-0 overflow-hidden",
-          "border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]",
-        )}
+        className="h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-[28px] p-0 overflow-hidden"
       >
         <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
         <Sheet.Description className="sr-only">{t.settings.description}</Sheet.Description>
@@ -299,10 +293,7 @@ export function SettingsShell({
       variant="plain"
       showClose={false}
       blur={true}
-      className={cn(
-        "w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] max-h-[calc(100dvh-2rem)]",
-        "p-0 rounded-[24px] overflow-hidden border border-border-strong/80 bg-card/78 dark:bg-popover/72 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]",
-      )}
+      className="w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] max-h-[calc(100dvh-2rem)] p-0 rounded-[24px] overflow-hidden"
     >
       <Dialog.Title className="sr-only">{t.settings.title}</Dialog.Title>
       <Dialog.Description className="sr-only">{t.settings.description}</Dialog.Description>

@@ -665,7 +665,7 @@ export function DeskShell({
             detached={false}
             showClose={false}
             blur={false}
-            className="p-0 w-[min(92vw,360px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none border-l border-border-strong bg-card overflow-hidden"
+            className="p-0 w-[min(92vw,360px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none overflow-hidden"
           >
             <Sheet.Title className="sr-only">
               {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}
@@ -676,7 +676,7 @@ export function DeskShell({
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
                 onCollapse={() => setMobileCockpitOpen(false)}
-                className="rounded-none border-0"
+                className="rounded-none border-0 bg-transparent"
               />
             </div>
           </Sheet.Content>

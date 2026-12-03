@@ -1378,7 +1378,7 @@ export function TerminalCanvas({
                     e.preventDefault();
                     (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
                   }}
-                  className="w-64 p-2 flex flex-col gap-2 bg-popover border-border"
+                  className="w-64 p-2 flex flex-col gap-2"
                 >
                   <ChartTemplateButton
                     indicators={indicators}

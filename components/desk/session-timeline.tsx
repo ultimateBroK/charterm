@@ -30,6 +30,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { groupByDateAndTime, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 
 const MACRO_ACTIVE_COLOR =
   "bg-info/45 border border-info text-info shadow-[0_0_8px_color-mix(in_oklab,var(--info)_40%,transparent)]";
@@ -151,7 +152,8 @@ function NewsLane({
               {isOpen ? (
                 <div
                   className={cn(
-                    "absolute bottom-6 z-40 w-60 sm:w-64 rounded-lg border border-border bg-popover p-2 text-[11px] text-popover-foreground shadow-lg",
+                    "absolute bottom-6 z-40 w-60 sm:w-64 rounded-lg p-2 text-[11px]",
+                    FROSTED_TOOLTIP_SURFACE,
                     alignRight
                       ? "right-0"
                       : alignLeft
@@ -424,7 +426,8 @@ function Track({
                 {hoveredMacroKey === key ? (
                   <div
                     className={cn(
-                      "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-[10.5px] font-mono text-popover-foreground shadow-md",
+                      "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] font-mono",
+                      FROSTED_TOOLTIP_SURFACE,
                       alignRight
                         ? "right-0"
                         : alignLeft

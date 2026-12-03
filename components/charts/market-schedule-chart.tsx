@@ -20,6 +20,7 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   getSymbolProfile,
   getSymbolMarketStatus,
@@ -554,7 +555,10 @@ export function MarketScheduleChart({
       {/* ── TOOLTIP HOVER ─────────────────────────────────────────────── */}
       {hoveredSegment && (
         <div
-          className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-[120%] rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground"
+          className={cn(
+            "fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-[120%] rounded-lg px-3 py-2 text-xs",
+            FROSTED_TOOLTIP_SURFACE,
+          )}
           style={{
             left: `${hoveredSegment.clientX}px`,
             top: `${hoveredSegment.clientY}px`,

@@ -16,6 +16,7 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { FROSTED_PANEL_CARD, FROSTED_POPOVER_SURFACE, FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
@@ -4550,7 +4551,7 @@ export const AuroraChart = memo(function AuroraChart({
               top: Math.max(82, hoveredMarkInfo.y - 12),
             }}
           >
-            <div className="flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl border border-border bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-lg">
+            <div className={cn("flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl px-3 py-2.5 text-xs", FROSTED_TOOLTIP_SURFACE)}>
               {newsItems.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -4684,7 +4685,6 @@ export const AuroraChart = memo(function AuroraChart({
             <Dialog.Content
               variant="plain"
               className={cn(
-                "bg-popover border-border shadow-xl",
                 hasBothColumns ? "sm:max-w-3xl" : "sm:max-w-lg",
               )}
             >
@@ -4747,7 +4747,7 @@ export const AuroraChart = memo(function AuroraChart({
                           return (
                             <div
                               key={m.id}
-                              className="rounded-xl border border-border-subtle bg-card p-3 space-y-2.5"
+                              className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
@@ -4824,7 +4824,7 @@ export const AuroraChart = memo(function AuroraChart({
                           return (
                             <div
                               key={m.id}
-                              className="rounded-xl border border-border-subtle bg-card p-3 space-y-2.5"
+                              className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 font-mono min-w-0">
@@ -4891,7 +4891,7 @@ export const AuroraChart = memo(function AuroraChart({
                     {otherList.map((m) => (
                       <div
                         key={m.id}
-                        className="rounded-xl border border-border-subtle bg-card px-3 py-2.5 flex items-start gap-2.5"
+                        className={cn("rounded-xl px-3 py-2.5 flex items-start gap-2.5", FROSTED_PANEL_CARD)}
                       >
                         <span className="mt-1 size-2 rounded-full shrink-0 bg-info" />
                         <div className="min-w-0">
@@ -4958,7 +4958,7 @@ export const AuroraChart = memo(function AuroraChart({
         <div
           role="menu"
           aria-label={isVi ? "Menu tùy chọn biểu đồ" : "Chart context menu"}
-          className="absolute z-[30] flex w-56 flex-col rounded-xl border border-border bg-popover p-1 text-xs text-popover-foreground shadow-lg"
+          className={cn("absolute z-[30] flex w-56 flex-col rounded-xl p-1 text-xs", FROSTED_POPOVER_SURFACE)}
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >

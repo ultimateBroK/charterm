@@ -6,6 +6,16 @@ import { Badge } from "@/components/panelui/badge";
 import { Tabs } from "@/components/panelui/tabs";
 import { Switch } from "@/components/panelui/switch";
 import { Button } from "@/components/panelui/button";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_BULL_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+  FROSTED_PANEL_CARD_TINTED,
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_CHIP_ACTIVE,
+  FROSTED_PANEL_CHROME,
+} from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -302,7 +312,7 @@ export function ChartSettingsDialog({
         showGrabber={false}
         blur={false}
         data-chart-settings-door="right"
-        className="w-[min(95vw,440px)] sm:w-[min(90vw,680px)] lg:w-[min(86vw,760px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden border-l border-border-strong bg-popover dark:bg-background"
+        className="w-[min(95vw,440px)] sm:w-[min(90vw,680px)] lg:w-[min(86vw,760px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none p-0 overflow-hidden"
       >
         <span
           aria-hidden="true"
@@ -313,7 +323,7 @@ export function ChartSettingsDialog({
           className="h-0.5 w-full shrink-0 bg-gradient-to-r from-transparent via-primary/70 to-transparent"
         />
         {/* Header */}
-        <Sheet.Header className="border-b border-border bg-muted/30 px-4 py-3 sm:px-5 sm:py-3.5 flex-row items-center justify-between gap-3">
+        <Sheet.Header className={cn("border-b border-border px-4 py-3 sm:px-5 sm:py-3.5 flex-row items-center justify-between gap-3", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center justify-center size-8 shrink-0 rounded-xl bg-primary/12 border border-primary/25 text-primary">
               <SlidersHorizontalIcon className="size-4" />
@@ -353,7 +363,7 @@ export function ChartSettingsDialog({
           }
           className="flex min-h-0 flex-1 flex-col w-full min-w-0 gap-0"
         >
-          <div className="shrink-0 px-4 sm:px-5 border-b border-border bg-muted/30 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className={cn("shrink-0 px-4 sm:px-5 border-b border-border min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", FROSTED_PANEL_CHROME)}>
             <Tabs.List className="w-full justify-start gap-2 sm:gap-5 h-9 p-0 whitespace-nowrap border-b-0">
               <Tabs.Trigger
                 value="feed"
@@ -405,8 +415,8 @@ export function ChartSettingsDialog({
                     className={cn(
                       "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
                       dataSource === "gate"
-                        ? "border-bull/45 bg-bull/10 ring-1 ring-bull/25 hover:not-disabled:bg-bull/15"
-                        : "border-border bg-card hover:not-disabled:bg-muted/40"
+                        ? FROSTED_PANEL_CARD_BULL_ACTIVE
+                        : FROSTED_PANEL_CARD_INTERACTIVE
                     )}
                   >
                     <div className="flex items-center justify-between gap-2 w-full mb-1">
@@ -433,8 +443,8 @@ export function ChartSettingsDialog({
                     className={cn(
                       "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
                       dataSource === "mt5"
-                        ? "border-primary/45 bg-primary/10 ring-1 ring-primary/25 hover:not-disabled:bg-primary/15"
-                        : "border-border bg-card hover:not-disabled:bg-muted/40"
+                        ? FROSTED_PANEL_CARD_ACTIVE
+                        : FROSTED_PANEL_CARD_INTERACTIVE
                     )}
                   >
                     <div className="flex items-center justify-between gap-2 w-full mb-1">
@@ -455,7 +465,7 @@ export function ChartSettingsDialog({
                 </div>
 
                 {/* Auto-Refresh Interval */}
-                <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+                <div className={cn("rounded-xl p-3 space-y-2", FROSTED_PANEL_CARD)}>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                       <ClockIcon className="size-3.5 text-primary" />
@@ -478,8 +488,8 @@ export function ChartSettingsDialog({
                             "h-7 px-2.5 rounded-lg text-[11px]",
                             sec > 0 && "font-mono tabular-nums",
                             active
-                              ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                              : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                              ? FROSTED_PANEL_CHIP_ACTIVE
+                              : FROSTED_PANEL_CHIP
                           )}
                         >
                           {sec === 0 ? (isVi ? "Tắt" : "Off") : `${sec}s`}
@@ -500,7 +510,7 @@ export function ChartSettingsDialog({
                   <span className="font-mono text-foreground">{symbol}</span>
                 </div>
 
-                <div className="p-3 rounded-xl border border-border bg-card space-y-2.5">
+                <div className={cn("p-3 rounded-xl space-y-2.5", FROSTED_PANEL_CARD)}>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
                       <div className="text-[10px] text-muted-foreground">Gate TradFi</div>
@@ -551,7 +561,7 @@ export function ChartSettingsDialog({
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-border bg-card">
+                <div className={cn("flex items-center justify-between gap-2.5 p-3 rounded-xl", FROSTED_PANEL_CARD)}>
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ShieldCheckIcon className="size-4 text-bull shrink-0" />
                     <div className="min-w-0">
@@ -594,8 +604,8 @@ export function ChartSettingsDialog({
                         className={cn(
                           "group w-full min-w-0 h-auto min-h-9 py-2 px-3 justify-between whitespace-normal text-left rounded-xl font-normal",
                           isSelected
-                            ? "bg-primary/14 border-primary/45 text-primary font-semibold hover:not-disabled:bg-primary/18"
-                            : "bg-card border-border text-foreground hover:not-disabled:bg-muted/40"
+                            ? cn(FROSTED_PANEL_CARD_ACTIVE, "text-primary font-semibold")
+                            : FROSTED_PANEL_CARD_INTERACTIVE
                         )}
                       >
                         <div className="flex items-center gap-2 min-w-0">
@@ -623,7 +633,7 @@ export function ChartSettingsDialog({
                   <span>{isVi ? "Chỉ báo chi tiết" : "Indicator Toggles"}</span>
                 </label>
                 {onClarityModeChange && (
-                  <div className="flex items-center justify-between gap-2.5 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2">
+                  <div className={cn("flex items-center justify-between gap-2.5 rounded-xl px-3 py-2", FROSTED_PANEL_CARD_TINTED)}>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground">
                         {isVi ? "Chế độ lọc rối thông minh (Auto-Focus)" : "Smart Auto-Focus Declutter"}
@@ -651,7 +661,10 @@ export function ChartSettingsDialog({
                     return (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 min-w-0 transition-colors hover:bg-muted/40"
+                        className={cn(
+                          "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
+                          FROSTED_PANEL_CARD,
+                        )}
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span
@@ -697,7 +710,7 @@ export function ChartSettingsDialog({
                   </span>
                 </div>
 
-                <div className="divide-y divide-border/60 rounded-xl border border-border bg-card overflow-hidden">
+                <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
                   <div className="flex items-center justify-between gap-2.5 px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-foreground">
@@ -727,21 +740,21 @@ export function ChartSettingsDialog({
                             labelVi: "Tin đỏ",
                             labelEn: "Red Only",
                             dot: "bg-bear",
-                            activeCls: "border-bear/55 bg-bear/15 text-bear font-bold",
+                            activeCls: "border-bear/55 bg-[color-mix(in_oklab,var(--bear)_15%,var(--card))] dark:bg-[color-mix(in_oklab,var(--bear)_17%,var(--card))] text-bear font-bold backdrop-blur-none shadow-none",
                           },
                           {
                             id: "medium_high",
                             labelVi: "Đỏ + Cam",
                             labelEn: "High + Med",
                             dot: "bg-warn",
-                            activeCls: "border-warn/55 bg-warn/15 text-warn font-bold",
+                            activeCls: "border-warn/55 bg-[color-mix(in_oklab,var(--warn)_15%,var(--card))] dark:bg-[color-mix(in_oklab,var(--warn)_17%,var(--card))] text-warn font-bold backdrop-blur-none shadow-none",
                           },
                           {
                             id: "all",
                             labelVi: "Tất cả",
                             labelEn: "All Impact",
                             dot: "bg-info",
-                            activeCls: "border-info/55 bg-info/15 text-info font-bold",
+                            activeCls: "border-info/55 bg-[color-mix(in_oklab,var(--info)_15%,var(--card))] dark:bg-[color-mix(in_oklab,var(--info)_17%,var(--card))] text-info font-bold backdrop-blur-none shadow-none",
                           },
                         ] as const
                       ).map((opt) => {
@@ -757,7 +770,7 @@ export function ChartSettingsDialog({
                               "h-8 gap-1.5 px-2 rounded-lg text-[11px] justify-center",
                               selected
                                 ? opt.activeCls
-                                : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                                : FROSTED_PANEL_CHIP
                             )}
                           >
                             <span className={cn("size-1.5 rounded-full shrink-0", opt.dot)} />
@@ -796,7 +809,7 @@ export function ChartSettingsDialog({
                   </span>
                 </div>
 
-                <div className="divide-y divide-border/60 rounded-xl border border-border bg-card overflow-hidden">
+                <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
                   {/* Live Positions compact row */}
                   <div className="grid grid-cols-2 divide-x divide-border/60">
                     <div className="flex items-center justify-between gap-2 px-3 py-2 min-w-0">
@@ -846,8 +859,8 @@ export function ChartSettingsDialog({
                             className={cn(
                               "h-7 px-2 rounded-md text-[11px] justify-center",
                               selected
-                                ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                                : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                                ? FROSTED_PANEL_CHIP_ACTIVE
+                                : FROSTED_PANEL_CHIP
                             )}
                           >
                             {isVi ? style.labelVi : style.labelEn}
@@ -917,8 +930,8 @@ export function ChartSettingsDialog({
                             className={cn(
                               "h-7 px-2 rounded-md text-[11px] justify-center",
                               selected
-                                ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                                : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                                ? FROSTED_PANEL_CHIP_ACTIVE
+                                : FROSTED_PANEL_CHIP
                             )}
                           >
                             {density.label}
@@ -952,8 +965,8 @@ export function ChartSettingsDialog({
                               className={cn(
                                 "h-7 px-2 rounded-md text-[11px] justify-center",
                                 selected
-                                  ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                                  : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
+                                  ? FROSTED_PANEL_CHIP_ACTIVE
+                                  : FROSTED_PANEL_CHIP
                               )}
                             >
                               {isVi ? opt.labelVi : opt.labelEn}
@@ -1034,8 +1047,8 @@ export function ChartSettingsDialog({
                         className={cn(
                           "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal gap-2.5",
                           selected
-                            ? "border-primary/50 bg-primary/10 ring-1 ring-primary/25 hover:not-disabled:bg-primary/14"
-                            : "border-border bg-card hover:not-disabled:bg-muted/40",
+                            ? FROSTED_PANEL_CARD_ACTIVE
+                            : FROSTED_PANEL_CARD_INTERACTIVE,
                         )}
                       >
                         <div className="flex items-start justify-between gap-2 w-full">
@@ -1149,7 +1162,7 @@ export function ChartSettingsDialog({
               </div>
 
               {/* 2. Grid Toggle */}
-              <div className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5">
+              <div className={cn("flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5", FROSTED_PANEL_CARD)}>
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Grid3x3Icon className="size-4 text-primary shrink-0" />
                   <div className="min-w-0">
@@ -1172,7 +1185,7 @@ export function ChartSettingsDialog({
               </div>
 
               {/* 3. Background Color */}
-              <div className="rounded-xl border border-border bg-card p-3 space-y-2.5">
+              <div className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-foreground leading-snug">
@@ -1202,8 +1215,8 @@ export function ChartSettingsDialog({
                       className={cn(
                         "h-7 px-2 rounded-md text-[11px]",
                         chartAppearance.background === null
-                          ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                          : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
+                          ? FROSTED_PANEL_CHIP_ACTIVE
+                          : FROSTED_PANEL_CHIP,
                       )}
                     >
                       {isVi ? "Theo theme" : "Auto Theme"}
@@ -1274,7 +1287,7 @@ export function ChartSettingsDialog({
                 ).map((candle) => (
                   <div
                     key={candle.side}
-                    className="rounded-xl border border-border bg-card p-3 space-y-2.5 min-w-0"
+                    className={cn("rounded-xl p-3 space-y-2.5 min-w-0", FROSTED_PANEL_CARD)}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-foreground leading-snug">
@@ -1367,7 +1380,7 @@ export function ChartSettingsDialog({
         </Tabs>
 
         {/* Footer */}
-        <Sheet.Footer className="flex-row flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 sm:px-5 py-2.5">
+        <Sheet.Footer className={cn("flex-row flex-wrap items-center justify-between gap-2 border-t border-border px-4 sm:px-5 py-2.5", FROSTED_PANEL_CHROME)}>
           <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
             <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
             <span className="truncate">{isVi ? "Cài đặt tự động lưu" : "Settings auto-saved"}</span>
@@ -1377,7 +1390,7 @@ export function ChartSettingsDialog({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 px-4 rounded-lg border-primary/45 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 text-xs font-bold shrink-0"
+                className={cn("h-8 px-4 rounded-lg text-xs font-bold shrink-0", FROSTED_PANEL_CHIP_ACTIVE)}
               />
             }
           >

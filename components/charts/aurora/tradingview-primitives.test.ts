@@ -628,7 +628,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(labelText!.y).toBeLessThan(270);
   });
 
-  it("renderBoxes omits static 50% midline and static rangeText from Killzone boxes (hover-only)", () => {
+  it("renderBoxes draws static 50% dashed midline and 50% label inside Killzone boxes while keeping rangeText hover-only", () => {
     const { ctx, texts, fills, paths } = createMockCtx();
     const kzBox: TradingBox = {
       id: "kz-NYAM-clean",
@@ -653,16 +653,81 @@ describe("TradingView Indicator Drawings Renderer", () => {
     renderBoxes(ctx, [kzBox], baseViewport, times, 474);
     flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
 
-    // No static 50% horizontal dashed line or "50%" text inside the Killzone box
-    expect(paths.some((p) => Math.abs(p.fromY - 237) <= 1.5 && Math.abs(p.fromY - p.toY) < 1)).toBe(false);
-    expect(texts.some((t) => t.text === "50%")).toBe(false);
+    // Draws static 50% horizontal dashed line at exact midpoint (150 -> y≈237)
+    expect(
+      paths.some((p) => Math.abs(p.fromY - 237) <= 1.5 && Math.abs(p.fromY - p.toY) < 1 && p.toX > p.fromX),
+    ).toBe(true);
+    expect(texts.some((t) => t.text === "50%")).toBe(true);
 
     // No thick top/bottom bars
     expect(fills.some((f) => f.rect && (f.rect.h === 3 || f.rect.h === 2))).toBe(false);
 
-    // Shows ONLY the clean session name statically; rangeText is reserved for HUDController hover
-    expect(texts.some((t) => t.text === "NY AM")).toBe(true);
+    // Shows clean session name positioned above the 50% line; rangeText stays reserved for HUDController hover
+    const sessionText = texts.find((t) => t.text === "NY AM");
+    expect(sessionText).toBeDefined();
+    expect(sessionText!.y).toBeLessThan(237);
     expect(texts.some((t) => t.text.includes("Δ 62.56"))).toBe(false);
+  });
+
+  it("renderBoxes keeps 50% dashed line on narrow Killzones without crowding label, and skips static line when midlineVisibility === 'hover'", () => {
+    {
+      const { ctx, texts, paths } = createMockCtx();
+      const narrowKz: TradingBox = {
+        id: "kz-NYAM-narrow",
+        top: 175,
+        bottom: 125,
+        startBarIndex: 2,
+        endBarIndex: 2,
+        color: "rgba(16, 185, 129, 0.035)",
+        borderColor: "rgba(52, 211, 153, 0.42)",
+        labelColor: "#6EE7B7",
+        midline: true,
+        midlineLabel: "50%",
+        midlineColor: "#6EE7B7",
+        kind: "session",
+        subKind: "killzone",
+        sessionTag: "NY AM",
+      };
+
+      beginLabelFrame();
+      renderBoxes(ctx, [narrowKz], baseViewport, times, 474);
+      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+      expect(
+        paths.some((p) => Math.abs(p.fromY - 237) <= 1.5 && Math.abs(p.fromY - p.toY) < 1 && p.toX > p.fromX),
+      ).toBe(true);
+      expect(texts.some((t) => t.text === "NY AM")).toBe(true);
+      expect(texts.some((t) => t.text === "50%")).toBe(false);
+    }
+
+    {
+      const { ctx, texts, paths } = createMockCtx();
+      const hoverKz: TradingBox = {
+        id: "kz-NYAM-hover",
+        top: 175,
+        bottom: 125,
+        startBarIndex: 1,
+        endBarIndex: 8,
+        color: "rgba(16, 185, 129, 0.035)",
+        borderColor: "rgba(52, 211, 153, 0.42)",
+        labelColor: "#6EE7B7",
+        midline: true,
+        midlineVisibility: "hover",
+        midlineLabel: "50%",
+        midlineColor: "#6EE7B7",
+        kind: "session",
+        subKind: "killzone",
+        sessionTag: "NY AM",
+      };
+
+      beginLabelFrame();
+      renderBoxes(ctx, [hoverKz], baseViewport, times, 474);
+      flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+      expect(paths.some((p) => Math.abs(p.fromY - 237) <= 1.5 && Math.abs(p.fromY - p.toY) < 1)).toBe(false);
+      expect(texts.some((t) => t.text === "50%")).toBe(false);
+      expect(texts.some((t) => t.text === "NY AM")).toBe(true);
+    }
   });
 
   it("renderBoxes highlights active OB and Breaker Blocks with left accent bar and crisp label", () => {

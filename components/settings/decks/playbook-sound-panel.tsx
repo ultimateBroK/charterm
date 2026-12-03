@@ -39,6 +39,11 @@ import {
 } from "@/lib/audio/playbook-sound";
 import type { TtsPlaybackStatus } from "@/lib/audio/sound-packs";
 import { cn } from "@/lib/utils";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 
 const PLAYBOOK_SOUND_ROWS: Array<{
   kind: PlaybookSoundEventKind;
@@ -265,7 +270,7 @@ export function PlaybookSoundPanel({
       className="@container space-y-2.5"
     >
       {/* Master Header */}
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+      <div className={cn("flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5", FROSTED_PANEL_CARD)}>
         <div className="flex items-center gap-2.5 min-w-0">
           {soundAudible ? (
             <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
@@ -304,7 +309,8 @@ export function PlaybookSoundPanel({
       {/* Main Console Card */}
       <div
         className={cn(
-          "rounded-2xl border border-border bg-card p-3 sm:p-3.5 space-y-3 transition-opacity",
+          "rounded-2xl p-3 sm:p-3.5 space-y-3 transition-opacity",
+          FROSTED_PANEL_CARD,
           !sound.enabled && "opacity-55",
         )}
       >
@@ -371,8 +377,8 @@ export function PlaybookSoundPanel({
                   className={cn(
                     "flex min-h-[42px] sm:min-h-[36px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
-                      ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border bg-background/50 text-muted-foreground hover:border-border-strong hover:text-foreground",
+                      ? FROSTED_PANEL_CARD_ACTIVE
+                      : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
                   )}
                 >
                   <span className="text-xs font-medium truncate">{meta.name}</span>

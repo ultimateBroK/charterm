@@ -15,6 +15,11 @@ import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 import { Switch } from "@/components/panelui/switch";
 import {
   PRESETS,
@@ -145,7 +150,9 @@ export function ChartTemplateButton({
               onClick={() => handleSelectPreset(id)}
               className={cn(
                 "min-w-0 h-auto flex-col items-start justify-start gap-1 whitespace-normal text-left p-2.5 group",
-                isSelected && "border border-primary/50 bg-primary/15 text-primary ring-1 ring-primary/30 hover:not-disabled:bg-primary/20"
+                isSelected
+                  ? cn(FROSTED_PANEL_CARD_ACTIVE, "text-primary")
+                  : FROSTED_PANEL_CARD_INTERACTIVE,
               )}
             >
               <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
@@ -168,7 +175,7 @@ export function ChartTemplateButton({
       </div>
 
       {onClarityModeChange && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 px-2.5 py-1.5">
+        <div className={cn("flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
           <div className="min-w-0">
             <div className="text-[11px] font-semibold text-foreground leading-tight">
               {isVi ? "Tự động lọc rối" : "Auto-Focus"}
@@ -215,7 +222,7 @@ export function ChartTemplateButton({
   );
 
   const contentClassName =
-    "w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl border border-border/70 bg-popover shadow-2xl z-[110] flex flex-col gap-2.5 pointer-events-auto";
+    "w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl z-[110] flex flex-col gap-2.5 pointer-events-auto";
 
   if (!openOnHover) {
     return (

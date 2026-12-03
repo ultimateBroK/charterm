@@ -62,7 +62,7 @@ export function MessageTiming() {
       <PopoverContent
         side="top"
         align="start"
-        className="w-56 p-3 text-xs bg-popover border border-border/60 shadow-md rounded-xl space-y-2"
+        className="w-56 p-3 text-xs rounded-xl space-y-2"
       >
         <div className="flex items-center justify-between border-b border-border/40 pb-1.5 font-medium text-foreground">
           <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
