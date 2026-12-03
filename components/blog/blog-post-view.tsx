@@ -32,6 +32,22 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": () =>
+    import("./articles/futures-cfd-xauusd-guide-article").then((m) => ({
+      default: m.FuturesCfdXauusdGuideArticle,
+    })),
+  "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026": () =>
+    import("./articles/iq-capital-prop-firm-article").then((m) => ({
+      default: m.IqCapitalPropFirmArticle,
+    })),
+  "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k": () =>
+    import("./articles/gft-vs-tradersyard-25k-article").then((m) => ({
+      default: m.GftVsTradersyard25kArticle,
+    })),
+  "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd": () =>
+    import("./articles/tradersyard-futures-prop-firm-article").then((m) => ({
+      default: m.TradersyardFuturesPropFirmArticle,
+    })),
   "huong-dan-su-dung-va-ket-hop-chi-bao-charterm": () =>
     import("./articles/indicator-confluence-guide-article").then((m) => ({
       default: m.IndicatorConfluenceGuideArticle,

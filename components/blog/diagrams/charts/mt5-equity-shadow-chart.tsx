@@ -39,7 +39,7 @@ const EQUITY_DATA: AreaChartDatum[] = [
   { date: "27/11", actual: 10580.74, shadow: 10943.34, trades: 4 },
   { date: "30/11", actual: 10721.86, shadow: 11162.9, trades: 3 },
   { date: "01/12", actual: 10476.1, shadow: 10917.14, trades: 6 },
-  { date: "02/12", actual: 10435.66, shadow: 10876.7, trades: 1 },
+  { date: "02/12", actual: 10312.82, shadow: 10753.86, trades: 4 },
 ];
 
 const SERIES_LABELS: Record<string, string> = {
@@ -52,16 +52,16 @@ export function Mt5EquityShadowChart() {
     <BlogChartFrame
       tone="warning"
       icon={TrendingUpIcon}
-      title="Đường cong Equity 111 lệnh MT5: Thực tế vs. Shadow Counterfactual (15/10 – 02/12/2026)"
+      title="Đường cong Equity 114 lệnh MT5: Thực tế vs. Shadow Counterfactual (15/10 – 02/12/2026)"
       description="Tài khoản Goat Funded 2-Step Phase 1 ($10.000 · Login 476790922) — Shadow vượt mục tiêu $10.800 ngay tại lệnh #74 (18/11)"
       badge="EQUITY CURVE · SHADOW AUDIT"
       footer={
         <>
           <span>
-            • Thực tế cuối kỳ: <strong className="text-amber-600 dark:text-amber-400">$10.435,66 (+$435,66)</strong>
+            • Thực tế cuối kỳ: <strong className="text-amber-600 dark:text-amber-400">$10.312,82 (+$312,82)</strong>
           </span>
           <span>
-            • Shadow cuối kỳ: <strong className="text-emerald-600 dark:text-emerald-400">$10.876,70 (+$876,70)</strong>
+            • Shadow cuối kỳ: <strong className="text-emerald-600 dark:text-emerald-400">$10.753,86 (+$753,86)</strong>
           </span>
           <span>
             • Thuế can thiệp tay: <strong className="text-red-600 dark:text-red-400">-$441,04</strong>

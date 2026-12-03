@@ -17,6 +17,10 @@ import { BaTangMienTruBlhs2026Article } from "./articles/ba-tang-mien-tru-blhs-2
 import { ProprHyperliquidPropFirmArticle } from "./articles/propr-hyperliquid-prop-firm-article";
 import { Mt5PropJourneyAuditArticle } from "./articles/mt5-prop-journey-audit-article";
 import { IndicatorConfluenceGuideArticle } from "./articles/indicator-confluence-guide-article";
+import { TradersyardFuturesPropFirmArticle } from "./articles/tradersyard-futures-prop-firm-article";
+import { GftVsTradersyard25kArticle } from "./articles/gft-vs-tradersyard-25k-article";
+import { IqCapitalPropFirmArticle } from "./articles/iq-capital-prop-firm-article";
+import { FuturesCfdXauusdGuideArticle } from "./articles/futures-cfd-xauusd-guide-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -40,7 +44,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("24 bài");
+    expect(html).toContain("28 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -63,7 +67,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("24 chuyên khảo");
+    expect(html).toContain("28 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -178,12 +182,16 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
       <Mt5PropJourneyAuditArticle />,
     );
     expect(html).toContain("476790922");
-    expect(html).toContain("+$435,66");
-    expect(html).toContain("+$876,70");
+    expect(html).toContain("+$312,82");
+    expect(html).toContain("+$753,86");
+    expect(html).toContain("4,04%");
+    expect(html).toContain("-$409,04");
     expect(html).toContain("$10.800,30");
     expect(html).toContain("-$685,79");
     expect(html).toContain("-$1.036,04");
     expect(html).toContain("#54652417");
+    expect(html).toContain("#55234565");
+    expect(html).toContain("#55254531");
     expect(html).toContain("#46105144");
     expect(html).toContain(
       "/images/blog/giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy/can-thiep-tay-va-ao-giac-kiem-soat.jpg",
@@ -203,6 +211,92 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("R:R");
     expect(html).toContain(
       "/images/blog/huong-dan-su-dung-va-ket-hop-chi-bao-charterm/bon-lop-hop-luu-truc-giao.jpg",
+    );
+  });
+
+  it("renders TradersyardFuturesPropFirmArticle cleanly under SSR with verified rules, metrics, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd",
+      <TradersyardFuturesPropFirmArticle />,
+    );
+    expect(html).toContain("$117.120");
+    expect(html).toContain("FN 543439a");
+    expect(html).toContain("$65.209");
+    expect(html).toContain("17:00");
+    expect(html).toContain("EoD");
+    expect(html).toContain(
+      "/images/blog/tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd/eod-trailing-drawdown.png",
+    );
+    expect(html).toContain(
+      "/images/blog/tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd/futures-exchange-vs-otc-cfd.jpg",
+    );
+  });
+
+  it("renders GftVsTradersyard25kArticle cleanly under SSR with verified $25K comparison rules, sizing, and charts", async () => {
+    const html = await renderWithRouter(
+      "/blog/so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k",
+      <GftVsTradersyard25kArticle />,
+    );
+    expect(html).toContain("$1.160.018");
+    expect(html).toContain("Goat Guard");
+    expect(html).toContain("120 giây");
+    expect(html).toContain("$2.500");
+    expect(html).toContain("$750");
+    expect(html).toContain("MGC");
+    expect(html).toContain("MNQ");
+    expect(html).toContain(
+      "/images/blog/so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k/so-sanh-von-rui-ro-25k.png",
+    );
+    expect(html).toContain(
+      "/images/blog/so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k/kich-ban-lenh-25k-xau-mnq.png",
+    );
+  });
+
+  it("renders IqCapitalPropFirmArticle cleanly under SSR with verified rules, metrics, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/iq-capital-prop-firm-luat-so-lieu-va-co-che-2026",
+      <IqCapitalPropFirmArticle />,
+    );
+    expect(html).toContain("BEYOND IQ CAPITAL Ltd.");
+    expect(html).toContain("4,7 / 5");
+    expect(html).toContain("$5,5M+");
+    expect(html).toContain("0,5%");
+    expect(html).toContain("15 giây");
+    expect(html).toContain("8 ngày");
+    expect(html).toContain("IQ Elite");
+    expect(html).toContain(
+      "/images/blog/iq-capital-prop-firm-luat-so-lieu-va-co-che-2026/kien-truc-da-tai-san-iq-capital.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/iq-capital-prop-firm-luat-so-lieu-va-co-che-2026/co-che-eod-va-3-strikes.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/iq-capital-prop-firm-luat-so-lieu-va-co-che-2026/lo-trinh-funded-den-iq-elite.jpg",
+    );
+  });
+
+  it("renders FuturesCfdXauusdGuideArticle cleanly under SSR with CME MGC/GC specs, $25K transition math, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k",
+      <FuturesCfdXauusdGuideArticle />,
+    );
+    expect(html).toContain("MGC");
+    expect(html).toContain("10 troy");
+    expect(html).toContain("$750");
+    expect(html).toContain("$49");
+    expect(html).toContain("Goat Guard");
+    expect(html).toContain("04:55");
+    expect(html).toContain(
+      "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/xauusd-sang-mgc-gc-anatomy.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/dong-ho-phien-cme-gio-viet-nam.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/quy-trinh-lenh-mgc-webtrader.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/cover.jpg",
     );
   });
 });

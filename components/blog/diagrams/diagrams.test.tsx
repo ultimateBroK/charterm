@@ -25,6 +25,11 @@ import { WallStreetLeverageChart } from "./charts/wall-street-leverage-chart";
 import { IndicatorConfluenceSetupChart } from "./charts/indicator-confluence-setup-chart";
 import { IndicatorLayerMatrixChart } from "./charts/indicator-layer-matrix-chart";
 import { IndicatorExpectancyCurveChart } from "./charts/indicator-expectancy-curve-chart";
+import { IqCapitalEodFreezeChart } from "./charts/iq-capital-eod-freeze-chart";
+import { IqCapitalPayoutCapsChart } from "./charts/iq-capital-payout-caps-chart";
+import { FuturesRiskUnitComparisonChart } from "./charts/futures-risk-unit-comparison-chart";
+import { FuturesGoldCostComparisonChart } from "./charts/futures-gold-cost-comparison-chart";
+import { Futures25kPassTrajectoryChart } from "./charts/futures-25k-pass-trajectory-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -150,5 +155,34 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     const expectancyHtml = renderToString(<IndicatorExpectancyCurveChart />);
     expect(expectancyHtml).toContain('data-slot="frame"');
     expect(expectancyHtml).toContain("EXPECTANCY");
+  });
+
+  it("renders IQ Capital blog charts with PanelUI Frame under SSR", () => {
+    const eodHtml = renderToString(<IqCapitalEodFreezeChart />);
+    expect(eodHtml).toContain('data-slot="frame"');
+    expect(eodHtml).toContain("EOD TRAILING");
+    expect(eodHtml).toContain("$100.000");
+
+    const capsHtml = renderToString(<IqCapitalPayoutCapsChart />);
+    expect(capsHtml).toContain('data-slot="frame"');
+    expect(capsHtml).toContain("TRẦN PAYOUT 5 CHU KỲ");
+    expect(capsHtml).toContain("$8.550");
+  });
+
+  it("renders Futures CFD XAUUSD transition guide charts with PanelUI Frame under SSR", () => {
+    const riskHtml = renderToString(<FuturesRiskUnitComparisonChart />);
+    expect(riskHtml).toContain('data-slot="frame"');
+    expect(riskHtml).toContain("VỐN RỦI RO THỰC · $25K");
+    expect(riskHtml).toContain("$65,3 ($49)");
+
+    const costHtml = renderToString(<FuturesGoldCostComparisonChart />);
+    expect(costHtml).toContain('data-slot="frame"');
+    expect(costHtml).toContain("CHI PHÍ MA SÁT · 0,10 LOT VS 1 MGC");
+    expect(costHtml).toContain("$200 / 100 lệnh");
+
+    const passHtml = renderToString(<Futures25kPassTrajectoryChart />);
+    expect(passHtml).toContain('data-slot="frame"');
+    expect(passHtml).toContain("LỘ TRÌNH PASS $25K STANDARD");
+    expect(passHtml).toContain("$26.875");
   });
 });

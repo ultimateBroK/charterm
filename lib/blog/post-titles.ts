@@ -1,6 +1,10 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
+  "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã IQ Capital (iqcapital.io): Hệ sinh thái Crypto–CFD–Futures, bộ luật Core/Flex/Rapid 2026 và những cái bẫy chữ nhỏ",
+  "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k": "So sánh GFT (Goat Funded Trader) vs. TradersYard: Cách giao dịch khác nhau ra sao trên cùng 1 tài khoản $25.000?",
+  "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd": "Giải mã TradersYard (tradersyard.com): Quỹ 100% Futures, bộ luật Standard/Premium 2026 và khác biệt cốt lõi với CFD",
   "huong-dan-su-dung-va-ket-hop-chi-bao-charterm": "Bản đồ 9 chỉ báo & Nghệ thuật Hợp lưu: Hướng dẫn minh họa cách kết hợp để kiếm tiền bền vững",
-  "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Giải phẫu 111 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
+  "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Giải phẫu 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
   "propr-hyperliquid-prop-firm-luat-va-so-lieu": "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.5 và dữ liệu onchain 2026",
   "ba-tang-mien-tru-bo-luat-hinh-su-2026": "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
   "a-beginners-guide-to-world-models": "A Beginner’s Guide to World Models",
