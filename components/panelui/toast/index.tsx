@@ -59,6 +59,7 @@
 import { Toast as BaseToast } from '@base-ui/react/toast';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
 import { maskStyle, prefersReducedMotion, SweepCells, useCardSweep, type SweepPhase } from './dither';
 import { DitherText } from './dither-text';
 
@@ -78,7 +79,7 @@ const toastVariants = tv({
     inlineViewport: 'relative w-full max-w-[22.5rem] [--toast-inset:0px] h-(--toast-frontmost-height,5rem) min-h-16',
     root: [
       'group/toast absolute inset-x-0 z-[calc(100-var(--toast-index))] select-none',
-      'rounded-xl border bg-popover text-popover-foreground shadow-lg shadow-black/5 dark:shadow-black/30',
+      `rounded-xl ${FROSTED_POPOVER_SURFACE}`,
       '[--gap:0.625rem] [--peek:0.5rem] [--shrink:calc(var(--toast-index)*0.05)]',
       // Collapsed, every toast is as tall as the front one, so the ones behind show only as edges.
       'h-(--toast-frontmost-height,var(--toast-height)) data-expanded:h-(--toast-height)',

@@ -59,6 +59,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
 import { RollingNumber } from '@/components/panelui/rolling-number';
 
 export type UsageState = 'idle' | 'active' | 'done';
@@ -101,7 +102,7 @@ const usageVariants = tv({
     ],
     positioner: 'z-50 outline-none',
     popup: [
-      'w-80 max-w-[calc(100vw-1rem)] origin-(--transform-origin) overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg shadow-black/10 outline-none',
+      `w-80 max-w-[calc(100vw-1rem)] origin-(--transform-origin) overflow-hidden rounded-xl outline-none ${FROSTED_POPOVER_SURFACE}`,
       'transition-[opacity,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)]',
       'data-starting-style:scale-[0.96] data-starting-style:opacity-0 data-ending-style:scale-[0.96] data-ending-style:opacity-0',
       'motion-reduce:transition-none',

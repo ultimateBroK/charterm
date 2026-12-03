@@ -42,6 +42,7 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
 import type { ComponentProps, ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -62,7 +63,7 @@ const selectVariants = tv({
     value: 'flex min-w-0 flex-1 items-center gap-2 truncate text-start data-placeholder:text-muted-foreground/80',
     positioner: 'z-50 outline-none',
     popup: [
-      'min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg outline-none',
+      `min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden rounded-xl outline-none ${FROSTED_POPOVER_SURFACE}`,
       'transition-[opacity,scale] duration-150 ease-out',
       'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
       // Placed over the trigger, it only fades: growing from a point inside

@@ -52,6 +52,7 @@ import {
   type RefObject,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_TOOLTIP_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -87,7 +88,7 @@ const heatmapChartVariants = tv({
     axisLabel: 'absolute whitespace-nowrap',
     ring: 'pointer-events-none absolute col-start-2 row-start-3 self-start justify-self-start rounded-[3px] outline-2 outline-foreground',
     tooltip:
-      'pointer-events-none absolute col-start-2 row-start-3 self-start justify-self-start rounded-lg border border-border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground shadow-md',
+      `pointer-events-none absolute col-start-2 row-start-3 self-start justify-self-start rounded-lg px-2 py-1 text-xs whitespace-nowrap ${FROSTED_TOOLTIP_SURFACE}`,
     legend: 'col-span-2 col-start-1 row-start-4 flex items-center justify-end gap-1.5 pt-2 text-xs text-muted-foreground',
     swatch: 'shrink-0',
     header: 'col-span-2 col-start-1 row-start-1 flex items-start justify-between gap-3 pb-3',

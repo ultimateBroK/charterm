@@ -61,6 +61,10 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import {
+  FROSTED_POPOVER_SURFACE,
+  FROSTED_WINDOW_SURFACE,
+} from '@/components/panelui/frosted-surface';
 import { Spinner } from '@/components/panelui/spinner';
 
 export type CommandVariant = 'spotlight' | 'compact' | 'grid' | 'split' | 'inline';
@@ -129,7 +133,7 @@ const commandVariants = tv({
     ],
     viewport: 'fixed inset-0 z-50 flex items-start justify-center px-3 pt-[12vh]',
     popup: [
-      '@container flex max-h-[min(34rem,78vh)] w-full flex-col overflow-hidden rounded-2xl border bg-popover shadow-2xl shadow-black/25 outline-none',
+      `@container flex max-h-[min(34rem,78vh)] w-full flex-col overflow-hidden rounded-2xl outline-none ${FROSTED_WINDOW_SURFACE}`,
       'data-[variant=spotlight]:rounded-[1.375rem]',
       'transition-[opacity,transform] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
       'data-starting-style:scale-[0.96] data-starting-style:-translate-y-2 data-starting-style:opacity-0',
@@ -162,10 +166,10 @@ const commandVariants = tv({
         inputAction: 'h-9 gap-2.5 ps-3 pe-1.5 text-[0.9375rem] hover:bg-accent/70',
         footer: 'pointer-events-none absolute inset-x-3 bottom-3 border-t-0',
         footerLead: 'pointer-events-auto',
-        footerBar: 'pointer-events-auto h-11 gap-0.5 rounded-full border bg-popover px-1.5 shadow-lg shadow-black/20',
+        footerBar: `pointer-events-auto h-11 gap-0.5 rounded-full px-1.5 ${FROSTED_POPOVER_SURFACE}`,
         // On a narrow launcher the pill keeps the labels and drops the key caps, so it fits.
         footerAction: 'h-8 rounded-full ps-3.5 pe-1.5 text-[0.9375rem] @max-[30rem]:px-3 @max-[30rem]:[&>[data-slot=command-keys]]:hidden',
-        footerButton: 'pointer-events-auto size-11 rounded-full border bg-popover shadow-lg shadow-black/20 [&_svg]:size-[1.125rem]',
+        footerButton: `pointer-events-auto size-11 rounded-full [&_svg]:size-[1.125rem] ${FROSTED_POPOVER_SURFACE}`,
         footerDivider: 'mx-1.5 h-5',
       },
       compact: {
@@ -392,7 +396,7 @@ function CommandRoot({
             // Outside a dialog it draws the panel itself, so it can sit in the
             // page, unless something else already draws one around it.
             className: [
-              !dialog && !bare && variant !== 'inline' ? 'border bg-popover shadow-xl shadow-black/10' : '',
+              !dialog && !bare && variant !== 'inline' ? FROSTED_POPOVER_SURFACE : '',
               !dialog && !bare && variant !== 'inline' && variant !== 'spotlight' ? 'rounded-2xl' : '',
               className,
             ],

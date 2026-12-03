@@ -48,6 +48,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_TOOLTIP_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -109,7 +110,7 @@ const radarChartVariants = tv({
     overlay: 'pointer-events-none relative z-2 col-start-1 row-start-2 max-w-full justify-self-center',
     axisLabel: 'absolute truncate font-medium whitespace-nowrap text-muted-foreground',
     tooltip:
-      'absolute flex w-max min-w-[148px] max-w-[230px] flex-col gap-0.5 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm',
+      `absolute flex w-max min-w-[148px] max-w-[230px] flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-xs ${FROSTED_TOOLTIP_SURFACE}`,
     tooltipTitle: 'truncate font-medium',
     tooltipRow: 'flex items-center justify-between gap-2.5 text-muted-foreground',
     tooltipName: 'min-w-0 flex-1 whitespace-nowrap truncate',

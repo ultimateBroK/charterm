@@ -49,6 +49,7 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_TOOLTIP_SURFACE } from '@/components/panelui/frosted-surface';
 
 export type TooltipVariant = 'solid' | 'outline' | 'shortcut' | 'rich' | 'tone';
 export type TooltipTone = 'info' | 'success' | 'warning' | 'destructive';
@@ -82,22 +83,21 @@ const tooltipVariants = tv({
   variants: {
     variant: {
       solid: {
-        popup: 'max-w-64 rounded-md bg-foreground px-2 py-1 text-xs leading-4 font-medium text-background',
-        arrow: 'before:bg-foreground',
+        popup: 'max-w-64 rounded-md bg-foreground/90 px-2 py-1 text-xs leading-4 font-medium text-background backdrop-blur-md shadow-[var(--btn-frosted-shadow)]',
+        arrow: 'before:bg-foreground/90',
         description: 'opacity-70',
         key: 'bg-background/15 text-background',
       },
       outline: {
         popup:
-          'max-w-64 rounded-lg border bg-popover px-2.5 py-1.5 text-xs leading-4 text-popover-foreground shadow-md shadow-black/5',
-        arrow: 'before:border before:bg-popover',
+          `max-w-64 rounded-lg px-2.5 py-1.5 text-xs leading-4 ${FROSTED_TOOLTIP_SURFACE}`,
+        arrow: 'before:border before:border-border-strong/70 before:bg-card/85 dark:before:bg-popover/85',
         description: 'text-muted-foreground',
         key: 'border bg-muted text-muted-foreground',
       },
       shortcut: {
         popup: [
-          'flex max-w-72 items-center gap-1 rounded-lg border bg-popover/98 py-1 ps-2.5 pe-1 text-xs leading-5 text-popover-foreground',
-          'shadow-lg shadow-black/10',
+          `flex max-w-72 items-center gap-1 rounded-lg py-1 ps-2.5 pe-1 text-xs leading-5 ${FROSTED_TOOLTIP_SURFACE}`,
         ],
         arrow: 'hidden',
         description: 'text-muted-foreground',
@@ -105,8 +105,8 @@ const tooltipVariants = tv({
       },
       rich: {
         popup:
-          'flex w-64 flex-col gap-1 rounded-xl border bg-popover p-3 text-[0.8125rem] leading-5 text-popover-foreground shadow-lg shadow-black/10',
-        arrow: 'before:border before:bg-popover',
+          `flex w-64 flex-col gap-1 rounded-xl p-3 text-[0.8125rem] leading-5 ${FROSTED_TOOLTIP_SURFACE}`,
+        arrow: 'before:border before:border-border-strong/70 before:bg-card/85 dark:before:bg-popover/85',
         title: 'text-sm text-foreground',
         description: 'text-muted-foreground',
         key: 'border bg-muted text-muted-foreground',

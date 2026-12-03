@@ -296,7 +296,7 @@ const navRailVariants = tv({
       'min-h-0 overflow-hidden',
       // The flyout's own surface, kept on the inner element so the outer one
       // can stay the transition and arrow-key container.
-      'group-data-[collapsed]/nav-rail:min-w-52 group-data-[collapsed]/nav-rail:max-h-[calc(100dvh-1rem)] group-data-[collapsed]/nav-rail:overflow-y-auto group-data-[collapsed]/nav-rail:rounded-xl group-data-[collapsed]/nav-rail:border group-data-[collapsed]/nav-rail:border-border group-data-[collapsed]/nav-rail:bg-popover group-data-[collapsed]/nav-rail:p-1 group-data-[collapsed]/nav-rail:text-popover-foreground group-data-[collapsed]/nav-rail:shadow-lg',
+      'group-data-[collapsed]/nav-rail:min-w-52 group-data-[collapsed]/nav-rail:max-h-[calc(100dvh-1rem)] group-data-[collapsed]/nav-rail:overflow-y-auto group-data-[collapsed]/nav-rail:rounded-xl group-data-[collapsed]/nav-rail:border group-data-[collapsed]/nav-rail:border-border-strong/75 group-data-[collapsed]/nav-rail:bg-card/76 dark:group-data-[collapsed]/nav-rail:bg-popover/72 group-data-[collapsed]/nav-rail:backdrop-blur-xl group-data-[collapsed]/nav-rail:backdrop-saturate-150 group-data-[collapsed]/nav-rail:p-1 group-data-[collapsed]/nav-rail:text-popover-foreground group-data-[collapsed]/nav-rail:shadow-[var(--popover-frosted-shadow)]',
     ],
     // A folded child list is shown away from the rail, where the parent's row
     // is no longer beside it: its name and mark head the flyout, so the

@@ -68,6 +68,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_TOOLTIP_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -147,7 +148,7 @@ const candlestickChartVariants = tv({
     headerTrailing: 'flex shrink flex-wrap items-center justify-end gap-x-3 gap-y-1 pt-1 text-xs text-muted-foreground',
     // A custom body gets no surface from the chart, so the readout draws its own.
     readout:
-      'flex w-max flex-col gap-0.5 rounded-xl border border-border bg-popover px-2.5 py-1.5 text-xs tabular-nums text-popover-foreground shadow-lg',
+      `flex w-max flex-col gap-0.5 rounded-xl px-2.5 py-1.5 text-xs tabular-nums ${FROSTED_TOOLTIP_SURFACE}`,
     readoutTitle: 'text-muted-foreground',
     readoutPrices: 'grid grid-cols-2 gap-x-3 gap-y-0.5',
     readoutPrice: 'flex items-baseline gap-1',

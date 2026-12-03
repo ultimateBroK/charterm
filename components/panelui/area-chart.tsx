@@ -74,6 +74,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_TS_CHART_TOOLTIP_VARS } from '@/components/panelui/frosted-surface';
 
 const MemoChart = memo(Chart) as typeof Chart;
 import { mergeProps } from '@base-ui/react/merge-props';
@@ -137,7 +138,7 @@ const areaChartVariants = tv({
     plot: 'relative col-start-1 row-start-2 w-full',
     // `pan-y` hands a vertical drag to the page and a sideways one to the chart.
     chart:
-      'absolute! inset-0 touch-pan-y rounded-lg text-xs [--ts-chart-tooltip-background:var(--popover)] [--ts-chart-tooltip-border-radius:var(--radius-xl)] [--ts-chart-tooltip-border:1px_solid_var(--border)] [--ts-chart-tooltip-color:var(--popover-foreground)] [--ts-chart-tooltip-shadow:var(--shadow-lg)] [&_svg]:rounded-lg [&_svg]:outline-none [&_svg:focus-visible]:ring-2 [&_svg:focus-visible]:ring-ring',
+      `absolute! inset-0 touch-pan-y rounded-lg text-xs ${FROSTED_TS_CHART_TOOLTIP_VARS} [&_svg]:rounded-lg [&_svg]:outline-none [&_svg:focus-visible]:ring-2 [&_svg:focus-visible]:ring-ring`,
     sweepClip: 'pointer-events-none absolute inset-0 overflow-hidden',
     sweep:
       'absolute inset-y-0 left-0 w-2/5 bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--chart-1)_55%,transparent),transparent)] motion-reduce:hidden',

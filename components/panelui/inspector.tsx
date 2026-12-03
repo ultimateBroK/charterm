@@ -43,6 +43,7 @@ import { Tabs } from '@base-ui/react/tabs';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { createContext, useContext, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_WINDOW_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -56,8 +57,7 @@ const inspectorVariants = tv({
   slots: {
     root: 'group/inspector flex items-start gap-2 data-[orientation=horizontal]:flex-col',
     rail: [
-      'relative isolate flex shrink-0 flex-col items-center gap-1 rounded-[20px] bg-popover p-1.5 text-popover-foreground',
-      'shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
+      `relative isolate flex shrink-0 flex-col items-center gap-1 rounded-[20px] p-1.5 ${FROSTED_WINDOW_SURFACE}`,
     ],
     marker: [
       'absolute -z-10 rounded-[14px] bg-primary shadow-[0_1px_2px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.18)]',
@@ -80,8 +80,7 @@ const inspectorVariants = tv({
       'data-instant:duration-0 motion-reduce:transition-none',
     ],
     panel: [
-      'relative flex w-72 min-w-0 flex-col overflow-hidden rounded-[22px] bg-popover text-popover-foreground',
-      'shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
+      `relative flex w-72 min-w-0 flex-col overflow-hidden rounded-[22px] ${FROSTED_WINDOW_SURFACE}`,
     ],
     page: [
       'flex min-h-0 flex-1 flex-col outline-none',

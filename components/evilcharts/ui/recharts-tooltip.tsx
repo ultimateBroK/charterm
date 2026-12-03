@@ -2,6 +2,7 @@ import { getPayloadConfigFromPayload, getColorsCount, useChart } from "@/compone
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import * as RechartsPrimitive from "recharts";
 import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import * as React from "react";
 
 type TooltipRoundness = "sm" | "md" | "lg" | "xl";
@@ -15,8 +16,8 @@ const roundnessMap: Record<TooltipRoundness, string> = {
 };
 
 const variantMap: Record<TooltipVariant, string> = {
-  default: "bg-background",
-  "frosted-glass": "bg-background/70 backdrop-blur-sm",
+  default: FROSTED_TOOLTIP_SURFACE,
+  "frosted-glass": FROSTED_TOOLTIP_SURFACE,
 };
 
 function ChartTooltipContent({
@@ -85,7 +86,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "border-border/50 grid min-w-32 items-start gap-1.5 border px-2.5 py-1.5 text-xs shadow-md",
+        "grid min-w-32 items-start gap-1.5 px-2.5 py-1.5 text-xs",
         roundnessMap[roundness],
         variantMap[variant],
         className,

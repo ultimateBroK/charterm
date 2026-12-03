@@ -87,6 +87,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_WINDOW_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -118,8 +119,8 @@ const sheetVariants = tv({
      */
     viewport: 'pointer-events-none fixed inset-0 z-50 flex [--sheet-gap:0.5rem] sm:[--sheet-gap:0.75rem]',
     popup: [
-      'group/sheet pointer-events-auto relative flex min-h-0 flex-col bg-popover text-popover-foreground outline-none data-swiping:will-change-transform [contain:layout_style]',
-      'shadow-[0_24px_64px_-16px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] dark:ring-foreground/10',
+      'group/sheet pointer-events-auto relative flex min-h-0 flex-col outline-none data-swiping:will-change-transform [contain:layout_style]',
+      FROSTED_WINDOW_SURFACE,
       MOVE,
       'data-swiping:select-none data-swiping:duration-0 data-nested-drawer-swiping:duration-0',
       'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*260ms)]',
@@ -293,7 +294,7 @@ const sheetVariants = tv({
       attached: true,
       class: {
         popup:
-          '-mx-(--sheet-gap) -mb-[max(var(--sheet-gap),env(safe-area-inset-bottom))] max-w-[calc(100%+2*var(--sheet-gap))] rounded-b-none pb-[env(safe-area-inset-bottom)] sm:mx-0 sm:max-w-2xl',
+          '-mx-(--sheet-gap) -mb-[max(var(--sheet-gap),env(safe-area-inset-bottom))] max-w-[calc(100%+2*var(--sheet-gap))] rounded-b-none border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] sm:mx-0 sm:max-w-2xl',
       },
     },
     {
@@ -301,11 +302,11 @@ const sheetVariants = tv({
       attached: true,
       class: {
         popup:
-          '-mx-(--sheet-gap) -mt-[max(var(--sheet-gap),env(safe-area-inset-top))] max-w-[calc(100%+2*var(--sheet-gap))] rounded-t-none sm:mx-0 sm:max-w-2xl',
+          '-mx-(--sheet-gap) -mt-[max(var(--sheet-gap),env(safe-area-inset-top))] max-w-[calc(100%+2*var(--sheet-gap))] rounded-t-none border-x-0 border-t-0 sm:mx-0 sm:max-w-2xl',
       },
     },
-    { side: 'left', attached: true, class: { viewport: 'p-0', popup: 'rounded-s-none' } },
-    { side: 'right', attached: true, class: { viewport: 'p-0', popup: 'rounded-e-none' } },
+    { side: 'left', attached: true, class: { viewport: 'p-0', popup: 'rounded-s-none border-y-0 border-l-0' } },
+    { side: 'right', attached: true, class: { viewport: 'p-0', popup: 'rounded-e-none border-y-0 border-r-0' } },
   ],
   defaultVariants: { side: 'bottom', size: 'auto' },
 });

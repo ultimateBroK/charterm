@@ -69,6 +69,11 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { tv } from '@/lib/utils';
+import {
+  FROSTED_INSET_PANEL_SURFACE,
+  FROSTED_INSET_SHELL_SURFACE,
+  FROSTED_WINDOW_SURFACE,
+} from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type * as ReactTypes from 'react';
@@ -125,7 +130,7 @@ const dialogVariants = tv({
     // side, and a heading or a row reaching into it shows through the thumb.
     list: '-mx-2 flex flex-col outline-none',
     listGroup: 'flex flex-col [&+&]:mt-2',
-    listGroupLabel: 'sticky top-0 z-10 bg-popover dark:bg-black px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
+    listGroupLabel: 'sticky top-0 z-10 bg-card/85 dark:bg-popover/85 backdrop-blur-sm px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
     listItem: [
       'flex h-10 shrink-0 cursor-pointer select-none items-center gap-3 rounded-xl px-2 text-sm outline-none',
       // Room for the pinned heading above it when the arrow keys scroll it into view.
@@ -147,8 +152,8 @@ const dialogVariants = tv({
        */
       inset: {
         shell:
-          'rounded-[38px] bg-[color-mix(in_oklab,var(--popover),black_5%)] p-2 shadow-xl ring-1 ring-foreground/[0.06] dark:bg-black dark:ring-white/[0.10] dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]',
-        panel: 'overflow-hidden rounded-[30px] bg-popover shadow-xs dark:ring-1 dark:ring-border',
+          `rounded-[38px] p-2 ${FROSTED_INSET_SHELL_SURFACE}`,
+        panel: `overflow-hidden rounded-[30px] ${FROSTED_INSET_PANEL_SURFACE}`,
         header: 'px-5 pb-3 pt-5',
         body: 'first:pt-5',
         bodyContent: 'px-5 pb-5',
@@ -158,11 +163,11 @@ const dialogVariants = tv({
       },
       plain: {
         shell:
-          'overflow-hidden rounded-[24px] border border-border-strong bg-popover shadow-xl dark:bg-black dark:shadow-[0_24px_80px_rgba(0,0,0,0.95)]',
+          `overflow-hidden rounded-[24px] ${FROSTED_WINDOW_SURFACE}`,
         header: 'px-6 pb-4 pt-6',
         body: 'first:pt-6',
         bodyContent: 'px-6 pb-6',
-        footer: 'justify-end gap-2 border-t bg-muted/50 px-6 py-3.5',
+        footer: 'justify-end gap-2 border-t bg-muted/35 px-6 py-3.5',
       },
     },
     size: {

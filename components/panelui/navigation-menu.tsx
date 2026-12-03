@@ -62,6 +62,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_GLASS_FILL } from '@/components/panelui/frosted-surface';
 
 /** How the menu is drawn: a floating pill, a full header, or a dock. */
 export type NavigationMenuVariant = 'island' | 'bar' | 'dock';
@@ -108,7 +109,7 @@ const navigationMenuVariants = tv({
     ],
     positioner: ['z-0 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width)'],
     popup: [
-      'group/popup relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) bg-popover text-popover-foreground outline-none',
+      `group/popup relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) text-popover-foreground outline-none ${FROSTED_GLASS_FILL}`,
       // A gentler ease than the bar's own, so the growth reads as a glide rather than a snap.
       'transition-[width,height,clip-path,opacity,scale] duration-[360ms] ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none',
     ],
@@ -302,7 +303,7 @@ const navigationMenuVariants = tv({
         highlight: 'rounded-lg',
         popup: [
           'rounded-2xl ring-1 ring-foreground/[0.07] dark:ring-foreground/10',
-          'shadow-[0_1px_2px_rgb(0_0_0/0.06),0_6px_16px_-8px_rgb(0_0_0/0.18)]',
+          'shadow-[var(--popover-frosted-shadow)]',
           'data-starting-style:scale-[0.97] data-starting-style:opacity-0',
           'data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150',
         ],
