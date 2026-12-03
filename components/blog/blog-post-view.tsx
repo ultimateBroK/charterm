@@ -32,6 +32,14 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": () =>
+    import("./articles/prop-firm-4-way-playbook-2026-article").then((m) => ({
+      default: m.PropFirm4WayPlaybook2026Article,
+    })),
+  "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te": () =>
+    import("./articles/xauusd-fundamentals-real-chart-guide-article").then((m) => ({
+      default: m.XauusdFundamentalsRealChartGuideArticle,
+    })),
   "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": () =>
     import("./articles/futures-cfd-xauusd-guide-article").then((m) => ({
       default: m.FuturesCfdXauusdGuideArticle,

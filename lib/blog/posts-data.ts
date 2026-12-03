@@ -26,6 +26,80 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets",
+    title: "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",
+    subtitle:
+      "Kiểm toán chéo 29 gói sản phẩm từ dữ liệu gốc 10/2026 sang trạng thái mùa đông 03/12/2026: giải mã công thức sàn ngày max(Balance, Equity) của The5ers & GFT so với khoản $ cố định của FTMO & E8, cập nhật cap lãi $4.000/ngày trên GFT, đồng hồ reset 05:00/06:00 VN, bộ mô phỏng sàn ngày và hồ sơ Trustpilot thực tế.",
+    excerpt:
+      "Bản đồ so sánh và kiểm toán độc lập 4 quỹ prop firm lớn (Goat Funded Trader, FTMO, The5ers, E8 Markets) cập nhật 03/12/2026: phân tích 4 kiểu sàn tổng, 2 họ công thức sàn ngày, bộ mô phỏng tính đệm lỗ thực qua giờ reset Việt Nam, giải quyết 8 mâu thuẫn từng bỏ ngỏ và đối chiếu điểm Trustpilot 12/2026.",
+    category: "market-structure",
+    categoryName: "Nghiên cứu Quỹ Prop · Đối chiếu 4 Quỹ",
+    themeColor: "indigo",
+    readTime: "28 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/cover.jpg",
+    featured: true,
+    tags: [
+      "Prop Firm",
+      "FTMO",
+      "The5ers",
+      "Goat Funded Trader",
+      "E8 Markets",
+      "Drawdown",
+      "SimFi",
+      "Trustpilot",
+      "Giờ Reset VN",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Phạm vi kiểm toán", value: "4 Quỹ · 29 Gói (10–12/2026)" },
+      { label: "Reset VN (Mùa đông)", value: "05:00 (GFT/5ers/E8) · 06:00 (FTMO)" },
+      { label: "Trustpilot 12/2026", value: "FTMO 4,8 · 5ers 4,8 · GFT 3,5 · E8 Flagged" },
+    ],
+  },
+  {
+    slug: "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te",
+    title: "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",
+    subtitle:
+      "Cẩm nang cấp cứu tinh thần cho trader đang bị Vàng hành hạ: mổ xẻ vì sao biên độ thực $107,99/ngày năm 2026 nghiền nát thói quen SL cũ, hướng dẫn đọc cấu trúc trực tiếp trên 3 biểu đồ nến XAUUSD M15 thực tế (26/11, 02/12 và 03/12/2026), giải phẫu 3 bộ Setup + 6 Template chỉ báo Charterm và máy tính Lot sống còn.",
+    excerpt:
+      "Bài hướng dẫn thực chiến từ gốc rễ cho người đang bị XAUUSD quay cuồng: giải mã cơ chế biến động $107,99/ngày từ dữ liệu thật, sửa 4 thói quen khiến bạn liên tục dính SL 2 đầu, học trực tiếp trên 3 chart nến XAUUSD M15 thực tế (Thuận Sóng 03/12, Săn Sweep 02/12, Biên VWAP 26/11) với nút chuyển Template chỉ báo ngay trên biểu đồ và phác đồ 14 ngày hồi phục kỷ luật.",
+    category: "market-structure",
+    categoryName: "Cẩm nang Thực chiến · XAUUSD",
+    themeColor: "amber",
+    readTime: "24 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Hướng dẫn Thực chiến · Vàng XAUUSD & Price Action",
+    },
+    coverImage: "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/cover.jpg",
+    featured: true,
+    tags: [
+      "XAUUSD",
+      "Vàng",
+      "Căn bản giao dịch",
+      "Price Action",
+      "Tâm lý giao dịch",
+      "EMA 89",
+      "Anchored VWAP",
+      "Liquidity Sweep",
+      "Order Block",
+      "Template chỉ báo",
+    ],
+    stats: [
+      { label: "Biên độ D1 thực (20N)", value: "$107,99/ngày (M15: $9,13)" },
+      { label: "Dữ liệu thực chiến", value: "3 chart thật 26/11 · 02/12 · 03/12" },
+      { label: "Hệ thống thực thi", value: "3 Setup × 6 Template Charterm" },
+    ],
+  },
+  {
     slug: "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k",
     title: "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
     subtitle:

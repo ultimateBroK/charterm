@@ -21,6 +21,8 @@ import { TradersyardFuturesPropFirmArticle } from "./articles/tradersyard-future
 import { GftVsTradersyard25kArticle } from "./articles/gft-vs-tradersyard-25k-article";
 import { IqCapitalPropFirmArticle } from "./articles/iq-capital-prop-firm-article";
 import { FuturesCfdXauusdGuideArticle } from "./articles/futures-cfd-xauusd-guide-article";
+import { XauusdFundamentalsRealChartGuideArticle } from "./articles/xauusd-fundamentals-real-chart-guide-article";
+import { PropFirm4WayPlaybook2026Article } from "./articles/prop-firm-4-way-playbook-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -44,7 +46,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("28 bài");
+    expect(html).toContain("30 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -67,7 +69,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("28 chuyên khảo");
+    expect(html).toContain("30 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -297,6 +299,53 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/cover.jpg",
+    );
+  });
+
+  it("renders XauusdFundamentalsRealChartGuideArticle cleanly under SSR with verified real XAUUSD data, templates, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te",
+      <XauusdFundamentalsRealChartGuideArticle />,
+    );
+    expect(html).toContain("$107,99");
+    expect(html).toContain("3658.55");
+    expect(html).toContain("3570.78");
+    expect(html).toContain("3605.14");
+    expect(html).toContain("EMA 89");
+    expect(html).toContain("Anchored VWAP");
+    expect(html).toContain(
+      "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/tam-ly-va-bien-do-vang.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/cau-truc-va-dong-ho-phien-vang.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/quy-trinh-5-buoc-giao-dich-vang.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/cover.jpg",
+    );
+  });
+
+  it("renders PropFirm4WayPlaybook2026Article cleanly under SSR with verified 12/2026 metrics, reset clock, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets",
+      <PropFirm4WayPlaybook2026Article />,
+    );
+    expect(html).toContain("$4.000");
+    expect(html).toContain("max(Balance, Equity)");
+    expect(html).toContain("05:00");
+    expect(html).toContain("06:00");
+    expect(html).toContain("Trustpilot");
+    expect(html).toContain("ELEV8");
+    expect(html).toContain(
+      "/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/co-che-4-kieu-drawdown-va-san-ngay.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/dong-ho-reset-dst-4-quy-gio-viet-nam.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/cover.jpg",
     );
   });
 });

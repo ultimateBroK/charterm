@@ -30,6 +30,13 @@ import { IqCapitalPayoutCapsChart } from "./charts/iq-capital-payout-caps-chart"
 import { FuturesRiskUnitComparisonChart } from "./charts/futures-risk-unit-comparison-chart";
 import { FuturesGoldCostComparisonChart } from "./charts/futures-gold-cost-comparison-chart";
 import { Futures25kPassTrajectoryChart } from "./charts/futures-25k-pass-trajectory-chart";
+import { XauusdVolatilityRegimeChart } from "./charts/xauusd-volatility-regime-chart";
+import { XauusdRealPullbackSetupChart } from "./charts/xauusd-real-pullback-setup-chart";
+import { XauusdRealSweepSetupChart } from "./charts/xauusd-real-sweep-setup-chart";
+import { XauusdRealRangeVwapChart } from "./charts/xauusd-real-range-vwap-chart";
+import { PropFourWayDrawdownFloorChart } from "./charts/prop-four-way-drawdown-floor-chart";
+import { PropFourWayDailyFloorChart } from "./charts/prop-four-way-daily-floor-chart";
+import { PropFourWayCostAndTrustChart } from "./charts/prop-four-way-cost-and-trust-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -184,5 +191,44 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(passHtml).toContain('data-slot="frame"');
     expect(passHtml).toContain("LỘ TRÌNH PASS $25K STANDARD");
     expect(passHtml).toContain("$26.875");
+  });
+
+  it("renders XAUUSD fundamentals real-chart guide charts with PanelUI Frame and CandlestickChart under SSR", () => {
+    const volHtml = renderToString(<XauusdVolatilityRegimeChart />);
+    expect(volHtml).toContain('data-slot="frame"');
+    expect(volHtml).toContain("$107,99");
+    expect(volHtml).toContain("$163,05");
+
+    const pullbackHtml = renderToString(<XauusdRealPullbackSetupChart />);
+    expect(pullbackHtml).toContain('data-slot="frame"');
+    expect(pullbackHtml).toContain("3658.55");
+    expect(pullbackHtml).toContain("Combo 1");
+
+    const sweepHtml = renderToString(<XauusdRealSweepSetupChart />);
+    expect(sweepHtml).toContain('data-slot="frame"');
+    expect(sweepHtml).toContain("3570.78");
+    expect(sweepHtml).toContain("Combo 2");
+
+    const rangeHtml = renderToString(<XauusdRealRangeVwapChart />);
+    expect(rangeHtml).toContain('data-slot="frame"');
+    expect(rangeHtml).toContain("3566.59");
+    expect(rangeHtml).toContain("Combo 3");
+  });
+
+  it("renders 4-way prop firm playbook charts with PanelUI Frame under SSR", () => {
+    const floorHtml = renderToString(<PropFourWayDrawdownFloorChart />);
+    expect(floorHtml).toContain('data-slot="frame"');
+    expect(floorHtml).toContain("4 KIỂU SÀN TỔNG");
+    expect(floorHtml).toContain("$90.000");
+
+    const dailyHtml = renderToString(<PropFourWayDailyFloorChart />);
+    expect(dailyHtml).toContain('data-slot="frame"');
+    expect(dailyHtml).toContain("2 HỌ CÔNG THỨC SÀN NGÀY");
+    expect(dailyHtml).toContain("$3.350");
+
+    const costHtml = renderToString(<PropFourWayCostAndTrustChart />);
+    expect(costHtml).toContain('data-slot="frame"');
+    expect(costHtml).toContain("PHÍ TRÊN MỖI $1.000 VỐN CHỊU LỖ");
+    expect(costHtml).toContain("$26,3");
   });
 });
