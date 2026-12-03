@@ -2485,24 +2485,54 @@ export function renderLivePriceLine(
   ctx.lineTo(plotWidth, snappedY);
   ctx.stroke();
 
-  // Pulsing live beacon dot at active candle close
-  if (xStart > 2 && xStart < plotWidth - 2 && typeof ctx.arc === "function") {
-    if (!fastPass && typeof ctx.createRadialGradient === "function") {
-      const haloRadius = hasPulse ? 9 + pulse.intensity * 4 : 7;
-      const halo = ctx.createRadialGradient(snappedXStart, snappedY, 1, snappedXStart, snappedY, haloRadius);
-      halo.addColorStop(0, colorToRgba(lineColor, hasPulse ? 0.55 : 0.32));
-      halo.addColorStop(1, colorToRgba(lineColor, 0));
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(snappedXStart, snappedY, haloRadius, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  // Price-reactive directional arrow at active candle close
+  if (xStart > 2 && xStart < plotWidth - 2 && typeof ctx.fill === "function") {
+    const arrowDirection: "up" | "down" =
+      pulse && pulse.direction !== "neutral"
+        ? pulse.direction
+        : isLastBull
+          ? "up"
+          : "down";
+    const isUp = arrowDirection === "up";
+    const arrowColor = isUp
+      ? theme.isDark
+        ? "#00d67d"
+        : "#16a34a"
+      : theme.isDark
+        ? "#ff4660"
+        : "#dc2626";
+    const pulseIntensity = hasPulse ? Math.min(1, Math.max(0, pulse.intensity)) : 0;
 
-    ctx.fillStyle = lineColor;
+    const dir = isUp ? -1 : 1; // -1 = up, +1 = down
+    const scale = 1 + pulseIntensity * 0.25;
+    const kickY = dir * pulseIntensity * 2.5;
+    const cx = snappedXStart;
+    const cy = snappedY + kickY;
+    const halfW = 4.0 * scale;
+    const tipY = cy + dir * 4.5 * scale;
+    const wingY = cy - dir * 3.0 * scale;
+    const notchY = cy - dir * 1.0 * scale;
+
+    ctx.save();
+    ctx.shadowBlur = 0;
+    if (typeof ctx.setLineDash === "function") {
+      ctx.setLineDash([]);
+    }
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = theme.background || (theme.isDark ? "#000000" : "#ffffff");
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(snappedXStart, snappedY, 2.5, 0, Math.PI * 2);
+    ctx.moveTo(cx, tipY);
+    ctx.lineTo(cx + halfW, wingY);
+    ctx.lineTo(cx, notchY);
+    ctx.lineTo(cx - halfW, wingY);
+    if (typeof ctx.closePath === "function") {
+      ctx.closePath();
+    }
+    ctx.stroke();
+    ctx.fillStyle = arrowColor;
     ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 }

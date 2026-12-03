@@ -504,16 +504,77 @@ describe("TradingView Indicator Drawings Renderer", () => {
   });
 
   it("renderLivePriceLine draws dashed line connecting last candle to plotWidth", () => {
-    const { ctx, paths, strokes } = createMockCtx();
+    const { ctx, paths, strokes, arcs, fills } = createMockCtx();
     const theme = getAuroraTheme(true);
     // Price 150 is at 50% height (237 on 474 height)
     renderLivePriceLine(ctx, baseViewport, theme, 150, true, 8, 474);
 
-    expect(strokes.length).toBe(1);
-    expect(ctx.strokeStyle).toBe(theme.bull);
-    expect(ctx.getLineDash()).toEqual([3, 3]);
-    expect(paths.length).toBe(1);
+    const rayY = paths[0]?.fromY ?? 0;
+    expect(strokes[0]?.color).toBe(theme.bull);
     expect(paths[0]?.toX).toBe(baseViewport.dimensions.plotWidth);
+    expect(arcs.length).toBe(0);
+    expect(fills.some((f) => f.isPath && f.color === theme.bull)).toBe(true);
+    expect(paths[1]?.fromY).toBeLessThan(rayY);
+  });
+
+  it("renderLivePriceLine renders price-reactive directional arrow that flips and kicks on live ticks", () => {
+    const theme = getAuroraTheme(true);
+
+    // 1. Active DOWN pulse on a bullish candle flips the arrow downward, widens/kicks it, and uses bear color
+    const idleBear = createMockCtx();
+    renderLivePriceLine(idleBear.ctx, baseViewport, theme, 150, false, 8, 474);
+    const idleBearTipY = idleBear.paths[1]!.fromY;
+    const idleBearHalfW = idleBear.paths[1]!.toX - idleBear.paths[1]!.fromX;
+
+    const downTick = createMockCtx();
+    renderLivePriceLine(downTick.ctx, baseViewport, theme, 150, true, 8, 474, {
+      direction: "down",
+      intensity: 1.0,
+    });
+    const downRayY = downTick.paths[0]!.fromY;
+    const downTipY = downTick.paths[1]!.fromY;
+    const downHalfW = downTick.paths[1]!.toX - downTick.paths[1]!.fromX;
+
+    expect(downTipY).toBeGreaterThan(downRayY);
+    expect(downTipY).toBeGreaterThan(idleBearTipY);
+    expect(downHalfW).toBeGreaterThan(idleBearHalfW);
+    expect(downTick.fills.some((f) => f.isPath && f.color === theme.bear)).toBe(true);
+
+    // 2. Active UP pulse on a bearish candle flips the arrow upward and uses bull color
+    const upTick = createMockCtx();
+    renderLivePriceLine(upTick.ctx, baseViewport, theme, 150, false, 8, 474, {
+      direction: "up",
+      intensity: 1.0,
+    });
+    const upRayY = upTick.paths[0]!.fromY;
+    expect(upTick.paths[1]!.fromY).toBeLessThan(upRayY);
+    expect(upTick.fills.some((f) => f.isPath && f.color === theme.bull)).toBe(true);
+
+    // 3. Settled tick direction (intensity 0) holds downward direction on a bullish candle
+    const settledDown = createMockCtx();
+    renderLivePriceLine(settledDown.ctx, baseViewport, theme, 150, true, 8, 474, {
+      direction: "down",
+      intensity: 0,
+    });
+    expect(settledDown.paths[1]!.fromY).toBeGreaterThan(settledDown.paths[0]!.fromY);
+    expect(settledDown.fills.some((f) => f.isPath && f.color === theme.bear)).toBe(true);
+
+    // 4. Monochrome paper theme outlines arrow with theme.background and fills green/red for up/down
+    const monoTheme: AuroraTheme = {
+      ...getAuroraTheme(false),
+      background: "#ffffff",
+      livePriceBull: "#111111",
+      livePriceBear: "#111111",
+    };
+    const monoUpCtx = createMockCtx();
+    renderLivePriceLine(monoUpCtx.ctx, baseViewport, monoTheme, 150, true, 8, 474);
+    expect(monoUpCtx.strokes[1]?.color).toBe("#ffffff");
+    expect(monoUpCtx.fills.some((f) => f.isPath && f.color === "#16a34a")).toBe(true);
+
+    const monoDownCtx = createMockCtx();
+    renderLivePriceLine(monoDownCtx.ctx, baseViewport, monoTheme, 150, false, 8, 474);
+    expect(monoDownCtx.strokes[1]?.color).toBe("#ffffff");
+    expect(monoDownCtx.fills.some((f) => f.isPath && f.color === "#dc2626")).toBe(true);
   });
 
   it("renderBoxes split passes separate fill and overlay rendering", () => {
