@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, memo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, memo } from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
-  ArrowLeftRightIcon,
   AlertTriangleIcon,
   ZapIcon,
   ArrowUpIcon,
@@ -13,6 +15,80 @@ import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-m
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";
+
+export type MtfHudPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+export const MTF_HUD_POSITIONS: readonly MtfHudPosition[] = [
+  "top-left",
+  "top-center",
+  "top-right",
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
+] as const;
+
+const MTF_HUD_POSITION_KEY = "charterm:mtf-hud-position";
+
+export function isMtfHudPosition(v: unknown): v is MtfHudPosition {
+  return (
+    v === "top-left" ||
+    v === "top-center" ||
+    v === "top-right" ||
+    v === "bottom-left" ||
+    v === "bottom-center" ||
+    v === "bottom-right"
+  );
+}
+
+export function getMtfHudPositionLabel(pos: MtfHudPosition, isVi: boolean): string {
+  switch (pos) {
+    case "top-left":
+      return isVi ? "Trên trái" : "Top Left";
+    case "top-center":
+      return isVi ? "Trên giữa" : "Top Center";
+    case "top-right":
+      return isVi ? "Trên phải" : "Top Right";
+    case "bottom-left":
+      return isVi ? "Dưới trái" : "Bottom Left";
+    case "bottom-center":
+      return isVi ? "Dưới giữa" : "Bottom Center";
+    case "bottom-right":
+      return isVi ? "Dưới phải" : "Bottom Right";
+  }
+}
+
+export function getMtfHudPositionClasses(
+  pos: MtfHudPosition,
+  opts: { topOffset?: boolean; leftOffset?: boolean } = {},
+): string {
+  const { topOffset = false, leftOffset = false } = opts;
+  switch (pos) {
+    case "top-left":
+      return cn(
+        "left-2.5 right-auto bottom-auto",
+        leftOffset ? "top-[3.75rem] @[1160px]/chart:top-8" : "top-8",
+      );
+    case "top-center":
+      return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-7 @[1040px]/chart:top-2.5";
+    case "top-right":
+      return cn(
+        "left-auto right-[64px] sm:right-[74px] bottom-auto",
+        topOffset ? "top-11" : "top-7 @[1040px]/chart:top-2.5",
+      );
+    case "bottom-left":
+      return "left-2.5 right-auto bottom-[54px] top-auto";
+    case "bottom-center":
+      return "left-1/2 -translate-x-1/2 right-auto bottom-[54px] top-auto";
+    case "bottom-right":
+      return "left-auto right-[64px] sm:right-[74px] bottom-[54px] top-auto";
+  }
+}
 
 export function mapScaleToTimeframe(tf?: string, name?: string): string {
   const key = (name || tf || "").trim().toLowerCase();
@@ -141,7 +217,123 @@ function MtfHudImpl({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const [forcedOpen, setForcedOpen] = useState<boolean>(false);
-  const [dockLeft, setDockLeft] = useState(false);
+  const [position, setPosition] = useState<MtfHudPosition>("top-right");
+  const [posMenuOpen, setPosMenuOpen] = useState<boolean>(false);
+  const hudRef = useRef<HTMLDivElement>(null);
+  const flipRectRef = useRef<DOMRect | null>(null);
+  const activeAnimRef = useRef<Animation | null>(null);
+  const glideTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(MTF_HUD_POSITION_KEY);
+      if (isMtfHudPosition(saved)) {
+        setPosition(saved);
+      }
+    } catch {
+      /* ignore storage access errors */
+    }
+    return () => {
+      if (glideTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(glideTimerRef.current);
+        glideTimerRef.current = null;
+      }
+      activeAnimRef.current?.cancel();
+      activeAnimRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!posMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && hudRef.current?.contains(target)) return;
+      setPosMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPosMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [posMenuOpen]);
+
+  useIsomorphicLayoutEffect(() => {
+    const prev = flipRectRef.current;
+    flipRectRef.current = null;
+    const el = hudRef.current;
+    if (!prev || !el) return;
+
+    activeAnimRef.current?.cancel();
+    activeAnimRef.current = null;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (prefersReduced || typeof el.animate !== "function") return;
+
+    const next = el.getBoundingClientRect();
+    const dx = prev.left - next.left;
+    const dy = prev.top - next.top;
+    if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) return;
+
+    const anim = el.animate(
+      [
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.975)` },
+        { transform: "translate3d(0, 0, 0) scale(1)" },
+      ],
+      {
+        duration: 360,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
+    );
+    activeAnimRef.current = anim;
+    const clear = () => {
+      if (activeAnimRef.current === anim) {
+        activeAnimRef.current = null;
+      }
+    };
+    anim.onfinish = clear;
+    anim.oncancel = clear;
+  }, [position]);
+
+  const handleSelectPosition = (nextPos: MtfHudPosition) => {
+    if (glideTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(glideTimerRef.current);
+      glideTimerRef.current = null;
+    }
+    setPosMenuOpen(false);
+    if (nextPos === position) return;
+
+    const commitGlide = () => {
+      flipRectRef.current = hudRef.current?.getBoundingClientRect() ?? null;
+      setPosition(nextPos);
+      try {
+        window.localStorage.setItem(MTF_HUD_POSITION_KEY, nextPos);
+      } catch {
+        /* ignore */
+      }
+    };
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (prefersReduced || typeof window === "undefined") {
+      commitGlide();
+      return;
+    }
+
+    // Let the inline position selector close cleanly before gliding the panel
+    glideTimerRef.current = window.setTimeout(() => {
+      glideTimerRef.current = null;
+      commitGlide();
+    }, 135);
+  };
 
   if (!suite || !showMtfDash || !suite.mtfDashboard) {
     return null;
@@ -193,18 +385,11 @@ function MtfHudImpl({
 
   return (
     <div
+      ref={hudRef}
       data-chart-theme={chartTheme}
       className={cn(
-        "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] border border-border/60 bg-popover/65 hover:bg-popover/85 backdrop-blur-xl backdrop-saturate-150 text-popover-foreground shadow-[var(--hud-glass-shadow)] overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
-        dockLeft
-          ? cn(
-              "md:left-2.5 md:right-auto",
-              leftOffset ? "md:top-[3.75rem] @[1160px]/chart:md:top-8" : "md:top-8"
-            )
-          : cn(
-              "md:left-auto md:right-[74px]",
-              topOffset ? "md:top-11" : "md:top-7 @[1040px]/chart:md:top-2.5"
-            ),
+        "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] border border-border/60 bg-popover/65 hover:bg-popover/85 backdrop-blur-xl backdrop-saturate-150 text-popover-foreground shadow-[var(--hud-glass-shadow)] overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        getMtfHudPositionClasses(position, { topOffset, leftOffset }),
         isOpen
           ? "w-[232px] rounded-xl"
           : cn("rounded-[14px]", hasConflict ? "w-[190px]" : "w-[176px]"),
@@ -311,19 +496,28 @@ function MtfHudImpl({
               variant="ghost"
               size="icon-xs"
               tabIndex={isOpen ? 0 : -1}
-              onClick={() => setDockLeft((v) => !v)}
-              className="size-5 rounded text-muted-foreground hover:text-foreground touch-manipulation"
-              title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
-              aria-label="Switch side"
+              aria-expanded={isOpen && posMenuOpen}
+              onClick={() => setPosMenuOpen((v) => !v)}
+              className={cn(
+                "size-5 rounded text-muted-foreground hover:text-foreground touch-manipulation transition-colors",
+                posMenuOpen && "bg-primary/15 text-primary hover:text-primary",
+              )}
+              title={`${isVi ? "Vị trí" : "Position"}: ${getMtfHudPositionLabel(position, isVi)}`}
+              aria-label={isVi ? "Chọn vị trí bảng MTF" : "Select MTF panel position"}
             >
-              <ArrowLeftRightIcon className="size-2.5" />
+              <MtfPositionMiniIcon position={position} />
             </Button>
           </div>
           <Button
             variant="ghost"
             size="icon-xs"
             aria-expanded={isOpen}
-            onClick={() => setForcedOpen((v) => !v)}
+            onClick={() => {
+              setForcedOpen((v) => {
+                if (v) setPosMenuOpen(false);
+                return !v;
+              });
+            }}
             className="size-5 rounded text-muted-foreground hover:text-foreground touch-manipulation"
             title={isOpen ? (isVi ? "Thu gọn" : "Collapse") : (isVi ? "Mở rộng" : "Expand")}
             aria-label={isOpen ? (isVi ? "Thu gọn bảng đồng thuận" : "Collapse confluence") : (isVi ? "Mở rộng bảng đồng thuận" : "Expand confluence")}
@@ -335,68 +529,202 @@ function MtfHudImpl({
 
       {/* Smooth grid-rows collapsible matrix body */}
       <CollapsibleContent open={isOpen} keepMountedAfterOpen className="relative z-10">
-        {/* Row 2: Compact 5x2 Horizontal Micro-Chips */}
-        <div className="p-1.5 grid grid-cols-5 gap-1">
-          {mtf.timeframes.map((t) => {
-            const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
-            const targetTf = mapScaleToTimeframe(t.tf, t.name);
-            return (
-              <button
-                key={t.tf}
-                type="button"
-                disabled={!onSelectTimeframe}
-                onClick={() => onSelectTimeframe?.(targetTf)}
-                title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
-                className={cn(
-                  "h-5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color,transform] duration-150 active:scale-[0.97] touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                  t.isBull
-                    ? "bg-bull/10 text-bull hover:not-disabled:bg-bull/20"
-                    : "bg-bear/10 text-bear hover:not-disabled:bg-bear/20",
-                  isActive && "ring-1 ring-foreground/65 bg-foreground/12 text-foreground font-bold"
-                )}
-              >
-                <span>{t.name}</span>
-                {t.isBull ? (
-                  <ArrowUpIcon className="size-2.5 shrink-0 text-bull" />
-                ) : (
-                  <ArrowDownIcon className="size-2.5 shrink-0 text-bear" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Row 3: Optional Slim Conflict & Session Footer */}
-        {hasConflict && (
-          <div className="mx-1.5 mb-1.5 flex items-center justify-between gap-1.5 rounded bg-warn/12 px-1.5 py-0.5 text-[10px] text-warn">
-            <div className="flex items-center gap-1 min-w-0">
-              <AlertTriangleIcon className="size-2.5 text-warn shrink-0" />
-              <span className="font-medium truncate">{conflictMessage}</span>
+        <div className="relative">
+          {/* Matrix & Session View */}
+          <div
+            aria-hidden={posMenuOpen || undefined}
+            className={cn(
+              "transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              posMenuOpen
+                ? "opacity-0 scale-[0.97] pointer-events-none"
+                : "opacity-100 scale-100",
+            )}
+          >
+            {/* Row 2: Compact 5x2 Horizontal Micro-Chips */}
+            <div className="p-1.5 grid grid-cols-5 gap-1">
+              {mtf.timeframes.map((t) => {
+                const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
+                const targetTf = mapScaleToTimeframe(t.tf, t.name);
+                return (
+                  <button
+                    key={t.tf}
+                    type="button"
+                    disabled={!onSelectTimeframe || posMenuOpen}
+                    tabIndex={posMenuOpen ? -1 : 0}
+                    onClick={() => onSelectTimeframe?.(targetTf)}
+                    title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
+                    className={cn(
+                      "h-5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color,transform] duration-150 active:scale-[0.97] touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      t.isBull
+                        ? "bg-bull/10 text-bull hover:not-disabled:bg-bull/20"
+                        : "bg-bear/10 text-bear hover:not-disabled:bg-bear/20",
+                      isActive && "ring-1 ring-foreground/65 bg-foreground/12 text-foreground font-bold"
+                    )}
+                  >
+                    <span>{t.name}</span>
+                    {t.isBull ? (
+                      <ArrowUpIcon className="size-2.5 shrink-0 text-bull" />
+                    ) : (
+                      <ArrowDownIcon className="size-2.5 shrink-0 text-bear" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            {onSelectTimeframe && (
-              <button
-                type="button"
-                onClick={() => onSelectTimeframe(suggestedTf)}
-                className="inline-flex items-center gap-0.5 h-4 px-1 rounded bg-warn/20 hover:bg-warn/30 text-warn font-mono font-bold text-[9px] shrink-0 cursor-pointer touch-manipulation"
-                title={isVi ? `Chuyển sang ${suggestedTf.toUpperCase()}` : `Switch to ${suggestedTf.toUpperCase()}`}
-              >
-                <ZapIcon className="size-2.5 shrink-0" />
-                <span>{suggestedTf.toUpperCase()}</span>
-              </button>
+
+            {/* Row 3: Optional Slim Conflict & Session Footer */}
+            {hasConflict && (
+              <div className="mx-1.5 mb-1.5 flex items-center justify-between gap-1.5 rounded bg-warn/12 px-1.5 py-0.5 text-[10px] text-warn">
+                <div className="flex items-center gap-1 min-w-0">
+                  <AlertTriangleIcon className="size-2.5 text-warn shrink-0" />
+                  <span className="font-medium truncate">{conflictMessage}</span>
+                </div>
+                {onSelectTimeframe && (
+                  <button
+                    type="button"
+                    tabIndex={posMenuOpen ? -1 : 0}
+                    onClick={() => onSelectTimeframe(suggestedTf)}
+                    className="inline-flex items-center gap-0.5 h-4 px-1 rounded bg-warn/20 hover:bg-warn/30 text-warn font-mono font-bold text-[9px] shrink-0 cursor-pointer touch-manipulation"
+                    title={isVi ? `Chuyển sang ${suggestedTf.toUpperCase()}` : `Switch to ${suggestedTf.toUpperCase()}`}
+                  >
+                    <ZapIcon className="size-2.5 shrink-0" />
+                    <span>{suggestedTf.toUpperCase()}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {currentKz && (
+              <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[9px] font-mono text-muted-foreground">
+                <span>{isVi ? "Phiên" : "ICT"}</span>
+                <span className="font-semibold text-info tabular-nums">
+                  {currentKz.name} · Δ {currentKz.range}
+                </span>
+              </div>
             )}
           </div>
-        )}
 
-        {currentKz && (
-          <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[9px] font-mono text-muted-foreground">
-            <span>{isVi ? "Phiên" : "ICT"}</span>
-            <span className="font-semibold text-info tabular-nums">
-              {currentKz.name} · Δ {currentKz.range}
-            </span>
+          {/* Inline Morphing Chart Position Selector (inherits light/dark chart theme) */}
+          <div
+            aria-hidden={!posMenuOpen || undefined}
+            className={cn(
+              "absolute inset-0 flex flex-col justify-between p-1.5 transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              posMenuOpen
+                ? "opacity-100 scale-100"
+                : "opacity-0 scale-[0.97] pointer-events-none",
+            )}
+          >
+            <div className="flex items-center justify-between px-0.5 text-[9.5px] font-mono leading-none">
+              <span className="uppercase tracking-wider text-muted-foreground">
+                {isVi ? "Vị trí neo" : "Dock Anchor"}
+              </span>
+              <span className="font-semibold text-primary">
+                {getMtfHudPositionLabel(position, isVi)}
+              </span>
+            </div>
+
+            <div
+              role="group"
+              aria-label={isVi ? "Lưới vị trí bảng MTF" : "MTF position grid"}
+              className="mt-1 flex-1 min-h-0 grid grid-cols-3 grid-rows-2 gap-1 rounded-lg border border-border/55 bg-foreground/[0.03] p-1"
+            >
+              {MTF_HUD_POSITIONS.map((pos) => {
+                const active = position === pos;
+                const posLabel = getMtfHudPositionLabel(pos, isVi);
+                return (
+                  <button
+                    key={pos}
+                    type="button"
+                    tabIndex={posMenuOpen ? 0 : -1}
+                    aria-pressed={active}
+                    aria-label={posLabel}
+                    title={posLabel}
+                    onClick={() => handleSelectPosition(pos)}
+                    className={cn(
+                      "min-h-[20px] rounded-[5px] border flex items-center justify-center transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      active
+                        ? "border-primary/50 bg-primary/14 text-primary shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
+                        : "border-border/35 bg-background/55 text-muted-foreground hover:bg-background/85 hover:border-border/75 hover:text-foreground",
+                    )}
+                  >
+                    <MtfPositionCellGlyph position={pos} active={active} />
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        )}
+        </div>
       </CollapsibleContent>
     </div>
+  );
+}
+
+function MtfPositionMiniIcon({ position }: { position: MtfHudPosition }) {
+  const isBottom = position.startsWith("bottom-");
+  const isCenter = position.endsWith("-center");
+  const isRight = position.endsWith("-right");
+  const dotX = isCenter ? 4.5 : isRight ? 7.5 : 1.5;
+  const dotY = isBottom ? 6.5 : 1.5;
+
+  return (
+    <svg
+      viewBox="0 0 12 10"
+      className="size-3 shrink-0"
+      aria-hidden="true"
+      fill="none"
+    >
+      <rect
+        x="0.75"
+        y="0.75"
+        width="10.5"
+        height="8.5"
+        rx="1.75"
+        stroke="currentColor"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+      />
+      <rect
+        x={dotX}
+        y={dotY}
+        width="3"
+        height="2"
+        rx="0.75"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function MtfPositionCellGlyph({
+  position,
+  active,
+}: {
+  position: MtfHudPosition;
+  active: boolean;
+}) {
+  const alignRow = position.startsWith("bottom-") ? "items-end" : "items-start";
+  const alignCol = position.endsWith("-center")
+    ? "justify-center"
+    : position.endsWith("-right")
+      ? "justify-end"
+      : "justify-start";
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex w-full h-full p-1 rounded-[4px]",
+        alignRow,
+        alignCol,
+      )}
+    >
+      <span
+        className={cn(
+          "h-1.5 w-3 rounded-[2px] transition-colors",
+          active ? "bg-primary" : "bg-current opacity-55",
+        )}
+      />
+    </span>
   );
 }
 

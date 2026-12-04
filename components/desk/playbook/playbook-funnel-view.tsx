@@ -20,7 +20,6 @@ import { useTheme } from "@/components/theme-provider";
 import { AuroraChart } from "@/components/charts/aurora-chart";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
-import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -286,16 +285,6 @@ export function PlaybookFunnelView({
                 </Button>
               ))}
             </ButtonGroup>
-
-            <span
-              role="separator"
-              aria-orientation="vertical"
-              className="hidden sm:block h-4 w-px bg-border-subtle shrink-0"
-            />
-
-            <div className="hidden sm:inline-flex shrink-0">
-              <CandleCountdownBadge timeframe={report.timeframe} symbol={report.symbol} isVi={isVi} />
-            </div>
           </>
         }
         footerSlot={

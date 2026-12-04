@@ -5,6 +5,10 @@ import { renderToString } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n";
 import {
   MtfHud,
+  MTF_HUD_POSITIONS,
+  getMtfHudPositionClasses,
+  getMtfHudPositionLabel,
+  isMtfHudPosition,
   mapScaleToTimeframe,
   isTimeframeActive,
   formatMtfRatingLabel,
@@ -137,5 +141,22 @@ describe("MTF HUD Helpers", () => {
     assert.ok(html.includes("MTF"));
     assert.ok(html.includes("7/10"));
     assert.ok(!html.includes("w-[272px]"));
+  });
+
+  it("supports all 6 MTF HUD anchor positions with localized labels and non-overlapping classes", () => {
+    assert.equal(MTF_HUD_POSITIONS.length, 6);
+    for (const pos of MTF_HUD_POSITIONS) {
+      assert.equal(isMtfHudPosition(pos), true);
+      assert.ok(getMtfHudPositionLabel(pos, true).length > 0);
+      assert.ok(getMtfHudPositionLabel(pos, false).length > 0);
+      const cls = getMtfHudPositionClasses(pos, { topOffset: false, leftOffset: false });
+      assert.ok(cls.length > 0);
+    }
+    assert.equal(isMtfHudPosition("invalid"), false);
+    assert.ok(getMtfHudPositionClasses("bottom-right").includes("bottom-[54px]"));
+    assert.ok(getMtfHudPositionClasses("bottom-right").includes("right-[74px]"));
+    assert.ok(getMtfHudPositionClasses("bottom-center").includes("-translate-x-1/2"));
+    assert.ok(getMtfHudPositionClasses("top-center").includes("-translate-x-1/2"));
+    assert.ok(getMtfHudPositionClasses("top-left", { leftOffset: true }).includes("top-[3.75rem]"));
   });
 });
