@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpenCheckIcon, BookOpenIcon, BotIcon, CandlestickChartIcon, ClockIcon, WalletIcon } from "lucide-react";
+import { BookOpenCheckIcon, BookOpenIcon, BotIcon, CandlestickChartIcon, ClockIcon, CpuIcon, WalletIcon } from "lucide-react";
 
-export type ShellHubKey = "terminal" | "macro" | "portfolio" | "playbook" | "ai" | "blog";
+export type ShellHubKey = "terminal" | "macro" | "portfolio" | "playbook" | "algo" | "ai" | "blog";
 export type ShellHubItem = {
   key: ShellHubKey;
   href: string;
@@ -42,6 +42,13 @@ export const SHELL_HUBS: ShellHubItem[] = [
     icon: BookOpenCheckIcon,
   },
   {
+    key: "algo",
+    href: "/algo",
+    labelVi: "Algo Lab",
+    labelEn: "Algo Lab",
+    icon: CpuIcon,
+  },
+  {
     key: "ai",
     href: "/chat",
     labelVi: "AI",
@@ -75,6 +82,11 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "pretrade", href: "/playbook?tab=pretrade", labelVi: "Cổng Vào Lệnh", labelEn: "Pre-Trade Gate", shortLabelVi: "Vào Lệnh", shortLabelEn: "Pre-Trade" },
     { id: "live", href: "/playbook?tab=live", labelVi: "Tín Hiệu Live", labelEn: "Live Signals", shortLabelVi: "Live", shortLabelEn: "Live" },
     { id: "backtest", href: "/playbook?tab=backtest", labelVi: "Backtest 100 Lệnh", labelEn: "100-Trade Backtest", shortLabelVi: "Backtest", shortLabelEn: "Backtest" },
+  ],
+  "/algo": [
+    { id: "discover", href: "/algo", labelVi: "Tìm Chiến Thuật", labelEn: "Auto-Discovery", shortLabelVi: "Tìm Rule", shortLabelEn: "Discover" },
+    { id: "builder", href: "/algo?tab=builder", labelVi: "Xây & Backtest", labelEn: "Builder & Backtest", shortLabelVi: "Builder", shortLabelEn: "Builder" },
+    { id: "library", href: "/algo?tab=library", labelVi: "Thư Viện & Ghim", labelEn: "Library & Deploy", shortLabelVi: "Thư Viện", shortLabelEn: "Library" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
@@ -120,6 +132,10 @@ export function isSubtabActive(
       return currentTab === "pretrade" || currentTab === "scorecard" || currentTab === "sizing";
     }
     if (tabItem.id === "backtest") return currentTab === "backtest" || currentTab === "audit";
+    return currentTab === tabItem.id;
+  }
+  if (pathname === "/algo") {
+    if (tabItem.id === "discover") return !currentTab || currentTab === "discover";
     return currentTab === tabItem.id;
   }
   return pathname.startsWith(tabItem.href);

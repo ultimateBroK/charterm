@@ -49,6 +49,11 @@ export function preloadHubRoute(href: string): void {
     return;
   }
 
+  if (pathPart === "/algo" || pathPart.startsWith("/algo/")) {
+    preloadOnce("hub:/algo", () => import("@/components/desk/algo/algo-lab-page"));
+    return;
+  }
+
   if (pathPart === "/chat" || pathPart.startsWith("/chat/")) {
     preloadOnce("hub:/chat", () => import("@/components/layout/chat-workspace"));
     return;
