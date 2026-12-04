@@ -23,6 +23,8 @@ import { IqCapitalPropFirmArticle } from "./articles/iq-capital-prop-firm-articl
 import { FuturesCfdXauusdGuideArticle } from "./articles/futures-cfd-xauusd-guide-article";
 import { XauusdFundamentalsRealChartGuideArticle } from "./articles/xauusd-fundamentals-real-chart-guide-article";
 import { PropFirm4WayPlaybook2026Article } from "./articles/prop-firm-4-way-playbook-2026-article";
+import { E8MarketsPropFirmArticle } from "./articles/e8-markets-prop-firm-article";
+import { ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle } from "./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -46,7 +48,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("30 bài");
+    expect(html).toContain("32 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -69,7 +71,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("30 chuyên khảo");
+    expect(html).toContain("32 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -346,6 +348,55 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/cover.jpg",
+    );
+  });
+
+  it("renders E8MarketsPropFirmArticle cleanly under SSR with verified Help Center rules, simulator, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026",
+      <E8MarketsPropFirmArticle />,
+    );
+    expect(html).toContain("E8 Funding LLC");
+    expect(html).toContain("$76,7M+");
+    expect(html).toContain("E8 Classic (v.2)");
+    expect(html).toContain("40% Best Day");
+    expect(html).toContain("20 lots");
+    expect(html).toContain("$200.000");
+    expect(html).toContain(
+      "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/kien-truc-5-goi-simfi-e8-markets.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/co-che-drawdown-va-payout-buffer.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/ban-do-luat-hanh-vi-va-trader-viet.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    );
+  });
+
+  it("renders ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle cleanly under SSR with 17-firm FAQ matrix, budget advisor, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026",
+      <ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle />,
+    );
+    expect(html).toContain("The5ers");
+    expect(html).toContain("Maven Trading");
+    expect(html).toContain("Breakout Prop");
+    expect(html).toContain("HyroTrader");
+    expect(html).toContain("Next Level Funded");
+    expect(html).toContain("My Forex Funds");
+    expect(html).toContain("UZO");
+    expect(html).toContain("Vest Markets");
+    expect(html).toContain(
+      "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/ma-tran-17-quy-cfd-va-crypto-2026.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/lo-trinh-3-tang-ngan-sach-kiem-rau-dua.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/cover.jpg",
     );
   });
 });

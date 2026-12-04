@@ -32,6 +32,14 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": () =>
+    import("./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article").then((m) => ({
+      default: m.ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle,
+    })),
+  "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026": () =>
+    import("./articles/e8-markets-prop-firm-article").then((m) => ({
+      default: m.E8MarketsPropFirmArticle,
+    })),
   "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": () =>
     import("./articles/prop-firm-4-way-playbook-2026-article").then((m) => ({
       default: m.PropFirm4WayPlaybook2026Article,

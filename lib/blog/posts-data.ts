@@ -26,6 +26,81 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026",
+    title: "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
+    subtitle:
+      "Phân tích thực dụng từ FAQ chính thức của 17 quỹ Prop Firm (The5ers, FTMO, Maven Trading, Breakout Prop, Propr, HyroTrader, Hola Prime, E8 Markets, IQ Capital, The Trading Pit, CFT, MFF, UZO, Next Level Funded, Funding Traders, Equity Edge, Vest Markets): công thức Chi phí / $100 Drawdown thực, bộ lọc chọn gói tương tác và danh sách 6 quỹ cần tránh khi vốn mỏng.",
+    excerpt:
+      "Cẩm nang chọn quỹ Prop Firm vừa túi tiền cho trader muốn kiếm dòng tiền phụ ('rau dưa') ổn định cuối năm 2026: đối chiếu FAQ 12 quỹ CFD và 5 quỹ Crypto, vạch trần bẫy giá rẻ $9,90–$20, đề xuất Top gói theo 3 tầng ngân sách ($22–$250), lộ trình 'lấy mỡ nó rán nó' từ $5K lên $10K–$25K và bộ lọc tương tác tính rủi ro 0,5%/lệnh.",
+    category: "market-structure",
+    categoryName: "Cẩm nang Chọn Quỹ · 17 Prop Firms",
+    themeColor: "emerald",
+    readTime: "24 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Quản trị Rủi ro",
+    },
+    coverImage: "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/cover.jpg",
+    featured: true,
+    tags: [
+      "Prop Firm",
+      "The5ers",
+      "FTMO",
+      "Maven Trading",
+      "Breakout Prop",
+      "Propr",
+      "HyroTrader",
+      "Quỹ Giá Rẻ",
+      "Kiếm Rau Dưa",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Phạm vi rà soát FAQ", value: "17 Quỹ · 12 CFD + 5 Crypto" },
+      { label: "Điểm ngọt ngân sách", value: "$35–$89 · Cỡ $5K–$10K Static" },
+      { label: "Mục tiêu rau dưa", value: "3%–5%/tháng · Rủi ro 0,5%/lệnh" },
+    ],
+  },
+  {
+    slug: "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
+    subtitle:
+      "Nghiên cứu kiểm toán trực tiếp từ 18 tài liệu gốc trên help.e8markets.com/en/ và hồ sơ Trustpilot 04/12/2026: giải phẫu E8 One, E8 Pro, E8 Classic (v.2), E8 Signature & E8 Zero, cơ chế khóa sàn sau Payout 1, cửa sổ tin tức ±5 phút, trần $200.000 và lệnh cấm Futures đối với KYC Việt Nam.",
+    excerpt:
+      "Bản phân tích toàn diện quỹ E8 Markets (tiền thân E8 Funding, thành lập 2021 tại Dallas): đối chiếu thông số 5 dòng tài khoản 1-Phase SimFi™, biểu phí gốc $29–$2.598, 4 biến thể Drawdown, công thức 40%/35% Best Day, cơ chế giữ 50% Buffer + Cap 2%/ngày của E8 Pro, thống kê chi trả $76,7M+ (11h–24h), cảnh báo Trustpilot đang bị ẩn điểm và bộ mô phỏng Payout tương tác.",
+    category: "market-structure",
+    categoryName: "Nghiên cứu Quỹ Prop · E8 Markets",
+    themeColor: "blue",
+    readTime: "26 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://help.e8markets.com/en/",
+    featured: true,
+    tags: [
+      "E8 Markets",
+      "Prop Firm",
+      "SimFi",
+      "E8 One",
+      "E8 Pro",
+      "E8 Classic",
+      "E8 Signature",
+      "Dynamic Drawdown",
+      "Best Day Rule",
+      "Trader Việt Nam",
+    ],
+    stats: [
+      { label: "Tổng chi trả công bố", value: "$76,7M+ · 22.606 payouts" },
+      { label: "Trung vị duyệt / về ví", value: "11h duyệt · 24h (Rise/WM)" },
+      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K · Cấm Futures" },
+    ],
+  },
+  {
     slug: "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets",
     title: "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",
     subtitle:

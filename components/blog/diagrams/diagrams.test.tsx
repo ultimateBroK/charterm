@@ -37,6 +37,9 @@ import { XauusdRealRangeVwapChart } from "./charts/xauusd-real-range-vwap-chart"
 import { PropFourWayDrawdownFloorChart } from "./charts/prop-four-way-drawdown-floor-chart";
 import { PropFourWayDailyFloorChart } from "./charts/prop-four-way-daily-floor-chart";
 import { PropFourWayCostAndTrustChart } from "./charts/prop-four-way-cost-and-trust-chart";
+import { E8MarketsDrawdownMechanicsChart } from "./charts/e8-markets-drawdown-mechanics-chart";
+import { E8MarketsPayoutBufferChart } from "./charts/e8-markets-payout-buffer-chart";
+import { E8MarketsCostMatrixChart } from "./charts/e8-markets-cost-matrix-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -230,5 +233,22 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(costHtml).toContain('data-slot="frame"');
     expect(costHtml).toContain("PHÍ TRÊN MỖI $1.000 VỐN CHỊU LỖ");
     expect(costHtml).toContain("$26,3");
+  });
+
+  it("renders E8 Markets research charts with PanelUI Frame under SSR", () => {
+    const ddHtml = renderToString(<E8MarketsDrawdownMechanicsChart />);
+    expect(ddHtml).toContain('data-slot="frame"');
+    expect(ddHtml).toContain("LOSS LEVEL");
+    expect(ddHtml).toContain("$100K");
+
+    const bufferHtml = renderToString(<E8MarketsPayoutBufferChart />);
+    expect(bufferHtml).toContain('data-slot="frame"');
+    expect(bufferHtml).toContain("50/50 BUFFER");
+    expect(bufferHtml).toContain("$5.750");
+
+    const costHtml = renderToString(<E8MarketsCostMatrixChart />);
+    expect(costHtml).toContain('data-slot="frame"');
+    expect(costHtml).toContain("USD / $1K VỐN");
+    expect(costHtml).toContain("$4,88/$1K");
   });
 });

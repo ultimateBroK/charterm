@@ -1,4 +1,6 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
+  "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
   "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",
   "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te": "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",
   "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
