@@ -26,6 +26,11 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/playbook": () => import("@/app/api/desk/playbook/route"),
   "/api/desk/playbook/signals": () =>
     import("@/app/api/desk/playbook/signals/route"),
+  "/api/desk/algo/backtest": () => import("@/app/api/desk/algo/backtest/route"),
+  "/api/desk/algo/discover": () => import("@/app/api/desk/algo/discover/route"),
+  "/api/desk/algo/ai-generate": () => import("@/app/api/desk/algo/ai-generate/route"),
+  "/api/desk/algo/strategies": () => import("@/app/api/desk/algo/strategies/route"),
+  "/api/desk/algo/export": () => import("@/app/api/desk/algo/export/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
   "/api/mt5/events": () => import("@/app/api/mt5/events/route"),
   "/api/mt5/price": () => import("@/app/api/mt5/price/route"),
