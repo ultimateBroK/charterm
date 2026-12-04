@@ -74,6 +74,7 @@ interface RiskGuardCardProps {
   account: Mt5AccountSummary;
   history?: Mt5HistoryTrade[];
   positions?: Mt5Position[];
+  overrideConfig?: RiskGuardConfig | null;
   className?: string;
   isFullView?: boolean;
 }
@@ -82,6 +83,7 @@ export function RiskGuardCard({
   account,
   history = [],
   positions = [],
+  overrideConfig = null,
   className,
   isFullView = false,
 }: RiskGuardCardProps) {
@@ -98,11 +100,12 @@ export function RiskGuardCard({
   const autoDet = useMemo(() => autoDetectPropFirm(account), [account]);
 
   const {
-    config,
+    config: storedConfig,
     dbStatus,
     saveConfig,
     resetToAutoDetect,
   } = useRiskGuardConfig(account);
+  const config = overrideConfig ?? storedConfig;
 
   const [isTargetPopoverOpen, setIsTargetPopoverOpen] = useState(false);
   const [customTargetAmountInput, setCustomTargetAmountInput] = useState<string>("");

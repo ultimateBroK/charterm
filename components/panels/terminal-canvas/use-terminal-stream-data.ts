@@ -22,10 +22,11 @@ export interface UseTerminalStreamDataOptions {
   locale?: "vi" | "en";
 }
 
-export function getSourceFamily(source?: string | null): "mt5" | "gate" | null {
+export function getSourceFamily(source?: string | null): "mt5" | "gate" | "propr" | null {
   if (!source) return null;
   const s = source.trim().toLowerCase();
   if (s === "mt5") return "mt5";
+  if (s === "propr" || s === "propr-ws") return "propr";
   if (s === "gate" || s === "gate-ws" || s === "gate-tradfi-ws") return "gate";
   return null;
 }
@@ -511,7 +512,7 @@ export function useTerminalStreamData({
 
   const liveStreamBufferRef = useRef<Map<number, BufferedLiveCandle>>(new Map());
   const sameBarOverlayRef = useRef<SameBarOverlayState>(null);
-  const prevLiveFamilyRef = useRef<"mt5" | "gate" | null>(null);
+  const prevLiveFamilyRef = useRef<"mt5" | "gate" | "propr" | null>(null);
   const liveSourceFamily = getSourceFamily(liveSource);
 
   useEffect(() => {

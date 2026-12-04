@@ -144,7 +144,8 @@ export function StatusBar({
   const isVi = locale === "vi";
   const displayRiskPerTrade = riskPerTrade ?? (isVi ? "0,5% / lệnh" : "0.5% / trade");
   const displayMaxDailyRisk = maxDailyRisk ?? (isVi ? "Max 2,0R" : "Max 2.0R");
-  const { isConnected, pingMs, account } = useMt5Connection();
+  const { isConnected, pingMs, account, provider } = useMt5Connection();
+  const isProprProvider = provider === "propr" || account?.broker?.toLowerCase().includes("propr");
   const [clocks, setClocks] = useState<ClockSnapshot | null>(null);
   const [primaryTz, setPrimaryTz] = useState<PrimaryTimezone>("h7");
 
@@ -271,11 +272,19 @@ export function StatusBar({
             className="bg-transparent border-transparent px-0 h-auto rounded-none text-[11px] font-medium gap-1.5 shrink-0"
           >
             {isConnected
-              ? "MT5"
+              ? isProprProvider
+                ? "PROPR"
+                : "MT5"
               : isVi
                 ? "MT5 Chưa Kết Nối"
                 : "MT5 Disconnected"}
           </Badge>
+
+          {isConnected && isProprProvider && account ? (
+            <span className="inline-flex items-baseline font-mono tabular-nums text-[11px] font-semibold text-foreground/90">
+              ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          ) : null}
 
           {isConnected && pingMs !== undefined ? (
             <span

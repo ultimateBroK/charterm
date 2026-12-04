@@ -57,10 +57,21 @@ import { usePlaybookSignal } from "@/components/desk/playbook/use-playbook-signa
 import { usePinnedAlgoOverlay } from "./terminal-canvas/use-pinned-algo-overlay";
 import { useI18n } from "@/lib/i18n";
 import { formatDateTimeSeparated } from "@/lib/time/display";
-import { LAB_SETTINGS_KEY, persistDataSourceToServer } from "@/lib/lab-settings";
+import {
+  DEFAULT_TRACKING_ACCOUNT,
+  LAB_SETTINGS_KEY,
+  loadLabSettings,
+  persistDataSourceToServer,
+  sanitizeTrackingAccountPreference,
+  saveLabSettings,
+  type LabSettings,
+  type TrackingAccountPreference,
+} from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
-import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
+import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
+import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import type { ProprPortfolioSnapshot, ProprWsEvent } from "@/lib/propr/types";
 import {
   BookOpenCheckIcon,
   CpuIcon,
@@ -127,6 +138,7 @@ type Mt5AccountResponse = {
   positions?: Mt5Position[];
   history?: Mt5HistoryTrade[];
   connected?: boolean;
+  source?: string;
   serverOffsetHours?: number;
 };
 
@@ -537,31 +549,38 @@ export function TerminalCanvas({
     [navigate, symbol],
   );
 
-  // Data source preference: Gate TradFi (continuous sub-second WS) or MT5
+  // Data source & tracked account preference (synced instantaneously with Ctrl+, Settings)
   const [dataSource, setDataSource] = useState<ForexDataSource>(
     DEFAULT_FOREX_DATA_SOURCE,
   );
+  const [trackingAccount, setTrackingAccount] = useState<TrackingAccountPreference>(
+    DEFAULT_TRACKING_ACCOUNT,
+  );
 
   useEffect(() => {
-    try {
-      const raw = getMigratedLocalStorageItem(LAB_SETTINGS_KEY, "chat-lab:settings");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.dataSource === "gate" || parsed.dataSource === "mt5") {
-          setDataSource(parsed.dataSource);
-        }
+    const loaded = loadLabSettings();
+    setDataSource(loaded.dataSource);
+    setTrackingAccount(
+      sanitizeTrackingAccountPreference(loaded.trackingAccount ?? DEFAULT_TRACKING_ACCOUNT),
+    );
+    const onSettingsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<LabSettings>).detail;
+      if (!detail) return;
+      if (isForexDataSource(detail.dataSource)) {
+        setDataSource(detail.dataSource);
       }
-    } catch {}
+      if (detail.trackingAccount) {
+        setTrackingAccount(sanitizeTrackingAccountPreference(detail.trackingAccount));
+      }
+    };
+    window.addEventListener("charterm:settings-changed", onSettingsChanged);
+    return () => window.removeEventListener("charterm:settings-changed", onSettingsChanged);
   }, []);
 
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
     setDataSource(nextSource);
-    try {
-      const raw = getMigratedLocalStorageItem(LAB_SETTINGS_KEY, "chat-lab:settings");
-      const parsed = raw ? JSON.parse(raw) : {};
-      parsed.dataSource = nextSource;
-      localStorage.setItem(LAB_SETTINGS_KEY, JSON.stringify(parsed));
-    } catch {}
+    const current = loadLabSettings();
+    saveLabSettings({ ...current, dataSource: nextSource });
     void persistDataSourceToServer(nextSource);
   }, []);
 
@@ -624,9 +643,103 @@ export function TerminalCanvas({
       staleTime: 0,
     }
   );
-  const positions = mt5Data?.positions ?? [];
-  const history = mt5Data?.history ?? [];
-  const account = mt5Data?.account;
+  const mt5IsLive = Boolean(
+    mt5Data?.connected &&
+      mt5Data.account &&
+      (mt5Data.source === "mt5-mcp" || mt5Data.source === "live")
+  );
+
+  // Fetch Propr Live ($5k/Funded) read-only account based on Settings trackingAccount preference:
+  // - "mt5": stay locked on MT5
+  // - "propr": always track selected Propr account even if MT5 is connected
+  // - "auto": prioritize live MT5 when detected; fallback to Propr when MT5 is offline or Propr feed is active
+  const shouldTrackPropr =
+    trackingAccount.mode === "propr" ||
+    (trackingAccount.mode === "auto" && (dataSource === "propr" || !mt5IsLive));
+  const proprAccountUrl = shouldTrackPropr
+    ? trackingAccount.proprAccountId
+      ? `/api/propr/account?accountId=${encodeURIComponent(trackingAccount.proprAccountId)}`
+      : "/api/propr/account"
+    : null;
+  const { data: proprData, refetch: refetchPropr } = useDeskFetch<
+    ProprPortfolioSnapshot & { ok?: boolean }
+  >(proprAccountUrl, {
+    refreshIntervalMs: isAutoRefreshEnabled ? Math.max(mt5RefreshIntervalMs, 5_000) : 15_000,
+    autoRefresh: shouldTrackPropr,
+    staleTime: 0,
+  });
+
+  const [proprLiveMarks, setProprLiveMarks] = useState<Record<string, number>>({});
+  const proprAvailable = Boolean(proprData?.configured && proprData.selectedAccount);
+  const isTrackingPropr = shouldTrackPropr && proprAvailable;
+
+  // Stream live Propr mark prices & position/trade events via SSE when tracking Propr on Terminal
+  useEffect(() => {
+    if (!isTrackingPropr) return;
+    let pending: Record<string, number> = {};
+    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+    let refetchTimer: ReturnType<typeof setTimeout> | null = null;
+    const es = new EventSource("/api/propr/stream");
+
+    es.onmessage = (evt) => {
+      try {
+        const parsed = JSON.parse(evt.data) as ProprWsEvent;
+        if (parsed?.type === "mark.updated" && parsed.data) {
+          const hl = (parsed.data as { marks?: { hyperliquid?: Record<string, string | number> } })
+            .marks?.hyperliquid;
+          if (hl && typeof hl === "object") {
+            let changed = false;
+            for (const [asset, raw] of Object.entries(hl)) {
+              const n = Number(raw);
+              if (Number.isFinite(n) && n > 0) {
+                pending[asset] = n;
+                changed = true;
+              }
+            }
+            if (changed && !flushTimer) {
+              flushTimer = setTimeout(() => {
+                flushTimer = null;
+                const batch = pending;
+                pending = {};
+                if (Object.keys(batch).length > 0) {
+                  setProprLiveMarks((prev) => ({ ...prev, ...batch }));
+                }
+              }, 250);
+            }
+          }
+        } else if (
+          parsed?.type === "account.updated" ||
+          parsed?.type === "position.opened" ||
+          parsed?.type === "position.updated" ||
+          parsed?.type === "position.closed" ||
+          parsed?.type === "trade.created"
+        ) {
+          if (refetchTimer) clearTimeout(refetchTimer);
+          refetchTimer = setTimeout(() => {
+            refetchTimer = null;
+            void refetchPropr();
+          }, 400);
+        }
+      } catch {
+        // ignore parse errors
+      }
+    };
+
+    return () => {
+      es.close();
+      if (flushTimer) clearTimeout(flushTimer);
+      if (refetchTimer) clearTimeout(refetchTimer);
+    };
+  }, [isTrackingPropr, refetchPropr]);
+
+  const adaptedPropr = useMemo(() => {
+    if (!isTrackingPropr || !proprData) return null;
+    return adaptProprSnapshotToMt5(proprData, proprLiveMarks);
+  }, [isTrackingPropr, proprData, proprLiveMarks]);
+
+  const positions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
+  const history = adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
+  const account = adaptedPropr ? adaptedPropr.account : mt5Data?.account;
 
   // Lọc vị thế khớp với mã symbol hiện tại trên biểu đồ (hỗ trợ các đuôi broker .x, .m, .raw, v.v.)
   const currentSymbolPositions = useMemo(() => {
@@ -793,7 +906,7 @@ export function TerminalCanvas({
     }
     return `${sign}${abs.toFixed(4)}`;
   }, [brokerDelta, chartLastPrice]);
-  const serverOffsetHours = mt5Data?.serverOffsetHours;
+  const serverOffsetHours = adaptedPropr ? 0 : mt5Data?.serverOffsetHours;
 
   const isLiveBarUnclosed = !barReplay.isReplayActive && Boolean(liveCandle && !liveCandle.isClosed);
 
@@ -1289,6 +1402,7 @@ export function TerminalCanvas({
               <>
                 <DeskSymbolPicker
                   symbol={symbol}
+                  dataSource={dataSource}
                   isVi={isVi}
                   variant="terminal"
                   livePrice={liveCandle?.close ?? null}
@@ -1514,11 +1628,58 @@ export function TerminalCanvas({
             }
             extraActionsSlot={
               <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChartSettingsTab("feed");
+                    setChartSettingsOpen(true);
+                  }}
+                  title={
+                    isVi
+                      ? `Nguồn giá: ${dataSource === "propr" ? "Propr Live (Hyperliquid ~4Hz)" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${adaptedPropr ? ` · Đang track ${adaptedPropr.account.name} ($${adaptedPropr.account.equity.toFixed(2)})` : ""}`
+                      : `Feed: ${dataSource === "propr" ? "Propr Live (Hyperliquid ~4Hz)" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${adaptedPropr ? ` · Tracking ${adaptedPropr.account.name} ($${adaptedPropr.account.equity.toFixed(2)})` : ""}`
+                  }
+                  className={cn(
+                    "hidden @[540px]/toolbar:inline-flex items-center gap-1.5 h-7 px-2 rounded-lg border font-mono text-[11px] font-semibold tabular-nums transition-colors shrink-0",
+                    dataSource === "propr" || adaptedPropr
+                      ? "border-bull/35 bg-bull/10 text-bull hover:bg-bull/15"
+                      : "border-border/70 bg-muted/40 text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full shrink-0",
+                      isLiveConnected || adaptedPropr ? "bg-bull" : "bg-muted-foreground/50"
+                    )}
+                  />
+                  <span>
+                    {dataSource === "propr" ? "PROPR" : dataSource === "mt5" ? "MT5" : "GATE"}
+                  </span>
+                  {adaptedPropr && (
+                    <>
+                      <span className="opacity-45">·</span>
+                      <span className="text-foreground">
+                        ${adaptedPropr.account.equity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      {Math.abs(adaptedPropr.account.floatingProfit) >= 0.01 && (
+                        <span
+                          className={
+                            adaptedPropr.account.floatingProfit >= 0 ? "text-bull" : "text-bear"
+                          }
+                        >
+                          {adaptedPropr.account.floatingProfit >= 0 ? "+" : "-"}$
+                          {Math.abs(adaptedPropr.account.floatingProfit).toFixed(2)}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+
                 <Toolbar.Button
                   label={
                     isVi
-                      ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
-                      : `Chart Settings (Feed: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
+                      ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
+                      : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
                   }
                   onClick={() => {
                     setChartSettingsTab("feed");

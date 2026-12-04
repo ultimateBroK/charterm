@@ -10,9 +10,11 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { Command } from "@/components/panelui/command";
 import { ProductLogo } from "@/components/brand/product-logo";
-import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
+import { useDeskContext } from "@/components/layout/desk-providers";
+import { DEFAULT_FOREX_DATA_SOURCE, dataSourceLabel } from "@/lib/forex/data-source";
+import { useSourceSymbols } from "@/hooks/use-source-symbols";
 
 export interface CommandPaletteProps {
   isOpen: boolean;
@@ -41,6 +43,9 @@ export function CommandPalette({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const navigate = useNavigate();
+  const deskCtx = useDeskContext();
+  const dataSource = deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
+  const { symbols: sourceSymbols } = useSourceSymbols(dataSource, isOpen);
 
   return (
     <Command.Dialog
@@ -134,15 +139,30 @@ export function CommandPalette({
             ))}
           </Command.Group>
 
-          <Command.Group heading={isVi ? "Cặp tiền & Tài sản" : "Instruments"}>
-            {Object.values(FOREX_PAIRS).map((inst) => (
+          <Command.Group
+            heading={
+              isVi
+                ? `Cặp tiền & Tài sản · ${dataSourceLabel(dataSource)} (${sourceSymbols.length})`
+                : `Instruments · ${dataSourceLabel(dataSource)} (${sourceSymbols.length})`
+            }
+          >
+            {sourceSymbols.map((inst) => (
               <Command.Item
-                key={inst.symbol}
+                key={`${inst.source}-${inst.symbol}`}
                 value={`sym-${inst.symbol}`}
                 icon={<ActivityIcon className="size-4" />}
-                subtitle={`Decimals: ${inst.decimals}`}
-                kind="Symbol"
-                keywords={[inst.symbol.toLowerCase(), inst.label.toLowerCase()]}
+                subtitle={
+                  inst.providerSymbol && inst.providerSymbol !== inst.symbol
+                    ? `${inst.providerSymbol} · Decimals: ${inst.decimals}`
+                    : `Decimals: ${inst.decimals}`
+                }
+                kind={inst.assetClass.toUpperCase()}
+                keywords={[
+                  inst.symbol.toLowerCase(),
+                  inst.label.toLowerCase(),
+                  inst.providerSymbol.toLowerCase(),
+                  inst.assetClass.toLowerCase(),
+                ]}
                 onSelect={() => {
                   onSelectSymbol?.(inst.symbol);
                   onClose();

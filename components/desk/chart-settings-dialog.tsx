@@ -462,6 +462,34 @@ export function ChartSettingsDialog({
                         : "Local MT5 stream (~600ms) matching exact broker order prices."}
                     </p>
                   </Button>
+
+                  {/* Propr Live (Hyperliquid) Card */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onDataSourceChange("propr")}
+                    className={cn(
+                      "w-full min-w-0 h-auto flex-col items-stretch justify-start text-left p-3 rounded-xl font-normal whitespace-normal",
+                      dataSource === "propr"
+                        ? FROSTED_PANEL_CARD_BULL_ACTIVE
+                        : FROSTED_PANEL_CARD_INTERACTIVE
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 w-full mb-1">
+                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
+                        <ZapIcon className="size-3.5 text-bull" />
+                        <span>Propr Live (Hyperliquid)</span>
+                      </span>
+                      <Badge variant="success" size="sm" className="font-mono tabular-nums text-[10px]">
+                        ~4Hz WS
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Giá & nến Hyperliquid khớp 100% tài khoản Propr Live ($5K) — tự động fallback Gate với mã không niêm yết."
+                        : "Hyperliquid candles + ~4Hz Propr WS marks matching live Propr account prices."}
+                    </p>
+                  </Button>
                 </div>
 
                 {/* Auto-Refresh Interval */}

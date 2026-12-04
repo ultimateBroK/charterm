@@ -12,15 +12,26 @@ import {
 import {
   CheckIcon,
   ChevronDownIcon,
+  RefreshCwIcon,
   RotateCcwIcon,
   SearchIcon,
   XIcon,
 } from "lucide-react";
 import {
-  FOREX_PAIRS,
   classifySymbol,
   type AssetClass,
 } from "@/lib/forex/instruments";
+import {
+  DEFAULT_FOREX_DATA_SOURCE,
+  dataSourceLabel,
+  type ForexDataSource,
+} from "@/lib/forex/data-source";
+import {
+  SOURCE_ASSET_CLASS_ORDER,
+  type SourceSymbolItem,
+} from "@/lib/forex/source-catalog-types";
+import { useSourceSymbols } from "@/hooks/use-source-symbols";
+import { useDeskContext } from "@/components/layout/desk-providers";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
@@ -32,7 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 type AssetFilter = "all" | AssetClass;
 
-const ASSET_ORDER: AssetClass[] = ["metal", "forex", "index", "commodity", "crypto"];
+const ASSET_ORDER: readonly AssetClass[] = SOURCE_ASSET_CLASS_ORDER;
 
 const ASSET_LABELS: Record<
   AssetClass,
@@ -42,33 +53,19 @@ const ASSET_LABELS: Record<
   forex: { vi: "Forex", en: "Forex", shortVi: "FX", shortEn: "FX" },
   index: { vi: "Chỉ số", en: "Indices", shortVi: "Chỉ số", shortEn: "Index" },
   commodity: { vi: "Hàng hóa", en: "Commodities", shortVi: "Hàng hóa", shortEn: "Cmdty" },
+  equity: { vi: "Cổ phiếu", en: "Stocks", shortVi: "CP", shortEn: "Stock" },
   crypto: { vi: "Crypto", en: "Crypto", shortVi: "Crypto", shortEn: "Crypto" },
 };
 
-type SymbolItem = {
-  symbol: string;
-  label: string;
-  assetClass: AssetClass;
-};
-
-const ALL_DESK_SYMBOLS: SymbolItem[] = (() => {
-  const byClass = new Map<AssetClass, SymbolItem[]>();
-  for (const cat of ASSET_ORDER) byClass.set(cat, []);
-  for (const pair of Object.values(FOREX_PAIRS)) {
-    const assetClass = classifySymbol(pair.symbol).assetClass;
-    byClass.get(assetClass)?.push({
-      symbol: pair.symbol,
-      label: pair.label,
-      assetClass,
-    });
-  }
-  return ASSET_ORDER.flatMap((cat) => byClass.get(cat) ?? []);
-})();
+const ALL_VIEW_GROUP_CAP = 24;
+const FILTERED_VIEW_CAP = 160;
 
 export interface DeskSymbolPickerProps {
   symbol: string;
   isVi: boolean;
   onSelect: (nextSymbol: string) => void;
+  /** Active market data source whose scanned symbol catalog should be shown. */
+  dataSource?: ForexDataSource;
   /** Optional multi-pair selection state for Playbook scanning/monitoring. */
   selectedSymbols?: string[];
   onToggleSymbol?: (targetSymbol: string) => void;
@@ -92,6 +89,9 @@ export interface DeskSymbolPickerPanelProps {
   symbol: string;
   isVi: boolean;
   onChoose: (nextSymbol: string) => void;
+  dataSource?: ForexDataSource;
+  /** Optional explicit catalog list (useful for unit tests or custom subsets). */
+  symbolsOverride?: SourceSymbolItem[];
   selectedSymbols?: string[];
   onToggleSymbol?: (targetSymbol: string) => void;
   onResetSymbols?: () => void;
@@ -105,16 +105,25 @@ export function DeskSymbolPickerPanel({
   symbol,
   isVi,
   onChoose,
+  dataSource: propDataSource,
+  symbolsOverride,
   selectedSymbols,
   onToggleSymbol,
   onResetSymbols,
   isMultiMode,
 }: DeskSymbolPickerPanelProps) {
+  const deskCtx = useDeskContext();
+  const effectiveSource: ForexDataSource =
+    propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
+
+  const catalog = useSourceSymbols(effectiveSource, !symbolsOverride);
+  const allSymbols = symbolsOverride ?? catalog.symbols;
+
   const [query, setQuery] = useState("");
   const [assetFilter, setAssetFilter] = useState<AssetFilter>("all");
   const [highlightedIndex, setHighlightedIndex] = useState(() => {
     const upper = symbol.toUpperCase();
-    const idx = ALL_DESK_SYMBOLS.findIndex((item) => item.symbol.toUpperCase() === upper);
+    const idx = allSymbols.findIndex((item) => item.symbol.toUpperCase() === upper);
     return idx >= 0 ? idx : 0;
   });
   const [keyboardNavTick, setKeyboardNavTick] = useState(0);
@@ -123,6 +132,21 @@ export function DeskSymbolPickerPanel({
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
 
+  const availableCategories = useMemo(() => {
+    const present = new Set<AssetClass>();
+    for (const item of allSymbols) {
+      present.add(item.assetClass);
+    }
+    return ASSET_ORDER.filter((cat) => present.has(cat));
+  }, [allSymbols]);
+
+  useEffect(() => {
+    if (assetFilter !== "all" && !availableCategories.includes(assetFilter)) {
+      setAssetFilter("all");
+      setHighlightedIndex(0);
+    }
+  }, [assetFilter, availableCategories]);
+
   const multiSet = useMemo(
     () => new Set((selectedSymbols ?? [symbol]).map((s) => s.toUpperCase())),
     [selectedSymbols, symbol],
@@ -130,24 +154,34 @@ export function DeskSymbolPickerPanel({
 
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const byClass = new Map<AssetClass, SymbolItem[]>();
+    const byClass = new Map<AssetClass, SourceSymbolItem[]>();
     for (const cat of ASSET_ORDER) byClass.set(cat, []);
 
-    for (const item of ALL_DESK_SYMBOLS) {
+    for (const item of allSymbols) {
       if (assetFilter !== "all" && item.assetClass !== assetFilter) continue;
       if (q) {
         const catMeta = ASSET_LABELS[item.assetClass];
-        const hay = `${item.symbol} ${item.label} ${catMeta.vi} ${catMeta.en}`.toLowerCase();
+        const hay = `${item.symbol} ${item.providerSymbol} ${item.label} ${catMeta.vi} ${catMeta.en}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
       byClass.get(item.assetClass)?.push(item);
     }
 
-    return ASSET_ORDER.map((cat) => ({
-      assetClass: cat,
-      items: byClass.get(cat) ?? [],
-    })).filter((g) => g.items.length > 0);
-  }, [assetFilter, query]);
+    const isAllUnfiltered = assetFilter === "all" && q.length === 0;
+    const capPerGroup = isAllUnfiltered ? ALL_VIEW_GROUP_CAP : FILTERED_VIEW_CAP;
+
+    return ASSET_ORDER.map((cat) => {
+      const fullItems = byClass.get(cat) ?? [];
+      const visibleItems =
+        fullItems.length > capPerGroup ? fullItems.slice(0, capPerGroup) : fullItems;
+      return {
+        assetClass: cat,
+        items: visibleItems,
+        totalCount: fullItems.length,
+        truncatedCount: Math.max(0, fullItems.length - visibleItems.length),
+      };
+    }).filter((g) => g.items.length > 0);
+  }, [allSymbols, assetFilter, query]);
 
   const flatItems = useMemo(() => grouped.flatMap((g) => g.items), [grouped]);
 
@@ -297,6 +331,50 @@ export function DeskSymbolPickerPanel({
         </div>
       ) : null}
 
+      {/* Active Data Source Indicator Strip */}
+      <div
+        data-slot="symbol-picker-source-bar"
+        className="flex items-center justify-between gap-2 border-b border-border/55 bg-foreground/[0.025] px-3 py-1.5"
+      >
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={cn(
+              "size-1.5 rounded-full shrink-0",
+              effectiveSource === "propr"
+                ? "bg-bull"
+                : effectiveSource === "mt5"
+                  ? "bg-primary"
+                  : "bg-emerald-400",
+            )}
+            aria-hidden="true"
+          />
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            {isVi ? "Nguồn:" : "Feed:"}{" "}
+            <span className="text-foreground">{dataSourceLabel(effectiveSource)}</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+            {allSymbols.length} {isVi ? "mã" : "syms"}
+          </span>
+          {!symbolsOverride ? (
+            <button
+              type="button"
+              onClick={() => catalog.refresh()}
+              disabled={catalog.isLoading}
+              aria-label={isVi ? "Quét lại danh sách mã" : "Rescan symbols"}
+              title={isVi ? "Quét lại danh sách mã từ nguồn" : "Rescan symbols from provider"}
+              className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCwIcon
+                className={cn("size-3", catalog.isLoading && "animate-spin")}
+                aria-hidden="true"
+              />
+            </button>
+          ) : null}
+        </div>
+      </div>
+
       {/* Flush Spotlight Search Header */}
       <div className="flex h-9.5 items-center gap-2 border-b border-border/55 bg-foreground/[0.02] px-3">
         <SearchIcon
@@ -357,7 +435,7 @@ export function DeskSymbolPickerPanel({
         >
           {isVi ? "Tất cả" : "All"}
         </button>
-        {ASSET_ORDER.map((cat) => {
+        {availableCategories.map((cat) => {
           const isActive = assetFilter === cat;
           return (
             <button
@@ -425,7 +503,7 @@ export function DeskSymbolPickerPanel({
                   </span>
                   <span className="h-px flex-1 bg-border/45" aria-hidden="true" />
                   <span className="font-mono text-[10px] tabular-nums text-muted-foreground/60">
-                    {group.items.length}
+                    {group.totalCount}
                   </span>
                 </div>
 
@@ -477,6 +555,14 @@ export function DeskSymbolPickerPanel({
                           <span className="font-mono text-[12px] font-semibold tracking-tight shrink-0">
                             {item.symbol}
                           </span>
+                          {item.providerSymbol && item.providerSymbol !== item.symbol && effectiveSource === "propr" ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-foreground/[0.06] px-1 py-0.5 font-mono text-[9.5px] text-muted-foreground shrink-0">
+                              {item.hasLiveWs ? (
+                                <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
+                              ) : null}
+                              {item.providerSymbol}
+                            </span>
+                          ) : null}
                           <span
                             className={cn(
                               "ml-auto text-right text-[11px] truncate",
@@ -539,6 +625,25 @@ export function DeskSymbolPickerPanel({
                     );
                   })}
                 </div>
+                {group.truncatedCount > 0 ? (
+                  assetFilter === "all" && query.trim().length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleFilterChange(group.assetClass)}
+                      className="w-full rounded-lg border border-border/50 bg-foreground/[0.025] px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground cursor-pointer"
+                    >
+                      {isVi
+                        ? `Xem tất cả ${group.totalCount} ${ASSET_LABELS[group.assetClass].vi} (+${group.truncatedCount})`
+                        : `Show all ${group.totalCount} ${ASSET_LABELS[group.assetClass].en} (+${group.truncatedCount})`}
+                    </button>
+                  ) : (
+                    <p className="px-2 py-1 text-center text-[10.5px] text-muted-foreground/75">
+                      {isVi
+                        ? `Đang hiển thị ${group.items.length}/${group.totalCount} — nhập từ khóa để lọc thêm`
+                        : `Showing ${group.items.length}/${group.totalCount} — type to filter more`}
+                    </p>
+                  )
+                ) : null}
               </div>
             ))}
           </div>
@@ -556,6 +661,7 @@ export function DeskSymbolPicker({
   symbol,
   isVi,
   onSelect,
+  dataSource: propDataSource,
   selectedSymbols,
   onToggleSymbol,
   onResetSymbols,
@@ -569,6 +675,12 @@ export function DeskSymbolPicker({
   className,
 }: DeskSymbolPickerProps) {
   const [open, setOpen] = useState(false);
+  const deskCtx = useDeskContext();
+  const effectiveSource: ForexDataSource =
+    propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
+
+  // Pre-warm the selected source's scanned symbol catalog in the background
+  useSourceSymbols(effectiveSource, true);
 
   const activeAssetClass = useMemo(() => classifySymbol(symbol).assetClass, [symbol]);
   const activeAssetLabel = isVi
@@ -693,6 +805,7 @@ export function DeskSymbolPicker({
         <DeskSymbolPickerPanel
           symbol={symbol}
           isVi={isVi}
+          dataSource={effectiveSource}
           onChoose={handleChoose}
           selectedSymbols={selectedSymbols}
           onToggleSymbol={onToggleSymbol}

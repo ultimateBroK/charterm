@@ -1,29 +1,53 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIcon,
   CheckIcon,
   ClockIcon,
   DatabaseIcon,
   GlobeIcon,
+  KeyRoundIcon,
+  RefreshCwIcon,
+  WalletIcon,
   WrenchIcon,
+  ZapIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 
 import { Badge } from "@/components/panelui/badge";
+import { Button } from "@/components/panelui/button";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
 import { Frame } from "@/components/panelui/frame";
 import { Label } from "@/components/panelui/label";
 import { DualClock } from "@/components/desk/dual-clock";
 import { InstallAppSection } from "@/components/install-prompt";
+import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
 import { useTheme } from "@/components/theme-provider";
 import { TOOLS } from "@/lib/ai/prompts/constants";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 import { LOCALES, LOCALE_LABEL, useI18n, type Locale } from "@/lib/i18n";
-import type { LabSettings } from "@/lib/lab-settings";
+import {
+  DEFAULT_TRACKING_ACCOUNT,
+  persistDataSourceToServer,
+  sanitizeTrackingAccountPreference,
+  type LabSettings,
+  type TrackingAccountPreference,
+} from "@/lib/lab-settings";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import { resolveProprLocalizedText } from "@/lib/propr/metrics";
+import type {
+  ProprAccountSummary,
+  ProprConfigStatus,
+  ProprEnvironment,
+  ProprPortfolioSnapshot,
+} from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
 import {
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_BULL_ACTIVE,
   FROSTED_PANEL_CARD_INTERACTIVE,
 } from "@/components/panelui/frosted-surface";
 
@@ -33,6 +57,15 @@ export type DeskDisplayDeckProps = {
   settings: LabSettings;
   onChange: (next: LabSettings) => void;
   highlightedSection: string | null;
+};
+
+type DiscoveredAccountsState = {
+  loading: boolean;
+  mt5Connected: boolean;
+  mt5Account: Mt5AccountSummary | null;
+  proprConfigured: boolean;
+  proprConfigStatus: ProprConfigStatus | null;
+  proprAccounts: ProprAccountSummary[];
 };
 
 export function DeskDisplayDeck({
@@ -45,17 +78,425 @@ export function DeskDisplayDeck({
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
+  const [savingSource, setSavingSource] = useState(false);
+  const [proprConfigOpen, setProprConfigOpen] = useState(false);
+  const [discovered, setDiscovered] = useState<DiscoveredAccountsState>({
+    loading: true,
+    mt5Connected: false,
+    mt5Account: null,
+    proprConfigured: false,
+    proprConfigStatus: null,
+    proprAccounts: [],
+  });
   const lastThemePointerEventRef = useRef<React.MouseEvent | undefined>(undefined);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const refreshAccounts = useCallback(async () => {
+    setDiscovered((prev) => ({ ...prev, loading: true }));
+    try {
+      const [mt5Res, proprAccRes, proprCfgRes] = await Promise.allSettled([
+        fetch("/api/mt5/account?includeHistory=0").then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/propr/account").then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/propr/config").then((r) => (r.ok ? r.json() : null)),
+      ]);
+
+      const mt5Json = mt5Res.status === "fulfilled" ? mt5Res.value : null;
+      const mt5IsLive = Boolean(
+        mt5Json?.connected &&
+          mt5Json?.account &&
+          (mt5Json.source === "mt5-mcp" || mt5Json.source === "live"),
+      );
+
+      const proprAccJson =
+        proprAccRes.status === "fulfilled"
+          ? (proprAccRes.value as (ProprPortfolioSnapshot & { ok?: boolean }) | null)
+          : null;
+      const proprCfgJson =
+        proprCfgRes.status === "fulfilled"
+          ? (proprCfgRes.value as (ProprConfigStatus & { ok?: boolean }) | null)
+          : null;
+
+      setDiscovered({
+        loading: false,
+        mt5Connected: mt5IsLive,
+        mt5Account: mt5IsLive ? (mt5Json.account as Mt5AccountSummary) : null,
+        proprConfigured: Boolean(proprAccJson?.configured ?? proprCfgJson?.configured),
+        proprConfigStatus: proprCfgJson?.ok ? proprCfgJson : null,
+        proprAccounts: Array.isArray(proprAccJson?.accounts) ? proprAccJson.accounts : [],
+      });
+    } catch {
+      setDiscovered((prev) => ({ ...prev, loading: false }));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshAccounts();
+  }, [refreshAccounts]);
+
   const currentTheme = mounted ? resolvedTheme : "dark";
+  const trackingAccount = sanitizeTrackingAccountPreference(
+    settings.trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+  );
+
+  const handleSelectDataSource = async (nextSource: ForexDataSource) => {
+    if (settings.dataSource === nextSource) return;
+    onChange({ ...settings, dataSource: nextSource });
+    setSavingSource(true);
+    try {
+      await persistDataSourceToServer(nextSource);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isVi
+            ? "Không thể lưu nguồn giá lên server."
+            : "Failed to persist price feed to server.",
+      );
+    } finally {
+      setSavingSource(false);
+    }
+  };
+
+  const handleSelectTrackingAccount = (next: TrackingAccountPreference) => {
+    onChange({
+      ...settings,
+      trackingAccount: sanitizeTrackingAccountPreference(next),
+    });
+  };
+
+  const handleSaveProprConfig = async (input: {
+    apiKey: string;
+    builderCode?: string;
+    env?: ProprEnvironment;
+    testConnection?: boolean;
+  }) => {
+    const res = await fetch("/api/propr/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.ok) {
+      throw new Error(json?.error || "Failed to save Propr config");
+    }
+    await refreshAccounts();
+    return json;
+  };
+
+  const feedOptions: ReadonlyArray<{
+    id: ForexDataSource;
+    title: string;
+    badge: string;
+    descVi: string;
+    descEn: string;
+    accent: "bull" | "primary";
+  }> = [
+    {
+      id: "propr",
+      title: "Propr Live (Hyperliquid)",
+      badge: "~4Hz WS",
+      descVi: "Nến & giá Hyperliquid khớp 100% tài khoản Propr Live; tự fallback Gate nếu mã không niêm yết.",
+      descEn: "Hyperliquid candles & ~4Hz marks matching Propr Live; falls back to Gate for unlisted pairs.",
+      accent: "bull",
+    },
+    {
+      id: "gate",
+      title: "Gate TradFi WS",
+      badge: "~250ms",
+      descVi: "Luồng WebSocket 662 cặp FX, Kim loại, Chỉ số, Hàng hóa — không tốn quota.",
+      descEn: "Sub-second WebSocket stream covering 662 FX, metals, indices & commodities.",
+      accent: "bull",
+    },
+    {
+      id: "mt5",
+      title: "MetaTrader 5 Native",
+      badge: "1:1 Broker",
+      descVi: "Nến trực tiếp từ server MT5 local (~600ms), khớp tuyệt đối giá broker MT5.",
+      descEn: "Direct local MT5 bridge stream matching exact MT5 broker quotes.",
+      accent: "primary",
+    },
+  ];
 
   return (
     <div className="space-y-2.5">
-      {/* 1. Appearance Swatch ChoiceCards inside PanelUI Frame */}
+      {/* 1. Price Data Source Selector */}
+      <Frame
+        variant="band"
+        render={<section />}
+        data-setting-section="desk-datasource"
+        className={cn(
+          "rounded-2xl transition-shadow",
+          highlightedSection === "desk-datasource" && "ring-2 ring-primary/60",
+        )}
+      >
+        <Frame.Header className="px-3.5 py-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <DatabaseIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
+            <Label className="text-xs font-semibold truncate">
+              {isVi ? "Nguồn dữ liệu giá (Biểu đồ & Watchlist)" : "Price Data Source (Charts & Watchlist)"}
+            </Label>
+          </div>
+          <Frame.Action>
+            <Badge variant="success" size="sm" dot className="font-mono uppercase text-[10px]">
+              {savingSource ? "..." : settings.dataSource}
+            </Badge>
+          </Frame.Action>
+        </Frame.Header>
+        <Frame.Panel className="rounded-xl p-3">
+          <div
+            role="radiogroup"
+            aria-label={isVi ? "Chọn nguồn dữ liệu giá" : "Select price data source"}
+            className="grid grid-cols-1 @md:grid-cols-3 gap-2"
+          >
+            {feedOptions.map((opt) => {
+              const active = settings.dataSource === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => void handleSelectDataSource(opt.id)}
+                  className={cn(
+                    "flex flex-col items-stretch justify-between gap-1.5 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? opt.accent === "bull"
+                        ? FROSTED_PANEL_CARD_BULL_ACTIVE
+                        : FROSTED_PANEL_CARD_ACTIVE
+                      : FROSTED_PANEL_CARD_INTERACTIVE,
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
+                      {opt.id === "mt5" ? (
+                        <ActivityIcon className="size-3.5 text-primary shrink-0" />
+                      ) : (
+                        <ZapIcon className="size-3.5 text-bull shrink-0" />
+                      )}
+                      <span className="truncate">{opt.title}</span>
+                    </span>
+                    {active && <CheckIcon className="size-3.5 text-primary shrink-0" />}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
+                    {isVi ? opt.descVi : opt.descEn}
+                  </p>
+                  <div className="pt-0.5">
+                    <Badge
+                      variant={opt.accent === "bull" ? "success" : "secondary"}
+                      size="sm"
+                      className="font-mono text-[10px]"
+                    >
+                      {opt.badge}
+                    </Badge>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Frame.Panel>
+      </Frame>
+
+      {/* 2. Tracked Live Account Selector (Auto / MT5 / Propr Live accounts) */}
+      <Frame
+        variant="band"
+        render={<section />}
+        data-setting-section="desk-account"
+        className={cn(
+          "rounded-2xl transition-shadow",
+          highlightedSection === "desk-account" && "ring-2 ring-primary/60",
+        )}
+      >
+        <Frame.Header className="px-3.5 py-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <WalletIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <Frame.Title className="text-xs font-semibold text-foreground truncate">
+                {isVi ? "Tài khoản theo dõi (Terminal, StatusBar & Portfolio)" : "Tracked Live Account"}
+              </Frame.Title>
+              <Frame.Description className="text-[11px] leading-tight">
+                {isVi
+                  ? "Chọn tự động ưu tiên MT5 hoặc chỉ định tài khoản cụ thể khi có cả MT5 và Propr."
+                  : "Auto-prioritize MT5 or explicitly pin MT5 / a specific Propr Live account."}
+              </Frame.Description>
+            </div>
+          </div>
+          <Frame.Action>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="outline"
+                disabled={discovered.loading}
+                onClick={() => void refreshAccounts()}
+                title={isVi ? "Quét lại tài khoản MT5 & Propr" : "Rescan MT5 & Propr accounts"}
+              >
+                <RefreshCwIcon className={cn("size-3", discovered.loading && "animate-spin")} />
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => setProprConfigOpen(true)}
+              >
+                <KeyRoundIcon className="size-3" />
+                <span>Propr API</span>
+              </Button>
+            </div>
+          </Frame.Action>
+        </Frame.Header>
+
+        <Frame.Panel className="rounded-xl p-3 space-y-2">
+          <div
+            role="radiogroup"
+            aria-label={isVi ? "Chọn tài khoản theo dõi" : "Select tracked account"}
+            className="grid grid-cols-1 @md:grid-cols-2 gap-2"
+          >
+            {/* Option A: Auto (MT5 Priority -> Propr Fallback) */}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={trackingAccount.mode === "auto"}
+              onClick={() => handleSelectTrackingAccount({ mode: "auto", proprAccountId: trackingAccount.proprAccountId })}
+              className={cn(
+                "flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                trackingAccount.mode === "auto"
+                  ? FROSTED_PANEL_CARD_ACTIVE
+                  : FROSTED_PANEL_CARD_INTERACTIVE,
+              )}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-foreground">
+                    {isVi ? "Tự động (Ưu tiên MT5)" : "Auto (MT5 Priority)"}
+                  </span>
+                  <Badge variant="secondary" size="sm" className="font-mono text-[10px]">
+                    AUTO
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {isVi
+                    ? "Ưu tiên MT5 nếu phát hiện kết nối; tự dùng Propr Live khi MT5 tắt."
+                    : "Uses MT5 whenever connected; falls back to Propr Live when MT5 is offline."}
+                </p>
+              </div>
+              {trackingAccount.mode === "auto" && (
+                <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
+              )}
+            </button>
+
+            {/* Option B: Pin MetaTrader 5 */}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={trackingAccount.mode === "mt5"}
+              onClick={() => handleSelectTrackingAccount({ mode: "mt5", proprAccountId: trackingAccount.proprAccountId })}
+              className={cn(
+                "flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                trackingAccount.mode === "mt5"
+                  ? FROSTED_PANEL_CARD_ACTIVE
+                  : FROSTED_PANEL_CARD_INTERACTIVE,
+              )}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-foreground">MetaTrader 5</span>
+                  <Badge
+                    variant={discovered.mt5Connected ? "success" : "secondary"}
+                    size="sm"
+                    dot={discovered.mt5Connected}
+                    className="font-mono text-[10px]"
+                  >
+                    {discovered.mt5Connected ? "ONLINE" : "OFFLINE"}
+                  </Badge>
+                </div>
+                <p className="font-mono text-[11px] text-muted-foreground truncate">
+                  {discovered.mt5Account
+                    ? `#${discovered.mt5Account.login} · $${discovered.mt5Account.balance.toFixed(2)} · ${discovered.mt5Account.broker}`
+                    : isVi
+                      ? "Chưa phát hiện MT5 MCP local"
+                      : "No local MT5 MCP detected"}
+                </p>
+              </div>
+              {trackingAccount.mode === "mt5" && (
+                <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
+              )}
+            </button>
+
+            {/* Option C+: Each discovered Propr Live account */}
+            {discovered.proprAccounts.map((acc) => {
+              const isSelected =
+                trackingAccount.mode === "propr" &&
+                (trackingAccount.proprAccountId === acc.accountId ||
+                  (!trackingAccount.proprAccountId &&
+                    acc.accountId === discovered.proprAccounts[0]?.accountId));
+              const isFunded = acc.kind !== "challenge";
+              const safeLabel = resolveProprLocalizedText(acc.label, "Propr");
+              const safePhase = resolveProprLocalizedText(acc.phaseName);
+              const safeCurrency = resolveProprLocalizedText(acc.currency, "USDC");
+              return (
+                <button
+                  key={acc.accountId}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() =>
+                    handleSelectTrackingAccount({
+                      mode: "propr",
+                      proprAccountId: acc.accountId,
+                    })
+                  }
+                  className={cn(
+                    "flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isSelected
+                      ? FROSTED_PANEL_CARD_BULL_ACTIVE
+                      : FROSTED_PANEL_CARD_INTERACTIVE,
+                  )}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-semibold text-foreground truncate">
+                        Propr · {safeLabel}
+                        {safePhase ? ` (${safePhase})` : ""}
+                      </span>
+                      <Badge
+                        variant={isFunded ? "success" : "info"}
+                        size="sm"
+                        dot
+                        className="font-mono text-[10px]"
+                      >
+                        {isFunded ? "FUNDED" : "CHALLENGE"}
+                      </Badge>
+                    </div>
+                    <p className="font-mono text-[11px] text-muted-foreground truncate">
+                      ${acc.balance.toFixed(2)} {safeCurrency} · DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
+                    </p>
+                  </div>
+                  {isSelected && <CheckIcon className="size-3.5 text-bull shrink-0 mt-0.5" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {!discovered.loading && discovered.proprAccounts.length === 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+              <span>
+                {discovered.proprConfigured
+                  ? isVi
+                    ? "Đã kết nối Propr API nhưng chưa có tài khoản Challenge/Funded đang hoạt động."
+                    : "Propr API connected, but no active Challenge/Funded account was found."
+                  : isVi
+                    ? "Chưa cấu hình Propr Live API Key — bấm nút Propr API để kết nối (chỉ đọc)."
+                    : "Propr Live API Key not configured — click Propr API to connect (read-only)."}
+              </span>
+            </div>
+          )}
+        </Frame.Panel>
+      </Frame>
+
+      {/* 3. Appearance Swatch ChoiceCards inside PanelUI Frame */}
       <Frame
         variant="band"
         render={<section />}
@@ -156,7 +597,7 @@ export function DeskDisplayDeck({
         </Frame.Panel>
       </Frame>
 
-      {/* 2. Language & Live Clock Row */}
+      {/* 4. Language & Live Clock Row */}
       <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
         <Frame
           variant="band"
@@ -251,55 +692,19 @@ export function DeskDisplayDeck({
         </Frame>
       </div>
 
-      {/* 3. Data Feed & PWA Install */}
-      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
-        <Frame
-          variant="band"
-          render={<section />}
-          data-setting-section="desk-datasource"
-          className={cn(
-            "rounded-2xl transition-shadow",
-            highlightedSection === "desk-datasource" && "ring-2 ring-primary/60",
-          )}
-        >
-          <Frame.Header className="px-3.5 py-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <DatabaseIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <Label className="text-xs font-semibold truncate">
-                {t.settings.dataSource}
-              </Label>
-            </div>
-            <Frame.Action>
-              <Badge variant="success" size="sm" dot>
-                active
-              </Badge>
-            </Frame.Action>
-          </Frame.Header>
-          <Frame.Panel className="rounded-xl p-3">
-            <div className="rounded-xl border border-border-subtle bg-muted/40 px-3 py-2">
-              <p className="text-xs font-semibold text-foreground">
-                {t.settings.dataSourceGate}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground leading-snug">
-                {t.settings.dataSourceGateHint}
-              </p>
-            </div>
-          </Frame.Panel>
-        </Frame>
+      {/* 5. PWA Install */}
+      <section
+        data-setting-section="desk-pwa"
+        className={cn(
+          "rounded-2xl p-3.5 sm:p-4 flex flex-col justify-center transition-shadow",
+          FROSTED_PANEL_CARD,
+          highlightedSection === "desk-pwa" && "ring-2 ring-primary/60",
+        )}
+      >
+        <InstallAppSection />
+      </section>
 
-        <section
-          data-setting-section="desk-pwa"
-          className={cn(
-            "rounded-2xl p-3.5 sm:p-4 flex flex-col justify-center transition-shadow",
-            FROSTED_PANEL_CARD,
-            highlightedSection === "desk-pwa" && "ring-2 ring-primary/60",
-          )}
-        >
-          <InstallAppSection />
-        </section>
-      </div>
-
-      {/* 4. Registered AI Tools Inventory */}
+      {/* 6. Registered AI Tools Inventory */}
       <Frame
         variant="band"
         render={<section />}
@@ -331,17 +736,24 @@ export function DeskDisplayDeck({
           </button>
 
           <CollapsibleContent open={toolsExpanded} innerClassName="mt-3 flex flex-wrap gap-1.5 border-t border-border-subtle pt-3">
-              {ALL_TOOL_IDS.map((toolId) => (
-                <code
-                  key={toolId}
-                  className="rounded-lg border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] text-foreground/90"
-                >
-                  {toolId}
-                </code>
-              ))}
+            {ALL_TOOL_IDS.map((toolId) => (
+              <code
+                key={toolId}
+                className="rounded-lg border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] text-foreground/90"
+              >
+                {toolId}
+              </code>
+            ))}
           </CollapsibleContent>
         </Frame.Panel>
       </Frame>
+
+      <ProprConfigDialog
+        open={proprConfigOpen}
+        onOpenChange={setProprConfigOpen}
+        configStatus={discovered.proprConfigStatus}
+        onSave={handleSaveProprConfig}
+      />
     </div>
   );
 }

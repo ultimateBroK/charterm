@@ -20,6 +20,9 @@ import {
   TargetIcon,
   PanelTopCloseIcon,
   PanelTopOpenIcon,
+  ArrowLeftRightIcon,
+  KeyRoundIcon,
+  XIcon,
 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
@@ -29,9 +32,11 @@ import { TradingCalendarCard } from "@/components/mt5/trading-calendar-card";
 import { RiskGuardCard } from "@/components/mt5/risk-guard-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
+import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
 import { TradingOverviewCard, type OverviewLens } from "@/components/mt5/trading-overview-card";
 import { StrategyFingerprintCard } from "@/components/mt5/strategy-fingerprint-card";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import { resolveProprLocalizedText } from "@/lib/propr/metrics";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
@@ -42,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
+import { buildProprRiskGuardConfig } from "@/lib/propr/mt5-adapter";
 
 const MCP_STORAGE_KEY = "charterm:mt5-mcp-config";
 const LEGACY_MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
@@ -94,6 +100,8 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => parseSubtab(searchParams));
   const [overviewLens, setOverviewLens] = useState<OverviewLens>("summary");
+  const [proprConfigOpen, setProprConfigOpen] = useState(false);
+  const [switchingPropr, setSwitchingPropr] = useState(false);
 
   // Sync subtab when URL query changes (e.g. clicking Rules on AccountSpine or back/forward)
   useEffect(() => {
@@ -240,8 +248,30 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
     },
     { id: "strategy" as const, label: locale === "vi" ? "Chiến thuật" : "Strategy", icon: CompassIcon },
     { id: "rules" as const, label: locale === "vi" ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
-    { id: "integrations" as const, label: "MT5 & Telegram", icon: CpuIcon },
+    { id: "integrations" as const, label: locale === "vi" ? "Kết nối & TG" : "Connections", icon: CpuIcon },
   ];
+
+  const activeProvider = shared?.activeProvider ?? "mt5";
+  const mt5LiveConnected = shared?.mt5LiveConnected ?? (source === "mt5-mcp" || source === "live");
+  const proprAccounts = shared?.proprAccounts ?? [];
+  const selectedProprAccount =
+    proprAccounts.find((a) => a.accountId === shared?.selectedProprAccountId) ?? proprAccounts[0] ?? null;
+  const activeSwitcherLabel =
+    activeProvider === "propr" && selectedProprAccount
+      ? `PROPR · ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
+      : mt5LiveConnected
+        ? `MT5 · #${shared?.mt5Account?.login ?? account.login}`
+        : "MT5 · DEMO";
+
+  const handleConfirmPropr = async (accountId?: string) => {
+    if (!shared) return;
+    setSwitchingPropr(true);
+    try {
+      await shared.switchToPropr(accountId);
+    } finally {
+      setSwitchingPropr(false);
+    }
+  };
 
   const overviewLenses = [
     { id: "summary" as const, label: isVi ? "Tổng quan" : "Summary", icon: LayoutGridIcon },
@@ -261,6 +291,143 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
           </span>
 
           <div className="flex items-center gap-1 shrink-0">
+            {shared && (
+              <Menu>
+                <Menu.Trigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      className={cn(
+                        "h-7 pointer-coarse:min-h-10 sm:h-7 max-w-44 text-micro font-mono gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                        activeProvider === "propr"
+                          ? "border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                          : "border-border/70 text-foreground hover:not-disabled:bg-muted/60"
+                      )}
+                      title={
+                        isVi
+                          ? "Chuyển đổi tài khoản hiển thị (Ưu tiên MT5, dự phòng Propr chỉ đọc)"
+                          : "Switch displayed account (MT5 prioritized, read-only Propr fallback)"
+                      }
+                    />
+                  }
+                >
+                  <ArrowLeftRightIcon className="size-3 shrink-0 opacity-80" />
+                  <span className="truncate font-semibold">{activeSwitcherLabel}</span>
+                  <ChevronDownIcon className="size-3 shrink-0 opacity-65" />
+                </Menu.Trigger>
+                <Menu.Content align="end" className="w-64 font-mono text-caption">
+                  <Menu.Group>
+                    <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
+                      {isVi ? "MetaTrader 5 (Ưu tiên)" : "MetaTrader 5 (Priority)"}
+                    </Menu.GroupLabel>
+                    <Menu.Item
+                      onClick={() => shared.switchToMt5()}
+                      className={cn(
+                        "flex items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
+                        activeProvider === "mt5" && "font-bold text-primary bg-primary/10"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={cn(
+                            "size-1.5 rounded-full shrink-0",
+                            mt5LiveConnected ? "bg-bull" : "bg-muted-foreground/50"
+                          )}
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate">
+                            {mt5LiveConnected
+                              ? `MT5 Live #${shared.mt5Account.login}`
+                              : isVi
+                                ? "MT5 Demo (Chưa kết nối)"
+                                : "MT5 Demo (Offline)"}
+                          </div>
+                          <div className="text-micro text-muted-foreground truncate">
+                            {mt5LiveConnected
+                              ? `$${shared.mt5Account.balance.toFixed(2)} · ${shared.mt5Account.broker}`
+                              : isVi
+                                ? "Tự động ưu tiên khi mở MT5"
+                                : "Auto-prioritized when MT5 connects"}
+                          </div>
+                        </div>
+                      </div>
+                      {activeProvider === "mt5" && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
+                    </Menu.Item>
+                  </Menu.Group>
+
+                  <Menu.Separator />
+
+                  <Menu.Group>
+                    <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
+                      {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
+                    </Menu.GroupLabel>
+                    {proprAccounts.length === 0 ? (
+                      <div className="px-2.5 py-1.5 font-sans text-micro text-muted-foreground">
+                        {shared.proprConfigured
+                          ? isVi
+                            ? "Chưa có tài khoản Propr hoạt động."
+                            : "No active Propr accounts found."
+                          : isVi
+                            ? "Chưa cấu hình Propr API Key."
+                            : "Propr API Key not configured."}
+                      </div>
+                    ) : (
+                      proprAccounts.map((acc) => {
+                        const isSelected =
+                          activeProvider === "propr" && selectedProprAccount?.accountId === acc.accountId;
+                        const isFunded = acc.kind !== "challenge";
+                        return (
+                          <Menu.Item
+                            key={acc.accountId}
+                            onClick={() => void handleConfirmPropr(acc.accountId)}
+                            className={cn(
+                              "flex items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
+                              isSelected && "font-bold text-primary bg-primary/10"
+                            )}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={cn(
+                                  "size-1.5 rounded-full shrink-0",
+                                  isFunded ? "bg-bull" : "bg-primary"
+                                )}
+                              />
+                              <div className="min-w-0">
+                                <div className="truncate">
+                                  {resolveProprLocalizedText(acc.label, "Propr")}
+                                  {resolveProprLocalizedText(acc.phaseName)
+                                    ? ` · ${resolveProprLocalizedText(acc.phaseName)}`
+                                    : ""}
+                                </div>
+                                <div className="text-micro text-muted-foreground truncate">
+                                  {isFunded ? "FUNDED" : "CHALLENGE"} · ${acc.balance.toFixed(2)}{" "}
+                                  {resolveProprLocalizedText(acc.currency, "USDC")}
+                                </div>
+                              </div>
+                            </div>
+                            {isSelected && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
+                          </Menu.Item>
+                        );
+                      })
+                    )}
+                  </Menu.Group>
+
+                  <Menu.Separator />
+
+                  <Menu.Item
+                    onClick={() => setProprConfigOpen(true)}
+                    className="flex items-center gap-2 px-2.5 py-1.5 cursor-pointer rounded-md text-caption text-muted-foreground hover:text-foreground"
+                  >
+                    <KeyRoundIcon className="size-3.5 shrink-0" />
+                    <span className="font-sans">
+                      {isVi ? "Cấu hình kết nối Propr…" : "Configure Propr API…"}
+                    </span>
+                  </Menu.Item>
+                </Menu.Content>
+              </Menu>
+            )}
+
             <Menu>
               <Menu.Trigger
                 render={
@@ -275,7 +442,7 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                         ? "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/15 hover:not-disabled:text-bear"
                         : "text-muted-foreground"
                     )}
-                    title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
+                    title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu" : "Select data refresh interval"}
                   />
                 }
               >
@@ -287,8 +454,16 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
                   <RadioIcon className="size-3" />
                 )}
                 <span className="font-semibold">
-                  {isLiveConnected ? "LIVE" : source === "disconnected" ? "OFFLINE" : "DEMO"}
-                  {autoRefreshSec > 0 ? ` · ${autoRefreshSec}s` : ""}
+                  {activeProvider === "propr"
+                    ? shared?.proprWsConnected
+                      ? "PROPR WS"
+                      : "PROPR LIVE"
+                    : isLiveConnected
+                      ? "LIVE"
+                      : source === "disconnected"
+                        ? "OFFLINE"
+                        : "DEMO"}
+                  {activeProvider !== "propr" && autoRefreshSec > 0 ? ` · ${autoRefreshSec}s` : ""}
                 </span>
                 <ChevronDownIcon className="size-3 opacity-65" />
               </Menu.Trigger>
@@ -458,6 +633,53 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
         </div>
       </div>
 
+      {/* MT5-not-detected confirmation bar offering available Propr Live account */}
+      {shared?.proprConfirmPending && selectedProprAccount && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/35 bg-primary/8 px-3 py-2 text-caption shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="size-2 rounded-full bg-bull shrink-0" />
+            <span className="text-foreground">
+              {isVi
+                ? "Chưa phát hiện kết nối MT5 — Đã tìm thấy tài khoản Propr Live:"
+                : "No live MT5 detected — Found Propr Live account:"}
+            </span>
+            <span className="rounded-md border border-border/70 bg-background/60 px-2 py-0.5 font-mono text-micro font-semibold text-foreground">
+              {resolveProprLocalizedText(selectedProprAccount.label, "Propr")}
+              {resolveProprLocalizedText(selectedProprAccount.phaseName)
+                ? ` · ${resolveProprLocalizedText(selectedProprAccount.phaseName)}`
+                : ""}{" "}
+              · ${selectedProprAccount.balance.toFixed(2)}{" "}
+              {resolveProprLocalizedText(selectedProprAccount.currency, "USDC")}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              type="button"
+              size="xs"
+              disabled={switchingPropr}
+              onClick={() => void handleConfirmPropr(selectedProprAccount.accountId)}
+            >
+              {switchingPropr
+                ? isVi
+                  ? "Đang chuyển..."
+                  : "Switching..."
+                : isVi
+                  ? "Xác nhận chọn Propr"
+                  : "Confirm Propr Account"}
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => shared.dismissProprPrompt()}
+              title={isVi ? "Giữ chế độ MT5 Demo" : "Keep MT5 Demo"}
+            >
+              <XIcon className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       {activeTab === "overview" && (
         <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
           {!shared && (
@@ -481,7 +703,17 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
 
       {activeTab === "rules" && (
         <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
-          <RiskGuardCard account={account} history={history} positions={positions} isFullView={true} />
+          <RiskGuardCard
+            account={account}
+            history={history}
+            positions={positions}
+            overrideConfig={
+              activeProvider === "propr" && selectedProprAccount
+                ? buildProprRiskGuardConfig(selectedProprAccount)
+                : null
+            }
+            isFullView={true}
+          />
         </div>
       )}
 
@@ -518,14 +750,83 @@ export function Mt5Dashboard({ spineCollapsed = false, onToggleSpine }: Mt5Dashb
       {activeTab === "integrations" && (
         <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 pb-1">
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:h-full">
-            <div className="xl:col-span-4 min-w-0">
-              <McpConfigPanel onConnected={handleRefresh} className="h-full" />
+            <div className="xl:col-span-4 min-w-0 flex flex-col gap-3">
+              <McpConfigPanel onConnected={handleRefresh} />
+              {shared && (
+                <div className="rounded-xl border border-border/80 bg-card/70 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <KeyRoundIcon className="size-4 text-primary shrink-0" />
+                      <span className="text-caption font-semibold text-foreground truncate">
+                        {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-mono text-micro font-semibold",
+                        shared.proprConfigured
+                          ? "bg-bull/15 text-bull"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      {shared.proprConfigured ? "LIVE" : isVi ? "CHƯA KẾT NỐI" : "OFF"}
+                    </span>
+                  </div>
+                  <div className="space-y-1 font-mono text-micro text-muted-foreground">
+                    <div className="flex justify-between gap-2">
+                      <span>API Key:</span>
+                      <span className="text-foreground truncate">
+                        {shared.proprConfigStatus?.apiKeyPreview ?? "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span>Builder Code:</span>
+                      <span className="text-foreground truncate">
+                        {shared.proprConfigStatus?.builderCodePreview ?? "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span>{isVi ? "Tài khoản tìm thấy:" : "Accounts found:"}</span>
+                      <span className="text-foreground">{proprAccounts.length}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setProprConfigOpen(true)}
+                    >
+                      {isVi ? "Cấu hình Propr API" : "Configure Propr API"}
+                    </Button>
+                    {proprAccounts.length > 0 && activeProvider !== "propr" && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        onClick={() => void handleConfirmPropr(proprAccounts[0]?.accountId)}
+                      >
+                        {isVi ? "Xem Propr" : "View Propr"}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="xl:col-span-8 min-w-0">
               <TelegramConfigPanel layout="wide" className="h-full" />
             </div>
           </div>
         </div>
+      )}
+
+      {shared && (
+        <ProprConfigDialog
+          open={proprConfigOpen}
+          onOpenChange={setProprConfigOpen}
+          configStatus={shared.proprConfigStatus}
+          onSave={shared.saveProprConfig}
+        />
       )}
     </div>
   );
