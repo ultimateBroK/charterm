@@ -469,14 +469,162 @@ export function calculateCfdLotSize(
   return Math.max(0.01, Math.min(50, Math.round(lot * 100) / 100));
 }
 
-export type AssetClass = "forex" | "metal" | "commodity" | "index" | "crypto";
+export type AssetClass = "forex" | "metal" | "commodity" | "index" | "equity" | "crypto";
+
+export interface DynamicInstrumentMeta {
+  symbol: string;
+  label: string;
+  decimals: number;
+  assetClass: AssetClass;
+  gateType?: "tradfi" | "spot";
+  gateSymbol?: string;
+  proprCoin?: string;
+}
+
+const dynamicInstrumentRegistry = new Map<string, DynamicInstrumentMeta>();
+
+export function registerDynamicInstrument(meta: DynamicInstrumentMeta): void {
+  const key = meta.symbol.trim().toUpperCase();
+  if (!key) return;
+  const existing = dynamicInstrumentRegistry.get(key);
+  dynamicInstrumentRegistry.set(key, {
+    ...existing,
+    ...meta,
+    symbol: key,
+  });
+}
+
+export function registerDynamicInstruments(list: readonly DynamicInstrumentMeta[]): void {
+  for (const item of list) {
+    registerDynamicInstrument(item);
+  }
+}
+
+export function getDynamicInstrumentMeta(symbol: string): DynamicInstrumentMeta | null {
+  const key = symbol.trim().toUpperCase();
+  if (!key) return null;
+  return dynamicInstrumentRegistry.get(key) ?? null;
+}
+
+export function inferDecimalsForSymbol(symbol: string, assetClass?: AssetClass): number {
+  const upper = symbol.trim().toUpperCase();
+  if (upper in FOREX_PAIRS) {
+    return FOREX_PAIRS[upper as ForexSymbol].decimals;
+  }
+  const dyn = dynamicInstrumentRegistry.get(upper);
+  if (dyn) return dyn.decimals;
+  if (assetClass === "forex" || (!assetClass && /^[A-Z]{6}$/.test(upper) && !upper.startsWith("X"))) {
+    if (upper.endsWith("JPY") || upper.endsWith("HUF") || upper.endsWith("INR") || upper.endsWith("TWD") || upper.endsWith("THB")) {
+      return 3;
+    }
+    if (upper.endsWith("COP") || upper.endsWith("CLP")) return 2;
+    return 5;
+  }
+  if (upper.startsWith("XAG") || upper.endsWith("USD") && upper.startsWith("XAG")) return 3;
+  return 2;
+}
+
+export function getInstrumentMeta(symbol: string): {
+  symbol: string;
+  instrument: string;
+  label: string;
+  decimals: number;
+  assetClass: AssetClass;
+} {
+  const clean = symbol.trim().toUpperCase();
+  if (clean in FOREX_PAIRS) {
+    const pair = FOREX_PAIRS[clean as ForexSymbol];
+    return {
+      symbol: pair.symbol,
+      instrument: pair.instrument,
+      label: pair.label,
+      decimals: pair.decimals,
+      assetClass: classifySymbol(pair.symbol).assetClass,
+    };
+  }
+  const dyn = dynamicInstrumentRegistry.get(clean);
+  if (dyn) {
+    return {
+      symbol: dyn.symbol,
+      instrument: dyn.symbol.toLowerCase(),
+      label: dyn.label,
+      decimals: dyn.decimals,
+      assetClass: dyn.assetClass,
+    };
+  }
+  const resolved = resolveForexSymbol(clean);
+  if (resolved && resolved in FOREX_PAIRS) {
+    const pair = FOREX_PAIRS[resolved];
+    return {
+      symbol: pair.symbol,
+      instrument: pair.instrument,
+      label: pair.label,
+      decimals: pair.decimals,
+      assetClass: classifySymbol(pair.symbol).assetClass,
+    };
+  }
+  const assetClass = classifySymbol(clean).assetClass;
+  return {
+    symbol: clean || "XAUUSD",
+    instrument: (clean || "xauusd").toLowerCase(),
+    label: clean || "XAUUSD",
+    decimals: inferDecimalsForSymbol(clean, assetClass),
+    assetClass,
+  };
+}
+
+/**
+ * Resolves either a classic FOREX_PAIRS symbol/alias OR a dynamically cataloged
+ * Gate/Propr symbol (e.g. NVDA, AAPL, HK50, EURNZD, HYPEUSD, para:DRV) without
+ * letting prefix heuristics clobber exact tickers like ETHFIUSD.
+ */
+export function resolveDeskSymbol(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase();
+
+  // 1. Exact match in FOREX_PAIRS
+  if (upper in FOREX_PAIRS) return upper;
+
+  // 2. Exact match in dynamic catalog (preserves tickers like ETHFIUSD, NVDA, para:DRV)
+  const dyn = dynamicInstrumentRegistry.get(upper);
+  if (dyn) return dyn.symbol;
+
+  // 3. Explicit HIP-3 syntax (e.g. xyz:NVDA, para:DRV)
+  if (/^[A-Za-z0-9]{2,12}:[A-Za-z0-9._-]{1,20}$/.test(raw)) {
+    return upper;
+  }
+
+  // 4. Classic alias / broker-suffix resolution
+  const classic = resolveForexSymbol(raw);
+  if (classic) return classic;
+
+  // 5. Clean alphanumeric ticker (equities, exotics, crypto pairs like HYPEUSD, HK50, NG)
+  const stripped = upper.replace(/[\s/]+/g, "");
+  if (/^[A-Z0-9][A-Z0-9._-]{0,19}$/.test(stripped)) {
+    return stripped;
+  }
+
+  return null;
+}
 
 export function classifySymbol(symbol: string): {
   assetClass: AssetClass;
   isCrypto: boolean;
   isTradFi: boolean;
 } {
-  const upper = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+  const rawUpper = symbol.trim().toUpperCase();
+  const dyn = dynamicInstrumentRegistry.get(rawUpper);
+  if (dyn) {
+    const isCrypto = dyn.assetClass === "crypto";
+    return {
+      assetClass: dyn.assetClass,
+      isCrypto,
+      isTradFi: !isCrypto,
+    };
+  }
+
+  const upper = rawUpper.replace(/[^A-Z0-9_]/g, "");
   const isCrypto =
     upper.startsWith("BTC") ||
     upper.startsWith("ETH") ||
@@ -492,19 +640,50 @@ export function classifySymbol(symbol: string): {
   }
 
   let assetClass: AssetClass = "forex";
-  if (upper.startsWith("XAU") || upper.startsWith("XAG") || upper.includes("GOLD") || upper.includes("SILVER")) {
+  if (
+    upper.startsWith("XAU") ||
+    upper.startsWith("XAG") ||
+    upper.startsWith("XPT") ||
+    upper.startsWith("XPD") ||
+    upper === "XNI" ||
+    upper === "XPB" ||
+    upper === "XAL" ||
+    upper === "XCU" ||
+    upper.includes("GOLD") ||
+    upper.includes("SILVER")
+  ) {
     assetClass = "metal";
-  } else if (upper.startsWith("XTI") || upper.startsWith("XBR") || upper.startsWith("XCU") || upper.includes("OIL")) {
+  } else if (
+    upper.startsWith("XTI") ||
+    upper.startsWith("XBR") ||
+    upper === "NG" ||
+    upper === "SOYBEAN" ||
+    upper === "WHEAT" ||
+    upper === "CORN" ||
+    upper.includes("OIL")
+  ) {
     assetClass = "commodity";
   } else if (
     upper.includes("NAS") ||
     upper.includes("US30") ||
     upper.includes("US500") ||
+    upper.includes("US2000") ||
     upper.includes("SPX") ||
     upper.includes("GER") ||
     upper.includes("UK100") ||
     upper.includes("JPN") ||
+    upper.includes("JP225") ||
     upper.includes("HK50") ||
+    upper.includes("AUS200") ||
+    upper.includes("FRA40") ||
+    upper.includes("EUSTX") ||
+    upper.includes("KR200") ||
+    upper.includes("TW88") ||
+    upper.includes("SWI20") ||
+    upper.includes("NETH25") ||
+    upper.includes("ES35") ||
+    upper.includes("SA40") ||
+    upper.includes("VOLX") ||
     upper.includes("USIDX") ||
     upper.includes("DXY")
   ) {
@@ -523,6 +702,10 @@ export function isTradFiSymbol(symbol: string): boolean {
 }
 
 export function toGateSpotPair(symbol: string): string {
+  const dyn = dynamicInstrumentRegistry.get(symbol.trim().toUpperCase());
+  if (dyn?.gateType === "spot" && dyn.gateSymbol) {
+    return dyn.gateSymbol;
+  }
   const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
   if (clean.includes("_")) return clean;
   if (clean.endsWith("USDT")) {
@@ -545,6 +728,10 @@ export function fromGateSpotPair(pair: string): string {
 }
 
 export function toGateTradFiSymbol(symbol: string): string {
+  const dyn = dynamicInstrumentRegistry.get(symbol.trim().toUpperCase());
+  if (dyn?.gateType === "tradfi" && dyn.gateSymbol) {
+    return dyn.gateSymbol;
+  }
   const clean = symbol
     .trim()
     .toUpperCase()
@@ -574,6 +761,12 @@ export function canonicalizeGateSymbol(symbol: string): {
   type: "tradfi" | "spot";
   gateSymbol: string;
 } | null {
+  const upper = symbol.trim().toUpperCase();
+  const dyn = dynamicInstrumentRegistry.get(upper);
+  if (dyn?.gateType && dyn.gateSymbol) {
+    return { type: dyn.gateType, gateSymbol: dyn.gateSymbol };
+  }
+
   const resolved = resolveForexSymbol(symbol);
   if (resolved) {
     if (isCryptoSymbol(resolved)) {
@@ -581,7 +774,7 @@ export function canonicalizeGateSymbol(symbol: string): {
     }
     return { type: "tradfi", gateSymbol: toGateTradFiSymbol(resolved) };
   }
-  const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+  const clean = upper.replace(/[^A-Z0-9_]/g, "");
   if (isCryptoSymbol(clean)) {
     return { type: "spot", gateSymbol: toGateSpotPair(clean) };
   }

@@ -31,10 +31,15 @@ import {
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { fetchGateTicker } from "./gate";
 import { isSymbolHardClosed, isSymbolMarketClosed } from "./market-schedule";
+import { fetchProprLiveMark, isProprSupportedSymbol } from "@/lib/propr/market-data";
+import { resolveHyperliquidCoinForChartermSymbol } from "@/lib/propr/symbol-map";
+import { getProprWsHub } from "@/lib/propr/ws-hub";
+import { ensureSourceCatalogLoaded } from "./source-catalog";
+import { getDynamicInstrumentMeta, FOREX_PAIRS } from "./instruments";
 
 export type CandleSubscriber = (candle: LiveCandle) => void;
 
-export type PreferredDataSource = "mt5" | "gate" | "auto";
+export type PreferredDataSource = "mt5" | "gate" | "propr" | "auto";
 
 /**
  * Rejects abrupt single-tick / short-interval price spikes (e.g., cross-symbol or corrupt feed ticks)
@@ -91,7 +96,7 @@ export function isPlausibleIncomingM1Bar(
   return true;
 }
 
-type ActiveSourceType = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
+type ActiveSourceType = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws" | "propr-ws";
 type ActiveSourceState = {
   symbol: string;
   type: ActiveSourceType;
@@ -215,7 +220,16 @@ export class MarketFeedHub {
     // If initial subscriber, activate source stream
     if (isFirstSub || !this.activeSources.has(cleanSymbol)) {
       this.activateSource(cleanSymbol, preferredSource);
-    } else if (preferredSource === "gate" && this.getActiveSource(cleanSymbol) === "mt5") {
+    } else if (
+      preferredSource === "propr" &&
+      isProprSupportedSymbol(cleanSymbol) &&
+      this.getActiveSource(cleanSymbol) !== "propr-ws"
+    ) {
+      this.activateSource(cleanSymbol, preferredSource);
+    } else if (
+      preferredSource === "gate" &&
+      (this.getActiveSource(cleanSymbol) === "mt5" || this.getActiveSource(cleanSymbol) === "propr-ws")
+    ) {
       // Switch active source if subscriber explicitly prefers Gate
       this.activateSource(cleanSymbol, preferredSource);
     } else if (preferredSource === "mt5" && this.getActiveSource(cleanSymbol) !== "mt5") {
@@ -297,11 +311,32 @@ export class MarketFeedHub {
     const currentSource = this.activeSources.get(symbol);
     if (currentSource) {
       if (!preferredSource || preferredSource === "auto") return;
+      if (preferredSource === "propr" && currentSource.type === "propr-ws") return;
       if (preferredSource === "gate" && (currentSource.type === "gate-tradfi-ws" || currentSource.type === "gate-ws")) return;
       if (preferredSource === "mt5" && currentSource.type === "mt5") return;
     }
 
     // Route decision:
+    const isTest =
+      process.env.NODE_ENV === "test" ||
+      Boolean(process.env.VITEST) ||
+      Boolean(process.env.NODE_TEST_CONTEXT);
+
+    // 0. Explicit Propr preference (Hyperliquid WS ~4Hz) for any Propr-supported symbol
+    if (preferredSource === "propr") {
+      if (!isProprSupportedSymbol(symbol) && !isTest) {
+        await ensureSourceCatalogLoaded("propr");
+      }
+      if (isProprSupportedSymbol(symbol)) {
+        this.startProprWsSource(symbol);
+        return;
+      }
+    }
+
+    if (!isTest && !(symbol in FOREX_PAIRS) && !getDynamicInstrumentMeta(symbol)) {
+      await ensureSourceCatalogLoaded("gate");
+    }
+
     // 1. Crypto -> Gate Spot WS
     if (isCryptoSymbol(symbol)) {
       this.startGateWsSource(symbol);
@@ -333,11 +368,11 @@ export class MarketFeedHub {
       if (active.type === "mt5" || nextSourceType === "mt5") {
         clearActiveCandleCache(symbol);
       }
-      // Clear forming candle state when switching broker feeds (MT5 <-> Gate) so quotes never mix
+      // Clear forming candle state when switching broker feeds (MT5 <-> Gate <-> Propr) so quotes never mix
       if (nextSourceType) {
-        const prevFamily = active.type === "mt5" ? "mt5" : "gate";
-        const nextFamily = nextSourceType === "mt5" ? "mt5" : "gate";
-        if (prevFamily !== nextFamily) {
+        const familyOf = (t: ActiveSourceType) =>
+          t === "mt5" ? "mt5" : t === "propr-ws" ? "propr" : "gate";
+        if (familyOf(active.type) !== familyOf(nextSourceType)) {
           this.aggregator.clear(symbol);
         }
       }
@@ -492,6 +527,80 @@ export class MarketFeedHub {
       symbol,
       type: "gate-ws",
       cleanup: unsub,
+      lastSuccessTimestamp: Date.now(),
+    });
+  }
+
+  /**
+   * Propr.xyz Live WebSocket Source (~4Hz `mark.updated` from Hyperliquid via ProprWsHub).
+   * Falls back to Hyperliquid public `allMids` poller if Propr WS credentials are unavailable.
+   */
+  private startProprWsSource(symbol: string): void {
+    this.stopSource(symbol, "propr-ws");
+
+    const coin = resolveHyperliquidCoinForChartermSymbol(symbol);
+    if (!coin) {
+      this.startGateTradFiWsSource(symbol);
+      return;
+    }
+
+    let isRunning = true;
+    let lastWsTickAt = 0;
+    let fallbackTimer: NodeJS.Timeout | null = null;
+    const hub = getProprWsHub();
+
+    const emitMark = (price: number, ts: number) => {
+      if (!isRunning || !Number.isFinite(price) || price <= 0) return;
+      this.handleIncomingTick(symbol, {
+        symbol,
+        price,
+        timestamp: ts,
+        source: "propr-ws",
+      });
+      const current = this.activeSources.get(symbol);
+      if (current) current.lastSuccessTimestamp = Date.now();
+    };
+
+    const unsub = hub.subscribe((event) => {
+      if (!isRunning || event.type !== "mark.updated" || !event.data) return;
+      const hl = (event.data as { marks?: { hyperliquid?: Record<string, string | number> } })
+        .marks?.hyperliquid;
+      if (!hl || hl[coin] === undefined) return;
+      const px = Number(hl[coin]);
+      if (Number.isFinite(px) && px > 0) {
+        lastWsTickAt = Date.now();
+        emitMark(px, typeof event.timestamp === "number" ? event.timestamp : Date.now());
+      }
+    });
+
+    // If Propr WS has not delivered a mark within 4s (e.g., key not set or reconnecting), poll Hyperliquid allMids every 2s
+    const pollFallback = async () => {
+      if (!isRunning) return;
+      if (Date.now() - lastWsTickAt > 4_000) {
+        const px = await fetchProprLiveMark(symbol).catch(() => null);
+        if (px && px > 0 && Date.now() - lastWsTickAt > 4_000) {
+          emitMark(px, Date.now());
+        }
+      }
+      if (isRunning) {
+        fallbackTimer = setTimeout(pollFallback, 2_000);
+        fallbackTimer.unref?.();
+      }
+    };
+    fallbackTimer = setTimeout(pollFallback, 2_000);
+    fallbackTimer.unref?.();
+
+    this.activeSources.set(symbol, {
+      symbol,
+      type: "propr-ws",
+      cleanup: () => {
+        isRunning = false;
+        if (fallbackTimer) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        unsub();
+      },
       lastSuccessTimestamp: Date.now(),
     });
   }

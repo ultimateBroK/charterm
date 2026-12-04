@@ -1,7 +1,7 @@
 import { fetchForexSeries, type ForexSeriesResult, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import {
-  FOREX_PAIRS,
-  resolveForexSymbol,
+  getInstrumentMeta,
+  resolveDeskSymbol,
   type ForexSymbol,
 } from "@/lib/forex/instruments";
 import {
@@ -40,9 +40,9 @@ import type {
 } from "./types";
 import { parseTimeframe } from "./watchlist";
 
-export function parseAnalyzeSymbol(raw?: string | null): ForexSymbol {
+export function parseAnalyzeSymbol(raw?: string | null): string {
   if (!raw?.trim()) return DEFAULT_ANALYZE_SYMBOL;
-  return resolveForexSymbol(raw) ?? DEFAULT_ANALYZE_SYMBOL;
+  return resolveDeskSymbol(raw) ?? DEFAULT_ANALYZE_SYMBOL;
 }
 
 function buildIndicators(
@@ -257,7 +257,7 @@ export async function buildDeskSeries(options?: {
   if ("error" in series) {
     throw new Error(series.error);
   }
-  const meta = FOREX_PAIRS[symbol];
+  const meta = getInstrumentMeta(symbol);
   const a = series.analysis;
   const candle = seriesToCandleChart(series, {
     id: `desk-${symbol}-${timeframe}`,

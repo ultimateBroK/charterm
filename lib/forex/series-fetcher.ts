@@ -13,17 +13,24 @@ import { cacheGet, cacheSet } from "./cache";
 import type { ForexDataSource } from "./data-source";
 import {
   FOREX_PAIRS,
+  getDynamicInstrumentMeta,
+  getInstrumentMeta,
   resolveForexSymbol,
   supportedPairsHelp,
   canonicalizeGateSymbol,
   isCryptoSymbol,
-  type ForexSymbol,
 } from "./instruments";
+import { ensureSourceCatalogLoaded } from "./source-catalog";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 import { fetchGateKlines, fetchGateTicker } from "./gate";
 import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
+import {
+  fetchHyperliquidKlines,
+  fetchProprLiveMark,
+  isProprSupportedSymbol,
+} from "@/lib/propr/market-data";
 import { getBucketTimes, TIMEFRAME_CONFIG } from "./candle-aggregator";
 import { isCandleIntervalMarketClosed } from "./market-schedule";
 import {
@@ -56,7 +63,7 @@ export type FetchForexSeriesOptions = {
 };
 
 function findOpenMarketGapWindows(
-  symbol: ForexSymbol,
+  symbol: string,
   tf: ForexTimeframe,
   bars: OhlcBar[],
   maxSpanMs: number,
@@ -119,7 +126,7 @@ function findOpenMarketGapWindows(
 }
 
 async function backfillGapWindows(
-  symbol: ForexSymbol,
+  symbol: string,
   tf: ForexTimeframe,
   windows: Array<{ fromTs: number; toTs: number }>,
 ): Promise<boolean> {
@@ -167,7 +174,32 @@ async function backfillGapWindows(
 export async function fetchForexSeries(
   opts: FetchForexSeriesOptions,
 ): Promise<ForexSeriesResult | { error: string }> {
-  const symbol = resolveForexSymbol(opts.symbol);
+  const isTest =
+    process.env.NODE_ENV === "test" ||
+    Boolean(process.env.VITEST) ||
+    Boolean(process.env.NODE_TEST_CONTEXT);
+
+  const rawUpper = opts.symbol.trim().toUpperCase();
+  let symbol: string | null = null;
+  if (rawUpper in FOREX_PAIRS) {
+    symbol = rawUpper;
+  } else if (getDynamicInstrumentMeta(rawUpper)) {
+    symbol = rawUpper;
+  } else if (isProprSupportedSymbol(rawUpper)) {
+    symbol = rawUpper;
+  } else {
+    symbol = resolveForexSymbol(opts.symbol);
+  }
+
+  // On a cold non-test server, prime the active source catalog once before rejecting unfamiliar tickers
+  if (!symbol && !isTest && rawUpper) {
+    const targetSource: ForexDataSource = opts.source ?? "gate";
+    await ensureSourceCatalogLoaded(targetSource);
+    if (getDynamicInstrumentMeta(rawUpper) || (targetSource === "propr" && isProprSupportedSymbol(rawUpper))) {
+      symbol = rawUpper;
+    }
+  }
+
   if (!symbol) {
     return {
       error: `Unsupported pair: "${opts.symbol}". Supported: ${supportedPairsHelp()}.`,
@@ -180,10 +212,66 @@ export async function fetchForexSeries(
     : 500;
   const mcb = opts.maxChartBars ?? Math.min(3000, Math.max(120, calculatedBars));
 
-  const isTest =
-    process.env.NODE_ENV === "test" ||
-    Boolean(process.env.VITEST) ||
-    Boolean(process.env.NODE_TEST_CONTEXT);
+  // 0. Propr / Hyperliquid Live source when explicitly requested and symbol is supported
+  if (opts.source === "propr" && isProprSupportedSymbol(symbol)) {
+    const proprKey = `propr:${symbol}:${tf}:${mcb}:${opts.beforeTs ?? "latest"}`;
+    if (!opts.bypassCache) {
+      const hit = cacheGet<ForexSeriesResult>(proprKey);
+      if (hit) return { ...hit, cached: true, source: "propr" };
+    }
+
+    try {
+      const bars = await fetchHyperliquidKlines(symbol, tf, {
+        count: mcb,
+        beforeTs: opts.beforeTs,
+      });
+
+      if (bars.length > 0) {
+        if (!opts.beforeTs) {
+          const livePrice = await fetchProprLiveMark(symbol).catch(() => null);
+          if (livePrice && livePrice > 0) {
+            const lastBar = bars[bars.length - 1]!;
+            const liveBucketMs = getBucketTimes(Date.now(), tf, symbol).bucketMs;
+            const lastBucketMs = getBucketTimes(lastBar.timestamp, tf, symbol).bucketMs;
+            if (liveBucketMs === lastBucketMs) {
+              lastBar.close = livePrice;
+              lastBar.high = Math.max(lastBar.high, livePrice);
+              lastBar.low = Math.min(lastBar.low, livePrice);
+            } else if (liveBucketMs > lastBucketMs) {
+              bars.push({
+                timestamp: liveBucketMs,
+                open: lastBar.close,
+                high: Math.max(lastBar.close, livePrice),
+                low: Math.min(lastBar.close, livePrice),
+                close: livePrice,
+                volume: 0,
+              });
+            }
+          }
+        }
+
+        const meta = getInstrumentMeta(symbol);
+        const result = buildSeriesResultFromBars({
+          symbol,
+          instrument: meta.instrument,
+          timeframe: tf,
+          fromIso: new Date(bars[0]!.timestamp).toISOString(),
+          toIso: new Date(bars[bars.length - 1]!.timestamp).toISOString(),
+          bars,
+          maxChartBars: mcb,
+          source: "propr",
+        });
+
+        if (!("error" in result)) {
+          const proprTtl = opts.beforeTs ? 6 * 3600 * 1000 : 8_000;
+          cacheSet(proprKey, result, proprTtl);
+          return result;
+        }
+      }
+    } catch {
+      // Fall through to Gate fallback if Hyperliquid/Propr upstream fails
+    }
+  }
 
   // 1. Try MT5 Primary for non-crypto symbols when MT5 is configured or connected
   const mcpConfig = isTest ? null : loadRuntimeMcpConfig();
@@ -191,6 +279,7 @@ export async function fetchForexSeries(
   const shouldTryMt5 =
     !isCryptoSymbol(symbol) &&
     opts.source !== "gate" &&
+    opts.source !== "propr" &&
     (opts.source === "mt5" || (!isTest && (isMt5Connected() || isMcpConfigured)));
   if (shouldTryMt5) {
     const mt5Key = `mt5:${symbol}:${tf}:${mcb}:${opts.beforeTs ?? "latest"}`;
@@ -241,7 +330,7 @@ export async function fetchForexSeries(
         }
 
         saveCandlesBatch(symbol, tf, bars);
-        const meta = FOREX_PAIRS[symbol];
+        const meta = getInstrumentMeta(symbol);
         const result = buildSeriesResultFromBars({
           symbol,
           instrument: meta.instrument,
@@ -408,7 +497,7 @@ export async function fetchForexSeries(
       return { error: `No data for ${symbol} (${tf}).` };
     }
 
-    const meta = FOREX_PAIRS[symbol];
+    const meta = getInstrumentMeta(symbol);
     const result = buildSeriesResultFromBars({
       symbol,
       instrument: meta.instrument,

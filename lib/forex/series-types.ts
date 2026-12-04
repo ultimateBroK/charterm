@@ -1,6 +1,5 @@
 import type { ForexAnalysis, OhlcBar } from "./analyze";
 import type { ForexDataSource } from "./data-source";
-import type { ForexSymbol } from "./instruments";
 
 export type ForexTimeframe =
   | "m1"
@@ -22,7 +21,7 @@ export type ForexTimeframe =
   | "mn";
 
 export type ForexSeriesResult = {
-  symbol: ForexSymbol;
+  symbol: string;
   label: string;
   instrument: string;
   timeframe: ForexTimeframe;

@@ -30,7 +30,7 @@ const PrefsSchema = z
     message: "Provide symbols and/or dataSource",
   });
 
-/** PUT { symbols?: string[], dataSource?: 'gate' | 'mt5' } */
+/** PUT { symbols?: string[], dataSource?: 'gate' | 'mt5' | 'propr' } */
 export const PUT = createApiHandler({
   schema: PrefsSchema,
   source: "body",
@@ -48,7 +48,7 @@ export const PUT = createApiHandler({
       if (!isForexDataSource(body.dataSource)) {
         return Response.json(
           {
-            error: "dataSource must be 'gate' or 'mt5'",
+            error: "dataSource must be 'gate', 'mt5', or 'propr'",
             code: "VALIDATION",
           },
           { status: 400, headers: NO_STORE },

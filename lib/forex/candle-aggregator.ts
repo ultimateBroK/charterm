@@ -46,7 +46,7 @@ export const TIMEFRAME_SECONDS: Record<string, number> = Object.fromEntries(
   Object.entries(TIMEFRAME_CONFIG).map(([k, v]) => [k, v.seconds]),
 );
 
-export type CandleSource = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
+export type CandleSource = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws" | "propr-ws";
 
 export type LiveCandle = {
   symbol: string;

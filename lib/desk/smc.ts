@@ -1,10 +1,6 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
-import {
-  FOREX_PAIRS,
-  resolveForexSymbol,
-  type ForexSymbol,
-} from "@/lib/forex/instruments";
+import { getInstrumentMeta } from "@/lib/forex/instruments";
 import { defaultSwingLength } from "@/lib/forex/indicators";
 import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
@@ -201,8 +197,7 @@ export async function buildDeskSmc(options?: {
 
   if ("error" in series) throw new Error(series.error);
 
-  const resolved = resolveForexSymbol(symbol) as ForexSymbol;
-  const decimals = FOREX_PAIRS[resolved].decimals;
+  const decimals = getInstrumentMeta(symbol).decimals;
   const bars = analysisBarsOf(series);
   const L = defaultSwingLength(timeframe);
   const smc = analyzeSmc(bars, { swingLength: L, decimals });

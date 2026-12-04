@@ -1,0 +1,203 @@
+import { describe, expect, it } from "bun:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import {
+  clearSourceCatalogCache,
+  parseGateSpotTickersPayload,
+  parseGateTradFiSymbolsPayload,
+  parseProprHyperliquidCatalog,
+  scanGateSymbols,
+  scanProprSymbols,
+} from "./source-catalog";
+import {
+  canonicalizeGateSymbol,
+  classifySymbol,
+  getInstrumentMeta,
+} from "./instruments";
+import {
+  clearDynamicProprCoins,
+  resolveHyperliquidCoinForChartermSymbol,
+} from "@/lib/propr/symbol-map";
+import { DeskSymbolPickerPanel } from "@/components/desk/desk-symbol-picker";
+
+describe("Source Symbol Catalog (Gate & Propr)", () => {
+  it("parses Gate TradFi base instruments and filters leverage duplicates", () => {
+    const items = parseGateTradFiSymbolsPayload([
+      { symbol: "XAUUSD", symbol_desc: "Gold", category_id: 1, price_precision: 2, is_base: true },
+      { symbol: "XAUUSD1000", symbol_desc: "Gold 1000x", category_id: 1, price_precision: 2, is_base: false },
+      { symbol: "NVDA", symbol_desc: "NVIDIA Corp", category_id: 2, price_precision: 2, is_base: true },
+      { symbol: "HK50", symbol_desc: "Hang Seng 50", category_id: 3, price_precision: 2, is_base: true },
+      { symbol: "EURNZD", symbol_desc: "EUR/NZD", category_id: 4, price_precision: 5, is_base: true },
+      { symbol: "NG", symbol_desc: "Natural Gas", category_id: 5, price_precision: 3, is_base: true },
+    ]);
+
+    expect(items.map((i) => i.symbol)).toEqual(["XAUUSD", "NVDA", "HK50", "EURNZD", "NG"]);
+    expect(items.find((i) => i.symbol === "NVDA")?.assetClass).toBe("equity");
+    expect(items.find((i) => i.symbol === "HK50")?.assetClass).toBe("index");
+    expect(items.find((i) => i.symbol === "EURNZD")?.decimals).toBe(5);
+    expect(items.find((i) => i.symbol === "NG")?.assetClass).toBe("commodity");
+  });
+
+  it("parses Gate Spot tickers, excludes stablecoins & ETF tokens, and sorts by volume", () => {
+    const items = parseGateSpotTickersPayload(
+      [
+        { currency_pair: "USDC_USDT", last: "1.0", quote_volume: "90000000" },
+        { currency_pair: "BTC3L_USDT", last: "12.5", quote_volume: "50000000" },
+        { currency_pair: "HYPE_USDT", last: "32.5", quote_volume: "40000000" },
+        { currency_pair: "BTC_USDT", last: "95000", quote_volume: "2000000000" },
+        { currency_pair: "ETH_BTC", last: "0.035", quote_volume: "10000000" },
+      ],
+      10,
+    );
+
+    expect(items.map((i) => i.symbol)).toEqual(["BTCUSD", "HYPEUSD"]);
+    expect(items[1]).toMatchObject({
+      symbol: "HYPEUSD",
+      providerSymbol: "HYPE_USDT",
+      assetClass: "crypto",
+      marketType: "spot",
+    });
+  });
+
+  it("parses Propr Hyperliquid xyz + main perps + live WS marks and skips delisted", () => {
+    const items = parseProprHyperliquidCatalog({
+      xyzUniverse: [
+        { name: "xyz:GOLD", szDecimals: 3 },
+        { name: "xyz:SP500", szDecimals: 2 },
+        { name: "xyz:NVDA", szDecimals: 2 },
+        { name: "xyz:EUR", szDecimals: 1 },
+        { name: "xyz:DELISTED", isDelisted: true },
+      ],
+      mainUniverse: [
+        { name: "BTC", szDecimals: 5 },
+        { name: "HYPE", szDecimals: 2 },
+        { name: "OLDCOIN", isDelisted: true },
+      ],
+      liveWsMarks: {
+        "xyz:GOLD": 4800.5,
+        HYPE: 34.2,
+        "para:DRV": 0.145,
+      },
+    });
+
+    const bySymbol = new Map(items.map((i) => [i.symbol, i]));
+    expect(bySymbol.get("XAUUSD")).toMatchObject({
+      providerSymbol: "xyz:GOLD",
+      assetClass: "metal",
+      hasLiveWs: true,
+    });
+    expect(bySymbol.get("US500")).toMatchObject({
+      providerSymbol: "xyz:SP500",
+      assetClass: "index",
+    });
+    expect(bySymbol.get("NVDA")).toMatchObject({
+      providerSymbol: "xyz:NVDA",
+      assetClass: "equity",
+    });
+    expect(bySymbol.get("EURUSD")).toMatchObject({
+      providerSymbol: "xyz:EUR",
+      assetClass: "forex",
+    });
+    expect(bySymbol.get("HYPEUSD")).toMatchObject({
+      providerSymbol: "HYPE",
+      assetClass: "crypto",
+      hasLiveWs: true,
+    });
+    expect(bySymbol.get("PARA:DRV")).toMatchObject({
+      providerSymbol: "para:DRV",
+      hasLiveWs: true,
+    });
+    expect(bySymbol.has("DELISTED")).toBe(false);
+    expect(bySymbol.has("OLDCOINUSD")).toBe(false);
+  });
+
+  it("registers scanned Gate and Propr symbols into runtime resolvers", async () => {
+    clearSourceCatalogCache();
+    clearDynamicProprCoins();
+
+    const mockGateFetch: typeof fetch = (async (input) => {
+      const url = String(input);
+      if (url.includes("/tradfi/symbols")) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              list: [
+                { symbol: "COST", symbol_desc: "Costco Wholesale", category_id: 2, price_precision: 2, is_base: true },
+                { symbol: "XPTUSD", symbol_desc: "Platinum", category_id: 1, price_precision: 2, is_base: true },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify([{ currency_pair: "SUI_USDT", last: "3.42", quote_volume: "50000000" }]),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+
+    const gateCatalog = await scanGateSymbols({ fetchImpl: mockGateFetch });
+    expect(gateCatalog.total).toBe(3);
+    expect(gateCatalog.countsByClass.equity).toBe(1);
+    expect(gateCatalog.countsByClass.metal).toBe(1);
+    expect(gateCatalog.countsByClass.crypto).toBe(1);
+    expect(canonicalizeGateSymbol("COST")).toEqual({ type: "tradfi", gateSymbol: "COST" });
+    expect(canonicalizeGateSymbol("SUIUSD")).toEqual({ type: "spot", gateSymbol: "SUI_USDT" });
+    expect(classifySymbol("COST").assetClass).toBe("equity");
+    expect(classifySymbol("SUIUSD").isCrypto).toBe(true);
+    expect(getInstrumentMeta("COST").label).toBe("Costco Wholesale");
+
+    const mockProprFetch: typeof fetch = (async (_input, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { dex?: string };
+      if (body.dex === "xyz") {
+        return new Response(
+          JSON.stringify({ universe: [{ name: "xyz:PLTR" }, { name: "xyz:GOLD" }] }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({ universe: [{ name: "HYPE" }, { name: "BTC" }] }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+
+    const proprCatalog = await scanProprSymbols({
+      fetchImpl: mockProprFetch,
+      liveWsMarks: { "xyz:PLTR": 112.4, HYPE: 34.1 },
+    });
+    expect(proprCatalog.total).toBe(4);
+    expect(resolveHyperliquidCoinForChartermSymbol("PLTR")).toBe("xyz:PLTR");
+    expect(resolveHyperliquidCoinForChartermSymbol("HYPEUSD")).toBe("HYPE");
+    expect(resolveHyperliquidCoinForChartermSymbol("EURCHF")).toBeNull();
+  });
+
+  it("renders DeskSymbolPickerPanel scoped to selected dataSource (Propr vs Gate)", () => {
+    const proprHtml = renderToString(
+      React.createElement(DeskSymbolPickerPanel, {
+        symbol: "XAUUSD",
+        dataSource: "propr",
+        isVi: true,
+        onChoose: () => {},
+        isMultiMode: false,
+      }),
+    );
+    expect(proprHtml).toContain("Propr (Hyperliquid)");
+    expect(proprHtml).toContain("xyz:GOLD");
+    expect(proprHtml).toContain("Cổ phiếu");
+    expect(proprHtml).toContain("NVDA");
+    // EURCHF is NOT on Propr
+    expect(proprHtml).not.toContain("EURCHF");
+
+    const gateHtml = renderToString(
+      React.createElement(DeskSymbolPickerPanel, {
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        isVi: false,
+        onChoose: () => {},
+        isMultiMode: false,
+      }),
+    );
+    expect(gateHtml).toContain("Gate");
+    expect(gateHtml).toContain("EURCHF");
+  });
+});

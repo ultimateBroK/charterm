@@ -13,7 +13,15 @@ export async function GET(req: Request) {
   const timeframe = normalizeTimeframe(rawTf);
   const rawSource = searchParams.get("source");
   const preferredSource =
-    rawSource === "gate" ? "gate" : rawSource === "mt5" ? "mt5" : rawSource === "auto" ? "auto" : undefined;
+    rawSource === "propr"
+      ? "propr"
+      : rawSource === "gate"
+        ? "gate"
+        : rawSource === "mt5"
+          ? "mt5"
+          : rawSource === "auto"
+            ? "auto"
+            : undefined;
   const hub = getMarketFeedHub();
   const encoder = new TextEncoder();
 

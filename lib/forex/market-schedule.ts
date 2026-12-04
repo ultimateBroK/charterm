@@ -13,7 +13,12 @@
  * - Currency Indices (USIDX 23/5 ICE schedule)
  */
 
-import { resolveForexSymbol, FOREX_PAIRS } from "./instruments";
+import {
+  resolveForexSymbol,
+  FOREX_PAIRS,
+  isCryptoSymbol,
+  getDynamicInstrumentMeta,
+} from "./instruments";
 
 export type AssetClass =
   | "crypto"
@@ -245,12 +250,17 @@ const GER_HOLIDAYS: RawHoliday[] = [
 // ── SYMBOL CLASSIFICATION & PROFILES ───────────────────────────────────────
 
 export function getSymbolProfile(symbolInput: string): SymbolMarketProfile {
-  const resolved = resolveForexSymbol(symbolInput) ?? (symbolInput.toUpperCase() as keyof typeof FOREX_PAIRS);
+  const rawUpper = symbolInput.trim().toUpperCase();
+  const dynMeta = getDynamicInstrumentMeta(rawUpper);
+  const resolved =
+    dynMeta?.symbol ??
+    resolveForexSymbol(symbolInput) ??
+    (rawUpper as keyof typeof FOREX_PAIRS);
   const pairInfo = FOREX_PAIRS[resolved as keyof typeof FOREX_PAIRS];
-  const label = pairInfo?.label ?? resolved;
+  const label = dynMeta?.label ?? pairInfo?.label ?? resolved;
 
   // 1. Crypto: 24/7/365
-  if (resolved === "BTCUSD" || resolved === "ETHUSD") {
+  if (resolved === "BTCUSD" || resolved === "ETHUSD" || isCryptoSymbol(resolved)) {
     return {
       symbol: resolved,
       assetClass: "crypto",

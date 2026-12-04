@@ -39,7 +39,7 @@ export const compareForexTool = tool({
         from: z.string(),
         to: z.string(),
         chart: SerializableChartSchema,
-        source: z.enum(["gate", "mt5"]).optional(),
+        source: z.enum(["gate", "mt5", "propr"]).optional(),
         modelBrief: z.string(),
       }),
       z.object({ error: z.string() }),

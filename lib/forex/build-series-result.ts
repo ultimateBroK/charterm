@@ -11,13 +11,13 @@ import {
   TIMEFRAME_MS,
 } from "./candle-aggregator";
 import type { ForexDataSource } from "./data-source";
-import { FOREX_PAIRS, type ForexSymbol } from "./instruments";
+import { getInstrumentMeta } from "./instruments";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 /**
  * Shared OHLC → ForexSeriesResult packaging (chart sample + fullBars + analysis).
  */
 export function buildSeriesResultFromBars(options: {
-  symbol: ForexSymbol;
+  symbol: string;
   instrument: string;
   timeframe: ForexTimeframe;
   fromIso: string;
@@ -87,7 +87,8 @@ export function buildSeriesResultFromBars(options: {
       ? sanitizedBars
       : sanitizedBars.slice(sanitizedBars.length - maxChartBars);
 
-  const decimals = FOREX_PAIRS[symbol].decimals;
+  const meta = getInstrumentMeta(symbol);
+  const decimals = meta.decimals;
   const roundBar = (b: OhlcBar): OhlcBar => ({
     ...b,
     open: formatPrice(b.open, decimals),
@@ -98,7 +99,7 @@ export function buildSeriesResultFromBars(options: {
 
   return {
     symbol,
-    label: FOREX_PAIRS[symbol].label,
+    label: meta.label,
     instrument,
     timeframe,
     from: fromIso,
