@@ -150,4 +150,23 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     expect(html).toContain('data-chart-theme="light"');
     expect(html).toContain("--chart-surface-bg:#ffffff");
   });
+
+  it("renders telemetrySlot cleanly outside the machined Toolbar action dock", () => {
+    const html = renderToString(
+      <DeskChartFrame
+        isVi={false}
+        surface="flush"
+        leftSlot={<span>GOLD</span>}
+        telemetrySlot={<button type="button" data-testid="feed-pill">PROPR · $5,003.21</button>}
+        onToggleExpand={() => {}}
+      >
+        <div>Canvas</div>
+      </DeskChartFrame>,
+    );
+
+    const feedIdx = html.indexOf('data-testid="feed-pill"');
+    const toolbarIdx = html.indexOf('data-slot="toolbar"');
+    expect(feedIdx).toBeGreaterThan(-1);
+    expect(toolbarIdx).toBeGreaterThan(feedIdx);
+  });
 });

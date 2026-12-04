@@ -46,6 +46,8 @@ export type ChartTemplateButtonProps = {
   onOpenAdvancedSettings?: () => void;
   /** Disable hover/focus auto-open (e.g. inside mobile overflow popovers). */
   openOnHover?: boolean;
+  /** Layout context: compact toolbar chip or full-width menu row. */
+  placement?: "toolbar" | "menu";
   className?: string;
 };
 
@@ -56,6 +58,7 @@ export function ChartTemplateButton({
   onClarityModeChange,
   onOpenAdvancedSettings,
   openOnHover = true,
+  placement = "toolbar",
   className,
 }: ChartTemplateButtonProps) {
   const [open, setOpen] = useState(false);
@@ -81,12 +84,14 @@ export function ChartTemplateButton({
   const triggerButton = (
     <Button
       variant="outline"
-      size="xs"
+      size={placement === "menu" ? "md" : "xs"}
       onClick={openOnHover ? () => setOpen((prev) => !prev) : undefined}
       // Prevent HoverCardTrigger from auto-opening the template list on focus (e.g. Tab or Popover auto-focus)
       onFocus={openOnHover ? (e) => e.preventDefault() : undefined}
       className={cn(
-        `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-md border-border bg-card font-mono text-xs touch-manipulation`,
+        placement === "menu"
+          ? "w-full justify-between px-3 rounded-lg border-border/75 bg-background/60 font-mono text-xs font-semibold touch-manipulation"
+          : `gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border-border/75 bg-background/60 font-mono text-xs touch-manipulation`,
         open && "border-primary/50 bg-accent text-primary",
         className
       )}
@@ -101,13 +106,15 @@ export function ChartTemplateButton({
       }
       aria-label={isVi ? "Mẫu biểu đồ" : "Chart Template"}
     >
-      {renderPresetIcon(activePreset, "size-3.5 shrink-0")}
-      <span className="font-semibold text-xs truncate max-w-[100px]">
-        {activeLabel}
+      <span className="inline-flex items-center gap-2 min-w-0">
+        {renderPresetIcon(activePreset, "size-3.5 shrink-0")}
+        <span className="font-semibold text-xs truncate max-w-[140px]">
+          {activeLabel}
+        </span>
       </span>
       <ChevronDownIcon
         className={cn(
-          "size-3 text-muted-foreground shrink-0 transition-transform duration-200",
+          "size-3.5 text-muted-foreground shrink-0 transition-transform duration-200",
           open && "rotate-180 text-foreground"
         )}
       />

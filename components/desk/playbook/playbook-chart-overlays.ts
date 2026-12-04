@@ -277,6 +277,7 @@ export function buildPlaybookChartOverlays(
         label: `Dealing Range (${structure.htfTimeframe.toUpperCase()})`,
         labelAlign: "top-left",
         labelColor: isDark ? "rgba(148, 163, 184, 0.9)" : "rgba(71, 85, 105, 0.92)",
+        labelBgColor: palette.analysisBg,
         kind: "dealing_range",
         internalLevels,
       });
@@ -304,6 +305,7 @@ export function buildPlaybookChartOverlays(
         label: "OTE 0.618–0.79",
         labelAlign: "top-right",
         labelColor: isDark ? "#fbbf24" : "#b45309",
+        labelBgColor: palette.analysisBg,
         kind: "custom",
       });
     }

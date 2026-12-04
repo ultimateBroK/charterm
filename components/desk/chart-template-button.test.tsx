@@ -15,7 +15,7 @@ describe("ChartTemplateButton Component", () => {
 
     // Geometry & styling
     expect(html).toContain("h-7");
-    expect(html).toContain("rounded-md");
+    expect(html).toContain("rounded-lg");
     expect(html).toContain("font-mono");
     expect(html).toContain("text-xs");
 

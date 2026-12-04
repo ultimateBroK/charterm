@@ -267,7 +267,7 @@ export function PlaybookFunnelView({
           <>
             <ButtonGroup
               aria-label={isVi ? "Lớp biểu đồ Playbook" : "Playbook chart overlays"}
-              className="shrink-0"
+              className="h-7 rounded-lg border-border/75 bg-background/60 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:gap-0.5 [&>*]:rounded-md shrink-0"
             >
               {LAYER_OPTIONS.map((option) => (
                 <Button
@@ -278,7 +278,7 @@ export function PlaybookFunnelView({
                   aria-pressed={layer === option.id}
                   onClick={() => setLayer(option.id)}
                   className={cn(
-                    "h-6 px-2 text-xs font-medium touch-manipulation",
+                    "h-[22px] min-h-0 px-2 text-xs font-medium touch-manipulation",
                     layer === option.id && "text-primary font-semibold",
                   )}
                 >

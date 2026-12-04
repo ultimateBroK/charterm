@@ -11,6 +11,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { IconMorph } from "@/components/ui/icon-morph";
+import { PHONE_CHROME_TOOLBAR } from "@/lib/desk/chart-viewport";
 import { cn } from "@/lib/utils";
 
 export interface DeskChartFrameProps {
@@ -21,7 +22,9 @@ export interface DeskChartFrameProps {
   controlsSlot?: ReactNode;
   /** Optional mobile/narrow overflow slot rendered right before the action toolbar. */
   overflowSlot?: ReactNode;
-  /** Optional extra action buttons rendered right before Expand/Maximize. */
+  /** Optional feed/account telemetry pill rendered cleanly beside the action toolbar. */
+  telemetrySlot?: ReactNode;
+  /** Optional extra action buttons rendered inside the machined action toolbar before Expand/Maximize. */
   extraActionsSlot?: ReactNode;
   /** Optional secondary row below the main toolbar (e.g. narrow terminal timeframe row). */
   subHeaderSlot?: ReactNode;
@@ -72,6 +75,7 @@ export function DeskChartFrame({
   leftSlot,
   controlsSlot,
   overflowSlot,
+  telemetrySlot,
   extraActionsSlot,
   subHeaderSlot,
   footerSlot,
@@ -127,7 +131,7 @@ export function DeskChartFrame({
       <div
         className={cn(
           "@container/toolbar shrink-0",
-          isFlush && "border-b border-border/65 bg-card/70",
+          isFlush && "border-b border-border/65 bg-card/80",
           headerClassName,
         )}
       >
@@ -135,16 +139,18 @@ export function DeskChartFrame({
           data-testid={toolbarTestId}
           role="toolbar"
           aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
-          className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-0.5 min-w-0"
+          className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 min-w-0"
         >
           {/* Left Identity & Status Group */}
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {leftSlot}
           </div>
 
-          {/* Right Controls & Shared Chart Action Toolbar */}
+          {/* Right Controls & Machined Chart Action Dock */}
           <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0 max-w-full">
             {controlsSlot}
+
+            {telemetrySlot}
 
             {overflowSlot}
 
@@ -153,7 +159,10 @@ export function DeskChartFrame({
                 variant="inline"
                 size="sm"
                 aria-label={isVi ? "Công cụ tương tác biểu đồ" : "Chart interaction tools"}
-                className="shrink-0 gap-0.5"
+                className={cn(
+                  "shrink-0 h-7 pointer-coarse:h-11 gap-0.5 rounded-lg border border-border/75 bg-background/60 p-0.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] [--toolbar-item:1.375rem] pointer-coarse:[--toolbar-item:2.375rem] [--toolbar-radius:0.375rem]",
+                  PHONE_CHROME_TOOLBAR,
+                )}
               >
                 {showMeasure ? (
                   <Toolbar.Button
@@ -165,7 +174,7 @@ export function DeskChartFrame({
                     aria-pressed={measureActive}
                     onClick={onToggleMeasure}
                     className={cn(
-                      "rounded-lg border border-transparent",
+                      "border border-transparent",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       measureActive &&
                         "border-info/45 bg-info/15 text-info hover:bg-info/20 hover:text-info",
@@ -185,7 +194,7 @@ export function DeskChartFrame({
                     aria-pressed={drawingOpen}
                     onClick={onToggleDrawing}
                     className={cn(
-                      "relative rounded-lg border border-transparent",
+                      "relative border border-transparent",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       (drawingOpen || drawingActive) &&
                         "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
@@ -213,7 +222,7 @@ export function DeskChartFrame({
                     aria-pressed={expanded}
                     onClick={onToggleExpand}
                     className={cn(
-                      "rounded-lg border border-transparent transition-[color,background-color,border-color,transform] duration-200 active:scale-95",
+                      "border border-transparent transition-[color,background-color,border-color,transform] duration-200 active:scale-95",
                       expanded &&
                         "border-primary/45 bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary",
                       expandClassName,

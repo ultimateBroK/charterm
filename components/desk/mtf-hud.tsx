@@ -123,6 +123,8 @@ export type MtfHudProps = {
   onSelectTimeframe?: (tf: string) => void;
   chartTheme?: "light" | "dark";
   topOffset?: boolean;
+  /** Shift top-left dock below floating Playbook pill when overlaid on <1160px chart containers */
+  leftOffset?: boolean;
   className?: string;
 };
 
@@ -133,6 +135,7 @@ function MtfHudImpl({
   onSelectTimeframe,
   chartTheme,
   topOffset = false,
+  leftOffset = false,
   className,
 }: MtfHudProps) {
   const { locale } = useI18n();
@@ -194,8 +197,14 @@ function MtfHudImpl({
       className={cn(
         "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] border border-border/60 bg-popover/65 hover:bg-popover/85 backdrop-blur-xl backdrop-saturate-150 text-popover-foreground shadow-[var(--hud-glass-shadow)] overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none max-md:bottom-14 max-md:left-2 max-md:top-auto",
         dockLeft
-          ? "md:left-2.5 md:right-auto md:top-8"
-          : cn("md:left-auto md:right-[74px]", topOffset ? "md:top-11" : "md:top-2.5"),
+          ? cn(
+              "md:left-2.5 md:right-auto",
+              leftOffset ? "md:top-[3.75rem] @[1160px]/chart:md:top-8" : "md:top-8"
+            )
+          : cn(
+              "md:left-auto md:right-[74px]",
+              topOffset ? "md:top-11" : "md:top-7 @[1040px]/chart:md:top-2.5"
+            ),
         isOpen
           ? "w-[232px] rounded-xl"
           : cn("rounded-[14px]", hasConflict ? "w-[190px]" : "w-[176px]"),

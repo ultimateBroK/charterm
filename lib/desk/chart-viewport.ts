@@ -125,6 +125,7 @@ export const PHONE_CHROME_SIZE_SM = "desk-phone-sq-sm";
 export const PHONE_CHROME_H_SM = "desk-phone-h-sm";
 export const PHONE_CHROME_PAD = "desk-phone-pad";
 export const PHONE_CHROME_MIN0 = "desk-phone-min0";
+export const PHONE_CHROME_TOOLBAR = "desk-phone-toolbar";
 
 /** The plot keeps the majority of a short or narrow group. */
 export function chartPanelMinSize(width: number, height: number): "58%" | "40%" {

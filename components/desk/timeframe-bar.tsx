@@ -246,7 +246,7 @@ function TimeframeBarImpl({
         {/* Pinned pill row + Dropdown trigger */}
         <ButtonGroup
           aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-          className={`h-7 items-center rounded-md border border-border bg-card p-0.5 gap-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-[5px] [&>*+*]:before:inset-y-1.5 shrink-0`}
+          className={`h-7 items-center rounded-lg border border-border/75 bg-background/60 p-0.5 gap-0.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-md [&>*+*]:before:inset-y-1.5 shrink-0`}
         >
           {/* Pinned and unpinned visible buttons sorted chronologically */}
           {visibleBarItems.map((tf) => {

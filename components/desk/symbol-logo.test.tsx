@@ -36,6 +36,44 @@ describe("SymbolLogo", () => {
       expect(html).toContain("<svg");
     }
   });
+
+  it("covers metals, commodities, indices, equities, and top crypto with bespoke non-fallback SVG specs", () => {
+    const expandedSymbols = [
+      "XPTUSD",
+      "XPDUSD",
+      "XCU",
+      "XAL",
+      "NG",
+      "WHEAT",
+      "KR200",
+      "HK50",
+      "VIX",
+      "NVDA",
+      "TSLA",
+      "AAPL",
+      "MSFT",
+      "META",
+      "GOOGL",
+      "HYPEUSD",
+      "XRPUSD",
+      "DOGEUSD",
+      "BNBUSD",
+      "SUIUSD",
+      "ADAUSD",
+      "AVAXUSD",
+      "LINKUSD",
+      "xyz:GOLD",
+      "xyz:COPPER",
+    ];
+    for (const sym of expandedSymbols) {
+      const spec = resolveSymbolLogoSpec(sym);
+      expect(spec.kind, `Expected curated logo spec for ${sym}`).not.toBe("fallback");
+      const html = renderToString(<SymbolLogo symbol={sym} size="md" />);
+      expect(html).toContain("<svg");
+      expect(html).not.toContain("<clipPath");
+      expect(html).not.toContain(" id=");
+    }
+  });
 });
 
 describe("DeskSymbolPickerPanel & redesigned DeskSymbolPicker", () => {

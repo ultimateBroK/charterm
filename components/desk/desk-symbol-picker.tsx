@@ -28,6 +28,8 @@ import {
 } from "@/lib/forex/data-source";
 import {
   SOURCE_ASSET_CLASS_ORDER,
+  getSourceAssetDisplayName,
+  resolveDisplaySymbolForSource,
   type SourceSymbolItem,
 } from "@/lib/forex/source-catalog-types";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
@@ -161,7 +163,8 @@ export function DeskSymbolPickerPanel({
       if (assetFilter !== "all" && item.assetClass !== assetFilter) continue;
       if (q) {
         const catMeta = ASSET_LABELS[item.assetClass];
-        const hay = `${item.symbol} ${item.providerSymbol} ${item.label} ${catMeta.vi} ${catMeta.en}`.toLowerCase();
+        const displayName = getSourceAssetDisplayName(item);
+        const hay = `${displayName} ${item.symbol} ${item.providerSymbol} ${item.label} ${catMeta.vi} ${catMeta.en}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
       byClass.get(item.assetClass)?.push(item);
@@ -312,7 +315,7 @@ export function DeskSymbolPickerPanel({
                     className="inline-flex items-center gap-1 px-1.5 py-0.5 cursor-pointer"
                   >
                     <SymbolLogo symbol={sel} size="xs" ringClassName="ring-card" />
-                    <span>{sel}</span>
+                    <span>{resolveDisplaySymbolForSource(sel, effectiveSource, allSymbols)}</span>
                   </button>
                   {selectedSymbols.length > 1 && onToggleSymbol ? (
                     <button
@@ -344,7 +347,7 @@ export function DeskSymbolPickerPanel({
                 ? "bg-bull"
                 : effectiveSource === "mt5"
                   ? "bg-primary"
-                  : "bg-emerald-400",
+                  : "bg-bull",
             )}
             aria-hidden="true"
           />
@@ -391,7 +394,13 @@ export function DeskSymbolPickerPanel({
           onChange={(e) => handleQueryChange(e.target.value)}
           aria-label={isVi ? "Tìm mã tài sản" : "Search trading symbol"}
           placeholder={
-            isVi ? "Tìm mã (XAUUSD, EURUSD, BTC...)" : "Search symbol (XAUUSD, EURUSD, BTC...)"
+            effectiveSource === "propr"
+              ? isVi
+                ? "Tìm mã (GOLD, EUR, BTC...)"
+                : "Search symbol (GOLD, EUR, BTC...)"
+              : isVi
+                ? "Tìm mã (XAUUSD, EURUSD, BTC...)"
+                : "Search symbol (XAUUSD, EURUSD, BTC...)"
           }
           className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/75"
           autoFocus
@@ -518,6 +527,7 @@ export function DeskSymbolPickerPanel({
                     const isSelected = item.symbol === symbol;
                     const isChecked = multiSet.has(item.symbol.toUpperCase());
                     const canUncheck = !isChecked || (selectedSymbols?.length ?? 1) > 1;
+                    const displaySymbol = getSourceAssetDisplayName(item);
 
                     return (
                       <div
@@ -549,19 +559,23 @@ export function DeskSymbolPickerPanel({
                         >
                           <SymbolLogo
                             symbol={item.symbol}
+                            iconUrl={item.iconUrl}
+                            iconAsset={effectiveSource === "propr" ? item.providerSymbol : undefined}
                             size="md"
                             ringClassName="ring-popover"
                           />
                           <span className="font-mono text-[12px] font-semibold tracking-tight shrink-0">
-                            {item.symbol}
+                            {displaySymbol}
                           </span>
-                          {item.providerSymbol && item.providerSymbol !== item.symbol && effectiveSource === "propr" ? (
+                          {item.providerSymbol && item.providerSymbol !== displaySymbol && effectiveSource === "propr" ? (
                             <span className="inline-flex items-center gap-1 rounded bg-foreground/[0.06] px-1 py-0.5 font-mono text-[9.5px] text-muted-foreground shrink-0">
                               {item.hasLiveWs ? (
                                 <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
                               ) : null}
                               {item.providerSymbol}
                             </span>
+                          ) : effectiveSource === "propr" && item.hasLiveWs ? (
+                            <span className="size-1.5 rounded-full bg-bull shrink-0" aria-hidden="true" />
                           ) : null}
                           <span
                             className={cn(
@@ -680,7 +694,19 @@ export function DeskSymbolPicker({
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   // Pre-warm the selected source's scanned symbol catalog in the background
-  useSourceSymbols(effectiveSource, true);
+  const catalog = useSourceSymbols(effectiveSource, true);
+  const activeCatalogItem = useMemo(() => {
+    const upper = symbol.trim().toUpperCase();
+    return catalog.symbols.find(
+      (item) =>
+        item.symbol.toUpperCase() === upper ||
+        item.providerSymbol.toUpperCase() === upper,
+    );
+  }, [catalog.symbols, symbol]);
+  const displaySymbol = useMemo(
+    () => resolveDisplaySymbolForSource(symbol, effectiveSource, catalog.symbols),
+    [symbol, effectiveSource, catalog.symbols],
+  );
 
   const activeAssetClass = useMemo(() => classifySymbol(symbol).assetClass, [symbol]);
   const activeAssetLabel = isVi
@@ -736,8 +762,14 @@ export function DeskSymbolPicker({
         >
           {variant === "terminal" ? (
             <>
-              <SymbolLogo symbol={symbol} size="sm" ringClassName="ring-card" />
-              <span className="font-bold text-xs tracking-tight text-foreground">{symbol}</span>
+              <SymbolLogo
+                symbol={symbol}
+                iconUrl={activeCatalogItem?.iconUrl}
+                iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
+                size="sm"
+                ringClassName="ring-card"
+              />
+              <span className="font-bold text-xs tracking-tight text-foreground">{displaySymbol}</span>
               {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
                 <Badge
                   variant={
@@ -765,8 +797,14 @@ export function DeskSymbolPicker({
           ) : (
             <>
               <span className={cn("w-[3px] h-4 rounded-full shrink-0", spineToneClass)} aria-hidden="true" />
-              <SymbolLogo symbol={symbol} size="sm" ringClassName="ring-card" />
-              <span className="font-bold text-foreground tracking-tight">{symbol}</span>
+              <SymbolLogo
+                symbol={symbol}
+                iconUrl={activeCatalogItem?.iconUrl}
+                iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
+                size="sm"
+                ringClassName="ring-card"
+              />
+              <span className="font-bold text-foreground tracking-tight">{displaySymbol}</span>
               <Badge
                 variant="secondary"
                 size="sm"

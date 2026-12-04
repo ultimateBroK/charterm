@@ -87,7 +87,7 @@ export function ChartMarketStatusBadge({
           variant="outline"
           size="xs"
           className={cn(
-            `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-md text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
+            `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
             effectiveStatus === "open"
               ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
               : effectiveStatus === "holiday_early_close"
