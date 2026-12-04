@@ -47,6 +47,12 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/gate/history": () => import("@/app/api/gate/history/route"),
   "/api/gate/telegram-report": () =>
     import("@/app/api/gate/telegram-report/route"),
+  "/api/propr/config": () => import("@/app/api/propr/config/route"),
+  "/api/propr/account": () => import("@/app/api/propr/account/route"),
+  "/api/propr/orders": () => import("@/app/api/propr/orders/route"),
+  "/api/propr/orders/cancel": () => import("@/app/api/propr/orders/cancel/route"),
+  "/api/propr/margin": () => import("@/app/api/propr/margin/route"),
+  "/api/propr/stream": () => import("@/app/api/propr/stream/route"),
   "/api/telegram/test": () => import("@/app/api/telegram/test/route"),
   "/api/telegram/send-positions": () =>
     import("@/app/api/telegram/send-positions/route"),
