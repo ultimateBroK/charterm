@@ -140,6 +140,17 @@ All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.
 | `/api/gate/history` | `GET` | `range? ('24h'\|'7d'\|'30d'\|'all')`, `uid?` | Chronological `gate_equity_snapshots` equity history |
 | `/api/gate/telegram-report` | `POST` | `{ config?, targetChatId? }` | Formats and sends Gate.io financial digest via configured Telegram channels |
 
+### 3.6 Propr.xyz Live Gateway APIs (6 Endpoints)
+
+| Endpoint | Methods | Key Params / Body | Purpose |
+| :--- | :---: | :--- | :--- |
+| `/api/propr/config` | `GET`, `POST` | `POST`: `{ apiKey, builderCode?, env?, testConnection? }` | Masked server credential status and LAN-guarded live API key verification/save (`data/propr/propr-server-config.json`, mode `0600`) |
+| `/api/propr/account` | `GET` | `accountId?`, `force? ('0'\|'1')` | Aggregated Propr Live snapshot (Funded + Challenge accounts, daily metrics, positions, open orders, trade history, leverage limits, derived risk buffers) |
+| `/api/propr/orders` | `GET`, `POST` | `GET`: `accountId, status?, limit?`<br>`POST`: `{ accountId, asset, side, positionSide, type, quantity, price?, stopLossPrice?, takeProfitPrice? }` | List orders or submit single/bracket orders (`X-API-Key` + `X-Builder-Code`, idempotent ULID `intentId`) |
+| `/api/propr/orders/cancel` | `POST` | `{ action: 'cancel' \| 'close_position', accountId, ... }` | Cancel working order (handles HTTP 200/201 & 13053 already-closed) or safely close open position (`reduceOnly: true, closePosition: true`) |
+| `/api/propr/margin` | `GET`, `PUT` | `GET`: `accountId, asset`<br>`PUT`: `{ accountId, asset, marginMode, leverage }` | Inspect or update asset margin mode (`cross`/`isolated`) and leverage clamped to `/leverage-limits/effective` |
+| `/api/propr/stream` | `GET` | — | Live SSE bridge (`text/event-stream`, 15s keepalive) fanning out server-side `wss://api.propr.xyz/ws` events (`mark.updated`, `order.*`, `position.*`, `trade.created`) without exposing secrets |
+
 ---
 
 ## 4. Provider Routing, KV-Cache Prefixing & LAN Guard
