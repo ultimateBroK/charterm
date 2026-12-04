@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { beginLabelFrame, flushLabels, reserveLabelRect, submitFlatLabel, submitLabel } from "./label-layer";
+import { beginLabelFrame, flushLabels, getLastPlacedLabelRects, reserveLabelRect, submitFlatLabel, submitLabel } from "./label-layer";
 
 function mockCtx() {
   const noop = () => {};
@@ -115,5 +115,16 @@ describe("label-layer path isolation", () => {
     expect(Math.abs(nudged!.dy)).toBeGreaterThanOrEqual(16);
     expect(translations.some((t) => t.label === "tight")).toBe(false);
     expect(dropped).toBe(1);
+  });
+
+  it("snapshots non-reserved placed label rects in getLastPlacedLabelRects", () => {
+    const ctx = mockCtx();
+    beginLabelFrame();
+    reserveLabelRect({ x: 0, y: 0, w: 120, h: 24 });
+    submitLabel(ctx, { x: 220, y: 60, w: 90, h: 18 }, 80, () => {});
+    submitLabel(ctx, { x: 10, y: 8, w: 60, h: 16 }, 50, () => {});
+    flushLabels(ctx, 400, 300);
+
+    expect(getLastPlacedLabelRects()).toEqual([{ x: 220, y: 60, w: 90, h: 18 }]);
   });
 });

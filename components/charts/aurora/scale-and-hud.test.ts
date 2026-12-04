@@ -1204,4 +1204,99 @@ describe("ScaleRenderer & HUDController", () => {
     hud.render(ctx, viewport, theme, times, buf, 10, [ribbonKz], 474, [compactRay]);
     expect(texts).toContain("PDH 3550.00");
   });
+
+  it("HUDController.render repositions hovered box pill to avoid occupied primitive labels", () => {
+    const placedPillCoords: Array<{ x: number; y: number }> = [];
+    const ctx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      strokeRect: () => {},
+      fillRect: () => {},
+      arc: () => {},
+      stroke: () => {},
+      fill: () => {},
+      roundRect: () => {},
+      setLineDash: () => {},
+      measureText: (t: string) => ({ width: t.length * 6.5 }),
+      fillText: (_t: string, x: number, y: number) => {
+        placedPillCoords.push({ x, y });
+      },
+      font: "",
+      textAlign: "left",
+      textBaseline: "middle",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    const times = new Float64Array(10);
+    const buf = new Float32Array(10 * 8);
+    for (let i = 0; i < 10; i++) {
+      times[i] = 1710000000 + i * 900;
+      const off = i * 8;
+      buf[off] = i;
+      buf[off + 1] = times[i]!;
+      buf[off + 2] = 3745;
+      buf[off + 3] = 3760;
+      buf[off + 4] = 3735;
+      buf[off + 5] = 3750;
+      buf[off + 6] = 100;
+      buf[off + 7] = 1;
+    }
+
+    const bbBox: TradingBox = {
+      id: "bb-1",
+      top: 3765,
+      bottom: 3735,
+      startTime: times[5]!,
+      endTime: times[9]!,
+      color: "rgba(16, 185, 129, 0.12)",
+      borderColor: "#16a34a",
+      label: "+BB (Support)",
+      midline: true,
+      kind: "ob",
+    };
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 3700, max: 3800 },
+      targetLogicalRange: { from: 0, to: 10 },
+      targetPriceRange: { min: 3700, max: 3800 },
+      dimensions: { width: 800, height: 500, dpr: 1, priceScaleWidth: 65, plotWidth: 735, plotHeight: 474, timeScaleHeight: 26 },
+    };
+
+    const theme = {
+      background: "#ffffff",
+      surface: "#f8fafc",
+      grid: "rgba(148,163,184,0.18)",
+      border: "rgba(203,213,225,0.8)",
+      text: "#0f172a",
+      textMuted: "#64748b",
+      bull: "#16a34a",
+      bear: "#dc2626",
+      bullWick: "#16a34a",
+      bearWick: "#dc2626",
+      crosshair: "rgba(100,116,139,0.45)",
+      scaleBackground: "#ffffff",
+      scaleText: "#64748b",
+      badgeBg: "#e2e8f0",
+      badgeText: "#0f172a",
+      isDark: false,
+    };
+
+    // bbBox minY = priceToScreenY(3765, 3700..3800, 474) ~= 165.9, default pill py ~= 145.9, xLeft ~= 367.5 -> px=374
+    // Block the default slot (374, 145.9) with a simulated SL execution label
+    const occupiedSlRect = { x: 360, y: 142, w: 120, h: 18 };
+    const hud = new HUDController("collision-test", false, 2);
+    hud.setPointerPosition((7 / 10) * 735, 220, viewport, buf, 10, times);
+    hud.render(ctx, viewport, theme, times, buf, 10, [bbBox], 474, [], [occupiedSlRect]);
+
+    expect(placedPillCoords.length).toBeGreaterThan(0);
+    const pill = placedPillCoords[0]!;
+    // Must not sit at the colliding y=145.9 band
+    expect(Math.abs(pill.y - 154) > 10 || pill.x < 350).toBe(true);
+  });
 });

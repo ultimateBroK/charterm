@@ -53,11 +53,17 @@ interface QueuedLabel extends LabelRect {
 
 let frameQueue: QueuedLabel[] | null = null;
 let reservedRects: LabelRect[] = [];
+let lastPlacedLabelRects: LabelRect[] = [];
 
 /** Start collecting labels for the current frame. */
 export function beginLabelFrame(): void {
   frameQueue = [];
   reservedRects = [];
+}
+
+/** Snapshot of placed label rectangles from the most recent flushed frame. */
+export function getLastPlacedLabelRects(): LabelRect[] {
+  return lastPlacedLabelRects.map((r) => ({ ...r }));
 }
 
 /**
@@ -108,13 +114,17 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
   const reserved = reservedRects;
   frameQueue = null;
   reservedRects = [];
-  if (!queue || queue.length === 0) return 0;
+  if (!queue || queue.length === 0) {
+    lastPlacedLabelRects = [];
+    return 0;
+  }
 
   const ordered = queue
     .map((label, index) => ({ label, index }))
     .sort((a, b) => b.label.priority - a.label.priority || a.index - b.index);
 
   const placed: LabelRect[] = [...reserved];
+  const placedLabelsOnly: LabelRect[] = [];
   let dropped = 0;
   ctx.save();
   ctx.beginPath();
@@ -153,6 +163,7 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
     }
 
     placed.push(resolvedRect);
+    placedLabelsOnly.push(resolvedRect);
     ctx.save();
     if (appliedDy !== 0 && typeof ctx.translate === "function") {
       ctx.translate(0, appliedDy);
@@ -162,6 +173,7 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
     ctx.restore();
   }
   ctx.restore();
+  lastPlacedLabelRects = placedLabelsOnly;
   return dropped;
 }
 

@@ -768,7 +768,7 @@ export function renderBoxes(
               }
             } else {
               submitFlatLabel(ctx, baseLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
-                color: "rgba(226, 232, 240, 0.72)",
+                color: isDark ? "rgba(226, 232, 240, 0.72)" : "rgba(51, 65, 85, 0.85)",
                 dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
                 background: b.labelBgColor ?? null,
               });
@@ -1244,7 +1244,10 @@ export function renderBoxes(
             const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
             const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
             if (badgeX + labelW <= visibleRight) {
-              submitFlatLabel(ctx, displayLabel, badgeX, badgeY, LABEL_PRIORITY.box, labelStyle);
+              submitFlatLabel(ctx, displayLabel, badgeX, badgeY, LABEL_PRIORITY.box, labelStyle, {
+                nudge: true,
+                maxNudgePx: 36,
+              });
             }
           }
         }
@@ -1396,11 +1399,31 @@ export function renderBoxes(
         const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
         const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
         if (badgeX + labelW <= xRight) {
-          submitFlatLabel(ctx, b.label, badgeX, badgeY, LABEL_PRIORITY.box, {
-            color: isMitigated ? "rgba(248, 250, 252, 0.4)" : (b.labelColor || "rgba(248, 250, 252, 0.94)"),
-            dot: isMitigated ? undefined : borderColor,
-            background: isMitigated ? null : (b.labelBgColor ?? undefined),
-          });
+          submitFlatLabel(
+            ctx,
+            b.label,
+            badgeX,
+            badgeY,
+            LABEL_PRIORITY.box,
+            {
+              color: isMitigated
+                ? isDark
+                  ? "rgba(248, 250, 252, 0.4)"
+                  : "rgba(15, 23, 42, 0.42)"
+                : b.labelColor || (isDark ? "rgba(248, 250, 252, 0.94)" : "#0f172a"),
+              dot: isMitigated ? undefined : borderColor,
+              background: isMitigated
+                ? null
+                : (b.labelBgColor ??
+                  (isDark ? "rgba(10, 12, 16, 0.74)" : "rgba(255, 255, 255, 0.90)")),
+              border: !isMitigated
+                ? isDark
+                  ? "rgba(255, 255, 255, 0.08)"
+                  : "rgba(148, 163, 184, 0.36)"
+                : undefined,
+            },
+            { nudge: true, maxNudgePx: 36 },
+          );
         }
       }
     }

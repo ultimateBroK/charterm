@@ -1596,4 +1596,31 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(rrLabel!.color).toBe("#0f172a");
     expect(rrLabel!.x).toBeLessThan(935 - 138);
   });
+
+  it("renderBoxes renders dealing_range label with light pill surface instead of dark charcoal in light mode", () => {
+    const { ctx, fills, texts } = createMockCtx();
+    const drBox: TradingBox[] = [
+      {
+        id: "playbook-dealing-range",
+        top: 180,
+        bottom: 120,
+        startBarIndex: 2,
+        endBarIndex: 10,
+        color: "rgba(100, 116, 139, 0.03)",
+        borderColor: "rgba(100, 116, 139, 0.28)",
+        borderStyle: "dotted",
+        label: "Dealing Range (H4)",
+        labelColor: "rgba(71, 85, 105, 0.92)",
+        kind: "dealing_range",
+      },
+    ];
+
+    beginLabelFrame();
+    renderBoxes(ctx, drBox, baseViewport, times, 474, "overlay", { isDark: false });
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    expect(texts.some((t) => t.text === "Dealing Range (H4)")).toBe(true);
+    expect(fills.some((f) => f.color === "rgba(10, 12, 16, 0.74)")).toBe(false);
+    expect(fills.some((f) => f.color === "rgba(255, 255, 255, 0.90)")).toBe(true);
+  });
 });

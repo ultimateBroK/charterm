@@ -41,7 +41,7 @@ import {
   timeToLogical,
 } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
-import { beginLabelFrame, flushLabels, reserveLabelRect } from "./aurora/label-layer";
+import { beginLabelFrame, flushLabels, getLastPlacedLabelRects, reserveLabelRect, type LabelRect } from "./aurora/label-layer";
 import { RollingTextController } from "./aurora/rolling-dom";
 import {
   applyAngleLock,
@@ -503,6 +503,7 @@ export const AuroraChart = memo(function AuroraChart({
   const backingSizeRef = useRef({ w: 0, h: 0, plotW: 0, plotH: 0, dpr: 1 });
   const needsFullBackingClearRef = useRef<boolean>(true);
   const hudWasEmptyRef = useRef<boolean>(true);
+  const placedLabelRectsRef = useRef<LabelRect[]>([]);
   const isResizingRef = useRef<boolean>(false);
   const resizeSettleTimerRef = useRef<number | null>(null);
   const chartStageRef = useRef<HTMLDivElement>(null);
@@ -1234,6 +1235,7 @@ export const AuroraChart = memo(function AuroraChart({
         renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
 
         flushLabels(ctx, plotWidth, totalPlotH);
+        placedLabelRectsRef.current = getLastPlacedLabelRects();
 
         if (overlayAlpha < 0.999) {
           ctx.restore();
@@ -1397,6 +1399,7 @@ export const AuroraChart = memo(function AuroraChart({
               frameBoxes,
               totalPlotH,
               frameSegments,
+              placedLabelRectsRef.current,
             );
             renderDrawingHud(ctx, {
               viewport: vp,
@@ -1586,6 +1589,7 @@ export const AuroraChart = memo(function AuroraChart({
         frameBoxes,
         totalPlotH,
         frameSegments,
+        placedLabelRectsRef.current,
       );
       renderDrawingHud(ctx, {
         viewport: vp,
@@ -4334,7 +4338,7 @@ export const AuroraChart = memo(function AuroraChart({
   return (
     <div
       className={cn(
-        "relative flex w-full select-none flex-col overflow-hidden rounded-none font-sans [contain:layout_style]",
+        "@container/aurora relative flex w-full select-none flex-col overflow-hidden rounded-none font-sans [contain:layout_style]",
         fitContainerHeight && "h-full min-h-0",
         className,
       )}
@@ -4386,24 +4390,24 @@ export const AuroraChart = memo(function AuroraChart({
             />
             <span
               ref={legendTimeRef}
-              className={cn("shrink-0 leading-none tabular-nums", !propTheme && "text-muted-foreground")}
+              className={cn("min-w-0 truncate leading-none tabular-nums", !propTheme && "text-muted-foreground")}
               style={propTheme ? { color: theme.textMuted } : undefined}
             />
-            <span className="inline-flex shrink-0 items-center leading-none">
+            <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
               <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>O</span>
               <span
                 ref={legendOpenRef}
                 className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
               />
             </span>
-            <span className="inline-flex shrink-0 items-center leading-none">
+            <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
               <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>H</span>
               <span
                 ref={legendHighRef}
                 className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
               />
             </span>
-            <span className="inline-flex shrink-0 items-center leading-none">
+            <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
               <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>L</span>
               <span
                 ref={legendLowRef}
@@ -4512,9 +4516,9 @@ export const AuroraChart = memo(function AuroraChart({
           <div
             ref={livePriceBadgeRef}
             style={{ display: "none" }}
-            className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[3px] px-[3px] font-mono text-[10px] font-bold leading-none text-white select-none"
+            className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[3px] px-[2px] font-mono text-[10px] font-bold leading-none text-white select-none"
           >
-            <span ref={livePriceTextRef} className="truncate" />
+            <span ref={livePriceTextRef} className="overflow-hidden whitespace-nowrap" />
           </div>
           <div
             ref={countdownBadgeRef}
@@ -4526,9 +4530,9 @@ export const AuroraChart = memo(function AuroraChart({
           <div
             ref={crosshairBadgeRef}
             style={{ display: "none" }}
-            className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center rounded-[2px] border px-[4px] font-mono text-[10px] leading-none select-none"
+            className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[2px] border px-[2px] font-mono text-[10px] font-medium leading-none select-none"
           >
-            <span ref={crosshairTextRef} className="truncate" />
+            <span ref={crosshairTextRef} className="overflow-hidden whitespace-nowrap" />
           </div>
         </div>
       </div>

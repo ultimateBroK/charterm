@@ -19,8 +19,68 @@ import type {
   ViewportState,
 } from "./types";
 import { colorToRgba } from "./primitives-renderer";
-import { LABEL_FONT, LABEL_FONT_FAMILY, LABEL_RADIUS } from "./label-layer";
+import { LABEL_FONT, LABEL_FONT_FAMILY, LABEL_RADIUS, type LabelRect } from "./label-layer";
 import { safeRoundRect } from "./spatial-math";
+
+function rectOverlaps(a: LabelRect, b: LabelRect, gap = 3): boolean {
+  return (
+    a.x < b.x + b.w + gap &&
+    a.x + a.w + gap > b.x &&
+    a.y < b.y + b.h + gap &&
+    a.y + a.h + gap > b.y
+  );
+}
+
+function overlapArea(a: LabelRect, b: LabelRect): number {
+  const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+  const oy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  return ox * oy;
+}
+
+/**
+ * Pick the first candidate `(x, y)` within plot bounds that avoids all `occupiedRects`
+ * (e.g. already-placed Entry/SL/TP/R:R labels), falling back to minimal overlap area.
+ */
+function resolveHoverPillPosition(
+  candidates: Array<{ x: number; y: number }>,
+  pw: number,
+  ph: number,
+  plotWidth: number,
+  plotHeight: number,
+  occupiedRects?: readonly LabelRect[],
+): { px: number; py: number } {
+  const maxX = Math.max(6, plotWidth - pw - 6);
+  const maxY = Math.max(6, plotHeight - ph - 6);
+  const clamp = (c: { x: number; y: number }) => ({
+    px: Math.round(Math.min(maxX, Math.max(6, c.x))),
+    py: Math.round(Math.min(maxY, Math.max(6, c.y))),
+  });
+
+  if (!occupiedRects || occupiedRects.length === 0) {
+    return clamp(candidates[0] ?? { x: 6, y: 6 });
+  }
+
+  let best = clamp(candidates[0] ?? { x: 6, y: 6 });
+  let bestScore = Infinity;
+
+  for (const raw of candidates) {
+    const { px, py } = clamp(raw);
+    const cand: LabelRect = { x: px, y: py, w: pw, h: ph };
+    if (!occupiedRects.some((occ) => rectOverlaps(cand, occ, 3))) {
+      return { px, py };
+    }
+    let area = 0;
+    for (const occ of occupiedRects) {
+      area += overlapArea(cand, occ);
+    }
+    if (area < bestScore) {
+      bestScore = area;
+      best = { px, py };
+    }
+  }
+
+  return best;
+}
 
 export interface HoverData {
   timeStr: string;
@@ -408,6 +468,7 @@ export class HUDController {
     boxes?: TradingBox[],
     mainPlotHeight?: number,
     segments?: TradingSegment[],
+    occupiedRects?: readonly LabelRect[],
   ): void {
     const { plotWidth, plotHeight } = viewport.dimensions;
     const activeMainH = mainPlotHeight ?? plotHeight;
@@ -559,8 +620,33 @@ export class HUDController {
             const tw = Math.ceil(ctx.measureText(infoText).width);
             const pw = tw + 12;
             const ph = 16;
-            const px = Math.round(Math.min(plotWidth - pw - 6, Math.max(6, xLeft + 6)));
-            const py = Math.round(minY >= ph + 6 ? minY - ph - 4 : minY + 4);
+            const prefYAbove = minY >= ph + 6 ? minY - ph - 4 : minY + 4;
+            const prefYBelow = maxY + ph + 6 <= activeMainH ? maxY + 4 : Math.max(6, minY + 4);
+            const pointerX =
+              this.crosshairX != null ? this.crosshairX - pw / 2 : xLeft + 6;
+            const candidates: Array<{ x: number; y: number }> = [
+              { x: xLeft + 6, y: prefYAbove },
+              { x: xLeft + 6, y: minY + 4 },
+              { x: xLeft + 6, y: prefYBelow },
+              { x: pointerX, y: prefYAbove },
+              { x: pointerX, y: prefYBelow },
+            ];
+            if (occupiedRects && occupiedRects.length > 0) {
+              const probeY = Math.round(Math.min(Math.max(6, activeMainH - ph - 6), Math.max(6, prefYAbove)));
+              for (const occ of occupiedRects) {
+                if (probeY < occ.y + occ.h + 3 && probeY + ph + 3 > occ.y) {
+                  candidates.push({ x: occ.x - pw - 6, y: probeY });
+                }
+              }
+            }
+            const { px, py } = resolveHoverPillPosition(
+              candidates,
+              pw,
+              ph,
+              plotWidth,
+              activeMainH,
+              occupiedRects,
+            );
             ctx.fillStyle = theme.hudSurface ?? (theme.isDark !== false ? "rgba(8, 10, 14, 0.88)" : "rgba(255, 255, 255, 0.94)");
             ctx.beginPath();
             safeRoundRect(ctx, px, py, pw, ph, LABEL_RADIUS);
@@ -635,8 +721,27 @@ export class HUDController {
           const pw = tw + 12;
           const ph = 18;
           const rawPx = isExtendedRight ? plotWidth - pw - 6 : x2 + 6;
-          const px = Math.round(Math.min(plotWidth - pw - 6, Math.max(6, rawPx)));
-          const py = Math.round(Math.min(activeMainH - ph - 6, Math.max(6, y2 - ph / 2)));
+          const rawPy = y2 - ph / 2;
+          const segCandidates: Array<{ x: number; y: number }> = [
+            { x: rawPx, y: rawPy },
+            { x: rawPx, y: rawPy - ph - 4 },
+            { x: rawPx, y: rawPy + ph + 4 },
+          ];
+          if (occupiedRects && occupiedRects.length > 0) {
+            for (const occ of occupiedRects) {
+              if (rawPy < occ.y + occ.h + 3 && rawPy + ph + 3 > occ.y) {
+                segCandidates.push({ x: occ.x - pw - 6, y: rawPy });
+              }
+            }
+          }
+          const { px, py } = resolveHoverPillPosition(
+            segCandidates,
+            pw,
+            ph,
+            plotWidth,
+            activeMainH,
+            occupiedRects,
+          );
           ctx.fillStyle =
             hoveredSeg.labelBgColor ??
             (theme.isDark !== false ? "rgba(8, 10, 14, 0.92)" : "rgba(255, 255, 255, 0.96)");
