@@ -237,7 +237,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
   });
 
-  it("StatusBar renders bilingual MT5 status and risk labels", () => {
+  it("StatusBar renders bilingual connection status and risk labels", () => {
     const enHtml = renderToString(
       <I18nProvider locale="en">
         <StatusBar />
@@ -246,7 +246,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(enHtml).toContain("Risk:");
     expect(enHtml).toContain("0.5% / trade");
     expect(enHtml).toContain("Max 2.0R");
-    expect(enHtml).toContain("MT5 Disconnected");
+    expect(enHtml).toContain("Disconnected");
 
     const viHtml = renderToString(
       <I18nProvider locale="vi">
@@ -256,7 +256,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(viHtml).toContain("Rủi ro:");
     expect(viHtml).toContain("0,5% / lệnh");
     expect(viHtml).toContain("Max 2,0R");
-    expect(viHtml).toContain("MT5 Chưa Kết Nối");
+    expect(viHtml).toContain("Chưa kết nối");
   });
 
   it("DeskProviders renders English headers during SSR when initialLocale='en'", async () => {

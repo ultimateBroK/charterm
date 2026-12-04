@@ -2,7 +2,8 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
-import { useDeskFetch, useDeskSessionQuery, useMt5AccountQuery } from "@/hooks/use-desk-fetch";
+import { useDeskFetch, useDeskSessionQuery } from "@/hooks/use-desk-fetch";
+import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
@@ -26,6 +27,8 @@ import {
 export type ContextRailProps = {
   className?: string;
   risk?: RiskGuardCalculation | null;
+  account?: Mt5AccountSummary | null;
+  provider?: "mt5" | "propr";
   symbol?: string;
   timeframe?: string;
   onCollapse?: () => void;
@@ -35,6 +38,8 @@ export type ContextRailProps = {
 function ContextRailImpl({
   className,
   risk,
+  account: propAccount,
+  provider: propProvider,
   onCollapse,
   active = true,
 }: ContextRailProps) {
@@ -144,8 +149,9 @@ function ContextRailImpl({
   }, [events]);
 
   const { data: sessionData } = useDeskSessionQuery();
-  const { data: mt5Data } = useMt5AccountQuery({ refreshIntervalMs: 10_000 });
-  const account = mt5Data?.account ?? null;
+  const conn = useMt5Connection();
+  const account = propAccount !== undefined ? propAccount : conn.account;
+  const activeProvider = propProvider ?? conn.provider;
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
@@ -237,7 +243,7 @@ function ContextRailImpl({
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col divide-y divide-border-subtle pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
       >
         {/* Bay 01: Account & Capital Cockpit */}
-        <AccountCockpitCard account={account} risk={risk ?? null} />
+        <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
 
         {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
         <ChallengeMeters risk={risk ?? null} />

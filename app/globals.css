@@ -522,6 +522,11 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .desk-phone-min0 {
     min-height: 0;
   }
+  .desk-phone-toolbar {
+    height: 2rem;
+    min-height: 0;
+    --toolbar-item: 1.625rem;
+  }
 }
 
 @layer utilities {

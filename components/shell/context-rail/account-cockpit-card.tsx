@@ -16,6 +16,8 @@ import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import {
   DEFAULT_RISK_GUARD_CONFIG,
   PROP_FIRM_MODELS,
+  getFirmDisplayName,
+  getPresetDisplayName,
   type RiskGuardConfig,
   type RiskPhaseId,
 } from "@/lib/mt5/risk-calc";
@@ -27,12 +29,14 @@ import {
 export type AccountCockpitCardProps = {
   account: Mt5AccountSummary | null;
   risk?: RiskGuardCalculation | null;
+  provider?: "mt5" | "propr";
   defaultCollapsed?: boolean;
 };
 
 export function AccountCockpitCard({
   account,
   risk,
+  provider,
   defaultCollapsed = false,
 }: AccountCockpitCardProps) {
   const { locale } = useI18n();
@@ -68,16 +72,40 @@ export function AccountCockpitCard({
     });
   }, []);
 
-  const balance = Number(account?.balance) || 100000;
-  const equity = Number(account?.equity) || 101250;
+  const isProprAccount =
+    provider === "propr" ||
+    Boolean(account?.broker?.toLowerCase().includes("propr"));
+
+  const fallbackBalance = risk?.currentBalance ?? risk?.config?.initialBalance ?? 100000;
+  const fallbackEquity = risk?.currentEquity ?? (risk ? fallbackBalance : 101250);
+  const balance =
+    account?.balance != null && Number.isFinite(Number(account.balance))
+      ? Number(account.balance)
+      : fallbackBalance;
+  const equity =
+    account?.equity != null && Number.isFinite(Number(account.equity))
+      ? Number(account.equity)
+      : fallbackEquity;
   const floating =
     account?.floatingProfit != null && !isNaN(Number(account.floatingProfit))
       ? Number(account.floatingProfit)
       : equity - balance;
-  const margin = Number(account?.margin) || 0;
-  const freeMargin = Number(account?.freeMargin) || equity - margin;
+  const margin =
+    account?.margin != null && Number.isFinite(Number(account.margin))
+      ? Number(account.margin)
+      : 0;
+  const freeMargin =
+    account?.freeMargin != null && Number.isFinite(Number(account.freeMargin))
+      ? Number(account.freeMargin)
+      : Math.max(0, equity - margin);
   const marginLevel =
-    Number(account?.marginLevel) || (margin > 0 ? (equity / margin) * 100 : 0);
+    account?.marginLevel != null &&
+    Number.isFinite(Number(account.marginLevel)) &&
+    Number(account.marginLevel) > 0
+      ? Number(account.marginLevel)
+      : margin > 0
+        ? (equity / margin) * 100
+        : 0;
 
   const floatingPct = balance > 0 ? (floating / balance) * 100 : 0;
   const marginUtilPct =
@@ -120,15 +148,17 @@ export function AccountCockpitCard({
     }
   })();
 
-  const firmName =
-    risk?.brandTheme?.firmName ||
-    (risk?.config?.firm ? risk.config.firm.toUpperCase() : "GOAT FUNDED");
+  const firmName = isProprAccount
+    ? account?.name || risk?.config?.presetName || "Propr Live"
+    : risk?.brandTheme
+      ? getFirmDisplayName(risk.brandTheme, isVi ? "vi" : "en")
+      : (risk?.config?.firm ? risk.config.firm.toUpperCase() : "GOAT FUNDED");
 
   const modelDisplayName = risk?.selectedModel
     ? isVi
       ? risk.selectedModel.nameVi
       : risk.selectedModel.name
-    : risk?.config?.presetName ||
+    : (risk ? getPresetDisplayName(risk, isVi ? "vi" : "en") : "") ||
       (isVi ? "2-Step Evaluation" : "2-Step Evaluation");
 
   const handleSwitchPhase = useCallback(
@@ -242,14 +272,26 @@ export function AccountCockpitCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {account?.isLive ? (
-            <Badge variant="success" size="sm" dot title="MT5 WebSocket/Polling Active" className="font-semibold">
+            <Badge
+              variant="success"
+              size="sm"
+              dot
+              title={isProprAccount ? "Propr Live (Hyperliquid)" : "MT5 WebSocket/Polling Active"}
+              className="font-semibold"
+            >
               LIVE
             </Badge>
           ) : (
             <Badge
               variant="outline"
               size="sm"
-              title={account ? "MT5 Demo / Evaluation Feed" : "MT5 Offline (Preview Fallback)"}
+              title={
+                account
+                  ? isProprAccount
+                    ? "Propr Read-Only Feed"
+                    : "MT5 Demo / Evaluation Feed"
+                  : "Offline (Preview Fallback)"
+              }
               className="font-mono font-semibold text-muted-foreground"
             >
               {account ? "DEMO" : "SIM"}
@@ -357,41 +399,43 @@ export function AccountCockpitCard({
             </Badge>
           </div>
 
-          <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle/70">
-            <span className="text-[11px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
-              {isVi ? "Chuyển Phase:" : "Phase:"}
-            </span>
-            <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
-              {availablePhases.map((p) => {
-                const isActive = currentPhase === p.id;
-                return (
-                  <Button
-                    key={p.id}
-                    variant={isActive ? "secondary" : "ghost"}
-                    size="xs"
-                    aria-pressed={isActive}
-                    data-active={isActive || undefined}
-                    onClick={() => handleSwitchPhase(p.id)}
-                    title={p.tooltip}
-                    className={cn(
-                      "h-5.5 px-2 text-[11px] font-semibold whitespace-nowrap",
-                      isActive
-                        ? p.id === "phase1"
-                          ? "text-info"
-                          : p.id === "phase2"
-                            ? "text-warn"
-                            : p.id === "phase3"
-                              ? "text-primary"
-                              : "text-bull"
-                        : "text-muted-foreground hover:not-disabled:text-foreground",
-                    )}
-                  >
-                    {p.label}
-                  </Button>
-                );
-              })}
-            </ButtonGroup>
-          </div>
+          {!isProprAccount && (
+            <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle/70">
+              <span className="text-[11px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
+                {isVi ? "Chuyển Phase:" : "Phase:"}
+              </span>
+              <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
+                {availablePhases.map((p) => {
+                  const isActive = currentPhase === p.id;
+                  return (
+                    <Button
+                      key={p.id}
+                      variant={isActive ? "secondary" : "ghost"}
+                      size="xs"
+                      aria-pressed={isActive}
+                      data-active={isActive || undefined}
+                      onClick={() => handleSwitchPhase(p.id)}
+                      title={p.tooltip}
+                      className={cn(
+                        "h-5.5 px-2 text-[11px] font-semibold whitespace-nowrap",
+                        isActive
+                          ? p.id === "phase1"
+                            ? "text-info"
+                            : p.id === "phase2"
+                              ? "text-warn"
+                              : p.id === "phase3"
+                                ? "text-primary"
+                                : "text-bull"
+                          : "text-muted-foreground hover:not-disabled:text-foreground",
+                      )}
+                    >
+                      {p.label}
+                    </Button>
+                  );
+                })}
+              </ButtonGroup>
+            </div>
+          )}
         </div>
       </div>
 

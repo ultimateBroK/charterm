@@ -143,4 +143,54 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("24H RADAR (VN)");
     expect(html).toContain('aria-label="Mức sử dụng ký quỹ"');
   });
+
+  it("renders selected Propr Live account telemetry in ContextRail instead of MT5 mock fallback", () => {
+    const proprAccount: Mt5AccountSummary = {
+      login: 55112233,
+      name: "2-Step GOAT · Phase 1",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      balance: 5000,
+      equity: 5003.21,
+      margin: 0,
+      freeMargin: 5003.21,
+      marginLevel: 0,
+      floatingProfit: 0,
+      currency: "USDC",
+      leverage: 10,
+      isLive: true,
+      initialBalance: 5000,
+      totalRealizedProfit: 3.21,
+      lastUpdated: new Date().toISOString(),
+    };
+    const proprRisk = calculateRiskGuard(proprAccount, [], [], {
+      preset: "custom",
+      firm: "custom",
+      phase: "phase1",
+      presetName: "Propr 2-Step GOAT · Phase 1",
+      initialBalance: 5000,
+      maxDailyLossPercent: 3,
+      maxTotalLossPercent: 6,
+      profitTargetPercent: 8,
+      minTradingDays: 0,
+      oneRAmount: 25,
+      drawdownType: "static",
+      useHighWaterMarkForDaily: false,
+      activeAssetClass: "crypto",
+    });
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail risk={proprRisk} account={proprAccount} provider="propr" />
+      </QueryClientProvider>,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Propr (Hyperliquid)");
+    expect(html).toContain("2-Step GOAT · Phase 1");
+    expect(html).toContain("$5,003.21");
+    expect(html).toContain("$5,000.00");
+    expect(html).toContain("LIVE");
+    expect(html).not.toContain("FTMO / Exness Real Server");
+    expect(html).not.toContain("$102,450.80");
+    expect(html).not.toContain("Tùy biến (Custom)");
+  });
 });

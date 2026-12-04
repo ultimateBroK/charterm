@@ -307,7 +307,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       ) : (
                         <span>{tab.labelFull}</span>
                       )}
-                      <Tabs.Badge className="h-4 min-w-4 px-1 text-[10px] font-mono tabular-nums">
+                      <Tabs.Badge className="h-4 min-w-4 px-1 text-micro font-mono tabular-nums">
                         {tab.count}
                       </Tabs.Badge>
                     </Tabs.Trigger>
@@ -536,7 +536,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 <Button
                   variant="outline"
                   size="xs"
-                  className={`h-9 pointer-fine:h-6 ${PHONE_CHROME_H} gap-1 sm:gap-1.5 px-1.5 sm:px-2 rounded-lg border-border/70 bg-card/70 text-[10.5px] text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
+                  className={`h-9 pointer-fine:h-6 ${PHONE_CHROME_H} gap-1 sm:gap-1.5 px-1.5 sm:px-2 rounded-lg border-border/70 bg-card/70 text-micro text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
                   title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                   aria-label={isVi ? "Bộ lọc hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                 >
@@ -600,7 +600,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <button
                     type="button"
                     onClick={onOpenOverlaySettings}
-                    className="text-[10px] text-primary hover:underline cursor-pointer"
+                    className="text-micro text-primary hover:underline cursor-pointer"
                   >
                     {isVi ? "Nâng cao →" : "Advanced →"}
                   </button>

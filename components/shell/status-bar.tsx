@@ -54,15 +54,6 @@ function formatNyTime(now: Date): string {
   return new Date(now.getTime() - 5 * 3600_000).toISOString().slice(11, 19);
 }
 
-function formatSignedUsd(amount: number): string {
-  const abs = Math.abs(amount);
-  const formatted =
-    abs >= 100
-      ? Math.round(abs).toLocaleString("en-US")
-      : abs.toFixed(2).replace(/\.00$/, "");
-  return amount >= 0 ? `+$${formatted}` : `-$${formatted}`;
-}
-
 type StatusSegmentProps = {
   children: ReactNode;
   onClick?: () => void;
@@ -178,18 +169,16 @@ export function StatusBar({
     };
   }, []);
 
-  const showFloatingPnl =
-    isConnected &&
-    account != null &&
-    Number.isFinite(account.floatingProfit) &&
-    Math.abs(account.floatingProfit) >= 0.01;
-
-  const mt5Title =
+  const connectionTitle =
     isConnected && account
-      ? `${account.broker || "MT5"} · Equity $${account.equity.toLocaleString("en-US", { maximumFractionDigits: 0 })} / Balance $${account.balance.toLocaleString("en-US", { maximumFractionDigits: 0 })}`
-      : isVi
-        ? "Mở Portfolio & kết nối MT5"
-        : "Open Portfolio & MT5 connection";
+      ? `${account.broker || "Account"}${account.name ? ` · ${account.name}` : ""} · Equity $${account.equity.toLocaleString("en-US", { maximumFractionDigits: 0 })} / Balance $${account.balance.toLocaleString("en-US", { maximumFractionDigits: 0 })}`
+      : isProprProvider
+        ? isVi
+          ? "Mở Portfolio & kết nối Propr"
+          : "Open Portfolio & Propr connection"
+        : isVi
+          ? "Mở Portfolio & kết nối tài khoản"
+          : "Open Portfolio & account connection";
 
   const riskStatus = risk?.overallStatus ?? "safe";
   const isRiskDanger = riskStatus === "danger" || riskStatus === "breached";
@@ -256,12 +245,12 @@ export function StatusBar({
         className,
       )}
     >
-      {/* Left Zone: Pure Account & Execution Telemetry (MT5 · Risk · Spread) */}
+      {/* Left Zone: Connection Status · Risk · Spread */}
       <div className="flex items-center min-w-0 overflow-hidden h-full justify-self-start">
-        {/* 1. MT5 Feed Segment */}
+        {/* 1. Connection Status & Ping Segment */}
         <StatusSegment
           onClick={onOpenPortfolio}
-          title={mt5Title}
+          title={connectionTitle}
           data-slot="status-mt5-well"
           className="pl-1"
         >
@@ -269,52 +258,39 @@ export function StatusBar({
             variant={isConnected ? "success" : "destructive"}
             size="sm"
             dot
+            aria-label={
+              isConnected
+                ? isVi
+                  ? "Đã kết nối"
+                  : "Connected"
+                : isVi
+                  ? "Chưa kết nối"
+                  : "Disconnected"
+            }
             className="bg-transparent border-transparent px-0 h-auto rounded-none text-[11px] font-medium gap-1.5 shrink-0"
           >
-            {isConnected
-              ? isProprProvider
-                ? "PROPR"
-                : "MT5"
-              : isVi
-                ? "MT5 Chưa Kết Nối"
-                : "MT5 Disconnected"}
+            {isConnected ? (
+              pingMs !== undefined ? (
+                <span
+                  className={cn(
+                    "inline-flex items-baseline font-mono tabular-nums text-[11px]",
+                    pingMs < 50
+                      ? "text-muted-foreground/85"
+                      : pingMs < 150
+                        ? "text-warn"
+                        : "text-bear",
+                  )}
+                >
+                  <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
+                  <span>ms</span>
+                </span>
+              ) : (
+                <span className="font-mono text-[11px] text-muted-foreground/85">--ms</span>
+              )
+            ) : (
+              <span>{isVi ? "Chưa kết nối" : "Disconnected"}</span>
+            )}
           </Badge>
-
-          {isConnected && isProprProvider && account ? (
-            <span className="inline-flex items-baseline font-mono tabular-nums text-[11px] font-semibold text-foreground/90">
-              ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          ) : null}
-
-          {isConnected && pingMs !== undefined ? (
-            <span
-              className={cn(
-                "inline-flex items-baseline font-mono tabular-nums text-[11px]",
-                pingMs < 50
-                  ? "text-muted-foreground/85"
-                  : pingMs < 150
-                    ? "text-warn"
-                    : "text-bear",
-              )}
-            >
-              <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
-              <span>ms</span>
-            </span>
-          ) : null}
-
-          {showFloatingPnl && account ? (
-            <span className="hidden xl:inline-flex items-center gap-1.5">
-              <span className="text-muted-foreground/40" aria-hidden="true">·</span>
-              <span
-                className={cn(
-                  "font-mono tabular-nums font-medium",
-                  account.floatingProfit >= 0 ? "text-bull" : "text-bear",
-                )}
-              >
-                {formatSignedUsd(account.floatingProfit)}
-              </span>
-            </span>
-          ) : null}
         </StatusSegment>
 
         <StatusDivider className="hidden sm:block" />

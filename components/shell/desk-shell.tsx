@@ -86,6 +86,8 @@ type CockpitPhase = "open" | "opening" | "closing" | "closed";
 type TerminalCockpitAsideProps = {
   isVi: boolean;
   risk: ReturnType<typeof useDeskRisk>["risk"];
+  account: ReturnType<typeof useDeskRisk>["account"];
+  provider: ReturnType<typeof useDeskRisk>["provider"];
   currentSymbol: string;
   currentTimeframe: string;
 };
@@ -97,6 +99,8 @@ type TerminalCockpitAsideProps = {
 const TerminalCockpitAside = memo(function TerminalCockpitAside({
   isVi,
   risk,
+  account,
+  provider,
   currentSymbol,
   currentTimeframe,
 }: TerminalCockpitAsideProps) {
@@ -387,6 +391,8 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         <ContextRail
           active={cockpitPhase !== "closed"}
           risk={risk}
+          account={account}
+          provider={provider}
           symbol={currentSymbol}
           timeframe={currentTimeframe}
           onCollapse={toggleSidebar}
@@ -461,7 +467,7 @@ export function DeskShell({
   }, []);
 
   // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
-  const { risk } = useDeskRisk();
+  const { risk, account: deskAccount, provider: deskProvider } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery();
   const isClosed = sessionData?.isClosed ?? false;
   const activeSessionName = formatStatusSessionLabel(
@@ -618,6 +624,8 @@ export function DeskShell({
           <TerminalCockpitAside
             isVi={isVi}
             risk={risk}
+            account={deskAccount}
+            provider={deskProvider}
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
           />
@@ -674,6 +682,8 @@ export function DeskShell({
             <div data-drawer-content="" className="flex h-full min-h-0 flex-col">
               <ContextRail
                 risk={risk}
+                account={deskAccount}
+                provider={deskProvider}
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
                 onCollapse={() => setMobileCockpitOpen(false)}

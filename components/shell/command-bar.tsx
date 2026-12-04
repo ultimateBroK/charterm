@@ -346,7 +346,7 @@ export function CommandBar({
         {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
         <div className="inline-flex items-center h-8 pointer-fine:h-7 gap-0.5 rounded-full border border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] p-0.5">
           {!isChatHub && (
-            <ChatDrawer className="size-7 pointer-fine:size-6 rounded-full touch-manipulation" iconClassName="size-3.5" />
+            <ChatDrawer className="size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation" iconClassName="size-3.5" />
           )}
 
           {/* Quick Trading Sound Mute Toggle */}
@@ -377,7 +377,7 @@ export function CommandBar({
                   });
                 }}
                 className={cn(
-                  "inline-flex size-7 pointer-fine:size-6 rounded-full touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
+                  "inline-flex size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
                   soundEnabled
                     ? "text-foreground/85 hover:text-foreground"
                     : "text-muted-foreground/55 hover:text-foreground",
@@ -412,7 +412,7 @@ export function CommandBar({
           })()}
 
           {/* Theme Toggle */}
-          <ThemeToggle className="size-7 pointer-fine:size-6 rounded-full touch-manipulation" iconClassName="size-3.5" />
+          <ThemeToggle className="size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation" iconClassName="size-3.5" />
 
           {/* Settings Sheet */}
           <SettingsSheet
@@ -427,7 +427,7 @@ export function CommandBar({
                 size="icon-xs"
                 aria-expanded={Boolean(settingsOpen)}
                 className={cn(
-                  "inline-flex size-7 pointer-fine:size-6 rounded-full touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+                  "inline-flex size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
                   settingsOpen
                     ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong"
                     : "text-muted-foreground hover:text-foreground",

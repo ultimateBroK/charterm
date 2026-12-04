@@ -14,6 +14,7 @@ import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { DEFAULT_FOREX_DATA_SOURCE, dataSourceLabel } from "@/lib/forex/data-source";
+import { getSourceAssetDisplayName } from "@/lib/forex/source-catalog-types";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
 
 export interface CommandPaletteProps {
@@ -146,31 +147,35 @@ export function CommandPalette({
                 : `Instruments · ${dataSourceLabel(dataSource)} (${sourceSymbols.length})`
             }
           >
-            {sourceSymbols.map((inst) => (
-              <Command.Item
-                key={`${inst.source}-${inst.symbol}`}
-                value={`sym-${inst.symbol}`}
-                icon={<ActivityIcon className="size-4" />}
-                subtitle={
-                  inst.providerSymbol && inst.providerSymbol !== inst.symbol
-                    ? `${inst.providerSymbol} · Decimals: ${inst.decimals}`
-                    : `Decimals: ${inst.decimals}`
-                }
-                kind={inst.assetClass.toUpperCase()}
-                keywords={[
-                  inst.symbol.toLowerCase(),
-                  inst.label.toLowerCase(),
-                  inst.providerSymbol.toLowerCase(),
-                  inst.assetClass.toLowerCase(),
-                ]}
-                onSelect={() => {
-                  onSelectSymbol?.(inst.symbol);
-                  onClose();
-                }}
-              >
-                {`${inst.symbol} — ${inst.label}`}
-              </Command.Item>
-            ))}
+            {sourceSymbols.map((inst) => {
+              const displaySym = getSourceAssetDisplayName(inst);
+              return (
+                <Command.Item
+                  key={`${inst.source}-${inst.symbol}`}
+                  value={`sym-${inst.symbol}`}
+                  icon={<ActivityIcon className="size-4" />}
+                  subtitle={
+                    inst.providerSymbol && inst.providerSymbol !== displaySym
+                      ? `${inst.providerSymbol} · Decimals: ${inst.decimals}`
+                      : `Decimals: ${inst.decimals}`
+                  }
+                  kind={inst.assetClass.toUpperCase()}
+                  keywords={[
+                    displaySym.toLowerCase(),
+                    inst.symbol.toLowerCase(),
+                    inst.label.toLowerCase(),
+                    inst.providerSymbol.toLowerCase(),
+                    inst.assetClass.toLowerCase(),
+                  ]}
+                  onSelect={() => {
+                    onSelectSymbol?.(inst.symbol);
+                    onClose();
+                  }}
+                >
+                  {`${displaySym} — ${inst.label}`}
+                </Command.Item>
+              );
+            })}
           </Command.Group>
 
           <Command.Empty>

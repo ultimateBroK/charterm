@@ -1180,13 +1180,13 @@ export function TerminalCanvas({
     <div
       title={playbookTooltip}
       className={cn(
-        "items-center gap-1.5 rounded-full border border-info/30 pl-2 pr-1 h-6 font-mono text-[11px] leading-none tabular-nums text-[color-mix(in_oklab,var(--info),var(--foreground)_25%)]",
+        "items-center gap-1 border border-info/30 pl-1.5 pr-1 font-mono text-[11px] leading-none tabular-nums text-[color-mix(in_oklab,var(--info),var(--foreground)_25%)] whitespace-nowrap",
         variant === "inline"
-          ? "hidden @[960px]/chart:inline-flex bg-info/[0.10] shrink-0"
-          : "@[960px]/chart:hidden pointer-events-auto inline-flex bg-card/90 backdrop-blur-md shadow-sm",
+          ? `hidden @[1160px]/chart:inline-flex h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg bg-info/[0.08] shrink-0`
+          : "@[1160px]/chart:hidden pointer-events-auto inline-flex h-6 rounded-full bg-card/90 backdrop-blur-md shadow-sm",
       )}
     >
-      <span className="inline-flex items-center gap-1.5">
+      <span className="inline-flex items-center gap-1">
         {playbookHasLiveSignal ? (
           <span
             aria-hidden="true"
@@ -1207,27 +1207,14 @@ export function TerminalCanvas({
             className="inline-flex size-1.5 shrink-0 rounded-full bg-info/70"
           />
         )}
-        {variant === "inline" ? (
-          <>
-            <span className="font-semibold tracking-tight @[1120px]/chart:hidden">PB</span>
-            <span className="hidden @[1120px]/chart:inline font-semibold tracking-tight">Playbook</span>
-          </>
-        ) : (
-          <span className="font-semibold tracking-tight">PB</span>
-        )}
+        <span className="font-semibold tracking-tight">PB</span>
         {playbookSignal.loading && !playbookOverlayReport ? (
-          <>
-            <span aria-hidden="true" className="text-info/40">·</span>
-            <span className="text-info/75 animate-pulse">
-              {isVi ? "Đang tải..." : "Loading..."}
-            </span>
-          </>
+          <span className="text-info/75 animate-pulse">…</span>
         ) : playbookOverlayReport?.topVerdict ? (
           <>
-            <span aria-hidden="true" className="text-info/40">·</span>
             <span
               className={cn(
-                "font-semibold",
+                "hidden @[1380px]/chart:inline font-semibold",
                 playbookStance === "buy"
                   ? "text-bull"
                   : playbookStance === "sell"
@@ -1237,7 +1224,16 @@ export function TerminalCanvas({
             >
               {playbookStanceLabel}
             </span>
-            <span className="text-info/80">
+            <span
+              className={cn(
+                "font-semibold",
+                playbookStance === "buy"
+                  ? "text-bull"
+                  : playbookStance === "sell"
+                    ? "text-bear"
+                    : "text-info/85",
+              )}
+            >
               {playbookOverlayReport.topVerdict.totalScore}/9
             </span>
           </>
@@ -1253,7 +1249,7 @@ export function TerminalCanvas({
             ? "Bấm để đổi lớp hiển thị (Lệnh / POI / Cấu trúc / Tất cả)"
             : "Click to cycle overlay layer (Exec / POI / Struct / All)"
         }
-        className="inline-flex items-center justify-center rounded-full h-4 px-1.5 bg-info/15 hover:bg-info/25 active:bg-info/30 text-[10px] text-info font-semibold leading-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
+        className="inline-flex items-center justify-center rounded-md h-4.5 px-1.5 bg-info/15 hover:bg-info/25 active:bg-info/30 text-[10px] text-info font-semibold leading-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
       >
         {playbookLayerLabel}
       </button>
@@ -1262,7 +1258,7 @@ export function TerminalCanvas({
         onClick={togglePlaybookOverlay}
         aria-label={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
         title={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
-        className="inline-flex size-4 items-center justify-center rounded-full text-info/75 hover:text-info hover:bg-info/20 active:bg-info/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
+        className="inline-flex size-4 items-center justify-center rounded-md text-info/75 hover:text-info hover:bg-info/20 active:bg-info/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
       >
         <XIcon className="size-3" />
       </button>
@@ -1439,7 +1435,7 @@ export function TerminalCanvas({
                         ? `Algo đã ghim: ${pinnedAlgo.activeStrategy.name}`
                         : `Pinned Algo: ${pinnedAlgo.activeStrategy.name}`
                     }
-                    className="hidden @[960px]/chart:inline-flex items-center gap-1.5 rounded-full border border-success/35 bg-success/10 px-2 h-6 font-mono text-[11px] leading-none text-success hover:bg-success/15 transition-colors cursor-pointer shrink-0"
+                    className={`hidden @[1160px]/chart:inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} font-mono text-[11px] leading-none text-success hover:bg-success/15 transition-colors cursor-pointer shrink-0`}
                   >
                     <CpuIcon className="size-3 shrink-0" />
                     <span className="max-w-[130px] truncate font-medium">
@@ -1467,16 +1463,10 @@ export function TerminalCanvas({
                   />
                 </div>
 
-                <span
-                  role="separator"
-                  aria-orientation="vertical"
-                  className="hidden @[960px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
-                />
-
                 <div
                   role="group"
                   aria-label={isVi ? "Mẫu và đồng hồ nến" : "Template and candle timer"}
-                  className="hidden @[700px]/toolbar:flex items-center gap-1.5 shrink-0"
+                  className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
                 >
                   <ChartTemplateButton
                     indicators={indicators}
@@ -1507,12 +1497,6 @@ export function TerminalCanvas({
                     />
                   )}
                 </div>
-
-                <span
-                  role="separator"
-                  aria-orientation="vertical"
-                  className="hidden @[700px]/toolbar:block h-4 w-px bg-border-subtle shrink-0"
-                />
               </>
             }
             overflowSlot={
@@ -1521,7 +1505,7 @@ export function TerminalCanvas({
                   <Button
                     variant="outline"
                     size="icon-xs"
-                    className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border bg-card touch-manipulation`}
+                    className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
                     aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
                     title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
                   >
@@ -1535,7 +1519,7 @@ export function TerminalCanvas({
                     e.preventDefault();
                     (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
                   }}
-                  className="w-64 p-2 flex flex-col gap-2"
+                  className="w-[min(19rem,calc(100dvw-1rem))] p-2.5 flex flex-col gap-2 rounded-2xl"
                 >
                   <ChartTemplateButton
                     indicators={indicators}
@@ -1548,133 +1532,88 @@ export function TerminalCanvas({
                       setChartSettingsOpen(true);
                     }}
                     openOnHover={false}
-                    className="h-10 w-full justify-start"
+                    placement="menu"
                   />
-                  <Button
-                    variant="outline"
-                    size="md"
-                    fullWidth
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
-                    }}
-                    className={cn(
-                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
-                      chartActiveDrawingTool === "measure" &&
-                        "border-info/50 bg-info/15 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
-                    )}
-                  >
-                    <RulerIcon className="size-3.5" />
-                    <span>{isVi ? "Đo giá & nến" : "Measure tool"}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="md"
-                    fullWidth
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      setChartDrawingToolbarOpen((v) => !v);
-                    }}
-                    className={cn(
-                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
-                      (chartDrawingToolbarOpen || chartActiveDrawingTool !== "cursor") &&
-                        "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
-                    )}
-                  >
-                    <PenToolIcon className="size-3.5" />
-                    <span>
-                      {isVi ? "Công cụ vẽ" : "Drawing tools"}
-                      {chartDrawingCount > 0 ? ` (${chartDrawingCount})` : ""}
-                    </span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="md"
-                    fullWidth
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      if (barReplay.isReplayActive) barReplay.stopReplay();
-                      else barReplay.startReplay();
-                    }}
-                    className={cn(
-                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
-                      barReplay.isReplayActive &&
-                        "border-warn/50 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn"
-                    )}
-                  >
-                    <HistoryIcon className="size-3.5" />
-                    <span>{isVi ? "Tua nến" : "Bar replay"}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="md"
-                    fullWidth
-                    aria-pressed={playbookOverlayEnabled}
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      togglePlaybookOverlay();
-                    }}
-                    className={cn(
-                      "justify-start gap-2 px-2.5 font-mono text-xs font-semibold touch-manipulation",
-                      playbookOverlayEnabled &&
-                        "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
-                    )}
-                  >
-                    <BookOpenCheckIcon className="size-3.5" />
-                    <span>{isVi ? "Tín hiệu Playbook" : "Playbook signal"}</span>
-                  </Button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="md"
+                      fullWidth
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
+                      }}
+                      className={cn(
+                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                        chartActiveDrawingTool === "measure" &&
+                          "border-info/50 bg-info/15 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
+                      )}
+                    >
+                      <RulerIcon className="size-3.5 shrink-0" />
+                      <span className="truncate">{isVi ? "Đo giá" : "Measure"}</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      fullWidth
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        setChartDrawingToolbarOpen((v) => !v);
+                      }}
+                      className={cn(
+                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                        (chartDrawingToolbarOpen || chartActiveDrawingTool !== "cursor") &&
+                          "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                      )}
+                    >
+                      <PenToolIcon className="size-3.5 shrink-0" />
+                      <span className="truncate">
+                        {isVi ? "Vẽ" : "Draw"}
+                        {chartDrawingCount > 0 ? ` (${chartDrawingCount})` : ""}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      fullWidth
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        if (barReplay.isReplayActive) barReplay.stopReplay();
+                        else barReplay.startReplay();
+                      }}
+                      className={cn(
+                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                        barReplay.isReplayActive &&
+                          "border-warn/50 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn"
+                      )}
+                    >
+                      <HistoryIcon className="size-3.5 shrink-0" />
+                      <span className="truncate">{isVi ? "Tua nến" : "Replay"}</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      fullWidth
+                      aria-pressed={playbookOverlayEnabled}
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        togglePlaybookOverlay();
+                      }}
+                      className={cn(
+                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                        playbookOverlayEnabled &&
+                          "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                      )}
+                    >
+                      <BookOpenCheckIcon className="size-3.5 shrink-0" />
+                      <span className="truncate">Playbook</span>
+                    </Button>
+                  </div>
                 </PopoverContent>
               </Popover>
             }
             extraActionsSlot={
               <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChartSettingsTab("feed");
-                    setChartSettingsOpen(true);
-                  }}
-                  title={
-                    isVi
-                      ? `Nguồn giá: ${dataSource === "propr" ? "Propr Live (Hyperliquid ~4Hz)" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${adaptedPropr ? ` · Đang track ${adaptedPropr.account.name} ($${adaptedPropr.account.equity.toFixed(2)})` : ""}`
-                      : `Feed: ${dataSource === "propr" ? "Propr Live (Hyperliquid ~4Hz)" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${adaptedPropr ? ` · Tracking ${adaptedPropr.account.name} ($${adaptedPropr.account.equity.toFixed(2)})` : ""}`
-                  }
-                  className={cn(
-                    "hidden @[540px]/toolbar:inline-flex items-center gap-1.5 h-7 px-2 rounded-lg border font-mono text-[11px] font-semibold tabular-nums transition-colors shrink-0",
-                    dataSource === "propr" || adaptedPropr
-                      ? "border-bull/35 bg-bull/10 text-bull hover:bg-bull/15"
-                      : "border-border/70 bg-muted/40 text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full shrink-0",
-                      isLiveConnected || adaptedPropr ? "bg-bull" : "bg-muted-foreground/50"
-                    )}
-                  />
-                  <span>
-                    {dataSource === "propr" ? "PROPR" : dataSource === "mt5" ? "MT5" : "GATE"}
-                  </span>
-                  {adaptedPropr && (
-                    <>
-                      <span className="opacity-45">·</span>
-                      <span className="text-foreground">
-                        ${adaptedPropr.account.equity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
-                      {Math.abs(adaptedPropr.account.floatingProfit) >= 0.01 && (
-                        <span
-                          className={
-                            adaptedPropr.account.floatingProfit >= 0 ? "text-bull" : "text-bear"
-                          }
-                        >
-                          {adaptedPropr.account.floatingProfit >= 0 ? "+" : "-"}$
-                          {Math.abs(adaptedPropr.account.floatingProfit).toFixed(2)}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </button>
-
                 <Toolbar.Button
                   label={
                     isVi
@@ -1685,15 +1624,9 @@ export function TerminalCanvas({
                     setChartSettingsTab("feed");
                     setChartSettingsOpen(true);
                   }}
-                  className="relative rounded-lg"
+                  className="border border-transparent"
                 >
                   <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
-                  <span
-                    className={cn(
-                      "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-card shrink-0",
-                      isLiveConnected ? "bg-bull" : "bg-muted-foreground/50"
-                    )}
-                  />
                 </Toolbar.Button>
 
                 <Toolbar.Button
@@ -1705,24 +1638,17 @@ export function TerminalCanvas({
                   aria-pressed={playbookOverlayEnabled}
                   onClick={togglePlaybookOverlay}
                   className={cn(
-                    "hidden @[700px]/toolbar:inline-flex relative rounded-lg border border-transparent",
+                    "hidden @[700px]/toolbar:inline-flex relative border border-transparent",
                     playbookOverlayEnabled &&
-                      "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary"
+                      (playbookHasLiveSignal
+                        ? "border-bull/45 bg-bull/15 text-bull hover:bg-bull/20 hover:text-bull"
+                        : "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary")
                   )}
                 >
                   <BookOpenCheckIcon aria-hidden="true" />
-                  {playbookOverlayEnabled && (
-                    <span
-                      className={cn(
-                        "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-card shrink-0",
-                        playbookSignal.loading && !playbookOverlayReport
-                          ? "bg-warn animate-pulse"
-                          : playbookHasLiveSignal
-                            ? "bg-bull"
-                            : "bg-primary",
-                      )}
-                    />
-                  )}
+                  {playbookOverlayEnabled && playbookSignal.loading && !playbookOverlayReport ? (
+                    <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn animate-pulse ring-1 ring-card shrink-0" />
+                  ) : null}
                 </Toolbar.Button>
 
                 <Toolbar.Button
@@ -1737,7 +1663,7 @@ export function TerminalCanvas({
                     else barReplay.startReplay();
                   }}
                   className={cn(
-                    "hidden @[700px]/toolbar:inline-flex rounded-lg border border-transparent",
+                    "hidden @[700px]/toolbar:inline-flex border border-transparent",
                     barReplay.isReplayActive &&
                       "border-warn/45 bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn"
                   )}
@@ -2084,6 +2010,7 @@ export function TerminalCanvas({
                   onSelectTimeframe={handleTimeframeChange}
                   chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
                   topOffset={showChartPositionHud}
+                  leftOffset={playbookOverlayEnabled}
                   className=""
                 />
 
@@ -2096,7 +2023,7 @@ export function TerminalCanvas({
                 )}
 
                 {playbookOverlayEnabled && (
-                  <div className="@[960px]/chart:hidden absolute top-7 left-2 z-20 pointer-events-none max-w-[calc(100%-5.5rem)]">
+                  <div className="@[1160px]/chart:hidden absolute top-7 left-2 z-20 pointer-events-none max-w-[calc(100%-5.5rem)]">
                     {renderPlaybookPill("floating")}
                   </div>
                 )}
