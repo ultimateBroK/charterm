@@ -1,7 +1,10 @@
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_CONFIG } from "@/lib/forex/candle-aggregator";
 import type { ForexTimeframe } from "@/lib/forex/series-types";
-import { resolveHyperliquidCoinForChartermSymbol } from "./symbol-map";
+import {
+  isProprSupportedSymbol,
+  resolveHyperliquidCoinForChartermSymbol,
+} from "./symbol-map";
 import { getProprWsHub } from "./ws-hub";
 
 const HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info";
@@ -34,12 +37,10 @@ interface HyperliquidCandleRaw {
   v?: string | number;
 }
 
+export { isProprSupportedSymbol };
+
 export function resolveHyperliquidInterval(tf: ForexTimeframe): string {
   return HL_INTERVAL_MAP[tf] ?? "1h";
-}
-
-export function isProprSupportedSymbol(symbol: string): boolean {
-  return resolveHyperliquidCoinForChartermSymbol(symbol) !== null;
 }
 
 /**

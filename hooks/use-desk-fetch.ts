@@ -155,11 +155,21 @@ export type Mt5AccountResponse = {
   error?: string;
 };
 
-export function useDeskSessionQuery(options?: UseDeskFetchOptions) {
-  return useDeskFetch<DeskSessionResponse>("/api/desk/session", {
-    refreshIntervalMs: 30_000,
-    ...options,
-  });
+export function useDeskSessionQuery(
+  options?: UseDeskFetchOptions & { symbol?: string; source?: string },
+) {
+  const { symbol, source, ...fetchOptions } = options ?? {};
+  const params = new URLSearchParams();
+  if (symbol) params.set("symbol", symbol);
+  if (source) params.set("source", source);
+  const qs = params.toString();
+  return useDeskFetch<DeskSessionResponse>(
+    qs ? `/api/desk/session?${qs}` : "/api/desk/session",
+    {
+      refreshIntervalMs: 30_000,
+      ...fetchOptions,
+    },
+  );
 }
 
 export function useMt5AccountQuery(options?: UseDeskFetchOptions) {

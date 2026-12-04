@@ -14,6 +14,7 @@ export interface UseCandleCountdownResult {
 
 export interface CandleCountdownOptions {
   ignoreHolidayClosed?: boolean;
+  source?: string | null;
 }
 
 function evalCountdownMarket(
@@ -24,7 +25,7 @@ function evalCountdownMarket(
   if (!symbol) {
     return { isClosed: false, status: "open", reason: null };
   }
-  const market = isSymbolMarketClosed(symbol, at);
+  const market = isSymbolMarketClosed(symbol, at, options?.source);
   if (market.isClosed && options?.ignoreHolidayClosed && market.status === "holiday_closed") {
     return {
       isClosed: false,
@@ -111,13 +112,14 @@ export function useCandleCountdown(
   options?: CandleCountdownOptions,
 ): UseCandleCountdownResult {
   const ignoreHolidayClosed = options?.ignoreHolidayClosed ?? false;
+  const source = options?.source ?? null;
   const [state, setState] = useState<UseCandleCountdownResult>(() =>
-    computeCountdownState(timeframe, symbol, { ignoreHolidayClosed })
+    computeCountdownState(timeframe, symbol, { ignoreHolidayClosed, source })
   );
 
   useEffect(() => {
     const sync = () => {
-      setState(computeCountdownState(timeframe, symbol, { ignoreHolidayClosed }));
+      setState(computeCountdownState(timeframe, symbol, { ignoreHolidayClosed, source }));
     };
 
     sync();
@@ -152,7 +154,7 @@ export function useCandleCountdown(
         window.removeEventListener("focus", onFocus);
       }
     };
-  }, [timeframe, symbol, ignoreHolidayClosed]);
+  }, [timeframe, symbol, ignoreHolidayClosed, source]);
 
   return state;
 }

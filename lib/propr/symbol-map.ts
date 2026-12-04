@@ -450,6 +450,10 @@ export function resolveHyperliquidCoinForChartermSymbol(symbol: string): string 
   return null;
 }
 
+export function isProprSupportedSymbol(symbol: string): boolean {
+  return resolveHyperliquidCoinForChartermSymbol(symbol) !== null;
+}
+
 export function resolveChartermSymbolForHyperliquidCoin(coin: string): string {
   const trimmed = coin.trim();
   const upper = trimmed.toUpperCase();

@@ -38,12 +38,19 @@ export type MarketStatusKind =
   | "holiday_closed"
   | "off_hours";
 
+export function isPerp247Source(source?: string | null): boolean {
+  if (!source) return false;
+  const s = source.trim().toLowerCase();
+  return s === "propr" || s === "propr-ws";
+}
+
 export interface SymbolMarketProfile {
   symbol: string;
   assetClass: AssetClass;
   name: string;
   exchange: string;
   timezone: string;
+  isContinuous247?: boolean;
   descriptionVi: string;
   descriptionEn: string;
   scheduleSummaryVi: string;
@@ -249,7 +256,7 @@ const GER_HOLIDAYS: RawHoliday[] = [
 
 // ── SYMBOL CLASSIFICATION & PROFILES ───────────────────────────────────────
 
-export function getSymbolProfile(symbolInput: string): SymbolMarketProfile {
+function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
   const rawUpper = symbolInput.trim().toUpperCase();
   const dynMeta = getDynamicInstrumentMeta(rawUpper);
   const resolved =
@@ -267,6 +274,7 @@ export function getSymbolProfile(symbolInput: string): SymbolMarketProfile {
       name: label,
       exchange: "Crypto Spot / Derivatives",
       timezone: "UTC",
+      isContinuous247: true,
       descriptionVi: "Thị trường tiền mã hóa phi tập trung hoạt động liên tục 24/7/365, không nghỉ cuối tuần và không nghỉ lễ.",
       descriptionEn: "Decentralized crypto market trading 24/7/365 continuously without weekend or holiday halts.",
       scheduleSummaryVi: "Giao dịch 24/7/365 không ngừng nghỉ",
@@ -393,6 +401,28 @@ export function getSymbolProfile(symbolInput: string): SymbolMarketProfile {
   };
 }
 
+export function getSymbolProfile(
+  symbolInput: string,
+  source?: string | null,
+): SymbolMarketProfile {
+  const base = buildBaseSymbolProfile(symbolInput);
+  if (isPerp247Source(source)) {
+    return {
+      ...base,
+      exchange: "Propr · Hyperliquid Perp (24/7)",
+      timezone: "UTC",
+      isContinuous247: true,
+      descriptionVi:
+        "Hợp đồng tương lai vĩnh cửu (Perp) trên Hyperliquid HIP-3 giao dịch liên tục 24/7/365. Khi sàn truyền thống đóng cửa cuối tuần/ngày lễ, giá chuyển sang định giá nội bộ (Internal Pricing).",
+      descriptionEn:
+        "Hyperliquid HIP-3 perpetual futures trade continuously 24/7/365. During traditional market closures/weekends, pricing switches to internal order-book EMA discovery.",
+      scheduleSummaryVi: "Perp 24/7/365 · Không đóng cửa (Internal Pricing cuối tuần)",
+      scheduleSummaryEn: "Perp 24/7/365 · Always open (Internal weekend pricing)",
+    };
+  }
+  return base;
+}
+
 // ── TIMEZONE & DATE EXTRACTION ─────────────────────────────────────────────
 
 interface ParsedTzTime {
@@ -504,6 +534,7 @@ function findHoliday(symbol: string, dateKey: string): RawHoliday | null {
 export function isSymbolMarketClosed(
   symbolInput: string,
   at: Date | number = new Date(),
+  source?: string | null,
 ): {
   isClosed: boolean;
   status: MarketStatusKind;
@@ -511,10 +542,10 @@ export function isSymbolMarketClosed(
   localeReason: { vi: string | null; en: string | null };
 } {
   const date = typeof at === "number" ? new Date(at) : at;
-  const profile = getSymbolProfile(symbolInput);
+  const profile = getSymbolProfile(symbolInput, source);
 
-  // 1. Crypto is always open
-  if (profile.assetClass === "crypto") {
+  // 1. Crypto & 24/7 Perp venues (Propr / Hyperliquid HIP-3) are always open
+  if (profile.isContinuous247 || profile.assetClass === "crypto" || isPerp247Source(source)) {
     return {
       isClosed: false,
       status: "open",
@@ -714,8 +745,9 @@ export function isSymbolMarketClosed(
 export function isSymbolHardClosed(
   symbolInput: string,
   at: Date | number = new Date(),
+  source?: string | null,
 ): boolean {
-  const res = isSymbolMarketClosed(symbolInput, at);
+  const res = isSymbolMarketClosed(symbolInput, at, source);
   return res.isClosed && res.status !== "holiday_closed";
 }
 
@@ -755,11 +787,12 @@ export function isCandleIntervalMarketClosed(
   symbolInput: string,
   barStartMs: number,
   stepMs: number,
+  source?: string | null,
 ): boolean {
   return isCandleIntervalClosedWith(
     barStartMs,
     stepMs,
-    (atMs) => isSymbolMarketClosed(symbolInput, atMs).isClosed,
+    (atMs) => isSymbolMarketClosed(symbolInput, atMs, source).isClosed,
   );
 }
 
@@ -771,11 +804,12 @@ export function isCandleIntervalHardClosed(
   symbolInput: string,
   barStartMs: number,
   stepMs: number,
+  source?: string | null,
 ): boolean {
   return isCandleIntervalClosedWith(
     barStartMs,
     stepMs,
-    (atMs) => isSymbolHardClosed(symbolInput, atMs),
+    (atMs) => isSymbolHardClosed(symbolInput, atMs, source),
   );
 }
 
@@ -784,11 +818,12 @@ export function isCandleIntervalHardClosed(
 function findNextTransition(
   symbol: string,
   fromTime: Date,
+  source?: string | null,
 ): { targetDate: Date; type: "reopen" | "close" } | null {
-  const profile = getSymbolProfile(symbol);
-  if (profile.assetClass === "crypto") return null;
+  const profile = getSymbolProfile(symbol, source);
+  if (profile.isContinuous247 || profile.assetClass === "crypto") return null;
 
-  const currentStatus = isSymbolMarketClosed(symbol, fromTime);
+  const currentStatus = isSymbolMarketClosed(symbol, fromTime, source);
   const targetType: "reopen" | "close" = currentStatus.isClosed ? "reopen" : "close";
 
   // Step forward in 5-minute increments up to 8 days, then refine to exact 1-minute boundary
@@ -797,7 +832,7 @@ function findNextTransition(
   let currMs = startMs + 60 * 1000; // start 1 min later
 
   const matchesTarget = (d: Date) => {
-    const s = isSymbolMarketClosed(symbol, d);
+    const s = isSymbolMarketClosed(symbol, d, source);
     return (targetType === "reopen" && !s.isClosed) || (targetType === "close" && s.isClosed);
   };
 
@@ -856,17 +891,18 @@ export function getSymbolMarketStatus(
   symbolInput: string,
   at: Date | number = new Date(),
   locale: "vi" | "en" = "vi",
+  source?: string | null,
 ): SymbolMarketStatusDetail {
   const date = typeof at === "number" ? new Date(at) : at;
-  const profile = getSymbolProfile(symbolInput);
-  const statusRes = isSymbolMarketClosed(symbolInput, date);
+  const profile = getSymbolProfile(symbolInput, source);
+  const statusRes = isSymbolMarketClosed(symbolInput, date, source);
 
   const tVN = parseTimeInTz(date, "Asia/Ho_Chi_Minh");
   const tEx = parseTimeInTz(date, profile.timezone);
   const tUTC = parseTimeInTz(date, "UTC");
 
   let countdown: SymbolMarketStatusDetail["countdown"] = null;
-  const nextTrans = findNextTransition(profile.symbol, date);
+  const nextTrans = findNextTransition(profile.symbol, date, source);
 
   if (nextTrans) {
     const targetMs = nextTrans.targetDate.getTime();
@@ -953,8 +989,9 @@ export function getSymbolWeeklySchedule(
   symbolInput: string,
   timezoneMode: "utc7" | "utc" | "exchange" = "utc7",
   at: Date | number = new Date(),
+  source?: string | null,
 ): DaySchedule[] {
-  const profile = getSymbolProfile(symbolInput);
+  const profile = getSymbolProfile(symbolInput, source);
   const targetTz =
     timezoneMode === "exchange"
       ? profile.timezone
@@ -1011,7 +1048,7 @@ export function getSymbolWeeklySchedule(
       const offsetMs = getTzOffsetMs(approxDate, targetTz);
       const testDate = new Date(approxDate.getTime() - offsetMs);
 
-      const status = isSymbolMarketClosed(profile.symbol, testDate).status;
+      const status = isSymbolMarketClosed(profile.symbol, testDate, source).status;
 
       if (!currentSegment) {
         currentSegment = { status, startMin: m, endMin: m + 5 };
@@ -1093,9 +1130,10 @@ export function getSymbolUpcomingHolidays(
   symbolInput: string,
   limit: number = 6,
   fromDate: Date = new Date(),
+  source?: string | null,
 ): SymbolHoliday[] {
-  const profile = getSymbolProfile(symbolInput);
-  if (profile.assetClass === "crypto") return [];
+  const profile = getSymbolProfile(symbolInput, source);
+  if (profile.isContinuous247 || profile.assetClass === "crypto") return [];
 
   const rawList = getHolidaysForAssetClass(profile.assetClass, profile.symbol);
   const fromTimeMs = fromDate.getTime();
@@ -1140,12 +1178,13 @@ export function getSymbolMarketBreakBoxes(options: {
   maxPrice?: number;
   locale?: "vi" | "en";
   timeframe?: string;
+  source?: string | null;
 }): MarketBreakBox[] {
-  const { symbol, startTimeSec, endTimeSec, locale = "vi", timeframe } = options;
-  const profile = getSymbolProfile(symbol);
+  const { symbol, startTimeSec, endTimeSec, locale = "vi", timeframe, source } = options;
+  const profile = getSymbolProfile(symbol, source);
 
-  // Crypto has zero market breaks
-  if (profile.assetClass === "crypto") {
+  // Crypto & 24/7 Perp venues have zero market breaks
+  if (profile.isContinuous247 || profile.assetClass === "crypto") {
     return [];
   }
 
@@ -1184,7 +1223,7 @@ export function getSymbolMarketBreakBoxes(options: {
 
   const stepSec = 1800; // 30-minute sampling for smooth boundaries
   for (let t = startTimeSec; t <= endTimeSec; t += stepSec) {
-    const status = isSymbolMarketClosed(profile.symbol, t * 1000);
+    const status = isSymbolMarketClosed(profile.symbol, t * 1000, source);
     const isBreak = status.status === "weekend_closed" || status.status === "holiday_closed";
 
     if (isBreak) {

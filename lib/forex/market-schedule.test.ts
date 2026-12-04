@@ -364,5 +364,48 @@ describe("Symbol Market Schedule Engine", () => {
       assert.ok(m5Boxes.length > 0);
       assert.equal(m5Boxes[0].subKind, "weekend_separator");
     });
+
+    it("treats propr / propr-ws perp sources as continuous 24/7 with zero closures or breaks", () => {
+      const saturday = new Date("2026-04-04T15:00:00Z");
+      const wedBreak = new Date("2026-04-08T21:30:00Z"); // 17:30 NY
+      const goodFriday = new Date("2026-04-03T15:00:00Z");
+
+      assert.equal(isSymbolMarketClosed("XAUUSD", saturday, "gate").isClosed, true);
+      assert.equal(isSymbolMarketClosed("XAUUSD", saturday, "propr").isClosed, false);
+      assert.equal(isSymbolMarketClosed("XAUUSD", saturday, "propr-ws").isClosed, false);
+      assert.equal(isSymbolMarketClosed("XAUUSD", wedBreak, "propr").isClosed, false);
+      assert.equal(isSymbolMarketClosed("XAUUSD", goodFriday, "propr").isClosed, false);
+
+      const status = getSymbolMarketStatus("XAUUSD", saturday, "en", "propr");
+      assert.equal(status.isClosed, false);
+      assert.equal(status.status, "open");
+      assert.equal(status.countdown, null);
+
+      const profile = getSymbolProfile("XAUUSD", "propr");
+      assert.equal(profile.isContinuous247, true);
+      assert.equal(profile.timezone, "UTC");
+
+      assert.deepEqual(getSymbolUpcomingHolidays("XAUUSD", 5, saturday, "propr"), []);
+
+      const weekly = getSymbolWeeklySchedule("XAUUSD", "utc7", saturday, "propr");
+      assert.equal(weekly.length, 7);
+      for (const day of weekly) {
+        assert.equal(day.segments.length, 1);
+        assert.equal(day.segments[0].status, "open");
+      }
+
+      const startSec = Math.floor(new Date("2026-03-16T00:00:00Z").getTime() / 1000);
+      const endSec = Math.floor(new Date("2026-03-26T00:00:00Z").getTime() / 1000);
+      assert.deepEqual(
+        getSymbolMarketBreakBoxes({
+          symbol: "XAUUSD",
+          startTimeSec: startSec,
+          endTimeSec: endSec,
+          timeframe: "m5",
+          source: "propr",
+        }),
+        [],
+      );
+    });
   });
 });

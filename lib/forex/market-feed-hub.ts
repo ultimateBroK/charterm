@@ -714,7 +714,8 @@ export class MarketFeedHub {
   public handleIncomingM1Bar(symbol: string, bar: M1Bar): void {
     const cleanSymbol = symbol.trim().toUpperCase();
     const barTimeMs = bar.time > 1e11 ? bar.time : bar.time * 1000;
-    if (isSymbolHardClosed(cleanSymbol, barTimeMs)) {
+    const activeSource = this.activeSources.get(cleanSymbol)?.type;
+    if (isSymbolHardClosed(cleanSymbol, barTimeMs, activeSource)) {
       return;
     }
     const tfs = this.activeTimeframes.get(cleanSymbol);
@@ -740,7 +741,8 @@ export class MarketFeedHub {
    */
   public handleIncomingTick(symbol: string, tick: LiveTick): void {
     const cleanSymbol = symbol.trim().toUpperCase();
-    if (isSymbolMarketClosed(cleanSymbol, tick.timestamp).isClosed) {
+    const activeSource = tick.source ?? this.activeSources.get(cleanSymbol)?.type;
+    if (isSymbolMarketClosed(cleanSymbol, tick.timestamp, activeSource).isClosed) {
       return;
     }
     const tfs = this.activeTimeframes.get(cleanSymbol);

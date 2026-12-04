@@ -20,12 +20,13 @@ export async function GET(req: Request) {
 
     const rawLocale = url.searchParams.get("locale") || "vi";
     const locale = (rawLocale === "en" ? "en" : "vi") as "vi" | "en";
+    const source = url.searchParams.get("source") || undefined;
 
     const now = new Date();
-    const profile = getSymbolProfile(symbol);
-    const status = getSymbolMarketStatus(symbol, now, locale);
-    const weekly = getSymbolWeeklySchedule(symbol, tz, now);
-    const holidays = getSymbolUpcomingHolidays(symbol, 6, now);
+    const profile = getSymbolProfile(symbol, source);
+    const status = getSymbolMarketStatus(symbol, now, locale, source);
+    const weekly = getSymbolWeeklySchedule(symbol, tz, now, source);
+    const holidays = getSymbolUpcomingHolidays(symbol, 6, now, source);
 
     return Response.json(
       {

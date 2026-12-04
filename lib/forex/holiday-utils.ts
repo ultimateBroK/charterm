@@ -5,7 +5,7 @@
  * Crypto (BTC, ETH) trades 24/7 — holiday detection only applies to
  * traditional forex/metals/indices.
  */
-import { getSymbolMarketStatus, isSymbolMarketClosed } from "./market-schedule";
+import { getSymbolMarketStatus, isPerp247Source, isSymbolMarketClosed } from "./market-schedule";
 
 
 /** Global full-day forex market closures (New Year's Day & Christmas) — date-only (UTC) */
@@ -123,22 +123,29 @@ export function getRegionalHolidayInfo(
   };
 }
 
-/** True if market is closed — weekend OR holiday (symbol-aware if provided) */
-export function isMarketClosed(date: Date = new Date(), symbol?: string): boolean {
+/** True if market is closed — weekend OR holiday (symbol/source-aware if provided) */
+export function isMarketClosed(
+  date: Date = new Date(),
+  symbol?: string,
+  source?: string | null,
+): boolean {
+  if (isPerp247Source(source)) return false;
   if (symbol) {
-    return isSymbolMarketClosed(symbol, date).isClosed;
+    return isSymbolMarketClosed(symbol, date, source).isClosed;
   }
   return isWeekend(date) || isForexHoliday(date);
 }
 
-/** Human-readable reason if market is closed, or null (symbol-aware if provided) */
+/** Human-readable reason if market is closed, or null (symbol/source-aware if provided) */
 export function marketClosedReason(
   date: Date = new Date(),
   locale: "vi" | "en" = "vi",
   symbol?: string,
+  source?: string | null,
 ): string | null {
+  if (isPerp247Source(source)) return null;
   if (symbol) {
-    const res = isSymbolMarketClosed(symbol, date);
+    const res = isSymbolMarketClosed(symbol, date, source);
     return locale === "en" ? res.localeReason.en : res.localeReason.vi;
   }
   const d = dateKey(date);
@@ -191,7 +198,11 @@ export interface MarketStatusInfo {
 /**
  * Returns comprehensive day-of-week, weekend, holiday, and market status information.
  */
-export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): MarketStatusInfo {
+export function getMarketStatusInfo(
+  now: Date = new Date(),
+  symbol?: string,
+  source?: string | null,
+): MarketStatusInfo {
   const parts7 = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Ho_Chi_Minh",
     weekday: "short",
@@ -242,8 +253,16 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
   let symHolidayNotice = false;
   let symCountdownTimeVN: string | null = null;
 
-  if (symbol) {
-    const symDetail = getSymbolMarketStatus(symbol, now, "vi");
+  const isPerpSource = isPerp247Source(source);
+  if (isPerpSource) {
+    weekendClosed = false;
+    holidayClosed = false;
+    symBreak = false;
+    symHolidayNotice = false;
+    marketClosed = false;
+    symCountdownTimeVN = null;
+  } else if (symbol) {
+    const symDetail = getSymbolMarketStatus(symbol, now, "vi", source);
     weekendClosed = symDetail.status === "weekend_closed";
     holidayClosed = symDetail.status === "holiday_closed";
     symBreak = symDetail.status === "daily_break";
@@ -254,10 +273,12 @@ export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): Ma
     symCountdownTimeVN = getSymbolMarketStatus("EURUSD", now, "vi").countdown?.timeVN ?? null;
   }
 
-  const isHolidayNotice = symHolidayNotice || (!marketClosed && Boolean(regionalHoliday && !regionalHoliday.isFullClosure));
+  const isHolidayNotice =
+    !isPerpSource &&
+    (symHolidayNotice || (!marketClosed && Boolean(regionalHoliday && !regionalHoliday.isFullClosure)));
 
   // Friday closing soon check: Friday before 17:00 NY
-  const isFridayClosingSoon = nyWeekday === "Fri" && nyMinutes < 17 * 60;
+  const isFridayClosingSoon = !isPerpSource && nyWeekday === "Fri" && nyMinutes < 17 * 60;
   const closingMinsRemaining = isFridayClosingSoon ? 17 * 60 - nyMinutes : 0;
   const closingHoursLeft = Math.floor(closingMinsRemaining / 60);
   const closingMinsLeft = closingMinsRemaining % 60;

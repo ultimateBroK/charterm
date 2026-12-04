@@ -12,17 +12,22 @@ import {
 import type { DeskSessionResponse } from "./types";
 
 import { getRegionalHolidayInfo, isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
-import { getSymbolMarketStatus } from "@/lib/forex/market-schedule";
+import { getSymbolMarketStatus, isPerp247Source } from "@/lib/forex/market-schedule";
 
-export function buildSessionNow(at: Date = new Date(), symbol?: string): DeskSessionResponse {
-  const symDetail = getSymbolMarketStatus(symbol || "EURUSD", at, "vi");
-  const closed = symbol ? symDetail.isClosed : isMarketClosed(at);
-  const reason = closed ? marketClosedReason(at, "vi", symbol) : null;
-  const reasonEn = closed ? marketClosedReason(at, "en", symbol) : null;
+export function buildSessionNow(
+  at: Date = new Date(),
+  symbol?: string,
+  source?: string | null,
+): DeskSessionResponse {
+  const symDetail = getSymbolMarketStatus(symbol || "EURUSD", at, "vi", source);
+  const isPerp = isPerp247Source(source);
+  const closed = isPerp ? false : symbol ? symDetail.isClosed : isMarketClosed(at, undefined, source);
+  const reason = closed ? marketClosedReason(at, "vi", symbol, source) : null;
+  const reasonEn = closed ? marketClosedReason(at, "en", symbol, source) : null;
 
   let holidayNotice: string | null = null;
   let holidayNoticeEn: string | null = null;
-  if (!closed) {
+  if (!closed && !isPerp) {
     if (symDetail.status === "holiday_early_close") {
       holidayNotice = symDetail.localeReason.vi;
       holidayNoticeEn = symDetail.localeReason.en;
