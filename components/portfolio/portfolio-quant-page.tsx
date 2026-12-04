@@ -8,7 +8,7 @@ import { AccountSpine } from "@/components/portfolio/account-spine";
 import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
 const SPINE_COLLAPSED_STORAGE_KEY = "charterm:portfolio-spine-collapsed";
-const PORTFOLIO_TAB_ORDER = ["mt5", "gate", "journal", "shadow"] as const;
+const PORTFOLIO_TAB_ORDER = ["mt5", "propr", "gate", "journal", "shadow"] as const;
 
 const Mt5Dashboard = lazy(() =>
   import("@/components/mt5/mt5-dashboard").then((m) => ({ default: m.Mt5Dashboard }))
@@ -21,6 +21,9 @@ const ShadowAuditDashboard = lazy(() =>
 );
 const GateFinanceDashboard = lazy(() =>
   import("@/components/gate/gate-finance-dashboard").then((m) => ({ default: m.GateFinanceDashboard }))
+);
+const ProprDashboard = lazy(() =>
+  import("@/components/propr/propr-dashboard").then((m) => ({ default: m.ProprDashboard }))
 );
 
 function PortfolioContent() {
@@ -56,6 +59,7 @@ function PortfolioContent() {
   // Legacy tab alias (backtest, quant, journal) kept for old bookmarked ?tab= URLs
   const mainTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
+    if (tabParam === "propr") return "propr";
     if (tabParam === "gate") return "gate";
     if (tabParam === "shadow") return "shadow";
     if (tabParam === "backtest" || tabParam === "quant" || tabParam === "journal") return "journal";
@@ -68,7 +72,7 @@ function PortfolioContent() {
 
   return (
     <div className="flex flex-col space-y-1.5 pb-0 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
-      {shared && mainTab !== "gate" && (
+      {shared && mainTab !== "gate" && mainTab !== "propr" && (
         <AccountSpine
           account={shared.account}
           positions={shared.positions}
@@ -97,6 +101,7 @@ function PortfolioContent() {
           {mainTab === "mt5" && (
             <Mt5Dashboard spineCollapsed={spineCollapsed} onToggleSpine={toggleSpine} />
           )}
+          {mainTab === "propr" && <ProprDashboard />}
           {mainTab === "gate" && <GateFinanceDashboard />}
           {mainTab === "journal" && <TradeJournalPage />}
           {mainTab === "shadow" && <ShadowAuditDashboard />}
