@@ -26,6 +26,7 @@ import { PropFirm4WayPlaybook2026Article } from "./articles/prop-firm-4-way-play
 import { E8MarketsPropFirmArticle } from "./articles/e8-markets-prop-firm-article";
 import { ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle } from "./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article";
 import { EquityEdgePropFirmArticle } from "./articles/equity-edge-prop-firm-article";
+import { HypernovaPropFirmArticle } from "./articles/hypernova-prop-firm-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -49,7 +50,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("33 bài");
+    expect(html).toContain("34 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -72,7 +73,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("33 chuyên khảo");
+    expect(html).toContain("34 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -423,6 +424,32 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    );
+  });
+
+  it("renders HypernovaPropFirmArticle cleanly under SSR with verified on-chain metrics, Rulebook v1.6, simulator, charts, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026",
+      <HypernovaPropFirmArticle />,
+    );
+    expect(html).toContain("Hypernova Systems");
+    expect(html).toContain("Lemniscap");
+    expect(html).toContain("0x429d8f223acb622e5e748f6a7bdf1235b2334fcb");
+    expect(html).toContain("$4.331.514");
+    expect(html).toContain("6,2 giây");
+    expect(html).toContain("Nova Score");
+    expect(html).toContain("Rulebook v1.6");
+    expect(html).toContain(
+      "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/kien-truc-onchain-arbitrum-hyperliquid.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/co-che-static-drawdown-va-daily-reset.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/luong-payout-6-giay-va-nova-score.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
     );
   });
 });

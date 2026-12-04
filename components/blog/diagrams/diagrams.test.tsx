@@ -41,6 +41,8 @@ import { E8MarketsDrawdownMechanicsChart } from "./charts/e8-markets-drawdown-me
 import { E8MarketsPayoutBufferChart } from "./charts/e8-markets-payout-buffer-chart";
 import { E8MarketsCostMatrixChart } from "./charts/e8-markets-cost-matrix-chart";
 import { EquityEdgeDrawdownMechanicsChart } from "./charts/equity-edge-drawdown-mechanics-chart";
+import { HypernovaDrawdownMechanicsChart } from "./charts/hypernova-drawdown-mechanics-chart";
+import { HypernovaTierPassrateChart } from "./charts/hypernova-tier-passrate-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -259,5 +261,17 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(ddHtml).toContain("EQUITY HIGH-WATER MARK");
     expect(ddHtml).toContain("$103.550");
     expect(ddHtml).toContain("$102.460");
+  });
+
+  it("renders Hypernova research charts with PanelUI Frame under SSR", () => {
+    const ddHtml = renderToString(<HypernovaDrawdownMechanicsChart />);
+    expect(ddHtml).toContain('data-slot="frame"');
+    expect(ddHtml).toContain("RULEBOOK v1.6");
+    expect(ddHtml).toContain("$47.000");
+
+    const passHtml = renderToString(<HypernovaTierPassrateChart />);
+    expect(passHtml).toContain('data-slot="frame"');
+    expect(passHtml).toContain("ON-CHAIN STATS");
+    expect(passHtml).toContain("30,7%");
   });
 });

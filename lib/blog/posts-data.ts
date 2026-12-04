@@ -26,6 +26,44 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
+    subtitle:
+      "Nghiên cứu kiểm toán trực tiếp từ Rulebook v1.6 (28/11/2026), biểu phí mới 04/12/2026 và dữ liệu on-chain trực tiếp trên hypernova.xyz/stats: pháp nhân Hypernova Systems (Cayman), vòng $3M Pre-Seed (Lemniscap), giải phẫu $4,33M payout & $638,1K dự trữ, nghịch lý tuổi thọ 0,2 ngày ở gói Tight Risk, 4 hạng rủi ro Static Drawdown, Nova Score giảm tới 80% phí thi và 9 điều khoản cấm vĩnh viễn.",
+    excerpt:
+      "Báo cáo nghiên cứu toàn diện quỹ Hypernova (hypernova.xyz) cập nhật 04/12/2026: kiến trúc 3 tầng Hyperliquid – Risk Engine – Arbitrum Smart Contracts, phễu thực tế 14.122 trader & $4,33M payout tốc độ 6,2 giây, biểu phí 4 hạng Tight/Low/Medium/High, bộ mô phỏng gói thi + add-on 90/10, 108 thị trường 24/7, Nova Score giảm giá ví Hyperliquid và đối chiếu trực tiếp với Propr.",
+    category: "market-structure",
+    categoryName: "Nghiên cứu Quỹ Prop · Hypernova",
+    themeColor: "indigo",
+    readTime: "25 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://hypernova.xyz/docs/rulebook",
+    featured: true,
+    tags: [
+      "Hypernova",
+      "Prop Firm",
+      "Hyperliquid",
+      "Arbitrum",
+      "On-Chain Payout",
+      "Static Drawdown",
+      "Nova Score",
+      "Perpetual Futures",
+      "Rulebook v1.6",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Payout & Tốc độ", value: "$4,33M · 6,2s Arbitrum" },
+      { label: "Dự trữ & Quy mô", value: "$638,1K USDC · $9,57M AuM" },
+      { label: "Cơ chế & Chia lời", value: "1-Step Static · 80%–90%" },
+    ],
+  },
+  {
     slug: "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026",
     title: "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
     subtitle:

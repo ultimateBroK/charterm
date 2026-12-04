@@ -14,10 +14,10 @@ import {
 import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
 describe("lib/blog/posts-data", () => {
-  it("contains all 33 unique archived posts with valid cover paths", () => {
-    expect(BLOG_POSTS.length).toBe(33);
+  it("contains all 34 unique archived posts with valid cover paths", () => {
+    expect(BLOG_POSTS.length).toBe(34);
     const slugs = new Set(BLOG_POSTS.map((p) => p.slug));
-    expect(slugs.size).toBe(33);
+    expect(slugs.size).toBe(34);
     for (const post of BLOG_POSTS) {
       expect(post.title.trim().length).toBeGreaterThan(0);
       if (post.coverImage) {
