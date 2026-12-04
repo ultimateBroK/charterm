@@ -751,26 +751,26 @@ function TerminalEmptyPositions({
   isVi: boolean;
 }) {
   return (
-    <div className="flex flex-1 min-h-[112px] flex-col items-center justify-center gap-2 px-4 py-6 text-center">
-      <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
-        <LayersIcon className="size-4" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-[13px] font-semibold text-foreground/90">
+    <div className="flex flex-1 min-h-0 overflow-y-auto items-center justify-center px-4 py-3 text-center">
+      <div className="flex flex-col items-center gap-1.5 max-w-md">
+        <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
+          <LayersIcon className="size-3.5" />
+        </div>
+        <p className="text-xs font-semibold text-foreground/90 leading-tight">
           {hasFilter
             ? emptyText
             : isVi
               ? "Chưa có vị thế nào đang mở"
               : "No active market exposure"}
         </p>
-        <p className="font-sans text-xs text-muted-foreground">
+        <p className="font-sans text-[11px] text-muted-foreground/85 leading-snug">
           {hasFilter
             ? isVi
               ? "Xóa từ khóa tìm kiếm để xem toàn bộ vị thế."
               : "Clear search filter to view all open trades."
             : isVi
-              ? "Lệnh mở từ MT5 sẽ tự động đồng bộ kèm hành lang SL↔TP và đồng hồ giữ lệnh."
-              : "Open MT5 positions sync automatically with live SL↔TP corridor and hold timer."}
+              ? "Các lệnh đang mở sẽ hiển thị trực tiếp kèm SL↔TP."
+              : "Open trades appear here with live SL↔TP tracking."}
         </p>
       </div>
     </div>

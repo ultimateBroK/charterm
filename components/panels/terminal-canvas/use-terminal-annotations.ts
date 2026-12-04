@@ -53,6 +53,7 @@ export interface UseTerminalAnnotationsOptions {
   positions: Mt5Position[];
   history: Mt5HistoryTrade[];
   symbol: string;
+  dataSource?: string | null;
   timeframe: string;
   indicators: IndicatorVisibility;
   clarityMode?: IndicatorClarityMode;
@@ -87,6 +88,7 @@ export function useTerminalAnnotations({
   positions,
   history,
   symbol,
+  dataSource,
   timeframe,
   indicators,
   clarityMode = "focus",
@@ -401,6 +403,7 @@ export function useTerminalAnnotations({
       atrValue,
       indicators,
       symbol,
+      dataSource,
       locale: locale as "vi" | "en",
       timeframe,
       decimals,
@@ -417,6 +420,7 @@ export function useTerminalAnnotations({
     currentPrice,
     atrValue,
     symbol,
+    dataSource,
     locale,
     timeframe,
     decimals,

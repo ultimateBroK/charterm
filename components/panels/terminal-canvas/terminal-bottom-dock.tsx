@@ -32,7 +32,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { PHONE_CHROME_H, PHONE_CHROME_MIN0, PHONE_CHROME_SIZE } from "@/lib/desk/chart-viewport";
+import {
+  PHONE_CHROME_H,
+  PHONE_CHROME_H_SM,
+  PHONE_CHROME_MIN0,
+  PHONE_CHROME_SIZE_SM,
+} from "@/lib/desk/chart-viewport";
 
 const HistoryTradesTable = lazy(() =>
   import("@/components/mt5/history-trades-table").then((m) => ({
@@ -491,7 +496,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               <ButtonGroup
                 aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}
                 className={cn(
-                  "hidden sm:flex h-9 pointer-fine:h-6 p-0.5! rounded-lg! border border-border/70 bg-card/70 items-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                  "hidden sm:flex h-8 pointer-fine:h-5 p-0.5! rounded-[6px]! border border-border/70 bg-card/70 items-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                   dockDoor.slidIn
                     ? "opacity-100 scale-100"
                     : "opacity-0 scale-95 pointer-events-none",
@@ -536,7 +541,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 <Button
                   variant="outline"
                   size="xs"
-                  className={`h-9 pointer-fine:h-6 ${PHONE_CHROME_H} gap-1 sm:gap-1.5 px-1.5 sm:px-2 rounded-lg border-border/70 bg-card/70 text-micro text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
+                  className={`h-7 pointer-fine:h-5 ${PHONE_CHROME_H_SM} gap-1 sm:gap-1.5 px-1.5 sm:px-2 rounded-[6px] border-border/70 bg-card/70 text-micro text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
                   title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                   aria-label={isVi ? "Bộ lọc hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
                 >
@@ -733,7 +738,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             {/* Quick Search */}
             <Input.Group
               size="sm"
-              className="hidden sm:flex w-36 md:w-44 h-9 pointer-fine:h-6 rounded-lg border-border/70 bg-card/70 shadow-none dark:bg-card/70"
+              className="hidden sm:flex w-36 md:w-44 h-7 pointer-fine:h-5 rounded-[6px] border-border/70 bg-card/70 shadow-none dark:bg-card/70"
             >
               <Input.Addon align="start" className="px-0 ps-2 pe-1.5 me-0">
                 <SearchIcon className="size-3 text-muted-foreground/75" />
@@ -771,9 +776,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               aria-expanded={!isChartMaximized}
               onClick={onToggleMaximizeChart}
               className={cn(
-                `size-9 pointer-fine:size-6 ${PHONE_CHROME_SIZE} rounded-lg border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150`,
+                `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,border-color,transform] duration-150`,
                 isChartMaximized &&
-                  "border-primary/45 bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
+                  "border-border/80 bg-card/85 text-primary hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10",
               )}
               title={
                 isChartMaximized
@@ -867,32 +872,40 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </span>
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-xs"
-                    onClick={() =>
-                      handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
-                    }
-                    aria-label={
-                      positionsViewMode === "deck"
-                        ? isVi
-                          ? "Chuyển sang dạng Bảng"
-                          : "Switch to Table view"
-                        : isVi
-                          ? "Chuyển sang dạng Deck"
-                          : "Switch to Deck view"
-                    }
-                    className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
-                  >
-                    {positionsViewMode === "deck" ? (
-                      <Table2Icon className="size-3.5" />
-                    ) : (
-                      <Rows3Icon className="size-3.5" />
-                    )}
-                  </Button>
+                  {filteredPositions.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-xs"
+                      onClick={() =>
+                        handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
+                      }
+                      aria-label={
+                        positionsViewMode === "deck"
+                          ? isVi
+                            ? "Chuyển sang dạng Bảng"
+                            : "Switch to Table view"
+                          : isVi
+                            ? "Chuyển sang dạng Deck"
+                            : "Switch to Deck view"
+                      }
+                      className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
+                    >
+                      {positionsViewMode === "deck" ? (
+                        <Table2Icon className="size-3.5" />
+                      ) : (
+                        <Rows3Icon className="size-3.5" />
+                      )}
+                    </Button>
+                  )}
                   <Badge
-                    variant={dockPositionsProfit >= 0 ? "success" : "destructive"}
+                    variant={
+                      dockPositionsProfit > 0
+                        ? "success"
+                        : dockPositionsProfit < 0
+                          ? "destructive"
+                          : "outline"
+                    }
                     size="sm"
                     className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
                   >

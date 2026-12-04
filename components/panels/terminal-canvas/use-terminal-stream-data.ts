@@ -6,6 +6,7 @@ import type { TradingCandle } from "@/lib/charts/types";
 import { sanitizeOhlcValues, toUnixSeconds, toUnixMillis } from "@/lib/forex/candle";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+import { isProprSupportedSymbol } from "@/lib/propr/symbol-map";
 import {
   fillCandleGaps,
   isCanonicalSessionBar,
@@ -323,16 +324,21 @@ export function useTerminalStreamData({
     source: liveSource,
   } = useCandleStream(symbol, timeframe, dataSource);
 
+  const effectiveMarketSource =
+    liveSource ??
+    seriesData?.source ??
+    (dataSource === "propr" && isProprSupportedSymbol(symbol) ? "propr" : dataSource);
+
   const [marketStatus, setMarketStatus] = useState(() =>
-    isSymbolMarketClosed(symbol),
+    isSymbolMarketClosed(symbol, Date.now(), effectiveMarketSource),
   );
   useEffect(() => {
-    setMarketStatus(isSymbolMarketClosed(symbol));
+    setMarketStatus(isSymbolMarketClosed(symbol, Date.now(), effectiveMarketSource));
     const interval = setInterval(() => {
-      setMarketStatus(isSymbolMarketClosed(symbol));
+      setMarketStatus(isSymbolMarketClosed(symbol, Date.now(), effectiveMarketSource));
     }, 30_000);
     return () => clearInterval(interval);
-  }, [symbol]);
+  }, [symbol, effectiveMarketSource]);
 
   const isLiveFeedActive = Boolean(
     liveCandle &&
@@ -581,6 +587,7 @@ export function useTerminalStreamData({
     liveCandle,
     isLiveConnected,
     liveSource,
+    effectiveMarketSource,
     isMarketClosed,
     marketClosedReason,
     marketStatusKind: marketStatus.status,

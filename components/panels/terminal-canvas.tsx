@@ -47,7 +47,6 @@ import {
   filterPrimitivesForReplay,
 } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
-import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
 import {
   buildPlaybookChartOverlays,
@@ -590,6 +589,7 @@ export function TerminalCanvas({
     seriesData,
     liveCandle,
     isLiveConnected,
+    effectiveMarketSource,
     isMarketClosed,
     marketClosedReason,
     isHolidayLiveOverride,
@@ -930,6 +930,7 @@ export function TerminalCanvas({
     positions,
     history,
     symbol,
+    dataSource: effectiveMarketSource,
     timeframe,
     indicators,
     clarityMode,
@@ -946,8 +947,9 @@ export function TerminalCanvas({
       symbol,
       disabled: barReplay.isReplayActive || isMarketClosed,
       ignoreHolidayClosed: isHolidayLiveOverride,
+      source: effectiveMarketSource,
     }),
-    [timeframe, symbol, barReplay.isReplayActive, isMarketClosed, isHolidayLiveOverride],
+    [timeframe, symbol, barReplay.isReplayActive, isMarketClosed, isHolidayLiveOverride, effectiveMarketSource],
   );
 
   const [dismissedSlWarningSig, setDismissedSlWarningSig] = useState<string | null>(null);
@@ -1421,6 +1423,7 @@ export function TerminalCanvas({
                 />
                 <ChartMarketStatusBadge
                   symbol={symbol}
+                  dataSource={effectiveMarketSource}
                   indicators={indicators}
                   onIndicatorsChange={handleIndicatorsChange}
                   isLiveFeedActive={isLiveFeedActive}
@@ -1465,7 +1468,7 @@ export function TerminalCanvas({
 
                 <div
                   role="group"
-                  aria-label={isVi ? "Mẫu và đồng hồ nến" : "Template and candle timer"}
+                  aria-label={isVi ? "Mẫu chỉ báo" : "Indicator template"}
                   className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
                 >
                   <ChartTemplateButton
@@ -1488,14 +1491,7 @@ export function TerminalCanvas({
                       <MoonIcon className="size-3 shrink-0" />
                       <span>{isVi ? "Đóng cửa" : "Closed"}</span>
                     </Badge>
-                  ) : (
-                    <CandleCountdownBadge
-                      timeframe={timeframe}
-                      symbol={symbol}
-                      isVi={isVi}
-                      ignoreHolidayClosed={isHolidayLiveOverride}
-                    />
-                  )}
+                  ) : null}
                 </div>
               </>
             }
@@ -1681,8 +1677,8 @@ export function TerminalCanvas({
                       onTimeframeChange={handleTimeframeChange}
                     />
                   </div>
-                  <div className="@[700px]/toolbar:hidden shrink-0">
-                    {isMarketClosed ? (
+                  {isMarketClosed ? (
+                    <div className="@[700px]/toolbar:hidden shrink-0">
                       <Badge
                         variant="destructive"
                         size="sm"
@@ -1692,15 +1688,8 @@ export function TerminalCanvas({
                         <MoonIcon className="size-3 shrink-0" />
                         <span>{isVi ? "Đóng" : "Closed"}</span>
                       </Badge>
-                    ) : (
-                      <CandleCountdownBadge
-                        timeframe={timeframe}
-                        symbol={symbol}
-                        isVi={isVi}
-                        ignoreHolidayClosed={isHolidayLiveOverride}
-                      />
-                    )}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 {hasChartAlertBanner && (
@@ -2038,7 +2027,6 @@ export function TerminalCanvas({
 
         {/* HANDLE PHÂN CHIA CO GIÃN */}
         <ResizableHandle
-          withHandle
           className="bg-border/60 hover:bg-primary/80 data-[resize-handle-active]:bg-primary transition-colors"
         />
 
