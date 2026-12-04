@@ -7,6 +7,7 @@ import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import { calculateRiskGuard } from "@/lib/mt5/risk-calc";
 import { analyzeBehavioralBiases } from "@/lib/desk/behavioral-bias-engine";
 import { formatCurrency } from "@/lib/mt5/format";
+import { I18nProvider } from "@/lib/i18n";
 
 const flatAccount: Mt5AccountSummary = {
   login: 88492015,
@@ -204,5 +205,67 @@ describe("AccountSpine Component", () => {
     expect(html).toContain("còn lại hôm nay");
     expect(html).toContain("Luật quỹ");
     expect(html).not.toContain("Số dư khớp Equity");
+  });
+
+  it("synchronizes Propr & Custom firm labels cleanly in EN without Vietnamese text leaks", () => {
+    const proprAccount: Mt5AccountSummary = {
+      ...flatAccount,
+      login: 39050860,
+      name: "Fighting · Phase 1",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      balance: 5000,
+      equity: 5000,
+      freeMargin: 5000,
+      initialBalance: 5000,
+      isLive: true,
+    };
+    const proprRisk = calculateRiskGuard(proprAccount, [], [], {
+      firm: "propr",
+      preset: "propr_p1",
+      modelId: "propr_classic_1step",
+      presetName: "Propr Fighting · Phase 1",
+      maxDailyLossPercent: 3,
+      maxTotalLossPercent: 6,
+      profitTargetPercent: 8,
+    }, "en");
+    const proprHtml = renderToString(
+      <I18nProvider locale="en">
+        <AccountSpine
+          account={proprAccount}
+          positions={[]}
+          history={[]}
+          risk={proprRisk}
+          biasReport={analyzeBehavioralBiases([], {})}
+          source="propr-live"
+          isLiveConnected={true}
+          onOpenRules={() => {}}
+        />
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+    expect(proprHtml).toContain("Propr");
+    expect(proprHtml).toContain("Rules");
+    expect(proprHtml).not.toContain("Tùy biến");
+
+    const customRisk = calculateRiskGuard(proprAccount, [], [], {
+      firm: "custom",
+      preset: "custom",
+      presetName: "Tùy biến (Custom)",
+    }, "en");
+    const customHtml = renderToString(
+      <I18nProvider locale="en">
+        <AccountSpine
+          account={proprAccount}
+          positions={[]}
+          history={[]}
+          risk={customRisk}
+          biasReport={analyzeBehavioralBiases([], {})}
+          source="mt5-live"
+          isLiveConnected={true}
+        />
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+    expect(customHtml).toContain(">Custom<");
+    expect(customHtml).not.toContain("Tùy biến");
   });
 });

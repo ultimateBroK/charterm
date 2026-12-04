@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { ActivityIcon, ShieldCheckIcon, TrendingUpIcon, WalletIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
-import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
+import { calculateAccountAgeFromTrades, getFirmDisplayName } from "@/lib/mt5/risk-calc";
 import type { BehavioralAuditReport } from "@/lib/desk/behavioral-bias-engine";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { formatCurrency } from "@/lib/mt5/format";
@@ -416,7 +416,7 @@ export function AccountSpine({
                 </span>
               ) : (
                 <span className="hidden sm:inline-block rounded bg-secondary px-1.5 py-0.5 font-sans text-micro font-medium text-muted-foreground">
-                  {risk.brandTheme.firmName}
+                  {getFirmDisplayName(risk.brandTheme, isVi ? "vi" : "en")}
                 </span>
               )}
             </Kpi.Actions>
@@ -613,7 +613,7 @@ export function AccountSpine({
 
             {margin > 0 && marginLevel > 0 && (
               <span className="hidden xl:inline text-micro font-mono text-muted-foreground tabular-nums">
-                Level {marginLevel.toFixed(0)}%
+                {isVi ? "Mức" : "Level"} {marginLevel.toFixed(0)}%
               </span>
             )}
           </Kpi.Content>

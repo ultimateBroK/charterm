@@ -34,6 +34,9 @@ import {
   FIRM_BRAND_THEMES,
   PROP_FIRM_MODELS,
   getModelsForFirm,
+  getFirmDisplayName,
+  getFirmShortName,
+  getPresetDisplayName,
   getModelDrawdownTypeName,
   getModelNewsRule,
   getModelHoldingRule,
@@ -105,7 +108,11 @@ export function RiskGuardCard({
     saveConfig,
     resetToAutoDetect,
   } = useRiskGuardConfig(account);
-  const config = overrideConfig ?? storedConfig;
+  const [overridePreview, setOverridePreview] = useState<RiskGuardConfig | null>(null);
+  useEffect(() => {
+    setOverridePreview(null);
+  }, [account.login, overrideConfig?.presetName, overrideConfig?.firm]);
+  const config = overridePreview ?? overrideConfig ?? storedConfig;
 
   const [isTargetPopoverOpen, setIsTargetPopoverOpen] = useState(false);
   const [customTargetAmountInput, setCustomTargetAmountInput] = useState<string>("");
@@ -134,6 +141,9 @@ export function RiskGuardCard({
   }, [isTargetPopoverOpen, config, account.initialBalance, account.balance]);
 
   const handleSaveConfig = async (newConfig: RiskGuardConfig) => {
+    if (overrideConfig) {
+      setOverridePreview(newConfig);
+    }
     await saveConfig(newConfig);
     setIsConfigOpen(false);
   };
@@ -162,29 +172,39 @@ export function RiskGuardCard({
     const model = PROP_FIRM_MODELS[modelId];
     if (!model) return;
 
+    const nextPhase: RiskPhaseId =
+      model.totalSteps === 0
+        ? "funded"
+        : model.totalSteps === 1 && (config.phase === "phase2" || config.phase === "phase3")
+          ? "phase1"
+          : model.totalSteps === 2 && config.phase === "phase3"
+            ? "phase2"
+            : config.phase;
+
     let targetPct = 0;
-    if (config.phase === "phase1") {
+    if (nextPhase === "phase1") {
       targetPct = model.profitTargetPhase1Percent;
-    } else if (config.phase === "phase2") {
+    } else if (nextPhase === "phase2") {
       targetPct = model.profitTargetPhase2Percent ?? model.profitTargetPhase1Percent;
-    } else if (config.phase === "phase3") {
+    } else if (nextPhase === "phase3") {
       targetPct = model.profitTargetPhase3Percent ?? model.profitTargetPhase1Percent;
     } else {
       targetPct = 0;
     }
 
     const phaseLabel =
-      config.phase === "phase1"
+      nextPhase === "phase1"
         ? "Phase 1"
-        : config.phase === "phase2"
+        : nextPhase === "phase2"
         ? "Phase 2"
-        : config.phase === "phase3"
+        : nextPhase === "phase3"
         ? "Phase 3"
         : "Funded";
 
     const updated: RiskGuardConfig = {
       ...config,
       firm: model.firmId,
+      phase: nextPhase,
       modelId: model.id,
       presetName: `${model.name} · ${phaseLabel}`,
       maxDailyLossPercent: model.maxDailyLossPercent,
@@ -243,6 +263,7 @@ export function RiskGuardCard({
   };
 
   const handleResetToAutoDetect = () => {
+    setOverridePreview(null);
     resetToAutoDetect();
   };
 
@@ -273,6 +294,38 @@ export function RiskGuardCard({
 
   const theme = risk.brandTheme;
   const effectiveAccentColor = isDark ? theme.accentColor : (theme.accentColorLight || theme.accentColor);
+  const localeKey = isVi ? "vi" : "en";
+  const displayFirmName = getFirmDisplayName(theme, localeKey);
+  const displayFirmShort = getFirmShortName(theme, localeKey);
+  const isLiveProprOverride = Boolean(overrideConfig && !overridePreview && config.firm === "propr");
+  const displayModelTitle = isLiveProprOverride
+    ? config.presetName.replace(/^Propr\s+/i, "")
+    : risk.selectedModel
+      ? isVi
+        ? risk.selectedModel.nameVi
+        : risk.selectedModel.name
+      : getPresetDisplayName(risk, localeKey);
+  const headerHeading =
+    displayModelTitle && displayModelTitle !== displayFirmName
+      ? `${displayFirmName} · ${displayModelTitle}`
+      : displayFirmName;
+  const drawdownBadgeLabel = getModelDrawdownTypeName(
+    risk.selectedModel,
+    localeKey,
+    risk.maxDrawdown.limitPercent,
+    risk.config.drawdownType
+  );
+  const visiblePhases: RiskPhaseId[] =
+    risk.selectedModel?.totalSteps === 0
+      ? ["funded"]
+      : risk.selectedModel?.totalSteps === 1
+        ? ["phase1", "funded"]
+        : [
+            "phase1",
+            "phase2",
+            ...(risk.selectedModel?.totalSteps === 3 ? (["phase3"] as RiskPhaseId[]) : []),
+            "funded",
+          ];
 
   const getStatusBadge = (status: RiskStatusLevel) => {
     switch (status) {
@@ -346,7 +399,7 @@ export function RiskGuardCard({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight font-sans">
-                {theme.firmName} · {risk.selectedModel?.name || config.presetName}
+                {headerHeading}
               </h3>
 
               {/* Status Badge */}
@@ -364,10 +417,10 @@ export function RiskGuardCard({
                 variant="outline"
                 size="sm"
                 className="font-mono font-bold border-border/40 bg-muted/40 text-foreground/90"
-                title={isVi ? `Cơ chế drawdown: ${getModelDrawdownTypeName(risk.selectedModel, "vi")}` : `Drawdown rule: ${getModelDrawdownTypeName(risk.selectedModel, "en")}`}
+                title={isVi ? `Cơ chế drawdown: ${drawdownBadgeLabel}` : `Drawdown rule: ${drawdownBadgeLabel}`}
               >
                 <span className="size-1.5 rounded-full" style={{ backgroundColor: effectiveAccentColor }} />
-                <span>{getModelDrawdownTypeName(risk.selectedModel, isVi ? "vi" : "en")}</span>
+                <span>{drawdownBadgeLabel}</span>
               </Badge>
 
               {/* Auto-detected Pill Badge */}
@@ -376,10 +429,10 @@ export function RiskGuardCard({
                   variant="outline"
                   size="sm"
                   className="hidden sm:inline-flex font-mono font-semibold border-border/40 bg-muted/40 text-muted-foreground"
-                  title={isVi ? `Khớp tự động từ thông tin tài khoản MT5 (${risk.autoDetection.detectedFrom})` : `Auto-detected from MT5 account (${risk.autoDetection.detectedFrom})`}
+                  title={isVi ? `Khớp tự động từ thông tin tài khoản (${risk.autoDetection.detectedFrom})` : `Auto-detected from account (${risk.autoDetection.detectedFrom})`}
                 >
                   <ZapIcon className="size-2.5 text-warn animate-pulse" />
-                  <span>Auto-detect</span>
+                  <span>{isVi ? "Tự nhận diện" : "Auto-detect"}</span>
                 </Badge>
               )}
 
@@ -417,10 +470,14 @@ export function RiskGuardCard({
               }
             >
               <SparklesIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
-              <span className="font-bold">{theme.shortName}</span>
+              <span className="font-bold">{displayFirmShort}</span>
               <span className="text-muted-foreground/60">·</span>
               <span className="font-semibold truncate max-w-[120px] sm:max-w-[150px]">
-                {risk.selectedModel?.name || (isVi ? "Chọn Model" : "Select Model")}
+                {isLiveProprOverride
+                  ? displayModelTitle
+                  : risk.selectedModel
+                    ? (isVi ? risk.selectedModel.nameVi : risk.selectedModel.name)
+                    : (isVi ? "Chọn Model" : "Select Model")}
               </span>
               <ChevronDownIcon className="size-3 opacity-60 ml-0.5" />
             </Menu.Trigger>
@@ -433,8 +490,8 @@ export function RiskGuardCard({
               </Menu.Group>
               <Menu.Separator />
 
-              {/* Grouped by 4 Prop Firms */}
-              {(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => {
+              {/* Grouped by 5 Prop Firms */}
+              {(["propr", "goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => {
                 const f = FIRM_BRAND_THEMES[firmId];
                 const models = getModelsForFirm(firmId);
                 const isCurrentFirm = config.firm === firmId;
@@ -444,7 +501,7 @@ export function RiskGuardCard({
                     <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-foreground/90 dark:text-white/90 bg-muted/60 dark:bg-white/[0.03] rounded-md mb-1">
                       <span className="flex items-center gap-1.5">
                         <span className="size-2 rounded-full" style={{ backgroundColor: isDark ? f.accentColor : (f.accentColorLight || f.accentColor) }} />
-                        {f.firmName}
+                        {getFirmDisplayName(f, localeKey)}
                       </span>
                       {isCurrentFirm && (
                         <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-muted text-muted-foreground dark:bg-white/10 dark:text-white/70">
@@ -470,7 +527,7 @@ export function RiskGuardCard({
                           >
                             <div className="min-w-0 pr-2">
                               <div className="flex items-center gap-1.5 font-medium">
-                                <span className="truncate">{model.name}</span>
+                                <span className="truncate">{isVi ? model.nameVi : model.name}</span>
                                 {model.id === "goat_2step_goat" && (
                                   <span className="text-[11px] px-1 py-0.2 rounded bg-warn/20 text-warn border border-warn/30 font-mono">
                                     User
@@ -478,11 +535,11 @@ export function RiskGuardCard({
                                 )}
                               </div>
                               <div className="text-[11px] text-muted-foreground dark:text-muted-foreground font-mono truncate">
-                                Daily {model.maxDailyLossPercent}% · Max {model.maxTotalLossPercent}% · {getModelDrawdownTypeName(model, isVi ? "vi" : "en")}
+                                {isVi ? "Ngày" : "Daily"} {model.maxDailyLossPercent}% · Max {model.maxTotalLossPercent}% · {getModelDrawdownTypeName(model, localeKey)}
                               </div>
                             </div>
                             <span className="shrink-0 text-[11px] font-mono font-semibold opacity-70">
-                              {model.totalSteps === 0 ? "Instant" : `${model.totalSteps}-Step`}
+                              {model.totalSteps === 0 ? "Instant" : isVi ? `${model.totalSteps}-Bước` : `${model.totalSteps}-Step`}
                             </span>
                           </Button>
                         );
@@ -494,18 +551,26 @@ export function RiskGuardCard({
 
               <Menu.Separator className="my-1" />
 
-              {/* Reset to Auto-detect option */}
-              {autoDet.isAutoDetected && (
+              {/* Reset to Live Propr or Auto-detect option */}
+              {(autoDet.isAutoDetected || overridePreview) && (
                 <Menu.Item
                   onClick={handleResetToAutoDetect}
                   className="flex items-center justify-between px-2 py-1.5 cursor-pointer rounded-md text-[11px] text-warn hover:bg-warn/10"
                 >
                   <span className="flex items-center gap-1.5">
                     <RotateCcwIcon className="size-3 text-warn" />
-                    <span>{isVi ? "Tự động khớp lại từ MT5" : "Reset to Auto-detect"}</span>
+                    <span>
+                      {overridePreview
+                        ? isVi
+                          ? "Quay về thông số Propr Live"
+                          : "Reset to Propr Live"
+                        : isVi
+                          ? "Tự động khớp lại từ tài khoản"
+                          : "Reset to Auto-detect"}
+                    </span>
                   </span>
                   <span className="text-[11px] font-mono opacity-70">
-                    {autoDet.suggestedModelId}
+                    {overridePreview ? "Live" : autoDet.suggestedModelId}
                   </span>
                 </Menu.Item>
               )}
@@ -514,7 +579,7 @@ export function RiskGuardCard({
 
           {/* Phase Quick Toggle (P1 | P2 | P3? | Funded) */}
           <ButtonGroup aria-label={isVi ? "Giai đoạn tài khoản" : "Account phase"}>
-            {(["phase1", "phase2", ...(risk.selectedModel?.totalSteps === 3 ? (["phase3"] as RiskPhaseId[]) : []), "funded"] as RiskPhaseId[]).map((phaseId) => {
+            {visiblePhases.map((phaseId) => {
               const isActive = config.phase === phaseId;
               const label = phaseId === "phase1" ? "P1" : phaseId === "phase2" ? "P2" : phaseId === "phase3" ? "P3" : "Funded";
               return (
@@ -566,7 +631,7 @@ export function RiskGuardCard({
                   className="h-6 px-2 text-[11px] text-muted-foreground"
                 >
                   <RotateCcwIcon className="size-3" />
-                  Reset
+                  {isVi ? "Mặc định" : "Reset"}
                 </Button>
               </div>
 
@@ -576,8 +641,8 @@ export function RiskGuardCard({
                     {isVi ? "Model Quỹ (Playbook 2026)" : "Account Model (Playbook 2026)"}
                   </Label>
                   <Select
-                    items={(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).flatMap((firmId) =>
-                      getModelsForFirm(firmId).map((m) => ({ value: m.id, label: m.name })),
+                    items={(["propr", "goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).flatMap((firmId) =>
+                      getModelsForFirm(firmId).map((m) => ({ value: m.id, label: isVi ? m.nameVi : m.name })),
                     )}
                     value={tempConfig.modelId || null}
                     onValueChange={(val) => {
@@ -592,6 +657,14 @@ export function RiskGuardCard({
                             : tempConfig.phase === "phase3"
                             ? (m.profitTargetPhase3Percent ?? m.profitTargetPhase1Percent)
                             : 0;
+                        const phaseLabel =
+                          tempConfig.phase === "phase1"
+                            ? "Phase 1"
+                            : tempConfig.phase === "phase2"
+                              ? "Phase 2"
+                              : tempConfig.phase === "phase3"
+                                ? "Phase 3"
+                                : "Funded";
                         setTempConfig({
                           ...tempConfig,
                           firm: m.firmId,
@@ -601,7 +674,7 @@ export function RiskGuardCard({
                           drawdownType: m.drawdownType,
                           minTradingDays: m.minTradingDays,
                           profitTargetPercent: targetPct,
-                          presetName: `${m.name} · ${tempConfig.phase === "phase1" ? "Phase 1" : tempConfig.phase === "phase2" ? "Phase 2" : "Funded"}`,
+                          presetName: `${m.name} · ${phaseLabel}`,
                         });
                       }
                     }}
@@ -610,14 +683,14 @@ export function RiskGuardCard({
                       <Select.Value placeholder={isVi ? "-- Chọn Model chính xác --" : "-- Select Model --"} />
                     </Select.Trigger>
                     <Select.Content className="max-h-60">
-                      {(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => (
+                      {(["propr", "goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => (
                         <Select.Group key={firmId}>
                           <Select.GroupLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2 py-1">
-                            {FIRM_BRAND_THEMES[firmId].firmName}
+                            {getFirmDisplayName(FIRM_BRAND_THEMES[firmId], localeKey)}
                           </Select.GroupLabel>
                           {getModelsForFirm(firmId).map((m) => (
                             <Select.Item key={m.id} value={m.id} className="text-xs">
-                              {m.name} (Daily {m.maxDailyLossPercent}%, Max {m.maxTotalLossPercent}%)
+                              {isVi ? m.nameVi : m.name} ({isVi ? "Ngày" : "Daily"} {m.maxDailyLossPercent}%, Max {m.maxTotalLossPercent}%)
                             </Select.Item>
                           ))}
                         </Select.Group>
@@ -798,7 +871,7 @@ export function RiskGuardCard({
                 <RollingNumber value={risk.daily.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
               </div>
               <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-semibold">
-                max -{risk.daily.limitPercent}%
+                {isVi ? "tối đa" : "max"} -{risk.daily.limitPercent}%
               </span>
             </div>
           </div>
@@ -833,8 +906,11 @@ export function RiskGuardCard({
           {/* Prop Firm Base Mode Pill */}
           <div
             className="mt-1 px-2 py-0.5 rounded bg-muted/20 border border-border/20 text-[11px] font-mono text-muted-foreground truncate"
-            title={risk.resetInfo?.ruleExplanationVi}
+            title={isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn}
           >
+            {risk.config.firm === "propr" && (
+              isVi ? "Mốc: Balance lúc 00:00 UTC (07:00 VN)" : "Base: 00:00 UTC Balance (07:00 ICT)"
+            )}
             {risk.config.firm === "goat" && (
               risk.config.modelId === "goat_1dollar"
                 ? (isVi ? "Mốc: 3% vốn ban đầu ($30 cố định)" : "Base: 3% initial ($30 static)")
@@ -850,7 +926,7 @@ export function RiskGuardCard({
           {risk.daily.isSoftPause && (
             <div
               className="mt-1 px-2 py-0.5 rounded bg-warn/15 border border-warn/30 text-warn text-[11px] font-mono font-semibold truncate"
-              title={risk.daily.softPauseExplanationVi}
+              title={isVi ? risk.daily.softPauseExplanationVi : risk.daily.softPauseExplanationEn}
             >
               {isVi ? "Daily Pause (Soft: Tạm dừng giao dịch trong ngày)" : "Daily Pause (Soft: Resumes after reset)"}
             </div>
@@ -948,7 +1024,7 @@ export function RiskGuardCard({
                 <RollingNumber value={risk.maxDrawdown.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
               </div>
               <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-semibold">
-                max -{risk.maxDrawdown.limitPercent}%
+                {isVi ? "tối đa" : "max"} -{risk.maxDrawdown.limitPercent}%
               </span>
             </div>
           </div>
@@ -988,7 +1064,7 @@ export function RiskGuardCard({
                     title={isVi ? "Mục tiêu tùy chỉnh đã lưu trong database SQLite" : "Custom target saved to SQLite DB"}
                   >
                     <DatabaseIcon className="size-2.5" />
-                    Custom
+                    {isVi ? "Tùy chỉnh" : "Custom"}
                   </span>
                 )}
               </div>
@@ -1171,7 +1247,11 @@ export function RiskGuardCard({
                 )}
               </span>
               <span className="text-foreground/90 font-semibold font-mono tabular-nums">
-                {config.profitTargetPercent > 0 || risk.profitTarget.isCustom ? `+${risk.profitTarget.targetPercent.toFixed(1)}% target` : "Live P&L"}
+                {config.profitTargetPercent > 0 || risk.profitTarget.isCustom
+                  ? `+${risk.profitTarget.targetPercent.toFixed(1)}% ${isVi ? "mục tiêu" : "target"}`
+                  : isVi
+                    ? "Lãi/Lỗ thực"
+                    : "Live P&L"}
               </span>
             </div>
           </div>
@@ -1277,7 +1357,7 @@ export function RiskGuardCard({
                 )}
               </span>
               <span className="text-muted-foreground font-medium font-mono">
-                {theme.shortName} · {config.phase === "phase1" ? "Phase 1" : config.phase === "phase2" ? "Phase 2" : config.phase === "phase3" ? "Phase 3" : "Funded"}
+                {displayFirmShort} · {config.phase === "phase1" ? "Phase 1" : config.phase === "phase2" ? "Phase 2" : config.phase === "phase3" ? "Phase 3" : "Funded"}
               </span>
             </div>
           </div>
@@ -1302,7 +1382,7 @@ export function RiskGuardCard({
       </div>
 
       {/* 3. Playbook 2026 rules ribbon */}
-      {risk.selectedModel && (
+      {(risk.selectedModel || risk.config.firm === "propr") && (
         <div className="relative z-10 mt-3 p-2.5 sm:p-3 rounded-xl bg-muted/30 border border-border/80 text-xs font-sans">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
             {/* Drawdown & Daily hard stop */}
@@ -1315,7 +1395,7 @@ export function RiskGuardCard({
                   {isVi ? "Cơ chế Drawdown" : "Drawdown Rule"}
                 </span>
                 <div className="truncate text-xs font-semibold text-foreground">
-                  <span>{getModelDrawdownTypeName(risk.selectedModel, isVi ? "vi" : "en")}</span>
+                  <span>{drawdownBadgeLabel}</span>
                   <span className="text-muted-foreground font-mono text-[11px] ml-1">
                     ({risk.config.maxDailyLossPercent}% / {risk.config.maxTotalLossPercent}%)
                   </span>
@@ -1334,15 +1414,35 @@ export function RiskGuardCard({
                 </span>
                 <span
                   className="text-foreground font-semibold font-mono text-xs truncate block"
-                  title={`${risk.resetInfo?.ruleExplanationVi || ""} (${risk.resetInfo?.isDstActive ? (isVi ? "Đang áp dụng giờ mùa hè DST" : "Daylight Saving active") : (isVi ? "Giờ mùa đông tiêu chuẩn" : "Standard winter time")})`}
+                  title={`${(isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn) || ""} (${
+                    risk.config.firm === "propr"
+                      ? isVi
+                        ? "Giờ UTC cố định (Không đổi DST)"
+                        : "Fixed UTC (No DST)"
+                      : risk.resetInfo?.isDstActive
+                        ? isVi
+                          ? "Đang áp dụng giờ mùa hè DST"
+                          : "Daylight Saving active"
+                        : isVi
+                          ? "Giờ mùa đông tiêu chuẩn"
+                          : "Standard winter time"
+                  })`}
                 >
-                  {risk.resetInfo?.resetTimeFormatted || getModelResetTime(risk.selectedModel, isVi ? "vi" : "en")}
+                  {risk.resetInfo?.resetTimeFormatted || getModelResetTime(risk.selectedModel, localeKey)}
                   {liveCountdown ? ` · ${isVi ? `Còn ${liveCountdown}` : `${liveCountdown} left`}` : ""}
                 </span>
                 <span className="text-[11px] text-muted-foreground font-mono block truncate">
-                  {risk.resetInfo?.isDstActive
-                    ? (isVi ? "Giờ mùa hè (DST)" : "Daylight Saving (DST)")
-                    : (isVi ? "Giờ mùa đông tiêu chuẩn" : "Standard winter time")}
+                  {risk.config.firm === "propr"
+                    ? isVi
+                      ? "Giờ UTC cố định (Không đổi DST)"
+                      : "Fixed UTC (No DST)"
+                    : risk.resetInfo?.isDstActive
+                      ? isVi
+                        ? "Giờ mùa hè (DST)"
+                        : "Daylight Saving (DST)"
+                      : isVi
+                        ? "Giờ mùa đông tiêu chuẩn"
+                        : "Standard winter time"}
                 </span>
               </div>
             </div>
@@ -1355,8 +1455,8 @@ export function RiskGuardCard({
                 <span className="text-muted-foreground block text-[11px] uppercase font-bold tracking-wider">
                   {isVi ? "Luật Tin tức" : "News Rule"}
                 </span>
-                <span className="text-foreground font-semibold text-xs truncate block" title={getModelNewsRule(risk.selectedModel, isVi ? "vi" : "en")}>
-                  {getModelNewsRule(risk.selectedModel, isVi ? "vi" : "en")}
+                <span className="text-foreground font-semibold text-xs truncate block" title={getModelNewsRule(risk.selectedModel, localeKey)}>
+                  {getModelNewsRule(risk.selectedModel, localeKey)}
                 </span>
               </div>
             </div>
@@ -1370,8 +1470,8 @@ export function RiskGuardCard({
                 <span className="text-muted-foreground block text-[11px] uppercase font-bold tracking-wider">
                   {isVi ? "Quy định giữ lệnh" : "Holding Rule"}
                 </span>
-                <span className="text-foreground font-semibold text-xs truncate block" title={getModelHoldingRule(risk.selectedModel, isVi ? "vi" : "en")}>
-                  {getModelHoldingRule(risk.selectedModel, isVi ? "vi" : "en")}
+                <span className="text-foreground font-semibold text-xs truncate block" title={getModelHoldingRule(risk.selectedModel, localeKey)}>
+                  {getModelHoldingRule(risk.selectedModel, localeKey)}
                 </span>
               </div>
             </div>
@@ -1440,7 +1540,7 @@ export function RiskGuardCard({
                 <ShieldCheckIcon className="size-4" />
               </div>
               <span>
-                {isVi ? `Quy định tin tức & cuối tuần (${theme.firmName})` : `News & Weekend Rules (${theme.firmName})`}
+                {isVi ? `Quy định tin tức & cuối tuần (${displayFirmName})` : `News & Weekend Rules (${displayFirmName})`}
               </span>
             </div>
             <div className="space-y-1.5 text-muted-foreground text-[11px] leading-relaxed">

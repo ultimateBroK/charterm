@@ -11,7 +11,7 @@ import {
   TargetIcon,
 } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
-import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
+import { getPresetDisplayName, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import {
   Gauge,
   GaugeArc,
@@ -199,7 +199,7 @@ export function ChallengeMeters({
   const modelDisplayName =
     risk.selectedModel
       ? (isVi ? risk.selectedModel.nameVi : risk.selectedModel.name)
-      : (risk.config?.presetName || risk.config?.firm?.toUpperCase() || (isVi ? "Tài khoản Quỹ" : "Prop Firm"));
+      : (getPresetDisplayName(risk, isVi ? "vi" : "en") || risk.config?.firm?.toUpperCase() || (isVi ? "Tài khoản Quỹ" : "Prop Firm"));
 
   return (
     <section
@@ -625,7 +625,7 @@ export function ChallengeMeters({
               {/* Prop Firm Reset Countdown badge */}
               <div
                 className="flex items-center justify-center gap-1 text-[11px] w-full px-1.5 py-0.5 rounded-md bg-muted/30 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/45 transition-colors"
-                title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", " VN") || "05:00 VN"}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${risk.resetInfo?.ruleExplanationVi || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
+                title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", isVi ? " VN" : " ICT") || (isVi ? "05:00 VN" : "05:00 ICT")}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${(isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn) || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
                 <ClockIcon className="size-3 shrink-0 text-warn" />
                 <span className="text-muted-foreground font-medium whitespace-nowrap">

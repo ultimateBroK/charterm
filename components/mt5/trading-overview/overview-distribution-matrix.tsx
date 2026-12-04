@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ClockIcon, ShieldCheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
@@ -84,6 +84,17 @@ export const OverviewDistributionMatrix: React.FC<
   OverviewDistributionMatrixProps
 > = ({ data, isVi, className }) => {
   const [weeklyMode, setWeeklyMode] = useState<WeeklyMode>("count");
+  const [nowUtc7Minutes, setNowUtc7Minutes] = useState<number | null>(null);
+
+  useEffect(() => {
+    const syncClock = () => {
+      const now = new Date();
+      setNowUtc7Minutes(((now.getUTCHours() + 7) % 24) * 60 + now.getUTCMinutes());
+    };
+    syncClock();
+    const timer = setInterval(syncClock, 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const activeWeekdays = useMemo(() => {
     const all = data.weeklyDistribution ?? [];
@@ -431,8 +442,8 @@ export const OverviewDistributionMatrix: React.FC<
         </Frame.Header>
 
         <Frame.Panel className="flex-1 min-h-0 rounded-xl flex flex-col justify-between overflow-hidden">
-          {/* A. Session P&L Share Ribbon */}
-          <div className="px-3 py-2 border-b border-border/60 bg-muted/20 shrink-0 space-y-1.5">
+          {/* A. Session P&L Share + Live 24H UTC+7 Session Clock */}
+          <div className="px-3 py-2.5 border-b border-border/60 bg-muted/20 shrink-0 space-y-2">
             <div className="flex items-center justify-between gap-2 text-micro tabular-nums">
               <span className="text-muted-foreground font-medium">
                 {isVi ? "Tỷ trọng lợi nhuận phiên" : "Session P&L share"}
@@ -454,21 +465,63 @@ export const OverviewDistributionMatrix: React.FC<
               </span>
             </div>
 
-            <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted/70 gap-px">
-              {sessionSummary.items.map(({ session: s, sharePct }) => {
-                if (sharePct <= 0) return null;
-                const meta = SESSION_META[s.name] ?? FALLBACK_SESSION_META;
-                const segColor = s.type === "LOSS" ? "bg-bear/80" : meta.dotClass;
+            {sessionSummary.totalTrades > 0 ? (
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/70 gap-px">
+                {sessionSummary.items.map(({ session: s, sharePct }) => {
+                  if (sharePct <= 0) return null;
+                  const meta = SESSION_META[s.name] ?? FALLBACK_SESSION_META;
+                  const segColor = s.type === "LOSS" ? "bg-bear/80" : meta.dotClass;
+                  return (
+                    <div
+                      key={s.name}
+                      className={cn("h-full transition-[width] duration-300", segColor)}
+                      style={{ width: `${sharePct}%` }}
+                      title={`${s.name}: ${sharePct.toFixed(0)}% (${formatSignedUsd(s.netPnl ?? 0)})`}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              (() => {
+                const nowPct =
+                  nowUtc7Minutes != null
+                    ? Math.min(99, Math.max(1, (nowUtc7Minutes / 1440) * 100))
+                    : null;
+                const timelineSegments = [
+                  { key: "nyc-am", label: "NYC", spanPct: (5 / 24) * 100, active: liveSessionName === "New York", tone: "bg-warn/35" },
+                  { key: "oth-am", label: "OTH", spanPct: (2 / 24) * 100, active: liveSessionName === "Outside", tone: "bg-muted-foreground/20" },
+                  { key: "asia", label: "ASIA", spanPct: (6 / 24) * 100, active: liveSessionName === "Asia", tone: "bg-info/35" },
+                  { key: "oth-mid", label: "OTH", spanPct: (1 / 24) * 100, active: liveSessionName === "Outside", tone: "bg-muted-foreground/20" },
+                  { key: "ldn", label: "LDN", spanPct: (6 / 24) * 100, active: liveSessionName === "London", tone: "bg-bull/35" },
+                  { key: "nyc-pm", label: "NYC", spanPct: (4 / 24) * 100, active: liveSessionName === "New York", tone: "bg-warn/35" },
+                ];
                 return (
                   <div
-                    key={s.name}
-                    className={cn("h-full transition-[width] duration-300", segColor)}
-                    style={{ width: `${sharePct}%` }}
-                    title={`${s.name}: ${sharePct.toFixed(0)}% (${formatSignedUsd(s.netPnl ?? 0)})`}
-                  />
+                    className="relative h-2 w-full rounded-full bg-muted/60 overflow-visible flex gap-px"
+                    title={isVi ? "Trục phiên 24H (UTC+7)" : "24H Session Clock (UTC+7)"}
+                  >
+                    {timelineSegments.map((seg) => (
+                      <div
+                        key={seg.key}
+                        style={{ width: `${seg.spanPct}%` }}
+                        className={cn(
+                          "h-full first:rounded-l-full last:rounded-r-full transition-opacity",
+                          seg.tone,
+                          seg.active ? "opacity-100" : "opacity-45",
+                        )}
+                      />
+                    ))}
+                    {nowPct != null && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rounded-full bg-foreground ring-2 ring-background shadow-xs"
+                        style={{ left: `${nowPct}%` }}
+                      />
+                    )}
+                  </div>
                 );
-              })}
-            </div>
+              })()
+            )}
 
             <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
               {sessionSummary.items.map(({ session: s, sharePct }) => {
@@ -487,8 +540,8 @@ export const OverviewDistributionMatrix: React.FC<
             </div>
           </div>
 
-          {/* B. 4 Full-Width Session Ledger Rows */}
-          <div className="flex-1 min-h-0 flex flex-col divide-y divide-border/50">
+          {/* B. 2x2 Bento Session Edge Grid */}
+          <div className="flex-1 min-h-0 p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {sessionSummary.items.map(({ session: sess }) => {
               const isProfit = sess.type === "PROFIT";
               const isLoss = sess.type === "LOSS";
@@ -510,36 +563,25 @@ export const OverviewDistributionMatrix: React.FC<
                   ? "Other"
                   : sess.timeRangeUtc7.replace(" (UTC+7)", "").replace(" - ", "–")
                 : null;
-              const indicatorClass = isLive
-                ? "bg-bull"
-                : isLoss
-                  ? "bg-bear/75"
-                  : isLead
-                    ? "bg-bull/45"
-                    : "bg-border/60";
 
               return (
                 <div
                   key={sess.name}
                   className={cn(
-                    "relative flex-1 min-h-[78px] px-3 py-2 flex flex-col justify-center gap-1.5 transition-colors",
+                    "rounded-xl border p-2.5 flex flex-col justify-between gap-2 transition-colors min-w-0",
                     isLive
-                      ? "bg-bull/[0.035]"
+                      ? "border-bull/35 bg-bull/[0.04]"
                       : isLoss
-                        ? "bg-bear/[0.025] hover:bg-bear/[0.04]"
-                        : "hover:bg-muted/25",
+                        ? "border-bear/25 bg-bear/[0.025] hover:border-bear/40"
+                        : isLead
+                          ? "border-primary/30 bg-primary/[0.03] hover:border-primary/45"
+                          : sess.trades > 0
+                            ? "border-border bg-background/50 hover:border-border-strong"
+                            : "border-border/60 bg-background/30 hover:border-border",
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "absolute left-0 inset-y-2 w-0.5 rounded-r-full",
-                      indicatorClass,
-                    )}
-                  />
-
-                  {/* Top line: Session code + name + LIVE/TOP + window | Net $ + % */}
-                  <div className="flex items-center justify-between gap-2">
+                  {/* Card Top: Code + Name + LIVE/TOP | Window */}
+                  <div className="flex items-center justify-between gap-1.5 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className={cn(
@@ -553,7 +595,10 @@ export const OverviewDistributionMatrix: React.FC<
                         {sess.name}
                       </span>
                       {isLive ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-bull/15 text-bull text-micro font-mono font-bold leading-none uppercase shrink-0">
+                        <span
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-bull/15 text-bull text-micro font-mono font-bold leading-none uppercase shrink-0"
+                          title={isVi ? "Phiên đang hoạt động" : "Live session"}
+                        >
                           <span className="size-1.5 rounded-full bg-bull animate-pulse" />
                           LIVE
                         </span>
@@ -562,134 +607,140 @@ export const OverviewDistributionMatrix: React.FC<
                           TOP
                         </span>
                       ) : null}
-                      {windowLabel && (
-                        <span className="text-micro font-mono text-muted-foreground/80 tabular-nums hidden sm:inline shrink-0">
-                          {windowLabel}
-                        </span>
-                      )}
                     </div>
 
-                    <div className="flex items-baseline gap-1.5 font-mono tabular-nums shrink-0">
-                      {typeof sess.netPnl === "number" && sess.trades > 0 ? (
-                        <>
-                          <span
-                            className={cn(
-                              "text-kpi-sm font-bold leading-none",
-                              isProfit
-                                ? "text-bull"
-                                : isLoss
-                                  ? "text-bear"
-                                  : "text-foreground",
-                            )}
-                          >
-                            {formatSignedUsd(sess.netPnl)}
-                          </span>
-                          <span
-                            className={cn(
-                              "text-caption font-semibold leading-none",
-                              isProfit
-                                ? "text-bull/80"
-                                : isLoss
-                                  ? "text-bear/80"
-                                  : "text-muted-foreground",
-                            )}
-                          >
-                            {sess.profitPercent > 0 ? "+" : ""}
-                            {sess.profitPercent.toFixed(2)}%
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-kpi-sm font-bold leading-none text-muted-foreground">
-                          0.00%
-                        </span>
-                      )}
-                    </div>
+                    {windowLabel && (
+                      <span className="text-micro font-mono text-muted-foreground/80 tabular-nums shrink-0">
+                        {windowLabel}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Bottom line: PF / EXP / HOLD telemetry | Trades + WR% + Progress */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3 flex-1 min-w-0 font-mono tabular-nums">
-                      <div className="min-w-0">
-                        <span className="text-micro text-muted-foreground uppercase mr-1">
-                          PF
-                        </span>
+                  {/* Card Hero: Net P&L & ROI % */}
+                  <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
+                    {typeof sess.netPnl === "number" && sess.trades > 0 ? (
+                      <>
                         <span
                           className={cn(
-                            "text-caption font-bold",
-                            pfDisplay === "∞" || (sess.profitFactor ?? 0) >= 1.5
+                            "text-kpi-sm font-bold leading-none",
+                            isProfit
                               ? "text-bull"
-                              : sess.trades > 0 && (sess.profitFactor ?? 0) < 1
+                              : isLoss
                                 ? "text-bear"
                                 : "text-foreground",
                           )}
                         >
-                          {pfDisplay}
-                        </span>
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-micro text-muted-foreground uppercase mr-1">
-                          EXP
+                          {formatSignedUsd(sess.netPnl)}
                         </span>
                         <span
                           className={cn(
-                            "text-caption font-bold",
-                            sess.trades <= 0
-                              ? "text-muted-foreground"
-                              : (sess.expectancy ?? 0) > 0
-                                ? "text-bull"
-                                : (sess.expectancy ?? 0) < 0
-                                  ? "text-bear"
-                                  : "text-foreground",
+                            "text-caption font-semibold leading-none",
+                            isProfit
+                              ? "text-bull/85"
+                              : isLoss
+                                ? "text-bear/85"
+                                : "text-muted-foreground",
                           )}
                         >
-                          {sess.trades > 0 ? formatSignedUsd(sess.expectancy ?? 0) : "—"}
+                          {sess.profitPercent > 0 ? "+" : ""}
+                          {sess.profitPercent.toFixed(2)}%
                         </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-kpi-sm font-bold leading-none text-muted-foreground/65">
+                          $0.00
+                        </span>
+                        <span className="text-micro font-medium leading-none text-muted-foreground/70">
+                          {isVi ? "Chưa có lệnh" : "Idle"}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Card Win/Loss Progress + Trade Count */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-micro font-mono tabular-nums leading-none">
+                      <span className="text-foreground/85 font-semibold">
+                        {sess.trades}T{" "}
+                        <span className="text-muted-foreground font-normal">
+                          ({wins}W/{losses}L)
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "font-bold",
+                          sess.trades <= 0
+                            ? "text-muted-foreground"
+                            : sess.winRate >= 50
+                              ? "text-bull"
+                              : sess.winRate >= 35
+                                ? "text-foreground/90"
+                                : "text-bear",
+                        )}
+                      >
+                        {sess.trades > 0 ? `${sess.winRate.toFixed(0)}% WR` : "—"}
+                      </span>
+                    </div>
+                    <Progress
+                      size="xs"
+                      aria-label={`${sess.name} win loss ratio`}
+                      segments={
+                        sess.trades > 0
+                          ? [
+                              { value: winShare, color: "success", label: `${wins}W` },
+                              { value: lossShare, color: "destructive", label: `${losses}L` },
+                            ]
+                          : [{ value: 100, color: "muted" }]
+                      }
+                    />
+                  </div>
+
+                  {/* Card Telemetry Strip: Stacked PF / EXP / HOLD */}
+                  <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-muted/25 border border-border/50 px-2 py-1.5 font-mono tabular-nums text-center">
+                    <div className="min-w-0">
+                      <div className="text-micro text-muted-foreground uppercase leading-none">
+                        PF
                       </div>
-                      <div className="min-w-0">
-                        <span className="text-micro text-muted-foreground uppercase mr-1">
-                          HOLD
-                        </span>
-                        <span className="text-caption font-bold text-foreground/90">
-                          {sess.avgDuration || "—"}
-                        </span>
+                      <div
+                        className={cn(
+                          "text-caption font-bold mt-1 leading-none",
+                          pfDisplay === "∞" || (sess.profitFactor ?? 0) >= 1.5
+                            ? "text-bull"
+                            : sess.trades > 0 && (sess.profitFactor ?? 0) < 1
+                              ? "text-bear"
+                              : "text-foreground/85",
+                        )}
+                      >
+                        {pfDisplay}
                       </div>
                     </div>
-
-                    <div className="w-[112px] sm:w-[132px] shrink-0 flex flex-col gap-1">
-                      <div className="flex items-center justify-between text-micro font-mono tabular-nums leading-none">
-                        <span className="text-foreground/85 font-semibold">
-                          {sess.trades}T{" "}
-                          <span className="text-muted-foreground font-normal">
-                            ({wins}W/{losses}L)
-                          </span>
-                        </span>
-                        <span
-                          className={cn(
-                            "font-bold",
-                            sess.trades <= 0
-                              ? "text-muted-foreground"
-                              : sess.winRate >= 50
-                                ? "text-bull"
-                                : sess.winRate >= 35
-                                  ? "text-foreground/90"
-                                  : "text-bear",
-                          )}
-                        >
-                          {sess.trades > 0 ? `${sess.winRate.toFixed(0)}%` : "—"}
-                        </span>
+                    <div className="min-w-0 border-x border-border/40 px-1">
+                      <div className="text-micro text-muted-foreground uppercase leading-none">
+                        EXP
                       </div>
-                      <Progress
-                        size="xs"
-                        aria-label={`${sess.name} win loss ratio`}
-                        segments={
-                          sess.trades > 0
-                            ? [
-                                { value: winShare, color: "success", label: `${wins}W` },
-                                { value: lossShare, color: "destructive", label: `${losses}L` },
-                              ]
-                            : [{ value: 100, color: "muted" }]
-                        }
-                      />
+                      <div
+                        className={cn(
+                          "text-caption font-bold mt-1 leading-none truncate",
+                          sess.trades <= 0
+                            ? "text-muted-foreground"
+                            : (sess.expectancy ?? 0) > 0
+                              ? "text-bull"
+                              : (sess.expectancy ?? 0) < 0
+                                ? "text-bear"
+                                : "text-foreground",
+                        )}
+                      >
+                        {sess.trades > 0 ? formatSignedUsd(sess.expectancy ?? 0) : "—"}
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-micro text-muted-foreground uppercase leading-none">
+                        HOLD
+                      </div>
+                      <div className="text-caption font-bold text-foreground/85 mt-1 leading-none truncate">
+                        {sess.avgDuration || "—"}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -697,8 +748,8 @@ export const OverviewDistributionMatrix: React.FC<
             })}
           </div>
 
-          {/* C. Integrated Prop Consistency & Pace Footer */}
-          <div className="px-3 py-2 border-t border-border/70 bg-muted/20 shrink-0">
+          {/* C. Integrated Prop Consistency, Pace & 6-Slot Recent Form Dock */}
+          <div className="px-3 py-2.5 border-t border-border/70 bg-muted/20 shrink-0">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-center font-mono tabular-nums">
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1 text-micro">
@@ -716,7 +767,7 @@ export const OverviewDistributionMatrix: React.FC<
                           : "text-muted-foreground",
                     )}
                   >
-                    {consistencyPct > 0 ? `${consistencyPct.toFixed(1)}%` : "—"}
+                    {consistencyPct > 0 ? `${consistencyPct.toFixed(1)}%` : "0.0%"}
                   </span>
                 </div>
                 <div
@@ -779,8 +830,21 @@ export const OverviewDistributionMatrix: React.FC<
                     )}
                 </div>
                 <div className="flex items-center sm:justify-end gap-1 mt-1">
-                  {quant && quant.recentForm.length > 0 ? (
-                    quant.recentForm.slice(-6).map((f, idx) => (
+                  {Array.from({ length: 6 }, (_, idx) => {
+                    const recent = quant?.recentForm.slice(-6) ?? [];
+                    const f = recent[idx];
+                    if (!f) {
+                      return (
+                        <span
+                          key={`empty-${idx}`}
+                          className="size-5 rounded-[5px] inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/40"
+                          title={isVi ? "Chưa có lệnh" : "No trade"}
+                        >
+                          ·
+                        </span>
+                      );
+                    }
+                    return (
                       <span
                         key={idx}
                         className={cn(
@@ -795,10 +859,8 @@ export const OverviewDistributionMatrix: React.FC<
                       >
                         {f === "W" ? "W" : f === "L" ? "L" : "–"}
                       </span>
-                    ))
-                  ) : (
-                    <span className="text-caption text-muted-foreground">—</span>
-                  )}
+                    );
+                  })}
                 </div>
               </div>
             </div>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { AlertTriangleIcon, ClockIcon, InfoIcon, ShieldCheckIcon } from "lucide-react";
-import type { RiskGuardCalculation, RiskMetricDetail, RiskStatusLevel } from "@/lib/mt5/risk-calc";
+import { getPresetDisplayName, type RiskGuardCalculation, type RiskMetricDetail, type RiskStatusLevel } from "@/lib/mt5/risk-calc";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
@@ -367,7 +367,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
           {/* Model & Rule Header */}
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">
             <span className="font-sans font-semibold text-caption text-foreground truncate">
-              {risk.config.presetName || risk.brandTheme.firmName}
+              {getPresetDisplayName(risk, isVi ? "vi" : "en")}
             </span>
             <span className="px-1.5 py-0.5 rounded text-micro border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
               {ddTypeLabel} · <span className="font-mono">{risk.safetyScore}%</span>
@@ -384,7 +384,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 )}
               >
                 <span className="text-muted-foreground">
-                  Daily ({risk.daily.limitPercent}%)
+                  {isVi ? "Ngày" : "Daily"} ({risk.daily.limitPercent}%)
                   {vm.bindingSource === "daily" ? " · *" : ""}
                 </span>
                 <span className="tabular-nums text-foreground">
@@ -394,7 +394,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
               </div>
             ) : (
               <div className="flex items-center justify-between gap-2 px-1.5 py-1 text-muted-foreground">
-                <span>Daily</span>
+                <span>{isVi ? "Ngày" : "Daily"}</span>
                 <span>{isVi ? "Không giới hạn ngày" : "No daily limit"}</span>
               </div>
             )}
@@ -418,7 +418,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
             <div className="flex items-center justify-between gap-2 px-1.5 py-1">
               <span className="text-muted-foreground">
                 {vm.hasTarget
-                  ? `Target (${risk.profitTarget.targetPercent.toFixed(0)}%)`
+                  ? `${isVi ? "Mục tiêu" : "Target"} (${risk.profitTarget.targetPercent.toFixed(0)}%)`
                   : "Funded"}
               </span>
               <span className="tabular-nums text-foreground">

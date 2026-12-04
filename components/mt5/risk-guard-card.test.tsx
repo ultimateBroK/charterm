@@ -2,7 +2,9 @@ import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { RiskGuardCard } from "./risk-guard-card";
-import type { Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
+import { I18nProvider } from "@/lib/i18n";
+import { buildProprRiskGuardConfig } from "@/lib/propr/mt5-adapter";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
 
 const mockAccount: Mt5AccountSummary = {
   login: 998877,
@@ -65,5 +67,118 @@ describe("RiskGuardCard Component", () => {
 
     expect(html).toContain("Reset sau");
     expect(html).toContain("server");
+  });
+
+  it("renders Propr Live Rules cleanly in English without Goat or Vietnamese Custom leaks", () => {
+    const proprMt5: Mt5AccountSummary = {
+      ...mockAccount,
+      login: 39050860,
+      name: "Fighting · Phase 1",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      currency: "USDC",
+      balance: 5000,
+      equity: 5000,
+      freeMargin: 5000,
+      initialBalance: 5000,
+      dailyStartingEquity: 5000,
+      leverage: 10,
+      isLive: true,
+    };
+    const proprConfig = buildProprRiskGuardConfig({
+      accountId: "urn:prp-account:fighting",
+      kind: "challenge",
+      status: "active",
+      label: "Fighting",
+      phaseName: "Phase 1",
+      exchange: "hyperliquid",
+      currency: "USDC",
+      initialBalance: 5000,
+      phaseStartingBalance: 5000,
+      balance: 5000,
+      highWaterMark: 5000,
+      crossPositionMargin: 0,
+      crossOrderMargin: 0,
+      isolatedPositionMargin: 0,
+      isolatedOrderMargin: 0,
+      drawdownType: "static",
+      maxDrawdownPercent: 6,
+      maxDailyLossPercent: 3,
+      profitTargetPercent: 8,
+      profitSplitPercent: null,
+      kycRequired: false,
+    });
+
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <RiskGuardCard account={proprMt5} overrideConfig={proprConfig} isFullView={true} />
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Propr · Fighting · Phase 1");
+    expect(html).toContain("Static (6%)");
+    expect(html).toContain("00:00 UTC");
+    expect(html).toContain("Fixed UTC (No DST)");
+    expect(html).toContain("Base: 00:00 UTC Balance (07:00 ICT)");
+    expect(html).toContain("News &amp; Weekend Rules (Propr)");
+    expect(html).toContain("+8.0% target");
+    expect(html).not.toContain("Tùy biến");
+    expect(html).not.toContain("2-Step GOAT");
+    expect(html).not.toContain("Static (10%)");
+    expect(html).not.toContain("Mốc:");
+  });
+
+  it("renders Propr Live Rules cleanly in Vietnamese when locale=vi", () => {
+    const proprMt5: Mt5AccountSummary = {
+      ...mockAccount,
+      login: 39050860,
+      name: "Fighting · Phase 1",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      currency: "USDC",
+      balance: 5000,
+      equity: 5000,
+      freeMargin: 5000,
+      initialBalance: 5000,
+      dailyStartingEquity: 5000,
+      leverage: 10,
+      isLive: true,
+    };
+    const proprConfig = buildProprRiskGuardConfig({
+      accountId: "urn:prp-account:fighting",
+      kind: "challenge",
+      status: "active",
+      label: "Fighting",
+      phaseName: "Phase 1",
+      exchange: "hyperliquid",
+      currency: "USDC",
+      initialBalance: 5000,
+      phaseStartingBalance: 5000,
+      balance: 5000,
+      highWaterMark: 5000,
+      crossPositionMargin: 0,
+      crossOrderMargin: 0,
+      isolatedPositionMargin: 0,
+      isolatedOrderMargin: 0,
+      drawdownType: "static",
+      maxDrawdownPercent: 6,
+      maxDailyLossPercent: 3,
+      profitTargetPercent: 8,
+      profitSplitPercent: null,
+      kycRequired: false,
+    });
+
+    const html = renderToString(
+      <I18nProvider locale="vi">
+        <RiskGuardCard account={proprMt5} overrideConfig={proprConfig} isFullView={true} />
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Propr · Fighting · Phase 1");
+    expect(html).toContain("Sàn tĩnh (Static 6%)");
+    expect(html).toContain("Mốc: Balance lúc 00:00 UTC (07:00 VN)");
+    expect(html).toContain("Giờ UTC cố định (Không đổi DST)");
+    expect(html).toContain("Quy định tin tức &amp; cuối tuần (Propr)");
+    expect(html).toContain("+8.0% mục tiêu");
   });
 });
