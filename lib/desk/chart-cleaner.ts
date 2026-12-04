@@ -15,6 +15,7 @@ import {
   getSymbolMarketBreakBoxes,
   getSymbolMarketStatus,
   getSymbolProfile,
+  isPerp247Source,
   isSymbolMarketClosed,
 } from "@/lib/forex/market-schedule";
 import { getPipMetrics } from "@/lib/common/formatting";
@@ -135,6 +136,7 @@ export type CleanBoxesOptions = {
   currentPrice?: number;
   atrValue?: number;
   symbol?: string;
+  dataSource?: string | null;
   locale?: "vi" | "en";
   timeframe?: string;
   decimals?: number;
@@ -1191,12 +1193,15 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
   // 4. Market Weekend & Holiday Break Overlays
   if (indicators.breaks && options.symbol && candles && candles.length > 0) {
-    const profile = getSymbolProfile(options.symbol);
-    const isCrypto = profile.assetClass === "crypto";
+    const profile = getSymbolProfile(options.symbol, options.dataSource);
+    const isAlwaysOpen =
+      Boolean(profile.isContinuous247) ||
+      profile.assetClass === "crypto" ||
+      isPerp247Source(options.dataSource);
     const isMacro = isMacroTimeframe(options.timeframe);
     const isDaily = isDailyTimeframe(options.timeframe);
 
-    if (!isCrypto && !isMacro) {
+    if (!isAlwaysOpen && !isMacro) {
       const firstCandle = candles[0];
       const lastCandle = candles[candles.length - 1];
       if (firstCandle && lastCandle) {
@@ -1221,7 +1226,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
           // Midpoint sampling between consecutive candles
           const midSec = Math.floor((cPrev.time + cNext.time) / 2);
-          const closedStatus = isSymbolMarketClosed(options.symbol, midSec * 1000);
+          const closedStatus = isSymbolMarketClosed(options.symbol, midSec * 1000, options.dataSource);
 
           if (
             closedStatus.status === "weekend_closed" ||
@@ -1265,7 +1270,10 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               gapDirection: gap.gapDirection,
               gapText: isDaily ? undefined : gap.gapText,
               label,
-              labelColor: isHoliday ? "#A855F7" : "#94A3B8",
+              labelColor: isHoliday
+                ? (isDark ? "#C084FC" : "#7E22CE")
+                : (isDark ? "#94A3B8" : "#475569"),
+              ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.88)" }),
               labelAlign: "top-center",
               locale: options.locale ?? "vi",
             });
@@ -1277,6 +1285,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           options.symbol,
           refNowMs,
           options.locale ?? "vi",
+          options.dataSource,
         );
         const tfStepSec =
           TIMEFRAME_SECONDS[normalizeTimeframe(options.timeframe || "m15")] ??
@@ -1335,7 +1344,11 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             subKind: "live_halt",
             sessionTag: tag,
             label,
-            labelColor: isHoliday ? "#A855F7" : isDailyHalt ? "#F59E0B" : "#F43F5E",
+            labelColor: isHoliday
+              ? (isDark ? "#C084FC" : "#7E22CE")
+              : isDailyHalt
+                ? (isDark ? "#FBBF24" : "#B45309")
+                : (isDark ? "#FB7185" : "#BE123C"),
             labelAlign: "top-center",
             reopenTimeStr,
             locale: options.locale ?? "vi",
@@ -1364,14 +1377,15 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           bottom: zone.bottom,
           startTime: zone.startTs,
           endTime: Math.max(zone.endTs, projectionEnd),
-          color: "rgba(251, 191, 36, 0.08)",
-          borderColor: "rgba(251, 191, 36, 0.45)",
+          color: isDark ? "rgba(251, 191, 36, 0.08)" : "rgba(217, 119, 6, 0.11)",
+          borderColor: isDark ? "rgba(251, 191, 36, 0.45)" : "rgba(217, 119, 6, 0.58)",
           borderWidth: 1,
           midline: true,
-          midlineColor: "rgba(251, 191, 36, 0.35)",
+          midlineColor: isDark ? "rgba(251, 191, 36, 0.35)" : "rgba(180, 83, 9, 0.45)",
           extendRight: !lastCandle,
           glassStyle: true,
           kind: "pivot_zone",
+          hoverLabel: `Pivot Confluence (${zone.periodCount}d · ${zone.levelKeys.join("/")})`,
           glowIntensity: zone.glowIntensity,
           confluenceCount: zone.hitCount,
           periodCount: zone.periodCount,
@@ -1533,8 +1547,12 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
 function resolvePivotColor(spec: { key: string; color: string }, isDark: boolean): string {
   if (isDark) return spec.color;
   if (spec.key === "P") return "#EA580C";
-  if (spec.key.startsWith("R")) return "#2563EB";
-  return "#DC2626";
+  if (spec.key === "R1") return "#2563EB";
+  if (spec.key === "R2") return "#0284C7";
+  if (spec.key.startsWith("R")) return "#4F46E5";
+  if (spec.key === "S1") return "#DC2626";
+  if (spec.key === "S2") return "#E11D48";
+  return "#9333EA";
 }
 
 export type CleanSegmentsOptions = {
@@ -1677,9 +1695,20 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
                 ? curOpacity
                 : Math.min(curOpacity, 0.16)
               : inGlowZone
-                ? 0.58
-                : 0.22;
+                ? 0.62
+                : spec.key === "P"
+                  ? 0.31
+                  : 0.24;
             const pivotColor = resolvePivotColor(spec, isDark);
+            const priceText = formatPivotPrice(val, options.decimals);
+            const isCoreHistoricalTag =
+              !isCurrent &&
+              (spec.key === "P" ||
+                spec.key === "R1" ||
+                spec.key === "S1" ||
+                spec.key === "R2" ||
+                spec.key === "S2" ||
+                inGlowZone);
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -1687,14 +1716,29 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               y1: val,
               y2: val,
               color: pivotColor,
-              lineWidth: curProx !== undefined ? (curProx >= 0.85 ? 1.5 : 1.1) : inGlowZone ? 1.25 : 1,
+              lineWidth:
+                curProx !== undefined
+                  ? curProx >= 0.85
+                    ? 1.5
+                    : 1.1
+                  : inGlowZone
+                    ? 1.35
+                    : spec.key === "P"
+                      ? 1.2
+                      : 1,
               lineStyle: isCurrent ? "solid" : inGlowZone ? "dashed" : "dotted",
               opacity: finalOpacity,
               fadeStart: isCurrent,
               glow: isCurrent ? (curProx !== undefined && curProx >= 0.85) : inGlowZone,
               ...(curProx !== undefined ? { proximity: curProx } : {}),
               ...(isCurrent ? { extend: "right" as const, labelLane: "analysis" as const } : {}),
-              label: keepActiveLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
+              label: keepActiveLabel ? `${spec.name} ${priceText}` : undefined,
+              ...(!isCurrent
+                ? {
+                    hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
+                    ...(isCoreHistoricalTag ? { inlineTag: spec.name } : {}),
+                  }
+                : {}),
               ...(keepActiveLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
               labelColor: pivotColor,

@@ -896,7 +896,7 @@ export const AuroraChart = memo(function AuroraChart({
             }
 
             if (!crosshairCtrlRef.current) {
-              crosshairCtrlRef.current = new RollingTextController(crossTextEl, 90);
+              crosshairCtrlRef.current = new RollingTextController(crossTextEl, 0);
             }
             const crossText = formatScaledPrice(
               crosshairPrice,
@@ -1861,6 +1861,7 @@ export const AuroraChart = memo(function AuroraChart({
   const countdownSym = countdownTarget?.symbol;
   const countdownDisabled = countdownTarget?.disabled ?? false;
   const countdownIgnoreHoliday = countdownTarget?.ignoreHolidayClosed ?? false;
+  const countdownSource = countdownTarget?.source ?? null;
   useEffect(() => {
     if (countdown !== undefined || !countdownTf) return;
 
@@ -1875,6 +1876,7 @@ export const AuroraChart = memo(function AuroraChart({
       }
       const next = computeCountdownState(countdownTf, countdownSym, {
         ignoreHolidayClosed: countdownIgnoreHoliday,
+        source: countdownSource,
       });
       const nextStr = next.isClosed || !next.countdownStr ? undefined : next.countdownStr;
       if (countdownRef.current !== nextStr) {
@@ -1907,7 +1909,7 @@ export const AuroraChart = memo(function AuroraChart({
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }
     };
-  }, [countdown, countdownTf, countdownSym, countdownDisabled, countdownIgnoreHoliday, drawCountdownOnly]);
+  }, [countdown, countdownTf, countdownSym, countdownDisabled, countdownIgnoreHoliday, countdownSource, drawCountdownOnly]);
   // Direct DOM legend update (Zero React component re-renders)
   const updateDomLegend = useCallback((pointerHover: HoverData | null) => {
     let resolvedHover = pointerHover;
@@ -1942,38 +1944,31 @@ export const AuroraChart = memo(function AuroraChart({
             : "size-1.5 shrink-0 rounded-full bg-bear";
       }
       if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
-      if (legendOpenRef.current) {
-        if (!legendOpenCtrlRef.current) {
-          legendOpenCtrlRef.current = new RollingTextController(legendOpenRef.current, 160);
+      const legendDuration = pointerHover ? 0 : 160;
+      const syncLegendRoll = (
+        el: HTMLSpanElement | null,
+        ctrlRef: { current: RollingTextController | null },
+        val: string,
+      ) => {
+        if (!el) return;
+        if (!ctrlRef.current) {
+          ctrlRef.current = new RollingTextController(el, legendDuration);
+        } else {
+          ctrlRef.current.setDuration(legendDuration);
         }
-        legendOpenCtrlRef.current.setValue(hover.open, "number");
-      }
-      if (legendHighRef.current) {
-        if (!legendHighCtrlRef.current) {
-          legendHighCtrlRef.current = new RollingTextController(legendHighRef.current, 160);
-        }
-        legendHighCtrlRef.current.setValue(hover.high, "number");
-      }
-      if (legendLowRef.current) {
-        if (!legendLowCtrlRef.current) {
-          legendLowCtrlRef.current = new RollingTextController(legendLowRef.current, 160);
-        }
-        legendLowCtrlRef.current.setValue(hover.low, "number");
-      }
+        ctrlRef.current.setValue(val, "number");
+      };
+      syncLegendRoll(legendOpenRef.current, legendOpenCtrlRef, hover.open);
+      syncLegendRoll(legendHighRef.current, legendHighCtrlRef, hover.high);
+      syncLegendRoll(legendLowRef.current, legendLowCtrlRef, hover.low);
       if (legendCloseRef.current) {
-        if (!legendCloseCtrlRef.current) {
-          legendCloseCtrlRef.current = new RollingTextController(legendCloseRef.current, 160);
-        }
-        legendCloseCtrlRef.current.setValue(hover.close, "number");
+        syncLegendRoll(legendCloseRef.current, legendCloseCtrlRef, hover.close);
         legendCloseRef.current.className = hover.isUp
           ? "inline-flex items-center font-mono leading-none font-medium text-bull tabular-nums"
           : "inline-flex items-center font-mono leading-none font-medium text-bear tabular-nums";
       }
       if (legendChangeRef.current) {
-        if (!legendChangeCtrlRef.current) {
-          legendChangeCtrlRef.current = new RollingTextController(legendChangeRef.current, 160);
-        }
-        legendChangeCtrlRef.current.setValue(hover.changeStr, "number");
+        syncLegendRoll(legendChangeRef.current, legendChangeCtrlRef, hover.changeStr);
         legendChangeRef.current.className = hover.isUp
           ? "inline-flex items-center font-mono leading-none font-medium shrink-0 text-bull tabular-nums"
           : "inline-flex items-center font-mono leading-none font-medium shrink-0 text-bear tabular-nums";
@@ -5154,27 +5149,31 @@ export const AuroraChart = memo(function AuroraChart({
 
         const isPct = effectivePriceScale.mode === "percentage";
         const isLog = effectivePriceScale.mode === "logarithmic";
+        const hasMarksRail = marks.length > 0;
+        const floatBottomCls = hasMarksRail ? "bottom-[50px]" : "bottom-[26px]";
+        const hasDynamicChip =
+          Boolean(effectivePriceScale.invertScale) || isManualYScale || isAwayFromLive;
 
         return (
-          <div
-            className={cn(
-              "flex h-6 shrink-0 items-center justify-between gap-2 border-t px-2.5 font-mono text-[10px] leading-none",
-              !propTheme && "border-border bg-background text-muted-foreground",
-            )}
-            style={
-              propTheme
-                ? {
-                    backgroundColor: theme.background,
-                    borderColor: theme.grid,
-                    color: theme.textMuted,
-                  }
-                : undefined
-            }
-          >
+          <>
             {hasLegend ? (
-              <div className="hidden min-w-0 items-center gap-x-2.5 overflow-hidden whitespace-nowrap sm:flex">
+              <div
+                className={cn(
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none backdrop-blur-[2px] sm:inline-flex",
+                  floatBottomCls,
+                  !propTheme && "bg-background/75 text-muted-foreground",
+                )}
+                style={
+                  propTheme
+                    ? {
+                        backgroundColor: colorToRgba(theme.background, 0.78),
+                        color: theme.textMuted,
+                      }
+                    : undefined
+                }
+              >
                 {legendLines.map((l) => (
-                  <span key={l.key} className="inline-flex shrink-0 items-center gap-1.5">
+                  <span key={l.key} className="inline-flex shrink-0 items-center gap-1">
                     <span
                       className="inline-block size-1.5 rounded-full"
                       style={{ background: l.color }}
@@ -5183,130 +5182,165 @@ export const AuroraChart = memo(function AuroraChart({
                   </span>
                 ))}
                 {bbOn ? (
-                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                  <span className="inline-flex shrink-0 items-center gap-1">
                     <span className="inline-block size-1.5 rounded-full bg-muted-foreground" />
                     BB
                   </span>
                 ) : null}
                 {pivotSegs > 0 ? (
-                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                  <span className="inline-flex shrink-0 items-center gap-1">
                     <span className="inline-block size-1.5 rounded-full bg-warn" />
                     Fib pivots
                   </span>
                 ) : null}
                 {paneLabels.map((label) => (
-                  <Badge key={label} variant="secondary" size="sm" className="h-4 px-1.5 text-[10px] uppercase">
+                  <Badge key={label} variant="secondary" size="sm" className="h-3.5 px-1 text-[9.5px] uppercase">
                     {label}
                   </Badge>
                 ))}
-                <span className="shrink-0 tabular-nums opacity-85 font-medium">
+                <span className="shrink-0 tabular-nums opacity-80 font-medium">
                   {candles.length} bars
                 </span>
               </div>
             ) : null}
 
             {showScaleReset ? (
-              <div
-                role="group"
-                aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
-                className="ml-auto flex shrink-0 items-center gap-0.5"
-              >
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={isPct}
-                  onClick={() =>
-                    updatePriceScale({
-                      mode: isPct ? "normal" : "percentage",
-                    })
-                  }
-                  title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
-                  aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
-                  style={propTheme ? { color: isPct ? theme.text : theme.textMuted } : undefined}
+              <>
+                {hasDynamicChip ? (
+                  <div
+                    className={cn(
+                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-[10px] leading-none backdrop-blur-md shadow-xs",
+                      floatBottomCls,
+                      !propTheme && "border-border/70 bg-background/85 text-muted-foreground",
+                    )}
+                    style={
+                      propTheme
+                        ? {
+                            backgroundColor: colorToRgba(theme.background, 0.85),
+                            borderColor: theme.border,
+                            color: theme.textMuted,
+                          }
+                        : undefined
+                    }
+                  >
+                    {effectivePriceScale.invertScale && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        aria-pressed={true}
+                        onClick={() => updatePriceScale({ invertScale: false })}
+                        title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
+                        aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
+                        className="h-4 px-1 font-mono text-[10px] font-bold text-warn touch-manipulation"
+                      >
+                        Inv
+                      </Button>
+                    )}
+                    {isManualYScale && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        aria-pressed={true}
+                        onClick={handleResetAutoYOnly}
+                        title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+                        aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
+                        className="h-4 px-1 font-mono text-[10px] font-semibold text-primary touch-manipulation"
+                      >
+                        Auto
+                      </Button>
+                    )}
+                    {isAwayFromLive && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={handleJumpToLive}
+                        title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
+                        aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
+                        style={propTheme ? { color: theme.textMuted } : undefined}
+                        className="size-4 p-0 touch-manipulation"
+                      >
+                        <ChevronsRightIcon className="size-3" />
+                      </Button>
+                    )}
+                  </div>
+                ) : null}
+
+                {/* Corner Scale Controls seated inside the 60/66×22px bottom-right axis intersection */}
+                <div
+                  role="group"
+                  aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
                   className={cn(
-                    "hidden h-5 px-1.5 font-mono text-[10px] touch-manipulation sm:inline-flex",
-                    isPct && "font-semibold",
-                    !propTheme && isPct && "text-foreground",
+                    "absolute right-0 bottom-0 z-[7] flex h-[22px] w-[60px] sm:w-[66px] items-center justify-center gap-0.5 border-t border-l font-mono text-[10px] leading-none",
+                    !propTheme && "border-border bg-background text-muted-foreground",
                   )}
-                >
-                  %
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={isLog}
-                  onClick={() =>
-                    updatePriceScale({
-                      mode: isLog ? "normal" : "logarithmic",
-                    })
+                  style={
+                    propTheme
+                      ? {
+                          backgroundColor: theme.scaleBackground,
+                          borderColor: theme.border,
+                          color: theme.scaleText,
+                        }
+                      : undefined
                   }
-                  title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
-                  aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
-                  style={propTheme ? { color: isLog ? theme.text : theme.textMuted } : undefined}
-                  className={cn(
-                    "hidden h-5 px-1.5 font-mono text-[10px] touch-manipulation sm:inline-flex",
-                    isLog && "font-semibold",
-                    !propTheme && isLog && "text-foreground",
-                  )}
                 >
-                  Log
-                </Button>
-                {effectivePriceScale.invertScale && (
                   <Button
                     variant="ghost"
                     size="xs"
-                    aria-pressed={true}
-                    onClick={() => updatePriceScale({ invertScale: false })}
-                    title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
-                    aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
-                    className="h-5 px-1.5 font-mono text-[10px] font-bold text-warn touch-manipulation"
+                    aria-pressed={isPct}
+                    onClick={() =>
+                      updatePriceScale({
+                        mode: isPct ? "normal" : "percentage",
+                      })
+                    }
+                    title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
+                    aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
+                    style={propTheme ? { color: isPct ? theme.text : theme.scaleText } : undefined}
+                    className={cn(
+                      "hidden h-4 min-w-0 px-1 font-mono text-[9.5px] leading-none touch-manipulation sm:inline-flex",
+                      isPct && "font-bold text-primary",
+                      !propTheme && isPct && "text-foreground",
+                    )}
                   >
-                    Inv
+                    %
                   </Button>
-                )}
-                {isManualYScale && (
                   <Button
                     variant="ghost"
                     size="xs"
-                    aria-pressed={true}
-                    onClick={handleResetAutoYOnly}
-                    title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-                    aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-                    className="h-5 px-1.5 font-mono text-[10px] font-semibold text-primary touch-manipulation"
+                    aria-pressed={isLog}
+                    onClick={() =>
+                      updatePriceScale({
+                        mode: isLog ? "normal" : "logarithmic",
+                      })
+                    }
+                    title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
+                    aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
+                    style={propTheme ? { color: isLog ? theme.text : theme.scaleText } : undefined}
+                    className={cn(
+                      "hidden h-4 min-w-0 px-1 font-mono text-[9.5px] leading-none touch-manipulation sm:inline-flex",
+                      isLog && "font-bold text-primary",
+                      !propTheme && isLog && "text-foreground",
+                    )}
                   >
-                    Auto
+                    Log
                   </Button>
-                )}
-                {isAwayFromLive && (
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    onClick={handleJumpToLive}
-                    title={isVi ? "Về nến mới nhất (G)" : "Jump to latest candle (G)"}
-                    aria-label={isVi ? "Về nến mới nhất" : "Jump to latest candle"}
-                    style={propTheme ? { color: theme.textMuted } : undefined}
-                    className="size-5 p-0 touch-manipulation"
+                    onClick={handleResetScale}
+                    title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
+                    aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
+                    style={propTheme ? { color: theme.scaleText } : undefined}
+                    className={cn(
+                      "size-4 min-w-0 p-0 touch-manipulation",
+                      !propTheme && "text-muted-foreground",
+                    )}
                   >
-                    <ChevronsRightIcon className="size-3.5" />
+                    <RotateCcwIcon className="size-3" />
                   </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={handleResetScale}
-                  title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
-                  aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
-                  style={propTheme ? { color: theme.textMuted } : undefined}
-                  className={cn(
-                    "size-5 p-0 touch-manipulation",
-                    !propTheme && "text-muted-foreground",
-                  )}
-                >
-                  <RotateCcwIcon className="size-3.5" />
-                </Button>
-              </div>
+                </div>
+              </>
             ) : null}
-          </div>
+          </>
         );
       })()}
     </div>

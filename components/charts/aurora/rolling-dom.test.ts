@@ -203,4 +203,25 @@ describe("RollingTextController", () => {
     expect(html).toContain("> (-</span>");
     expect(html).toContain(">%)</span>");
   });
+
+  it("snaps instantaneously with only the active digit visible when duration is set to 0", () => {
+    const root = document.createElement("span") as unknown as MockNode;
+    const ctrl = new RollingTextController(root as unknown as HTMLElement, 160);
+    ctrl.setValue("4153.20", "number");
+    ctrl.setDuration(0);
+    ctrl.setValue("4287.60", "number");
+
+    const cols = root.children.filter((c) => c.attrs["data-digit"] !== undefined);
+    expect(cols.length).toBe(6);
+    for (const col of cols) {
+      const active = Number(col.attrs["data-digit"]);
+      const win = col.children[1]!;
+      expect(win.children.length).toBe(10);
+      for (let i = 0; i < win.children.length; i++) {
+        const cell = win.children[i]!;
+        expect(cell.style.visibility).toBe(i === active ? "visible" : "hidden");
+        expect(cell.style.transitionDuration).toBe("0ms");
+      }
+    }
+  });
 });

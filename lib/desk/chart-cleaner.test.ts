@@ -613,6 +613,42 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(staleBoxes.some((b) => b.isLiveHalt), true);
     });
 
+    it("suppresses all weekend and live_halt break overlays when dataSource is propr (24/7 perp)", () => {
+      // Saturday 2026-12-05 05:10 UTC+7 = Friday 22:10 UTC (traditionally weekend_closed)
+      const satNowMs = Date.parse("2026-12-04T22:10:00Z");
+      const satNowSec = Math.floor(satNowMs / 1000);
+
+      const gateBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [
+          { time: satNowSec - 7200, open: 3790, high: 3795, low: 3788, close: 3792 },
+          { time: satNowSec - 300, open: 3792, high: 3800, low: 3791, close: 3799 },
+        ],
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        timeframe: "m5",
+        locale: "en",
+        nowMs: satNowMs,
+      });
+      assert.equal(gateBoxes.some((b) => b.isLiveHalt), true);
+
+      const proprBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [
+          { time: satNowSec - 7200, open: 3790, high: 3795, low: 3788, close: 3792 },
+          { time: satNowSec - 300, open: 3792, high: 3800, low: 3791, close: 3799 },
+        ],
+        symbol: "XAUUSD",
+        dataSource: "propr",
+        timeframe: "m5",
+        locale: "en",
+        nowMs: satNowMs,
+      });
+      assert.equal(proprBoxes.some((b) => b.kind === "session" && (b.isLiveHalt || b.isSeparator)), false);
+    });
+
     it("deduplicates barely-overlapping or near-touching same-side -OB supply zones", () => {
       const lastT = sampleCandles[sampleCandles.length - 1]!.time;
       const stackedObSuite: DeskIndicatorSuite = {
@@ -1000,6 +1036,48 @@ describe("Chart Cleaner Suite", () => {
       // All 4 periods (4 * 7 = 28 segments, not truncated to 3) are rendered when panning back
       assert.equal(segments.length, 28);
       assert.ok(segments.some((s) => s.id === "pp-2026-11-15-P"));
+    });
+
+    it("distinguishes light-mode pivot tiers by color and attaches inlineTag + hoverLabel to historical pivots", () => {
+      const segments = buildCleanSegments({
+        pivot: multiDayPivot,
+        indicators: PIVOTS_VIS,
+        candles: goldCandles,
+        decimals: 2,
+        isDark: false,
+      });
+
+      const histP = segments.find((s) => s.id === "pp-2026-11-16-P");
+      const histR1 = segments.find((s) => s.id === "pp-2026-11-16-R1");
+      const histR2 = segments.find((s) => s.id === "pp-2026-11-16-R2");
+      const histR3 = segments.find((s) => s.id === "pp-2026-11-16-R3");
+      const histS1 = segments.find((s) => s.id === "pp-2026-11-16-S1");
+      const histS2 = segments.find((s) => s.id === "pp-2026-11-16-S2");
+      const histS3 = segments.find((s) => s.id === "pp-2026-11-16-S3");
+
+      assert.ok(histP && histR1 && histR2 && histR3 && histS1 && histS2 && histS3);
+      assert.notEqual(histR1!.color, histR2!.color);
+      assert.notEqual(histR2!.color, histR3!.color);
+      assert.notEqual(histS1!.color, histS2!.color);
+      assert.notEqual(histS2!.color, histS3!.color);
+
+      assert.equal(histR1!.label, undefined);
+      assert.equal(histR1!.inlineTag, "R1");
+      assert.ok(histR1!.hoverLabel?.includes("R1 · 2026-11-16"));
+      assert.equal(histP!.inlineTag, "P");
+      assert.ok(histP!.hoverLabel?.includes("P · 2026-11-16"));
+
+      const lightBoxes = buildCleanBoxes({
+        pivot: multiDayPivot,
+        indicators: PIVOTS_VIS,
+        candles: goldCandles,
+        decimals: 2,
+        isDark: false,
+      });
+      const zoneBox = lightBoxes.find((b) => b.kind === "pivot_zone");
+      assert.ok(zoneBox);
+      assert.equal(zoneBox!.label, undefined);
+      assert.ok(zoneBox!.hoverLabel?.includes("Pivot Confluence"));
     });
   });
 

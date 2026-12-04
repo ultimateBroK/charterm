@@ -128,16 +128,17 @@ function applyColumnDigit(col: DigitColumn, activeDigit: number, durationMs: num
   const lo = Math.min(prevDigit, activeDigit);
   const hi = Math.max(prevDigit, activeDigit);
   const dur = `${durationMs}ms`;
+  const snapInstant = durationMs <= 0;
 
   for (let i = 0; i < col.cells.length; i++) {
     const cell = col.cells[i]!;
-    const inTravel = i >= lo && i <= hi;
+    const inTravel = snapInstant ? i === activeDigit : i >= lo && i <= hi;
     cell.style.visibility = inTravel ? "visible" : "hidden";
-    cell.style.transitionDuration = inTravel ? dur : "0ms";
+    cell.style.transitionDuration = !snapInstant && inTravel ? dur : "0ms";
     cell.style.transform = `translateY(${(i - activeDigit) * 100}%)`;
   }
 
-  if (durationMs > 0 && typeof setTimeout !== "undefined") {
+  if (!snapInstant && typeof setTimeout !== "undefined") {
     col.cleanupTimer = setTimeout(() => {
       col.cleanupTimer = null;
       for (let i = 0; i < col.cells.length; i++) {

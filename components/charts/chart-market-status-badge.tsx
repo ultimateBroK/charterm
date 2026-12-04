@@ -28,12 +28,14 @@ import {
   getSymbolMarketStatus,
   getSymbolWeeklySchedule,
   getSymbolUpcomingHolidays,
+  isPerp247Source,
   type MarketStatusKind,
 } from "@/lib/forex/market-schedule";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 
 export interface ChartMarketStatusBadgeProps {
   symbol: string;
+  dataSource?: string | null;
   indicators?: IndicatorVisibility;
   onIndicatorsChange?: (indicators: IndicatorVisibility) => void;
   isLiveFeedActive?: boolean;
@@ -42,6 +44,7 @@ export interface ChartMarketStatusBadgeProps {
 
 export function ChartMarketStatusBadge({
   symbol,
+  dataSource = null,
   indicators,
   onIndicatorsChange,
   isLiveFeedActive = false,
@@ -59,10 +62,20 @@ export function ChartMarketStatusBadge({
   }, []);
 
   const nowDate = useMemo(() => new Date(nowTs), [nowTs]);
-  const profile = useMemo(() => getSymbolProfile(symbol), [symbol]);
-  const status = useMemo(() => getSymbolMarketStatus(symbol, nowDate, locale), [symbol, nowDate, locale]);
-  const weekly = useMemo(() => getSymbolWeeklySchedule(symbol, "utc7", nowDate), [symbol, nowDate]);
-  const holidays = useMemo(() => getSymbolUpcomingHolidays(symbol, 4, nowDate), [symbol, nowDate]);
+  const profile = useMemo(() => getSymbolProfile(symbol, dataSource), [symbol, dataSource]);
+  const status = useMemo(
+    () => getSymbolMarketStatus(symbol, nowDate, locale, dataSource),
+    [symbol, nowDate, locale, dataSource],
+  );
+  const weekly = useMemo(
+    () => getSymbolWeeklySchedule(symbol, "utc7", nowDate, dataSource),
+    [symbol, nowDate, dataSource],
+  );
+  const holidays = useMemo(
+    () => getSymbolUpcomingHolidays(symbol, 4, nowDate, dataSource),
+    [symbol, nowDate, dataSource],
+  );
+  const isPerp247 = isPerp247Source(dataSource) || Boolean(profile.isContinuous247 && profile.assetClass !== "crypto");
 
   const isHolidayLiveOverride = status.status === "holiday_closed" && isLiveFeedActive;
   const effectiveStatus: MarketStatusKind = isHolidayLiveOverride ? "holiday_early_close" : status.status;
@@ -232,7 +245,15 @@ export function ChartMarketStatusBadge({
           ) : (
             <div className="text-[11px] text-bull font-semibold flex items-center gap-1">
               <ActivityIcon className="size-3 shrink-0" />
-              <span>{isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}</span>
+              <span>
+                {isPerp247
+                  ? isVi
+                    ? "Perp 24/7/365 liên tục (Internal Pricing cuối tuần)"
+                    : "Continuous 24/7/365 Perp (Internal weekend pricing)"
+                  : isVi
+                    ? "Giao dịch 24/7/365 liên tục"
+                    : "Continuous 24/7/365 trading"}
+              </span>
             </div>
           )}
         </div>
@@ -304,7 +325,7 @@ export function ChartMarketStatusBadge({
         </div>
 
         {/* Upcoming Holidays Mini Card */}
-        {profile.assetClass !== "crypto" && holidays.length > 0 && (
+        {!profile.isContinuous247 && profile.assetClass !== "crypto" && holidays.length > 0 && (
           <div className="space-y-1.5 pt-1 border-t border-border/40">
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <CalendarIcon className="size-3 text-info" />

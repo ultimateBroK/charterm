@@ -147,6 +147,8 @@ export type TradingBox = {
   rangeText?: string;
   /** Shorter fallback range label when box width is tight (e.g. "Δ 62.56") */
   compactRangeText?: string;
+  /** Optional hover readout label when static label is omitted */
+  hoverLabel?: string;
   /** Risk/Reward long/short position tool overlay */
   riskReward?: {
     entry: number;
@@ -186,6 +188,10 @@ export type TradingSegment = {
   /** Number of distinct analysis sources merged into this confluent price level */
   confluenceCount?: number;
   label?: string;
+  /** Optional hover readout label when static label is omitted */
+  hoverLabel?: string;
+  /** Subtle inline tag rendered near segment start when full right-rail label is omitted */
+  inlineTag?: string;
   /** Short right-rail tag without redundant trailing price (hover/full keeps full label) */
   compactLabel?: string;
   labelPosition?: "left" | "center" | "right";

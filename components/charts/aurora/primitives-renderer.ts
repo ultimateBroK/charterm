@@ -439,35 +439,74 @@ export function renderBoxes(
             }
             const subTitle = `⏳ ${reopenStr}`;
 
-            ctx.font = `700 11px ${LABEL_FONT_FAMILY}`;
+            const titleFont = `600 11px ${LABEL_FONT_FAMILY}`;
+            const subTitleFont = `500 11px ${LABEL_FONT_FAMILY}`;
+            ctx.font = titleFont;
             const tw1 = Math.ceil(ctx.measureText(title).width);
-            ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
+            ctx.font = subTitleFont;
             const tw2 = Math.ceil(ctx.measureText(subTitle).width);
             const hudW = Math.max(220, Math.max(tw1, tw2) + 24);
             const hudH = 46;
 
             const hudX = Math.round(
-              Math.min(
-                plotWidth - hudW - 16,
-                Math.max(xLiveStart + 16, 16),
+              Math.max(
+                12,
+                Math.min(
+                  plotWidth - hudW - 16,
+                  Math.max(xLiveStart + 16, 16),
+                ),
               ),
             );
             const hudY = 16;
 
-            ctx.fillStyle = "rgba(10, 10, 12, 0.62)";
+            const isHolidayHalt = Boolean(b.sessionTag?.includes("Holiday"));
+            const isDailyHalt = Boolean(b.sessionTag?.includes("Daily"));
+            const hudBg = isDark
+              ? "rgba(10, 12, 16, 0.88)"
+              : "rgba(255, 255, 255, 0.95)";
+            const hudBorder = isDark
+              ? isHolidayHalt
+                ? "rgba(192, 132, 252, 0.42)"
+                : isDailyHalt
+                  ? "rgba(251, 191, 36, 0.42)"
+                  : "rgba(251, 113, 133, 0.42)"
+              : isHolidayHalt
+                ? "rgba(126, 34, 206, 0.35)"
+                : isDailyHalt
+                  ? "rgba(180, 83, 9, 0.38)"
+                  : "rgba(190, 18, 60, 0.35)";
+            const hudTitleColor = isDark
+              ? isHolidayHalt
+                ? "#C084FC"
+                : isDailyHalt
+                  ? "#FBBF24"
+                  : "#FB7185"
+              : isHolidayHalt
+                ? "#7E22CE"
+                : isDailyHalt
+                  ? "#B45309"
+                  : "#BE123C";
+            const hudSubTitleColor = isDark
+              ? "rgba(226, 232, 240, 0.90)"
+              : "#334155";
+
+            ctx.fillStyle = hudBg;
             ctx.beginPath();
             safeRoundRect(ctx, hudX, hudY, hudW, hudH, LABEL_RADIUS);
             ctx.fill();
+            ctx.strokeStyle = hudBorder;
+            ctx.lineWidth = 1;
+            ctx.stroke();
 
             // Line 1: Tiêu đề trạng thái
-            ctx.font = LABEL_FONT;
-            ctx.fillStyle = b.labelColor || "#F43F5E";
-            ctx.fillText(title, hudX + 12, hudY + 19);
+            ctx.font = titleFont;
+            ctx.fillStyle = hudTitleColor;
+            ctx.fillText(title, hudX + 12, hudY + 18);
 
             // Line 2: Đếm ngược / thời gian mở lại
-            ctx.font = `400 11px ${LABEL_FONT_FAMILY}`;
-            ctx.fillStyle = "rgba(226, 232, 240, 0.68)";
-            ctx.fillText(subTitle, hudX + 12, hudY + 36);
+            ctx.font = subTitleFont;
+            ctx.fillStyle = hudSubTitleColor;
+            ctx.fillText(subTitle, hudX + 12, hudY + 35);
           }
           ctx.restore();
           continue;
@@ -2246,6 +2285,45 @@ export function renderSegments(
           c.restore();
         }, placementOpts);
       }
+    } else if (
+      seg.inlineTag &&
+      !isClusterSuppressed &&
+      !fastPass &&
+      isHorizontalSeg &&
+      x2 - x1 >= 44 &&
+      x1 < plotWidth - 28 &&
+      x2 > 28 &&
+      y1 >= 10 &&
+      y1 <= mainPlotHeight - 10
+    ) {
+      const tagText = seg.inlineTag;
+      const tagW = Math.ceil(measureTextWidthCached(ctx, tagText, LABEL_FONT)) + 8;
+      const tagH = 14;
+      const tagX = Math.round(Math.max(4, Math.min(plotWidth - tagW - 4, x1 + 4)));
+      const tagY = Math.round(y1 - tagH / 2);
+      const isDark = theme ? theme.isDark !== false : true;
+      const tagColor = seg.labelColor || seg.color;
+      const tagBg = seg.labelBgColor || (isDark ? "rgba(10, 12, 16, 0.82)" : "rgba(255, 255, 255, 0.90)");
+      const tagAlpha = Math.max(0.68, Math.min(0.95, baseOpacity + 0.35));
+
+      submitLabel(
+        ctx,
+        { x: tagX, y: tagY, w: tagW, h: tagH },
+        LABEL_PRIORITY.session,
+        (c) => {
+          c.save();
+          c.globalAlpha = tagAlpha;
+          c.fillStyle = tagBg;
+          c.beginPath();
+          safeRoundRect(c, tagX, tagY, tagW, tagH, 4);
+          c.fill();
+          c.font = LABEL_FONT;
+          c.textBaseline = "middle";
+          c.fillStyle = tagColor;
+          c.fillText(tagText, tagX + 4, Math.round(tagY + tagH / 2));
+          c.restore();
+        },
+      );
     }
   }
 

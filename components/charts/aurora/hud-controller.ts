@@ -103,7 +103,7 @@ function getInteractiveBoxes(boxes: TradingBox[]): TradingBox[] {
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i]!;
     if (b.isSeparator || b.isLiveHalt || b.riskReward) continue;
-    if (b.kind === "ob" || b.kind === "breaker" || b.subKind === "killzone") {
+    if (b.kind === "ob" || b.kind === "breaker" || b.kind === "pivot_zone" || b.subKind === "killzone") {
       cached.push(b);
     }
   }
@@ -117,9 +117,11 @@ function getHoverSegments(segments: TradingSegment[]): TradingSegment[] {
   cached = [];
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i]!;
+    const hoverText = seg.hoverLabel ?? seg.label;
     if (
-      seg.label &&
-      (seg.labelVisibility === "hover" ||
+      hoverText &&
+      (Boolean(seg.hoverLabel) ||
+        seg.labelVisibility === "hover" ||
         (seg.labelLane === "analysis" && Boolean(seg.compactLabel)))
     ) {
       cached.push(seg);
@@ -167,7 +169,7 @@ export function findHoveredBox(
     const inPriceBounds = hoverPrice >= b.bottom && hoverPrice <= b.top;
     if (!onTopRibbon && !inPriceBounds) continue;
 
-    // Prefer top Killzone ribbon on ribbon hover (3), OB/BB over broader Killzone (2 vs 1)
+    // Prefer top Killzone ribbon on ribbon hover (3), OB/BB over broader Killzone/Pivot Zone (2 vs 1)
     const priority = onTopRibbon ? 3 : b.kind === "ob" || b.kind === "breaker" ? 2 : 1;
     const span = b.top - b.bottom;
     if (priority > bestPriority || (priority === bestPriority && span < bestSpan)) {
@@ -603,9 +605,11 @@ export class HUDController {
           // Micro readout pill in top-left/right inside hovered zone
           const midVal = (hoveredBox.top + hoveredBox.bottom) / 2;
           const spanVal = hoveredBox.top - hoveredBox.bottom;
-          const baseTag = hoveredBox.sessionTag || hoveredBox.label || "Zone";
+          const baseTag = hoveredBox.hoverLabel || hoveredBox.sessionTag || hoveredBox.label || "Zone";
           let infoText: string;
-          if (hoveredBox.subKind === "killzone") {
+          if (hoveredBox.hoverLabel) {
+            infoText = hoveredBox.hoverLabel;
+          } else if (hoveredBox.subKind === "killzone") {
             const rangeLabel = hoveredBox.rangeText || `Δ ${spanVal.toFixed(this.decimals)}`;
             infoText = hoveredBox.midline
               ? `${baseTag} · ${rangeLabel} · 50% ${midVal.toFixed(this.decimals)}`
@@ -679,7 +683,8 @@ export class HUDController {
         this.crosshairX,
         this.crosshairY,
       );
-      if (hoveredSeg && hoveredSeg.label) {
+      const hoveredSegLabel = hoveredSeg?.hoverLabel ?? hoveredSeg?.label;
+      if (hoveredSeg && hoveredSegLabel) {
         const l1 = hoveredSeg.x1 ?? (hoveredSeg.t1 != null ? timeToLogical(hoveredSeg.t1, times) : 0);
         const l2 = hoveredSeg.x2 ?? (hoveredSeg.t2 != null ? timeToLogical(hoveredSeg.t2, times) : 0);
         let x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
@@ -717,7 +722,7 @@ export class HUDController {
 
         if (typeof ctx.measureText === "function") {
           ctx.font = LABEL_FONT;
-          const tw = Math.ceil(ctx.measureText(hoveredSeg.label).width);
+          const tw = Math.ceil(ctx.measureText(hoveredSegLabel).width);
           const pw = tw + 12;
           const ph = 18;
           const rawPx = isExtendedRight ? plotWidth - pw - 6 : x2 + 6;
@@ -753,7 +758,7 @@ export class HUDController {
           ctx.stroke();
           ctx.fillStyle = accent;
           ctx.textBaseline = "middle";
-          ctx.fillText(hoveredSeg.label, px + 6, Math.round(py + ph / 2));
+          ctx.fillText(hoveredSegLabel, px + 6, Math.round(py + ph / 2));
         }
         ctx.restore();
       }

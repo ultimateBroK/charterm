@@ -447,6 +447,33 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.some((t) => t.text.includes("Mở lại"))).toBe(false);
   });
 
+  it("renderBoxes renders live_halt HUD card with light surface and high-contrast text in light mode", () => {
+    const { ctx, texts, fills } = createMockCtx();
+    const liveHaltBoxEn: TradingBox = {
+      id: "market-break-live-light",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 5,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      label: "Market Closed (Weekend Break)",
+      reopenTimeStr: "2026-12-07 06:00 (UTC+7)",
+      locale: "en",
+    };
+
+    renderBoxes(ctx, [liveHaltBoxEn], baseViewport, times, 474, "overlay", { isDark: false });
+
+    expect(fills.some((f) => f.color === "rgba(255, 255, 255, 0.95)")).toBe(true);
+    expect(fills.some((f) => f.color === "rgba(10, 10, 12, 0.62)")).toBe(false);
+    const titleText = texts.find((t) => t.text.includes("Market Closed (Weekend Break)"));
+    const subText = texts.find((t) => t.text.includes("Reopens: 2026-12-07 06:00 (UTC+7)"));
+    expect(titleText?.color).toBe("#BE123C");
+    expect(subText?.color).toBe("#334155");
+  });
+
   it("renderBoxes renders riskReward position tool with R:R pill", () => {
     const { ctx, texts, fills } = createMockCtx();
     const rrBox: TradingBox[] = [
