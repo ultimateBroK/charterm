@@ -24,6 +24,7 @@ export interface SourceSymbolItem {
   source: ForexDataSource;
   marketType?: "tradfi" | "spot" | "perp" | "hip3" | "mt5";
   hasLiveWs?: boolean;
+  iconUrl?: string;
 }
 
 export interface SourceCatalogResponse {
@@ -111,11 +112,66 @@ export function buildCountsByClass(
 }
 
 /**
+ * Returns the asset ticker as named by the active market data source.
+ * For example, Charterm's canonical `XAUUSD` displays as `GOLD` on Propr (Hyperliquid `xyz:GOLD`)
+ * and `XAUUSD` on Gate/MT5; Gate Spot `BTCUSD` displays as `BTC_USDT` on Gate and `BTC` on Propr.
+ */
+export function getSourceAssetDisplayName(
+  item: Pick<SourceSymbolItem, "symbol" | "providerSymbol" | "source">,
+): string {
+  const raw = item.providerSymbol?.trim();
+  if (!raw) return item.symbol;
+  if (item.source === "propr") {
+    if (raw.toLowerCase().startsWith("xyz:")) {
+      return raw.slice(4).toUpperCase();
+    }
+    return raw;
+  }
+  return raw;
+}
+
+/**
+ * Resolves the display name of a canonical Charterm symbol for a given data source.
+ */
+export function resolveDisplaySymbolForSource(
+  canonicalSymbol: string,
+  source: ForexDataSource,
+  catalogSymbols?: readonly SourceSymbolItem[],
+): string {
+  const upper = canonicalSymbol.trim().toUpperCase();
+  if (!upper) return canonicalSymbol;
+
+  const hit = catalogSymbols?.find(
+    (item) =>
+      item.symbol.toUpperCase() === upper ||
+      item.providerSymbol.toUpperCase() === upper,
+  );
+  if (hit) {
+    return getSourceAssetDisplayName(hit);
+  }
+
+  if (source === "propr") {
+    const preset = PROPR_ASSET_PRESETS.find(
+      (p) =>
+        p.chartermSymbol?.toUpperCase() === upper ||
+        p.asset.toUpperCase() === upper ||
+        p.base.toUpperCase() === upper ||
+        p.aliases?.some((a) => a.toUpperCase() === upper),
+    );
+    if (preset) return preset.base;
+  }
+
+  return canonicalSymbol;
+}
+
+/**
  * Client-safe instant fallback catalog before `/api/desk/symbols` responds.
  */
 export function getStaticFallbackSymbols(source: ForexDataSource): SourceSymbolItem[] {
   if (source === "propr") {
-    const items: SourceSymbolItem[] = PROPR_ASSET_PRESETS.map((p) => {
+    const items: SourceSymbolItem[] = PROPR_ASSET_PRESETS.filter(
+      (p) => p.proprListed !== false,
+    ).map((p) => {
       const assetClass: AssetClass =
         p.category === "fx"
           ? "forex"

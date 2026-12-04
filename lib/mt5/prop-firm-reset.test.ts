@@ -161,6 +161,18 @@ describe("prop-firm-reset", () => {
       const e8WinterInfo = getPropFirmResetTimes("e8", undefined, winterNow);
       expect(e8WinterInfo.resetTimeFormatted).toBe("00:00 server UTC+2 (05:00 VN)");
     });
+
+    it("calculates Propr reset times at 00:00 UTC (07:00 VN) year-round with no DST", () => {
+      const now = new Date("2026-12-04T20:21:00Z");
+      const proprInfo = getPropFirmResetTimes("propr", undefined, now);
+      expect(proprInfo.firmId).toBe("propr");
+      expect(proprInfo.timezone).toBe("UTC");
+      expect(proprInfo.isDstActive).toBe(false);
+      expect(proprInfo.timezoneLabel).toBe("UTC");
+      expect(proprInfo.resetTimeFormatted).toBe("00:00 UTC (07:00 VN)");
+      expect(proprInfo.resetTimeLocalFormatted).toBe("07:00 GMT+7");
+      expect(proprInfo.countdownFormatted).toBe("3h 39m");
+    });
   });
 
   describe("getTradingDayKey", () => {

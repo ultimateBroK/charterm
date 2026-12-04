@@ -59,10 +59,10 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
       ),
     ).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("MT5");
+    expect(html).toContain('data-variant="success"');
     expect(html).toContain("4");
     expect(html).toContain("ms");
-    expect(html).toContain("+$75.48");
+    expect(html).not.toContain(">MT5<");
 
     unsubscribe();
   });
@@ -111,5 +111,49 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
     expect(riskSrc).toContain("useMt5AutoRefresh");
     expect(riskSrc).toContain("staleTime: 0");
     expect(riskSrc).not.toContain("refreshIntervalMs: 60_000");
+  });
+
+  it("renders only status dot and ping in StatusBar without displaying firm name or equity", () => {
+    publishMt5ConnectionSnapshot({
+      isConnected: true,
+      pingMs: 12,
+      provider: "propr",
+      account: {
+        ...makeAccount(0),
+        broker: "Propr (Hyperliquid)",
+        name: "2-Step GOAT · Phase 1",
+        balance: 5000,
+        equity: 5003.21,
+      },
+    });
+
+    const connectedHtml = renderToString(
+      React.createElement(
+        I18nProvider,
+        { locale: "en", children: React.createElement(StatusBar) },
+      ),
+    ).replace(/<!--.*?-->/g, "");
+    expect(connectedHtml).toContain("12");
+    expect(connectedHtml).toContain("ms");
+    expect(connectedHtml).not.toContain(">PROPR<");
+    expect(connectedHtml).not.toContain("$5,003.21");
+    expect(connectedHtml).not.toContain("Disconnected");
+
+    publishMt5ConnectionSnapshot({
+      isConnected: false,
+      pingMs: undefined,
+      provider: "propr",
+      account: null,
+    });
+
+    const disconnectedHtml = renderToString(
+      React.createElement(
+        I18nProvider,
+        { locale: "en", children: React.createElement(StatusBar) },
+      ),
+    ).replace(/<!--.*?-->/g, "");
+    expect(disconnectedHtml).toContain("Disconnected");
+    expect(disconnectedHtml).not.toContain("PROPR Disconnected");
+    expect(disconnectedHtml).not.toContain("MT5 Disconnected");
   });
 });

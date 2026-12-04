@@ -18,6 +18,8 @@ export interface ProprAssetPreset {
   minQuantity: number;
   qtyStep: number;
   priceDecimals: number;
+  /** False when currently blacklisted in propr.xyz/api/universe/config (kept for historical/symbol resolution). */
+  proprListed?: boolean;
 }
 
 export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
@@ -42,6 +44,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 10,
     qtyStep: 1,
     priceDecimals: 5,
+    proprListed: false,
   },
   {
     asset: "xyz:GBP",
@@ -53,6 +56,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 10,
     qtyStep: 1,
     priceDecimals: 5,
+    proprListed: false,
   },
   {
     asset: "xyz:JPY",
@@ -64,6 +68,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 10,
     qtyStep: 1,
     priceDecimals: 3,
+    proprListed: false,
   },
   {
     asset: "xyz:DXY",
@@ -76,6 +81,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 0.1,
     qtyStep: 0.01,
     priceDecimals: 3,
+    proprListed: false,
   },
   {
     asset: "xyz:SILVER",
@@ -98,6 +104,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 0.01,
     qtyStep: 0.01,
     priceDecimals: 2,
+    proprListed: false,
   },
   {
     asset: "xyz:PALLADIUM",
@@ -109,6 +116,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 0.01,
     qtyStep: 0.01,
     priceDecimals: 2,
+    proprListed: false,
   },
   {
     asset: "xyz:COPPER",
@@ -131,6 +139,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 1,
     qtyStep: 0.1,
     priceDecimals: 2,
+    proprListed: false,
   },
   {
     asset: "BTC",
@@ -199,6 +208,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 0.01,
     qtyStep: 0.01,
     priceDecimals: 2,
+    proprListed: false,
   },
   {
     asset: "xyz:KR200",
@@ -244,6 +254,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 1,
     qtyStep: 0.1,
     priceDecimals: 3,
+    proprListed: false,
   },
   {
     asset: "xyz:WHEAT",
@@ -255,6 +266,7 @@ export const PROPR_ASSET_PRESETS: readonly ProprAssetPreset[] = [
     minQuantity: 1,
     qtyStep: 0.1,
     priceDecimals: 2,
+    proprListed: false,
   },
   {
     asset: "xyz:NVDA",

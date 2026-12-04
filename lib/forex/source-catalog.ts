@@ -34,6 +34,7 @@ export {
 const GATE_TRADFI_SYMBOLS_URL = "https://api.gateio.ws/api/v4/tradfi/symbols";
 const GATE_SPOT_TICKERS_URL = "https://api.gateio.ws/api/v4/spot/tickers";
 const HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info";
+export const PROPR_UNIVERSE_CONFIG_URL = "https://www.propr.xyz/api/universe/config";
 const CATALOG_TTL_MS = 15 * 60_000;
 const FETCH_TIMEOUT_MS = 8_000;
 
@@ -44,6 +45,7 @@ export interface GateTradFiSymbolRaw {
   price_precision?: number;
   is_base?: boolean;
   status?: string;
+  icon_link?: string;
 }
 
 export interface GateSpotTickerRaw {
@@ -57,6 +59,27 @@ export interface HyperliquidUniverseItemRaw {
   szDecimals?: number;
   maxLeverage?: number;
   isDelisted?: boolean;
+}
+
+export interface ProprUniverseConfigEntryRaw {
+  asset?: string;
+  status?: string;
+}
+
+/**
+ * Extracts uppercase asset IDs (e.g. `XYZ:GOLD`, `BTC`, `PARA:DRV`) that are explicitly
+ * whitelisted on `https://www.propr.xyz/universe`.
+ */
+export function parseProprUniverseConfigPayload(
+  rawData: readonly ProprUniverseConfigEntryRaw[],
+): Set<string> {
+  const whitelisted = new Set<string>();
+  for (const entry of rawData) {
+    if (!entry?.asset) continue;
+    if (String(entry.status).toLowerCase() !== "whitelisted") continue;
+    whitelisted.add(entry.asset.trim().toUpperCase());
+  }
+  return whitelisted;
 }
 
 const EXCLUDED_STABLECOIN_BASES = new Set([
@@ -300,6 +323,9 @@ export function parseGateTradFiSymbolsPayload(
     const desc = typeof row.symbol_desc === "string" ? row.symbol_desc.trim() : "";
     const pairMeta = sym in FOREX_PAIRS ? FOREX_PAIRS[sym as keyof typeof FOREX_PAIRS] : null;
     const label = pairMeta?.label || desc || sym;
+    const iconUrl = typeof row.icon_link === "string" && row.icon_link.startsWith("http")
+      ? row.icon_link.trim()
+      : undefined;
 
     out.push({
       symbol: sym,
@@ -309,6 +335,7 @@ export function parseGateTradFiSymbolsPayload(
       decimals: precision,
       source: "gate",
       marketType: "tradfi",
+      ...(iconUrl ? { iconUrl } : {}),
     });
   }
 
@@ -366,6 +393,7 @@ export function parseGateSpotTickersPayload(
       decimals: pairMeta?.decimals ?? inferDecimalsFromPrice(c.last, 2),
       source: "gate" as const,
       marketType: "spot" as const,
+      iconUrl: `https://icon.gateimg.com/images/coin_icon/64/${c.base.toLowerCase()}.png`,
     };
   });
 }
@@ -378,9 +406,16 @@ export function parseProprHyperliquidCatalog(input: {
   xyzUniverse?: readonly HyperliquidUniverseItemRaw[];
   mainUniverse?: readonly HyperliquidUniverseItemRaw[];
   liveWsMarks?: Record<string, number>;
+  /** Optional uppercase asset whitelist from propr.xyz/api/universe/config (`status === "whitelisted"`). */
+  whitelistedAssets?: ReadonlySet<string>;
+  /** Original casing map from universe config for whitelisted assets not in HL meta (e.g. `para:DRV`). */
+  whitelistedRawNames?: ReadonlyMap<string, string>;
 }): SourceSymbolItem[] {
   const wsMarks = input.liveWsMarks ?? {};
+  const whitelist = input.whitelistedAssets;
+  const hasWhitelist = Boolean(whitelist && whitelist.size > 0);
   const seenSymbols = new Set<string>();
+  const seenAssetsUpper = new Set<string>();
   const out: SourceSymbolItem[] = [];
 
   const presetByAsset = new Map(
@@ -391,7 +426,13 @@ export function parseProprHyperliquidCatalog(input: {
     const key = item.symbol.toUpperCase();
     if (seenSymbols.has(key)) return;
     seenSymbols.add(key);
-    out.push(item);
+    seenAssetsUpper.add(item.providerSymbol.toUpperCase());
+    out.push({
+      ...item,
+      iconUrl:
+        item.iconUrl ??
+        `https://www.propr.xyz/api/asset-icon?asset=${encodeURIComponent(item.providerSymbol)}`,
+    });
   };
 
   // 1. HIP-3 `xyz:*` TradFi & Equity perps
@@ -399,6 +440,7 @@ export function parseProprHyperliquidCatalog(input: {
     if (!row?.name || row.isDelisted) continue;
     const coin = row.name.trim();
     const upperCoin = coin.toUpperCase();
+    if (hasWhitelist && !whitelist!.has(upperCoin)) continue;
     const override = XYZ_CANONICAL_OVERRIDES[coin] ?? XYZ_CANONICAL_OVERRIDES[upperCoin];
     const preset = presetByAsset.get(upperCoin);
     const liveMark = wsMarks[coin];
@@ -451,6 +493,7 @@ export function parseProprHyperliquidCatalog(input: {
     if (!row?.name || row.isDelisted) continue;
     const coin = row.name.trim();
     const upperCoin = coin.toUpperCase();
+    if (hasWhitelist && !whitelist!.has(upperCoin)) continue;
     const preset = presetByAsset.get(upperCoin);
     const liveMark = wsMarks[coin];
     const hasLiveWs = typeof liveMark === "number" && liveMark > 0;
@@ -476,6 +519,7 @@ export function parseProprHyperliquidCatalog(input: {
   // 3. Any extra live Propr WS assets from other HIP-3 dexes (e.g. para:DRV)
   for (const [coin, px] of Object.entries(wsMarks)) {
     if (!Number.isFinite(px) || px <= 0) continue;
+    if (hasWhitelist && !whitelist!.has(coin.toUpperCase())) continue;
     const colonIdx = coin.indexOf(":");
     if (colonIdx > 0) {
       const prefix = coin.slice(0, colonIdx).toLowerCase();
@@ -503,6 +547,30 @@ export function parseProprHyperliquidCatalog(input: {
         marketType: "perp",
         hasLiveWs: true,
       });
+    }
+  }
+
+  // 4. Any whitelisted Propr assets from other dexes not yet seen via HL meta or WS marks (e.g. para:DRV on cold start)
+  if (hasWhitelist) {
+    for (const upperAsset of whitelist!) {
+      if (seenAssetsUpper.has(upperAsset)) continue;
+      const rawCoin = input.whitelistedRawNames?.get(upperAsset) ?? upperAsset;
+      const colonIdx = rawCoin.indexOf(":");
+      if (colonIdx > 0) {
+        const prefix = rawCoin.slice(0, colonIdx).toLowerCase();
+        const ticker = rawCoin.slice(colonIdx + 1).toUpperCase();
+        if (prefix === "xyz") continue;
+        addItem({
+          symbol: `${prefix.toUpperCase()}:${ticker}`,
+          providerSymbol: rawCoin,
+          label: `${ticker} (${prefix})`,
+          assetClass: "crypto",
+          decimals: 3,
+          source: "propr",
+          marketType: "hip3",
+          hasLiveWs: false,
+        });
+      }
     }
   }
 
@@ -628,7 +696,7 @@ export async function scanProprSymbols(opts?: {
   const fetchFn = opts?.fetchImpl ?? fetch;
   const timeoutMs = opts?.timeoutMs ?? FETCH_TIMEOUT_MS;
 
-  const [xyzRes, mainRes] = await Promise.all([
+  const [xyzRes, mainRes, proprConfigRes] = await Promise.all([
     fetchFn(HYPERLIQUID_INFO_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -639,6 +707,10 @@ export async function scanProprSymbols(opts?: {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ type: "meta" }),
+      signal: AbortSignal.timeout(timeoutMs),
+    }).catch(() => null),
+    fetchFn(PROPR_UNIVERSE_CONFIG_URL, {
+      headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(timeoutMs),
     }).catch(() => null),
   ]);
@@ -663,11 +735,30 @@ export async function scanProprSymbols(opts?: {
     }
   }
 
+  let whitelistedAssets: Set<string> | undefined;
+  let whitelistedRawNames: Map<string, string> | undefined;
+  if (proprConfigRes?.ok) {
+    const json = (await proprConfigRes.json().catch(() => null)) as {
+      data?: ProprUniverseConfigEntryRaw[];
+    } | null;
+    if (Array.isArray(json?.data)) {
+      whitelistedAssets = parseProprUniverseConfigPayload(json.data);
+      whitelistedRawNames = new Map<string, string>();
+      for (const entry of json.data) {
+        if (entry?.asset && String(entry.status).toLowerCase() === "whitelisted") {
+          whitelistedRawNames.set(entry.asset.trim().toUpperCase(), entry.asset.trim());
+        }
+      }
+    }
+  }
+
   const liveWsMarks = opts?.liveWsMarks ?? getProprWsHub().getLatestMarks();
   const parsed = parseProprHyperliquidCatalog({
     xyzUniverse,
     mainUniverse,
     liveWsMarks,
+    whitelistedAssets,
+    whitelistedRawNames,
   });
 
   const isFallback = parsed.length === 0;

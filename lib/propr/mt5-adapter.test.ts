@@ -262,6 +262,9 @@ describe("Propr -> MT5 unified read-only adapter", () => {
     expect(hist.commission).toBeCloseTo(-1.44, 2);
 
     // Exact RiskGuardConfig from Propr rules
+    expect(bundle.riskConfig.firm).toBe("propr");
+    expect(bundle.riskConfig.preset).toBe("propr_p1");
+    expect(bundle.riskConfig.modelId).toBe("propr_classic_1step");
     expect(bundle.riskConfig.initialBalance).toBe(5000);
     expect(bundle.riskConfig.maxDailyLossPercent).toBe(3);
     expect(bundle.riskConfig.maxTotalLossPercent).toBe(6);
@@ -276,6 +279,9 @@ describe("Propr -> MT5 unified read-only adapter", () => {
       drawdownType: "trailing",
       profitTargetPercent: null,
     });
+    expect(cfg.firm).toBe("propr");
+    expect(cfg.preset).toBe("propr_funded");
+    expect(cfg.modelId).toBe("propr_classic_2step");
     expect(cfg.phase).toBe("funded");
     expect(cfg.profitTargetPercent).toBe(0);
     expect(cfg.drawdownType).toBe("trailing_equity");

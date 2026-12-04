@@ -2,11 +2,14 @@ import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "./types";
 import type { PropFirmResetInfo } from "./prop-firm-reset";
 export type { PropFirmResetInfo } from "./prop-firm-reset";
 
-export type RiskFirmId = "goat" | "ftmo" | "the5ers" | "e8" | "custom";
+export type RiskFirmId = "propr" | "goat" | "ftmo" | "the5ers" | "e8" | "custom";
 export type RiskPhaseId = "phase1" | "phase2" | "phase3" | "funded";
 export type RiskAssetCategory = "forex" | "metals" | "indices" | "crypto";
 
 export type RiskPresetId =
+  | "propr_p1"
+  | "propr_p2"
+  | "propr_funded"
   | "goat_p1"
   | "goat_p2"
   | "goat_funded"
@@ -37,7 +40,11 @@ export type ProductRiskRule = {
 export type FirmBrandTheme = {
   firmId: RiskFirmId;
   firmName: string;
+  firmNameVi?: string;
+  firmNameEn?: string;
   shortName: string;
+  shortNameVi?: string;
+  shortNameEn?: string;
   accentColor: string; // Hex color (dark / AMOLED)
   accentColorLight?: string; // Hex color (light theme high-contrast)
   glowColor: string; // rgba

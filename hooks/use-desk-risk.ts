@@ -32,6 +32,8 @@ type ProprAccountApiResponse = ProprPortfolioSnapshot & {
 
 export type DeskRiskState = {
   risk: RiskGuardCalculation | null;
+  account: Mt5AccountSummary | null;
+  isConnected: boolean;
   loading: boolean;
   provider: "mt5" | "propr";
 };
@@ -98,11 +100,15 @@ export function useDeskRisk(): DeskRiskState {
     return adaptProprSnapshotToMt5(proprData);
   }, [shouldPollPropr, proprData]);
 
-  const activeAccount = adaptedPropr ? adaptedPropr.account : mt5Data?.account;
+  const activeAccount = adaptedPropr
+    ? adaptedPropr.account
+    : shouldPollPropr && proprLoading && !mt5IsLive
+      ? null
+      : (mt5Data?.account ?? null);
   const activePositions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
   const activeHistory = adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
 
-  const { config: storedConfig } = useRiskGuardConfig(activeAccount);
+  const { config: storedConfig } = useRiskGuardConfig(activeAccount ?? undefined);
   const effectiveConfig = adaptedPropr ? adaptedPropr.riskConfig : storedConfig;
 
   const risk = useMemo(() => {
@@ -118,6 +124,8 @@ export function useDeskRisk(): DeskRiskState {
 
   return {
     risk,
+    account: activeAccount,
+    isConnected: Boolean(adaptedPropr || mt5IsLive),
     loading: mt5Loading && proprLoading,
     provider: adaptedPropr ? "propr" : "mt5",
   };

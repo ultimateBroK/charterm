@@ -325,11 +325,21 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
 
       if (data.success && data.account) {
         const isActuallyConnected = data.connected !== false;
-        publishMt5ConnectionSnapshot({
-          isConnected: isActuallyConnected,
-          pingMs: elapsed,
-          account: data.account,
-        });
+        const trackingMode = sanitizeTrackingAccountPreference(
+          loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+        ).mode;
+        if (
+          activeProviderRef.current !== "propr" &&
+          trackingMode !== "propr" &&
+          (isActuallyConnected || trackingMode === "mt5")
+        ) {
+          publishMt5ConnectionSnapshot({
+            isConnected: isActuallyConnected,
+            pingMs: elapsed,
+            account: data.account,
+            provider: "mt5",
+          });
+        }
         const nextPositions = Array.isArray(data.positions) ? data.positions : [];
         const nextHistory = Array.isArray(data.history) ? data.history : [];
         setMt5Account((prev) => (isSameAccount(prev, data.account) ? prev : data.account));
@@ -349,11 +359,17 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
           setActiveProvider("mt5");
         }
       } else if (data.connected === false) {
-        publishMt5ConnectionSnapshot({
-          isConnected: false,
-          pingMs: undefined,
-          account: null,
-        });
+        const trackingMode = sanitizeTrackingAccountPreference(
+          loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+        ).mode;
+        if (activeProviderRef.current !== "propr" && trackingMode === "mt5") {
+          publishMt5ConnectionSnapshot({
+            isConnected: false,
+            pingMs: undefined,
+            account: null,
+            provider: "mt5",
+          });
+        }
         setMt5Connected(false);
         setConsecutiveErrors((prev) => {
           const next = prev + 1;
@@ -362,11 +378,17 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         });
       }
     } catch {
-      publishMt5ConnectionSnapshot({
-        isConnected: false,
-        pingMs: undefined,
-        account: null,
-      });
+      const trackingMode = sanitizeTrackingAccountPreference(
+        loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+      ).mode;
+      if (activeProviderRef.current !== "propr" && trackingMode === "mt5") {
+        publishMt5ConnectionSnapshot({
+          isConnected: false,
+          pingMs: undefined,
+          account: null,
+          provider: "mt5",
+        });
+      }
       setConsecutiveErrors((prev) => {
         const next = prev + 1;
         if (next >= 2) setMt5Source("disconnected");

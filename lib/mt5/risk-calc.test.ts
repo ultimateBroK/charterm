@@ -5,6 +5,9 @@ import {
   resolveOneRAmount,
   RISK_GUARD_PRESETS,
   FIRM_BRAND_THEMES,
+  PROP_FIRM_MODELS,
+  getFirmDisplayName,
+  getModelDrawdownTypeName,
   snapToPropFirmTier,
 } from "./risk-calc";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "./types";
@@ -877,6 +880,86 @@ describe("calculateRiskGuard with Prop Firm Presets & Product Rules", () => {
       expect(res.daily.limitAmount).toBe(0);
       expect(res.daily.status).toBe("safe");
       expect(res.overallStatus).toBe("safe");
+    });
+  });
+
+  describe("Propr.xyz Rules & Bilingual Labels", () => {
+    const proprAcc: Mt5AccountSummary = {
+      login: 39050860,
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      name: "Fighting · Phase 1",
+      currency: "USDC",
+      balance: 5000,
+      equity: 5000,
+      margin: 0,
+      freeMargin: 5000,
+      marginLevel: 0,
+      floatingProfit: 0,
+      leverage: 10,
+      isLive: true,
+      initialBalance: 5000,
+      dailyStartingEquity: 5000,
+      lastUpdated: "2026-12-04T20:21:00.000Z",
+    };
+
+    it("auto-detects Propr accounts and maps official Propr models", () => {
+      const det = autoDetectPropFirm(proprAcc);
+      expect(det.isAutoDetected).toBe(true);
+      expect(det.firm).toBe("propr");
+      expect(det.phase).toBe("phase1");
+      expect(det.presetId).toBe("propr_p1");
+      expect(det.suggestedModelId).toBe("propr_classic_1step");
+
+      const turbo = calculateRiskGuard(proprAcc, [], [], {
+        firm: "propr",
+        modelId: "propr_turbo_1step",
+        phase: "phase1",
+      }, "en");
+      expect(turbo.daily.limitPercent).toBe(3.0);
+      expect(turbo.maxDrawdown.limitPercent).toBe(3.0);
+      expect(turbo.profitTarget.targetPercent).toBe(9.0);
+      expect(turbo.resetInfo.resetTimeFormatted).toBe("00:00 UTC (07:00 VN)");
+    });
+
+    it("preserves live Propr custom target & caps Propr Classic 2-Step trailing floor at initial balance", () => {
+      const customPropr = calculateRiskGuard(proprAcc, [], [], {
+        preset: "propr_p1",
+        firm: "propr",
+        phase: "phase1",
+        modelId: "propr_classic_1step",
+        presetName: "Propr Fighting · Phase 1",
+        initialBalance: 5000,
+        maxDailyLossPercent: 3,
+        maxTotalLossPercent: 6,
+        profitTargetPercent: 8,
+        drawdownType: "static",
+      }, "en");
+      expect(customPropr.profitTarget.targetPercent).toBe(8);
+      expect(customPropr.profitTarget.targetAmount).toBe(400);
+      expect(customPropr.config.presetName).toBe("Propr Fighting · Phase 1");
+
+      const twoStepHigh = calculateRiskGuard(
+        { ...proprAcc, balance: 5500, equity: 5500 },
+        [],
+        [],
+        { firm: "propr", modelId: "propr_classic_2step", phase: "phase1" },
+        "en"
+      );
+      // 8% of 5000 = 400. At 5500 HWM, dynamic floor = 5100, capped at initial balance 5000
+      expect(twoStepHigh.maxDrawdown.breachThresholdLevel).toBe(5000);
+    });
+
+    it("localizes firm brand name and drawdown labels consistently in EN and VI", () => {
+      expect(getFirmDisplayName(FIRM_BRAND_THEMES.custom, "en")).toBe("Custom");
+      expect(getFirmDisplayName(FIRM_BRAND_THEMES.custom, "vi")).toBe("Tùy biến (Custom)");
+      expect(getFirmDisplayName(FIRM_BRAND_THEMES.propr, "en")).toBe("Propr");
+      expect(
+        getModelDrawdownTypeName(PROP_FIRM_MODELS.propr_classic_1step, "en", 8, "static")
+      ).toBe("Static (8%)");
+      expect(
+        getModelDrawdownTypeName(PROP_FIRM_MODELS.propr_classic_1step, "vi", 8, "static")
+      ).toBe("Sàn tĩnh (Static 8%)");
     });
   });
 });

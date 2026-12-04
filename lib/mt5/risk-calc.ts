@@ -3,10 +3,12 @@ import {
   type RiskFirmId,
   type RiskPhaseId,
   type RiskPresetId,
+  type DrawdownType,
   type MinTradingDaysType,
   type RiskAssetCategory,
   type RiskStatusLevel,
   type RiskGuardConfig,
+  type FirmBrandTheme,
   type ProductRiskRule,
   type PropFirmAccountModel,
   type AutoDetectionResult,
@@ -105,7 +107,11 @@ export function autoDetectPropFirm(account: Mt5AccountSummary): AutoDetectionRes
   let matchedSnippet = "";
 
   // 1. Match Firm
-  if (combined.includes("goat") || combined.includes("gft")) {
+  if (combined.includes("propr")) {
+    firm = "propr";
+    confidence = "high";
+    matchedSnippet = "Propr";
+  } else if (combined.includes("goat") || combined.includes("gft")) {
     firm = "goat";
     confidence = "high";
     matchedSnippet = "Goat Funded Trader";
@@ -141,7 +147,7 @@ export function autoDetectPropFirm(account: Mt5AccountSummary): AutoDetectionRes
       presetId: "custom",
       suggestedModelId: "goat_2step_goat",
       confidence: "none",
-      detectedFrom: "Không tìm thấy tên quỹ trùng khớp",
+      detectedFrom: "No matching prop firm detected",
     };
   }
 
@@ -210,7 +216,14 @@ export function autoDetectPropFirm(account: Mt5AccountSummary): AutoDetectionRes
 
   const presetKey = `${firm}_${phase === "phase1" ? "p1" : phase === "phase2" ? "p2" : "funded"}` as RiskPresetId;
   const targetPreset = RISK_GUARD_PRESETS[presetKey] ? presetKey : (`${firm}_p1` as RiskPresetId);
-  const suggestedModelId = getDefaultModelIdForFirm(firm);
+  let suggestedModelId = getDefaultModelIdForFirm(firm);
+  if (firm === "propr") {
+    if (cleanName.includes("turbo")) suggestedModelId = "propr_turbo_1step";
+    else if (/\bpro\b/i.test(cleanName)) suggestedModelId = "propr_pro_1step";
+    else if (cleanName.includes("2 step") || cleanName.includes("2step") || phase === "phase2") {
+      suggestedModelId = "propr_classic_2step";
+    }
+  }
 
   return {
     isAutoDetected: true,
@@ -268,30 +281,83 @@ export function snapToPropFirmTier(rawBalance: number): number {
   return rawBalance;
 }
 
-export function getModelDrawdownTypeName(model?: PropFirmAccountModel, locale: "vi" | "en" = "vi"): string {
-  if (!model) return locale === "vi" ? "Sàn tĩnh" : "Static Drawdown";
+export function getFirmDisplayName(theme?: FirmBrandTheme, locale: "vi" | "en" = "vi"): string {
+  if (!theme) return locale === "vi" ? "Tùy biến (Custom)" : "Custom";
+  return locale === "vi" ? (theme.firmNameVi || theme.firmName) : (theme.firmNameEn || theme.firmName);
+}
+
+export function getFirmShortName(theme?: FirmBrandTheme, locale: "vi" | "en" = "vi"): string {
+  if (!theme) return locale === "vi" ? "Tùy biến" : "Custom";
+  return locale === "vi" ? (theme.shortNameVi || theme.shortName) : (theme.shortNameEn || theme.shortName);
+}
+
+export function getPresetDisplayName(
+  risk: Pick<RiskGuardCalculation, "config" | "brandTheme">,
+  locale: "vi" | "en" = "vi"
+): string {
+  const raw = (risk.config.presetName || "").trim();
+  if (!raw || raw === "Tùy biến (Custom)" || raw === "Tùy biến" || raw === "Custom") {
+    return getFirmDisplayName(risk.brandTheme, locale);
+  }
+  return raw;
+}
+
+function formatDrawdownTypeLabel(
+  drawdownType: DrawdownType,
+  limitPercent: number | undefined,
+  locale: "vi" | "en"
+): string {
+  const pct = limitPercent != null && Number.isFinite(limitPercent) ? ` (${limitPercent}%)` : "";
+  switch (drawdownType) {
+    case "static":
+      return locale === "vi" ? `Sàn tĩnh${pct ? ` (Static ${limitPercent}%)` : ""}` : `Static${pct}`;
+    case "trailing_closed_balance":
+      return locale === "vi" ? `Trailing Balance${pct}` : `Trailing Closed Balance${pct}`;
+    case "trailing_eod":
+      return locale === "vi" ? `Trailing EOD${pct}` : `Trailing End-of-Day${pct}`;
+    case "trailing_equity":
+      return locale === "vi" ? `Trailing Equity${pct}` : `Trailing Equity${pct}`;
+    case "daily_pause":
+      return locale === "vi" ? `Daily Pause (Soft${limitPercent != null ? ` ${limitPercent}%` : ""})` : `Daily Pause Soft Breach${pct}`;
+    default:
+      return locale === "vi" ? "Sàn tĩnh" : "Static Drawdown";
+  }
+}
+
+export function getModelDrawdownTypeName(
+  model?: PropFirmAccountModel,
+  locale: "vi" | "en" = "vi",
+  overrideLimitPercent?: number,
+  overrideDrawdownType?: DrawdownType
+): string {
+  if (!model) {
+    if (overrideDrawdownType || overrideLimitPercent !== undefined) {
+      return formatDrawdownTypeLabel(overrideDrawdownType ?? "static", overrideLimitPercent, locale);
+    }
+    return locale === "vi" ? "Sàn tĩnh" : "Static Drawdown";
+  }
+  const hasOverride =
+    (overrideDrawdownType !== undefined && overrideDrawdownType !== model.drawdownType) ||
+    (overrideLimitPercent !== undefined && overrideLimitPercent !== model.maxTotalLossPercent);
+  if (hasOverride) {
+    return formatDrawdownTypeLabel(
+      overrideDrawdownType ?? model.drawdownType,
+      overrideLimitPercent ?? model.maxTotalLossPercent,
+      locale
+    );
+  }
   if (locale === "vi") return model.drawdownTypeNameVi;
   if (model.drawdownTypeNameEn) return model.drawdownTypeNameEn;
-  switch (model.drawdownType) {
-    case "static":
-      return `Static (${model.maxTotalLossPercent}%)`;
-    case "trailing_closed_balance":
-      return `Trailing Closed Balance (${model.maxTotalLossPercent}%)`;
-    case "trailing_eod":
-      return `Trailing End-of-Day (${model.maxTotalLossPercent}%)`;
-    case "trailing_equity":
-      return `Trailing Equity (${model.maxTotalLossPercent}%)`;
-    case "daily_pause":
-      return `Daily Pause Soft Breach (${model.maxDailyLossPercent}%)`;
-    default:
-      return "Static Drawdown";
-  }
+  return formatDrawdownTypeLabel(model.drawdownType, model.maxTotalLossPercent, "en");
 }
 
 export function getModelNewsRule(model?: PropFirmAccountModel, locale: "vi" | "en" = "vi"): string {
   if (!model) return locale === "vi" ? "Được trade tin" : "News trading allowed";
   if (locale === "vi") return model.newsRuleVi;
   if (model.newsRuleEn) return model.newsRuleEn;
+  if (model.firmId === "propr") {
+    return "News trading freely permitted";
+  }
   if (model.firmId === "goat") {
     return "News allowed; 1% profit cap on red news ±5m";
   }
@@ -311,6 +377,9 @@ export function getModelHoldingRule(model?: PropFirmAccountModel, locale: "vi" |
   if (!model) return locale === "vi" ? "Không giới hạn" : "No restriction";
   if (locale === "vi") return model.minHoldingTimeVi || "Không giới hạn";
   if (model.minHoldingTimeEn) return model.minHoldingTimeEn;
+  if (model.firmId === "propr") {
+    return "No restriction; 24/7 overnight & weekend holding";
+  }
   if (model.firmId === "goat") {
     return model.minHoldingTimeVi?.includes("1 phút") ? "Min 1 min holding (funded)" : "No restriction";
   }
@@ -324,7 +393,8 @@ export function getModelResetTime(model?: PropFirmAccountModel, locale: "vi" | "
   return model.resetTimeGmt
     .replace("(05:00 VN)", "(22:00 UTC)")
     .replace("(06:00 VN)", "(23:00 UTC)")
-    .replace("(04:00 VN)", "(21:00 UTC)");
+    .replace("(04:00 VN)", "(21:00 UTC)")
+    .replace("(07:00 VN)", "(07:00 ICT)");
 }
 
 export function getRiskStatusMessage(status: RiskStatusLevel, locale: "vi" | "en" = "vi"): string {
@@ -369,18 +439,22 @@ export function calculateRiskGuard(
   const presetBaseline = RISK_GUARD_PRESETS[presetKey] || DEFAULT_RISK_GUARD_CONFIG;
 
   const selectedModelId =
-    customConfig?.modelId ||
-    presetBaseline.modelId ||
-    (autoDet.isAutoDetected && autoDet.firm === activeFirm
-      ? autoDet.suggestedModelId
-      : getDefaultModelIdForFirm(activeFirm));
-  const selectedModel = PROP_FIRM_MODELS[selectedModelId] || PROP_FIRM_MODELS[getDefaultModelIdForFirm(activeFirm)];
+    activeFirm === "custom"
+      ? undefined
+      : customConfig?.modelId ||
+        presetBaseline.modelId ||
+        (autoDet.isAutoDetected && autoDet.firm === activeFirm
+          ? autoDet.suggestedModelId
+          : getDefaultModelIdForFirm(activeFirm));
+  const selectedModel = selectedModelId
+    ? PROP_FIRM_MODELS[selectedModelId] || PROP_FIRM_MODELS[getDefaultModelIdForFirm(activeFirm)]
+    : undefined;
 
   const baseConfig: RiskGuardConfig = {
     ...presetBaseline,
     ...customConfig,
     firm: activeFirm,
-    modelId: selectedModelId,
+    modelId: selectedModel?.id ?? selectedModelId,
   };
 
   // Derive model rules from selected prop firm model
@@ -407,9 +481,14 @@ export function calculateRiskGuard(
     }
 
     // Profit target derived according to detected/selected phase
+    const preserveExplicitTarget =
+      customConfig?.profitTargetPercent !== undefined &&
+      (activeFirm === "propr" || activeFirm === "custom" || customConfig.preset === "custom");
+
     if (
       customConfig?.customProfitTargetPercent === undefined &&
-      customConfig?.customProfitTargetAmount === undefined
+      customConfig?.customProfitTargetAmount === undefined &&
+      !preserveExplicitTarget
     ) {
       if (baseConfig.phase === "phase1") {
         baseConfig.profitTargetPercent = selectedModel.profitTargetPhase1Percent;
@@ -436,7 +515,9 @@ export function calculateRiskGuard(
         : baseConfig.phase === "phase3"
         ? "Phase 3"
         : "Funded";
-    baseConfig.presetName = `${selectedModel.name} · ${phaseLabel}`;
+    if (!(activeFirm === "propr" && customConfig?.presetName)) {
+      baseConfig.presetName = `${selectedModel.name} · ${phaseLabel}`;
+    }
   }
 
   const firmTheme = FIRM_BRAND_THEMES[baseConfig.firm] || FIRM_BRAND_THEMES.custom;
@@ -483,6 +564,12 @@ export function calculateRiskGuard(
   } else if (baseConfig.firm === "ftmo" || baseConfig.firm === "e8") {
     // FTMO (00:00 CE(S)T) & E8 (00:00 server): starting balance at midnight reset (floating profit cannot raise floor)
     dailyStart = derivedStartingBalance;
+  } else if (baseConfig.firm === "propr") {
+    // Propr (00:00 UTC): starting balance + starting isolated position margin at 00:00 UTC
+    dailyStart =
+      account.dailyStartingEquity && account.dailyStartingEquity > 0
+        ? account.dailyStartingEquity
+        : derivedStartingBalance;
   } else {
     dailyStart =
       account.dailyStartingEquity && account.dailyStartingEquity > 0
@@ -559,7 +646,7 @@ export function calculateRiskGuard(
       }
     }
     const dynamicFloor = highestWaterMark - maxTotalLossAmount;
-    if (selectedModelId === "goat_instant_hero") {
+    if (selectedModelId === "goat_instant_hero" || baseConfig.firm === "propr") {
       maxBreachLevel = Math.min(initialCap, dynamicFloor);
     } else {
       maxBreachLevel = dynamicFloor;
@@ -730,7 +817,7 @@ export function calculateRiskGuard(
     currentBalance,
     todayPnl,
     daily: {
-      label: "Khoảng đệm lỗ ngày (Daily DD)",
+      label: locale === "en" ? "Daily Drawdown Buffer (Daily DD)" : "Khoảng đệm lỗ ngày (Daily DD)",
       limitPercent: baseConfig.maxDailyLossPercent,
       limitAmount: maxDailyLossAmount,
       breachThresholdLevel: dailyBreachLevel,
@@ -749,7 +836,7 @@ export function calculateRiskGuard(
     },
     resetInfo,
     maxDrawdown: {
-      label: "Khoảng đệm lỗ tối đa (Max DD)",
+      label: locale === "en" ? "Max Drawdown Buffer (Max DD)" : "Khoảng đệm lỗ tối đa (Max DD)",
       limitPercent: baseConfig.maxTotalLossPercent,
       limitAmount: maxTotalLossAmount,
       breachThresholdLevel: maxBreachLevel,
@@ -759,7 +846,7 @@ export function calculateRiskGuard(
       status: totalStatus,
     },
     profitTarget: {
-      label: "Tiến độ mục tiêu (Profit Target)",
+      label: locale === "en" ? "Profit Target Progress" : "Tiến độ mục tiêu (Profit Target)",
       targetPercent: effectiveTargetPercent,
       targetAmount: profitTargetAmount,
       currentProfit,

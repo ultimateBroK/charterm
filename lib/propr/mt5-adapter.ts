@@ -1,4 +1,4 @@
-import type { RiskGuardConfig } from "@/lib/mt5/risk-calc";
+import type { RiskGuardConfig, RiskPhaseId, RiskPresetId } from "@/lib/mt5/risk-calc";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { deriveProprLiveMetrics, resolveProprLocalizedText, toFiniteNumber } from "./metrics";
 import { resolveProprAsset } from "./symbol-map";
@@ -154,6 +154,24 @@ function buildProprHistoryTrades(
 }
 
 /**
+ * Resolves the closest official Propr Playbook modelId from a live Propr account summary.
+ */
+export function resolveProprModelId(account: ProprAccountSummary): string {
+  const haystack = `${account.slug ?? ""} ${resolveProprLocalizedText(account.label)}`.toLowerCase();
+  if (haystack.includes("turbo")) return "propr_turbo_1step";
+  if (/\bpro\b/.test(haystack) && !haystack.includes("propr")) return "propr_pro_1step";
+  if (
+    haystack.includes("2-step") ||
+    haystack.includes("2step") ||
+    account.drawdownType === "trailing" ||
+    account.maxDailyLossPercent >= 5
+  ) {
+    return "propr_classic_2step";
+  }
+  return "propr_classic_1step";
+}
+
+/**
  * Synthesizes an exact MT5-compatible RiskGuardConfig from a Propr Challenge or Funded account.
  */
 export function buildProprRiskGuardConfig(account: ProprAccountSummary): RiskGuardConfig {
@@ -162,11 +180,20 @@ export function buildProprRiskGuardConfig(account: ProprAccountSummary): RiskGua
   const safeLabel = resolveProprLocalizedText(account.label, "Propr");
   const safePhase = resolveProprLocalizedText(account.phaseName);
   const phaseLabel = safePhase ? ` · ${safePhase}` : "";
+  const isPhase2 =
+    !isFunded && /\b(phase\s*2|step\s*2|p2|verification|stage\s*2)\b/i.test(safePhase);
+  const phase: RiskPhaseId = isFunded ? "funded" : isPhase2 ? "phase2" : "phase1";
+  const preset: RiskPresetId = isFunded
+    ? "propr_funded"
+    : isPhase2
+      ? "propr_p2"
+      : "propr_p1";
 
   return {
-    preset: "custom",
-    firm: "custom",
-    phase: isFunded ? "funded" : "phase1",
+    preset,
+    firm: "propr",
+    phase,
+    modelId: resolveProprModelId(account),
     presetName: `Propr ${safeLabel}${phaseLabel}`,
     initialBalance,
     maxDailyLossPercent: account.maxDailyLossPercent,

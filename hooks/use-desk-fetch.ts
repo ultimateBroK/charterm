@@ -4,6 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import type { DeskSessionResponse } from "@/lib/desk/types";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
+import {
+  DEFAULT_TRACKING_ACCOUNT,
+  loadLabSettings,
+  sanitizeTrackingAccountPreference,
+} from "@/lib/lab-settings";
+
+function getTrackingAccountMode() {
+  if (typeof window === "undefined") return DEFAULT_TRACKING_ACCOUNT.mode;
+  return sanitizeTrackingAccountPreference(loadLabSettings().trackingAccount).mode;
+}
 
 export type State<T> = {
   data: T | null;
@@ -43,37 +53,52 @@ export function useDeskFetch<T>(
             const json = await res.json();
             if (json?.error) msg = json.error;
           } catch {}
-          if (isMt5AccountUrl) {
+          if (isMt5AccountUrl && getTrackingAccountMode() === "mt5") {
             publishMt5ConnectionSnapshot({
               isConnected: false,
               pingMs: undefined,
               account: null,
+              provider: "mt5",
             });
           }
           throw new Error(msg);
         }
         const json = (await res.json()) as T & {
           connected?: boolean;
+          source?: string;
           account?: Mt5AccountSummary | null;
         };
         if (isMt5AccountUrl) {
-          const elapsed =
-            typeof performance !== "undefined"
-              ? Math.max(0, Math.round(performance.now() - start))
-              : undefined;
-          publishMt5ConnectionSnapshot({
-            isConnected: json?.connected !== false,
-            pingMs: elapsed,
-            account: json?.account ?? null,
-          });
+          const trackingMode = getTrackingAccountMode();
+          const isMt5Live =
+            json?.connected !== false &&
+            Boolean(json?.account) &&
+            (json?.source === "mt5-mcp" || json?.source === "live" || trackingMode === "mt5");
+          if (trackingMode === "mt5" || (trackingMode === "auto" && isMt5Live)) {
+            const elapsed =
+              typeof performance !== "undefined"
+                ? Math.max(0, Math.round(performance.now() - start))
+                : undefined;
+            publishMt5ConnectionSnapshot({
+              isConnected: json?.connected !== false,
+              pingMs: elapsed,
+              account: json?.account ?? null,
+              provider: "mt5",
+            });
+          }
         }
         return json as T;
       } catch (err) {
-        if (isMt5AccountUrl && !(err instanceof Error && err.name === "AbortError")) {
+        if (
+          isMt5AccountUrl &&
+          getTrackingAccountMode() === "mt5" &&
+          !(err instanceof Error && err.name === "AbortError")
+        ) {
           publishMt5ConnectionSnapshot({
             isConnected: false,
             pingMs: undefined,
             account: null,
+            provider: "mt5",
           });
         }
         throw err;

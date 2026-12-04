@@ -6,6 +6,7 @@ import {
   parseGateSpotTickersPayload,
   parseGateTradFiSymbolsPayload,
   parseProprHyperliquidCatalog,
+  parseProprUniverseConfigPayload,
   scanGateSymbols,
   scanProprSymbols,
 } from "./source-catalog";
@@ -18,7 +19,11 @@ import {
   clearDynamicProprCoins,
   resolveHyperliquidCoinForChartermSymbol,
 } from "@/lib/propr/symbol-map";
-import { DeskSymbolPickerPanel } from "@/components/desk/desk-symbol-picker";
+import { DeskSymbolPicker, DeskSymbolPickerPanel } from "@/components/desk/desk-symbol-picker";
+import {
+  getSourceAssetDisplayName,
+  resolveDisplaySymbolForSource,
+} from "./source-catalog-types";
 
 describe("Source Symbol Catalog (Gate & Propr)", () => {
   it("parses Gate TradFi base instruments and filters leverage duplicates", () => {
@@ -182,11 +187,27 @@ describe("Source Symbol Catalog (Gate & Propr)", () => {
       }),
     );
     expect(proprHtml).toContain("Propr (Hyperliquid)");
+    expect(proprHtml).toContain(">GOLD<");
     expect(proprHtml).toContain("xyz:GOLD");
     expect(proprHtml).toContain("Cổ phiếu");
     expect(proprHtml).toContain("NVDA");
     // EURCHF is NOT on Propr
     expect(proprHtml).not.toContain("EURCHF");
+
+    const proprTriggerHtml = renderToString(
+      React.createElement(DeskSymbolPicker, {
+        symbol: "XAUUSD",
+        dataSource: "propr",
+        isVi: true,
+        variant: "terminal",
+        onSelect: () => {},
+      }),
+    );
+    expect(proprTriggerHtml).toContain(">GOLD<");
+    expect(getSourceAssetDisplayName({ symbol: "XAUUSD", providerSymbol: "xyz:GOLD", source: "propr" })).toBe("GOLD");
+    expect(getSourceAssetDisplayName({ symbol: "XAUUSD", providerSymbol: "XAUUSD", source: "gate" })).toBe("XAUUSD");
+    expect(resolveDisplaySymbolForSource("XAUUSD", "propr")).toBe("GOLD");
+    expect(resolveDisplaySymbolForSource("XAUUSD", "gate")).toBe("XAUUSD");
 
     const gateHtml = renderToString(
       React.createElement(DeskSymbolPickerPanel, {
@@ -198,6 +219,75 @@ describe("Source Symbol Catalog (Gate & Propr)", () => {
       }),
     );
     expect(gateHtml).toContain("Gate");
+    expect(gateHtml).toContain(">XAUUSD<");
     expect(gateHtml).toContain("EURCHF");
+  });
+
+  it("filters Propr catalog strictly to whitelisted assets from propr.xyz/api/universe/config", async () => {
+    clearSourceCatalogCache();
+
+    const parsedWl = parseProprUniverseConfigPayload([
+      { asset: "xyz:GOLD", status: "whitelisted" },
+      { asset: "xyz:EUR", status: "blacklisted" },
+      { asset: "xyz:PLATINUM", status: "blacklisted" },
+      { asset: "BTC", status: "whitelisted" },
+      { asset: "para:DRV", status: "whitelisted" },
+    ]);
+    expect(parsedWl.has("XYZ:GOLD")).toBe(true);
+    expect(parsedWl.has("XYZ:EUR")).toBe(false);
+    expect(parsedWl.has("XYZ:PLATINUM")).toBe(false);
+
+    const mockFetch: typeof fetch = (async (input, init) => {
+      const url = String(input);
+      if (url.includes("/api/universe/config")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              { asset: "xyz:GOLD", status: "whitelisted" },
+              { asset: "xyz:EUR", status: "blacklisted" },
+              { asset: "xyz:PLATINUM", status: "blacklisted" },
+              { asset: "BTC", status: "whitelisted" },
+              { asset: "IOTA", status: "blacklisted" },
+              { asset: "para:DRV", status: "whitelisted" },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      const body = JSON.parse(String(init?.body ?? "{}")) as { dex?: string };
+      if (body.dex === "xyz") {
+        return new Response(
+          JSON.stringify({
+            universe: [
+              { name: "xyz:GOLD" },
+              { name: "xyz:EUR" },
+              { name: "xyz:PLATINUM" },
+              { name: "xyz:WULF" },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          universe: [{ name: "BTC" }, { name: "IOTA" }],
+        }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+
+    const proprCatalog = await scanProprSymbols({
+      fetchImpl: mockFetch,
+      liveWsMarks: { "xyz:GOLD": 3787.45, BTC: 95000 },
+    });
+
+    const providerSyms = proprCatalog.symbols.map((s) => s.providerSymbol);
+    expect(providerSyms).toContain("xyz:GOLD");
+    expect(providerSyms).toContain("BTC");
+    expect(providerSyms).toContain("para:DRV");
+    expect(providerSyms).not.toContain("xyz:EUR");
+    expect(providerSyms).not.toContain("xyz:PLATINUM");
+    expect(providerSyms).not.toContain("xyz:WULF");
+    expect(providerSyms).not.toContain("IOTA");
   });
 });

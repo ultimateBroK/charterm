@@ -30,6 +30,7 @@ let pollTimer: NodeJS.Timeout | null = null;
 let subscriberCount = 0;
 let lastFetchedAt = 0;
 let inFlightFetch: Promise<void> | null = null;
+let activeFetchSeq = 0;
 let visibilityBound = false;
 
 const DEFAULT_POLL_INTERVAL_MS = DEFAULT_AUTO_REFRESH_SEC * 1000;
@@ -89,6 +90,7 @@ export function resetMt5ConnectionStateForTest() {
   subscriberCount = 0;
   lastFetchedAt = 0;
   inFlightFetch = null;
+  activeFetchSeq = 0;
   activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
   globalStatus = {
     isConnected: false,
@@ -97,18 +99,24 @@ export function resetMt5ConnectionStateForTest() {
   };
 }
 
-async function fetchAccountStatus() {
-  if (typeof document !== "undefined" && document.hidden) {
+async function fetchAccountStatus(opts?: { force?: boolean }) {
+  if (typeof document !== "undefined" && document.hidden && !opts?.force) {
     return;
   }
-  if (inFlightFetch) {
+  if (inFlightFetch && !opts?.force) {
     return inFlightFetch;
   }
 
-  inFlightFetch = (async () => {
+  const seq = ++activeFetchSeq;
+  const runPromise = (async () => {
     const tracking = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
     );
+
+    const publishIfCurrent = (snapshot: Mt5ConnectionStatus) => {
+      if (seq !== activeFetchSeq) return;
+      publishMt5ConnectionSnapshot(snapshot);
+    };
 
     const fetchProprStatus = async (): Promise<boolean> => {
       try {
@@ -126,7 +134,7 @@ async function fetchAccountStatus() {
           if (proprJson?.ok && proprJson.configured && proprJson.selectedAccount) {
             const adapted = adaptProprSnapshotToMt5(proprJson);
             if (adapted) {
-              publishMt5ConnectionSnapshot({
+              publishIfCurrent({
                 isConnected: true,
                 pingMs: pElapsed,
                 account: adapted.account,
@@ -147,7 +155,7 @@ async function fetchAccountStatus() {
       // If user explicitly pinned Propr in Settings, query Propr first
       if (tracking.mode === "propr") {
         if (await fetchProprStatus()) return;
-        publishMt5ConnectionSnapshot({
+        publishIfCurrent({
           isConnected: false,
           pingMs: undefined,
           account: null,
@@ -163,7 +171,7 @@ async function fetchAccountStatus() {
       if (res.ok) {
         const data = await res.json();
         if (data.connected !== false && data.account) {
-          publishMt5ConnectionSnapshot({
+          publishIfCurrent({
             isConnected: true,
             pingMs: elapsed,
             account: data.account,
@@ -178,28 +186,31 @@ async function fetchAccountStatus() {
         if (await fetchProprStatus()) return;
       }
 
-      publishMt5ConnectionSnapshot({
+      publishIfCurrent({
         isConnected: false,
         pingMs: undefined,
         account: null,
-        provider: undefined,
+        provider: tracking.mode === "mt5" ? "mt5" : undefined,
       });
     } catch {
       if (tracking.mode === "auto" && (await fetchProprStatus())) {
         return;
       }
-      publishMt5ConnectionSnapshot({
+      publishIfCurrent({
         isConnected: false,
         pingMs: undefined,
         account: null,
-        provider: undefined,
+        provider: tracking.mode === "mt5" ? "mt5" : undefined,
       });
     } finally {
-      inFlightFetch = null;
+      if (seq === activeFetchSeq) {
+        inFlightFetch = null;
+      }
     }
   })();
 
-  return inFlightFetch;
+  inFlightFetch = runPromise;
+  return runPromise;
 }
 
 function restartPollTimer() {
@@ -264,7 +275,7 @@ export function useMt5Connection(): Mt5ConnectionStatus {
 
     if (typeof window !== "undefined") {
       const onSettingsChanged = () => {
-        void fetchAccountStatus();
+        void fetchAccountStatus({ force: true });
       };
       window.addEventListener("charterm:settings-changed", onSettingsChanged);
       return () => {

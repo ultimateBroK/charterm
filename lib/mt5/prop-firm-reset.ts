@@ -18,6 +18,16 @@ export type PropFirmResetConfig = {
 };
 
 export const PROP_FIRM_RESET_CONFIGS: Record<RiskFirmId, PropFirmResetConfig> = {
+  propr: {
+    firmId: "propr",
+    name: "Propr",
+    timezone: "UTC",
+    resetHour: 0,
+    resetMinute: 0,
+    baseMode: "starting_balance_minus_fixed_cap",
+    ruleExplanationVi: "Propr: Mốc ngày tính từ Balance lúc 00:00 UTC (07:00 VN). Ngưỡng Daily DD tính theo equity realtime.",
+    ruleExplanationEn: "Propr: Daily loss resets at 00:00 UTC from start-of-day balance, monitored continuously against equity.",
+  },
   goat: {
     firmId: "goat",
     name: "Goat Funded Trader",
@@ -321,7 +331,9 @@ export function getPropFirmResetTimes(
   const dst = isDst(now, timezone);
 
   let tzLabel = "";
-  if (firm === "goat" || firm === "custom") {
+  if (firm === "propr") {
+    tzLabel = "UTC";
+  } else if (firm === "goat" || firm === "custom") {
     tzLabel = dst ? "EDT" : "EST";
   } else if (firm === "ftmo") {
     tzLabel = dst ? "CEST" : "CET";
@@ -337,7 +349,9 @@ export function getPropFirmResetTimes(
 
   const hhmm = `${String(resetHour).padStart(2, "0")}:${String(resetMinute).padStart(2, "0")}`;
   let resetTimeFormatted = "";
-  if (firm === "goat" || firm === "custom") {
+  if (firm === "propr") {
+    resetTimeFormatted = `${hhmm} UTC (${vnTimeStr} VN)`;
+  } else if (firm === "goat" || firm === "custom") {
     resetTimeFormatted = `${hhmm} ${tzLabel} (${vnTimeStr} VN)`;
   } else if (firm === "ftmo") {
     resetTimeFormatted = `${hhmm} ${tzLabel} (${vnTimeStr} VN)`;
