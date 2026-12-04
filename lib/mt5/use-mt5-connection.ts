@@ -3,11 +3,19 @@
 import { useState, useEffect } from "react";
 import type { Mt5AccountSummary } from "./types";
 import { DEFAULT_AUTO_REFRESH_SEC, useMt5AutoRefresh } from "./use-mt5-auto-refresh";
+import {
+  DEFAULT_TRACKING_ACCOUNT,
+  loadLabSettings,
+  sanitizeTrackingAccountPreference,
+} from "@/lib/lab-settings";
+import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
 
 export type Mt5ConnectionStatus = {
   isConnected: boolean;
   pingMs?: number;
   account: Mt5AccountSummary | null;
+  provider?: "mt5" | "propr";
 };
 
 // Unified module-level state & listener registry to deduplicate polling across components
@@ -29,7 +37,7 @@ const MANUAL_HEARTBEAT_INTERVAL_MS = 15_000;
 let activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
 
 function isSameConnectionStatus(a: Mt5ConnectionStatus, b: Mt5ConnectionStatus): boolean {
-  if (a.isConnected !== b.isConnected || a.pingMs !== b.pingMs) {
+  if (a.isConnected !== b.isConnected || a.pingMs !== b.pingMs || a.provider !== b.provider) {
     return false;
   }
   if (a.account === b.account) {
@@ -98,31 +106,93 @@ async function fetchAccountStatus() {
   }
 
   inFlightFetch = (async () => {
+    const tracking = sanitizeTrackingAccountPreference(
+      loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+    );
+
+    const fetchProprStatus = async (): Promise<boolean> => {
+      try {
+        const pStart = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const url = tracking.proprAccountId
+          ? `/api/propr/account?accountId=${encodeURIComponent(tracking.proprAccountId)}`
+          : "/api/propr/account";
+        const proprRes = await fetch(url);
+        const pElapsed = Math.max(
+          0,
+          Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - pStart),
+        );
+        if (proprRes.ok) {
+          const proprJson = (await proprRes.json()) as { ok?: boolean } & ProprPortfolioSnapshot;
+          if (proprJson?.ok && proprJson.configured && proprJson.selectedAccount) {
+            const adapted = adaptProprSnapshotToMt5(proprJson);
+            if (adapted) {
+              publishMt5ConnectionSnapshot({
+                isConnected: true,
+                pingMs: pElapsed,
+                account: adapted.account,
+                provider: "propr",
+              });
+              return true;
+            }
+          }
+        }
+      } catch {
+        // ignore Propr errors
+      }
+      return false;
+    };
+
     const start = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
+      // If user explicitly pinned Propr in Settings, query Propr first
+      if (tracking.mode === "propr") {
+        if (await fetchProprStatus()) return;
+        publishMt5ConnectionSnapshot({
+          isConnected: false,
+          pingMs: undefined,
+          account: null,
+          provider: "propr",
+        });
+        return;
+      }
+
       const res = await fetch("/api/mt5/account?includeHistory=0");
       const end = typeof performance !== "undefined" ? performance.now() : Date.now();
       const elapsed = Math.max(0, Math.round(end - start));
 
       if (res.ok) {
         const data = await res.json();
-        publishMt5ConnectionSnapshot({
-          isConnected: data.connected !== false,
-          pingMs: elapsed,
-          account: data.account ?? null,
-        });
-      } else {
-        publishMt5ConnectionSnapshot({
-          isConnected: false,
-          pingMs: undefined,
-          account: null,
-        });
+        if (data.connected !== false && data.account) {
+          publishMt5ConnectionSnapshot({
+            isConnected: true,
+            pingMs: elapsed,
+            account: data.account,
+            provider: "mt5",
+          });
+          return;
+        }
       }
-    } catch {
+
+      // Auto mode: MT5 not detected -> fallback to read-only Propr Live account if configured
+      if (tracking.mode === "auto") {
+        if (await fetchProprStatus()) return;
+      }
+
       publishMt5ConnectionSnapshot({
         isConnected: false,
         pingMs: undefined,
         account: null,
+        provider: undefined,
+      });
+    } catch {
+      if (tracking.mode === "auto" && (await fetchProprStatus())) {
+        return;
+      }
+      publishMt5ConnectionSnapshot({
+        isConnected: false,
+        pingMs: undefined,
+        account: null,
+        provider: undefined,
       });
     } finally {
       inFlightFetch = null;
@@ -190,6 +260,28 @@ export function useMt5Connection(): Mt5ConnectionStatus {
         document.addEventListener("visibilitychange", handleVisibilityChange);
         visibilityBound = true;
       }
+    }
+
+    if (typeof window !== "undefined") {
+      const onSettingsChanged = () => {
+        void fetchAccountStatus();
+      };
+      window.addEventListener("charterm:settings-changed", onSettingsChanged);
+      return () => {
+        window.removeEventListener("charterm:settings-changed", onSettingsChanged);
+        listeners.delete(setStatus);
+        subscriberCount = Math.max(0, subscriberCount - 1);
+        if (subscriberCount === 0) {
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+          if (typeof document !== "undefined" && visibilityBound) {
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+            visibilityBound = false;
+          }
+        }
+      };
     }
 
     return () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { calculateRiskGuard } from "@/lib/mt5/risk-calc";
@@ -8,46 +8,117 @@ import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useI18n } from "@/lib/i18n";
+import {
+  DEFAULT_TRACKING_ACCOUNT,
+  loadLabSettings,
+  sanitizeTrackingAccountPreference,
+  type LabSettings,
+  type TrackingAccountPreference,
+} from "@/lib/lab-settings";
+import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
+
 type Mt5AccountResponse = {
   account?: Mt5AccountSummary;
   positions?: Mt5Position[];
   history?: Mt5HistoryTrade[];
   connected?: boolean;
+  source?: string;
+};
+
+type ProprAccountApiResponse = ProprPortfolioSnapshot & {
+  ok?: boolean;
 };
 
 export type DeskRiskState = {
   risk: RiskGuardCalculation | null;
   loading: boolean;
+  provider: "mt5" | "propr";
 };
 
 /**
- * Fetch MT5 account & tính pure calculateRiskGuard().
- * Thay thế hook useProgression cũ — loại bỏ hoàn toàn hệ thống gamified (XP, Quests, Streaks).
+ * Fetch live account & compute calculateRiskGuard() for StatusBar / DeskShell.
+ * Obeys `settings.trackingAccount` ("auto" prioritizes live MT5 -> falls back to Propr;
+ * "mt5" locks MT5; "propr" locks selected Propr Live account).
  */
 export function useDeskRisk(): DeskRiskState {
   const { locale } = useI18n();
   const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
-  const { data, loading } = useDeskFetch<Mt5AccountResponse>(
-    "/api/mt5/account",
+  const [tracking, setTracking] = useState<TrackingAccountPreference>(DEFAULT_TRACKING_ACCOUNT);
+
+  useEffect(() => {
+    const loaded = loadLabSettings();
+    setTracking(sanitizeTrackingAccountPreference(loaded.trackingAccount));
+    const onSettingsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<LabSettings>).detail;
+      if (detail?.trackingAccount) {
+        setTracking(sanitizeTrackingAccountPreference(detail.trackingAccount));
+      }
+    };
+    window.addEventListener("charterm:settings-changed", onSettingsChanged);
+    return () => window.removeEventListener("charterm:settings-changed", onSettingsChanged);
+  }, []);
+
+  const shouldPollMt5 = tracking.mode !== "propr";
+  const { data: mt5Data, loading: mt5Loading } = useDeskFetch<Mt5AccountResponse>(
+    shouldPollMt5 ? "/api/mt5/account" : null,
     {
       refreshIntervalMs: isAutoRefreshEnabled ? refreshIntervalMs : 15_000,
-      autoRefresh: true,
+      autoRefresh: shouldPollMt5,
       staleTime: 0,
-    }
+    },
   );
 
-  const { config } = useRiskGuardConfig(data?.account);
+  const mt5IsLive = Boolean(
+    shouldPollMt5 &&
+      mt5Data?.connected &&
+      mt5Data.account &&
+      (mt5Data.source === "mt5-mcp" || mt5Data.source === "live"),
+  );
+
+  const shouldPollPropr =
+    tracking.mode === "propr" || (tracking.mode === "auto" && !mt5IsLive);
+  const proprUrl = shouldPollPropr
+    ? tracking.proprAccountId
+      ? `/api/propr/account?accountId=${encodeURIComponent(tracking.proprAccountId)}`
+      : "/api/propr/account"
+    : null;
+
+  const { data: proprData, loading: proprLoading } = useDeskFetch<ProprAccountApiResponse>(
+    proprUrl,
+    {
+      refreshIntervalMs: isAutoRefreshEnabled ? Math.max(refreshIntervalMs, 5_000) : 15_000,
+      autoRefresh: shouldPollPropr,
+      staleTime: 0,
+    },
+  );
+
+  const adaptedPropr = useMemo(() => {
+    if (!shouldPollPropr || !proprData?.configured || !proprData.selectedAccount) return null;
+    return adaptProprSnapshotToMt5(proprData);
+  }, [shouldPollPropr, proprData]);
+
+  const activeAccount = adaptedPropr ? adaptedPropr.account : mt5Data?.account;
+  const activePositions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
+  const activeHistory = adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
+
+  const { config: storedConfig } = useRiskGuardConfig(activeAccount);
+  const effectiveConfig = adaptedPropr ? adaptedPropr.riskConfig : storedConfig;
 
   const risk = useMemo(() => {
-    if (!data?.account) return null;
+    if (!activeAccount) return null;
     return calculateRiskGuard(
-      data.account,
-      data.history ?? [],
-      data.positions ?? [],
-      config,
-      locale === "vi" ? "vi" : "en"
+      activeAccount,
+      activeHistory,
+      activePositions,
+      effectiveConfig,
+      locale === "vi" ? "vi" : "en",
     );
-  }, [data, config, locale]);
+  }, [activeAccount, activeHistory, activePositions, effectiveConfig, locale]);
 
-  return { risk, loading };
+  return {
+    risk,
+    loading: mt5Loading && proprLoading,
+    provider: adaptedPropr ? "propr" : "mt5",
+  };
 }

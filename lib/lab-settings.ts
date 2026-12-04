@@ -325,11 +325,48 @@ export function sanitizePlaybookSymbols(raw?: unknown): string[] {
   return out.length > 0 ? out : [...DEFAULT_PLAYBOOK_SYMBOLS];
 }
 
+export const TRACKING_ACCOUNT_MODES = ["auto", "mt5", "propr"] as const;
+export type TrackingAccountMode = (typeof TRACKING_ACCOUNT_MODES)[number];
+
+export type TrackingAccountPreference = {
+  /**
+   * - "auto": prioritize live MT5 when detected; fallback to Propr Live when MT5 is offline
+   * - "mt5": lock tracking to MetaTrader 5
+   * - "propr": lock tracking to selected Propr Live account even if MT5 is connected
+   */
+  mode: TrackingAccountMode;
+  proprAccountId?: string | null;
+};
+
+export const DEFAULT_TRACKING_ACCOUNT: TrackingAccountPreference = {
+  mode: "auto",
+  proprAccountId: null,
+};
+
+export function sanitizeTrackingAccountPreference(
+  raw?: Partial<TrackingAccountPreference> | null,
+): TrackingAccountPreference {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_TRACKING_ACCOUNT };
+  }
+  const mode: TrackingAccountMode =
+    raw.mode === "mt5" || raw.mode === "propr" || raw.mode === "auto"
+      ? raw.mode
+      : DEFAULT_TRACKING_ACCOUNT.mode;
+  const proprAccountId =
+    typeof raw.proprAccountId === "string" && raw.proprAccountId.trim()
+      ? raw.proprAccountId.trim()
+      : null;
+  return { mode, proprAccountId };
+}
+
 export type LabSettings = {
   thinking: boolean;
   locale: Locale;
   /** Market data provider preference (synced to server SQLite). */
   dataSource: ForexDataSource;
+  /** Live account tracking preference across Terminal, StatusBar, and Portfolio */
+  trackingAccount?: TrackingAccountPreference;
   /** AI model provider */
   provider: ProviderId;
   /** Model ID within the provider */
@@ -351,6 +388,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   thinking: true,
   locale: DEFAULT_LOCALE,
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
+  trackingAccount: { ...DEFAULT_TRACKING_ACCOUNT },
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
@@ -365,6 +403,7 @@ export function loadLabSettings(): LabSettings {
   let thinking = DEFAULT_LAB_SETTINGS.thinking;
   let locale = detectLocale();
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
+  let trackingAccount: TrackingAccountPreference = { ...DEFAULT_TRACKING_ACCOUNT };
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
   let playbookSymbols: string[] = [...DEFAULT_PLAYBOOK_SYMBOLS];
@@ -379,6 +418,9 @@ export function loadLabSettings(): LabSettings {
       if (typeof parsed.thinking === "boolean") thinking = parsed.thinking;
       if (isLocale(parsed.locale)) locale = parsed.locale;
       if (isForexDataSource(parsed.dataSource)) dataSource = parsed.dataSource;
+      if (parsed.trackingAccount) {
+        trackingAccount = sanitizeTrackingAccountPreference(parsed.trackingAccount);
+      }
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
       if (Array.isArray(parsed.playbookSymbols)) {
@@ -408,7 +450,18 @@ export function loadLabSettings(): LabSettings {
     }
   }
 
-  return { thinking, locale, dataSource, provider, modelId, apiKeys, playbookSymbols, playbookSounds, tradingSounds };
+  return {
+    thinking,
+    locale,
+    dataSource,
+    trackingAccount,
+    provider,
+    modelId,
+    apiKeys,
+    playbookSymbols,
+    playbookSounds,
+    tradingSounds,
+  };
 }
 
 export function saveLabSettings(settings: LabSettings) {

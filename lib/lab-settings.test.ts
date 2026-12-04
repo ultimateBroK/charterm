@@ -5,6 +5,7 @@ import {
   DEFAULT_LAB_SETTINGS,
   DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   DEFAULT_PLAYBOOK_SYMBOLS,
+  DEFAULT_TRACKING_ACCOUNT,
   DEFAULT_TRADING_SOUND_SETTINGS,
   LAB_SETTINGS_KEY,
   fetchServerDataSource,
@@ -197,9 +198,28 @@ test("save then load round-trips the settings", () => {
   saveLabSettings(settings);
   assert.deepEqual(loadLabSettings(), {
     ...settings,
+    trackingAccount: DEFAULT_TRACKING_ACCOUNT,
     playbookSymbols: [...DEFAULT_PLAYBOOK_SYMBOLS],
     playbookSounds: DEFAULT_PLAYBOOK_SOUND_SETTINGS,
     tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
+  });
+});
+
+test("saveLabSettings and loadLabSettings round-trip propr dataSource and trackingAccount", () => {
+  const settings: LabSettings = {
+    ...DEFAULT_LAB_SETTINGS,
+    dataSource: "propr",
+    trackingAccount: {
+      mode: "propr",
+      proprAccountId: "urn:prp-account:EVHany1w7hCy",
+    },
+  };
+  saveLabSettings(settings);
+  const loaded = loadLabSettings();
+  assert.equal(loaded.dataSource, "propr");
+  assert.deepEqual(loaded.trackingAccount, {
+    mode: "propr",
+    proprAccountId: "urn:prp-account:EVHany1w7hCy",
   });
 });
 
