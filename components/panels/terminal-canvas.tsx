@@ -54,6 +54,7 @@ import {
   type PlaybookChartLayer,
 } from "@/components/desk/playbook/playbook-chart-overlays";
 import { usePlaybookSignal } from "@/components/desk/playbook/use-playbook-signal";
+import { usePinnedAlgoOverlay } from "./terminal-canvas/use-pinned-algo-overlay";
 import { useI18n } from "@/lib/i18n";
 import { formatDateTimeSeparated } from "@/lib/time/display";
 import { LAB_SETTINGS_KEY, persistDataSourceToServer } from "@/lib/lab-settings";
@@ -62,6 +63,7 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
 import {
   BookOpenCheckIcon,
+  CpuIcon,
   ExternalLinkIcon,
   HistoryIcon,
   SlidersHorizontalIcon,
@@ -983,6 +985,11 @@ export function TerminalCanvas({
     enabled: playbookOverlayEnabled,
     accountBalance: account?.balance ?? account?.equity,
   });
+  const pinnedAlgo = usePinnedAlgoOverlay({
+    symbol,
+    candles,
+    enabled: true,
+  });
   const playbookOverlayReport = playbookSignal.report;
   const playbookOverlays = useMemo(() => {
     if (
@@ -1157,13 +1164,24 @@ export function TerminalCanvas({
     currentSymbolPositions.length > 0;
 
   const effectiveChartOverlays = useMemo(() => {
-    const baseBoxes = playbookOverlays ? [...chartBoxes, ...playbookOverlays.boxes] : chartBoxes;
+    const baseBoxes = [
+      ...(playbookOverlays ? [...chartBoxes, ...playbookOverlays.boxes] : chartBoxes),
+      ...pinnedAlgo.boxes,
+    ];
     const baseBands = playbookOverlays ? [...chartBands, ...playbookOverlays.bands] : chartBands;
-    const baseLevels = playbookOverlays ? [...combinedLevels, ...playbookOverlays.levels] : combinedLevels;
+    const baseLevels = [
+      ...(playbookOverlays ? [...combinedLevels, ...playbookOverlays.levels] : combinedLevels),
+      ...pinnedAlgo.levels,
+    ];
     const baseSegments = playbookOverlays ? [...combinedSegments, ...playbookOverlays.segments] : combinedSegments;
-    const baseMarkers = playbookOverlays
-      ? [...combinedMarkers, ...playbookOverlays.markers].sort((a, b) => a.time - b.time)
-      : combinedMarkers;
+    const mergedBaseMarkers = [
+      ...(playbookOverlays ? [...combinedMarkers, ...playbookOverlays.markers] : combinedMarkers),
+      ...pinnedAlgo.markers,
+    ];
+    const baseMarkers =
+      playbookOverlays || pinnedAlgo.markers.length > 0
+        ? mergedBaseMarkers.sort((a, b) => a.time - b.time)
+        : combinedMarkers;
     const mergedMarkers = barReplay.isReplayActive
       ? [...baseMarkers, ...mapReplayMarkersToTradingMarkers(barReplay.replayMarkers)]
       : baseMarkers;
@@ -1195,6 +1213,9 @@ export function TerminalCanvas({
     barReplay.currentReplayCandle?.time,
     barReplay.replayMarkers,
     playbookOverlays,
+    pinnedAlgo.boxes,
+    pinnedAlgo.levels,
+    pinnedAlgo.markers,
     chartBoxes,
     chartLines,
     combinedSegments,
@@ -1295,6 +1316,28 @@ export function TerminalCanvas({
                   isLiveFeedActive={isLiveFeedActive}
                 />
                 {playbookOverlayEnabled && renderPlaybookPill("inline")}
+                {pinnedAlgo.activeStrategy && (
+                  <button
+                    type="button"
+                    onClick={() => navigate({ to: "/algo" as any, search: { tab: "library" } as any })}
+                    title={
+                      isVi
+                        ? `Algo đã ghim: ${pinnedAlgo.activeStrategy.name}`
+                        : `Pinned Algo: ${pinnedAlgo.activeStrategy.name}`
+                    }
+                    className="hidden @[960px]/chart:inline-flex items-center gap-1.5 rounded-full border border-success/35 bg-success/10 px-2 h-6 font-mono text-[11px] leading-none text-success hover:bg-success/15 transition-colors cursor-pointer shrink-0"
+                  >
+                    <CpuIcon className="size-3 shrink-0" />
+                    <span className="max-w-[130px] truncate font-medium">
+                      {pinnedAlgo.activeStrategy.name}
+                    </span>
+                    {pinnedAlgo.activeSignal ? (
+                      <span className="uppercase font-semibold">
+                        · {pinnedAlgo.activeSignal.direction}
+                      </span>
+                    ) : null}
+                  </button>
+                )}
               </>
             }
             controlsSlot={
