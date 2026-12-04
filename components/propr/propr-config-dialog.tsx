@@ -117,17 +117,17 @@ export function ProprConfigDialog({
               </div>
             </div>
 
-            <Alert tone="warning" variant="plain">
+            <Alert tone="info" variant="plain">
               <Alert.Icon>
                 <ShieldAlertIcon />
               </Alert.Icon>
               <Alert.Title className="text-xs">
-                {isVi ? "Toàn quyền giao dịch (Full Trading Scope)" : "Full Trading Scope"}
+                {isVi ? "Chế độ chỉ theo dõi (Read-Only Monitoring)" : "Read-Only Monitoring Mode"}
               </Alert.Title>
               <Alert.Description className="text-xs">
                 {isVi
-                  ? "Key pk_live_ có quyền đặt và hủy lệnh trực tiếp trên Hyperliquid/Propr. Mọi API đều khóa bởi localhost / LAN PIN."
-                  : "Live keys can place and cancel orders directly. All routes are restricted to localhost or LAN PIN."}
+                  ? "Charterm chỉ đọc dữ liệu tài khoản, vị thế, lịch sử lệnh và luật quỹ Propr (không đặt/hủy lệnh). Mọi route đều khóa bởi localhost / LAN PIN."
+                  : "Charterm only reads Propr account, positions, trade history, and drawdown rules (no order placement). All routes require localhost or LAN PIN."}
               </Alert.Description>
             </Alert>
 

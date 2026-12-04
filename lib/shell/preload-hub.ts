@@ -32,9 +32,7 @@ export function preloadHubRoute(href: string): void {
 
   if (pathPart === "/portfolio" || pathPart.startsWith("/portfolio/")) {
     preloadOnce("hub:/portfolio", () => import("@/components/portfolio/portfolio-quant-page"));
-    if (tab === "propr") {
-      preloadOnce("sub:/portfolio:propr", () => import("@/components/propr/propr-dashboard"));
-    } else if (tab === "gate") {
+    if (tab === "gate") {
       preloadOnce("sub:/portfolio:gate", () => import("@/components/gate/gate-finance-dashboard"));
     } else if (tab === "shadow") {
       preloadOnce("sub:/portfolio:shadow", () => import("@/components/portfolio/shadow-audit-dashboard"));

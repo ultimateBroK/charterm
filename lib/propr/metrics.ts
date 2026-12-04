@@ -21,6 +21,32 @@ export function toFiniteNumber(value: string | number | null | undefined, fallba
 }
 
 /**
+ * Normalizes a Propr text field that may arrive either as a plain string or as a localized map
+ * (`{ de, en, es, fr, it, ja, pt, zh }`) when upstream receives `Accept-Language: *` or an unsupported locale.
+ */
+export function resolveProprLocalizedText(value: unknown, fallback = ""): string {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : fallback;
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    for (const preferred of ["en", "vi"]) {
+      const candidate = record[preferred];
+      if (typeof candidate === "string" && candidate.trim().length > 0) {
+        return candidate.trim();
+      }
+    }
+    for (const candidate of Object.values(record)) {
+      if (typeof candidate === "string" && candidate.trim().length > 0) {
+        return candidate.trim();
+      }
+    }
+  }
+  return fallback;
+}
+
+/**
  * Filters raw positions returned by Propr REST API to genuinely open positions.
  * Handles the documented pitfall where a closed position may still carry status "open" with quantity "0".
  */

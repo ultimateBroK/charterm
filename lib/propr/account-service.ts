@@ -1,5 +1,10 @@
 import { createProprClient } from "./client";
-import { deriveProprLiveMetrics, filterOpenProprPositions, toFiniteNumber } from "./metrics";
+import {
+  deriveProprLiveMetrics,
+  filterOpenProprPositions,
+  resolveProprLocalizedText,
+  toFiniteNumber,
+} from "./metrics";
 import { loadProprCredentials } from "./runtime-config";
 import type {
   ProprAccountKind,
@@ -30,6 +35,8 @@ export function clearProprSnapshotCache(): void {
   snapshotCache.clear();
 }
 
+export { resolveProprLocalizedText };
+
 function normalizeDrawdownType(raw?: string | null): ProprDrawdownType {
   return raw?.toLowerCase() === "trailing" ? "trailing" : "static";
 }
@@ -47,12 +54,15 @@ function mapIssuanceToSummary(item: ProprBookAccountIssuance): ProprAccountSumma
   return {
     accountId,
     kind,
-    status: item.status || "active",
-    label: acc?.label || (kind === "funded_a_book" ? "Funded A-Book" : "Funded B-Book"),
+    status: resolveProprLocalizedText(item.status, "active"),
+    label: resolveProprLocalizedText(
+      acc?.label,
+      kind === "funded_a_book" ? "Funded A-Book" : "Funded B-Book",
+    ),
     slug: kind,
     phaseName: kind === "funded_a_book" ? "A-Book Funded" : "B-Book Funded",
-    exchange: acc?.exchange || "hyperliquid",
-    currency: acc?.currency || "USDC",
+    exchange: resolveProprLocalizedText(acc?.exchange, "hyperliquid"),
+    currency: resolveProprLocalizedText(acc?.currency, "USDC"),
     initialBalance,
     phaseStartingBalance: toFiniteNumber(item.startingBalance, initialBalance),
     balance,
@@ -97,15 +107,31 @@ function mapAttemptToSummary(item: ProprChallengeAttempt): ProprAccountSummary |
   );
   const balance = toFiniteNumber(acc?.balance, initialBalance);
 
+  const resolvedLabel =
+    resolveProprLocalizedText(acc?.label) ||
+    resolveProprLocalizedText(item.challenge?.name) ||
+    "Propr Challenge";
+  const resolvedPhaseName = resolveProprLocalizedText(
+    phaseConfig?.name,
+    `Phase ${activeAttemptPhase?.order ?? 1}`,
+  );
+  const resolvedSlug = resolveProprLocalizedText(item.challenge?.slug) || null;
+
   return {
     accountId,
     kind: "challenge",
-    status: item.status || "active",
-    label: acc?.label || item.challenge?.name || "Propr Challenge",
-    slug: item.challenge?.slug ?? null,
-    phaseName: phaseConfig?.name ?? `Phase ${activeAttemptPhase?.order ?? 1}`,
-    exchange: acc?.exchange || item.challenge?.exchange || "hyperliquid",
-    currency: acc?.currency || item.challenge?.currency || "USDC",
+    status: resolveProprLocalizedText(item.status, "active"),
+    label: resolvedLabel,
+    slug: resolvedSlug,
+    phaseName: resolvedPhaseName,
+    exchange:
+      resolveProprLocalizedText(acc?.exchange) ||
+      resolveProprLocalizedText(item.challenge?.exchange) ||
+      "hyperliquid",
+    currency:
+      resolveProprLocalizedText(acc?.currency) ||
+      resolveProprLocalizedText(item.challenge?.currency) ||
+      "USDC",
     initialBalance,
     phaseStartingBalance,
     balance,

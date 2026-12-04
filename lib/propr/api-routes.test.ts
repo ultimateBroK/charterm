@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { GET as getAccount } from "@/app/api/propr/account/route";
 import { GET as getConfig, POST as postConfig } from "@/app/api/propr/config/route";
-import { POST as postOrder } from "@/app/api/propr/orders/route";
 import { clearProprSnapshotCache } from "./account-service";
 import { clearProprCredentialsCache } from "./runtime-config";
 
-describe("Propr API route guards & validation", () => {
+describe("Propr Read-Only API route guards & validation", () => {
   let tmpDir = "";
   const origEnv = { ...process.env };
 
@@ -55,6 +55,18 @@ describe("Propr API route guards & validation", () => {
     expect(json.configured).toBe(false);
   });
 
+  test("GET /api/propr/account returns configured:false cleanly when no key is set", async () => {
+    const req = new Request("http://localhost:3000/api/propr/account", {
+      headers: { host: "localhost:3000" },
+    });
+    const res = await getAccount(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.ok).toBe(true);
+    expect(json.configured).toBe(false);
+    expect(json.accounts).toEqual([]);
+  });
+
   test("POST /api/propr/config rejects short API keys with 400", async () => {
     const req = new Request("http://localhost:3000/api/propr/config", {
       method: "POST",
@@ -62,23 +74,6 @@ describe("Propr API route guards & validation", () => {
       body: JSON.stringify({ apiKey: "short", testConnection: false }),
     });
     const res = await postConfig(req);
-    expect(res.status).toBe(400);
-  });
-
-  test("POST /api/propr/orders validates limit order requires price", async () => {
-    const req = new Request("http://localhost:3000/api/propr/orders", {
-      method: "POST",
-      headers: { host: "localhost:3000", "Content-Type": "application/json" },
-      body: JSON.stringify({
-        accountId: "urn:prp-account:acc1",
-        asset: "xyz:GOLD",
-        side: "buy",
-        positionSide: "long",
-        type: "limit",
-        quantity: "0.1",
-      }),
-    });
-    const res = await postOrder(req);
     expect(res.status).toBe(400);
   });
 });

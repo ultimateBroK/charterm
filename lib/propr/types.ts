@@ -1,4 +1,5 @@
 export type ProprEnvironment = "live" | "beta";
+export type ProprLocalizedText = string | Record<string, string | null | undefined>;
 
 export interface ProprCredentials {
   apiKey: string;
@@ -92,7 +93,7 @@ export interface ProprAccountRecord {
   isolatedPositionMargin: string;
   isolatedOrderMargin: string;
   currency: string;
-  label?: string | null;
+  label?: ProprLocalizedText | null;
   marginBalance?: string;
   crossWalletBalance?: string;
   availableBalance?: string;
@@ -107,7 +108,7 @@ export interface ProprAccountRecord {
 export interface ProprChallengePhaseConfig {
   phaseId: string;
   order: number;
-  name: string;
+  name: ProprLocalizedText;
   profitTargetPercent?: string | null;
   maxDailyLossPercent?: string | null;
   maxDrawdownPercent?: string | null;
@@ -143,7 +144,7 @@ export interface ProprChallengeAttempt {
   challenge?: {
     challengeId?: string;
     slug?: string;
-    name?: string;
+    name?: ProprLocalizedText | null;
     exchange?: string;
     initialBalance?: string;
     currency?: string;

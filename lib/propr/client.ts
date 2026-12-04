@@ -2,13 +2,11 @@ import { resolveProprUrls } from "./runtime-config";
 import type {
   ProprBookAccountIssuance,
   ProprChallengeAttempt,
-  ProprCreateOrderInput,
   ProprCredentials,
   ProprDailyMetrics,
   ProprHealthServices,
   ProprLeverageLimits,
   ProprMarginConfig,
-  ProprMarginMode,
   ProprOrder,
   ProprOrderSide,
   ProprOrderStatus,
@@ -18,7 +16,6 @@ import type {
   ProprTrade,
   ProprUserProfile,
 } from "./types";
-import { generateUlid } from "./ulid";
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_CONCURRENT_REQUESTS = 6;
@@ -71,27 +68,17 @@ export class ProprApiError extends Error {
   get isRateLimited(): boolean {
     return this.status === 429;
   }
-
-  get isKycRequired(): boolean {
-    const msg = this.message.toLowerCase();
-    return this.status === 403 && msg.includes("kyc");
-  }
-
-  get isOrderAlreadyClosed(): boolean {
-    return this.status === 400 && Number(this.code) === 13053;
-  }
 }
 
 export function buildProprHeaders(
   creds: Pick<ProprCredentials, "apiKey" | "builderCode"> | null,
-  hasJsonBody = false,
 ): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/json",
+    // Explicitly request English so Node.js undici does not auto-send `Accept-Language: *`,
+    // which causes Propr API to return multi-locale `{ de, en, es, fr, it, ja, pt, zh }` maps.
+    "Accept-Language": "en",
   };
-  if (hasJsonBody) {
-    headers["Content-Type"] = "application/json";
-  }
   if (creds?.apiKey) {
     headers["X-API-Key"] = creds.apiKey;
   }
@@ -150,7 +137,9 @@ function resolveBaseUrl(
   return resolveProprUrls("live").baseUrl;
 }
 
-function buildQueryString(params?: Record<string, string | number | boolean | undefined | null>): string {
+function buildQueryString(
+  params?: Record<string, string | number | boolean | undefined | null>,
+): string {
   if (!params) return "";
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -161,28 +150,28 @@ function buildQueryString(params?: Record<string, string | number | boolean | un
   return str ? `?${str}` : "";
 }
 
-export async function proprRequest<T>(
-  method: "GET" | "POST" | "PUT" | "DELETE",
+/**
+ * Strictly read-only HTTP GET helper for Propr Live / Beta REST API.
+ * Always attaches `X-API-Key` and `X-Builder-Code` when configured.
+ */
+export async function proprReadGet<T>(
   apiPath: string,
   creds: ProprCredentials | null,
   options?: ProprRequestOptions & {
     query?: Record<string, string | number | boolean | undefined | null>;
-    body?: unknown;
   },
 ): Promise<T> {
   const baseUrl = resolveBaseUrl(creds, options?.baseUrl);
   const normalizedPath = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
   const queryStr = buildQueryString(options?.query);
   const url = `${baseUrl}${normalizedPath}${queryStr}`;
-  const hasBody = options?.body !== undefined;
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const fetchFn = options?.fetchImpl ?? fetch;
 
   return withProprSlot(async () => {
     const res = await fetchFn(url, {
-      method,
-      headers: buildProprHeaders(creds, hasBody),
-      body: hasBody ? JSON.stringify(options?.body) : undefined,
+      method: "GET",
+      headers: buildProprHeaders(creds),
       signal: AbortSignal.timeout(timeoutMs),
     });
     return parseProprResponse<T>(res);
@@ -213,41 +202,41 @@ export interface ProprListTradesParams {
   offset?: number;
 }
 
+/**
+ * Read-only Propr API client (monitoring & analytics only — no order execution).
+ */
 export function createProprClient(
   creds: ProprCredentials,
   defaultOptions?: ProprRequestOptions,
 ) {
-  const req = <T>(
-    method: "GET" | "POST" | "PUT" | "DELETE",
+  const get = <T>(
     apiPath: string,
     opts?: {
       query?: Record<string, string | number | boolean | undefined | null>;
-      body?: unknown;
       timeoutMs?: number;
     },
   ) =>
-    proprRequest<T>(method, apiPath, creds, {
+    proprReadGet<T>(apiPath, creds, {
       ...defaultOptions,
       ...opts,
     });
 
   return {
-    getHealth: () => req<{ status: string }>("GET", "/health"),
+    getHealth: () => get<{ status: string }>("/health"),
 
-    getHealthServices: () => req<ProprHealthServices>("GET", "/health/services"),
+    getHealthServices: () => get<ProprHealthServices>("/health/services"),
 
-    getUserMe: () => req<ProprUserProfile>("GET", "/users/me"),
+    getUserMe: () => get<ProprUserProfile>("/users/me"),
 
     getEffectiveLeverageLimits: () =>
-      req<ProprLeverageLimits>("GET", "/leverage-limits/effective"),
+      get<ProprLeverageLimits>("/leverage-limits/effective"),
 
     listBookAccountIssuances: (params?: {
       status?: string;
       limit?: number;
       offset?: number;
     }) =>
-      req<{ data: ProprBookAccountIssuance[]; total?: number; offset?: number }>(
-        "GET",
+      get<{ data: ProprBookAccountIssuance[]; total?: number; offset?: number }>(
         "/book-account-issuances",
         { query: params },
       ),
@@ -257,110 +246,40 @@ export function createProprClient(
       limit?: number;
       offset?: number;
     }) =>
-      req<{ data: ProprChallengeAttempt[]; total?: number; offset?: number }>(
-        "GET",
+      get<{ data: ProprChallengeAttempt[]; total?: number; offset?: number }>(
         "/challenge-attempts",
         { query: params },
       ),
 
     getDailyMetrics: (accountId: string) =>
-      req<ProprDailyMetrics>(
-        "GET",
+      get<ProprDailyMetrics>(
         `/accounts/${encodeURIComponent(accountId)}/daily-metrics`,
       ),
 
-    getPositions: (accountId: string, params?: { status?: string; limit?: number; offset?: number }) =>
-      req<{ data: ProprPosition[]; total?: number; offset?: number }>(
-        "GET",
+    getPositions: (
+      accountId: string,
+      params?: { status?: string; limit?: number; offset?: number },
+    ) =>
+      get<{ data: ProprPosition[]; total?: number; offset?: number }>(
         `/accounts/${encodeURIComponent(accountId)}/positions`,
         { query: params },
       ),
 
     getOrders: (accountId: string, params?: ProprListOrdersParams) =>
-      req<{ data: ProprOrder[]; total?: number; offset?: number }>(
-        "GET",
+      get<{ data: ProprOrder[]; total?: number; offset?: number }>(
         `/accounts/${encodeURIComponent(accountId)}/orders`,
         { query: params as Record<string, string | number | undefined> },
       ),
 
     getTrades: (accountId: string, params?: ProprListTradesParams) =>
-      req<{ data: ProprTrade[]; total?: number; offset?: number }>(
-        "GET",
+      get<{ data: ProprTrade[]; total?: number; offset?: number }>(
         `/accounts/${encodeURIComponent(accountId)}/trades`,
         { query: params as Record<string, string | number | undefined> },
       ),
 
-    createOrders: (accountId: string, orders: ProprCreateOrderInput[]) => {
-      const normalized = orders.map((order) => {
-        const defaultTif = order.type === "market" ? "IOC" : "GTC";
-        const payload: Record<string, unknown> = {
-          accountId,
-          intentId: order.intentId || generateUlid(),
-          exchange: order.exchange ?? "hyperliquid",
-          productType: order.productType ?? "perp",
-          type: order.type,
-          side: order.side,
-          positionSide: order.positionSide,
-          timeInForce: order.timeInForce ?? defaultTif,
-          asset: order.asset,
-          base: order.base,
-          quote: order.quote ?? "USDC",
-          quantity: String(order.quantity),
-          reduceOnly: Boolean(order.reduceOnly),
-          closePosition: Boolean(order.closePosition),
-        };
-        if (order.orderGroupId) payload.orderGroupId = order.orderGroupId;
-        if (order.price !== undefined && order.price !== "") payload.price = String(order.price);
-        if (order.triggerPrice !== undefined && order.triggerPrice !== "") {
-          payload.triggerPrice = String(order.triggerPrice);
-        }
-        return payload;
-      });
-
-      return req<{ data: ProprOrder[] }>(
-        "POST",
-        `/accounts/${encodeURIComponent(accountId)}/orders`,
-        { body: { orders: normalized } },
-      );
-    },
-
-    /**
-     * Cancels an open order.
-     * Per Propr API docs, success returns HTTP 201 (sometimes 200) — both are handled by `res.ok`.
-     */
-    cancelOrder: (accountId: string, orderId: string) =>
-      req<ProprOrder>(
-        "POST",
-        `/accounts/${encodeURIComponent(accountId)}/orders/${encodeURIComponent(orderId)}/cancel`,
-      ),
-
     getMarginConfig: (accountId: string, asset: string) =>
-      req<ProprMarginConfig>(
-        "GET",
+      get<ProprMarginConfig>(
         `/accounts/${encodeURIComponent(accountId)}/margin-config/${encodeURIComponent(asset)}`,
-      ),
-
-    updateMarginConfig: (
-      accountId: string,
-      configId: string,
-      payload: {
-        exchange?: "hyperliquid";
-        asset: string;
-        marginMode: ProprMarginMode;
-        leverage: number;
-      },
-    ) =>
-      req<ProprMarginConfig>(
-        "PUT",
-        `/accounts/${encodeURIComponent(accountId)}/margin-config/${encodeURIComponent(configId)}`,
-        {
-          body: {
-            exchange: payload.exchange ?? "hyperliquid",
-            asset: payload.asset,
-            marginMode: payload.marginMode,
-            leverage: payload.leverage,
-          },
-        },
       ),
   };
 }

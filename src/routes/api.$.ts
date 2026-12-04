@@ -15,6 +15,7 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/smc": () => import("@/app/api/desk/smc/route"),
   "/api/desk/correlation": () => import("@/app/api/desk/correlation/route"),
   "/api/desk/prefs": () => import("@/app/api/desk/prefs/route"),
+  "/api/desk/symbols": () => import("@/app/api/desk/symbols/route"),
   "/api/desk/interpret": () => import("@/app/api/desk/interpret/route"),
   "/api/desk/candle-stream": () => import("@/app/api/desk/candle-stream/route"),
   "/api/desk/cache": () => import("@/app/api/desk/cache/route"),
@@ -49,9 +50,6 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/gate/telegram-report/route"),
   "/api/propr/config": () => import("@/app/api/propr/config/route"),
   "/api/propr/account": () => import("@/app/api/propr/account/route"),
-  "/api/propr/orders": () => import("@/app/api/propr/orders/route"),
-  "/api/propr/orders/cancel": () => import("@/app/api/propr/orders/cancel/route"),
-  "/api/propr/margin": () => import("@/app/api/propr/margin/route"),
   "/api/propr/stream": () => import("@/app/api/propr/stream/route"),
   "/api/telegram/test": () => import("@/app/api/telegram/test/route"),
   "/api/telegram/send-positions": () =>
