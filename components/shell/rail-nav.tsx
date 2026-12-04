@@ -408,7 +408,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
             isRevealed ? "opacity-100" : "opacity-0",
           )}
         >
-          <NavigationMenu.List className="m-0 p-0 gap-0.5">
+          <NavigationMenu.List className="m-0 p-0 gap-0.5 [&_[data-slot=navigation-menu-highlight]]:rounded-[16px]">
             {SHELL_HUBS.map((hub, idx) => {
               const Icon = hub.icon;
               const label = isVi ? hub.labelVi : hub.labelEn;
@@ -421,9 +421,9 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
               const hasSub = subtabs.length > 1;
 
               const dockButtonClass = cn(
-                "h-[40px] min-w-[44px] rounded-[18px] px-3 [&_svg]:size-[18px]",
-                "bg-transparent text-muted-foreground hover:text-foreground transition-colors duration-150",
-                "data-active:bg-primary/14 data-active:text-primary data-active:after:bg-primary",
+                "h-[40px] min-w-[44px] rounded-[16px] px-3 [&_svg]:size-[18px]",
+                "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
+                "data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:after:hidden",
               );
 
               if (hasSub) {
@@ -555,9 +555,9 @@ export function MobileBottomNav({ className }: RailNavProps) {
         "md:hidden w-full shrink-0 bg-transparent px-3 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] select-none z-20",
         className,
       )}
-      barClassName="h-11 w-full justify-between gap-0.5 rounded-full border border-border/80 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] px-1 py-1 ring-0"
+      barClassName="h-[50px] w-full justify-between gap-0.5 rounded-2xl border border-border/80 bg-card/78 dark:bg-popover/72 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 ring-0"
     >
-      <NavigationMenu.List className="m-0 p-0 flex-1 min-w-0 justify-around gap-0 overflow-visible">
+      <NavigationMenu.List className="m-0 p-0 flex-1 min-w-0 justify-around gap-0.5 overflow-visible [&_[data-slot=navigation-menu-highlight]]:rounded-xl">
         {SHELL_HUBS.map((hub) => {
           const Icon = hub.icon;
           const isActive =
@@ -572,8 +572,8 @@ export function MobileBottomNav({ className }: RailNavProps) {
                 render={<NavAnchor to={hub.href} />}
                 icon={<Icon className="size-4 relative z-10" aria-hidden="true" />}
                 className={cn(
-                  "flex-col w-full min-w-0 h-9 gap-0.5 rounded-full px-0.5 text-muted-foreground touch-manipulation transition-colors duration-150",
-                  "hover:text-foreground hover:bg-accent/55 dark:hover:bg-input/40 data-active:bg-primary/14 data-active:text-primary data-active:font-semibold data-active:after:hidden",
+                  "relative flex-col w-full min-w-0 h-10 gap-1 rounded-xl px-1 text-muted-foreground ring-1 ring-transparent touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150",
+                  "hover:text-foreground hover:bg-foreground/[0.05] data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:font-semibold data-active:after:hidden",
                   "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
                 )}
               >

@@ -31,6 +31,7 @@ export type ContextRailProps = {
   provider?: "mt5" | "propr";
   symbol?: string;
   timeframe?: string;
+  dataSource?: string;
   onCollapse?: () => void;
   active?: boolean;
 };
@@ -40,6 +41,8 @@ function ContextRailImpl({
   risk,
   account: propAccount,
   provider: propProvider,
+  symbol,
+  dataSource,
   onCollapse,
   active = true,
 }: ContextRailProps) {
@@ -148,7 +151,7 @@ function ContextRailImpl({
     return events.filter((e) => e.impact === "high").length;
   }, [events]);
 
-  const { data: sessionData } = useDeskSessionQuery();
+  const { data: sessionData } = useDeskSessionQuery({ symbol, source: dataSource });
   const conn = useMt5Connection();
   const account = propAccount !== undefined ? propAccount : conn.account;
   const activeProvider = propProvider ?? conn.provider;

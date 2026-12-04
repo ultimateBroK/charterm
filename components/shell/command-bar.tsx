@@ -224,7 +224,7 @@ export function CommandBar({
           className="w-fit min-w-0 max-w-full h-full lg:justify-self-center"
           barClassName="h-full w-fit gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
         >
-          <NavigationMenu.List className="m-0 p-0 gap-0.5 h-full">
+          <NavigationMenu.List className="m-0 p-0 gap-1 h-full items-center [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
             {activeSubtabs.map((tab) => {
               const active = isSubtabActive(pathname, currentTab, tab);
               const fullLabel = isVi ? tab.labelVi : tab.labelEn;
@@ -235,11 +235,10 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={tab.href} />}
                     className={cn(
-                      "relative h-8 pointer-fine:h-full rounded-md px-2 sm:px-2.5 lg:px-3 text-caption sm:text-body font-medium touch-manipulation transition-colors duration-150",
+                      "relative h-7 pointer-fine:h-[26px] rounded-full px-2.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
-                      "data-active:text-foreground data-active:font-semibold data-active:hover:bg-transparent",
-                      "data-active:after:content-[''] data-active:after:absolute data-active:after:inset-x-2 data-active:after:bottom-0 data-active:after:h-[2px] data-active:after:rounded-full data-active:after:bg-primary",
-                      "forced-colors:data-active:border-b-2 forced-colors:data-active:border-[Highlight]"
+                      "ring-1 ring-transparent data-active:bg-primary/10 data-active:text-primary data-active:ring-primary/45 data-active:font-semibold data-active:hover:bg-primary/12",
+                      "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]"
                     )}
                   >
                     {shortLabel && shortLabel !== fullLabel ? (

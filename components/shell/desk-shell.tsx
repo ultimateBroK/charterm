@@ -90,6 +90,7 @@ type TerminalCockpitAsideProps = {
   provider: ReturnType<typeof useDeskRisk>["provider"];
   currentSymbol: string;
   currentTimeframe: string;
+  dataSource?: string;
 };
 
 /**
@@ -103,6 +104,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
   provider,
   currentSymbol,
   currentTimeframe,
+  dataSource,
 }: TerminalCockpitAsideProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const isSidebarCollapsedRef = useRef(isSidebarCollapsed);
@@ -395,6 +397,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           provider={provider}
           symbol={currentSymbol}
           timeframe={currentTimeframe}
+          dataSource={dataSource}
           onCollapse={toggleSidebar}
         />
       </div>
@@ -467,8 +470,12 @@ export function DeskShell({
   }, []);
 
   // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
+  const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
+  const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
   const { risk, account: deskAccount, provider: deskProvider } = useDeskRisk();
-  const { data: sessionData } = useDeskSessionQuery();
+  const { data: sessionData } = useDeskSessionQuery(
+    isTerminal ? { symbol: currentSymbol, source: settings.dataSource } : undefined,
+  );
   const isClosed = sessionData?.isClosed ?? false;
   const activeSessionName = formatStatusSessionLabel(
     sessionData?.sessions,
@@ -482,8 +489,6 @@ export function DeskShell({
   const reopenCountdown = isClosed
     ? ((isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) ?? null)
     : null;
-  const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
-  const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
 
   // Settings Command Deck shortcut (Ctrl/Cmd+,); ⌘K/Ctrl+K is handled natively by Command.Dialog
@@ -628,6 +633,7 @@ export function DeskShell({
             provider={deskProvider}
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
+            dataSource={settings.dataSource}
           />
         )}
       </div>
@@ -686,6 +692,7 @@ export function DeskShell({
                 provider={deskProvider}
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
+                dataSource={settings.dataSource}
                 onCollapse={() => setMobileCockpitOpen(false)}
                 className="rounded-none border-0 bg-transparent"
               />
