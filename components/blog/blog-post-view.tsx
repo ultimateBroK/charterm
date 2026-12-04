@@ -32,6 +32,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026": () =>
+    import("./articles/equity-edge-prop-firm-article").then((m) => ({
+      default: m.EquityEdgePropFirmArticle,
+    })),
   "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": () =>
     import("./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article").then((m) => ({
       default: m.ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle,

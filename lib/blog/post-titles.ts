@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
   "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
   "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
   "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",

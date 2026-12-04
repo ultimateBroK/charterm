@@ -40,6 +40,7 @@ import { PropFourWayCostAndTrustChart } from "./charts/prop-four-way-cost-and-tr
 import { E8MarketsDrawdownMechanicsChart } from "./charts/e8-markets-drawdown-mechanics-chart";
 import { E8MarketsPayoutBufferChart } from "./charts/e8-markets-payout-buffer-chart";
 import { E8MarketsCostMatrixChart } from "./charts/e8-markets-cost-matrix-chart";
+import { EquityEdgeDrawdownMechanicsChart } from "./charts/equity-edge-drawdown-mechanics-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -250,5 +251,13 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(costHtml).toContain('data-slot="frame"');
     expect(costHtml).toContain("USD / $1K VỐN");
     expect(costHtml).toContain("$4,88/$1K");
+  });
+
+  it("renders Equity Edge research chart with PanelUI Frame under SSR", () => {
+    const ddHtml = renderToString(<EquityEdgeDrawdownMechanicsChart />);
+    expect(ddHtml).toContain('data-slot="frame"');
+    expect(ddHtml).toContain("EQUITY HIGH-WATER MARK");
+    expect(ddHtml).toContain("$103.550");
+    expect(ddHtml).toContain("$102.460");
   });
 });

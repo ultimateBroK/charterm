@@ -91,7 +91,7 @@ describe("Blog codebase migration compliance", () => {
     expect(violations).toEqual([]);
   });
 
-  it("ensures all 32 articles keep TOC IDs valid, avoid duplicate cover images, and sync shell metadata", () => {
+  it("ensures all 33 articles keep TOC IDs valid, avoid duplicate cover images, and sync shell metadata", () => {
     const sourceMap = getArticleSourceMap();
     const violations: string[] = [];
 
@@ -245,7 +245,7 @@ describe("Blog codebase migration compliance", () => {
     expect(violations).toEqual([]);
   });
 
-  it("keeps section heading numbers unique and aligned with Part/Chapter eyebrow badges across all 32 articles", () => {
+  it("keeps section heading numbers unique and aligned with Part/Chapter eyebrow badges across all 33 articles", () => {
     const sourceMap = getArticleSourceMap();
     const violations: string[] = [];
     const DummyIcon = () => null;

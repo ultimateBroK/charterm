@@ -25,6 +25,7 @@ import { XauusdFundamentalsRealChartGuideArticle } from "./articles/xauusd-funda
 import { PropFirm4WayPlaybook2026Article } from "./articles/prop-firm-4-way-playbook-2026-article";
 import { E8MarketsPropFirmArticle } from "./articles/e8-markets-prop-firm-article";
 import { ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle } from "./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article";
+import { EquityEdgePropFirmArticle } from "./articles/equity-edge-prop-firm-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -48,7 +49,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("32 bài");
+    expect(html).toContain("33 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -71,7 +72,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("32 chuyên khảo");
+    expect(html).toContain("33 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -397,6 +398,31 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/cover.jpg",
+    );
+  });
+
+  it("renders EquityEdgePropFirmArticle cleanly under SSR with verified rules, simulator, chart, and illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026",
+      <EquityEdgePropFirmArticle />,
+    );
+    expect(html).toContain("Equity Edge Ltd");
+    expect(html).toContain("2025-00306");
+    expect(html).toContain("2-Step Flagship");
+    expect(html).toContain("Consistency Score 15%");
+    expect(html).toContain("1:100");
+    expect(html).toContain("VIP Spot");
+    expect(html).toContain(
+      "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/ma-tran-7-mo-hinh-equity-edge-2026.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/bay-trailing-drawdown-va-consistency-15.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/lo-trinh-scaling-va-ma-tran-don-bay.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
     );
   });
 });

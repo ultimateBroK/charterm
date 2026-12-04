@@ -26,6 +26,44 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
+    subtitle:
+      "Nghiên cứu kiểm toán trực tiếp từ bộ luật gốc trên equityedge.io và dữ liệu cộng đồng 12/2026: pháp nhân Equity Edge Ltd (Saint Lucia #2025-00306), phân tích định lượng 7 gói Legacy/Swift/Flagship/Instant, bẫy Trailing Drawdown theo Equity, Consistency 15%, luật tin ±2p/±5p/±8p, thời lượng > 2 phút, Scaling Plan VIP $2M và bộ mô phỏng Payout tương tác.",
+    excerpt:
+      "Báo cáo nghiên cứu toàn diện quỹ Equity Edge (equityedge.io) cập nhật 12/2026: hồ sơ pháp lý Saint Lucia, bảng phí & hoa hồng $3/$6/lot, so sánh 7 mô hình cấp vốn (chỉ ra vì sao 2-Step Flagship Static 10% tối ưu nhất), bộ mô phỏng tương tác Trailing Drawdown & Consistency 15%, 9 điều khoản sống còn, bản đồ đòn bẩy 1:100 và kiểm chứng Trustpilot / PropFirmMatch.",
+    category: "market-structure",
+    categoryName: "Nghiên cứu Quỹ Prop · Equity Edge",
+    themeColor: "emerald",
+    readTime: "24 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://equityedge.io/trading-rules/trading-rules-and-guidelines",
+    featured: true,
+    tags: [
+      "Equity Edge",
+      "Prop Firm",
+      "2-Step Flagship",
+      "Instant Account",
+      "Trailing Drawdown",
+      "Consistency 15%",
+      "News Trading",
+      "Scaling Plan",
+      "Trader Việt Nam",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Quy mô tự công bố", value: "$1M+ Payout · 280K+ Trader" },
+      { label: "Cấu trúc & Trần vốn", value: "7 Mô hình · $200K + $300K" },
+      { label: "Split & Thanh toán", value: "80%–90% · 14 ngày / 48h" },
+    ],
+  },
+  {
     slug: "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026",
     title: "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
     subtitle:
