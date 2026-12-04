@@ -112,3 +112,24 @@ export const gateEquitySnapshots = sqliteTable(
   ],
 );
 
+export const algoStrategies = sqliteTable(
+  "algo_strategies",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    symbol: text("symbol").notNull(),
+    timeframe: text("timeframe").notNull(),
+    htfTimeframe: text("htf_timeframe").notNull().default("h1"),
+    specJson: text("spec_json").notNull(),
+    metricsJson: text("metrics_json"),
+    pinnedToTerminal: integer("pinned_to_terminal", { mode: "boolean" }).notNull().default(false),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("algo_strategies_symbol_idx").on(table.symbol),
+    index("algo_strategies_pinned_idx").on(table.pinnedToTerminal),
+  ],
+);
+
