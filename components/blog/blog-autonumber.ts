@@ -67,12 +67,21 @@ export function generateNumberedSections(
   }
 
   // Detect whether sections belong to a Multi-part / Chapter-based series
+  // Only enter hierarchical X.Y mode automatically when explicit X.Y badges exist
+  // OR at least one chapter/part groups >= 2 sections (avoids single-section 1.1, 2.1, 3.1...).
   const hasSubBadges = rawSections.some((s) => s.badge?.includes(".") || s.label?.match(/^\d+\.\d+/));
-  const hasChapterCategories = rawSections.some((s) => extractChapterNumber(s.cat) !== null);
+  const chapterCounts = new Map<number, number>();
+  for (const s of rawSections) {
+    const ch = extractChapterNumber(s.cat);
+    if (ch !== null) {
+      chapterCounts.set(ch, (chapterCounts.get(ch) ?? 0) + 1);
+    }
+  }
+  const hasMultiSectionChapter = Array.from(chapterCounts.values()).some((count) => count >= 2);
 
   const isHierarchical =
     mode === "hierarchical" ||
-    (mode === "auto" && (hasSubBadges || hasChapterCategories));
+    (mode === "auto" && (hasSubBadges || hasMultiSectionChapter));
 
   const isPerCategory = mode === "per-category";
 

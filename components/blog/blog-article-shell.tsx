@@ -95,6 +95,9 @@ interface BlogArticleShellProps {
 }
 
 const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
+const BlogCurrentSectionContext = React.createContext<{ id: string; badge?: string } | undefined>(
+  undefined,
+);
 const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 const REVEAL_VIEWPORT = { once: true, amount: "some" as const, margin: "0px 0px -24px 0px" };
 
@@ -179,7 +182,9 @@ export function ArticleSection({
         )}
       </motion.header>
 
-      <div className="space-y-3">{children}</div>
+      <BlogCurrentSectionContext.Provider value={{ id, badge: displaySectionBadge }}>
+        <div className="space-y-3">{children}</div>
+      </BlogCurrentSectionContext.Provider>
     </section>
   );
 }
@@ -189,33 +194,55 @@ export function ArticleSubheading({
   badge,
   title,
   subtitle,
+  level = 3,
+  includeInToc = level === 3,
   className,
 }: {
   id?: string;
   badge?: string;
   title: string;
   subtitle?: string;
+  level?: 3 | 4;
+  includeInToc?: boolean;
   className?: string;
 }) {
   const shellTheme = React.useContext(BlogArticleThemeContext);
+  const currentSection = React.useContext(BlogCurrentSectionContext);
   const theme = getBlogTheme(shellTheme || "blue");
-  const subId = id || `sub-${slugifyId(badge ? `${badge}-${title}` : title)}`;
+  const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
+  const cleanTitle = parsedCleanTitle || title;
+  const rawBadge = badge ?? extractedBadge;
+  const normBadge = rawBadge?.replace(/\.$/, "");
+  const isNumericBadge = normBadge ? /^\d+(?:\.\d+)*$/.test(normBadge) : false;
+  const subId =
+    id ||
+    `sub-${slugifyId(
+      normBadge ? `${normBadge}-${cleanTitle}` : currentSection?.id ? `${currentSection.id}-${cleanTitle}` : cleanTitle,
+    )}`;
+  const HeadingTag = level === 4 ? "h4" : "h3";
 
   return (
     <div
       id={subId}
-      data-toc-sub={title}
-      data-toc-badge={badge}
-      className={cn("scroll-mt-24 pt-3 space-y-1", className)}
+      data-toc-sub={includeInToc ? cleanTitle : undefined}
+      data-toc-badge={includeInToc ? normBadge : undefined}
+      className={cn("scroll-mt-24 space-y-1", level === 4 ? "pt-2" : "pt-3", className)}
     >
-      <h3 className="font-serif text-[1.12em] sm:text-[1.2em] font-semibold text-foreground tracking-[-0.014em] leading-[1.28] text-balance">
-        {badge && (
+      <HeadingTag
+        className={cn(
+          "font-serif font-semibold text-foreground text-balance",
+          level === 4
+            ? "text-[0.98em] sm:text-[1.05em] tracking-[-0.01em] leading-[1.32]"
+            : "text-[1.12em] sm:text-[1.2em] tracking-[-0.014em] leading-[1.28]",
+        )}
+      >
+        {normBadge && (
           <span className={cn("mr-2 font-mono text-[0.72em] font-medium tabular-nums tracking-normal", theme.text)}>
-            {badge}
+            {isNumericBadge ? `${normBadge}.` : normBadge}
           </span>
         )}
-        {title}
-      </h3>
+        {cleanTitle}
+      </HeadingTag>
       {subtitle && (
         <p className="font-sans text-[0.88em] leading-[1.5] text-muted-foreground text-pretty">
           {subtitle}
@@ -312,6 +339,37 @@ export function ArticleParagraph({
   );
 }
 
+export function ArticleList({
+  ordered = false,
+  spacing = "normal",
+  children,
+  className,
+}: {
+  ordered?: boolean;
+  spacing?: "tight" | "normal";
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const Tag = ordered ? "ol" : "ul";
+  return (
+    <Tag
+      data-reading-block=""
+      className={cn(
+        "editorial-list font-[family-name:var(--md-font)] text-[length:var(--md-size)] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] ps-5 [&_strong]:font-semibold [&_strong]:text-foreground",
+        ordered ? "list-decimal" : "list-disc",
+        spacing === "tight" ? "space-y-1.5" : "space-y-2.5",
+        className,
+      )}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+export function ArticleDivider({ className }: { className?: string }) {
+  return <hr data-reading-block="" className={cn("my-5 border-border-subtle", className)} />;
+}
+
 const CALLOUT_TONE_MAP: Record<
   "info" | "warning" | "success" | "danger" | "purple" | "neutral",
   AlertTone
@@ -375,18 +433,21 @@ const PILLAR_BADGE_MAP: Record<
 
 export function ArticlePillarCard({
   pillarNumber,
+  kicker,
   title,
   children,
   badgeColor = "blue",
   className,
 }: {
   pillarNumber: number | string;
+  kicker?: string;
   title: string;
   children: React.ReactNode;
   badgeColor?: "blue" | "indigo" | "emerald" | "amber" | "red" | "slate" | "purple";
   className?: string;
 }) {
   const pillarId = `pillar-${slugifyId(String(pillarNumber))}-${slugifyId(title)}`;
+  const badgeText = kicker ?? `Trụ cột ${pillarNumber}`;
   return (
     <Card
       id={pillarId}
@@ -398,7 +459,7 @@ export function ArticlePillarCard({
       <Card.Header className="pb-2.5 border-b border-border-subtle">
         <div className="space-y-1.5">
           <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase">
-            Trụ cột {pillarNumber}
+            {badgeText}
           </Badge>
           <Card.Title as="h3" className="font-serif text-[1.12em] sm:text-[1.18em] font-semibold tracking-[-0.014em] leading-snug">
             {title}

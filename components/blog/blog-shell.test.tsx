@@ -14,13 +14,17 @@ import {
   ArticleCard,
   ArticleCallout,
   ArticleCodeBlock,
+  ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
+  ArticleList,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
+  ArticleSubheading,
   BlogArticleShell,
+  generateNumberedSections,
 } from "./blog-article-shell";
 import { getBlogTheme } from "./blog-theme-config";
 import { DEFAULT_BLOG_READER_PREFS, sanitizeBlogReaderPrefs } from "./blog-reader-context";
@@ -295,5 +299,57 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
   it("orders ScrollHeader fade math ranges so the surface arrives before the hero fades out", () => {
     expect(LARGE_EXIT[0]).toBeGreaterThan(0);
     expect(SURFACE_ARRIVE[0]).toBeLessThan(LARGE_EXIT[0]);
+  });
+
+  it("uses flat numbering when each Phần/Chương contains a single section and hierarchical when a chapter groups >= 2 sections", () => {
+    const singlePerPart = generateNumberedSections(
+      [
+        { id: "p1", label: "Một", icon: BookOpenIcon, cat: "Phần 1 · Mở đầu" },
+        { id: "p2", label: "Hai", icon: BookOpenIcon, cat: "Phần 2 · Phân tích" },
+        { id: "p3", label: "Ba", icon: BookOpenIcon, cat: "Phần 3 · Kết luận" },
+      ],
+      "auto",
+    );
+    expect(singlePerPart.sections.map((s) => s.badge)).toEqual(["1", "2", "3"]);
+
+    const multiPerPart = generateNumberedSections(
+      [
+        { id: "p1a", label: "Một A", icon: BookOpenIcon, cat: "Phần 1 · Mở đầu" },
+        { id: "p1b", label: "Một B", icon: BookOpenIcon, cat: "Phần 1 · Mở đầu" },
+        { id: "p2a", label: "Hai A", icon: BookOpenIcon, cat: "Phần 2 · Phân tích" },
+      ],
+      "auto",
+    );
+    expect(multiPerPart.sections.map((s) => s.badge)).toEqual(["1.1", "1.2", "2.1"]);
+  });
+
+  it("renders standardized Markdown-equivalent primitives (ArticleSubheading, ArticleList, ArticleDivider, ArticlePillarCard kicker)", () => {
+    const html = renderToString(
+      <BlogArticleShell
+        themeColor="emerald"
+        showFooter={false}
+        sections={[{ id: "s1", label: "Phần chính", icon: BookOpenIcon, cat: "Phần 1 · Chuẩn" }]}
+      >
+        <ArticleSection id="s1" title="Phần chính">
+          <ArticleSubheading badge="1.1" title="Mục con cấp 3" />
+          <ArticleSubheading badge="1.1.1" level={4} title="Mục con cấp 4" />
+          <ArticleList ordered>
+            <li>Bước thứ nhất</li>
+          </ArticleList>
+          <ArticleDivider />
+          <ArticlePillarCard pillarNumber={1} kicker="Lỗi lặp #1" title="Thẻ trụ cột">
+            <ArticleParagraph>Nội dung thẻ.</ArticleParagraph>
+          </ArticlePillarCard>
+        </ArticleSection>
+      </BlogArticleShell>,
+    );
+    expect(html).toContain("1.1.");
+    expect(html).toContain("1.1.1.");
+    expect(html).toContain("<h4");
+    expect(html).toContain("<ol");
+    expect(html).toContain("editorial-list");
+    expect(html).toContain("<hr");
+    expect(html).toContain("Lỗi lặp #1");
+    expect(html).not.toContain("Trụ cột Lặp #1");
   });
 });
