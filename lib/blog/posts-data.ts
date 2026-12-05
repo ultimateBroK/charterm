@@ -1,4 +1,26 @@
-export type BlogPostCategory = "game-philosophy" | "trading-psychology" | "market-structure" | "social-political-analysis" | "tech-ai-philosophy";
+export type BlogPostCategory =
+  | "prop-firms"
+  | "trading-craft"
+  | "tech-ai-philosophy"
+  | "social-political-analysis";
+
+export const BLOG_CATEGORY_LABELS: Record<BlogPostCategory, string> = {
+  "prop-firms": "Quỹ Prop & Cấp vốn",
+  "trading-craft": "Giao dịch & Tâm lý",
+  "tech-ai-philosophy": "Công nghệ & AI",
+  "social-political-analysis": "Xã hội, Tư pháp & Vĩ mô",
+};
+
+const LEGACY_CATEGORY_ALIASES: Record<string, BlogPostCategory> = {
+  "market-structure": "trading-craft",
+  "trading-psychology": "trading-craft",
+};
+
+export function resolveBlogCategory(raw: string | null | undefined): BlogPostCategory | "all" {
+  if (!raw) return "all";
+  if (raw in BLOG_CATEGORY_LABELS) return raw as BlogPostCategory;
+  return LEGACY_CATEGORY_ALIASES[raw] ?? "all";
+}
 
 export type BlogThemeColor = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
 
@@ -26,40 +48,40 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
-    slug: "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026",
-    title: "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
+    slug: "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026",
+    title: "Từ Kháng Cự – Hỗ Trợ, Price Action Đến Smart Money Concepts (SMC): Nghiên Cứu Vi Mô Sổ Lệnh, Kiểm Chứng Thực Nghiệm & Khung Hợp Nhất",
     subtitle:
-      "Giải phẫu nguyên nhân bộ 9 chỉ báo biểu đồ (mặc định bật 6/9 lớp và smc_pro 8/9 lớp) gây tê liệt não bộ: trùng lặp ngữ nghĩa PDH/PDL–Pivot–Liquidity, bão hòa kênh thị giác, giới hạn 4 khối trí nhớ làm việc (Cowan, 2001), định luật Hick–Hyman và nghiên cứu Barber–Odean. Kèm bảng phán quyết 9 chỉ báo, bộ đo tải nhận thức tương tác và lộ trình đọc thị trường 60 giây.",
+      "Phân tích vi cấu trúc sổ lệnh (Osler 2003, Kavajecz & Odders-White 2004, Lo–Mamaysky–Wang 2000) kết hợp backtest no-lookahead trên XAUUSD, EURUSD, GBPUSD và BTCUSD (5.000–5.500 nến M15/H1): so sánh S/R Breakout Retest (+0,45R Limit CE + Killzone), PA Trend Pullback (-0,07R đến -0,18R), SMC Sweep thiếu POI (-0,52R) và chuỗi SMC 'A' (+0,19R), kèm phòng thí nghiệm chẩn đoán và phễu hợp nhất 4 tầng.",
     excerpt:
-      "Vì sao càng bật nhiều chỉ báo càng khó ra quyết định? Bài nghiên cứu kiểm toán toàn bộ 9 công tắc chỉ báo trên Charterm, chỉ ra 3 điểm trùng lặp lớn nhất và đề xuất 3 cấu hình tối giản (0–2 lớp) cùng quy trình đọc biểu đồ trong 60 giây.",
-    category: "trading-psychology",
-    categoryName: "Nghiên cứu & Tinh giản · Cognitive Load",
-    themeColor: "emerald",
-    readTime: "18 phút đọc",
-    date: "5 Tháng 12, 2026",
+      "Nghiên cứu đối chiếu toàn diện ba trường phái Support & Resistance, Price Action và Smart Money Concepts (SMC): cơ chế sổ lệnh giải thích cả hiệu ứng bouncing lẫn stop-run quét thanh khoản, dữ liệu thực nghiệm trên 4 tài sản cho thấy vì sao từng trường phái gãy khi đứng một mình, và cách ghép thành phễu 4 tầng giảm hơn nửa Max Drawdown.",
+    category: "trading-craft",
+    categoryName: "Nghiên cứu Chiến thuật · S/R · PA · SMC",
+    themeColor: "indigo",
+    readTime: "24 phút đọc",
+    date: "6 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
       avatar: "CR",
-      role: "Nghiên cứu Tâm lý & Thiết kế Hệ thống Đọc Giá",
+      role: "Nghiên cứu Vi cấu trúc Thị trường & Hệ thống Giao dịch",
     },
-    coverImage: "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/cover.jpg",
+    coverImage: "/images/blog/nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026/cover.jpg",
     featured: true,
     tags: [
-      "Tinh giản Chỉ báo",
+      "Support Resistance",
       "Price Action",
-      "Tâm lý Giao dịch",
-      "Cognitive Load",
-      "Hick-Hyman",
-      "Nến Trơn",
-      "Liquidity",
-      "HTF Levels",
-      "Đọc Thị Trường",
-      "Progressive Disclosure",
+      "SMC",
+      "Order Book Microstructure",
+      "Liquidity Sweep",
+      "Breakout Retest",
+      "Expectancy",
+      "XAUUSD",
+      "ICT Killzones",
+      "Backtest",
     ],
     stats: [
-      { label: "Từ quá tải -> Tinh gọn", value: "6–8/9 lớp -> 0–2 lớp" },
-      { label: "Ngưỡng trí nhớ (Cowan)", value: "<= 4 khối thông tin" },
-      { label: "Nhịp đọc trước phiên", value: "60 giây · 3 câu hỏi" },
+      { label: "S/R Breakout + Limit CE + KZ", value: "+0,45R · PF 1,82 (XAUUSD)" },
+      { label: "SMC Sweep thiếu POI vs Chuỗi A", value: "-0,52R vs +0,19R (XAUUSD)" },
+      { label: "Giảm Max Drawdown XAUUSD", value: "13,13% -> 5,58% (Limit CE + KZ)" },
     ],
   },
   {
@@ -69,7 +91,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "Tổng hợp và kiểm toán toàn bộ 14 chương Cẩm nang Price Action 2026: bằng chứng học thuật (Lo-Mamaysky-Wang & Carol Osler), giải phẫu nến theo ATR, phân cấp BOS/CHoCH/MSS, Dealing Range & OTE, bộ PD Array, đồng hồ Killzone mùa đông EST vs EDT, 6 setup cốt lõi, đệm Bid/Ask, toán học chuỗi thua 100 lệnh, hiểm họa DCA ngược và máy tính Lot XAUUSD tương tác.",
     excerpt:
       "Cẩm nang thực chiến Price Action thuần túy (Gate 6) cập nhật 12/2026: cách đọc bối cảnh cấu trúc trước khi tìm nến, quy tắc phá cấu trúc 2 điều kiện bắt buộc, bộ lọc 6 setup & 3 model vào lệnh, công thức làm tròn lot XAUUSD, phân biệt Bảng điểm 9.2 (7/9 vs 8/9) với Checklist 9 câu Hard Veto, cùng 2 kịch bản XAUUSD và quy trình kiểm chứng 100 lệnh.",
-    category: "market-structure",
+    category: "trading-craft",
     categoryName: "Cẩm nang Thực chiến · Price Action 2026",
     themeColor: "amber",
     readTime: "26 phút đọc",
@@ -100,154 +122,40 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
+    slug: "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026",
+    title: "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
     subtitle:
-      "Nghiên cứu kiểm toán trực tiếp từ Rulebook v1.6 (28/11/2026), biểu phí mới 04/12/2026 và dữ liệu on-chain trực tiếp trên hypernova.xyz/stats: pháp nhân Hypernova Systems (Cayman), vòng $3M Pre-Seed (Lemniscap), giải phẫu $4,33M payout & $638,1K dự trữ, nghịch lý tuổi thọ 0,2 ngày ở gói Tight Risk, 4 hạng rủi ro Static Drawdown, Nova Score giảm tới 80% phí thi và 9 điều khoản cấm vĩnh viễn.",
+      "Giải phẫu nguyên nhân bộ 9 chỉ báo biểu đồ (mặc định bật 6/9 lớp và smc_pro 8/9 lớp) gây tê liệt não bộ: trùng lặp ngữ nghĩa PDH/PDL–Pivot–Liquidity, bão hòa kênh thị giác, giới hạn 4 khối trí nhớ làm việc (Cowan, 2001), định luật Hick–Hyman và nghiên cứu Barber–Odean. Kèm bảng phán quyết 9 chỉ báo, bộ đo tải nhận thức tương tác và lộ trình đọc thị trường 60 giây.",
     excerpt:
-      "Báo cáo nghiên cứu toàn diện quỹ Hypernova (hypernova.xyz) cập nhật 04/12/2026: kiến trúc 3 tầng Hyperliquid – Risk Engine – Arbitrum Smart Contracts, phễu thực tế 14.122 trader & $4,33M payout tốc độ 6,2 giây, biểu phí 4 hạng Tight/Low/Medium/High, bộ mô phỏng gói thi + add-on 90/10, 108 thị trường 24/7, Nova Score giảm giá ví Hyperliquid và đối chiếu trực tiếp với Propr.",
-    category: "market-structure",
-    categoryName: "Nghiên cứu Quỹ Prop · Hypernova",
-    themeColor: "indigo",
-    readTime: "25 phút đọc",
-    date: "4 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
-    sourceUrl: "https://hypernova.xyz/docs/rulebook",
-    featured: true,
-    tags: [
-      "Hypernova",
-      "Prop Firm",
-      "Hyperliquid",
-      "Arbitrum",
-      "On-Chain Payout",
-      "Static Drawdown",
-      "Nova Score",
-      "Perpetual Futures",
-      "Rulebook v1.6",
-      "Quản trị rủi ro",
-    ],
-    stats: [
-      { label: "Payout & Tốc độ", value: "$4,33M · 6,2s Arbitrum" },
-      { label: "Dự trữ & Quy mô", value: "$638,1K USDC · $9,57M AuM" },
-      { label: "Cơ chế & Chia lời", value: "1-Step Static · 80%–90%" },
-    ],
-  },
-  {
-    slug: "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
-    subtitle:
-      "Nghiên cứu kiểm toán trực tiếp từ bộ luật gốc trên equityedge.io và dữ liệu cộng đồng 12/2026: pháp nhân Equity Edge Ltd (Saint Lucia #2025-00306), phân tích định lượng 7 gói Legacy/Swift/Flagship/Instant, bẫy Trailing Drawdown theo Equity, Consistency 15%, luật tin ±2p/±5p/±8p, thời lượng > 2 phút, Scaling Plan VIP $2M và bộ mô phỏng Payout tương tác.",
-    excerpt:
-      "Báo cáo nghiên cứu toàn diện quỹ Equity Edge (equityedge.io) cập nhật 12/2026: hồ sơ pháp lý Saint Lucia, bảng phí & hoa hồng $3/$6/lot, so sánh 7 mô hình cấp vốn (chỉ ra vì sao 2-Step Flagship Static 10% tối ưu nhất), bộ mô phỏng tương tác Trailing Drawdown & Consistency 15%, 9 điều khoản sống còn, bản đồ đòn bẩy 1:100 và kiểm chứng Trustpilot / PropFirmMatch.",
-    category: "market-structure",
-    categoryName: "Nghiên cứu Quỹ Prop · Equity Edge",
+      "Vì sao càng bật nhiều chỉ báo càng khó ra quyết định? Bài nghiên cứu kiểm toán toàn bộ 9 công tắc chỉ báo trên Charterm, chỉ ra 3 điểm trùng lặp lớn nhất và đề xuất 3 cấu hình tối giản (0–2 lớp) cùng quy trình đọc biểu đồ trong 60 giây.",
+    category: "trading-craft",
+    categoryName: "Nghiên cứu & Tinh giản · Cognitive Load",
     themeColor: "emerald",
-    readTime: "24 phút đọc",
-    date: "4 Tháng 12, 2026",
+    readTime: "18 phút đọc",
+    date: "5 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
       avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+      role: "Nghiên cứu Tâm lý & Thiết kế Hệ thống Đọc Giá",
     },
-    coverImage: "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
-    sourceUrl: "https://equityedge.io/trading-rules/trading-rules-and-guidelines",
+    coverImage: "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/cover.jpg",
     featured: true,
     tags: [
-      "Equity Edge",
-      "Prop Firm",
-      "2-Step Flagship",
-      "Instant Account",
-      "Trailing Drawdown",
-      "Consistency 15%",
-      "News Trading",
-      "Scaling Plan",
-      "Trader Việt Nam",
-      "Quản trị rủi ro",
+      "Tinh giản Chỉ báo",
+      "Price Action",
+      "Tâm lý Giao dịch",
+      "Cognitive Load",
+      "Hick-Hyman",
+      "Nến Trơn",
+      "Liquidity",
+      "HTF Levels",
+      "Đọc Thị Trường",
+      "Progressive Disclosure",
     ],
     stats: [
-      { label: "Quy mô tự công bố", value: "$1M+ Payout · 280K+ Trader" },
-      { label: "Cấu trúc & Trần vốn", value: "7 Mô hình · $200K + $300K" },
-      { label: "Split & Thanh toán", value: "80%–90% · 14 ngày / 48h" },
-    ],
-  },
-  {
-    slug: "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026",
-    title: "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
-    subtitle:
-      "Phân tích thực dụng từ FAQ chính thức của 17 quỹ Prop Firm (The5ers, FTMO, Maven Trading, Breakout Prop, Propr, HyroTrader, Hola Prime, E8 Markets, IQ Capital, The Trading Pit, CFT, MFF, UZO, Next Level Funded, Funding Traders, Equity Edge, Vest Markets): công thức Chi phí / $100 Drawdown thực, bộ lọc chọn gói tương tác và danh sách 6 quỹ cần tránh khi vốn mỏng.",
-    excerpt:
-      "Cẩm nang chọn quỹ Prop Firm vừa túi tiền cho trader muốn kiếm dòng tiền phụ ('rau dưa') ổn định cuối năm 2026: đối chiếu FAQ 12 quỹ CFD và 5 quỹ Crypto, vạch trần bẫy giá rẻ $9,90–$20, đề xuất Top gói theo 3 tầng ngân sách ($22–$250), lộ trình 'lấy mỡ nó rán nó' từ $5K lên $10K–$25K và bộ lọc tương tác tính rủi ro 0,5%/lệnh.",
-    category: "market-structure",
-    categoryName: "Cẩm nang Chọn Quỹ · 17 Prop Firms",
-    themeColor: "emerald",
-    readTime: "24 phút đọc",
-    date: "4 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Quản trị Rủi ro",
-    },
-    coverImage: "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/cover.jpg",
-    featured: true,
-    tags: [
-      "Prop Firm",
-      "The5ers",
-      "FTMO",
-      "Maven Trading",
-      "Breakout Prop",
-      "Propr",
-      "HyroTrader",
-      "Quỹ Giá Rẻ",
-      "Kiếm Rau Dưa",
-      "Quản trị rủi ro",
-    ],
-    stats: [
-      { label: "Phạm vi rà soát FAQ", value: "17 Quỹ · 12 CFD + 5 Crypto" },
-      { label: "Điểm ngọt ngân sách", value: "$35–$89 · Cỡ $5K–$10K Static" },
-      { label: "Mục tiêu rau dưa", value: "3%–5%/tháng · Rủi ro 0,5%/lệnh" },
-    ],
-  },
-  {
-    slug: "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
-    subtitle:
-      "Nghiên cứu kiểm toán trực tiếp từ 18 tài liệu gốc trên help.e8markets.com/en/ và hồ sơ Trustpilot 04/12/2026: giải phẫu E8 One, E8 Pro, E8 Classic (v.2), E8 Signature & E8 Zero, cơ chế khóa sàn sau Payout 1, cửa sổ tin tức ±5 phút, trần $200.000 và lệnh cấm Futures đối với KYC Việt Nam.",
-    excerpt:
-      "Bản phân tích toàn diện quỹ E8 Markets (tiền thân E8 Funding, thành lập 2021 tại Dallas): đối chiếu thông số 5 dòng tài khoản 1-Phase SimFi™, biểu phí gốc $29–$2.598, 4 biến thể Drawdown, công thức 40%/35% Best Day, cơ chế giữ 50% Buffer + Cap 2%/ngày của E8 Pro, thống kê chi trả $76,7M+ (11h–24h), cảnh báo Trustpilot đang bị ẩn điểm và bộ mô phỏng Payout tương tác.",
-    category: "market-structure",
-    categoryName: "Nghiên cứu Quỹ Prop · E8 Markets",
-    themeColor: "blue",
-    readTime: "26 phút đọc",
-    date: "4 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
-    sourceUrl: "https://help.e8markets.com/en/",
-    featured: true,
-    tags: [
-      "E8 Markets",
-      "Prop Firm",
-      "SimFi",
-      "E8 One",
-      "E8 Pro",
-      "E8 Classic",
-      "E8 Signature",
-      "Dynamic Drawdown",
-      "Best Day Rule",
-      "Trader Việt Nam",
-    ],
-    stats: [
-      { label: "Tổng chi trả công bố", value: "$76,7M+ · 22.606 payouts" },
-      { label: "Trung vị duyệt / về ví", value: "11h duyệt · 24h (Rise/WM)" },
-      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K · Cấm Futures" },
+      { label: "Từ quá tải -> Tinh gọn", value: "6–8/9 lớp -> 0–2 lớp" },
+      { label: "Ngưỡng trí nhớ (Cowan)", value: "<= 4 khối thông tin" },
+      { label: "Nhịp đọc trước phiên", value: "60 giây · 3 câu hỏi" },
     ],
   },
   {
@@ -257,7 +165,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "Kiểm toán chéo 32 gói sản phẩm từ dữ liệu gốc 10/2026 sang trạng thái mùa đông 05/12/2026: giải mã công thức sàn ngày max(Balance, Equity) của The5ers & GFT so với khoản $ cố định của FTMO & E8, cập nhật cap lãi $4.000/ngày + Instant Daily trên GFT, bổ sung E8 Classic (v.2) & hạn mức KYC Việt Nam $200K, đồng hồ reset 05:00/06:00 VN và hồ sơ Trustpilot thực tế.",
     excerpt:
       "Bản đồ so sánh và kiểm toán độc lập 4 quỹ prop firm lớn (Goat Funded Trader, FTMO, The5ers, E8 Markets) cập nhật 05/12/2026: phân tích 4 kiểu sàn tổng, 2 họ công thức sàn ngày, gói mới GFT Instant Daily & E8 Classic (v.2), bộ mô phỏng tính đệm lỗ thực qua giờ reset Việt Nam, giải quyết 8 mâu thuẫn từng bỏ ngỏ và đối chiếu điểm Trustpilot 12/2026.",
-    category: "market-structure",
+    category: "prop-firms",
     categoryName: "Nghiên cứu Quỹ Prop · Đối chiếu 4 Quỹ",
     themeColor: "indigo",
     readTime: "28 phút đọc",
@@ -288,13 +196,164 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
+    slug: "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026",
+    title: "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
+    subtitle:
+      "Phân tích thực dụng từ FAQ chính thức của 17 quỹ Prop Firm (The5ers, FTMO, Maven Trading, Breakout Prop, Propr, HyroTrader, Hola Prime, E8 Markets, IQ Capital, The Trading Pit, CFT, MFF, UZO, Next Level Funded, Funding Traders, Equity Edge, Vest Markets): công thức Chi phí / $100 Drawdown thực, bộ lọc chọn gói tương tác và danh sách 6 quỹ cần tránh khi vốn mỏng.",
+    excerpt:
+      "Cẩm nang chọn quỹ Prop Firm vừa túi tiền cho trader muốn kiếm dòng tiền phụ ('rau dưa') ổn định cuối năm 2026: đối chiếu FAQ 12 quỹ CFD và 5 quỹ Crypto, vạch trần bẫy giá rẻ $9,90–$20, đề xuất Top gói theo 3 tầng ngân sách ($22–$250), lộ trình 'lấy mỡ nó rán nó' từ $5K lên $10K–$25K và bộ lọc tương tác tính rủi ro 0,5%/lệnh.",
+    category: "prop-firms",
+    categoryName: "Cẩm nang Chọn Quỹ · 17 Prop Firms",
+    themeColor: "emerald",
+    readTime: "24 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Quản trị Rủi ro",
+    },
+    coverImage: "/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Prop Firm",
+      "The5ers",
+      "FTMO",
+      "Maven Trading",
+      "Breakout Prop",
+      "Propr",
+      "HyroTrader",
+      "Quỹ Giá Rẻ",
+      "Kiếm Rau Dưa",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Phạm vi rà soát FAQ", value: "17 Quỹ · 12 CFD + 5 Crypto" },
+      { label: "Điểm ngọt ngân sách", value: "$35–$89 · Cỡ $5K–$10K Static" },
+      { label: "Mục tiêu rau dưa", value: "3%–5%/tháng · Rủi ro 0,5%/lệnh" },
+    ],
+  },
+  {
+    slug: "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
+    subtitle:
+      "Nghiên cứu kiểm toán trực tiếp từ Rulebook v1.6 (28/11/2026), biểu phí mới 04/12/2026 và dữ liệu on-chain trực tiếp trên hypernova.xyz/stats: pháp nhân Hypernova Systems (Cayman), vòng $3M Pre-Seed (Lemniscap), giải phẫu $4,33M payout & $638,1K dự trữ, nghịch lý tuổi thọ 0,2 ngày ở gói Tight Risk, 4 hạng rủi ro Static Drawdown, Nova Score giảm tới 80% phí thi và 9 điều khoản cấm vĩnh viễn.",
+    excerpt:
+      "Báo cáo nghiên cứu toàn diện quỹ Hypernova (hypernova.xyz) cập nhật 04/12/2026: kiến trúc 3 tầng Hyperliquid – Risk Engine – Arbitrum Smart Contracts, phễu thực tế 14.122 trader & $4,33M payout tốc độ 6,2 giây, biểu phí 4 hạng Tight/Low/Medium/High, bộ mô phỏng gói thi + add-on 90/10, 108 thị trường 24/7, Nova Score giảm giá ví Hyperliquid và đối chiếu trực tiếp với Propr.",
+    category: "prop-firms",
+    categoryName: "Nghiên cứu Quỹ Prop · Hypernova",
+    themeColor: "indigo",
+    readTime: "25 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://hypernova.xyz/docs/rulebook",
+    featured: false,
+    tags: [
+      "Hypernova",
+      "Prop Firm",
+      "Hyperliquid",
+      "Arbitrum",
+      "On-Chain Payout",
+      "Static Drawdown",
+      "Nova Score",
+      "Perpetual Futures",
+      "Rulebook v1.6",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Payout & Tốc độ", value: "$4,33M · 6,2s Arbitrum" },
+      { label: "Dự trữ & Quy mô", value: "$638,1K USDC · $9,57M AuM" },
+      { label: "Cơ chế & Chia lời", value: "1-Step Static · 80%–90%" },
+    ],
+  },
+  {
+    slug: "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
+    subtitle:
+      "Nghiên cứu kiểm toán trực tiếp từ bộ luật gốc trên equityedge.io và dữ liệu cộng đồng 12/2026: pháp nhân Equity Edge Ltd (Saint Lucia #2025-00306), phân tích định lượng 7 gói Legacy/Swift/Flagship/Instant, bẫy Trailing Drawdown theo Equity, Consistency 15%, luật tin ±2p/±5p/±8p, thời lượng > 2 phút, Scaling Plan VIP $2M và bộ mô phỏng Payout tương tác.",
+    excerpt:
+      "Báo cáo nghiên cứu toàn diện quỹ Equity Edge (equityedge.io) cập nhật 12/2026: hồ sơ pháp lý Saint Lucia, bảng phí & hoa hồng $3/$6/lot, so sánh 7 mô hình cấp vốn (chỉ ra vì sao 2-Step Flagship Static 10% tối ưu nhất), bộ mô phỏng tương tác Trailing Drawdown & Consistency 15%, 9 điều khoản sống còn, bản đồ đòn bẩy 1:100 và kiểm chứng Trustpilot / PropFirmMatch.",
+    category: "prop-firms",
+    categoryName: "Nghiên cứu Quỹ Prop · Equity Edge",
+    themeColor: "emerald",
+    readTime: "24 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://equityedge.io/trading-rules/trading-rules-and-guidelines",
+    featured: false,
+    tags: [
+      "Equity Edge",
+      "Prop Firm",
+      "2-Step Flagship",
+      "Instant Account",
+      "Trailing Drawdown",
+      "Consistency 15%",
+      "News Trading",
+      "Scaling Plan",
+      "Trader Việt Nam",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Quy mô tự công bố", value: "$1M+ Payout · 280K+ Trader" },
+      { label: "Cấu trúc & Trần vốn", value: "7 Mô hình · $200K + $300K" },
+      { label: "Split & Thanh toán", value: "80%–90% · 14 ngày / 48h" },
+    ],
+  },
+  {
+    slug: "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
+    subtitle:
+      "Nghiên cứu kiểm toán trực tiếp từ 18 tài liệu gốc trên help.e8markets.com/en/ và hồ sơ Trustpilot 04/12/2026: giải phẫu E8 One, E8 Pro, E8 Classic (v.2), E8 Signature & E8 Zero, cơ chế khóa sàn sau Payout 1, cửa sổ tin tức ±5 phút, trần $200.000 và lệnh cấm Futures đối với KYC Việt Nam.",
+    excerpt:
+      "Bản phân tích toàn diện quỹ E8 Markets (tiền thân E8 Funding, thành lập 2021 tại Dallas): đối chiếu thông số 5 dòng tài khoản 1-Phase SimFi™, biểu phí gốc $29–$2.598, 4 biến thể Drawdown, công thức 40%/35% Best Day, cơ chế giữ 50% Buffer + Cap 2%/ngày của E8 Pro, thống kê chi trả $76,7M+ (11h–24h), cảnh báo Trustpilot đang bị ẩn điểm và bộ mô phỏng Payout tương tác.",
+    category: "prop-firms",
+    categoryName: "Nghiên cứu Quỹ Prop · E8 Markets",
+    themeColor: "blue",
+    readTime: "26 phút đọc",
+    date: "4 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/e8-markets-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://help.e8markets.com/en/",
+    featured: false,
+    tags: [
+      "E8 Markets",
+      "Prop Firm",
+      "SimFi",
+      "E8 One",
+      "E8 Pro",
+      "E8 Classic",
+      "E8 Signature",
+      "Dynamic Drawdown",
+      "Best Day Rule",
+      "Trader Việt Nam",
+    ],
+    stats: [
+      { label: "Tổng chi trả công bố", value: "$76,7M+ · 22.606 payouts" },
+      { label: "Trung vị duyệt / về ví", value: "11h duyệt · 24h (Rise/WM)" },
+      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K · Cấm Futures" },
+    ],
+  },
+  {
     slug: "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te",
     title: "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",
     subtitle:
       "Cẩm nang cấp cứu tinh thần cho trader đang bị Vàng hành hạ: mổ xẻ vì sao biên độ thực $107,99/ngày năm 2026 nghiền nát thói quen SL cũ, hướng dẫn đọc cấu trúc trực tiếp trên 3 biểu đồ nến XAUUSD M15 thực tế (26/11, 02/12 và 03/12/2026), giải phẫu 3 bộ Setup + 6 Template chỉ báo Charterm và máy tính Lot sống còn.",
     excerpt:
       "Bài hướng dẫn thực chiến từ gốc rễ cho người đang bị XAUUSD quay cuồng: giải mã cơ chế biến động $107,99/ngày từ dữ liệu thật, sửa 4 thói quen khiến bạn liên tục dính SL 2 đầu, học trực tiếp trên 3 chart nến XAUUSD M15 thực tế (Thuận Sóng 03/12, Săn Sweep 02/12, Biên VWAP 26/11) với nút chuyển Template chỉ báo ngay trên biểu đồ và phác đồ 14 ngày hồi phục kỷ luật.",
-    category: "market-structure",
+    category: "trading-craft",
     categoryName: "Cẩm nang Thực chiến · XAUUSD",
     themeColor: "amber",
     readTime: "24 phút đọc",
@@ -305,7 +364,7 @@ export const BLOG_POSTS: BlogPost[] = [
       role: "Hướng dẫn Thực chiến · Vàng XAUUSD & Price Action",
     },
     coverImage: "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/cover.jpg",
-    featured: true,
+    featured: false,
     tags: [
       "XAUUSD",
       "Vàng",
@@ -325,165 +384,13 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k",
-    title: "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
-    subtitle:
-      "Cẩm nang thực hành đổi hệ quy chiếu từ Lot XAUUSD sang hợp đồng CME MGC/GC: giải phẫu Tick Size, độ vênh Basis Spot–Futures, lịch đáo hạn Rollover, sổ lệnh tập trung COMEX, bộ quy đổi khối lượng tự động dưới trần $750 EoD và lộ trình 30 ngày kiểm chứng tài khoản $49.",
-    excerpt:
-      "Hướng dẫn từng bước cho trader quen đánh CFD XAUUSD muốn chuyển sang giao dịch CME Futures trên quỹ TradersYard $25K 1-Step ($49) từ GFT 2-Step GOAT: cách tính Tick/Point cho MGC và GC, xử lý Basis & Rollover (G/J/M/Q/V/Z), đồng hồ phiên CME theo giờ Việt Nam, bài toán $750 EoD Trailing vs. $2.500 Static + Goat Guard, cách đặt lệnh Bracket/OCO trên WebTrader và lộ trình chuyển dịch 30 ngày không sốc luật.",
-    category: "market-structure",
-    categoryName: "Hướng dẫn Thực chiến · CME Futures",
-    themeColor: "amber",
-    readTime: "26 phút đọc",
-    date: "3 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Hướng dẫn Thực chiến · CME Futures & Quỹ Prop",
-    },
-    coverImage: "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/cover.jpg",
-    sourceUrl: "https://www.cmegroup.com/markets/metals/precious/e-micro-gold.contractSpecs.html",
-    featured: true,
-    tags: [
-      "CME Futures",
-      "MGC",
-      "GC",
-      "XAUUSD",
-      "TradersYard 25K",
-      "GFT 2-Step GOAT",
-      "EoD Trailing",
-      "Order Book",
-      "Rollover",
-      "Quản trị rủi ro",
-    ],
-    stats: [
-      { label: "Quy đổi Vàng cốt lõi", value: "1 MGC = 0,10 lot · 1 GC = 1,00 lot" },
-      { label: "Phí $25K & Max DD", value: "$49 ($750 EoD) vs. $79–$158 ($2.500)" },
-      { label: "Cửa sổ sống còn (VN)", value: "Đóng trước 04:55 · Cấm tin -10/+5p" },
-    ],
-  },
-  {
-    slug: "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã IQ Capital (iqcapital.io): Hệ sinh thái Crypto–CFD–Futures, bộ luật Core/Flex/Rapid 2026 và những cái bẫy chữ nhỏ",
-    subtitle:
-      "Nghiên cứu pháp nhân BEYOND IQ CAPITAL Ltd. (Saint Lucia) – luật UAE (Dubai), nhà sáng lập Christoph Radecker, kiểm toán Trustpilot 4,7/5 (697 đánh giá), giải phẫu 4 dòng gói Core/Flex/Rapid/Instant, cơ chế EoD khóa sàn sau payout đầu, Max Position Loss 0,5% (3 Strikes), biểu phí MT5 vs. Volumetrica và lộ trình vốn thật IQ Elite.",
-    excerpt:
-      "Bản phân tích toàn diện quỹ IQ Capital (iqcapital.io) cập nhật 12/2026: hồ sơ pháp lý & mâu thuẫn số liệu, bộ mô phỏng chi phí thực (gồm Activation Fee $129–$999), cơ chế EoD Trailing & Max Position Loss 0,5%, luật Consistency 30%, Scalping 15 giây, 8-Day Inactivity, bảng hoa hồng Volumetrica vs. MT5, lộ trình IQ Elite và chiến thuật tối ưu cho trader Việt Nam.",
-    category: "market-structure",
-    categoryName: "Nghiên cứu Quỹ Prop · Đa tài sản",
-    themeColor: "blue",
-    readTime: "24 phút đọc",
-    date: "3 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/iq-capital-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
-    sourceUrl: "https://www.iqcapital.io/general-rules",
-    featured: true,
-    tags: [
-      "IQ Capital",
-      "Prop Firm",
-      "Crypto Prop Firm",
-      "Futures Prop Firm",
-      "EoD Trailing Drawdown",
-      "Max Position Loss",
-      "Consistency Rule",
-      "IQ Elite",
-      "Volumetrica",
-      "Quản trị rủi ro",
-    ],
-    stats: [
-      { label: "Quy mô công bố", value: "20.000+ Trader · $5,5M+ Payout" },
-      { label: "Trustpilot (697)", value: "4,7/5 (89% 5 sao · 12% reply)" },
-      { label: "Split & Đệm rủi ro", value: "90/10 phẳng · EoD khóa vốn gốc" },
-    ],
-  },
-  {
-    slug: "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k",
-    title: "So sánh GFT (Goat Funded Trader) vs. TradersYard: Cách giao dịch khác nhau ra sao trên cùng 1 tài khoản $25.000?",
-    subtitle:
-      "Đặt cạnh nhau 4 gói $25K (GFT 2-Step GOAT, 1-Step vs. TradersYard Standard, Premium): sức chịu lỗ thực $2.500 Static vs. $750 EoD, bẫy Goat Guard -$500, đòn bẩy giảm 50% trên Funded, luật giữ lệnh 120s vs. 10s, bộ mô phỏng vào lệnh XAU/MGC – MNQ và dòng tiền payout 3 chu kỳ.",
-    excerpt:
-      "Phân tích thực chiến sự khác biệt khi cầm cùng một tài khoản $25.000 tại GFT (CFD đa nền tảng) và TradersYard (100% CME Futures): từ cách chia lot XAUUSD/NAS100 sang Micros MGC/MNQ, đòn bẩy Funded, ngưỡng Goat Guard 2%, quy tắc đánh tin và qua đêm, tới tổng tiền rút qua 3 chu kỳ ($3.600 vs. $2.565–$2.961 + xét Move to Live).",
-    category: "market-structure",
-    categoryName: "So sánh Quỹ Prop · $25K",
-    themeColor: "amber",
-    readTime: "22 phút đọc",
-    date: "3 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k/cover.jpg",
-    sourceUrl: "https://help.goatfundedtrader.com/en/articles/13575348-2-step-goat-model",
-    featured: true,
-    tags: [
-      "GFT",
-      "Goat Funded Trader",
-      "TradersYard",
-      "Tài khoản 25K",
-      "Goat Guard",
-      "CFD vs Futures",
-      "XAUUSD vs MGC",
-      "Quản trị rủi ro",
-      "EoD Trailing",
-      "Prop Firm",
-    ],
-    stats: [
-      { label: "Max DD thực ($25K)", value: "$2.500 Static vs. $750 EoD" },
-      { label: "Payout On-Chain (30N)", value: "$1,16M (94) vs. $65,2K (74)" },
-      { label: "Khác biệt cốt lõi", value: "Goat Guard 2% vs. 0% Daily" },
-    ],
-  },
-  {
-    slug: "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd",
-    title: "Giải mã TradersYard (tradersyard.com): Quỹ 100% Futures, bộ luật Standard/Premium 2026 và khác biệt cốt lõi với CFD",
-    subtitle:
-      "Nghiên cứu pháp nhân TradersYard GmbH (Vienna), cú chuyển trục bỏ hẳn FX/CFD sau 30/09/2026, giấy phép dữ liệu CME $117.120/năm, số liệu ví on-chain $65.209, toàn bộ quy tắc EoD Trailing 0% – Consistency – Move to Live và đối chiếu định lượng với quỹ CFD.",
-    excerpt:
-      "Bản phân tích toàn diện quỹ TradersYard (tradersyard.com): hồ sơ công ty tại Áo & hậu thuẫn Andromeda Capital Partners, dữ liệu thanh toán on-chain và cảnh báo Trustpilot, bảng thông số 8 gói Standard/Premium ($49–$699, 0% Daily DD), bẫy cộng dồn Consistency, cơ chế rút 50% Carry-Forward, lộ trình Move to Live $12.750 và giải đáp chi tiết quỹ Futures khác gì quỹ CFD.",
-    category: "market-structure",
-    categoryName: "Hạ tầng Quỹ & CME Futures",
-    themeColor: "emerald",
-    readTime: "24 phút đọc",
-    date: "3 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd/cover.jpg",
-    sourceUrl: "https://tradersyard.com/rules",
-    featured: true,
-    tags: [
-      "TradersYard",
-      "Futures Prop Firm",
-      "CME Group",
-      "EoD Trailing Drawdown",
-      "CFD vs Futures",
-      "Consistency Rule",
-      "Move to Live",
-      "Quản trị rủi ro",
-      "Carry-Forward",
-      "Prop Firm Việt Nam",
-    ],
-    stats: [
-      { label: "Giấy phép CME", value: "$117.120/năm · 66 hợp đồng" },
-      { label: "Cấu trúc & Drawdown", value: "1-Step · 0% Daily · EoD 3–4%" },
-      { label: "Payout On-Chain (30N)", value: "$65.209 · 39 lệnh · 8,5/10" },
-    ],
-  },
-  {
     slug: "huong-dan-su-dung-va-ket-hop-chi-bao-charterm",
     title: "Bản đồ 9 chỉ báo & Nghệ thuật Hợp lưu: Hướng dẫn minh họa cách kết hợp để kiếm tiền bền vững",
     subtitle:
       "Từ nguyên lý Hợp lưu Trực giao (Xu hướng × Vị trí × Dòng tiền × Thời điểm) đến 3 bộ combo thực chiến và 6 Preset biểu đồ mới trên Charterm với MTF Dashboard, EMA 89, Anchored VWAP ±1.5σ, Fibonacci Pivot, Order Blocks 50% MT, Liquidity Sweeps và ICT Killzones.",
     excerpt:
       "Hướng dẫn minh họa toàn diện cách sử dụng 9 chỉ báo và 6 Preset trên Charterm: tránh bẫy đa cộng tuyến khi ghép chỉ báo, thực hành tương tác trên biểu đồ XAU/USD M15 (Entry 2638.50 · R:R 1:3,0), 3 công thức kết hợp kiếm tiền theo từng trạng thái thị trường, toán học Expectancy và bộ chấm điểm A+ 9 điểm.",
-    category: "market-structure",
+    category: "trading-craft",
     categoryName: "Chỉ báo & Chiến lược Hợp lưu",
     themeColor: "emerald",
     readTime: "20 phút đọc",
@@ -494,7 +401,7 @@ export const BLOG_POSTS: BlogPost[] = [
       role: "Nghiên cứu Hệ thống Chỉ báo & Price Action",
     },
     coverImage: "/images/blog/huong-dan-su-dung-va-ket-hop-chi-bao-charterm/cover.jpg",
-    featured: true,
+    featured: false,
     tags: [
       "Chỉ báo kỹ thuật",
       "Hợp lưu trực giao",
@@ -520,7 +427,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "Kiểm toán toàn bộ lịch sử thực chiến tài khoản Goat Funded Phase 1 ($10.000 · Login 476790922 · cập nhật 03/12/2026): hệ thống gốc đã đậu quỹ ở lệnh #74, nhưng thuế can thiệp tay (-$441,04), 9 ngày overtrading (-$685,79) và chuỗi 10 lệnh thua liên tiếp (-$409,04) đã kéo số dư từ $10.747 về $10.312,82.",
     excerpt:
       "Phân tích dữ liệu MT5 thực tế trên 114 lệnh XAUUSD.X (15/10 – 02/12/2026): từ kỷ luật khối lượng 0,04 lot và R:R 1:3 tới 6 lỗ hổng hành vi — vách đá 5+ lệnh/ngày (-$685,79), bất đối xứng 4,2 lần khi đóng tay sớm (-$1.036,04), bắt đáy ngược sóng (-$241,11), hai hố đen khung giờ H06–07 & H15–16 (-$729,59) và chuỗi 10 thua liên tiếp sau cú trượt $10.800,30.",
-    category: "trading-psychology",
+    category: "trading-craft",
     categoryName: "Tâm lý & Kỷ luật Quỹ",
     themeColor: "amber",
     readTime: "18 phút đọc",
@@ -531,7 +438,7 @@ export const BLOG_POSTS: BlogPost[] = [
       role: "Kiểm toán Nhật ký MT5 & Quản trị Rủi ro Quỹ",
     },
     coverImage: "/images/blog/giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy/cover.jpg",
-    featured: true,
+    featured: false,
     tags: [
       "MT5 Audit",
       "XAUUSD",
@@ -551,13 +458,165 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
+    slug: "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k",
+    title: "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
+    subtitle:
+      "Cẩm nang thực hành đổi hệ quy chiếu từ Lot XAUUSD sang hợp đồng CME MGC/GC: giải phẫu Tick Size, độ vênh Basis Spot–Futures, lịch đáo hạn Rollover, sổ lệnh tập trung COMEX, bộ quy đổi khối lượng tự động dưới trần $750 EoD và lộ trình 30 ngày kiểm chứng tài khoản $49.",
+    excerpt:
+      "Hướng dẫn từng bước cho trader quen đánh CFD XAUUSD muốn chuyển sang giao dịch CME Futures trên quỹ TradersYard $25K 1-Step ($49) từ GFT 2-Step GOAT: cách tính Tick/Point cho MGC và GC, xử lý Basis & Rollover (G/J/M/Q/V/Z), đồng hồ phiên CME theo giờ Việt Nam, bài toán $750 EoD Trailing vs. $2.500 Static + Goat Guard, cách đặt lệnh Bracket/OCO trên WebTrader và lộ trình chuyển dịch 30 ngày không sốc luật.",
+    category: "prop-firms",
+    categoryName: "Hướng dẫn Thực chiến · CME Futures",
+    themeColor: "amber",
+    readTime: "26 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Hướng dẫn Thực chiến · CME Futures & Quỹ Prop",
+    },
+    coverImage: "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/cover.jpg",
+    sourceUrl: "https://www.cmegroup.com/markets/metals/precious/e-micro-gold.contractSpecs.html",
+    featured: false,
+    tags: [
+      "CME Futures",
+      "MGC",
+      "GC",
+      "XAUUSD",
+      "TradersYard 25K",
+      "GFT 2-Step GOAT",
+      "EoD Trailing",
+      "Order Book",
+      "Rollover",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Quy đổi Vàng cốt lõi", value: "1 MGC = 0,10 lot · 1 GC = 1,00 lot" },
+      { label: "Phí $25K & Max DD", value: "$49 ($750 EoD) vs. $79–$158 ($2.500)" },
+      { label: "Cửa sổ sống còn (VN)", value: "Đóng trước 04:55 · Cấm tin -10/+5p" },
+    ],
+  },
+  {
+    slug: "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd",
+    title: "Giải mã TradersYard (tradersyard.com): Quỹ 100% Futures, bộ luật Standard/Premium 2026 và khác biệt cốt lõi với CFD",
+    subtitle:
+      "Nghiên cứu pháp nhân TradersYard GmbH (Vienna), cú chuyển trục bỏ hẳn FX/CFD sau 30/09/2026, giấy phép dữ liệu CME $117.120/năm, số liệu ví on-chain $65.209, toàn bộ quy tắc EoD Trailing 0% – Consistency – Move to Live và đối chiếu định lượng với quỹ CFD.",
+    excerpt:
+      "Bản phân tích toàn diện quỹ TradersYard (tradersyard.com): hồ sơ công ty tại Áo & hậu thuẫn Andromeda Capital Partners, dữ liệu thanh toán on-chain và cảnh báo Trustpilot, bảng thông số 8 gói Standard/Premium ($49–$699, 0% Daily DD), bẫy cộng dồn Consistency, cơ chế rút 50% Carry-Forward, lộ trình Move to Live $12.750 và giải đáp chi tiết quỹ Futures khác gì quỹ CFD.",
+    category: "prop-firms",
+    categoryName: "Hạ tầng Quỹ & CME Futures",
+    themeColor: "emerald",
+    readTime: "24 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd/cover.jpg",
+    sourceUrl: "https://tradersyard.com/rules",
+    featured: false,
+    tags: [
+      "TradersYard",
+      "Futures Prop Firm",
+      "CME Group",
+      "EoD Trailing Drawdown",
+      "CFD vs Futures",
+      "Consistency Rule",
+      "Move to Live",
+      "Quản trị rủi ro",
+      "Carry-Forward",
+      "Prop Firm Việt Nam",
+    ],
+    stats: [
+      { label: "Giấy phép CME", value: "$117.120/năm · 66 hợp đồng" },
+      { label: "Cấu trúc & Drawdown", value: "1-Step · 0% Daily · EoD 3–4%" },
+      { label: "Payout On-Chain (30N)", value: "$65.209 · 39 lệnh · 8,5/10" },
+    ],
+  },
+  {
+    slug: "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k",
+    title: "So sánh GFT (Goat Funded Trader) vs. TradersYard: Cách giao dịch khác nhau ra sao trên cùng 1 tài khoản $25.000?",
+    subtitle:
+      "Đặt cạnh nhau 4 gói $25K (GFT 2-Step GOAT, 1-Step vs. TradersYard Standard, Premium): sức chịu lỗ thực $2.500 Static vs. $750 EoD, bẫy Goat Guard -$500, đòn bẩy giảm 50% trên Funded, luật giữ lệnh 120s vs. 10s, bộ mô phỏng vào lệnh XAU/MGC – MNQ và dòng tiền payout 3 chu kỳ.",
+    excerpt:
+      "Phân tích thực chiến sự khác biệt khi cầm cùng một tài khoản $25.000 tại GFT (CFD đa nền tảng) và TradersYard (100% CME Futures): từ cách chia lot XAUUSD/NAS100 sang Micros MGC/MNQ, đòn bẩy Funded, ngưỡng Goat Guard 2%, quy tắc đánh tin và qua đêm, tới tổng tiền rút qua 3 chu kỳ ($3.600 vs. $2.565–$2.961 + xét Move to Live).",
+    category: "prop-firms",
+    categoryName: "So sánh Quỹ Prop · $25K",
+    themeColor: "amber",
+    readTime: "22 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k/cover.jpg",
+    sourceUrl: "https://help.goatfundedtrader.com/en/articles/13575348-2-step-goat-model",
+    featured: false,
+    tags: [
+      "GFT",
+      "Goat Funded Trader",
+      "TradersYard",
+      "Tài khoản 25K",
+      "Goat Guard",
+      "CFD vs Futures",
+      "XAUUSD vs MGC",
+      "Quản trị rủi ro",
+      "EoD Trailing",
+      "Prop Firm",
+    ],
+    stats: [
+      { label: "Max DD thực ($25K)", value: "$2.500 Static vs. $750 EoD" },
+      { label: "Payout On-Chain (30N)", value: "$1,16M (94) vs. $65,2K (74)" },
+      { label: "Khác biệt cốt lõi", value: "Goat Guard 2% vs. 0% Daily" },
+    ],
+  },
+  {
+    slug: "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026",
+    title: "Giải mã IQ Capital (iqcapital.io): Hệ sinh thái Crypto–CFD–Futures, bộ luật Core/Flex/Rapid 2026 và những cái bẫy chữ nhỏ",
+    subtitle:
+      "Nghiên cứu pháp nhân BEYOND IQ CAPITAL Ltd. (Saint Lucia) – luật UAE (Dubai), nhà sáng lập Christoph Radecker, kiểm toán Trustpilot 4,7/5 (697 đánh giá), giải phẫu 4 dòng gói Core/Flex/Rapid/Instant, cơ chế EoD khóa sàn sau payout đầu, Max Position Loss 0,5% (3 Strikes), biểu phí MT5 vs. Volumetrica và lộ trình vốn thật IQ Elite.",
+    excerpt:
+      "Bản phân tích toàn diện quỹ IQ Capital (iqcapital.io) cập nhật 12/2026: hồ sơ pháp lý & mâu thuẫn số liệu, bộ mô phỏng chi phí thực (gồm Activation Fee $129–$999), cơ chế EoD Trailing & Max Position Loss 0,5%, luật Consistency 30%, Scalping 15 giây, 8-Day Inactivity, bảng hoa hồng Volumetrica vs. MT5, lộ trình IQ Elite và chiến thuật tối ưu cho trader Việt Nam.",
+    category: "prop-firms",
+    categoryName: "Nghiên cứu Quỹ Prop · Đa tài sản",
+    themeColor: "blue",
+    readTime: "24 phút đọc",
+    date: "3 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/iq-capital-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    sourceUrl: "https://www.iqcapital.io/general-rules",
+    featured: false,
+    tags: [
+      "IQ Capital",
+      "Prop Firm",
+      "Crypto Prop Firm",
+      "Futures Prop Firm",
+      "EoD Trailing Drawdown",
+      "Max Position Loss",
+      "Consistency Rule",
+      "IQ Elite",
+      "Volumetrica",
+      "Quản trị rủi ro",
+    ],
+    stats: [
+      { label: "Quy mô công bố", value: "20.000+ Trader · $5,5M+ Payout" },
+      { label: "Trustpilot (697)", value: "4,7/5 (89% 5 sao · 12% reply)" },
+      { label: "Split & Đệm rủi ro", value: "90/10 phẳng · EoD khóa vốn gốc" },
+    ],
+  },
+  {
     slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
     title: "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.5 và dữ liệu onchain 2026",
     subtitle:
       "Nghiên cứu chuyên sâu từ Official Rulebook 24 mục và dữ liệu thời gian thực trên Transparency Dashboard: $7,02M doanh thu, $4,58M chi trả USDC, tỷ lệ đậu 14,05%, tuổi thọ trung vị 1,32 ngày và cẩm nang sống sót trước hai sàn Equity.",
     excerpt:
       "Bản phân tích toàn diện quỹ cấp vốn Propr trên hạ tầng Hyperliquid: bảng phí 5 gói Challenge (từ $25 đến gói 1-Step Max 40x Nasdaq/S&P 500), công thức Max Daily Loss v1.0.5, đối chiếu Static vs. Trailing HWM Drawdown, cơ chế Full Profit Sweep khi rút tiền USDC 80%, tỷ trọng thực thi 97,7% B-Book / 2,3% A-Book và 12 ranh giới đỏ Anti-Farming.",
-    category: "market-structure",
+    category: "prop-firms",
     categoryName: "Hạ tầng Quỹ & Perps Onchain",
     themeColor: "emerald",
     readTime: "22 phút đọc",
@@ -569,7 +628,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/cover.jpg",
     sourceUrl: "https://www.propr.xyz/rules",
-    featured: true,
+    featured: false,
     tags: [
       "Propr",
       "Prop Firm",
@@ -626,111 +685,78 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "a-beginners-guide-to-world-models",
-    title: "A Beginner’s Guide to World Models",
-    subtitle: "Mô phỏng thực tại bằng Python: Giải mã kiến trúc nền tảng cho xe tự hành, robotics và trí tuệ không gian",
-    excerpt: "World Model (Mô hình Thế giới) là gì và tại sao Yann LeCun lại khẳng định đây là tương lai của AI thay thế LLM? Khám phá 4 họ kiến trúc cốt lõi (JEPA, RSSM, MuZero, Diffusion Simulators), đỉnh cao công nghệ 2026 (World Labs Marble, Alibaba Happy Oyster, Nvidia Cosmos) và hướng dẫn tự tay xây dựng World Model hoàn chỉnh bằng PyTorch trên tựa game Atari BattleZone.",
+    slug: "a-new-kind-of-model-for-ai-decision-making",
+    title: "A New Kind of Model for AI Decision-Making?",
+    subtitle: "Khám phá mô hình System One (Jev của TypeSafe.AI) và phép so sánh trực diện với OpenAI trong bài toán phân loại ý định & ra quyết định",
+    excerpt: "Liệu thế hệ mô hình mới (System One Model) được huấn luyện bằng RLCD (Reinforcement Learning for Calibrated Decisions) thay vì RLHF có thể thay thế LLMs trong các bài toán ra quyết định? Thử nghiệm thực chiến trên tập dữ liệu Banking77 so sánh Jev với OpenAI Terra & Luna về độ chính xác, độ trễ và độ tin cậy của xác suất.",
     category: "tech-ai-philosophy",
     categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
     themeColor: "blue",
-    readTime: "9 phút đọc",
-    date: "8 Tháng 9, 2026",
+    readTime: "8 phút đọc",
+    date: "21 Tháng 9, 2026",
     author: {
-      name: "Mauro Di Pietro",
-      avatar: "MD",
-      role: "Lead Data Scientist & Deep Learning Researcher • Towards Data Science",
+      name: "Mariya Mansurova",
+      avatar: "MM",
+      role: "Data Scientist & AI Researcher • Towards Data Science",
     },
-    coverImage: "/images/blog/a-beginners-guide-to-world-models/cover.jpg",
-    sourceUrl: "https://towardsdatascience.com/a-beginners-guide-to-world-models/",
-    featured: true,
+    coverImage: "/images/blog/a-new-kind-of-model-for-ai-decision-making/cover.webp",
+    sourceUrl: "https://towardsdatascience.com/a-new-kind-of-model-for-ai-decision-making/",
+    featured: false,
     tags: [
-      "World Models",
-      "Deep Learning",
-      "PyTorch",
-      "JEPA",
-      "Yann LeCun",
-      "Robotics",
-      "Autonomous Driving",
-      "Spatial Intelligence",
-      "Nvidia Cosmos",
+      "TypeSafe.AI",
+      "Jev",
+      "System One Models",
+      "RLCD",
+      "RLHF",
+      "Confidence Calibration",
+      "Decision Making",
+      "Banking77",
+      "OpenAI",
       "Towards Data Science",
+      "LLM Benchmark",
+      "Smart Routing",
     ],
     stats: [
-      { label: "Mô hình thực nghiệm", value: "SGF Architecture (PyTorch)" },
-      { label: "Môi trường mô phỏng", value: "Atari BattleZone (ALE)" },
-      { label: "Không gian tiềm ẩn", value: "Latent Dimension = 128" },
+      { label: "Tốc độ phản hồi", value: "~2x Nhanh hơn LLM" },
+      { label: "Hiệu chuẩn xác suất", value: "Độ tin cậy đơn điệu" },
+      { label: "Tập dữ liệu", value: "Banking77 (PolyAI)" },
     ],
   },
   {
-    slug: "understanding-anti-ai-public-opinion",
-    title: "Understanding Anti-AI Public Opinion",
-    subtitle: "Con người sẵn sàng chấp nhận sự đánh đổi khi thấy được giá trị — Nhưng nếu họ không thấy, điều gì sẽ xảy ra?",
-    excerpt: "Tại sao công chúng ghét AI hơn cả cơ quan thực thi di trú ICE, và tại sao Gen Z lại hoài nghi gay gắt nhất? Phân tích xã hội học sắc bén của Stephanie Kirmer: Nghịch lý song đề nơi công sở ('không dùng thì bị đuổi, dùng nhiều thì phá sản vì tiền token'), làn sóng biểu tình chống Data Center bùng nổ khắp nước Mỹ, và lý do tại sao công chúng chấp nhận Walmart hay đường cao tốc nhưng kiên quyết tẩy chay AI.",
+    slug: "ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job",
+    title: "AI Made Me 5x Faster. It Also Made Me 5x Worse at My Job",
+    subtitle: "Một cú suýt chết, 4 tháng vận hành AI agents, và nghịch lý của chiếc 'Terminal thứ tư': Bạn thực sự nên làm gì trong khi AI đang cào code?",
+    excerpt: "Khảo cứu thực chiến về kỷ nguyên Agentic Coding từ Towards Data Science: Nhanh hơn 5 lần đồng nghĩa với lạc lối nhanh hơn 5 lần. Khi AI biến việc sinh mã thành miễn phí, nút thắt cổ chai đã dời sang 'Đặc tả & Kiểm chứng' (Verification Debt). 7 nguyên tắc để không đánh mất bản lĩnh kỹ sư.",
     category: "tech-ai-philosophy",
     categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
-    themeColor: "amber",
-    readTime: "7 phút đọc",
-    date: "19 Tháng 8, 2026",
+    themeColor: "indigo",
+    readTime: "14 phút đọc",
+    date: "19 Tháng 9, 2026",
     author: {
-      name: "Stephanie Kirmer",
-      avatar: "SK",
-      role: "Staff Data Scientist & Sociologist of Tech • Towards Data Science",
+      name: "Gursimar Singh",
+      avatar: "GS",
+      role: "AI & Software Engineer • Towards Data Science",
     },
-    coverImage: "/images/blog/understanding-anti-ai-public-opinion/cover.jpeg",
-    sourceUrl: "https://towardsdatascience.com/understanding-anti-ai-public-opinion/",
-    featured: true,
-    tags: [
-      "AI Backlash",
-      "Public Opinion",
-      "Data Centers",
-      "Sociology of AI",
-      "Gen Z",
-      "Workplace Automation",
-      "Tradeoffs",
-      "Energy Grid",
-      "Towards Data Science",
-      "Tech Criticism",
-    ],
-    stats: [
-      { label: "Hiện tượng xã hội", value: "Anti-AI Sentiment Surge" },
-      { label: "Điểm nóng biểu tình", value: "AI Data Centers" },
-      { label: "Nghịch lý nhận thức", value: "Costs > Perceived Value" },
-    ],
-  },
-  {
-    slug: "the-big-con-of-agentic-ai",
-    title: "The Big Con of Agentic AI",
-    subtitle: "Bài học từ sự phụ thuộc thái quá vào tư vấn quản trị nhắc nhở ta điều gì khi ủy thác trí tuệ cho máy móc?",
-    excerpt: "Khi 'chèo ít đi, lái nhiều hơn' biến thành lời nguyền: Bài học từ cuốn sách The Big Con của Mariana Mazzucato soi chiếu vào làn sóng Agentic AI. Tại sao việc ủy thác tư duy dẫn tới 'nợ nhận thức' (Cognitive Debt), hiện tượng 'Nhân mã ngược' (Reverse Centaur), và khung hành động 3 cấp độ để phục hồi quyền tự chủ nhận thức.",
-    category: "tech-ai-philosophy",
-    categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
-    themeColor: "amber",
-    readTime: "20 phút đọc",
-    date: "10 Tháng 7, 2026",
-    author: {
-      name: "Chinmay Kakatkar",
-      avatar: "CK",
-      role: "AI Strategy & Tech Governance Researcher • Towards Data Science",
-    },
-    coverImage: "/images/blog/the-big-con-of-agentic-ai/cover.jpg",
-    sourceUrl: "https://towardsdatascience.com/the-big-con-of-agentic-ai/",
-    featured: true,
+    coverImage: "/images/blog/ai-made-me-5x-faster/cover.png",
+    sourceUrl: "https://towardsdatascience.com/ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job/",
+    featured: false,
     tags: [
       "Agentic AI",
-      "The Big Con",
-      "Deskilling",
-      "Skill Atrophy",
-      "Cognitive Debt",
-      "Management Consulting",
-      "Reverse Centaur",
-      "Appropriate Technology",
-      "AI Governance",
+      "AI Agents",
+      "Fourth Terminal",
+      "Verification Debt",
       "Towards Data Science",
+      "Software Engineering",
+      "Code Review",
+      "Prompt Engineering",
+      "Productivity Trap",
+      "Spec First",
+      "Technical Debt",
     ],
     stats: [
-      { label: "Hiện tượng cốt lõi", value: "Deskilling & Cognitive Debt" },
-      { label: "Mô hình nhận thức", value: "Centaur vs Reverse Centaur" },
-      { label: "Độ dài tiểu luận", value: "~20 phút đọc (~4.500 từ)" },
+      { label: "Review PR chậm hơn", value: "+90% (10k+ Devs)" },
+      { label: "Ảo giác Code", value: "75% Devs ghi nhận" },
+      { label: "Nút thắt kỹ sư", value: "Spec & Verification" },
     ],
   },
   {
@@ -770,81 +796,6 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "a-new-kind-of-model-for-ai-decision-making",
-    title: "A New Kind of Model for AI Decision-Making?",
-    subtitle: "Khám phá mô hình System One (Jev của TypeSafe.AI) và phép so sánh trực diện với OpenAI trong bài toán phân loại ý định & ra quyết định",
-    excerpt: "Liệu thế hệ mô hình mới (System One Model) được huấn luyện bằng RLCD (Reinforcement Learning for Calibrated Decisions) thay vì RLHF có thể thay thế LLMs trong các bài toán ra quyết định? Thử nghiệm thực chiến trên tập dữ liệu Banking77 so sánh Jev với OpenAI Terra & Luna về độ chính xác, độ trễ và độ tin cậy của xác suất.",
-    category: "tech-ai-philosophy",
-    categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
-    themeColor: "blue",
-    readTime: "8 phút đọc",
-    date: "21 Tháng 9, 2026",
-    author: {
-      name: "Mariya Mansurova",
-      avatar: "MM",
-      role: "Data Scientist & AI Researcher • Towards Data Science",
-    },
-    coverImage: "/images/blog/a-new-kind-of-model-for-ai-decision-making/cover.webp",
-    sourceUrl: "https://towardsdatascience.com/a-new-kind-of-model-for-ai-decision-making/",
-    featured: true,
-    tags: [
-      "TypeSafe.AI",
-      "Jev",
-      "System One Models",
-      "RLCD",
-      "RLHF",
-      "Confidence Calibration",
-      "Decision Making",
-      "Banking77",
-      "OpenAI",
-      "Towards Data Science",
-      "LLM Benchmark",
-      "Smart Routing",
-    ],
-    stats: [
-      { label: "Tốc độ phản hồi", value: "~2x Nhanh hơn LLM" },
-      { label: "Hiệu chuẩn xác suất", value: "Độ tin cậy đơn điệu" },
-      { label: "Tập dữ liệu", value: "Banking77 (PolyAI)" },
-    ],
-  },
-  {
-    slug: "ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job",
-    title: "AI Made Me 5x Faster. It Also Made Me 5x Worse at My Job",
-    subtitle: "Một cú suýt chết, 4 tháng vận hành AI agents, và nghịch lý của chiếc 'Terminal thứ tư': Bạn thực sự nên làm gì trong khi AI đang cào code?",
-    excerpt: "Khảo cứu thực chiến về kỷ nguyên Agentic Coding từ Towards Data Science: Nhanh hơn 5 lần đồng nghĩa với lạc lối nhanh hơn 5 lần. Khi AI biến việc sinh mã thành miễn phí, nút thắt cổ chai đã dời sang 'Đặc tả & Kiểm chứng' (Verification Debt). 7 nguyên tắc để không đánh mất bản lĩnh kỹ sư.",
-    category: "tech-ai-philosophy",
-    categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
-    themeColor: "indigo",
-    readTime: "14 phút đọc",
-    date: "19 Tháng 9, 2026",
-    author: {
-      name: "Gursimar Singh",
-      avatar: "GS",
-      role: "AI & Software Engineer • Towards Data Science",
-    },
-    coverImage: "/images/blog/ai-made-me-5x-faster/cover.png",
-    sourceUrl: "https://towardsdatascience.com/ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job/",
-    featured: true,
-    tags: [
-      "Agentic AI",
-      "AI Agents",
-      "Fourth Terminal",
-      "Verification Debt",
-      "Towards Data Science",
-      "Software Engineering",
-      "Code Review",
-      "Prompt Engineering",
-      "Productivity Trap",
-      "Spec First",
-      "Technical Debt",
-    ],
-    stats: [
-      { label: "Review PR chậm hơn", value: "+90% (10k+ Devs)" },
-      { label: "Ảo giác Code", value: "75% Devs ghi nhận" },
-      { label: "Nút thắt kỹ sư", value: "Spec & Verification" },
-    ],
-  },
-  {
     slug: "viet-nam-trung-quoc-mini-kiem-duyet",
     title: "Việt Nam: Trung Quốc phiên bản mini hay lối đi riêng? Kiểm duyệt, Tự do ngôn luận và Ngụ ngôn Trại súc vật",
     subtitle: "Từ 'Vạn lý Hỏa thành' đến 'Bức tường Tre', Điều 331, lực lượng tác chiến mạng và bài học nhức nhối từ kiệt tác của George Orwell",
@@ -859,7 +810,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "BC",
       role: "Political Analyst • r/VietTalk",
     },
-    featured: true,
+    featured: false,
     tags: [
       "Việt Nam",
       "Trung Quốc",
@@ -883,6 +834,42 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
+    slug: "a-beginners-guide-to-world-models",
+    title: "A Beginner’s Guide to World Models",
+    subtitle: "Mô phỏng thực tại bằng Python: Giải mã kiến trúc nền tảng cho xe tự hành, robotics và trí tuệ không gian",
+    excerpt: "World Model (Mô hình Thế giới) là gì và tại sao Yann LeCun lại khẳng định đây là tương lai của AI thay thế LLM? Khám phá 4 họ kiến trúc cốt lõi (JEPA, RSSM, MuZero, Diffusion Simulators), đỉnh cao công nghệ 2026 (World Labs Marble, Alibaba Happy Oyster, Nvidia Cosmos) và hướng dẫn tự tay xây dựng World Model hoàn chỉnh bằng PyTorch trên tựa game Atari BattleZone.",
+    category: "tech-ai-philosophy",
+    categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
+    themeColor: "blue",
+    readTime: "9 phút đọc",
+    date: "8 Tháng 9, 2026",
+    author: {
+      name: "Mauro Di Pietro",
+      avatar: "MD",
+      role: "Lead Data Scientist & Deep Learning Researcher • Towards Data Science",
+    },
+    coverImage: "/images/blog/a-beginners-guide-to-world-models/cover.jpg",
+    sourceUrl: "https://towardsdatascience.com/a-beginners-guide-to-world-models/",
+    featured: false,
+    tags: [
+      "World Models",
+      "Deep Learning",
+      "PyTorch",
+      "JEPA",
+      "Yann LeCun",
+      "Robotics",
+      "Autonomous Driving",
+      "Spatial Intelligence",
+      "Nvidia Cosmos",
+      "Towards Data Science",
+    ],
+    stats: [
+      { label: "Mô hình thực nghiệm", value: "SGF Architecture (PyTorch)" },
+      { label: "Môi trường mô phỏng", value: "Atari BattleZone (ALE)" },
+      { label: "Không gian tiềm ẩn", value: "Latent Dimension = 128" },
+    ],
+  },
+  {
     slug: "tham-hoa-cong-ly-vu-an-nguyen-sy",
     title: "Thảm họa công lý: Vụ án “Nguyễn Sỹ Cương-BMW” ngày 30/5/2025",
     subtitle: "Bê bối che giấu tội ác giết người của vợ chồng Lâm Thị Phương Thanh",
@@ -899,7 +886,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/tham-hoa-cong-ly-vu-an-nguyen-sy/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/tham-hoa-cong-ly-vu-an-nguyen-sy",
-    featured: true,
+    featured: false,
     tags: [
       "Nguyễn Sỹ Cương",
       "Lâm Thị Phương Thanh",
@@ -924,45 +911,63 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
-    slug: "trai-suc-vat-ky-thuat-so-digital",
-    title: "Trại súc vật kỹ thuật số (Digital Panopticon)",
-    subtitle: "Là cơn ác mộng hay địa đàng trần gian? — Giải mã huyền thoại Social Credit, Estonia X-Road, và tham vọng Siêu ứng dụng VNeID",
-    excerpt: "Công trình khảo cứu chuyên sâu của Bocchi981 (r/VietTalk): Bóc trần huyền thoại Social Credit Trung Quốc vs thực tế, thí nghiệm bi hài Vinh Thành, kiến trúc X-Road của Estonia và công nghệ SplitKey, đến bài toán kiến trúc hệ thống, Single Point of Failure và tham vọng biến VNeID thành siêu ứng dụng kiểm soát công dân.",
-    category: "social-political-analysis",
-    categoryName: "Xã hội, Công nghệ & Thể chế",
-    themeColor: "indigo",
-    readTime: "35 phút đọc",
-    date: "6 Tháng 1, 2026",
+    slug: "understanding-anti-ai-public-opinion",
+    title: "Understanding Anti-AI Public Opinion",
+    subtitle: "Con người sẵn sàng chấp nhận sự đánh đổi khi thấy được giá trị — Nhưng nếu họ không thấy, điều gì sẽ xảy ra?",
+    excerpt: "Tại sao công chúng ghét AI hơn cả cơ quan thực thi di trú ICE, và tại sao Gen Z lại hoài nghi gay gắt nhất? Phân tích xã hội học sắc bén của Stephanie Kirmer: Nghịch lý song đề nơi công sở ('không dùng thì bị đuổi, dùng nhiều thì phá sản vì tiền token'), làn sóng biểu tình chống Data Center bùng nổ khắp nước Mỹ, và lý do tại sao công chúng chấp nhận Walmart hay đường cao tốc nhưng kiên quyết tẩy chay AI.",
+    category: "tech-ai-philosophy",
+    categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
+    themeColor: "amber",
+    readTime: "7 phút đọc",
+    date: "19 Tháng 8, 2026",
     author: {
-      name: "Bocchi981",
-      avatar: "BC",
-      role: "Philosopher & Tech Analyst • r/VietTalk",
+      name: "Stephanie Kirmer",
+      avatar: "SK",
+      role: "Staff Data Scientist & Sociologist of Tech • Towards Data Science",
     },
-    coverImage: "/images/blog/trai-suc-vat-ky-thuat-so-digital/cover.jpg",
-    sourceUrl: "https://viettalk.substack.com/p/trai-suc-vat-ky-thuat-so-digital",
-    featured: true,
+    coverImage: "/images/blog/understanding-anti-ai-public-opinion/cover.jpeg",
+    sourceUrl: "https://towardsdatascience.com/understanding-anti-ai-public-opinion/",
+    featured: false,
     tags: [
-      "Digital Panopticon",
-      "Trại súc vật kỹ thuật số",
-      "Bocchi981",
-      "VietTalk",
-      "Social Credit",
-      "VNeID",
-      "Estonia X-Road",
-      "Cybernetica",
-      "SplitKey",
-      "Quyết định 2345",
-      "Sinh trắc học",
-      "Sesame Credit",
-      "Jack Ma",
-      "Ant Group",
-      "Laolai",
-      "Kiến trúc hệ thống",
+      "AI Backlash",
+      "Public Opinion",
+      "Data Centers",
+      "Sociology of AI",
+      "Gen Z",
+      "Workplace Automation",
+      "Tradeoffs",
+      "Energy Grid",
+      "Towards Data Science",
+      "Tech Criticism",
     ],
     stats: [
-      { label: "Dữ liệu phân tích", value: "78.000+ Ký tự" },
-      { label: "Tài khoản Laolai TQ", value: "13+ Triệu người" },
-      { label: "Thời gian đối chiếu", value: "2014 - 2026" },
+      { label: "Hiện tượng xã hội", value: "Anti-AI Sentiment Surge" },
+      { label: "Điểm nóng biểu tình", value: "AI Data Centers" },
+      { label: "Nghịch lý nhận thức", value: "Costs > Perceived Value" },
+    ],
+  },
+  {
+    slug: "nguyen-sy-cuong-case-study",
+    title: "Nghiên cứu vụ việc Nguyễn Sỹ Cương và tác động chính trị - xã hội",
+    subtitle: "Biểu tượng pháp lý, khủng hoảng truyền thông, giải mã 'miễn truy cứu TNHS sau 14 tháng' và thử thách niềm tin thể chế",
+    excerpt: "Công trình nghiên cứu chuyên sâu: Từ hiện trường tai nạn BMW 30/5/2025, 14 tháng im lặng đến bản tin Thời sự 17/8/2026 về 'miễn truy cứu TNHS'; giải mã kỹ thuật Điều 260 vs Điều 29 K3 BLHS, vũ khí hóa nhãn dán 'phản động', và tác động xói mòn tính chính danh của chế độ.",
+    category: "social-political-analysis",
+    categoryName: "Xã hội & Tư pháp",
+    themeColor: "blue",
+    readTime: "20 phút đọc",
+    date: "17 Tháng 8, 2026",
+    author: {
+      name: "Policy & Legal Insights Desk",
+      avatar: "PL",
+      role: "Nghiên cứu Pháp luật & Chính sách Công",
+    },
+    coverImage: "/images/blog/nguyen-sy-cuong-cover.jpg",
+    featured: false,
+    tags: ["Nguyễn Sỹ Cương", "Điều 260 BLHS", "Điều 29 BLHS", "Tư pháp & Pháp luật", "Kiểm duyệt truyền thông", "Cây Công Lý", "Xã hội học", "Chính sách công", "BTI 2026"],
+    stats: [
+      { label: "Thời gian điều tra", value: "14+ Tháng" },
+      { label: "Căn cứ viện dẫn", value: "Khoản 3 Điều 29 BLHS" },
+      { label: "Mức độ thảo luận", value: "1M+ Bài viết" },
     ],
   },
   {
@@ -970,7 +975,7 @@ export const BLOG_POSTS: BlogPost[] = [
     title: "Wall Street: Cỗ máy sản xuất khủng hoảng",
     subtitle: "Lịch sử 80 năm về cách quyền lực, hệ tư tưởng và lòng tham lam định hình nền tài chính hiện đại.",
     excerpt: "Công trình khảo cứu đồ sộ của Bocchi981 (r/VietTalk): Từ Đại suy thoái 1929, bức tường lửa Glass-Steagall, giáo phái tự do Milton Friedman & Hayek, phòng thí nghiệm đẫm máu Chile 1982, cuộc cách mạng chứng khoán hóa (MBS/CDO/CDS), đến vụ nổ Lehman Brothers 2008 và quả bom nợ CLO/Shadow Banking thế kỷ 21.",
-    category: "market-structure",
+    category: "social-political-analysis",
     categoryName: "Tài chính Vĩ mô & Phố Wall",
     themeColor: "emerald",
     readTime: "45 phút đọc",
@@ -982,7 +987,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/wall-street-co-may-san-xuat-khung/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/wall-street-co-may-san-xuat-khung",
-    featured: true,
+    featured: false,
     tags: [
       "Wall Street",
       "Bocchi981",
@@ -1027,7 +1032,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/man-kich-bat-coc-thu-o-e-cuu-mot",
-    featured: true,
+    featured: false,
     tags: [
       "VinFast",
       "Chỉ thị 20",
@@ -1066,12 +1071,188 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/bi-kich-tan-the-gioi/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/bi-kich-tan-the-gioi",
-    featured: true,
+    featured: false,
     tags: ["Bi kịch tân thế giới", "Bocchi981", "VietTalk", "Địa chính trị", "Venezuela", "Hugo Chávez", "Maduro", "Columbus", "Học thuyết Monroe", "Lời nguyền tài nguyên"],
     stats: [
       { label: "Biên lợi nhuận Hương liệu", value: "6.000% - 60.000%" },
       { label: "Siêu lạm phát Venezuela", value: "1.000.000%+" },
       { label: "Dân số Tị nạn", value: "7.7+ Triệu Người" },
+    ],
+  },
+  {
+    slug: "nen-giao-duc-chuyen-tuyen-quang-ctq",
+    title: "Nền giáo dục 'Chuyên Tuyên Quang' (CTQ)",
+    subtitle: "“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức”",
+    excerpt: "Phân tích toàn diện đại án gian lận thi cử Chuyên Tuyên Quang 2026: Vết nhơ 147 điểm 10 môn Toán, mạng lưới lợi ích nhóm bảo kê con em quan chức, bản chất của kỳ thi 2-trong-1 và cú lừa thế kỷ về sự công bằng khoa cử.",
+    category: "social-political-analysis",
+    categoryName: "Xã hội & Giáo dục",
+    themeColor: "red",
+    readTime: "15 phút đọc",
+    date: "15 Tháng 8, 2026",
+    author: {
+      name: "Bocchi981",
+      avatar: "BC",
+      role: "Philosopher • r/VietTalk",
+    },
+    coverImage: "/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg",
+    sourceUrl: "https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq",
+    featured: false,
+    tags: ["Chuyên Tuyên Quang", "CTQ", "Bocchi981", "VietTalk", "Gian lận thi cử", "Kỳ thi 2 trong 1", "Hà Giang 2018", "Giáo dục Việt Nam", "NepoKid"],
+    stats: [
+      { label: "Điểm 10 Môn Toán", value: "147 / 328 Thí sinh" },
+      { label: "Tỷ lệ Điểm 10", value: "95% Toàn Tỉnh" },
+      { label: "Điểm TB Môn Toán", value: "9.58 (Top 1 Toàn quốc)" },
+    ],
+  },
+  {
+    slug: "zen-psychology",
+    title: "Triết lý Zen & Tâm lý Giao dịch — Nghệ thuật Giữ tâm bất biến",
+    subtitle: "Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm.",
+    excerpt: "Thị trường tài chính là tấm gương phản chiếu trần trụi nhất bản ngã con người: Lòng tham, sự sợ hãi, hy vọng ảo tưởng và tiếc nuối. Khám phá 4 nguyên lý Zen, ma trận RAIN và lộ trình rèn luyện tâm bất biến.",
+    category: "trading-craft",
+    categoryName: "Tâm lý Giao dịch",
+    themeColor: "emerald",
+    readTime: "12 phút đọc",
+    date: "14 Tháng 8, 2026",
+    author: {
+      name: "Zen Trading Desk",
+      avatar: "ZT",
+      role: "Chuyên gia Tâm lý & Market Behavior",
+    },
+    coverImage: "/images/blog/zen-psychology-cover.jpg",
+    featured: false,
+    tags: ["Zen", "Trading Psychology", "FOMO & FUD", "RAIN Matrix", "Discipline", "Mindset"],
+    stats: [
+      { label: "Yếu tố thành công", value: "80% Tâm lý & QTRR" },
+      { label: "Trụ cột cốt lõi", value: "4 Nguyên lý Zen" },
+      { label: "Công cụ xử lý", value: "Ma trận R.A.I.N" },
+    ],
+  },
+  {
+    slug: "market-structure",
+    title: "Cấu trúc Thị trường & Ma trận Thuật toán — Đọc vị Bẫy Thanh khoản",
+    subtitle: "Hiểu rõ Order Flow của các tổ chức tài chính lớn, SMC và cách tránh bị 'dừng lỗ ảo'",
+    excerpt: "Khám phá cách thuật toán định giá liên ngân hàng IPDA vận hành: Cấu trúc đa khung, Ma trận thanh khoản BSL/SSL, Inducement, High Probability OB, FVG và quy trình 5 bước Sweep & Reclaim.",
+    category: "trading-craft",
+    categoryName: "Cấu trúc Thị trường",
+    themeColor: "amber",
+    readTime: "15 phút đọc",
+    date: "14 Tháng 8, 2026",
+    author: {
+      name: "Quant & SMC Research",
+      avatar: "QS",
+      role: "Institutional Market Analyst",
+    },
+    coverImage: "/images/blog/market-structure-cover.jpg",
+    featured: false,
+    tags: ["Market Structure", "SMC", "Liquidity", "Order Flow", "IPDA", "Trading System"],
+    stats: [
+      { label: "Thuật toán lõi", value: "IPDA & Order Flow" },
+      { label: "Phương pháp", value: "SMC Chuyên Sâu" },
+      { label: "Mô hình chính", value: "Sweep & Reclaim" },
+    ],
+  },
+  {
+    slug: "the-big-con-of-agentic-ai",
+    title: "The Big Con of Agentic AI",
+    subtitle: "Bài học từ sự phụ thuộc thái quá vào tư vấn quản trị nhắc nhở ta điều gì khi ủy thác trí tuệ cho máy móc?",
+    excerpt: "Khi 'chèo ít đi, lái nhiều hơn' biến thành lời nguyền: Bài học từ cuốn sách The Big Con của Mariana Mazzucato soi chiếu vào làn sóng Agentic AI. Tại sao việc ủy thác tư duy dẫn tới 'nợ nhận thức' (Cognitive Debt), hiện tượng 'Nhân mã ngược' (Reverse Centaur), và khung hành động 3 cấp độ để phục hồi quyền tự chủ nhận thức.",
+    category: "tech-ai-philosophy",
+    categoryName: "Công nghệ, AI & Kỹ nghệ Phần mềm",
+    themeColor: "amber",
+    readTime: "20 phút đọc",
+    date: "10 Tháng 7, 2026",
+    author: {
+      name: "Chinmay Kakatkar",
+      avatar: "CK",
+      role: "AI Strategy & Tech Governance Researcher • Towards Data Science",
+    },
+    coverImage: "/images/blog/the-big-con-of-agentic-ai/cover.jpg",
+    sourceUrl: "https://towardsdatascience.com/the-big-con-of-agentic-ai/",
+    featured: false,
+    tags: [
+      "Agentic AI",
+      "The Big Con",
+      "Deskilling",
+      "Skill Atrophy",
+      "Cognitive Debt",
+      "Management Consulting",
+      "Reverse Centaur",
+      "Appropriate Technology",
+      "AI Governance",
+      "Towards Data Science",
+    ],
+    stats: [
+      { label: "Hiện tượng cốt lõi", value: "Deskilling & Cognitive Debt" },
+      { label: "Mô hình nhận thức", value: "Centaur vs Reverse Centaur" },
+      { label: "Độ dài tiểu luận", value: "~20 phút đọc (~4.500 từ)" },
+    ],
+  },
+  {
+    slug: "chu-heo-chan-cuu",
+    title: "Chú heo chăn cừu",
+    subtitle: "Anh hùng trong mắt cừu, quái thai trong mắt đời — Giải mã quyền lực, bẫy học thuật và bản năng sinh tồn",
+    excerpt: "Một con heo có thể chăn cừu được không? Bài luận châm biếm sâu sắc của Bocchi981 (r/VietTalk) về sự ngụy biện dựa vào thẩm quyền (Argument from Authority), chi phí bạo lực của nhà nước, và nghệ thuật 'Hòa nhập nhưng không hòa tan'.",
+    category: "social-political-analysis",
+    categoryName: "Triết học Xã hội & Quyền lực",
+    themeColor: "emerald",
+    readTime: "12 phút đọc",
+    date: "12 Tháng 1, 2026",
+    author: {
+      name: "Bocchi981",
+      avatar: "BC",
+      role: "Philosopher • r/VietTalk",
+    },
+    coverImage: "/images/blog/chu-heo-chan-cuu/cover.jpg",
+    sourceUrl: "https://viettalk.substack.com/p/chu-heo-chan-cuu",
+    featured: false,
+    tags: ["Chú Heo Chăn Cừu", "Bocchi981", "VietTalk", "Khế ước xã hội", "Triết học Xã hội", "Bạo lực & Pháp luật", "Cui Bono", "Bản năng sinh tồn"],
+    stats: [
+      { label: "Tác giả / Diễn đàn", value: "Bocchi981 • r/VietTalk" },
+      { label: "Lăng kính cốt lõi", value: "Cui Bono & Power Dynamics" },
+      { label: "Chủ đề chính", value: "Bản năng vs Thẩm quyền" },
+    ],
+  },
+  {
+    slug: "trai-suc-vat-ky-thuat-so-digital",
+    title: "Trại súc vật kỹ thuật số (Digital Panopticon)",
+    subtitle: "Là cơn ác mộng hay địa đàng trần gian? — Giải mã huyền thoại Social Credit, Estonia X-Road, và tham vọng Siêu ứng dụng VNeID",
+    excerpt: "Công trình khảo cứu chuyên sâu của Bocchi981 (r/VietTalk): Bóc trần huyền thoại Social Credit Trung Quốc vs thực tế, thí nghiệm bi hài Vinh Thành, kiến trúc X-Road của Estonia và công nghệ SplitKey, đến bài toán kiến trúc hệ thống, Single Point of Failure và tham vọng biến VNeID thành siêu ứng dụng kiểm soát công dân.",
+    category: "social-political-analysis",
+    categoryName: "Xã hội, Công nghệ & Thể chế",
+    themeColor: "indigo",
+    readTime: "35 phút đọc",
+    date: "6 Tháng 1, 2026",
+    author: {
+      name: "Bocchi981",
+      avatar: "BC",
+      role: "Philosopher & Tech Analyst • r/VietTalk",
+    },
+    coverImage: "/images/blog/trai-suc-vat-ky-thuat-so-digital/cover.jpg",
+    sourceUrl: "https://viettalk.substack.com/p/trai-suc-vat-ky-thuat-so-digital",
+    featured: false,
+    tags: [
+      "Digital Panopticon",
+      "Trại súc vật kỹ thuật số",
+      "Bocchi981",
+      "VietTalk",
+      "Social Credit",
+      "VNeID",
+      "Estonia X-Road",
+      "Cybernetica",
+      "SplitKey",
+      "Quyết định 2345",
+      "Sinh trắc học",
+      "Sesame Credit",
+      "Jack Ma",
+      "Ant Group",
+      "Laolai",
+      "Kiến trúc hệ thống",
+    ],
+    stats: [
+      { label: "Dữ liệu phân tích", value: "78.000+ Ký tự" },
+      { label: "Tài khoản Laolai TQ", value: "13+ Triệu người" },
+      { label: "Thời gian đối chiếu", value: "2014 - 2026" },
     ],
   },
   {
@@ -1091,7 +1272,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/con-nguoi-khong-thuc-su-them-khat/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat",
-    featured: true,
+    featured: false,
     tags: ["Triết học Chính trị", "Bocchi981", "VietTalk", "Dostoevsky", "Đại Phán Quan", "Plato", "Tâm lý Đám đông", "Khắc kỷ Stoicism"],
     stats: [
       { label: "Tác phẩm đối chiếu", value: "The Grand Inquisitor (Dostoevsky)" },
@@ -1116,7 +1297,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025",
-    featured: true,
+    featured: false,
     tags: ["Cải cách thể chế", "Bocchi981", "VietTalk", "1.7.2025", "Tinh giản bộ máy", "Phép Vua Lệ Làng", "Kinh tế vĩ mô", "Số hóa VNeID"],
     stats: [
       { label: "Thời điểm bước ngoặt", value: "1.7.2025" },
@@ -1141,134 +1322,12 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     coverImage: "/images/blog/khi-bao-chua-sinh-ra-tu-nen-dan-chu/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu",
-    featured: true,
+    featured: false,
     tags: ["Plato Republic", "Bocchi981", "VietTalk", "Dân chủ & Độc tài", "Demagogue", "Khủng hoảng Nước Mỹ", "Lịch sử La Mã", "Triết học Cổ điển"],
     stats: [
       { label: "Văn bản gốc", value: "Plato's Republic (Book VIII)" },
       { label: "Mô hình diễn tiến", value: "Quý tộc → Dân chủ → Bạo chúa" },
       { label: "Thực tiễn đương đại", value: "Phân cực chính trị & Nợ công Mỹ" },
-    ],
-  },
-  {
-    slug: "nen-giao-duc-chuyen-tuyen-quang-ctq",
-    title: "Nền giáo dục 'Chuyên Tuyên Quang' (CTQ)",
-    subtitle: "“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức”",
-    excerpt: "Phân tích toàn diện đại án gian lận thi cử Chuyên Tuyên Quang 2026: Vết nhơ 147 điểm 10 môn Toán, mạng lưới lợi ích nhóm bảo kê con em quan chức, bản chất của kỳ thi 2-trong-1 và cú lừa thế kỷ về sự công bằng khoa cử.",
-    category: "social-political-analysis",
-    categoryName: "Xã hội & Giáo dục",
-    themeColor: "red",
-    readTime: "15 phút đọc",
-    date: "15 Tháng 8, 2026",
-    author: {
-      name: "Bocchi981",
-      avatar: "BC",
-      role: "Philosopher • r/VietTalk",
-    },
-    coverImage: "/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg",
-    sourceUrl: "https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq",
-    featured: true,
-    tags: ["Chuyên Tuyên Quang", "CTQ", "Bocchi981", "VietTalk", "Gian lận thi cử", "Kỳ thi 2 trong 1", "Hà Giang 2018", "Giáo dục Việt Nam", "NepoKid"],
-    stats: [
-      { label: "Điểm 10 Môn Toán", value: "147 / 328 Thí sinh" },
-      { label: "Tỷ lệ Điểm 10", value: "95% Toàn Tỉnh" },
-      { label: "Điểm TB Môn Toán", value: "9.58 (Top 1 Toàn quốc)" },
-    ],
-  },
-  {
-    slug: "chu-heo-chan-cuu",
-    title: "Chú heo chăn cừu",
-    subtitle: "Anh hùng trong mắt cừu, quái thai trong mắt đời — Giải mã quyền lực, bẫy học thuật và bản năng sinh tồn",
-    excerpt: "Một con heo có thể chăn cừu được không? Bài luận châm biếm sâu sắc của Bocchi981 (r/VietTalk) về sự ngụy biện dựa vào thẩm quyền (Argument from Authority), chi phí bạo lực của nhà nước, và nghệ thuật 'Hòa nhập nhưng không hòa tan'.",
-    category: "social-political-analysis",
-    categoryName: "Triết học Xã hội & Quyền lực",
-    themeColor: "emerald",
-    readTime: "12 phút đọc",
-    date: "12 Tháng 1, 2026",
-    author: {
-      name: "Bocchi981",
-      avatar: "BC",
-      role: "Philosopher • r/VietTalk",
-    },
-    coverImage: "/images/blog/chu-heo-chan-cuu/cover.jpg",
-    sourceUrl: "https://viettalk.substack.com/p/chu-heo-chan-cuu",
-    featured: true,
-    tags: ["Chú Heo Chăn Cừu", "Bocchi981", "VietTalk", "Khế ước xã hội", "Triết học Xã hội", "Bạo lực & Pháp luật", "Cui Bono", "Bản năng sinh tồn"],
-    stats: [
-      { label: "Tác giả / Diễn đàn", value: "Bocchi981 • r/VietTalk" },
-      { label: "Lăng kính cốt lõi", value: "Cui Bono & Power Dynamics" },
-      { label: "Chủ đề chính", value: "Bản năng vs Thẩm quyền" },
-    ],
-  },
-  {
-    slug: "nguyen-sy-cuong-case-study",
-    title: "Nghiên cứu vụ việc Nguyễn Sỹ Cương và tác động chính trị - xã hội",
-    subtitle: "Biểu tượng pháp lý, khủng hoảng truyền thông, giải mã 'miễn truy cứu TNHS sau 14 tháng' và thử thách niềm tin thể chế",
-    excerpt: "Công trình nghiên cứu chuyên sâu: Từ hiện trường tai nạn BMW 30/5/2025, 14 tháng im lặng đến bản tin Thời sự 17/8/2026 về 'miễn truy cứu TNHS'; giải mã kỹ thuật Điều 260 vs Điều 29 K3 BLHS, vũ khí hóa nhãn dán 'phản động', và tác động xói mòn tính chính danh của chế độ.",
-    category: "social-political-analysis",
-    categoryName: "Xã hội & Tư pháp",
-    themeColor: "blue",
-    readTime: "20 phút đọc",
-    date: "17 Tháng 8, 2026",
-    author: {
-      name: "Policy & Legal Insights Desk",
-      avatar: "PL",
-      role: "Nghiên cứu Pháp luật & Chính sách Công",
-    },
-    coverImage: "/images/blog/nguyen-sy-cuong-cover.jpg",
-    featured: true,
-    tags: ["Nguyễn Sỹ Cương", "Điều 260 BLHS", "Điều 29 BLHS", "Tư pháp & Pháp luật", "Kiểm duyệt truyền thông", "Cây Công Lý", "Xã hội học", "Chính sách công", "BTI 2026"],
-    stats: [
-      { label: "Thời gian điều tra", value: "14+ Tháng" },
-      { label: "Căn cứ viện dẫn", value: "Khoản 3 Điều 29 BLHS" },
-      { label: "Mức độ thảo luận", value: "1M+ Bài viết" },
-    ],
-  },
-  {
-    slug: "zen-psychology",
-    title: "Triết lý Zen & Tâm lý Giao dịch — Nghệ thuật Giữ tâm bất biến",
-    subtitle: "Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm.",
-    excerpt: "Thị trường tài chính là tấm gương phản chiếu trần trụi nhất bản ngã con người: Lòng tham, sự sợ hãi, hy vọng ảo tưởng và tiếc nuối. Khám phá 4 nguyên lý Zen, ma trận RAIN và lộ trình rèn luyện tâm bất biến.",
-    category: "trading-psychology",
-    categoryName: "Tâm lý Giao dịch",
-    themeColor: "emerald",
-    readTime: "12 phút đọc",
-    date: "14 Tháng 8, 2026",
-    author: {
-      name: "Zen Trading Desk",
-      avatar: "ZT",
-      role: "Chuyên gia Tâm lý & Market Behavior",
-    },
-    coverImage: "/images/blog/zen-psychology-cover.jpg",
-    featured: false,
-    tags: ["Zen", "Trading Psychology", "FOMO & FUD", "RAIN Matrix", "Discipline", "Mindset"],
-    stats: [
-      { label: "Yếu tố thành công", value: "80% Tâm lý & QTRR" },
-      { label: "Trụ cột cốt lõi", value: "4 Nguyên lý Zen" },
-      { label: "Công cụ xử lý", value: "Ma trận R.A.I.N" },
-    ],
-  },
-  {
-    slug: "market-structure",
-    title: "Cấu trúc Thị trường & Ma trận Thuật toán — Đọc vị Bẫy Thanh khoản",
-    subtitle: "Hiểu rõ Order Flow của các tổ chức tài chính lớn, SMC và cách tránh bị 'dừng lỗ ảo'",
-    excerpt: "Khám phá cách thuật toán định giá liên ngân hàng IPDA vận hành: Cấu trúc đa khung, Ma trận thanh khoản BSL/SSL, Inducement, High Probability OB, FVG và quy trình 5 bước Sweep & Reclaim.",
-    category: "market-structure",
-    categoryName: "Cấu trúc Thị trường",
-    themeColor: "amber",
-    readTime: "15 phút đọc",
-    date: "14 Tháng 8, 2026",
-    author: {
-      name: "Quant & SMC Research",
-      avatar: "QS",
-      role: "Institutional Market Analyst",
-    },
-    coverImage: "/images/blog/market-structure-cover.jpg",
-    featured: false,
-    tags: ["Market Structure", "SMC", "Liquidity", "Order Flow", "IPDA", "Trading System"],
-    stats: [
-      { label: "Thuật toán lõi", value: "IPDA & Order Flow" },
-      { label: "Phương pháp", value: "SMC Chuyên Sâu" },
-      { label: "Mô hình chính", value: "Sweep & Reclaim" },
     ],
   },
 ];
@@ -1283,6 +1342,16 @@ function foldVietnamese(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[đĐ]/g, "d")
     .toLowerCase();
+}
+
+const SOURCE_META_TAGS = new Set(["viettalk", "towards data science"]);
+
+function buildExcludedMetaTags(posts: readonly BlogPost[]): Set<string> {
+  const excluded = new Set(SOURCE_META_TAGS);
+  for (const post of posts) {
+    excluded.add(foldVietnamese(post.author.name));
+  }
+  return excluded;
 }
 
 export function filterBlogPosts(
@@ -1305,6 +1374,7 @@ export function filterBlogPosts(
       matches(post.excerpt) ||
       matches(post.author.name) ||
       matches(post.categoryName) ||
+      matches(BLOG_CATEGORY_LABELS[post.category]) ||
       post.tags.some(matches)
     );
   });
@@ -1314,9 +1384,33 @@ export function getRelatedBlogPosts(currentSlug: string, limit = 2): BlogPost[] 
   const current = getBlogPostBySlug(currentSlug);
   const others = BLOG_POSTS.filter((post) => post.slug !== currentSlug);
   if (!current) return others.slice(0, limit);
-  const sameCategory = others.filter((post) => post.category === current.category);
-  const fallback = others.filter((post) => post.category !== current.category);
-  return [...sameCategory, ...fallback].slice(0, limit);
+
+  const excludedMeta = buildExcludedMetaTags(BLOG_POSTS);
+  const currentTopicalTags = new Set(
+    current.tags.map((t) => foldVietnamese(t)).filter((t) => !excludedMeta.has(t)),
+  );
+
+  return others
+    .map((post, idx) => {
+      const sameCategory = post.category === current.category ? 100 : 0;
+      let sharedTags = 0;
+      for (const tag of post.tags) {
+        const folded = foldVietnamese(tag);
+        if (!excludedMeta.has(folded) && currentTopicalTags.has(folded)) {
+          sharedTags += 1;
+        }
+      }
+      const sameAuthor = post.author.name === current.author.name ? 2 : 0;
+      const score = sameCategory + sharedTags * 10 + sameAuthor;
+      return { post, idx, score, dateMs: parseVietnameseDateMs(post.date) };
+    })
+    .sort((a, b) => {
+      if (a.score !== b.score) return b.score - a.score;
+      if (a.dateMs !== b.dateMs) return b.dateMs - a.dateMs;
+      return a.idx - b.idx;
+    })
+    .slice(0, limit)
+    .map((entry) => entry.post);
 }
 
 export type BlogSortOption = "featured" | "newest" | "shortest" | "deepest";
@@ -1342,31 +1436,38 @@ export function sortBlogPosts(
   posts: readonly BlogPost[],
   sortBy: BlogSortOption,
 ): BlogPost[] {
-  const indexed = posts.map((post, idx) => ({ post, idx }));
+  const indexed = posts.map((post, idx) => ({
+    post,
+    idx,
+    dateMs: parseVietnameseDateMs(post.date),
+  }));
 
   if (sortBy === "featured") {
     indexed.sort((a, b) => {
       const aFeat = a.post.featured ? 1 : 0;
       const bFeat = b.post.featured ? 1 : 0;
       if (aFeat !== bFeat) return bFeat - aFeat;
+      if (a.dateMs !== b.dateMs) return b.dateMs - a.dateMs;
       return a.idx - b.idx;
     });
   } else if (sortBy === "newest") {
     indexed.sort((a, b) => {
-      const aMs = parseVietnameseDateMs(a.post.date);
-      const bMs = parseVietnameseDateMs(b.post.date);
-      if (aMs !== bMs) return bMs - aMs;
+      if (a.dateMs !== b.dateMs) return b.dateMs - a.dateMs;
       return a.idx - b.idx;
     });
   } else if (sortBy === "shortest") {
     indexed.sort((a, b) => {
       const diff = parseReadMinutes(a.post.readTime) - parseReadMinutes(b.post.readTime);
-      return diff !== 0 ? diff : a.idx - b.idx;
+      if (diff !== 0) return diff;
+      if (a.dateMs !== b.dateMs) return b.dateMs - a.dateMs;
+      return a.idx - b.idx;
     });
   } else if (sortBy === "deepest") {
     indexed.sort((a, b) => {
       const diff = parseReadMinutes(b.post.readTime) - parseReadMinutes(a.post.readTime);
-      return diff !== 0 ? diff : a.idx - b.idx;
+      if (diff !== 0) return diff;
+      if (a.dateMs !== b.dateMs) return b.dateMs - a.dateMs;
+      return a.idx - b.idx;
     });
   }
 
@@ -1389,9 +1490,11 @@ export function getPopularBlogTags(
   posts: readonly BlogPost[],
   limit = 10,
 ): { tag: string; count: number }[] {
+  const excludedMeta = buildExcludedMetaTags(posts);
   const counts = new Map<string, number>();
   for (const post of posts) {
     for (const tag of post.tags) {
+      if (excludedMeta.has(foldVietnamese(tag))) continue;
       counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
   }

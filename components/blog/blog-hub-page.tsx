@@ -17,6 +17,7 @@ import {
   filterBlogPosts,
   getPopularBlogTags,
   parseReadMinutes,
+  resolveBlogCategory,
   sortBlogPosts,
   type BlogPost,
   type BlogPostCategory,
@@ -27,7 +28,6 @@ import { deskToast } from "@/lib/ui/toaster";
 import {
   BLOG_CATEGORIES,
   getBlogCategoryTextClass,
-  VALID_BLOG_CATEGORIES,
 } from "./hub/blog-categories";
 import { BlogMasthead } from "./hub/blog-masthead";
 import { BlogSpotlight } from "./hub/blog-spotlight";
@@ -60,10 +60,7 @@ export function BlogHubPage() {
 
   const initialCategory = useMemo<BlogPostCategory | "all">(() => {
     const param = new URLSearchParams(location.searchStr || "").get("category");
-    if (param && VALID_BLOG_CATEGORIES.has(param as BlogPostCategory)) {
-      return param as BlogPostCategory;
-    }
-    return "all";
+    return resolveBlogCategory(param);
   }, [location.searchStr]);
 
   const [selectedCategory, setSelectedCategory] = useState<BlogPostCategory | "all">(

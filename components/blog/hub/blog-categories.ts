@@ -1,13 +1,15 @@
 import type { ComponentType } from "react";
 import {
-  BrainIcon,
+  CandlestickChartIcon,
   CpuIcon,
-  Gamepad2Icon,
-  LayersIcon,
+  LandmarkIcon,
   ScaleIcon,
   SparklesIcon,
 } from "lucide-react";
-import type { BlogPostCategory } from "@/lib/blog/posts-data";
+import {
+  BLOG_CATEGORY_LABELS,
+  type BlogPostCategory,
+} from "@/lib/blog/posts-data";
 import type { BadgeVariant } from "@/components/panelui/badge";
 import type { ChipColor } from "@/components/panelui/chip";
 import type { ProgressColor } from "@/components/panelui/progress";
@@ -37,8 +39,30 @@ export const BLOG_CATEGORIES: BlogCategoryMeta[] = [
     dotClass: "bg-foreground",
   },
   {
+    id: "prop-firms",
+    label: BLOG_CATEGORY_LABELS["prop-firms"],
+    shortLabel: "Quỹ Prop",
+    icon: LandmarkIcon,
+    color: "primary",
+    progressColor: "primary",
+    badgeVariant: "success",
+    textClass: "text-primary",
+    dotClass: "bg-primary",
+  },
+  {
+    id: "trading-craft",
+    label: BLOG_CATEGORY_LABELS["trading-craft"],
+    shortLabel: "Giao dịch",
+    icon: CandlestickChartIcon,
+    color: "success",
+    progressColor: "success",
+    badgeVariant: "success",
+    textClass: "text-bull",
+    dotClass: "bg-bull",
+  },
+  {
     id: "tech-ai-philosophy",
-    label: "Công nghệ & AI",
+    label: BLOG_CATEGORY_LABELS["tech-ai-philosophy"],
     shortLabel: "AI & Tech",
     icon: CpuIcon,
     color: "info",
@@ -49,47 +73,14 @@ export const BLOG_CATEGORIES: BlogCategoryMeta[] = [
   },
   {
     id: "social-political-analysis",
-    label: "Xã hội & Tư pháp",
-    shortLabel: "Xã hội",
+    label: BLOG_CATEGORY_LABELS["social-political-analysis"],
+    shortLabel: "Xã hội & Vĩ mô",
     icon: ScaleIcon,
     color: "warning",
     progressColor: "warning",
     badgeVariant: "warning",
     textClass: "text-warn",
     dotClass: "bg-warn",
-  },
-  {
-    id: "trading-psychology",
-    label: "Tâm lý Giao dịch",
-    shortLabel: "Tâm lý",
-    icon: BrainIcon,
-    color: "success",
-    progressColor: "success",
-    badgeVariant: "success",
-    textClass: "text-bull",
-    dotClass: "bg-bull",
-  },
-  {
-    id: "market-structure",
-    label: "Cấu trúc Thị trường",
-    shortLabel: "Thị trường",
-    icon: LayersIcon,
-    color: "primary",
-    progressColor: "primary",
-    badgeVariant: "success",
-    textClass: "text-primary",
-    dotClass: "bg-primary",
-  },
-  {
-    id: "game-philosophy",
-    label: "Triết học & Game",
-    shortLabel: "Triết học",
-    icon: Gamepad2Icon,
-    color: "destructive",
-    progressColor: "destructive",
-    badgeVariant: "destructive",
-    textClass: "text-bear",
-    dotClass: "bg-bear",
   },
 ];
 
@@ -110,9 +101,8 @@ export function getBlogCategoryTextClass(category: BlogPostCategory): string {
 }
 
 export const VALID_BLOG_CATEGORIES = new Set<BlogPostCategory>([
+  "prop-firms",
+  "trading-craft",
   "tech-ai-philosophy",
   "social-political-analysis",
-  "trading-psychology",
-  "market-structure",
-  "game-philosophy",
 ]);
