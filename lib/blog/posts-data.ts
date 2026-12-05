@@ -26,6 +26,80 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026",
+    title: "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
+    subtitle:
+      "Giải phẫu nguyên nhân bộ 9 chỉ báo biểu đồ (mặc định bật 6/9 lớp và smc_pro 8/9 lớp) gây tê liệt não bộ: trùng lặp ngữ nghĩa PDH/PDL–Pivot–Liquidity, bão hòa kênh thị giác, giới hạn 4 khối trí nhớ làm việc (Cowan, 2001), định luật Hick–Hyman và nghiên cứu Barber–Odean. Kèm bảng phán quyết 9 chỉ báo, bộ đo tải nhận thức tương tác và lộ trình đọc thị trường 60 giây.",
+    excerpt:
+      "Vì sao càng bật nhiều chỉ báo càng khó ra quyết định? Bài nghiên cứu kiểm toán toàn bộ 9 công tắc chỉ báo trên Charterm, chỉ ra 3 điểm trùng lặp lớn nhất và đề xuất 3 cấu hình tối giản (0–2 lớp) cùng quy trình đọc biểu đồ trong 60 giây.",
+    category: "trading-psychology",
+    categoryName: "Nghiên cứu & Tinh giản · Cognitive Load",
+    themeColor: "emerald",
+    readTime: "18 phút đọc",
+    date: "5 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Tâm lý & Thiết kế Hệ thống Đọc Giá",
+    },
+    coverImage: "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/cover.jpg",
+    featured: true,
+    tags: [
+      "Tinh giản Chỉ báo",
+      "Price Action",
+      "Tâm lý Giao dịch",
+      "Cognitive Load",
+      "Hick-Hyman",
+      "Nến Trơn",
+      "Liquidity",
+      "HTF Levels",
+      "Đọc Thị Trường",
+      "Progressive Disclosure",
+    ],
+    stats: [
+      { label: "Từ quá tải -> Tinh gọn", value: "6–8/9 lớp -> 0–2 lớp" },
+      { label: "Ngưỡng trí nhớ (Cowan)", value: "<= 4 khối thông tin" },
+      { label: "Nhịp đọc trước phiên", value: "60 giây · 3 câu hỏi" },
+    ],
+  },
+  {
+    slug: "cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so",
+    title: "Cẩm nang Price Action 2026: Đọc giá, chờ đúng lúc, vào lệnh có số — Giải phẫu nến ATR, Chuỗi SMC 'A', Toán học R:R & Bảng điểm A+ 9 điểm",
+    subtitle:
+      "Tổng hợp và kiểm toán toàn bộ 14 chương Cẩm nang Price Action 2026: bằng chứng học thuật (Lo-Mamaysky-Wang & Carol Osler), giải phẫu nến theo ATR, phân cấp BOS/CHoCH/MSS, Dealing Range & OTE, bộ PD Array, đồng hồ Killzone mùa đông EST vs EDT, 6 setup cốt lõi, đệm Bid/Ask, toán học chuỗi thua 100 lệnh, hiểm họa DCA ngược và máy tính Lot XAUUSD tương tác.",
+    excerpt:
+      "Cẩm nang thực chiến Price Action thuần túy (Gate 6) cập nhật 12/2026: cách đọc bối cảnh cấu trúc trước khi tìm nến, quy tắc phá cấu trúc 2 điều kiện bắt buộc, bộ lọc 6 setup & 3 model vào lệnh, công thức làm tròn lot XAUUSD, phân biệt Bảng điểm 9.2 (7/9 vs 8/9) với Checklist 9 câu Hard Veto, cùng 2 kịch bản XAUUSD và quy trình kiểm chứng 100 lệnh.",
+    category: "market-structure",
+    categoryName: "Cẩm nang Thực chiến · Price Action 2026",
+    themeColor: "amber",
+    readTime: "26 phút đọc",
+    date: "5 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Price Action & Quản trị Rủi ro",
+    },
+    coverImage: "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/cover.jpg",
+    featured: true,
+    tags: [
+      "Price Action",
+      "SMC",
+      "ICT Killzones",
+      "XAUUSD",
+      "Quản trị vốn",
+      "R:R 2:1",
+      "Order Block",
+      "FVG CE 50%",
+      "A+ Scorecard",
+      "SOP Giao dịch",
+    ],
+    stats: [
+      { label: "Chuẩn lọc R:R & Điểm", value: "R:R >= 2,0 · >= 7/9 (máy 8/9)" },
+      { label: "Rủi ro & Nhịp phiên", value: "0,25%–0,50% · 1–3 lệnh/ngày" },
+      { label: "Bộ khung thực thi", value: "6 Setups · 3 Models · 100+ mẫu" },
+    ],
+  },
+  {
     slug: "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026",
     title: "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
     subtitle:
@@ -180,14 +254,14 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets",
     title: "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",
     subtitle:
-      "Kiểm toán chéo 29 gói sản phẩm từ dữ liệu gốc 10/2026 sang trạng thái mùa đông 03/12/2026: giải mã công thức sàn ngày max(Balance, Equity) của The5ers & GFT so với khoản $ cố định của FTMO & E8, cập nhật cap lãi $4.000/ngày trên GFT, đồng hồ reset 05:00/06:00 VN, bộ mô phỏng sàn ngày và hồ sơ Trustpilot thực tế.",
+      "Kiểm toán chéo 32 gói sản phẩm từ dữ liệu gốc 10/2026 sang trạng thái mùa đông 05/12/2026: giải mã công thức sàn ngày max(Balance, Equity) của The5ers & GFT so với khoản $ cố định của FTMO & E8, cập nhật cap lãi $4.000/ngày + Instant Daily trên GFT, bổ sung E8 Classic (v.2) & hạn mức KYC Việt Nam $200K, đồng hồ reset 05:00/06:00 VN và hồ sơ Trustpilot thực tế.",
     excerpt:
-      "Bản đồ so sánh và kiểm toán độc lập 4 quỹ prop firm lớn (Goat Funded Trader, FTMO, The5ers, E8 Markets) cập nhật 03/12/2026: phân tích 4 kiểu sàn tổng, 2 họ công thức sàn ngày, bộ mô phỏng tính đệm lỗ thực qua giờ reset Việt Nam, giải quyết 8 mâu thuẫn từng bỏ ngỏ và đối chiếu điểm Trustpilot 12/2026.",
+      "Bản đồ so sánh và kiểm toán độc lập 4 quỹ prop firm lớn (Goat Funded Trader, FTMO, The5ers, E8 Markets) cập nhật 05/12/2026: phân tích 4 kiểu sàn tổng, 2 họ công thức sàn ngày, gói mới GFT Instant Daily & E8 Classic (v.2), bộ mô phỏng tính đệm lỗ thực qua giờ reset Việt Nam, giải quyết 8 mâu thuẫn từng bỏ ngỏ và đối chiếu điểm Trustpilot 12/2026.",
     category: "market-structure",
     categoryName: "Nghiên cứu Quỹ Prop · Đối chiếu 4 Quỹ",
     themeColor: "indigo",
     readTime: "28 phút đọc",
-    date: "3 Tháng 12, 2026",
+    date: "5 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
       avatar: "CR",
@@ -208,7 +282,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Phạm vi kiểm toán", value: "4 Quỹ · 29 Gói (10–12/2026)" },
+      { label: "Phạm vi kiểm toán", value: "4 Quỹ · 32 Gói (10–12/2026)" },
       { label: "Reset VN (Mùa đông)", value: "05:00 (GFT/5ers/E8) · 06:00 (FTMO)" },
       { label: "Trustpilot 12/2026", value: "FTMO 4,8 · 5ers 4,8 · GFT 3,5 · E8 Flagged" },
     ],

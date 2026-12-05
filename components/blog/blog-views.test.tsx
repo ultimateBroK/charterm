@@ -27,6 +27,8 @@ import { E8MarketsPropFirmArticle } from "./articles/e8-markets-prop-firm-articl
 import { ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle } from "./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article";
 import { EquityEdgePropFirmArticle } from "./articles/equity-edge-prop-firm-article";
 import { HypernovaPropFirmArticle } from "./articles/hypernova-prop-firm-article";
+import { PriceActionPlaybook2026Article } from "./articles/price-action-playbook-2026-article";
+import { TinhGianChiBaoDonGianHoaDocThiTruong2026Article } from "./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -50,7 +52,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("34 bài");
+    expect(html).toContain("36 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -73,7 +75,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("34 chuyên khảo");
+    expect(html).toContain("36 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -450,6 +452,53 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
+    );
+  });
+
+  it("renders PriceActionPlaybook2026Article cleanly under SSR with verified math, EST/EDT killzones, calculator, checklist & illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so",
+      <PriceActionPlaybook2026Article />,
+    );
+    expect(html).toContain("Lo, Mamaysky &amp; Wang");
+    expect(html).toContain("0,62 – 0,705 – 0,79");
+    expect(html).toContain("MIN_EXECUTABLE_SCORE = 8");
+    expect(html).toContain("0,08 lot");
+    expect(html).toContain("0,15 lot");
+    expect(html).toContain("10,75%");
+    expect(html).toContain("92,0%");
+    expect(html).toContain(
+      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/giai-phau-nen-cau-truc-va-vung-poi.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/chuoi-smc-a-va-ba-model-vao-lenh.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/kien-nhan-va-quan-tri-rui-ro-9-diem.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/cover.jpg",
+    );
+  });
+
+  it("renders TinhGianChiBaoDonGianHoaDocThiTruong2026Article cleanly under SSR with cognitive load simulator, chart & illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026",
+      <TinhGianChiBaoDonGianHoaDocThiTruong2026Article />,
+    );
+    expect(html).toContain("Cowan");
+    expect(html).toContain("Hick–Hyman");
+    expect(html).toContain("Barber");
+    expect(html).toContain("Bộ đo tải nhận thức khi bật/tắt 9 chỉ báo");
+    expect(html).toContain("6 / 9");
+    expect(html).toContain(
+      "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/nhieu-thi-giac-vs-nen-tron.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/vong-lap-doc-gia-60-giay.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/cover.jpg",
     );
   });
 });

@@ -32,6 +32,14 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026": () =>
+    import("./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article").then((m) => ({
+      default: m.TinhGianChiBaoDonGianHoaDocThiTruong2026Article,
+    })),
+  "cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so": () =>
+    import("./articles/price-action-playbook-2026-article").then((m) => ({
+      default: m.PriceActionPlaybook2026Article,
+    })),
   "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026": () =>
     import("./articles/hypernova-prop-firm-article").then((m) => ({
       default: m.HypernovaPropFirmArticle,

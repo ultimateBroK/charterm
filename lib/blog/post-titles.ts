@@ -1,4 +1,6 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026": "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
+  "cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so": "Cẩm nang Price Action 2026: Đọc giá, chờ đúng lúc, vào lệnh có số — Giải phẫu nến ATR, Chuỗi SMC 'A', Toán học R:R & Bảng điểm A+ 9 điểm",
   "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
   "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
   "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
