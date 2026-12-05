@@ -1787,43 +1787,6 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     }
   }
 
-  // 5. Glowing Historical Pivot Confluence Zones (extend across to current candles for reference)
-  if (indicators.pp && options.pivot) {
-    const zones = detectHistoricalPivotZones(options.pivot, candles);
-    if (zones.length > 0) {
-      const candleStep =
-        candles && candles.length >= 2
-          ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
-          : 300;
-      const projectionEnd = lastCandle
-        ? lastCandle.time + candleStep * 10
-        : Math.floor(Date.now() / 1000) + 7200;
-
-      for (const zone of zones) {
-        boxes.push({
-          id: zone.id,
-          top: zone.top,
-          bottom: zone.bottom,
-          startTime: zone.startTs,
-          endTime: Math.max(zone.endTs, projectionEnd),
-          color: isDark ? "rgba(251, 191, 36, 0.08)" : "rgba(217, 119, 6, 0.11)",
-          borderColor: isDark ? "rgba(251, 191, 36, 0.45)" : "rgba(217, 119, 6, 0.58)",
-          borderWidth: 1,
-          midline: true,
-          midlineColor: isDark ? "rgba(251, 191, 36, 0.35)" : "rgba(180, 83, 9, 0.45)",
-          extendRight: !lastCandle,
-          glassStyle: true,
-          kind: "pivot_zone",
-          hoverLabel: `Pivot Confluence (${zone.periodCount}d · ${zone.levelKeys.join("/")})`,
-          glowIntensity: zone.glowIntensity,
-          confluenceCount: zone.hitCount,
-          periodCount: zone.periodCount,
-          ...(proxScale ? { proximity: computePriceProximity(zone.bottom, zone.top, proxScale) } : {}),
-        });
-      }
-    }
-  }
-
   return boxes;
 }
 
@@ -2121,7 +2084,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
   const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
   const segCorridor = computeReachableCorridor(options.currentPrice, candles, options.atrValue);
 
-  // Pivot Points MTF Fibonacci Segments (Pine Script Pro Section 7)
+  // Pivot Points MTF Fibonacci Segments (TradingView-standard P, R1-R3, S1-S3 + dynamic R4-R5/S4-S5)
   if (indicators.pp && pivot) {
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
     const firstCandle = candles && candles.length > 0 ? candles[0] : undefined;
@@ -2129,99 +2092,128 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       candles && candles.length >= 2
         ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
         : 300;
+    const sepColor = isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(100, 116, 139, 0.32)";
+    const hasCurrentPrice =
+      typeof options.currentPrice === "number" &&
+      Number.isFinite(options.currentPrice) &&
+      options.currentPrice > 0;
 
-    // Render full pivot history so scrolling into past candles keeps all pivot periods visible
+    const pivotTierOpacity = (key: string, isCurrent: boolean): number => {
+      if (isCurrent) {
+        if (key === "P") return 0.86;
+        if (key === "R1" || key === "S1") return 0.78;
+        if (key === "R2" || key === "S2") return 0.66;
+        return 0.56;
+      }
+      if (key === "P") return 0.52;
+      if (key === "R1" || key === "S1") return 0.44;
+      if (key === "R2" || key === "S2") return 0.36;
+      return 0.28;
+    };
+
+    const getPeriodExtrema = (startTs: number, endTs: number, isCurrent: boolean) => {
+      let periodHigh = isCurrent && hasCurrentPrice ? options.currentPrice! : -Infinity;
+      let periodLow = isCurrent && hasCurrentPrice ? options.currentPrice! : Infinity;
+      if (candles && candles.length > 0) {
+        let lo = 0;
+        let hi = candles.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (toUnixSeconds(candles[mid]!.time) < startTs) lo = mid + 1;
+          else hi = mid;
+        }
+        for (let idx = lo; idx < candles.length; idx++) {
+          const c = candles[idx]!;
+          const ts = toUnixSeconds(c.time);
+          if (isCurrent ? ts > endTs : ts >= endTs) break;
+          if (c.high > periodHigh) periodHigh = c.high;
+          if (c.low < periodLow) periodLow = c.low;
+        }
+      }
+      return { periodHigh, periodLow };
+    };
+
+    const getVisiblePivotSpecs = (
+      levels: {
+        pivot?: number;
+        r1?: number;
+        s1?: number;
+        r2?: number;
+        s2?: number;
+        r3?: number;
+        s3?: number;
+        r4?: number;
+        s4?: number;
+        r5?: number;
+        s5?: number;
+      },
+      periodHigh: number,
+      periodLow: number,
+    ) => {
+      const showR4 =
+        typeof levels.r4 === "number" &&
+        typeof levels.r3 === "number" &&
+        levels.r4 > levels.r3 &&
+        periodHigh >= levels.r3;
+      const showR5 =
+        showR4 &&
+        typeof levels.r5 === "number" &&
+        typeof levels.r4 === "number" &&
+        levels.r5 > levels.r4 &&
+        periodHigh >= levels.r4;
+      const showS4 =
+        typeof levels.s4 === "number" &&
+        typeof levels.s3 === "number" &&
+        levels.s4 < levels.s3 &&
+        periodLow <= levels.s3;
+      const showS5 =
+        showS4 &&
+        typeof levels.s5 === "number" &&
+        typeof levels.s4 === "number" &&
+        levels.s5 < levels.s4 &&
+        periodLow <= levels.s4;
+
+      return PIVOT_LEVELS_SPEC.filter((spec) => {
+        if (PIVOT_CORE_KEYS.has(spec.key)) return true;
+        if (spec.key === "R4") return showR4;
+        if (spec.key === "R5") return showR5;
+        if (spec.key === "S4") return showS4;
+        if (spec.key === "S5") return showS5;
+        return false;
+      });
+    };
+
+    // Render full pivot history cleanly: uniform thin solid lines, vertical period dividers, current ends at candle close
     if (pivot.history && pivot.history.length > 0) {
-      const glowZones = detectHistoricalPivotZones(pivot, candles);
       const historyToRender = pivot.history;
       for (let i = 0; i < historyToRender.length; i++) {
         const h = historyToRender[i]!;
+        const nextH = historyToRender[i + 1];
         const isCurrent = i === historyToRender.length - 1;
         const t1 = toUnixSeconds(h.startTs);
-        let t2 = isCurrent && lastCandle
-          ? Math.max(lastCandle.time + candleStep * 6, toUnixSeconds(h.endTs))
-          : toUnixSeconds(h.endTs);
+        let t2 = isCurrent
+          ? lastCandle && lastCandle.time >= t1
+            ? lastCandle.time + candleStep
+            : toUnixSeconds(h.endTs)
+          : nextH
+            ? toUnixSeconds(nextH.startTs)
+            : toUnixSeconds(h.endTs);
 
         if (t2 <= t1) {
-          t2 = t1 + (candleStep * 6 || 3600);
+          t2 = Math.max(toUnixSeconds(h.endTs), t1 + (candleStep || 3600));
         }
 
-        const activeEntries: Array<{ key: string; val: number; prox?: number }> = [];
-        for (const spec of PIVOT_LEVELS_SPEC) {
-          const val = spec.getter(h.levels);
-          if (typeof val === "number" && !isNaN(val)) {
-            activeEntries.push({
-              key: spec.key,
-              val,
-              prox: isCurrent && proxScale ? computePriceProximity(val, val, proxScale) : undefined,
-            });
-          }
-        }
-        const hasCurrentPrice =
-          typeof options.currentPrice === "number" &&
-          Number.isFinite(options.currentPrice) &&
-          options.currentPrice > 0;
-        let nearestPivotKeys: Set<string> | null = null;
-        if (isCurrent && hasCurrentPrice) {
-          const refPrice = options.currentPrice!;
-          const above = activeEntries
-            .filter((e) => e.val > refPrice)
-            .sort((a, b) => a.val - b.val)
-            .slice(0, 2);
-          const below = activeEntries
-            .filter((e) => e.val <= refPrice)
-            .sort((a, b) => b.val - a.val)
-            .slice(0, 2);
-          nearestPivotKeys = new Set([
-            ...above.map((e) => e.key),
-            ...below.map((e) => e.key),
-            ...activeEntries.filter((e) => (e.prox ?? 0) >= 0.72).map((e) => e.key),
-          ]);
-        }
+        const { periodHigh, periodLow } = getPeriodExtrema(t1, t2, isCurrent);
+        const specsToRender = getVisiblePivotSpecs(h.levels, periodHigh, periodLow);
 
-        for (const spec of PIVOT_LEVELS_SPEC) {
+        const periodVals: number[] = [];
+        for (const spec of specsToRender) {
           const val = spec.getter(h.levels);
           if (typeof val === "number" && !isNaN(val)) {
-            const inGlowZone =
-              !isCurrent &&
-              PIVOT_CORE_KEYS.has(spec.key) &&
-              glowZones.some((z) => val >= z.bottom && val <= z.top);
-            const tierOpacity =
-              spec.key === "P" || spec.key === "R1" || spec.key === "S1"
-                ? 0.82
-                : spec.key === "R2" || spec.key === "S2"
-                  ? 0.58
-                  : spec.key === "R3" || spec.key === "S3"
-                    ? 0.42
-                    : 0.26;
-            const curProx =
-              isCurrent && proxScale ? computePriceProximity(val, val, proxScale) : undefined;
-            const curOpacity =
-              curProx !== undefined
-                ? curProx >= 0.65
-                  ? Math.max(tierOpacity, 0.85 + 0.15 * curProx)
-                  : Math.min(tierOpacity, 0.16 + 0.42 * curProx)
-                : tierOpacity;
-            const keepActiveLabel = isCurrent && (!nearestPivotKeys || nearestPivotKeys.has(spec.key));
-            const finalOpacity = isCurrent
-              ? keepActiveLabel
-                ? curOpacity
-                : Math.min(curOpacity, 0.16)
-              : inGlowZone
-                ? 0.62
-                : spec.key === "P"
-                  ? 0.31
-                  : 0.24;
+            periodVals.push(val);
             const pivotColor = resolvePivotColor(spec, isDark);
             const priceText = formatPivotPrice(val, options.decimals);
-            const isCoreHistoricalTag =
-              !isCurrent &&
-              (spec.key === "P" ||
-                spec.key === "R1" ||
-                spec.key === "S1" ||
-                spec.key === "R2" ||
-                spec.key === "S2" ||
-                inGlowZone);
+            const opacity = pivotTierOpacity(spec.key, isCurrent);
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -2229,30 +2221,20 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               y1: val,
               y2: val,
               color: pivotColor,
-              lineWidth:
-                curProx !== undefined
-                  ? curProx >= 0.85
-                    ? 1.5
-                    : 1.1
-                  : inGlowZone
-                    ? 1.35
-                    : spec.key === "P"
-                      ? 1.2
-                      : 1,
-              lineStyle: isCurrent ? "solid" : inGlowZone ? "dashed" : "dotted",
-              opacity: finalOpacity,
-              fadeStart: isCurrent,
-              glow: isCurrent ? (curProx !== undefined && curProx >= 0.85) : inGlowZone,
-              ...(curProx !== undefined ? { proximity: curProx } : {}),
-              ...(isCurrent ? { extend: "right" as const, labelLane: "analysis" as const } : {}),
-              label: keepActiveLabel ? `${spec.name} ${priceText}` : undefined,
+              lineWidth: 1,
+              lineStyle: "solid",
+              opacity,
+              fadeStart: false,
+              glow: false,
+              ...(isCurrent ? { labelLane: "inline" as const } : {}),
+              label: isCurrent ? `${spec.name} ${priceText}` : undefined,
               ...(!isCurrent
                 ? {
                     hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
-                    ...(isCoreHistoricalTag ? { inlineTag: spec.name } : {}),
+                    inlineTag: spec.name,
                   }
                 : {}),
-              ...(keepActiveLabel ? { compactLabel: spec.name } : {}),
+              ...(isCurrent ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
               labelColor: pivotColor,
               labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -2261,56 +2243,48 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             });
           }
         }
+
+        if (periodVals.length >= 2) {
+          const minY = Math.min(...periodVals);
+          const maxY = Math.max(...periodVals);
+          if (maxY > minY) {
+            segments.push({
+              id: `pp-${h.periodKey}-sep`,
+              t1,
+              t2: t1,
+              y1: minY,
+              y2: maxY,
+              color: sepColor,
+              lineWidth: 1,
+              lineStyle: "dashed",
+              opacity: isCurrent ? 0.65 : 0.45,
+              fadeStart: false,
+              glow: false,
+              kind: "vertical",
+            });
+          }
+        }
       }
     } else if (typeof pivot.pivot === "number") {
       // Fallback single period
       const periodKey = pivot.basis?.periodKey ?? "current";
       const t1 = firstCandle ? firstCandle.time : Math.floor(Date.now() / 1000) - 86400;
-      let t2 = lastCandle
-        ? Math.max(lastCandle.time + candleStep * 6, t1 + 86400)
-        : Math.floor(Date.now() / 1000) + 7200;
+      let t2 = lastCandle && lastCandle.time >= t1
+        ? lastCandle.time + candleStep
+        : Math.floor(Date.now() / 1000);
 
       if (t2 <= t1) {
-        t2 = t1 + (candleStep * 6 || 3600);
+        t2 = t1 + (candleStep || 3600);
       }
 
-      const fallbackEntries: Array<{ key: string; val: number }> = [];
-      for (const spec of PIVOT_LEVELS_SPEC) {
-        const val = spec.getter(pivot);
-        if (typeof val === "number" && !isNaN(val)) {
-          fallbackEntries.push({ key: spec.key, val });
-        }
-      }
-      const hasCurrentPrice =
-        typeof options.currentPrice === "number" &&
-        Number.isFinite(options.currentPrice) &&
-        options.currentPrice > 0;
-      let nearestPivotKeys: Set<string> | null = null;
-      if (hasCurrentPrice) {
-        const refPrice = options.currentPrice!;
-        const above = fallbackEntries
-          .filter((e) => e.val > refPrice)
-          .sort((a, b) => a.val - b.val)
-          .slice(0, 2);
-        const below = fallbackEntries
-          .filter((e) => e.val <= refPrice)
-          .sort((a, b) => b.val - a.val)
-          .slice(0, 2);
-        nearestPivotKeys = new Set([...above.map((e) => e.key), ...below.map((e) => e.key)]);
-      }
+      const { periodHigh, periodLow } = getPeriodExtrema(t1, t2, true);
+      const specsToRender = getVisiblePivotSpecs(pivot, periodHigh, periodLow);
 
-      for (const spec of PIVOT_LEVELS_SPEC) {
+      const periodVals: number[] = [];
+      for (const spec of specsToRender) {
         const val = spec.getter(pivot);
         if (typeof val === "number" && !isNaN(val)) {
-          const tierOpacity =
-            spec.key === "P" || spec.key === "R1" || spec.key === "S1"
-              ? 0.82
-              : spec.key === "R2" || spec.key === "S2"
-                ? 0.58
-                : spec.key === "R3" || spec.key === "S3"
-                  ? 0.42
-                  : 0.26;
-          const keepLabel = !nearestPivotKeys || nearestPivotKeys.has(spec.key);
+          periodVals.push(val);
           const pivotColor = resolvePivotColor(spec, isDark);
           segments.push({
             id: `pp-${periodKey}-${spec.key}`,
@@ -2321,17 +2295,38 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             color: pivotColor,
             lineWidth: 1,
             lineStyle: "solid",
-            opacity: keepLabel ? tierOpacity : Math.min(tierOpacity, 0.16),
-            fadeStart: true,
-            extend: "right",
-            labelLane: "analysis",
-            label: keepLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
-            ...(keepLabel ? { compactLabel: spec.name } : {}),
+            opacity: pivotTierOpacity(spec.key, true),
+            fadeStart: false,
+            glow: false,
+            labelLane: "inline",
+            label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
+            compactLabel: spec.name,
             labelPosition: "right",
             labelColor: pivotColor,
             labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
             glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(15, 23, 42, 0.13)",
             kind: "custom",
+          });
+        }
+      }
+
+      if (periodVals.length >= 2) {
+        const minY = Math.min(...periodVals);
+        const maxY = Math.max(...periodVals);
+        if (maxY > minY) {
+          segments.push({
+            id: `pp-${periodKey}-sep`,
+            t1,
+            t2: t1,
+            y1: minY,
+            y2: maxY,
+            color: sepColor,
+            lineWidth: 1,
+            lineStyle: "dashed",
+            opacity: 0.65,
+            fadeStart: false,
+            glow: false,
+            kind: "vertical",
           });
         }
       }

@@ -815,8 +815,8 @@ describe("Chart Cleaner Suite", () => {
         decimals: 2,
       });
 
-      // 2 periods * 11 levels = 22 segments
-      assert.equal(segments.length, 22);
+      // 2 periods * (7 core levels P, R1-R3, S1-S3 + 1 vertical period separator) = 16 segments
+      assert.equal(segments.length, 16);
 
       // Verify P line in active period
       const activeP = segments.find((s) => s.id === "pp-2026-07-21-P");
@@ -824,39 +824,53 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(activeP!.y1, 2735.5);
       assert.equal(activeP!.y2, 2735.5);
       assert.equal(activeP!.color, "#E5A44D");
+      assert.equal(activeP!.lineStyle, "solid");
+      assert.equal(activeP!.lineWidth, 1);
+      assert.equal(activeP!.fadeStart, false);
       assert.equal(activeP!.label, "P 2735.50");
       assert.equal(activeP!.labelPosition, "right");
       assert.equal(activeP!.labelBgColor, "rgba(19, 23, 34, 0.88)");
 
-      // Verify R1-R5 colors
+      // Verify R1-R3 colors & omission of R4/R5
       const activeR1 = segments.find((s) => s.id === "pp-2026-07-21-R1");
       assert.ok(activeR1);
       assert.equal(activeR1!.color, "#60A5FA");
       assert.equal(activeR1!.label, "R1 2748.20");
+      assert.equal(segments.find((s) => s.id === "pp-2026-07-21-R4"), undefined);
+      assert.equal(segments.find((s) => s.id === "pp-2026-07-21-R5"), undefined);
 
-      const activeR5 = segments.find((s) => s.id === "pp-2026-07-21-R5");
-      assert.ok(activeR5);
-      assert.equal(activeR5!.color, "#60A5FA");
-      assert.equal(activeR5!.label, "R5 2800.00");
-
-      // Verify S1-S5 colors
+      // Verify S1-S3 colors & omission of S4/S5
       const activeS1 = segments.find((s) => s.id === "pp-2026-07-21-S1");
       assert.ok(activeS1);
       assert.equal(activeS1!.color, "#F87171");
       assert.equal(activeS1!.label, "S1 2722.80");
+      assert.equal(activeS1!.fadeStart, false);
 
-      const activeS5 = segments.find((s) => s.id === "pp-2026-07-21-S5");
-      assert.ok(activeS5);
-      assert.equal(activeS5!.color, "#F87171");
-      assert.equal(activeS5!.label, "S5 2670.00");
-      assert.equal(activeS5!.fadeStart, true);
+      const activeS3 = segments.find((s) => s.id === "pp-2026-07-21-S3");
+      assert.ok(activeS3);
+      assert.equal(activeS3!.color, "#F87171");
+      assert.equal(activeS3!.label, "S3 2705.00");
+      assert.equal(activeS3!.fadeStart, false);
+      assert.equal(segments.find((s) => s.id === "pp-2026-07-21-S4"), undefined);
+      assert.equal(segments.find((s) => s.id === "pp-2026-07-21-S5"), undefined);
 
-      // Historical pivot period should be dotted, dimmed, and omit right-edge pill labels
+      // Historical pivot period uses uniform thin solid lines, spans to next period start, and includes vertical divider
       const histR1 = segments.find((s) => s.id === "pp-2026-07-20-R1");
       assert.ok(histR1);
-      assert.equal(histR1!.lineStyle, "dotted");
+      assert.equal(histR1!.lineStyle, "solid");
+      assert.equal(histR1!.lineWidth, 1);
+      assert.equal(histR1!.fadeStart, false);
+      assert.equal(histR1!.t2, 1784486400);
       assert.equal(histR1!.label, undefined);
-      assert.ok((histR1!.opacity ?? 1) < 0.35);
+      assert.equal(histR1!.inlineTag, "R1");
+      assert.ok((histR1!.opacity ?? 1) < 0.5);
+
+      const histSep = segments.find((s) => s.id === "pp-2026-07-20-sep");
+      assert.ok(histSep);
+      assert.equal(histSep!.kind, "vertical");
+      assert.equal(histSep!.t1, 1784400000);
+      assert.equal(histSep!.y1, 2670);
+      assert.equal(histSep!.y2, 2730);
     });
   });
 
@@ -985,7 +999,7 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(zone4000!.glowIntensity > 0.6);
     });
 
-    it("emits subtle glowing pivot_zone boxes in buildCleanBoxes without extra label clutter", () => {
+    it("omits pivot_zone stripe boxes in buildCleanBoxes for uncluttered TradingView-style rendering", () => {
       const boxesOn = buildCleanBoxes({
         pivot: multiDayPivot,
         indicators: PIVOTS_VIS,
@@ -993,14 +1007,7 @@ describe("Chart Cleaner Suite", () => {
         locale: "vi",
         decimals: 2,
       });
-      const pivotBoxes = boxesOn.filter((b) => b.kind === "pivot_zone");
-      assert.ok(pivotBoxes.length >= 1);
-      const zoneBox = pivotBoxes.find((b) => b.bottom <= 4000.5 && b.top >= 3999.2)!;
-      assert.ok(zoneBox);
-      assert.equal(zoneBox.midline, true);
-      assert.equal(zoneBox.label, undefined);
-      assert.ok((zoneBox.glowIntensity ?? 0) > 0.6);
-      assert.ok((zoneBox.endTime ?? 0) > goldCandles[goldCandles.length - 1]!.time);
+      assert.equal(boxesOn.some((b) => b.kind === "pivot_zone"), false);
 
       const boxesOff = buildCleanBoxes({
         pivot: multiDayPivot,
@@ -1010,7 +1017,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(boxesOff.some((b) => b.kind === "pivot_zone"), false);
     });
 
-    it("highlights historical pivot segments falling inside a confluence zone", () => {
+    it("renders uniform thin solid lines and vertical session dividers across all historical periods", () => {
       const segments = buildCleanSegments({
         pivot: multiDayPivot,
         indicators: PIVOTS_VIS,
@@ -1018,25 +1025,24 @@ describe("Chart Cleaner Suite", () => {
         decimals: 2,
       });
 
-      // 2026-11-16 R1 (3999.2) & 2026-11-17 P (4001.4) are inside the ~4000 confluence zone
-      const hitSeg1 = segments.find((s) => s.id === "pp-2026-11-16-R1");
-      const hitSeg2 = segments.find((s) => s.id === "pp-2026-11-17-P");
-      assert.ok(hitSeg1);
-      assert.ok(hitSeg2);
-      assert.equal(hitSeg1!.glow, true);
-      assert.equal(hitSeg1!.lineStyle, "dashed");
-      assert.ok((hitSeg1!.opacity ?? 0) > 0.5);
-      assert.equal(hitSeg2!.glow, true);
-
-      // Historical level outside any confluence zone remains subtle dotted
+      const seg1 = segments.find((s) => s.id === "pp-2026-11-16-R1");
+      const seg2 = segments.find((s) => s.id === "pp-2026-11-17-P");
       const coldSeg = segments.find((s) => s.id === "pp-2026-11-16-S3");
-      assert.ok(coldSeg);
-      assert.equal(coldSeg!.glow, false);
-      assert.equal(coldSeg!.lineStyle, "dotted");
-      assert.ok((coldSeg!.opacity ?? 1) < 0.35);
+      const sep1 = segments.find((s) => s.id === "pp-2026-11-16-sep");
+      assert.ok(seg1 && seg2 && coldSeg && sep1);
 
-      // All 4 periods (4 * 7 = 28 segments, not truncated to 3) are rendered when panning back
-      assert.equal(segments.length, 28);
+      assert.equal(seg1!.glow, false);
+      assert.equal(seg1!.lineStyle, "solid");
+      assert.equal(seg1!.fadeStart, false);
+      assert.equal(seg2!.glow, false);
+      assert.equal(seg2!.lineStyle, "solid");
+      assert.equal(coldSeg!.glow, false);
+      assert.equal(coldSeg!.lineStyle, "solid");
+      assert.equal(sep1!.kind, "vertical");
+      assert.equal(sep1!.lineStyle, "dashed");
+
+      // All 4 periods * (7 core levels + 1 vertical period separator) = 32 segments
+      assert.equal(segments.length, 32);
       assert.ok(segments.some((s) => s.id === "pp-2026-11-15-P"));
     });
 
@@ -1065,6 +1071,7 @@ describe("Chart Cleaner Suite", () => {
 
       assert.equal(histR1!.label, undefined);
       assert.equal(histR1!.inlineTag, "R1");
+      assert.equal(histR3!.inlineTag, "R3");
       assert.ok(histR1!.hoverLabel?.includes("R1 · 2026-11-16"));
       assert.equal(histP!.inlineTag, "P");
       assert.ok(histP!.hoverLabel?.includes("P · 2026-11-16"));
@@ -1076,10 +1083,7 @@ describe("Chart Cleaner Suite", () => {
         decimals: 2,
         isDark: false,
       });
-      const zoneBox = lightBoxes.find((b) => b.kind === "pivot_zone");
-      assert.ok(zoneBox);
-      assert.equal(zoneBox!.label, undefined);
-      assert.ok(zoneBox!.hoverLabel?.includes("Pivot Confluence"));
+      assert.equal(lightBoxes.some((b) => b.kind === "pivot_zone"), false);
     });
   });
 
@@ -1235,7 +1239,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(disabledMarkers.length, 0);
     });
 
-    it("prunes distant active pivot labels when currentPrice is supplied and softens killzone fill alpha", () => {
+    it("ends current pivot at candle close time, keeps P/R1-R3/S1-S3 visible, and reveals R4-R5/S4-S5 when price approaches them", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
         indicators: KEY_LEVELS_VIS,
@@ -1250,7 +1254,7 @@ describe("Chart Cleaner Suite", () => {
           {
             periodKey: "2026-07-21",
             startTs: 1710000000,
-            endTs: 1710086400,
+            endTs: 1710000240,
             levels: {
               pivot: 2170,
               r1: 2180,
@@ -1276,13 +1280,61 @@ describe("Chart Cleaner Suite", () => {
         atrValue: 4,
         decimals: 2,
       });
-      assert.equal(segments.length, 11);
-      assert.ok(segments.every((s) => s.labelLane === "analysis" && s.extend === "right"));
-      const r5 = segments.find((s) => s.id === "pp-2026-07-21-R5");
+      // 7 core levels + 1 vertical period separator
+      assert.equal(segments.length, 8);
+      const horizontalLevels = segments.filter((s) => s.kind !== "vertical");
+      assert.equal(horizontalLevels.length, 7);
+      assert.ok(
+        horizontalLevels.every(
+          (s) =>
+            s.labelLane === "inline" &&
+            s.extend === undefined &&
+            s.t2 === 1710000300 &&
+            s.fadeStart === false &&
+            Boolean(s.label),
+        ),
+      );
       const r1 = segments.find((s) => s.id === "pp-2026-07-21-R1");
+      const s2 = segments.find((s) => s.id === "pp-2026-07-21-S2");
+      const sep = segments.find((s) => s.id === "pp-2026-07-21-sep");
       assert.equal(r1?.label, "R1 2180.00");
-      assert.equal(r5?.label, undefined);
-      assert.ok((r5?.opacity ?? 1) <= 0.16);
+      assert.equal(s2?.label, "S2 2140.00");
+      assert.equal(segments.find((s) => s.id === "pp-2026-07-21-R4"), undefined);
+      assert.equal(segments.find((s) => s.id === "pp-2026-07-21-R5"), undefined);
+      assert.equal(sep?.kind, "vertical");
+
+      // When price advances past R3 toward R4, R4 appears (R5 stays hidden until R4 is reached)
+      const nearR4 = buildCleanSegments({
+        pivot: mockPivot,
+        indicators: PIVOTS_VIS,
+        candles: sampleCandles,
+        currentPrice: 2235,
+        decimals: 2,
+      });
+      assert.equal(nearR4.find((s) => s.id === "pp-2026-07-21-R4")?.label, "R4 2260.00");
+      assert.equal(nearR4.find((s) => s.id === "pp-2026-07-21-R5"), undefined);
+
+      // When price reaches/exceeds R4 toward R5, both R4 and R5 appear
+      const nearR5 = buildCleanSegments({
+        pivot: mockPivot,
+        indicators: PIVOTS_VIS,
+        candles: sampleCandles,
+        currentPrice: 2270,
+        decimals: 2,
+      });
+      assert.equal(nearR5.find((s) => s.id === "pp-2026-07-21-R4")?.label, "R4 2260.00");
+      assert.equal(nearR5.find((s) => s.id === "pp-2026-07-21-R5")?.label, "R5 2300.00");
+
+      // Symmetrically for S4 and S5 when price drops to S3/S4
+      const nearS4 = buildCleanSegments({
+        pivot: mockPivot,
+        indicators: PIVOTS_VIS,
+        candles: sampleCandles,
+        currentPrice: 2100,
+        decimals: 2,
+      });
+      assert.equal(nearS4.find((s) => s.id === "pp-2026-07-21-S4")?.label, "S4 2080.00");
+      assert.equal(nearS4.find((s) => s.id === "pp-2026-07-21-S5"), undefined);
     });
 
     it("merges confluent SSL + 2D Low and budgets right-rail labels without any toggle", () => {
