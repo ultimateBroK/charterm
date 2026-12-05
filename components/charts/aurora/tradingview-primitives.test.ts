@@ -1650,4 +1650,94 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(fills.some((f) => f.color === "rgba(10, 12, 16, 0.74)")).toBe(false);
     expect(fills.some((f) => f.color === "rgba(255, 255, 255, 0.90)")).toBe(true);
   });
+
+  it("renderSegments places historical pivot inlineTag cleanly above the line and draws vertical period separators", () => {
+    const { ctx, strokes, paths, texts } = createMockCtx();
+    const theme = getAuroraTheme(false);
+    const pivotY = 474 / 2; // price 150 within [100, 200]
+    const segments: TradingSegment[] = [
+      {
+        id: "pp-2026-11-28-P",
+        x1: 2,
+        x2: 8,
+        y1: 150,
+        y2: 150,
+        color: "#EA580C",
+        lineWidth: 1,
+        lineStyle: "solid",
+        opacity: 0.52,
+        fadeStart: false,
+        inlineTag: "P",
+        labelColor: "#EA580C",
+        kind: "custom",
+      },
+      {
+        id: "pp-2026-11-28-sep",
+        x1: 2,
+        x2: 2,
+        y1: 120,
+        y2: 180,
+        color: "rgba(100, 116, 139, 0.32)",
+        lineWidth: 1,
+        lineStyle: "dashed",
+        opacity: 0.45,
+        fadeStart: false,
+        kind: "vertical",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    const pTag = texts.find((t) => t.text === "P");
+    expect(pTag).toBeDefined();
+    expect(pTag!.y).toBeLessThan(pivotY);
+    expect(paths.some((p) => p.fromX === p.toX && Math.abs(p.toY - p.fromY) > 50)).toBe(true);
+    expect(strokes.some((s) => s.color === "rgba(100, 116, 139, 0.32)")).toBe(true);
+  });
+
+  it("renderSegments draws non-extended current pivot label right past candle close x2 instead of far-right rail", () => {
+    const { ctx, texts } = createMockCtx();
+    const theme = getAuroraTheme(false);
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 20 },
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 1000,
+        plotWidth: 935,
+      },
+    };
+    const x2Screen = (10 / 20) * 935; // logical x2 = 10 -> 467.5px
+    const segments: TradingSegment[] = [
+      {
+        id: "pp-2026-12-05-R4",
+        x1: 5,
+        x2: 10,
+        y1: 160,
+        y2: 160,
+        color: "#4F46E5",
+        lineWidth: 1,
+        lineStyle: "solid",
+        opacity: 0.56,
+        fadeStart: false,
+        label: "R4 160.00",
+        compactLabel: "R4",
+        labelPosition: "right",
+        labelLane: "inline",
+        labelColor: "#4F46E5",
+        kind: "custom",
+      },
+    ];
+
+    beginLabelFrame();
+    renderSegments(ctx, segments, wideMarginViewport, times, 474, theme);
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    const r4Label = texts.find((t) => t.text === "R4 160.00");
+    expect(r4Label).toBeDefined();
+    expect(r4Label!.x).toBeGreaterThanOrEqual(x2Screen + 6);
+    expect(r4Label!.x).toBeLessThan(x2Screen + 40);
+  });
 });

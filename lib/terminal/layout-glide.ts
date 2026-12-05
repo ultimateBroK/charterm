@@ -6,10 +6,13 @@
  */
 
 export type ChartLayoutGlideDetail = {
-  axis: "x" | "y";
+  axis: "x" | "y" | "xy";
   deltaPx: number;
+  deltaW?: number;
   durationMs: number;
-  mode?: "resize-track" | "compositor";
+  mode?: "resize-track" | "compositor" | "live-resize" | "snap-crisp";
+  targetW?: number;
+  targetH?: number;
 };
 
 export const CHART_LAYOUT_GLIDE_EVENT = "charterm:chart-layout-glide";

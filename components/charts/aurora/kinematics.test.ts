@@ -811,4 +811,234 @@ describe("GestureKinematicsController", () => {
     controller.step(1100);
     expect(controller.getLogicalRange().from).toBe(settledFrom);
   });
+
+  describe("Zoom & resize stability", () => {
+    function makeTrendCandles(count: number): Float32Array {
+      const data = new Float32Array(count * 8);
+      for (let i = 0; i < count; i++) {
+        // First half low ~3635, second half high ~3805 so bottom candles would clip if range lags
+        const base = i < count / 2 ? 3650 + (i % 7) : 3790 + (i % 5);
+        data[i * 8 + 0] = i;
+        data[i * 8 + 1] = 1700000000 + i * 3600;
+        data[i * 8 + 2] = base;
+        data[i * 8 + 3] = base + 15;
+        data[i * 8 + 4] = base - 15;
+        data[i * 8 + 5] = base + 5;
+        data[i * 8 + 6] = 100;
+        data[i * 8 + 7] = 1;
+      }
+      return data;
+    }
+
+    it("keeps visible candles unclipped on mobile vertical fullscreen open/close shrink", () => {
+      const controller = new GestureKinematicsController(
+        { onViewportChange: () => {} },
+        { autoScaleEasing: true, zoomEasing: true },
+      );
+      const candles = makeTrendCandles(80);
+      controller.setCandleData(candles, 80, 8);
+      controller.setDimensions(390, 520, 2, 60, 26);
+      controller.setRange({ from: 0, to: 80 }, true);
+      controller.step(1000);
+
+      // Expand to mobile full-viewport height
+      controller.setDimensions(390, 820, 2, 60, 26, 0, {
+        silent: true,
+        preserveBarSpacing: true,
+      });
+      if (!controller.isManualScaled()) {
+        controller.syncPriceRangeForHeight(controller.getViewportState(2).targetPriceRange, false);
+      }
+
+      // Shrink back to inline height (width unchanged): must immediately refit full candle range (3635..3809)
+      controller.setDimensions(390, 520, 2, 60, 26, 0, {
+        silent: true,
+        preserveBarSpacing: true,
+      });
+      if (!controller.isManualScaled()) {
+        controller.syncPriceRangeForHeight(controller.getViewportState(2).targetPriceRange, false);
+      }
+
+      const vp = controller.getViewportState(2);
+      expect(vp.logicalRange.to - vp.logicalRange.from).toBeCloseTo(80, 6);
+      expect(vp.priceRange.min).toBeLessThanOrEqual(3635);
+      expect(vp.priceRange.max).toBeGreaterThanOrEqual(3809);
+      expect(Number.isFinite(vp.priceRange.min)).toBe(true);
+      expect(Number.isFinite(vp.priceRange.max)).toBe(true);
+    });
+
+    it("preserves right-anchored bar spacing across desktop 2D fullscreen round-trips without drift", () => {
+      const controller = new GestureKinematicsController({ onViewportChange: () => {} });
+      const candles = makeTrendCandles(120);
+      controller.setCandleData(candles, 120, 8);
+      controller.setDimensions(960, 480, 1, 60, 26); // plotWidth = 900
+      controller.setRange({ from: 30, to: 120 }, true); // span = 90 -> 10 px/bar
+      controller.step(1000);
+
+      const initialPxPerBar = 900 / (controller.getLogicalRange().to - controller.getLogicalRange().from);
+
+      for (let i = 0; i < 4; i++) {
+        // Enter fullscreen (1440x860 -> plotWidth = 1380)
+        controller.setDimensions(1440, 860, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        });
+        const fullRange = controller.getLogicalRange();
+        expect(fullRange.to).toBeCloseTo(120, 6);
+        expect(1380 / (fullRange.to - fullRange.from)).toBeCloseTo(initialPxPerBar, 4);
+
+        // Exit fullscreen (960x480 -> plotWidth = 900)
+        controller.setDimensions(960, 480, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        });
+        const inlineRange = controller.getLogicalRange();
+        expect(inlineRange.to).toBeCloseTo(120, 6);
+        expect(900 / (inlineRange.to - inlineRange.from)).toBeCloseTo(initialPxPerBar, 4);
+      }
+    });
+
+    it("maintains finite state and zero drift across rapid dock collapse/expand height oscillations", () => {
+      const controller = new GestureKinematicsController(
+        { onViewportChange: () => {} },
+        { autoScaleEasing: true },
+      );
+      const candles = makeTrendCandles(100);
+      controller.setCandleData(candles, 100, 8);
+      controller.setDimensions(1200, 560, 1, 60, 26);
+      controller.setRange({ from: 20, to: 100 }, true);
+      controller.step(1000);
+
+      const baselinePrice = { ...controller.getPriceRange() };
+
+      for (let i = 0; i < 6; i++) {
+        controller.setDimensions(1200, 740, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        });
+        controller.syncPriceRangeForHeight(controller.getViewportState(1).targetPriceRange, false);
+
+        controller.setDimensions(1200, 560, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        });
+        controller.syncPriceRangeForHeight(controller.getViewportState(1).targetPriceRange, false);
+      }
+
+      const finalRange = controller.getLogicalRange();
+      const finalPrice = controller.getPriceRange();
+      expect(finalRange.from).toBeCloseTo(20, 6);
+      expect(finalRange.to).toBeCloseTo(100, 6);
+      expect(finalPrice.min).toBeCloseTo(baselinePrice.min, 5);
+      expect(finalPrice.max).toBeCloseTo(baselinePrice.max, 5);
+    });
+
+    it("preserves manual Y-scale when chart resizes and settles cleanly after mid-zoom resize", () => {
+      const origWindow = globalThis.window;
+      const winListeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = winListeners.get(name) ?? [];
+          list.push(fn);
+          winListeners.set(name, list);
+        },
+        removeEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = (winListeners.get(name) ?? []).filter((item) => item !== fn);
+          winListeners.set(name, list);
+        },
+      };
+      const emitWin = (name: string, event: Record<string, unknown>) => {
+        for (const fn of winListeners.get(name) ?? []) {
+          if (typeof fn === "function") fn(event as unknown as Event);
+          else fn.handleEvent(event as unknown as Event);
+        }
+      };
+
+      const listeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      const mockEl = {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = listeners.get(name) ?? [];
+          list.push(fn);
+          listeners.set(name, list);
+        },
+        removeEventListener: () => {
+          listeners.clear();
+        },
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 500 }),
+        emit: (name: string, event: Record<string, unknown>) => {
+          for (const fn of listeners.get(name) ?? []) {
+            if (typeof fn === "function") fn(event as unknown as Event);
+            else fn.handleEvent(event as unknown as Event);
+          }
+        },
+      } as unknown as HTMLElement & { emit: (name: string, event: Record<string, unknown>) => void };
+
+      const controller = new GestureKinematicsController(
+        { onViewportChange: () => {} },
+        { zoomEasing: true, zoomEaseRate: 18.5, autoScaleEasing: true },
+      );
+
+      try {
+        const candles = makeTrendCandles(100);
+        controller.setCandleData(candles, 100, 8);
+        controller.setDimensions(800, 500, 1, 60, 26); // plotWidth = 740
+        controller.setRange({ from: 20, to: 100 }, true);
+        controller.attach(mockEl);
+        controller.stopLoop();
+
+        const autoSpan = controller.getPriceRange().max - controller.getPriceRange().min;
+
+        // Drag price scale manually (x = 760 >= plotWidth 740)
+        mockEl.emit("pointerdown", {
+          pointerId: 1,
+          button: 0,
+          pointerType: "mouse",
+          clientX: 760,
+          clientY: 200,
+        });
+        emitWin("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 760, clientY: 310 });
+        emitWin("pointerup", { pointerId: 1, pointerType: "mouse", clientX: 760, clientY: 310 });
+        expect(controller.isManualScaled()).toBe(true);
+
+        // Vertical + horizontal resize must preserve manual scale
+        controller.setDimensions(1100, 680, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        });
+        expect(controller.isManualScaled()).toBe(true);
+        const manualSpan = controller.getPriceRange().max - controller.getPriceRange().min;
+        expect(manualSpan).toBeGreaterThan(autoSpan * 1.3);
+
+        // Reset restores auto scale
+        controller.resetPriceScale();
+        expect(controller.isManualScaled()).toBe(false);
+
+        // Mid-zoom resize keeps zoom converging smoothly without NaN or stuck loop
+        mockEl.emit("wheel", {
+          preventDefault: () => {},
+          clientX: 370,
+          clientY: 250,
+          deltaX: 0,
+          deltaY: -180,
+          deltaMode: 0,
+          ctrlKey: false,
+        });
+        controller.step(1016);
+        controller.setDimensions(900, 540, 1, 60, 26, 0, {
+          silent: true,
+          preserveBarSpacing: true,
+        });
+        for (let i = 0; i < 60 && controller.isInteracting(); i++) {
+          controller.step(1040 + i * 24);
+        }
+        const finalRange = controller.getLogicalRange();
+        expect(Number.isFinite(finalRange.from)).toBe(true);
+        expect(Number.isFinite(finalRange.to)).toBe(true);
+        expect(finalRange.to - finalRange.from).toBeGreaterThanOrEqual(6);
+      } finally {
+        controller.detach();
+        (globalThis as unknown as { window: unknown }).window = origWindow;
+      }
+    });
+  });
 });

@@ -49,12 +49,31 @@ describe("layout-glide coordinator", () => {
 
     try {
       notifyChartLayoutGlide({ axis: "x", deltaPx: 304, durationMs: 300, mode: "compositor" });
+      notifyChartLayoutGlide({
+        axis: "xy",
+        deltaPx: 0,
+        durationMs: 300,
+        mode: "live-resize",
+        targetW: 1440,
+        targetH: 900,
+      });
       notifyChartLayoutGlidePlay();
       notifyChartLayoutGlideEnd();
       expect(dispatched).toEqual([
         {
           type: CHART_LAYOUT_GLIDE_EVENT,
           detail: { axis: "x", deltaPx: 304, durationMs: 300, mode: "compositor" },
+        },
+        {
+          type: CHART_LAYOUT_GLIDE_EVENT,
+          detail: {
+            axis: "xy",
+            deltaPx: 0,
+            durationMs: 300,
+            mode: "live-resize",
+            targetW: 1440,
+            targetH: 900,
+          },
         },
         {
           type: CHART_LAYOUT_GLIDE_PLAY_EVENT,

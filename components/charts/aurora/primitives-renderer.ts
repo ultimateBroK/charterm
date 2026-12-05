@@ -1786,6 +1786,7 @@ export function clusterRightRailAnalysisSegments(
 }
 
 function isAnalysisRailSegment(seg: TradingSegment): boolean {
+  if (seg.labelLane === "inline") return false;
   const isPosSeg = seg.labelLane === "position" || Boolean(seg.id?.startsWith("pos-"));
   if (isPosSeg) return false;
   return (
@@ -2117,14 +2118,30 @@ export function renderSegments(
     }
 
     // Label badge (skip cluster-suppressed & non-extended historical labels mid-zoom; restored on hover/settle)
-    const displayLabel =
+    const isInlineRightTip =
+      seg.labelLane === "inline" &&
+      seg.labelPosition === "right" &&
+      seg.extend !== "right" &&
+      seg.extend !== "both";
+    let displayLabel =
       labelOverrides.get(segIdx) ??
       (isAnalysisRail && seg.compactLabel ? seg.compactLabel : seg.label);
+    if (
+      isInlineRightTip &&
+      displayLabel &&
+      seg.compactLabel &&
+      displayLabel !== seg.compactLabel
+    ) {
+      const fullBw = measureTextWidthCached(ctx, displayLabel, LABEL_FONT) + 10;
+      if (x2 + 6 + fullBw > plotWidth - 4) {
+        displayLabel = seg.compactLabel;
+      }
+    }
     if (
       displayLabel &&
       !isClusterSuppressed &&
       seg.labelVisibility !== "hover" &&
-      !(fastPass && !isPosSeg && seg.extend !== "right" && seg.extend !== "both")
+      !(fastPass && !isPosSeg && !isInlineRightTip && seg.extend !== "right" && seg.extend !== "both")
     ) {
       let prefix = "";
       let sep = "";
@@ -2165,7 +2182,7 @@ export function renderSegments(
         lx = x1 + bw / 2 + 4;
         ly = y1;
       } else if (seg.labelPosition === "right") {
-        lx = x2 - bw / 2 - 4;
+        lx = isInlineRightTip ? x2 + bw / 2 + 6 : x2 - bw / 2 - 4;
         ly = y2;
       }
 
@@ -2191,7 +2208,13 @@ export function renderSegments(
       if (shouldDrawLabel) {
         let bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2)));
         let placementOpts: { nudge?: boolean; maxNudgePx?: number } | undefined;
-        if (useTwoColRail && isAnalysisRail) {
+        if (isInlineRightTip) {
+          bx =
+            x2 + 6 + bw <= plotWidth - 4
+              ? Math.round(Math.max(4, x2 + 6))
+              : Math.round(Math.max(4, Math.min(plotWidth - bw - 4, x2 - bw - 4)));
+          placementOpts = { nudge: true, maxNudgePx: 14 };
+        } else if (useTwoColRail && isAnalysisRail) {
           if (hasPosLane && rightMarginPx >= 215) {
             bx = Math.round(Math.max(marginLeftX, plotWidth - POS_LANE_RESERVE_PX - bw));
           } else {
@@ -2290,40 +2313,44 @@ export function renderSegments(
       !isClusterSuppressed &&
       !fastPass &&
       isHorizontalSeg &&
-      x2 - x1 >= 44 &&
+      x2 - x1 >= 36 &&
       x1 < plotWidth - 28 &&
       x2 > 28 &&
       y1 >= 10 &&
       y1 <= mainPlotHeight - 10
     ) {
       const tagText = seg.inlineTag;
-      const tagW = Math.ceil(measureTextWidthCached(ctx, tagText, LABEL_FONT)) + 8;
-      const tagH = 14;
-      const tagX = Math.round(Math.max(4, Math.min(plotWidth - tagW - 4, x1 + 4)));
-      const tagY = Math.round(y1 - tagH / 2);
-      const isDark = theme ? theme.isDark !== false : true;
-      const tagColor = seg.labelColor || seg.color;
-      const tagBg = seg.labelBgColor || (isDark ? "rgba(10, 12, 16, 0.82)" : "rgba(255, 255, 255, 0.90)");
-      const tagAlpha = Math.max(0.68, Math.min(0.95, baseOpacity + 0.35));
+      const tagW = Math.ceil(measureTextWidthCached(ctx, tagText, LABEL_FONT)) + 6;
+      const tagH = 13;
+      const visLeft = Math.max(0, x1);
+      const visRight = Math.min(plotWidth, x2);
+      if (visRight - visLeft >= Math.max(36, tagW + 8)) {
+        const tagX = Math.round(Math.min(plotWidth - tagW - 4, visLeft + 4));
+        const tagY = y1 - tagH - 1 >= 2 ? Math.round(y1 - tagH - 1) : Math.round(y1 + 2);
+        const isDark = theme ? theme.isDark !== false : true;
+        const tagColor = seg.labelColor || seg.color;
+        const tagBg = isDark ? "rgba(10, 12, 16, 0.72)" : "rgba(255, 255, 255, 0.78)";
+        const tagAlpha = Math.max(0.75, Math.min(0.96, baseOpacity + 0.35));
 
-      submitLabel(
-        ctx,
-        { x: tagX, y: tagY, w: tagW, h: tagH },
-        LABEL_PRIORITY.session,
-        (c) => {
-          c.save();
-          c.globalAlpha = tagAlpha;
-          c.fillStyle = tagBg;
-          c.beginPath();
-          safeRoundRect(c, tagX, tagY, tagW, tagH, 4);
-          c.fill();
-          c.font = LABEL_FONT;
-          c.textBaseline = "middle";
-          c.fillStyle = tagColor;
-          c.fillText(tagText, tagX + 4, Math.round(tagY + tagH / 2));
-          c.restore();
-        },
-      );
+        submitLabel(
+          ctx,
+          { x: tagX, y: tagY, w: tagW, h: tagH },
+          LABEL_PRIORITY.session,
+          (c) => {
+            c.save();
+            c.globalAlpha = tagAlpha;
+            c.fillStyle = tagBg;
+            c.beginPath();
+            safeRoundRect(c, tagX, tagY, tagW, tagH, 3);
+            c.fill();
+            c.font = LABEL_FONT;
+            c.textBaseline = "middle";
+            c.fillStyle = tagColor;
+            c.fillText(tagText, tagX + 3, Math.round(tagY + tagH / 2));
+            c.restore();
+          },
+        );
+      }
     }
   }
 
