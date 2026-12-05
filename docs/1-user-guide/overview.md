@@ -58,16 +58,16 @@
 
 ### 2.3 All 6 Indicator Presets (`lib/desk/indicator-profiles.ts`)
 
-Presets toggle visibility across **9 overlay keys** (`mtf_dash`, `ema`, `vwap`, `ob`, `liq`, `htf`, `kz`, `breaks`, `pp`) stored in local preferences:
+Presets toggle visibility across **12 overlay keys** (`sr`, `structure`, `pa`, `ob`, `liq`, `htf`, `kz`, `mtf_dash`, `ema`, `vwap`, `pp`, `breaks`) stored in local preferences:
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
-| `trend_mtf` | Trend Bias | `EMA 89` trend filter + `MtfHud` confluence + structure breaks |
-| `trend_pullback` | Combo 1 · Trend Sniper *(terminal default)* | `MtfHud` + `EMA 89` + Anchored VWAP ±1.5σ + Order Blocks (`50% MT`) + ICT Killzones + breaks |
-| `sweep_reversal` | Combo 2 · Sweep Reversal | HTF levels (`PDH/PDL`, `2D H/L`, `PWH/PWL`) + OB/BB + Liquidity Sweeps + ICT Killzones + breaks |
-| `range_reversion` | Combo 3 · Range Mean-Rev | `MtfHud` conflict + Anchored VWAP ±1.5σ + MTF Fib Pivots + Liquidity Sweeps + breaks |
-| `smc_pro` | A+ Pre-Trade Gate | `MtfHud` + `EMA 89` + HTF levels + MTF Fib Pivots + OB/BB + Liquidity Sweeps + ICT Killzones + breaks |
-| `clean` | Naked Price Action | Raw candlesticks only (all 9 overlays off) |
+| `pa_sr` | S/R · Price Action *(terminal default)* | All reachable ATR S/R zones (★ highlights high-reaction) + location-gated PA triggers (`Pin`, `Eng`, `IB`) |
+| `sr_pure` | Support & Resistance | ATR S/R zones + merged HTF key levels (`PDH/PDL`, `PWH/PWL`) |
+| `pa_pure` | Price Action Thuần | Market structure (`BOS/CHoCH` + `EQ 50%`) + location-gated PA triggers + `MtfHud` |
+| `smc_core` | SMC Core | Market structure (`BOS/CHoCH/MSS` + `EQ 50%`) + fresh OB/BB/FVG + Liquidity Sweeps + Killzone top ribbon |
+| `unified_a_plus` | Hợp Lưu 4 Tầng A+ | 4-Layer Funnel (`S/R` + `Structure` + `OB/FVG` + `Liquidity` + `PA` triggers, zero EMA/VWAP/Pivot clutter) |
+| `clean` | Naked Price Action | Raw candlesticks only (all 12 overlays off) |
 
 ### 2.4 Docked Drawing Toolbar, Vela Bar Replay, Playbook Overlay & Bottom Dock
 - **Docked Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`, terminal header)**: Localized labels, OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), and **8 tools**: `cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`.
