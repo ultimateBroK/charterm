@@ -19,6 +19,18 @@ const OB_LIQ_VIS: IndicatorVisibility = { ...PRESETS.clean, ob: true, liq: true,
 const KEY_LEVELS_VIS: IndicatorVisibility = { ...PRESETS.clean, liq: true, htf: true, kz: true, breaks: true };
 const VWAP_VIS: IndicatorVisibility = { ...PRESETS.clean, vwap: true, breaks: true };
 const PIVOTS_VIS: IndicatorVisibility = { ...PRESETS.clean, pp: true, breaks: true };
+const EMA_ONLY_VIS: IndicatorVisibility = { ...PRESETS.clean, ema: true, mtf_dash: true, breaks: true };
+const LEGACY_SMC_ALL_VIS: IndicatorVisibility = {
+  ...PRESETS.clean,
+  mtf_dash: true,
+  ema: true,
+  ob: true,
+  liq: true,
+  htf: true,
+  kz: true,
+  pp: true,
+  breaks: true,
+};
 
 const sampleCandles: TradingCandle[] = [
   { time: 1710000000, open: 2150, high: 2160, low: 2145, close: 2155 },
@@ -48,6 +60,7 @@ const mockSuiteData: DeskIndicatorSuite = {
         isBull: true,
         isBreaker: false,
         mitigated: false,
+        displacement: true,
       },
     ],
     bearObs: [],
@@ -156,6 +169,7 @@ describe("Chart Cleaner Suite", () => {
               isBull: false,
               isBreaker: false,
               mitigated: false,
+              displacement: true,
             },
           ],
           bearBbs: [
@@ -195,7 +209,7 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(boxes.some((b) => b.kind === "breaker" && b.top === 3775.0));
     });
 
-    it("caps same-side OB/BB density, differentiates mitigated OBs, and pads live box right edge", () => {
+    it("renders all reachable active OB/BB zones without quantity caps, prunes dead mitigated OBs, and pads live box right edge", () => {
       const candles = sampleCandles;
       const lastT = candles[candles.length - 1]!.time;
       const step = candles[candles.length - 1]!.time - candles[candles.length - 2]!.time;
@@ -203,17 +217,18 @@ describe("Chart Cleaner Suite", () => {
         ...mockSuiteData,
         smc: {
           bullObs: [
-            { top: 2150, bottom: 2145, mid: 2147.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+            { top: 2150, bottom: 2145, mid: 2147.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true, hasFvg: true },
             { top: 2138, bottom: 2133, mid: 2135.5, startTime: candles[1]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: true },
-            { top: 2124, bottom: 2119, mid: 2121.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
-            { top: 2090, bottom: 2085, mid: 2087.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: true },
+            { top: 2124, bottom: 2119, mid: 2121.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true },
+            { top: 2110, bottom: 2106, mid: 2108, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: false, hasFvg: false },
+            { top: 2100, bottom: 2095, mid: 2097.5, startTime: candles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true },
           ],
           bearObs: [],
           bullBbs: [],
           bearBbs: [
-            { top: 2210, bottom: 2205, mid: 2207.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
-            { top: 2230, bottom: 2225, mid: 2227.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
-            { top: 2260, bottom: 2255, mid: 2257.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
+            { top: 2180, bottom: 2175, mid: 2177.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
+            { top: 2200, bottom: 2195, mid: 2197.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
+            { top: 2220, bottom: 2215, mid: 2217.5, startTime: candles[0]!.time, endTime: lastT, isBull: false, isBreaker: true, mitigated: false },
           ],
         },
       };
@@ -228,19 +243,20 @@ describe("Chart Cleaner Suite", () => {
 
       const obs = boxes.filter((b) => b.kind === "ob");
       const bbs = boxes.filter((b) => b.kind === "breaker");
+      // All 3 reachable Tier A/B OBs + 3 BBs are preserved (no hard cap!), while weak Tier C un-displaced OB (2110) and dead mitigated OB (2138) are filtered out
       assert.equal(obs.length, 3);
-      assert.equal(bbs.length, 2);
+      assert.equal(bbs.length, 3);
       assert.ok(obs.every((b) => b.endTime === lastT + step * 12));
-      assert.ok(obs.every((b) => b.compactLabel === "+OB"));
-      assert.ok(bbs.every((b) => b.compactLabel === "-BB"));
-      const mitOb = obs.find((b) => b.top === 2138);
-      assert.ok(mitOb);
-      assert.equal(mitOb!.borderStyle, "dotted");
-      // Older farther mitigated OB (2090) trimmed by maxObs=3 cap
-      assert.equal(obs.some((b) => b.top === 2090), false);
+      // Top displaced+FVG OB gets high-reaction ★ priority badge + score/reasons hoverLabel
+      assert.ok(obs.some((b) => b.compactLabel?.startsWith("+OB ★")));
+      assert.ok(obs[0]!.hoverLabel?.includes("/100"));
+      assert.ok(bbs.every((b) => b.compactLabel?.startsWith("-BB")));
+      // Weak Tier C OB (2110) and dead mitigated OB (2138) are pruned
+      assert.equal(obs.some((b) => b.top === 2110), false);
+      assert.equal(obs.some((b) => b.top === 2138), false);
     });
 
-    it("keeps OB bright (not dimmed/dotted) when current price is inside the OB zone even after MT touch", () => {
+    it("keeps OB bright when current price is inside the OB zone and prunes out-of-zone mitigated OBs", () => {
       const lastT = sampleCandles[sampleCandles.length - 1]!.time;
       const activePriceSuite: DeskIndicatorSuite = {
         ...mockSuiteData,
@@ -283,19 +299,17 @@ describe("Chart Cleaner Suite", () => {
 
       const inZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2174);
       const outOfZoneOb = boxes.find((b) => b.kind === "ob" && b.top === 2138);
-      assert.ok(inZoneOb && outOfZoneOb);
-      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.065)");
-      assert.equal(inZoneOb.borderColor, "rgba(52, 211, 153, 0.68)");
+      assert.ok(inZoneOb);
+      assert.equal(outOfZoneOb, undefined);
+      assert.equal(inZoneOb.color, "rgba(16, 185, 129, 0.045)");
+      assert.equal(inZoneOb.borderColor, "rgba(52, 211, 153, 0.46)");
       assert.equal(inZoneOb.borderStyle, undefined);
-      assert.equal(inZoneOb.borderWidth, 1.25);
+      assert.equal(inZoneOb.borderWidth, 1.1);
       assert.equal(inZoneOb.proximity, 1);
-
-      assert.equal(outOfZoneOb.color, "rgba(16, 185, 129, 0.03)");
-      assert.equal(outOfZoneOb.borderColor, "rgba(52, 211, 153, 0.32)");
-      assert.equal(outOfZoneOb.borderStyle, "dotted");
+      assert.equal(inZoneOb.midlineVisibility, "always");
     });
 
-    it("renders ICT Killzone box in key_levels preset", () => {
+    it("renders ICT Killzone always as clean top timeline ribbon without candle occlusion", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
         indicators: KEY_LEVELS_VIS,
@@ -304,10 +318,10 @@ describe("Chart Cleaner Suite", () => {
       const kz = boxes.find((b) => b.kind === "session");
       assert.ok(kz);
       assert.equal(kz.subKind, "killzone");
+      assert.equal(kz.displayMode, "ribbon");
+      assert.equal(kz.midline, false);
       assert.equal(kz.top, 2175);
       assert.equal(kz.bottom, 2150);
-      assert.equal(kz.midline, true);
-      assert.equal(kz.midlineLabel, "50%");
       assert.ok(kz.label?.includes("London"));
       assert.equal(kz.sessionTag, "London");
       assert.equal(kz.rangeText, "Δ 25");
@@ -657,9 +671,9 @@ describe("Chart Cleaner Suite", () => {
           bullObs: [],
           bullBbs: [],
           bearObs: [
-            { top: 3758, bottom: 3738, mid: 3748, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: false },
+            { top: 3758, bottom: 3738, mid: 3748, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: false, displacement: true },
             // 4pt overlap on 20pt span (20% < old 35% threshold) -> must now deduplicate
-            { top: 3742, bottom: 3722, mid: 3732, startTime: sampleCandles[1]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: false },
+            { top: 3742, bottom: 3722, mid: 3732, startTime: sampleCandles[1]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: false, displacement: true },
           ],
           bearBbs: [],
         },
@@ -667,7 +681,7 @@ describe("Chart Cleaner Suite", () => {
 
       const boxes = buildCleanBoxes({
         suite: stackedObSuite,
-        indicators: PRESETS.smc_pro,
+        indicators: LEGACY_SMC_ALL_VIS,
         candles: sampleCandles,
         currentPrice: 3654,
         atrValue: 18,
@@ -679,52 +693,40 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(bearObs[0]!.bottom, 3722);
     });
 
-    it("applies tighter co-existence cap (maxObs=2, maxBbs=1, hides far mitigated) in smc_pro focus mode", () => {
+    it("preserves all reachable unmitigated OB/BB zones and prunes unreachable or dead mitigated OBs", () => {
       const lastT = sampleCandles[sampleCandles.length - 1]!.time;
       const crowdedSuite: DeskIndicatorSuite = {
         ...mockSuiteData,
         smc: {
           bullObs: [
-            { top: 3600, bottom: 3580, mid: 3590, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
-            { top: 3500, bottom: 3480, mid: 3490, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
-            { top: 3350, bottom: 3330, mid: 3340, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false },
+            { top: 3600, bottom: 3580, mid: 3590, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true },
+            { top: 3550, bottom: 3530, mid: 3540, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true },
+            { top: 3490, bottom: 3470, mid: 3480, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true },
+            // 30 ATR away -> unreachable
+            { top: 3100, bottom: 3080, mid: 3090, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: false, mitigated: false, displacement: true },
           ],
           bearObs: [
             { top: 4100, bottom: 4080, mid: 4090, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: false, isBreaker: false, mitigated: true },
           ],
           bullBbs: [
-            { top: 3545, bottom: 3530, mid: 3537.5, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: true, mitigated: false },
-            { top: 3430, bottom: 3415, mid: 3422.5, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: true, mitigated: false },
+            { top: 3520, bottom: 3505, mid: 3512.5, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: true, mitigated: false },
+            { top: 3460, bottom: 3445, mid: 3452.5, startTime: sampleCandles[0]!.time, endTime: lastT, isBull: true, isBreaker: true, mitigated: false },
           ],
           bearBbs: [],
         },
       };
 
-      const focusBoxes = buildCleanBoxes({
+      const boxes = buildCleanBoxes({
         suite: crowdedSuite,
-        indicators: PRESETS.smc_pro,
+        indicators: LEGACY_SMC_ALL_VIS,
         candles: sampleCandles,
         currentPrice: 3654,
         atrValue: 15,
-        clarityMode: "focus",
       });
 
-      assert.equal(focusBoxes.filter((b) => b.kind === "ob" && b.direction === "bull").length, 2);
-      assert.equal(focusBoxes.filter((b) => b.kind === "breaker" && b.direction === "bull").length, 1);
-      // Far mitigated bear OB (4080..4100, proximity 0) pruned in focus mode
-      assert.equal(focusBoxes.filter((b) => b.kind === "ob" && b.direction === "bear").length, 0);
-
-      const fullBoxes = buildCleanBoxes({
-        suite: crowdedSuite,
-        indicators: PRESETS.smc_pro,
-        candles: sampleCandles,
-        currentPrice: 3654,
-        atrValue: 15,
-        clarityMode: "full",
-      });
-      assert.equal(fullBoxes.filter((b) => b.kind === "ob" && b.direction === "bull").length, 3);
-      assert.equal(fullBoxes.filter((b) => b.kind === "breaker" && b.direction === "bull").length, 2);
-      assert.equal(fullBoxes.filter((b) => b.kind === "ob" && b.direction === "bear").length, 1);
+      assert.equal(boxes.filter((b) => b.kind === "ob" && b.direction === "bull").length, 3);
+      assert.equal(boxes.filter((b) => b.kind === "breaker" && b.direction === "bull").length, 2);
+      assert.equal(boxes.filter((b) => b.kind === "ob" && b.direction === "bear").length, 0);
     });
   });
 
@@ -862,7 +864,7 @@ describe("Chart Cleaner Suite", () => {
     it("returns empty markers when signals are removed", () => {
       const markers = buildCleanMarkers({
         suite: mockSuiteData,
-        indicators: PRESETS.trend_mtf,
+        indicators: EMA_ONLY_VIS,
       });
       assert.equal(markers.length, 0);
     });
@@ -878,10 +880,10 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(lines.length, 0);
     });
 
-    it("renders only EMA 89 in trend_mtf preset", () => {
+    it("renders only EMA 89 when only ema is enabled", () => {
       const lines = buildCleanLines({
         suite: mockSuiteData,
-        indicators: PRESETS.trend_mtf,
+        indicators: EMA_ONLY_VIS,
         candles: sampleCandles,
       });
       assert.equal(lines.length, 1);
@@ -1091,10 +1093,11 @@ describe("Chart Cleaner Suite", () => {
         ...mockSuiteData,
         smc: {
           bullObs: [
-            { top: 3738, bottom: 3725, mid: 3731.5, startTime: 1710000000, endTime: 1710000300, isBull: true, isBreaker: false, mitigated: false },
+            { top: 3738, bottom: 3725, mid: 3731.5, startTime: 1710000000, endTime: 1710000300, isBull: true, isBreaker: false, mitigated: false, displacement: true, hasFvg: true },
           ],
           bearObs: [
-            { top: 3920, bottom: 3900, mid: 3910, startTime: 1710000000, endTime: 1710000300, isBull: false, isBreaker: false, mitigated: false },
+            { top: 3802, bottom: 3790, mid: 3796, startTime: 1710000000, endTime: 1710000300, isBull: false, isBreaker: false, mitigated: false, displacement: true },
+            { top: 3920, bottom: 3900, mid: 3910, startTime: 1710000000, endTime: 1710000300, isBull: false, isBreaker: false, mitigated: false, displacement: true },
           ],
           bullBbs: [],
           bearBbs: [],
@@ -1108,17 +1111,19 @@ describe("Chart Cleaner Suite", () => {
 
       const boxes = buildCleanBoxes({
         suite: suiteWithFarAndNear,
-        indicators: PRESETS.smc_pro,
+        indicators: LEGACY_SMC_ALL_VIS,
         candles: goldRangeCandles,
         currentPrice: 3734,
         atrValue: 5,
       });
 
       const nearOb = boxes.find((b) => b.id === "smc-bull-ob-0");
-      const farOb = boxes.find((b) => b.id === "smc-bear-ob-0");
-      assert.ok(nearOb && farOb);
+      const outerReachableOb = boxes.find((b) => b.top === 3802);
+      const unreachableOb = boxes.find((b) => b.top === 3920);
+      assert.ok(nearOb && outerReachableOb);
+      assert.equal(unreachableOb, undefined);
       assert.equal(nearOb!.proximity, 1);
-      assert.equal(farOb!.proximity, 0);
+      assert.ok((outerReachableOb!.proximity ?? 1) < (nearOb!.proximity ?? 0));
 
       const segments = buildCleanSegments({
         suite: suiteWithFarAndNear,
@@ -1280,14 +1285,14 @@ describe("Chart Cleaner Suite", () => {
       assert.ok((r5?.opacity ?? 1) <= 0.16);
     });
 
-    it("merges confluent SSL + 2D Low and budgets right-rail labels in smc_pro focus mode, while full mode restores all", () => {
+    it("merges confluent SSL + 2D Low and budgets right-rail labels without any toggle", () => {
       const denseHtfSuite: DeskIndicatorSuite = {
         ...mockSuiteData,
         htf: {
           pdh: 3695,
           pdl: 3580,
           d2High: 3740,
-          d2Low: 3426.57,
+          d2Low: 3612.57,
           pwh: 3901.29,
           pwl: 3502.84,
         },
@@ -1317,7 +1322,7 @@ describe("Chart Cleaner Suite", () => {
         ],
         unsweptSsl: [
           { id: "liq-ssl-1", side: "sell_side" as const, source: "swing_low" as const, level: 3557.74, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
-          { id: "liq-ssl-2", side: "sell_side" as const, source: "swing_low" as const, level: 3426.57, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
+          { id: "liq-ssl-2", side: "sell_side" as const, source: "swing_low" as const, level: 3612.57, originTime: 1710000000, originBarIndex: 0, status: "unswept" as const, members: 1 },
         ],
         liveSweeps: [],
         recentSweeps: [],
@@ -1326,43 +1331,26 @@ describe("Chart Cleaner Suite", () => {
         atr: 18,
       };
 
-      const focusSegs = buildCleanSegments({
+      const segs = buildCleanSegments({
         suite: denseHtfSuite,
         pivot: densePivot,
-        indicators: PRESETS.smc_pro,
+        indicators: LEGACY_SMC_ALL_VIS,
         candles: sampleCandles,
         currentPrice: 3654.11,
         atrValue: 18,
         decimals: 2,
         liquiditySweeps: sweeps,
-        clarityMode: "focus",
       });
 
-      const confluent3426 = focusSegs.filter((s) => Math.abs(s.y1 - 3426.57) < 0.01);
-      assert.equal(confluent3426.length, 1);
-      assert.ok(confluent3426[0]!.label?.includes("SSL · 2D Low"));
+      const confluent3612 = segs.filter((s) => Math.abs(s.y1 - 3612.57) < 0.01);
+      assert.equal(confluent3612.length, 1);
+      assert.ok(confluent3612[0]!.label?.includes("SSL · 2D Low"));
 
-      const staticAnalysisLabels = focusSegs.filter(
-        (s) => s.labelLane === "analysis" && s.label && s.labelVisibility !== "hover",
-      );
-      assert.ok(staticAnalysisLabels.length <= 6);
-
-      const fullSegs = buildCleanSegments({
-        suite: denseHtfSuite,
-        pivot: densePivot,
-        indicators: PRESETS.smc_pro,
-        candles: sampleCandles,
-        currentPrice: 3654.11,
-        atrValue: 18,
-        decimals: 2,
-        liquiditySweeps: sweeps,
-        clarityMode: "full",
-      });
-      const full3426 = fullSegs.filter((s) => Math.abs(s.y1 - 3426.57) < 0.01);
-      assert.equal(full3426.length, 2);
+      const analysisRays = segs.filter((s) => s.labelLane === "analysis" && s.label);
+      assert.ok(analysisRays.length >= 6);
     });
 
-    it("tags sweep markers with semantic kind/priority, caps recentSweeps to 3 in focus mode, and softens swept trails to 0.32 opacity", () => {
+    it("tags sweep markers with semantic kind/priority, caps recentSweeps to 3, and softens swept trails to 0.28 opacity (max 2)", () => {
       const manySweeps = {
         unsweptBsl: [],
         unsweptSsl: [],
@@ -1400,121 +1388,60 @@ describe("Chart Cleaner Suite", () => {
         atr: 6,
       };
 
-      const focusMarkers = buildCleanMarkers({
+      const markers = buildCleanMarkers({
         indicators: OB_LIQ_VIS,
         candleData: sampleCandles,
         liquiditySweeps: manySweeps,
-        clarityMode: "focus",
       });
       // 3 recentSweeps + 1 liveSweep
-      assert.equal(focusMarkers.length, 4);
-      const liveM = focusMarkers.find((m) => m.text?.includes("..."));
-      const recentM = focusMarkers.find((m) => !m.text?.includes("..."));
+      assert.equal(markers.length, 4);
+      const liveM = markers.find((m) => m.text?.includes("..."));
+      const recentM = markers.find((m) => !m.text?.includes("..."));
       assert.equal(liveM?.kind, "sweep");
       assert.equal(liveM?.priority, 95);
       assert.equal(recentM?.kind, "sweep");
       assert.equal(recentM?.priority, 80);
 
-      const fullMarkers = buildCleanMarkers({
-        indicators: OB_LIQ_VIS,
-        candleData: sampleCandles,
-        liquiditySweeps: manySweeps,
-        clarityMode: "full",
-      });
-      assert.equal(fullMarkers.length, 6);
-
-      const focusSegs = buildCleanSegments({
+      const segs = buildCleanSegments({
         indicators: OB_LIQ_VIS,
         candles: sampleCandles,
         currentPrice: 2172,
         atrValue: 6,
         decimals: 2,
         liquiditySweeps: manySweeps,
-        clarityMode: "focus",
       });
-      const focusTrails = focusSegs.filter((s) => s.id.endsWith("-swept"));
-      assert.equal(focusTrails.length, 3);
-      assert.equal(focusTrails[0]?.opacity, 0.32);
-
-      const fullSegs = buildCleanSegments({
-        indicators: OB_LIQ_VIS,
-        candles: sampleCandles,
-        currentPrice: 2172,
-        atrValue: 6,
-        decimals: 2,
-        liquiditySweeps: manySweeps,
-        clarityMode: "full",
-      });
-      const fullTrails = fullSegs.filter((s) => s.id.endsWith("-swept"));
-      assert.equal(fullTrails.length, 5);
-      assert.equal(fullTrails[0]?.opacity, 0.32);
+      const trails = segs.filter((s) => s.id.endsWith("-swept"));
+      assert.equal(trails.length, 2);
+      assert.equal(trails[0]?.opacity, 0.28);
     });
 
-    it("keeps Killzone in box mode + uses OB hover-only 50% MT + compactLabel in focus mode, while full restores OB always", () => {
-      const focusBoxes = buildCleanBoxes({
+    it("keeps Killzone as top ribbon + always-visible OB 50% MT + compactLabel without any toggle", () => {
+      const boxes = buildCleanBoxes({
         suite: mockSuiteData,
-        indicators: PRESETS.smc_pro,
+        indicators: PRESETS.smc_core,
         candles: sampleCandles,
         currentPrice: 2170,
         atrValue: 5,
-        clarityMode: "focus",
       });
-      const focusKz = focusBoxes.find((b) => b.subKind === "killzone");
-      assert.equal(focusKz?.displayMode, "box");
-      const focusBullOb = focusBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
-      assert.equal(focusBullOb?.midlineVisibility, "hover");
+      const kz = boxes.find((b) => b.subKind === "killzone");
+      assert.equal(kz?.displayMode, "ribbon");
+      const bullOb = boxes.find((b) => b.id.startsWith("smc-bull-ob-"));
+      assert.equal(bullOb?.midlineVisibility, "always");
 
-      const inZoneBoxes = buildCleanBoxes({
-        suite: mockSuiteData,
-        indicators: PRESETS.smc_pro,
-        candles: sampleCandles,
-        currentPrice: 2151,
-        atrValue: 5,
-        clarityMode: "focus",
-      });
-      const inZoneBullOb = inZoneBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
-      assert.equal(inZoneBullOb?.midlineVisibility, "always");
-
-      const fullBoxes = buildCleanBoxes({
-        suite: mockSuiteData,
-        indicators: PRESETS.smc_pro,
-        candles: sampleCandles,
-        currentPrice: 2170,
-        atrValue: 5,
-        clarityMode: "full",
-      });
-      const fullKz = fullBoxes.find((b) => b.subKind === "killzone");
-      assert.equal(fullKz?.displayMode, "box");
-      const fullBullOb = fullBoxes.find((b) => b.id.startsWith("smc-bull-ob-"));
-      assert.equal(fullBullOb?.midlineVisibility, "always");
-
-      const focusSegs = buildCleanSegments({
+      const segs = buildCleanSegments({
         suite: mockSuiteData,
         indicators: KEY_LEVELS_VIS,
         candles: sampleCandles,
         currentPrice: 2165,
         atrValue: 8,
         decimals: 2,
-        clarityMode: "focus",
       });
-      const focusPdh = focusSegs.find((s) => s.id === "htf-pdh");
-      assert.equal(focusPdh?.compactLabel, "PDH");
-      assert.ok(focusPdh?.label?.includes("2175"));
-
-      const fullSegs = buildCleanSegments({
-        suite: mockSuiteData,
-        indicators: KEY_LEVELS_VIS,
-        candles: sampleCandles,
-        currentPrice: 2165,
-        atrValue: 8,
-        decimals: 2,
-        clarityMode: "full",
-      });
-      const fullPdh = fullSegs.find((s) => s.id === "htf-pdh");
-      assert.equal(fullPdh?.compactLabel, undefined);
+      const pdh = segs.find((s) => s.id === "htf-pdh");
+      assert.equal(pdh?.compactLabel, "PDH");
+      assert.ok(pdh?.label?.includes("2175"));
     });
 
-    it("tightens rail budget to 2/side and dims non-SL/TP-adjacent rays when activePositionPrices are present", () => {
+    it("keeps all merged analysis rays visible and dims non-SL/TP-adjacent rays when activePositionPrices are present", () => {
       const denseSuite: DeskIndicatorSuite = {
         ...mockSuiteData,
         htf: {
@@ -1533,24 +1460,20 @@ describe("Chart Cleaner Suite", () => {
         currentPrice: 3650,
         atrValue: 10,
         decimals: 2,
-        clarityMode: "focus",
         activePositionPrices: [3655, 3696], // Entry 3655, SL near PDH 3695
       });
 
-      const staticRays = segs.filter((s) => s.labelLane === "analysis" && s.labelVisibility !== "hover");
-      const demotedRays = segs.filter((s) => s.labelLane === "analysis" && s.labelVisibility === "hover");
-      assert.equal(staticRays.length, 4); // 2 above + 2 below
-      assert.equal(demotedRays.length, 2);
-      assert.ok(demotedRays.every((s) => s.priceScaleTick === true));
+      const analysisRays = segs.filter((s) => s.labelLane === "analysis");
+      assert.equal(analysisRays.length, 6); // All 6 HTF levels preserved
 
-      const pdh = staticRays.find((s) => s.id === "htf-pdh");
-      const pdl = staticRays.find((s) => s.id === "htf-pdl");
+      const pdh = analysisRays.find((s) => s.id === "htf-pdh");
+      const pdl = analysisRays.find((s) => s.id === "htf-pdl");
       assert.ok(pdh && pdl);
       // PDH is near SL 3696 -> stays bright; PDL is far from activePositionPrices -> dimmed
       assert.ok((pdh!.opacity ?? 0) > (pdl!.opacity ?? 1));
     });
 
-    it("renders qualified unmitigated FVGs (CE 50%) in smc_pro focus mode, skipping micro/overlapping FVGs", () => {
+    it("renders all reachable qualified unmitigated FVGs (CE 50%) in smc_core without hard count cap", () => {
       const fvgBoxes = buildCleanBoxes({
         suite: mockSuiteData,
         smcData: {
@@ -1558,9 +1481,9 @@ describe("Chart Cleaner Suite", () => {
           fvg: [
             // Overlaps bull OB [2148, 2154] -> should be skipped
             { direction: "bull", top: 2153, bottom: 2149, ce: 2151, mitigated: false, qualified: true, timestamp: 1710000100000 },
-            // Qualified bull FVG below OB -> should be kept (1/side in focus)
+            // Qualified bull FVG below OB -> kept
             { direction: "bull", top: 2142, bottom: 2137, ce: 2139.5, mitigated: false, qualified: true, timestamp: 1710000200000 },
-            // Second qualified bull FVG further away -> capped by focus mode (max 1/side)
+            // Second reachable qualified bull FVG -> ALSO kept (no 1/side cap!)
             { direction: "bull", top: 2128, bottom: 2123, ce: 2125.5, mitigated: false, qualified: true, timestamp: 1710000050000 },
             // Unqualified micro FVG -> skipped
             { direction: "bear", top: 2195, bottom: 2194, ce: 2194.5, mitigated: false, qualified: false, timestamp: 1710000300000 },
@@ -1568,24 +1491,100 @@ describe("Chart Cleaner Suite", () => {
             { direction: "bear", top: 2212, bottom: 2206, ce: 2209, mitigated: false, qualified: true, timestamp: 1710000350000 },
           ],
         },
-        indicators: PRESETS.smc_pro,
+        indicators: PRESETS.smc_core,
         candles: sampleCandles,
         currentPrice: 2170,
         atrValue: 5,
-        clarityMode: "focus",
       });
 
       const fvgs = fvgBoxes.filter((b) => b.kind === "fvg");
-      assert.equal(fvgs.length, 2);
-      const bullFvg = fvgs.find((b) => b.direction === "bull");
-      const bearFvg = fvgs.find((b) => b.direction === "bear");
-      assert.ok(bullFvg && bearFvg);
-      assert.equal(bullFvg!.bottom, 2137);
-      assert.equal(bullFvg!.top, 2142);
-      assert.equal(bullFvg!.midlineLabel, "CE 50%");
-      assert.equal(bullFvg!.compactLabel, "+FVG");
-      assert.equal(bearFvg!.bottom, 2206);
-      assert.equal(bearFvg!.compactLabel, "-FVG");
+      assert.equal(fvgs.length, 3);
+      const bullFvgs = fvgs.filter((b) => b.direction === "bull");
+      const bearFvgs = fvgs.filter((b) => b.direction === "bear");
+      assert.equal(bullFvgs.length, 2);
+      assert.equal(bearFvgs.length, 1);
+      assert.ok(bullFvgs.some((b) => b.bottom === 2137 && b.top === 2142));
+      assert.ok(bullFvgs.some((b) => b.bottom === 2123 && b.top === 2128));
+      assert.equal(bullFvgs[0]!.midlineLabel, "CE 50%");
+      assert.ok(bullFvgs[0]!.compactLabel?.startsWith("+FVG"));
+      assert.equal(bearFvgs[0]!.bottom, 2206);
+      assert.ok(bearFvgs[0]!.compactLabel?.startsWith("-FVG"));
+    });
+
+    it("renders all reachable ATR-buffered Support/Resistance zones ranked by reaction probability (★)", () => {
+      const srBoxes = buildCleanBoxes({
+        indicators: PRESETS.pa_sr,
+        suite: mockSuiteData, // provides HTF confluence at 2175 / 2155 etc.
+        srData: {
+          supports: [2155, 2140, 2110],
+          resistances: [2185, 2205, 2240],
+          method: "aio_pattern",
+          swingLength: 5,
+          levels: [
+            { price: 2155, kind: "support", touches: 3, zoneLow: 2152, zoneHigh: 2156, index: 0, pattern: "s1" },
+            { price: 2140, kind: "support", touches: 1, index: 1 }, // 1px level at PDL -> expands with ATR buffer & keeps Tier B via HTF confluence
+            { price: 2090, kind: "support", touches: 1, zoneLow: 2088, zoneHigh: 2092, index: 0 }, // weak 1-touch mid-air -> pruned as Tier C
+            { price: 2110, kind: "support", touches: 3, zoneLow: 2108, zoneHigh: 2112, index: 0 },
+            { price: 2185, kind: "resistance", touches: 3, zoneLow: 2184, zoneHigh: 2188, index: 2, pattern: "r1" },
+            { price: 2214, kind: "resistance", touches: 1, zoneLow: 2212, zoneHigh: 2216, index: 3 }, // weak 1-touch mid-air -> pruned as Tier C
+            { price: 2226, kind: "resistance", touches: 2, zoneLow: 2224, zoneHigh: 2228, index: 0, pattern: "r2" },
+            { price: 2262, kind: "resistance", touches: 3, zoneLow: 2260, zoneHigh: 2264, index: 0 },
+          ],
+        },
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 10,
+      });
+
+      const sups = srBoxes.filter((b) => b.id.startsWith("sr-sup-"));
+      const ress = srBoxes.filter((b) => b.id.startsWith("sr-res-"));
+      // All 3 credible Tier A+/A/B supports and resistances render (no 2/side cap), while weak 1-touch Tier C swings (2090, 2214) are filtered out
+      assert.equal(sups.length, 3);
+      assert.equal(ress.length, 3);
+      assert.equal(sups.some((b) => b.bottom <= 2090 && b.top >= 2090), false);
+      assert.equal(ress.some((b) => b.bottom <= 2214 && b.top >= 2214), false);
+      const expandedSup = sups.find((b) => b.bottom < 2140 && b.top > 2140);
+      assert.ok(expandedSup);
+      // High-reaction S/R zones display grade + score badge & reason breakdown in hoverLabel
+      assert.ok(sups[0]!.compactLabel?.startsWith("SUP ★"));
+      assert.ok(sups[0]!.hoverLabel?.includes("/100"));
+      assert.ok(ress[0]!.compactLabel?.startsWith("RES ★"));
+      assert.ok(ress[0]!.hoverLabel?.includes("/100"));
+    });
+
+    it("renders BOS/CHoCH/MSS structure breaks and EQ 50% ray in smc_core focus mode", () => {
+      const segs = buildCleanSegments({
+        indicators: PRESETS.smc_core,
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 5,
+        decimals: 2,
+        structureEvents: [
+          { type: "bos", direction: "bull", level: 2164, swingIndex: 1, brokenIndex: 2 },
+          { type: "choch", direction: "bear", level: 2152, swingIndex: 0, brokenIndex: 3 },
+          { type: "mss", direction: "bull", level: 2171, swingIndex: 3, brokenIndex: 4, displacement: true, hasFvg: true },
+        ],
+        premiumDiscount: {
+          zone: "premium",
+          position: 0.72,
+          equilibrium: 2162.5,
+          dealingRangeHigh: 2180,
+          dealingRangeLow: 2145,
+          impulse: "up",
+          levels: { ote618: 2158.37, ote705: 2155.33, fib50: 2162.5 },
+        },
+      });
+
+      const mssSeg = segs.find((s) => s.kind === "mss");
+      const chochSeg = segs.find((s) => s.kind === "choch");
+      const bosSeg = segs.find((s) => s.kind === "bos");
+      const eqSeg = segs.find((s) => s.id === "pd-eq-50");
+      assert.ok(mssSeg && chochSeg && bosSeg && eqSeg);
+      assert.equal(mssSeg!.label, "MSS ⚡");
+      assert.equal(chochSeg!.label, "CHoCH");
+      assert.equal(bosSeg!.label, "BOS");
+      assert.equal(eqSeg!.compactLabel, "EQ 50%");
+      assert.equal(eqSeg!.y1, 2162.5);
     });
   });
 });

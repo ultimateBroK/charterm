@@ -8,9 +8,10 @@ import type {
   TradingPolyline,
   TradingSegment,
 } from "@/lib/charts/types";
-import type { IndicatorClarityMode, IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import { applyAnalysisRailBudget, mergeConfluentAnalysisRays } from "./level-confluence";
-import type { DeskIndicatorSuite } from "@/lib/desk/types";
+import type { DeskIndicatorSuite, DeskSeriesIndicators } from "@/lib/desk/types";
+import type { DeskSmcResponse } from "@/lib/desk/smc";
 import {
   getSymbolMarketBreakBoxes,
   getSymbolMarketStatus,
@@ -19,12 +20,24 @@ import {
   isSymbolMarketClosed,
 } from "@/lib/forex/market-schedule";
 import { getPipMetrics } from "@/lib/common/formatting";
-import { toUnixSeconds } from "@/lib/forex/candle";
+import { toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
 import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import type {
   LiquidityPoolSource,
   LiquiditySweepResult,
 } from "@/lib/forex/indicators/suite-engine";
+import { computeSupportResistance, defaultSwingLength } from "@/lib/forex/indicators/support-resistance";
+import { detectSwings } from "@/lib/forex/smc/swing";
+import { detectBosChoch } from "@/lib/forex/smc/bos-choch";
+import { computePremiumDiscount } from "@/lib/forex/smc/premium-discount";
+import { detectLocationGatedPaTriggers, type PaLocationAnchor } from "@/lib/desk/pa-triggers";
+import {
+  computeReachableCorridor,
+  formatZoneQualityLabels,
+  isZoneReachable,
+  scoreSmcZoneReaction,
+  scoreSrZoneReaction,
+} from "@/lib/desk/zone-scoring";
 
 // 1. Clean levels builder
 
@@ -130,6 +143,7 @@ export type CleanBoxesSmcData = {
 export type CleanBoxesOptions = {
   suite?: DeskIndicatorSuite;
   smcData?: CleanBoxesSmcData | null;
+  srData?: DeskSeriesIndicators["sr"] | null;
   pivot?: CleanPivotData | null;
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
@@ -141,7 +155,6 @@ export type CleanBoxesOptions = {
   timeframe?: string;
   decimals?: number;
   nowMs?: number;
-  clarityMode?: IndicatorClarityMode;
   activePositionPrices?: number[];
   isDark?: boolean;
 };
@@ -405,8 +418,8 @@ function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
   bbs: T[],
   proxScale?: ProximityScale | null,
   lastCandle?: TradingCandle,
-  maxObs = 3,
-  maxBbs = 2,
+  maxObs = Infinity,
+  maxBbs = Infinity,
   atrValue?: number,
   pruneFarMitigated = false,
 ): { obs: T[]; bbs: T[] } {
@@ -690,16 +703,270 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
   }
 
   const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
+  const prevCandle = candles && candles.length >= 2 ? candles[candles.length - 2] : undefined;
+  const barStepSec =
+    lastCandle && prevCandle ? Math.max(60, lastCandle.time - prevCandle.time) : 300;
   const currentChartTime = lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000);
   const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
+  const corridor = computeReachableCorridor(options.currentPrice, candles, options.atrValue);
+  const isEn = options.locale === "en";
 
-  // Order Flow Value Area boxes removed
+  const confluenceLevels: number[] = [];
+  if (suite?.htf) {
+    for (const lv of [suite.htf.pdh, suite.htf.pdl, suite.htf.d2High, suite.htf.d2Low, suite.htf.pwh, suite.htf.pwl]) {
+      if (typeof lv === "number" && Number.isFinite(lv)) confluenceLevels.push(lv);
+    }
+  }
+  const smcConfluenceBands: Array<{ bottom: number; top: number }> = [];
+  if (suite?.smc) {
+    for (const b of [...suite.smc.bullObs, ...suite.smc.bearObs, ...suite.smc.bullBbs, ...suite.smc.bearBbs]) {
+      if (!b.mitigated) smcConfluenceBands.push({ bottom: b.bottom, top: b.top });
+    }
+  }
+  if (options.smcData?.fvg) {
+    for (const f of options.smcData.fvg) {
+      if (!f.mitigated && f.qualified) smcConfluenceBands.push({ bottom: f.bottom, top: f.top });
+    }
+  }
 
-  // 2. SMC Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB)
+  // 1. Support & Resistance ATR Zones (indicators.sr) — unlimited reachable zones ranked by reaction probability
+  if (indicators.sr) {
+    const refPrice =
+      typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice) && options.currentPrice > 0
+        ? options.currentPrice
+        : lastCandle?.close ?? 0;
+    const safeAtr =
+      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
+        ? options.atrValue
+        : refPrice > 0
+          ? refPrice * 0.0025
+          : 1;
+    const minBandHalf = Math.max(safeAtr * 0.18, refPrice * 0.0005);
+
+    const combinedRawLevels = [...(options.srData?.levels ?? [])];
+    if (candles && candles.length >= 15) {
+      const ohlc = candles.map((c) => ({
+        timestamp: toUnixMillis(c.time),
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume,
+      }));
+      const swingLen = defaultSwingLength(options.timeframe ?? "h1");
+      if (combinedRawLevels.length === 0) {
+        const aioSr = computeSupportResistance(ohlc, {
+          swingLength: swingLen,
+          decimals: options.decimals ?? 5,
+          maxLevels: 20,
+        });
+        combinedRawLevels.push(...aioSr.levels);
+      }
+      // Supplement with swing-cluster S/R so multi-touch levels on either side are never missed
+      const swingSr = computeSupportResistance(ohlc, {
+        swingLength: swingLen,
+        decimals: options.decimals ?? 5,
+        maxLevels: 20,
+        method: "swing_cluster",
+      });
+      combinedRawLevels.push(...swingSr.levels);
+    }
+
+    type NormalizedSrZone = {
+      kind: "support" | "resistance";
+      bottom: number;
+      top: number;
+      center: number;
+      startTime: number;
+      touches: number;
+      hasAioOrigin: boolean;
+    };
+
+    const rawZones: NormalizedSrZone[] = combinedRawLevels
+      .filter((lv) => Number.isFinite(lv.price) && lv.price > 0)
+      .map((lv) => {
+        const rawHi = typeof lv.zoneHigh === "number" && Number.isFinite(lv.zoneHigh) ? lv.zoneHigh : lv.price + minBandHalf;
+        const rawLo = typeof lv.zoneLow === "number" && Number.isFinite(lv.zoneLow) ? lv.zoneLow : lv.price - minBandHalf;
+        const lo = Math.min(rawLo, rawHi);
+        const hi = Math.max(rawLo, rawHi);
+        const span = hi - lo;
+        const top = span < minBandHalf ? (lo + hi) / 2 + minBandHalf : hi;
+        const bottom = span < minBandHalf ? (lo + hi) / 2 - minBandHalf : lo;
+        const idx = typeof lv.index === "number" && candles && lv.index >= 0 && lv.index < candles.length
+          ? lv.index
+          : Math.max(0, (candles?.length ?? 1) - 48);
+        const startTime =
+          candles && candles[idx]
+            ? toUnixSeconds(candles[idx]!.time)
+            : currentChartTime - barStepSec * 48;
+        return {
+          kind: lv.kind,
+          bottom,
+          top,
+          center: (bottom + top) / 2,
+          startTime,
+          touches: lv.touches ?? 1,
+          hasAioOrigin: Boolean(lv.pattern),
+        };
+      });
+
+    const mergeAndRankSrSide = (kind: "support" | "resistance") => {
+      const dir = kind === "support" ? "bull" : "bear";
+      const reachable = rawZones.filter(
+        (z) => z.kind === kind && isZoneReachable(z.bottom, z.top, corridor, dir),
+      );
+      // Merge overlapping zones on same side (0.75 ATR) while accumulating touches & AIO origin
+      reachable.sort((a, b) => a.center - b.center);
+      const merged: NormalizedSrZone[] = [];
+      for (const z of reachable) {
+        const existing = merged.find(
+          (ex) => Math.abs(ex.center - z.center) <= safeAtr * 0.75 || (z.bottom <= ex.top && z.top >= ex.bottom),
+        );
+        if (existing) {
+          existing.touches = Math.max(existing.touches, z.touches) + 1;
+          existing.hasAioOrigin = existing.hasAioOrigin || z.hasAioOrigin;
+          existing.startTime = Math.min(existing.startTime, z.startTime);
+          if (z.hasAioOrigin && !existing.hasAioOrigin) {
+            existing.bottom = z.bottom;
+            existing.top = z.top;
+            existing.center = z.center;
+          }
+        } else {
+          merged.push({ ...z });
+        }
+      }
+
+      return merged
+        .map((z) => ({
+          zone: z,
+          grade: scoreSrZoneReaction(
+            { bottom: z.bottom, top: z.top, touches: z.touches, hasAioOrigin: z.hasAioOrigin },
+            { corridor, confluenceLevels, confluenceBands: smcConfluenceBands },
+          ),
+        }))
+        .filter(({ grade }) => grade.shouldRender)
+        .sort((a, b) => b.grade.score - a.grade.score);
+    };
+
+    const supports = mergeAndRankSrSide("support");
+    const resistances = mergeAndRankSrSide("resistance");
+    const srEndTime = currentChartTime + barStepSec * 10;
+
+    supports.forEach(({ zone: z, grade }, idx) => {
+      const textMeta = formatZoneQualityLabels({
+        title: isEn ? "Support" : "Hỗ Trợ",
+        shortTag: "SUP",
+        grade,
+        isEn,
+      });
+      boxes.push({
+        id: `sr-sup-${idx}`,
+        top: z.top,
+        bottom: z.bottom,
+        startTime: z.startTime,
+        endTime: srEndTime,
+        color: isDark
+          ? grade.isInstitutional
+            ? "rgba(20, 184, 166, 0.105)"
+            : grade.isHighReaction
+              ? "rgba(20, 184, 166, 0.07)"
+              : "rgba(20, 184, 166, 0.032)"
+          : grade.isInstitutional
+            ? "rgba(13, 148, 136, 0.18)"
+            : grade.isHighReaction
+              ? "rgba(13, 148, 136, 0.13)"
+              : "rgba(13, 148, 136, 0.065)",
+        borderColor: isDark
+          ? grade.isInstitutional
+            ? "rgba(45, 212, 191, 0.85)"
+            : grade.isHighReaction
+              ? "rgba(45, 212, 191, 0.62)"
+              : "rgba(45, 212, 191, 0.30)"
+          : grade.isInstitutional
+            ? "rgba(15, 118, 110, 0.88)"
+            : grade.isHighReaction
+              ? "rgba(15, 118, 110, 0.68)"
+              : "rgba(15, 118, 110, 0.38)",
+        borderStyle: grade.isHighReaction ? "solid" : "dashed",
+        borderWidth: grade.isInstitutional ? 1.6 : grade.isHighReaction ? 1.3 : 1,
+        label: textMeta.label,
+        compactLabel: textMeta.compactLabel,
+        hoverLabel: textMeta.hoverLabel,
+        labelColor: isDark ? "#5EEAD4" : "#0F766E",
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.86)" }),
+        labelAlign: "bottom-left",
+        midline: false,
+        glassStyle: true,
+        kind: "custom",
+        direction: "bull",
+        proximity: grade.visualProximity,
+        ...(grade.isInstitutional
+          ? { glowIntensity: 0.85 }
+          : grade.isHighReaction
+            ? { glowIntensity: 0.62 }
+            : {}),
+      });
+    });
+
+    resistances.forEach(({ zone: z, grade }, idx) => {
+      const textMeta = formatZoneQualityLabels({
+        title: isEn ? "Resistance" : "Kháng Cự",
+        shortTag: "RES",
+        grade,
+        isEn,
+      });
+      boxes.push({
+        id: `sr-res-${idx}`,
+        top: z.top,
+        bottom: z.bottom,
+        startTime: z.startTime,
+        endTime: srEndTime,
+        color: isDark
+          ? grade.isInstitutional
+            ? "rgba(244, 63, 94, 0.105)"
+            : grade.isHighReaction
+              ? "rgba(244, 63, 94, 0.07)"
+              : "rgba(244, 63, 94, 0.032)"
+          : grade.isInstitutional
+            ? "rgba(225, 29, 72, 0.18)"
+            : grade.isHighReaction
+              ? "rgba(225, 29, 72, 0.13)"
+              : "rgba(225, 29, 72, 0.065)",
+        borderColor: isDark
+          ? grade.isInstitutional
+            ? "rgba(251, 113, 133, 0.85)"
+            : grade.isHighReaction
+              ? "rgba(251, 113, 133, 0.62)"
+              : "rgba(251, 113, 133, 0.30)"
+          : grade.isInstitutional
+            ? "rgba(190, 18, 60, 0.88)"
+            : grade.isHighReaction
+              ? "rgba(190, 18, 60, 0.68)"
+              : "rgba(190, 18, 60, 0.38)",
+        borderStyle: grade.isHighReaction ? "solid" : "dashed",
+        borderWidth: grade.isInstitutional ? 1.6 : grade.isHighReaction ? 1.3 : 1,
+        label: textMeta.label,
+        compactLabel: textMeta.compactLabel,
+        hoverLabel: textMeta.hoverLabel,
+        labelColor: isDark ? "#FDA4AF" : "#9F1239",
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.86)" }),
+        labelAlign: "top-left",
+        midline: false,
+        glassStyle: true,
+        kind: "custom",
+        direction: "bear",
+        proximity: grade.visualProximity,
+        ...(grade.isInstitutional
+          ? { glowIntensity: 0.85 }
+          : grade.isHighReaction
+            ? { glowIntensity: 0.62 }
+            : {}),
+      });
+    });
+  }
+
+  // 2. SMC Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) — unlimited reachable zones ranked by reaction probability
   if (indicators.ob && suite?.smc) {
-    const prevCandle = candles && candles.length >= 2 ? candles[candles.length - 2] : undefined;
-    const barStepSec =
-      lastCandle && prevCandle ? Math.max(60, lastCandle.time - prevCandle.time) : 0;
     const resolveSmcEndTime = (block: SmcTaggedBlock) => {
       if (barStepSec > 0 && block.endTime >= currentChartTime - barStepSec) {
         return currentChartTime + barStepSec * 12;
@@ -707,30 +974,72 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       return block.endTime;
     };
 
-    const isFocusCoexistence =
-      (options.clarityMode ?? "focus") !== "full" &&
-      Boolean(indicators.pp || indicators.htf);
-    const maxObs = isFocusCoexistence ? 2 : 3;
-    const maxBbs = isFocusCoexistence ? 1 : 2;
+    const validPosPrices = (options.activePositionPrices ?? []).filter(
+      (p) => typeof p === "number" && Number.isFinite(p) && p > 0,
+    );
+    const posTol =
+      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
+        ? options.atrValue * 0.5
+        : 0;
+    const fvgBands = (options.smcData?.fvg ?? [])
+      .filter((f) => !f.mitigated && f.qualified)
+      .map((f) => ({ bottom: f.bottom, top: f.top }));
+    const srBands = (options.srData?.levels ?? [])
+      .filter((lv) => Number.isFinite(lv.price))
+      .map((lv) => ({
+        bottom: lv.zoneLow ?? lv.price,
+        top: lv.zoneHigh ?? lv.price,
+      }));
+    const smcScoringCtx = {
+      corridor,
+      confluenceLevels,
+      confluenceBands: [...fvgBands, ...srBands],
+    };
+
+    const filterReachableQualifiedSmc = <T extends SmcTaggedBlock>(
+      items: T[],
+      dir: "bull" | "bear",
+      kind: "ob" | "breaker",
+    ) =>
+      items.filter((b) => {
+        if (b.mitigated && !isBlockInPriceZone(b.bottom, b.top, options.currentPrice, lastCandle)) {
+          return false;
+        }
+        if (!isZoneReachable(b.bottom, b.top, corridor, dir)) return false;
+        const grade = scoreSmcZoneReaction(
+          {
+            bottom: b.bottom,
+            top: b.top,
+            mitigated: b.mitigated,
+            isBreaker: b.isBreaker,
+            displacement: b.displacement,
+            hasFvg: b.hasFvg,
+            kind,
+          },
+          smcScoringCtx,
+        );
+        return grade.shouldRender;
+      });
+
     const bullDedup = deduplicateSameSideSmc(
-      suite.smc.bullObs,
-      suite.smc.bullBbs,
+      filterReachableQualifiedSmc(suite.smc.bullObs, "bull", "ob"),
+      filterReachableQualifiedSmc(suite.smc.bullBbs, "bull", "breaker"),
       proxScale,
       lastCandle,
-      maxObs,
-      maxBbs,
+      Infinity,
+      Infinity,
       options.atrValue,
-      isFocusCoexistence,
+      true,
     );
     const bearDedup = deduplicateSameSideSmc(
-      suite.smc.bearObs,
-      suite.smc.bearBbs,
+      filterReachableQualifiedSmc(suite.smc.bearObs, "bear", "ob"),
+      filterReachableQualifiedSmc(suite.smc.bearBbs, "bear", "breaker"),
       proxScale,
       lastCandle,
-      maxObs,
-      maxBbs,
+      Infinity,
+      Infinity,
       options.atrValue,
-      isFocusCoexistence,
+      true,
     );
     const bullObs = bullDedup.obs;
     const bullBbs = bullDedup.bbs;
@@ -740,46 +1049,51 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       Boolean(block.mitigated) &&
       !isBlockInPriceZone(block.bottom, block.top, options.currentPrice, lastCandle);
 
-    const isEn = options.locale === "en";
-    const validPosPrices = (options.activePositionPrices ?? []).filter(
-      (p) => typeof p === "number" && Number.isFinite(p) && p > 0,
-    );
-    const posTol =
-      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
-        ? options.atrValue * 0.5
-        : 0;
-    const resolveSmcZoneMeta = (block: SmcTaggedBlock) => {
+    const resolveSmcZoneMeta = (block: SmcTaggedBlock, kind: "ob" | "breaker") => {
       const priceInZone = isBlockInPriceZone(
         block.bottom,
         block.top,
         options.currentPrice,
         lastCandle,
       );
-      const midlineVisibility: "always" | "hover" =
-        options.clarityMode === "full" || priceInZone ? "always" : "hover";
-      let proximity = proxScale
-        ? computePriceProximity(block.bottom, block.top, proxScale)
-        : undefined;
-      if (
-        proximity !== undefined &&
-        options.clarityMode !== "full" &&
-        validPosPrices.length > 0 &&
-        !priceInZone
-      ) {
+      const midlineVisibility = "always" as const;
+      const grade = scoreSmcZoneReaction(
+        {
+          bottom: block.bottom,
+          top: block.top,
+          mitigated: block.mitigated,
+          isBreaker: block.isBreaker,
+          displacement: block.displacement,
+          hasFvg: block.hasFvg,
+          kind,
+        },
+        smcScoringCtx,
+      );
+      let proximity = grade.visualProximity;
+      if (validPosPrices.length > 0 && !priceInZone) {
         const lo = Math.min(block.bottom, block.top) - posTol;
         const hi = Math.max(block.bottom, block.top) + posTol;
         const nearActivePos = validPosPrices.some((p) => p >= lo && p <= hi);
         if (!nearActivePos) {
-          proximity = Number((proximity * 0.62).toFixed(3));
+          proximity = Number((proximity * 0.65).toFixed(3));
         }
       }
-      return { midlineVisibility, proximity };
+      return { midlineVisibility, proximity, grade, priceInZone };
     };
 
     // Bullish OB (+OB Demand / Cầu)
     bullObs.forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
-      const { midlineVisibility, proximity } = resolveSmcZoneMeta(ob);
+      const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(ob, "ob");
+      const midPrice = (ob.top + ob.bottom) / 2;
+      const textMeta = formatZoneQualityLabels({
+        title: isEn ? "+OB (Demand)" : "+OB (Cầu)",
+        shortTag: "+OB",
+        grade,
+        isEn,
+        priceInside: priceInZone,
+        midlineSummary: `50% MT ${formatPivotPrice(midPrice, options.decimals)}`,
+      });
       boxes.push({
         id: `smc-bull-ob-${idx}`,
         top: ob.top,
@@ -789,21 +1103,38 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         color: isDark
           ? isMit
             ? "rgba(16, 185, 129, 0.03)"
-            : "rgba(16, 185, 129, 0.065)"
+            : grade.isInstitutional
+              ? "rgba(16, 185, 129, 0.10)"
+              : grade.isHighReaction
+                ? "rgba(16, 185, 129, 0.075)"
+                : "rgba(16, 185, 129, 0.045)"
           : isMit
             ? "rgba(13, 148, 136, 0.08)"
-            : "rgba(13, 148, 136, 0.22)",
+            : grade.isInstitutional
+              ? "rgba(13, 148, 136, 0.25)"
+              : grade.isHighReaction
+                ? "rgba(13, 148, 136, 0.20)"
+                : "rgba(13, 148, 136, 0.12)",
         borderColor: isDark
           ? isMit
             ? "rgba(52, 211, 153, 0.32)"
-            : "rgba(52, 211, 153, 0.68)"
+            : grade.isInstitutional
+              ? "rgba(52, 211, 153, 0.88)"
+              : grade.isHighReaction
+                ? "rgba(52, 211, 153, 0.72)"
+                : "rgba(52, 211, 153, 0.46)"
           : isMit
             ? "rgba(15, 118, 110, 0.42)"
-            : "rgba(15, 118, 110, 0.85)",
+            : grade.isInstitutional
+              ? "rgba(15, 118, 110, 0.94)"
+              : grade.isHighReaction
+                ? "rgba(15, 118, 110, 0.82)"
+                : "rgba(15, 118, 110, 0.58)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
-        borderWidth: isMit ? 1 : 1.25,
-        label: isEn ? "+OB (Demand)" : "+OB (Cầu)",
-        compactLabel: "+OB",
+        borderWidth: isMit ? 1 : grade.isInstitutional ? 1.6 : grade.isHighReaction ? 1.35 : 1.1,
+        label: textMeta.label,
+        compactLabel: textMeta.compactLabel,
+        hoverLabel: textMeta.hoverLabel,
         labelColor: isDark ? "#6EE7B7" : "#065F46",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
         labelAlign: "bottom-left",
@@ -821,14 +1152,28 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "ob",
         direction: "bull",
-        ...(proximity !== undefined ? { proximity } : {}),
+        proximity,
+        ...(grade.isInstitutional
+          ? { glowIntensity: 0.85 }
+          : grade.isHighReaction
+            ? { glowIntensity: 0.65 }
+            : {}),
       });
     });
 
     // Bearish OB (-OB Supply / Cung)
     bearObs.forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
-      const { midlineVisibility, proximity } = resolveSmcZoneMeta(ob);
+      const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(ob, "ob");
+      const midPrice = (ob.top + ob.bottom) / 2;
+      const textMeta = formatZoneQualityLabels({
+        title: isEn ? "-OB (Supply)" : "-OB (Cung)",
+        shortTag: "-OB",
+        grade,
+        isEn,
+        priceInside: priceInZone,
+        midlineSummary: `50% MT ${formatPivotPrice(midPrice, options.decimals)}`,
+      });
       boxes.push({
         id: `smc-bear-ob-${idx}`,
         top: ob.top,
@@ -838,21 +1183,38 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         color: isDark
           ? isMit
             ? "rgba(244, 63, 94, 0.03)"
-            : "rgba(244, 63, 94, 0.065)"
+            : grade.isInstitutional
+              ? "rgba(244, 63, 94, 0.10)"
+              : grade.isHighReaction
+                ? "rgba(244, 63, 94, 0.075)"
+                : "rgba(244, 63, 94, 0.045)"
           : isMit
             ? "rgba(225, 29, 72, 0.08)"
-            : "rgba(225, 29, 72, 0.22)",
+            : grade.isInstitutional
+              ? "rgba(225, 29, 72, 0.25)"
+              : grade.isHighReaction
+                ? "rgba(225, 29, 72, 0.20)"
+                : "rgba(225, 29, 72, 0.12)",
         borderColor: isDark
           ? isMit
             ? "rgba(251, 113, 133, 0.32)"
-            : "rgba(251, 113, 133, 0.68)"
+            : grade.isInstitutional
+              ? "rgba(251, 113, 133, 0.88)"
+              : grade.isHighReaction
+                ? "rgba(251, 113, 133, 0.72)"
+                : "rgba(251, 113, 133, 0.46)"
           : isMit
             ? "rgba(190, 18, 60, 0.42)"
-            : "rgba(190, 18, 60, 0.85)",
+            : grade.isInstitutional
+              ? "rgba(190, 18, 60, 0.94)"
+              : grade.isHighReaction
+                ? "rgba(190, 18, 60, 0.82)"
+                : "rgba(190, 18, 60, 0.58)",
         ...(isMit ? { borderStyle: "dotted" as const } : {}),
-        borderWidth: isMit ? 1 : 1.25,
-        label: isEn ? "-OB (Supply)" : "-OB (Cung)",
-        compactLabel: "-OB",
+        borderWidth: isMit ? 1 : grade.isInstitutional ? 1.6 : grade.isHighReaction ? 1.35 : 1.1,
+        label: textMeta.label,
+        compactLabel: textMeta.compactLabel,
+        hoverLabel: textMeta.hoverLabel,
         labelColor: isDark ? "#FDA4AF" : "#881337",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
         labelAlign: "top-left",
@@ -870,14 +1232,28 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "ob",
         direction: "bear",
-        ...(proximity !== undefined ? { proximity } : {}),
+        proximity,
+        ...(grade.isInstitutional
+          ? { glowIntensity: 0.85 }
+          : grade.isHighReaction
+            ? { glowIntensity: 0.65 }
+            : {}),
       });
     });
 
     // Bullish Breakers (+BB Support / Đỡ)
     bullBbs.forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
-      const { midlineVisibility, proximity } = resolveSmcZoneMeta(bb);
+      const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(bb, "breaker");
+      const midPrice = (bb.top + bb.bottom) / 2;
+      const textMeta = formatZoneQualityLabels({
+        title: isEn ? "+BB (Support)" : "+BB (Đỡ)",
+        shortTag: "+BB",
+        grade,
+        isEn,
+        priceInside: priceInZone,
+        midlineSummary: `50% MT ${formatPivotPrice(midPrice, options.decimals)}`,
+      });
       boxes.push({
         id: `smc-bull-bb-${idx}`,
         top: bb.top,
@@ -887,21 +1263,26 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         color: isDark
           ? isMit
             ? "rgba(56, 189, 248, 0.03)"
-            : "rgba(56, 189, 248, 0.06)"
+            : grade.isHighReaction
+              ? "rgba(56, 189, 248, 0.08)"
+              : "rgba(56, 189, 248, 0.045)"
           : isMit
             ? "rgba(59, 130, 246, 0.07)"
-            : "rgba(59, 130, 246, 0.18)",
+            : "rgba(59, 130, 246, 0.16)",
         borderColor: isDark
           ? isMit
             ? "rgba(56, 189, 248, 0.32)"
-            : "rgba(56, 189, 248, 0.68)"
+            : grade.isHighReaction
+              ? "rgba(56, 189, 248, 0.78)"
+              : "rgba(56, 189, 248, 0.52)"
           : isMit
             ? "rgba(37, 99, 235, 0.38)"
-            : "rgba(37, 99, 235, 0.80)",
+            : "rgba(37, 99, 235, 0.78)",
         borderStyle: "dashed",
-        borderWidth: isMit ? 1 : 1.25,
-        label: isEn ? "+BB (Support)" : "+BB (Đỡ)",
-        compactLabel: "+BB",
+        borderWidth: isMit ? 1 : grade.isInstitutional ? 1.55 : grade.isHighReaction ? 1.35 : 1.15,
+        label: textMeta.label,
+        compactLabel: textMeta.compactLabel,
+        hoverLabel: textMeta.hoverLabel,
         labelColor: isDark ? "#7DD3FC" : "#1E40AF",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-left",
@@ -919,14 +1300,24 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "breaker",
         direction: "bull",
-        ...(proximity !== undefined ? { proximity } : {}),
+        proximity,
+        ...(grade.isHighReaction ? { glowIntensity: grade.isInstitutional ? 0.8 : 0.6 } : {}),
       });
     });
 
     // Bearish Breakers (-BB Resist / Cản)
     bearBbs.forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
-      const { midlineVisibility, proximity } = resolveSmcZoneMeta(bb);
+      const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(bb, "breaker");
+      const midPrice = (bb.top + bb.bottom) / 2;
+      const textMeta = formatZoneQualityLabels({
+        title: isEn ? "-BB (Resist)" : "-BB (Cản)",
+        shortTag: "-BB",
+        grade,
+        isEn,
+        priceInside: priceInZone,
+        midlineSummary: `50% MT ${formatPivotPrice(midPrice, options.decimals)}`,
+      });
       boxes.push({
         id: `smc-bear-bb-${idx}`,
         top: bb.top,
@@ -936,21 +1327,26 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         color: isDark
           ? isMit
             ? "rgba(245, 158, 11, 0.03)"
-            : "rgba(245, 158, 11, 0.06)"
+            : grade.isHighReaction
+              ? "rgba(245, 158, 11, 0.08)"
+              : "rgba(245, 158, 11, 0.045)"
           : isMit
             ? "rgba(217, 119, 6, 0.08)"
-            : "rgba(217, 119, 6, 0.20)",
+            : "rgba(217, 119, 6, 0.18)",
         borderColor: isDark
           ? isMit
             ? "rgba(251, 191, 36, 0.32)"
-            : "rgba(251, 191, 36, 0.68)"
+            : grade.isHighReaction
+              ? "rgba(251, 191, 36, 0.78)"
+              : "rgba(251, 191, 36, 0.52)"
           : isMit
             ? "rgba(217, 119, 6, 0.42)"
-            : "rgba(217, 119, 6, 0.85)",
+            : "rgba(217, 119, 6, 0.82)",
         borderStyle: "dashed",
-        borderWidth: isMit ? 1 : 1.25,
-        label: isEn ? "-BB (Resist)" : "-BB (Cản)",
-        compactLabel: "-BB",
+        borderWidth: isMit ? 1 : grade.isInstitutional ? 1.55 : grade.isHighReaction ? 1.35 : 1.15,
+        label: textMeta.label,
+        compactLabel: textMeta.compactLabel,
+        hoverLabel: textMeta.hoverLabel,
         labelColor: isDark ? "#FCD34D" : "#92400E",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "bottom-left",
@@ -968,14 +1364,14 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         glassStyle: true,
         kind: "breaker",
         direction: "bear",
-        ...(proximity !== undefined ? { proximity } : {}),
+        proximity,
+        ...(grade.isHighReaction ? { glowIntensity: grade.isInstitutional ? 0.8 : 0.6 } : {}),
       });
     });
 
-    // Qualified Fair Value Gaps (+FVG / -FVG with 50% Consequent Encroachment)
+    // Qualified Fair Value Gaps (+FVG / -FVG with 50% Consequent Encroachment) — unlimited reachable FVGs
     if (options.smcData?.fvg && options.smcData.fvg.length > 0) {
       const smcProBias = resolveSmcProBias(suite, options.currentPrice, options.smcData);
-      const maxFvgPerSide = (options.clarityMode ?? "focus") === "full" ? 2 : 1;
       const existingBullBlocks: SmcTaggedBlock[] = [...bullObs, ...bullBbs];
       const existingBearBlocks: SmcTaggedBlock[] = [...bearObs, ...bearBbs];
 
@@ -988,56 +1384,83 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             Number.isFinite(f.bottom) &&
             f.top > f.bottom &&
             typeof f.timestamp === "number" &&
-            Number.isFinite(f.timestamp),
+            Number.isFinite(f.timestamp) &&
+            isZoneReachable(f.bottom, f.top, corridor, f.direction),
         )
         .map((f) => ({
           ...f,
           startTime: toUnixSeconds(f.timestamp!),
         }));
 
-      const rankAndPickFvg = (
+      const rankAndDedupeFvg = (
         list: typeof fvgCandidates,
         existingSameSide: SmcTaggedBlock[],
       ) => {
-        const nonOverlapping = list.filter((f) => {
+        const scored = list
+          .map((f) => ({
+            fvg: f,
+            grade: scoreSmcZoneReaction(
+              {
+                bottom: f.bottom,
+                top: f.top,
+                mitigated: f.mitigated,
+                qualified: f.qualified,
+                kind: "fvg",
+              },
+              {
+                corridor,
+                confluenceLevels,
+                confluenceBands: [
+                  ...srBands,
+                  ...existingSameSide.map((b) => ({ bottom: b.bottom, top: b.top })),
+                ],
+              },
+            ),
+          }))
+          .filter((item) => item.grade.shouldRender)
+          .sort((a, b) => {
+            if (b.grade.score !== a.grade.score) return b.grade.score - a.grade.score;
+            return b.fvg.startTime - a.fvg.startTime;
+          });
+
+        const kept: typeof scored = [];
+        for (const item of scored) {
           const asBlock: SmcTaggedBlock = {
-            top: f.top,
-            bottom: f.bottom,
-            startTime: f.startTime,
-            endTime: f.startTime,
+            top: item.fvg.top,
+            bottom: item.fvg.bottom,
+            startTime: item.fvg.startTime,
+            endTime: item.fvg.startTime,
             mitigated: false,
             isBreaker: false,
           };
-          return !existingSameSide.some((ex) =>
+          const overlapsExisting = existingSameSide.some((ex) =>
             blocksOverlapVertically(ex, asBlock, options.atrValue),
           );
-        });
-
-        const distToPrice = (f: { top: number; bottom: number }) => {
-          if (!(typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice))) {
-            return 0;
-          }
-          const p = options.currentPrice;
-          if (p >= f.bottom && p <= f.top) return 0;
-          return Math.min(Math.abs(p - f.top), Math.abs(p - f.bottom));
-        };
-
-        return nonOverlapping
-          .sort((a, b) => {
-            if (typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice)) {
-              const dDiff = distToPrice(a) - distToPrice(b);
-              if (Math.abs(dDiff) > 1e-9) return dDiff;
-            }
-            return b.startTime - a.startTime;
-          })
-          .slice(0, maxFvgPerSide);
+          if (overlapsExisting) continue;
+          const overlapsSelf = kept.some((k) =>
+            blocksOverlapVertically(
+              {
+                top: k.fvg.top,
+                bottom: k.fvg.bottom,
+                startTime: k.fvg.startTime,
+                endTime: k.fvg.startTime,
+                mitigated: false,
+                isBreaker: false,
+              },
+              asBlock,
+              options.atrValue,
+            ),
+          );
+          if (!overlapsSelf) kept.push(item);
+        }
+        return kept;
       };
 
-      const bullFvgs = rankAndPickFvg(
+      const bullFvgs = rankAndDedupeFvg(
         fvgCandidates.filter((f) => f.direction === "bull"),
         existingBullBlocks,
       );
-      const bearFvgs = rankAndPickFvg(
+      const bearFvgs = rankAndDedupeFvg(
         fvgCandidates.filter((f) => f.direction === "bear"),
         existingBearBlocks,
       );
@@ -1047,25 +1470,34 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         ["bear", bearFvgs],
       ] as const) {
         const isBull = side === "bull";
-        items.forEach((f, idx) => {
+        items.forEach(({ fvg: f, grade }, idx) => {
           const priceInZone = isBlockInPriceZone(
             f.bottom,
             f.top,
             options.currentPrice,
             lastCandle,
           );
-          const midlineVisibility: "always" | "hover" =
-            options.clarityMode === "full" || priceInZone ? "always" : "hover";
-          let proximity = proxScale
-            ? computePriceProximity(f.bottom, f.top, proxScale)
-            : undefined;
-          if (proximity !== undefined && smcProBias !== "neutral") {
+          const midlineVisibility = "always" as const;
+          let proximity = grade.visualProximity;
+          if (smcProBias !== "neutral") {
             if (f.direction === smcProBias) {
-              proximity = Number(Math.min(1, proximity + 0.12).toFixed(3));
-            } else if ((options.clarityMode ?? "focus") !== "full" && !priceInZone) {
-              proximity = Number((proximity * 0.68).toFixed(3));
+              proximity = Number(Math.min(1, proximity + 0.08).toFixed(3));
+            } else if (!priceInZone) {
+              proximity = Number((proximity * 0.72).toFixed(3));
             }
           }
+
+          const midPrice = (f.top + f.bottom) / 2;
+          const textMeta = formatZoneQualityLabels({
+            title: isBull
+              ? isEn ? "+FVG (Imbalance)" : "+FVG (Mất Cân Bằng)"
+              : isEn ? "-FVG (Imbalance)" : "-FVG (Mất Cân Bằng)",
+            shortTag: isBull ? "+FVG" : "-FVG",
+            grade,
+            isEn,
+            priceInside: priceInZone,
+            midlineSummary: `CE 50% ${formatPivotPrice(midPrice, options.decimals)}`,
+          });
 
           boxes.push({
             id: `smc-fvg-${side}-${idx}`,
@@ -1076,28 +1508,23 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               barStepSec > 0 ? currentChartTime + barStepSec * 12 : f.startTime + 3600,
             color: isDark
               ? isBull
-                ? "rgba(16, 185, 129, 0.045)"
-                : "rgba(244, 63, 94, 0.045)"
+                ? grade.isHighReaction ? "rgba(16, 185, 129, 0.065)" : "rgba(16, 185, 129, 0.035)"
+                : grade.isHighReaction ? "rgba(244, 63, 94, 0.065)" : "rgba(244, 63, 94, 0.035)"
               : isBull
                 ? "rgba(13, 148, 136, 0.14)"
                 : "rgba(225, 29, 72, 0.14)",
             borderColor: isDark
               ? isBull
-                ? "rgba(52, 211, 153, 0.55)"
-                : "rgba(251, 113, 133, 0.55)"
+                ? grade.isHighReaction ? "rgba(52, 211, 153, 0.72)" : "rgba(52, 211, 153, 0.42)"
+                : grade.isHighReaction ? "rgba(251, 113, 133, 0.72)" : "rgba(251, 113, 133, 0.42)"
               : isBull
                 ? "rgba(15, 118, 110, 0.68)"
                 : "rgba(190, 18, 60, 0.68)",
             borderStyle: "dashed",
-            borderWidth: 1,
-            label: isBull
-              ? isEn
-                ? "+FVG (Imbalance)"
-                : "+FVG (Mất Cân Bằng)"
-              : isEn
-                ? "-FVG (Imbalance)"
-                : "-FVG (Mất Cân Bằng)",
-            compactLabel: isBull ? "+FVG" : "-FVG",
+            borderWidth: grade.isInstitutional ? 1.5 : grade.isHighReaction ? 1.3 : 1,
+            label: textMeta.label,
+            compactLabel: textMeta.compactLabel,
+            hoverLabel: textMeta.hoverLabel,
             labelColor: isDark
               ? isBull
                 ? "#6EE7B7"
@@ -1121,16 +1548,18 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             glassStyle: true,
             kind: "fvg",
             direction: side,
-            ...(proximity !== undefined ? { proximity } : {}),
+            proximity,
+            ...(grade.isHighReaction ? { glowIntensity: grade.isInstitutional ? 0.8 : 0.62 } : {}),
           });
         });
       }
     }
   }
 
-  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
+  // 3. ICT Killzones (always top 3px timeline ribbon — zero candle occlusion, max M30)
   if (indicators.kz && suite?.killzones && isKillzoneVisibleTimeframe(options.timeframe)) {
-    for (const kz of suite.killzones) {
+    const kzList = suite.killzones.slice(-12);
+    for (const kz of kzList) {
       let col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.12)";
       let borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.55)";
       let txtCol = isDark ? "#93C5FD" : "#1D4ED8";
@@ -1175,11 +1604,11 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: txtCol,
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-center",
-        midline: true,
+        midline: false,
         midlineLabel: "50%",
         midlineColor: txtCol,
         glassStyle: true,
-        displayMode: "box",
+        displayMode: "ribbon",
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,
@@ -1402,22 +1831,27 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
 export type CleanMarkersOptions = {
   suite?: DeskIndicatorSuite;
+  srData?: DeskSeriesIndicators["sr"] | null;
+  smcData?: Pick<DeskSmcResponse, "fvg"> | null;
   indicators: IndicatorVisibility;
   candleData?: TradingCandle[];
   liquiditySweeps?: LiquiditySweepResult | null;
+  currentPrice?: number;
+  atrValue?: number;
+  isLiveBarUnclosed?: boolean;
   locale?: "vi" | "en";
-  clarityMode?: IndicatorClarityMode;
   activePositionPrices?: number[];
   isDark?: boolean;
 };
 
 /**
  * Builds indicator suite markers:
- * - Confirmed Liquidity Sweeps (SWEEP BSL / SWEEP SSL)
- * - Live intra-bar liquidity raid warning (⚡ QUÉT LIVE)
+ * - Confirmed Liquidity Sweeps (SWEEP BSL / SWEEP SSL, capped to 3 recent)
+ * - Live intra-bar liquidity raid warning (⚡ BSL... / ⚡ SSL...)
+ * - Location-Gated Price Action Triggers (Pinbar / Engulfing / Inside Bar Breakout)
  */
 export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[] {
-  const { indicators, liquiditySweeps, locale = "vi" } = options;
+  const { indicators, liquiditySweeps } = options;
   const isDark = options.isDark ?? true;
   const markers: TradingMarker[] = [];
 
@@ -1426,10 +1860,7 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
   }
 
   if (indicators.liq && liquiditySweeps) {
-    const recentSweeps =
-      options.clarityMode === "full"
-        ? liquiditySweeps.recentSweeps
-        : liquiditySweeps.recentSweeps.slice(0, 3);
+    const recentSweeps = liquiditySweeps.recentSweeps.slice(0, 3);
     for (const ev of recentSweeps) {
       if (ev.sweepTime == null) continue;
       const isBsl = ev.side === "buy_side";
@@ -1459,6 +1890,87 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
         priority: 95,
       });
     }
+  }
+
+  if (indicators.pa && options.candleData && options.candleData.length >= 6) {
+    const anchors: PaLocationAnchor[] = [];
+    const lastClose = options.currentPrice ?? options.candleData[options.candleData.length - 1]!.close;
+    const pad =
+      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
+        ? options.atrValue * 0.2
+        : Math.max(lastClose * 0.001, 1e-6);
+
+    if (indicators.sr && options.srData?.levels) {
+      for (const lv of options.srData.levels) {
+        if (!Number.isFinite(lv.price)) continue;
+        anchors.push({
+          low: lv.zoneLow ?? lv.price - pad,
+          high: lv.zoneHigh ?? lv.price + pad,
+          source: "sr",
+          direction: lv.kind === "support" ? "bull" : "bear",
+        });
+      }
+    }
+
+    if (indicators.ob && options.suite?.smc) {
+      for (const b of options.suite.smc.bullObs) {
+        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bull" });
+      }
+      for (const b of options.suite.smc.bearObs) {
+        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bear" });
+      }
+      for (const b of options.suite.smc.bullBbs) {
+        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bull" });
+      }
+      for (const b of options.suite.smc.bearBbs) {
+        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bear" });
+      }
+    }
+
+    if (indicators.ob && options.smcData?.fvg) {
+      for (const f of options.smcData.fvg) {
+        if (!f.mitigated && f.qualified) {
+          anchors.push({ low: f.bottom, high: f.top, source: "fvg", direction: f.direction });
+        }
+      }
+    }
+
+    if (indicators.htf && options.suite?.htf) {
+      const { pdh, pdl, pwh, pwl } = options.suite.htf;
+      for (const lvl of [pdh, pdl, pwh, pwl]) {
+        if (typeof lvl === "number" && Number.isFinite(lvl)) {
+          anchors.push({ low: lvl - pad, high: lvl + pad, source: "htf", direction: "neutral" });
+        }
+      }
+    }
+
+    if (indicators.liq && liquiditySweeps) {
+      for (const p of [...liquiditySweeps.unsweptBsl, ...liquiditySweeps.unsweptSsl]) {
+        anchors.push({
+          low: p.level - pad,
+          high: p.level + pad,
+          source: "liq",
+          direction: p.side === "buy_side" ? "bear" : "bull",
+        });
+      }
+      for (const s of liquiditySweeps.recentSweeps) {
+        anchors.push({
+          low: s.level - pad,
+          high: s.level + pad,
+          source: "liq",
+          direction: s.side === "buy_side" ? "bear" : "bull",
+        });
+      }
+    }
+
+    markers.push(
+      ...detectLocationGatedPaTriggers({
+        candles: options.candleData,
+        anchors,
+        isLiveBarUnclosed: options.isLiveBarUnclosed,
+        isDark,
+      }),
+    );
   }
 
   return markers;
@@ -1565,11 +2077,12 @@ export type CleanSegmentsOptions = {
   decimals?: number;
   symbol?: string;
   timeframe?: string;
-  structureEvents?: unknown;
+  structureEvents?: DeskSmcResponse["structure"] | null;
+  swings?: DeskSmcResponse["swings"] | null;
+  premiumDiscount?: DeskSmcResponse["premiumDiscount"] | null;
   liquidity?: unknown;
   liquiditySweeps?: LiquiditySweepResult | null;
   locale?: "vi" | "en";
-  clarityMode?: IndicatorClarityMode;
   activePositionPrices?: number[];
   isDark?: boolean;
 };
@@ -1606,7 +2119,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
   }
 
   const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
-  const clarityMode = options.clarityMode ?? "focus";
+  const segCorridor = computeReachableCorridor(options.currentPrice, candles, options.atrValue);
 
   // Pivot Points MTF Fibonacci Segments (Pine Script Pro Section 7)
   if (indicators.pp && pivot) {
@@ -1739,7 +2252,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
                     ...(isCoreHistoricalTag ? { inlineTag: spec.name } : {}),
                   }
                 : {}),
-              ...(keepActiveLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
+              ...(keepActiveLabel ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
               labelColor: pivotColor,
               labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -1813,7 +2326,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             extend: "right",
             labelLane: "analysis",
             label: keepLabel ? `${spec.name} ${formatPivotPrice(val, options.decimals)}` : undefined,
-            ...(keepLabel && clarityMode !== "full" ? { compactLabel: spec.name } : {}),
+            ...(keepLabel ? { compactLabel: spec.name } : {}),
             labelPosition: "right",
             labelColor: pivotColor,
             labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -1870,7 +2383,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           extend: "right",
           labelLane: "analysis",
           label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
-          ...(clarityMode !== "full" ? { compactLabel: item.name } : {}),
+          compactLabel: item.name,
           labelPosition: "right",
           labelColor: item.color,
           labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -1895,6 +2408,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
 
     for (const pool of [...unsweptBsl, ...unsweptSsl]) {
       const isBsl = pool.side === "buy_side";
+      if (!isZoneReachable(pool.level, pool.level, segCorridor, isBsl ? "bear" : "bull")) {
+        continue;
+      }
       const prox = proxScale ? computePriceProximity(pool.level, pool.level, proxScale) : 0.75;
       const isHot = prox >= 0.8;
       const color = isDark
@@ -1931,7 +2447,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         extend: "right",
         labelLane: "analysis",
         label: `${compactTag} ${formatPivotPrice(pool.level, options.decimals)}`,
-        ...(clarityMode !== "full" ? { compactLabel: compactTag } : {}),
+        compactLabel: compactTag,
         labelPosition: "right",
         labelColor: color,
         labelBgColor: isDark ? "rgba(19, 23, 34, 0.86)" : "rgba(255, 255, 255, 0.88)",
@@ -1973,10 +2489,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       });
     }
 
-    const sweptTrails =
-      options.clarityMode === "full"
-        ? recentSweeps.slice(0, 6)
-        : recentSweeps.slice(0, 3);
+    const sweptTrails = recentSweeps.slice(0, 2);
     for (const swept of sweptTrails) {
       if (swept.sweepTime == null) continue;
       const isBsl = swept.side === "buy_side";
@@ -1989,9 +2502,187 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         color: isDark ? (isBsl ? "#FB7185" : "#10B981") : (isBsl ? "#E11D48" : "#0D9488"),
         lineWidth: 1,
         lineStyle: "dotted",
-        opacity: isDark ? 0.32 : 0.48,
+        opacity: isDark ? 0.28 : 0.42,
         endpoint: "circle",
         kind: "liquidity",
+      });
+    }
+  }
+
+  // Market Structure (BOS / CHoCH / MSS) + Dealing Range Equilibrium (EQ 50%)
+  if (indicators.structure) {
+    const parseIsoSec = (iso?: string): number | null => {
+      if (!iso) return null;
+      const ms = Date.parse(iso);
+      return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+    };
+    const candleStep =
+      candles && candles.length >= 2
+        ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+        : 300;
+    const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
+
+    let structEvents = options.structureEvents ?? [];
+    let swings = options.swings ?? [];
+    let pd = options.premiumDiscount ?? null;
+
+    if (structEvents.length === 0 && candles && candles.length >= 20) {
+      const ohlc = candles.map((c) => ({
+        timestamp: toUnixMillis(c.time),
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume,
+      }));
+      const swingLen = defaultSwingLength(options.timeframe ?? "h1");
+      const computedSwings = detectSwings(ohlc, swingLen);
+      swings = computedSwings;
+      structEvents = detectBosChoch(ohlc, computedSwings, {
+        decimals: options.decimals ?? 5,
+        maxEvents: 10,
+      }).map((ev) => ({
+        type: ev.type,
+        direction: ev.direction,
+        level: ev.level,
+        displacement: ev.displacement,
+        hasFvg: ev.hasFvg,
+        time: ev.time,
+        brokenTime: ev.brokenTime,
+        brokenIndex: ev.brokenIndex,
+        swingIndex: ev.swingIndex,
+      }));
+      if (!pd) {
+        const computedPd = computePremiumDiscount(ohlc, computedSwings, {
+          decimals: options.decimals ?? 5,
+        });
+        if (computedPd) {
+          pd = {
+            zone: computedPd.zone,
+            position: computedPd.position,
+            equilibrium: computedPd.equilibrium,
+            dealingRangeHigh: computedPd.dealingRangeHigh,
+            dealingRangeLow: computedPd.dealingRangeLow,
+            impulse: computedPd.impulse,
+            levels: {
+              ote618: computedPd.levels.ote618,
+              ote705: computedPd.levels.ote705,
+              fib50: computedPd.levels.fib50,
+            },
+          };
+        }
+      }
+    }
+
+    const refPrice =
+      typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice) && options.currentPrice > 0
+        ? options.currentPrice
+        : lastCandle?.close ?? 0;
+    const safeAtr =
+      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
+        ? options.atrValue
+        : refPrice > 0
+          ? refPrice * 0.002
+          : 1;
+    const dedupeTol = safeAtr * 0.25;
+    const maxStruct = 6;
+
+    const swingTimeByIndex = new Map<number, number>();
+    for (const sw of swings) {
+      const t =
+        parseIsoSec(sw.time) ??
+        (candles && sw.index >= 0 && sw.index < candles.length
+          ? toUnixSeconds(candles[sw.index]!.time)
+          : null);
+      if (t !== null) swingTimeByIndex.set(sw.index, t);
+    }
+
+    const sortedEvents = [...structEvents]
+      .filter((ev) => Number.isFinite(ev.level) && ev.level > 0)
+      .sort((a, b) => (b.brokenIndex ?? 0) - (a.brokenIndex ?? 0));
+
+    const keptLevels: number[] = [];
+    let emittedStruct = 0;
+    for (let i = 0; i < sortedEvents.length && emittedStruct < maxStruct; i++) {
+      const ev = sortedEvents[i]!;
+      if (keptLevels.some((lv) => Math.abs(lv - ev.level) <= dedupeTol)) {
+        continue;
+      }
+      const t2 =
+        parseIsoSec(ev.brokenTime) ??
+        (candles && typeof ev.brokenIndex === "number" && ev.brokenIndex >= 0 && ev.brokenIndex < candles.length
+          ? toUnixSeconds(candles[ev.brokenIndex]!.time)
+          : lastCandle?.time ?? null);
+      if (t2 === null) continue;
+
+      const rawT1 =
+        (typeof ev.swingIndex === "number" ? swingTimeByIndex.get(ev.swingIndex) : undefined) ??
+        parseIsoSec(ev.time) ??
+        (candles && typeof ev.swingIndex === "number" && ev.swingIndex >= 0 && ev.swingIndex < candles.length
+          ? toUnixSeconds(candles[ev.swingIndex]!.time)
+          : undefined) ??
+        t2 - candleStep * 8;
+      const t1 = rawT1 < t2 ? rawT1 : t2 - candleStep * 4;
+
+      const isBull = ev.direction === "bull";
+      const isMss = ev.type === "mss";
+      const isChoch = ev.type === "choch";
+      const color = isMss
+        ? isDark
+          ? isBull ? "#22D3EE" : "#F59E0B"
+          : isBull ? "#0891B2" : "#D97706"
+        : isDark
+          ? isBull ? "#34D399" : "#FB7185"
+          : isBull ? "#059669" : "#E11D48";
+
+      const tag = isMss ? "MSS ⚡" : isChoch ? "CHoCH" : "BOS";
+      keptLevels.push(ev.level);
+      emittedStruct += 1;
+
+      segments.push({
+        id: `struct-${ev.type}-${ev.direction}-${emittedStruct}-${Math.round(ev.level * 100)}`,
+        t1,
+        t2,
+        y1: ev.level,
+        y2: ev.level,
+        color,
+        lineWidth: isMss ? 1.75 : isChoch ? 1.25 : 1,
+        lineStyle: isMss ? "solid" : isChoch ? "dashed" : "dotted",
+        opacity: isMss ? 0.92 : isChoch ? 0.78 : 0.62,
+        label: tag,
+        labelPosition: "center",
+        labelLane: "inline",
+        labelColor: color,
+        labelBgColor: isDark ? "rgba(19, 23, 34, 0.86)" : "rgba(255, 255, 255, 0.88)",
+        kind: ev.type,
+      });
+    }
+
+    if (pd && typeof pd.equilibrium === "number" && Number.isFinite(pd.equilibrium) && pd.equilibrium > 0 && lastCandle) {
+      const eq = pd.equilibrium;
+      const eqColor = isDark ? "#A78BFA" : "#7C3AED";
+      const eqProx = proxScale ? computePriceProximity(eq, eq, proxScale) : 0.7;
+      segments.push({
+        id: "pd-eq-50",
+        t1: lastCandle.time - candleStep * 12,
+        t2: lastCandle.time + candleStep * 6,
+        y1: eq,
+        y2: eq,
+        color: eqColor,
+        lineWidth: 1,
+        lineStyle: "dashed",
+        opacity: 0.58,
+        fadeStart: true,
+        proximity: eqProx,
+        extend: "right",
+        labelLane: "analysis",
+        label: `EQ 50% ${formatPivotPrice(eq, options.decimals)}`,
+        compactLabel: "EQ 50%",
+        labelPosition: "right",
+        labelColor: eqColor,
+        labelBgColor: isDark ? "rgba(19, 23, 34, 0.86)" : "rgba(255, 255, 255, 0.88)",
+        glassBorderColor: isDark ? "rgba(167, 139, 250, 0.25)" : "rgba(124, 58, 237, 0.25)",
+        kind: "ray",
       });
     }
   }
@@ -1999,7 +2690,6 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
   const merged = mergeConfluentAnalysisRays(segments, {
     atrValue: options.atrValue,
     decimals: options.decimals,
-    clarityMode,
   });
   const hasActivePos = Boolean(
     options.activePositionPrices && options.activePositionPrices.some((p) => Number.isFinite(p) && p > 0),
@@ -2007,7 +2697,6 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
   return applyAnalysisRailBudget(merged, {
     currentPrice: options.currentPrice,
     maxPerSide: hasActivePos ? 2 : 3,
-    clarityMode,
     activePositionPrices: options.activePositionPrices,
     atrValue: options.atrValue,
   });

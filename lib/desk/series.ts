@@ -67,11 +67,11 @@ function buildIndicators(
     htfBars,
   });
 
-  // AIO Pine pattern S/R (fallback → swing cluster)
+  // AIO Pine pattern S/R (fallback → swing cluster) — keep all active levels (up to 20)
   const sr = computeSupportResistance(full, {
     swingLength: defaultSwingLength(timeframe),
     decimals,
-    maxLevels: 3,
+    maxLevels: 20,
     method: "aio_pattern",
   });
 
@@ -88,7 +88,7 @@ function buildIndicators(
   const vwap = computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 });
   const ema = computeEmaPack(suiteBars);
   const orderFlow = computeOrderFlowSession(suiteBars, { anchor: "Daily", vaPct: 70 });
-  const smcBlocks = computeSmcOrderBlocks(suiteBars, { timeframe, maxCount: 6 });
+  const smcBlocks = computeSmcOrderBlocks(suiteBars, { timeframe, maxCount: 24 });
   const htf = computeHtfLevels(suiteBars);
   const killzones = computeIctKillzones(suiteBars, { maxSessions: 150 });
   const mtfDashboard = computeMtfDashboard(suiteBars, {

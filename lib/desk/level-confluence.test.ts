@@ -146,16 +146,14 @@ describe("mergeConfluentAnalysisRays", () => {
 });
 
 describe("applyAnalysisRailBudget", () => {
-  it("keeps top 3 above and top 3 below currentPrice static and demotes overflow rays to hover-only", () => {
+  it("preserves all merged analysis rays so critical HTF/Liquidity levels are never dropped", () => {
     const currentPrice = 3650;
     const segments: TradingSegment[] = [
-      // 5 above price
       makeRay({ id: "liq-bsl-1", y1: 3685, label: "BSL 3685.00", kind: "liquidity", proximity: 0.95 }),
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.8 }),
       makeRay({ id: "pp-cur-R1", y1: 3740, label: "R1 3740.00", kind: "custom", proximity: 0.65 }),
       makeRay({ id: "htf-d2High", y1: 3780, label: "2D High 3780.00", proximity: 0.35 }),
       makeRay({ id: "htf-pwh", y1: 3900, label: "PWH 3900.00", proximity: 0.05 }),
-      // 5 below price
       makeRay({ id: "pp-cur-P", y1: 3647, label: "P 3647.00", kind: "custom", proximity: 1.0 }),
       makeRay({ id: "htf-pdl", y1: 3580, label: "PDL 3580.00", proximity: 0.78 }),
       makeRay({ id: "liq-ssl-1", y1: 3557, label: "SSL 3557.00", kind: "liquidity", proximity: 0.62 }),
@@ -165,24 +163,15 @@ describe("applyAnalysisRailBudget", () => {
 
     const budgeted = applyAnalysisRailBudget(segments, {
       currentPrice,
-      maxPerSide: 3,
     });
 
-    // All 10 segments remain in output (so hovering still reveals demoted levels)
     expect(budgeted.length).toBe(10);
-
-    const staticLabels = budgeted.filter((s) => s.label && s.labelVisibility !== "hover");
-    const hoverLabels = budgeted.filter((s) => s.label && s.labelVisibility === "hover");
-    expect(staticLabels.length).toBe(6);
-    expect(hoverLabels.length).toBe(4);
-    expect(hoverLabels.every((s) => (s.opacity ?? 1) <= 0.18)).toBe(true);
-    expect(hoverLabels.every((s) => s.priceScaleTick === true)).toBe(true);
-    expect(staticLabels.some((s) => s.id === "liq-bsl-1")).toBe(true);
-    expect(staticLabels.some((s) => s.id === "pp-cur-P")).toBe(true);
-    expect(hoverLabels.some((s) => s.id === "htf-pwh")).toBe(true);
+    expect(budgeted.every((s) => Boolean(s.label) && s.labelVisibility !== "hover")).toBe(true);
+    expect(budgeted.some((s) => s.id === "htf-pwh")).toBe(true);
+    expect(budgeted.some((s) => s.id === "pp-cur-S1")).toBe(true);
   });
 
-  it("dims non-SL/TP-adjacent rays and tightens budget to 2/side when activePositionPrices are given", () => {
+  it("dims non-SL/TP-adjacent rays while keeping all rays visible when activePositionPrices are given", () => {
     const segments: TradingSegment[] = [
       makeRay({ id: "liq-bsl-1", y1: 3685, label: "BSL 3685.00", kind: "liquidity", proximity: 0.9, opacity: 0.8 }),
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.7, opacity: 0.78 }),
@@ -198,10 +187,7 @@ describe("applyAnalysisRailBudget", () => {
       activePositionPrices: [3686], // SL near BSL 3685
     });
 
-    const staticLabels = budgeted.filter((s) => s.label && s.labelVisibility !== "hover");
-    const hoverLabels = budgeted.filter((s) => s.label && s.labelVisibility === "hover");
-    expect(staticLabels.length).toBe(4); // 2/side default when active position exists
-    expect(hoverLabels.length).toBe(2);
+    expect(budgeted.length).toBe(6);
 
     const bsl = budgeted.find((s) => s.id === "liq-bsl-1");
     const pdh = budgeted.find((s) => s.id === "htf-pdh");
@@ -209,7 +195,7 @@ describe("applyAnalysisRailBudget", () => {
     expect(pdh?.opacity).toBeCloseTo(0.45, 2); // 0.78 * 0.58 = 0.45
   });
 
-  it("is a no-op when currentPrice is missing/invalid or clarityMode is full", () => {
+  it("is a no-op when currentPrice is missing/invalid", () => {
     const segments: TradingSegment[] = [
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00" }),
       makeRay({ id: "htf-pwh", y1: 3900, label: "PWH 3900.00" }),
@@ -217,14 +203,8 @@ describe("applyAnalysisRailBudget", () => {
       makeRay({ id: "pp-cur-R2", y1: 3800, label: "R2 3800.00" }),
     ];
 
-    const noPrice = applyAnalysisRailBudget(segments, { currentPrice: undefined, maxPerSide: 3 });
+    const noPrice = applyAnalysisRailBudget(segments, { currentPrice: undefined });
+    expect(noPrice.length).toBe(4);
     expect(noPrice.every((s) => s.labelVisibility !== "hover")).toBe(true);
-
-    const fullMode = applyAnalysisRailBudget(segments, {
-      currentPrice: 3650,
-      maxPerSide: 3,
-      clarityMode: "full",
-    });
-    expect(fullMode.every((s) => s.labelVisibility !== "hover")).toBe(true);
   });
 });
