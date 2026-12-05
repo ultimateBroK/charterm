@@ -42,7 +42,7 @@ export function Part2NghichLyDienThanVinfast() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="nghich-ly-nhiet-dien-than"
-        title="5. Điện ở đâu mà cho xe chạy? Cắm sạc là nuôi sống chuỗi cung ứng than đá xuyên quốc gia"
+        title="Điện ở đâu mà cho xe chạy? Cắm sạc là nuôi sống chuỗi cung ứng than đá xuyên quốc gia"
         subtitle="54% sản lượng điện đến từ nhiệt điện than, bẫy công nghệ lò hơi PC và 2 thế hệ nhà máy điện than Việt Nam"
         badge="An ninh Năng lượng"
         icon={FlameIcon}
@@ -295,7 +295,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giai-ma-cong-nghe-vinfast"
-        title="6. Lõi Xe VinFast: Trái Tim, Bộ Não Trung Quốc & Bức Tường Trụ Sạc Độc Quyền"
+        title="Lõi Xe VinFast: Trái Tim, Bộ Não Trung Quốc & Bức Tường Trụ Sạc Độc Quyền"
         subtitle="Chuỗi cung ứng CATL, Gotion High-Tech, linh kiện Thâm Quyến và đặc quyền chiếm dụng vỉa hè"
         badge="Chuỗi cung ứng & Độc quyền"
         icon={CpuIcon}

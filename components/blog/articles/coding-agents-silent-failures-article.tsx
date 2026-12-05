@@ -45,12 +45,12 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "ao-tuong-vibe-coding", label: "Ảo Tưởng Vibe Coding & Lỗi Hành Vi Ngầm", icon: AlertTriangleIcon, cat: "Hiện tượng", badge: "01" },
-  { id: "vi-sao-phuong-phap-cu-that-bai", label: "Vì Sao LLM-as-a-judge & Unit Test Thất Bại?", icon: ShieldAlertIcon, cat: "Bế tắc", badge: "02" },
-  { id: "kien-truc-flowcheck", label: "Kiến Trúc FlowCheck: Từ Thao Tác UI Đến CodeQL", icon: CpuIcon, cat: "Đột phá", badge: "03" },
-  { id: "thuc-nghiem-benchmark", label: "Thực Nghiệm 30 Bug Ẩn Trên 4 App Thực Tế", icon: LayersIcon, cat: "Benchmark", badge: "04" },
-  { id: "hien-tuong-bao-chua-bug", label: "Nghịch Lý: Prompt Càng Dài, LLM Càng Bênh Bug", icon: BugIcon, cat: "Tâm lý học AI", badge: "05" },
-  { id: "tuong-lai-kiem-chung", label: "Hợp Đồng Hành Vi & Tương Lai Kỹ Nghệ", icon: SparklesIcon, cat: "Tương lai", badge: "06" },
+  { id: "ao-tuong-vibe-coding", label: "Ảo Tưởng Vibe Coding & Lỗi Hành Vi Ngầm", icon: AlertTriangleIcon, cat: "Hiện tượng" },
+  { id: "vi-sao-phuong-phap-cu-that-bai", label: "Vì Sao LLM-as-a-judge & Unit Test Thất Bại?", icon: ShieldAlertIcon, cat: "Bế tắc" },
+  { id: "kien-truc-flowcheck", label: "Kiến Trúc FlowCheck: Từ Thao Tác UI Đến CodeQL", icon: CpuIcon, cat: "Đột phá" },
+  { id: "thuc-nghiem-benchmark", label: "Thực Nghiệm 30 Bug Ẩn Trên 4 App Thực Tế", icon: LayersIcon, cat: "Benchmark" },
+  { id: "hien-tuong-bao-chua-bug", label: "Nghịch Lý: Prompt Càng Dài, LLM Càng Bênh Bug", icon: BugIcon, cat: "Tâm lý học AI" },
+  { id: "tuong-lai-kiem-chung", label: "Hợp Đồng Hành Vi & Tương Lai Kỹ Nghệ", icon: SparklesIcon, cat: "Tương lai" },
 ];
 
 /* ------------------------------------------------------------------ */

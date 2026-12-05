@@ -18,12 +18,12 @@ const COST_TRUST_DATA: BarChartDatum[] = [
   {
     model: "FTMO 2-Step",
     costPer1kDd: 47.5,
-    note: "Phí €439 (~$475) / $10K Static DD · Hoàn phí ở Payout 1 · Trustpilot 4,8/5 (58K+)",
+    note: "Phí €439 (~$475) / $10K Static DD · Hoàn phí ở Payout 1 · Trustpilot 4,8/5 (59K+)",
   },
   {
     model: "The5ers HS New",
     costPer1kDd: 50.6,
-    note: "Phí $405 / $8K Static DD (bị siết 8% ở 50K-100K) · Trustpilot 4,7-4,8/5 (45K+)",
+    note: "Phí $405 / $8K Static DD (bị siết 8% ở 50K-100K) · Trustpilot 4,8/5 (46K+)",
   },
   {
     model: "E8 Pro (8% Static)",

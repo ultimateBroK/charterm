@@ -228,7 +228,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="tong-quan-1-7-2025"
           badge="Phần 1: Khởi nguồn Thể chế"
           icon={SparklesIcon}
-          title="1. Cuộc Tập Trung Quyền Lực Theo Chiều Dọc Chưa Từng Có"
+          title="Cuộc Tập Trung Quyền Lực Theo Chiều Dọc Chưa Từng Có"
           subtitle="Trước khi tin vào những lời hoa mỹ về 'Kỷ nguyên vươn mình', hãy tự vấn 3 câu hỏi sống còn"
           themeColor="amber"
         >
@@ -283,7 +283,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="vi-sao-bay-gio"
           badge="Phần 2: Vũ khí Công nghệ"
           icon={CpuIcon}
-          title="2. Vì Sao Đến Bây Giờ Hà Nội Mới Dám Làm?"
+          title="Vì Sao Đến Bây Giờ Hà Nội Mới Dám Làm?"
           subtitle="Câu trả lời nằm ở Thanh gươm Dữ liệu số và Định danh điện tử do Bộ Công An nắm giữ"
           themeColor="amber"
         >
@@ -319,7 +319,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="tien-le-the-gioi"
           badge="Phần 3: Đối chiếu Quốc tế"
           icon={GlobeIcon}
-          title="3. Chuyện Này Có Tiền Lệ Xảy Ra Trên Thế Giới Chưa?"
+          title="Chuyện Này Có Tiền Lệ Xảy Ra Trên Thế Giới Chưa?"
           subtitle="So sánh với Đan Mạch (2007), Nhật Bản thời Bình Thành và Mô hình Sốc Hy Lạp (2011)"
           themeColor="amber"
         >
@@ -369,7 +369,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="4-giai-doan-chuan-bi"
           badge="Phần 4: Kế hoạch Ngầm"
           icon={LayersIcon}
-          title="4. Chiến Dịch Vây Hãm Suốt Một Thập Kỷ (2016 - 2025)"
+          title="Chiến Dịch Vây Hãm Suốt Một Thập Kỷ (2016 - 2025)"
           subtitle="Cái cảm giác 'vội vàng' chỉ là cơn rung chấn cuối cùng của trận động đất đã âm ỉ qua 4 giai đoạn"
           themeColor="amber"
         >
@@ -448,7 +448,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="4-dong-co-can-xang"
           badge="Phần 5: Khủng hoảng Dòng tiền"
           icon={CoinsIcon}
-          title="5. Ngân Sách Cạn Kiệt & 4 Động Cơ Kinh Tế Đang Hỏng Hóc"
+          title="Ngân Sách Cạn Kiệt & 4 Động Cơ Kinh Tế Đang Hỏng Hóc"
           subtitle="Đây mới là động lực thực sự: Cỗ máy kinh tế sắp hết xăng và cuộc giải cứu trong cơn nguy kịch"
           themeColor="amber"
         >
@@ -503,7 +503,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="3-muc-tieu-thuc-su"
           badge="Phần 6: Thực chất Tài chính"
           icon={BuildingIcon}
-          title="6. 3 Mục Tiêu Thực Sự Sâu & Tàn Khốc Đằng Sau Sáp Nhập"
+          title="3 Mục Tiêu Thực Sự Sâu & Tàn Khốc Đằng Sau Sáp Nhập"
           subtitle="Tái cấu trúc nợ liên tỉnh, gom đất vàng đại dự án và siết kiệt cùng mọi nguồn thu thuế"
           themeColor="amber"
         >
@@ -551,7 +551,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="toc-do-va-kiem-soat"
           badge="Phần 7: Cơ chế Vận hành"
           icon={GaugeIcon}
-          title="7. Tốc Độ Truyền Lệnh Siêu Tốc & Cơ Chế Kiểm Soát Ngược"
+          title="Tốc Độ Truyền Lệnh Siêu Tốc & Cơ Chế Kiểm Soát Ngược"
           subtitle="Loại bỏ cấp Huyện: Biến dòng chỉ đạo thành 'đường ống thẳng' và mạng lưới cảm biến dập tắt bất ổn"
           themeColor="amber"
         >
@@ -592,7 +592,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="ban-co-nhan-su"
           badge="Phần 8: Quyền lực Thượng tầng"
           icon={LandmarkIcon}
-          title="8. Cuộc Sàng Lọc Nhân Sự Cấp Cao & Bàn Cờ Mới"
+          title="Cuộc Sàng Lọc Nhân Sự Cấp Cao & Bàn Cờ Mới"
           subtitle="Tạo lập cơ chế 'Command-and-Control' để đàm phán với đại bàng quốc tế và thanh trừng phe phái cũ"
           themeColor="amber"
         >
@@ -620,7 +620,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="canh-bac-f1-va-rui-ro"
           badge="Phần 9: Điểm Yếu Chết Người"
           icon={ShieldAlertIcon}
-          title="9. Canh Bạc Xe Đua F1: Tốc Độ Kinh Hoàng Nhưng Cực Kỳ Giòn Tan"
+          title="Canh Bạc Xe Đua F1: Tốc Độ Kinh Hoàng Nhưng Cực Kỳ Giòn Tan"
           subtitle="Khi gỡ bỏ toàn bộ lớp đệm an toàn cấp Huyện, một sai lầm nhỏ ở cấp Xã có thể bùng phát thành khủng hoảng toàn vùng"
           themeColor="amber"
         >
@@ -667,7 +667,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           id="cau-hoi-cuoi-cung"
           badge="Phần 10: Tổng kết & Dự phóng"
           icon={HistoryIcon}
-          title="10. Đám Ma Của Bọn Bị Loại Khỏi Cuộc Chơi & Câu Hỏi Cho Tương Lai"
+          title="Đám Ma Của Bọn Bị Loại Khỏi Cuộc Chơi & Câu Hỏi Cho Tương Lai"
           subtitle="Hàng trăm ngàn quan chức mất ghế không tan vào không khí — Họ là những bóng ma ngầm đe dọa bộ máy mới"
           themeColor="amber"
         >

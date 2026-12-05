@@ -98,8 +98,8 @@ const SECTIONS: BlogSectionItem[] = [
 
 const KPI_CARDS = [
   {
-    value: "4 Quỹ · 29 Gói",
-    label: "Phạm vi khảo sát: Goat Funded Trader, FTMO, The5ers và E8 Markets (dữ liệu gốc 10/2026, kiểm chứng lại 03/12/2026)",
+    value: "4 Quỹ · 32 Gói",
+    label: "Phạm vi khảo sát: Goat Funded Trader, FTMO, The5ers và E8 Markets (dữ liệu gốc 10/2026, kiểm chứng lại 05/12/2026)",
   },
   {
     value: "05:00 vs. 06:00",
@@ -111,11 +111,11 @@ const KPI_CARDS = [
   },
   {
     value: "max(Bal, Eq)",
-    label: "Công thức sàn ngày chính thức của The5ers & GFT: khác hoàn toàn kiểu trừ khoản $ cố định của FTMO & E8",
+    label: "Công thức sàn ngày chính thức của The5ers & GFT: khác hoàn toàn kiểu trừ khoản $ cố định của FTMO & E8 One/Pro",
   },
   {
     value: "4,8 vs. Flagged",
-    label: "Trustpilot 12/2026: FTMO (4,8/5) và The5ers (4,7–4,8/5) dẫn đầu; GFT ~3,4–3,5/5; E8 Markets bị rút điểm cảnh báo",
+    label: "Trustpilot 12/2026: FTMO (4,8/5 · 59K+) và The5ers (4,8/5 · 46K+) dẫn đầu; GFT ~3,5/5; E8 Markets bị tạm ẩn điểm",
   },
 ];
 
@@ -127,9 +127,9 @@ const AUDIT_DELTA_ROWS = [
     status: "Đã giải mã",
   },
   {
-    topic: "Cap lãi ngày trên funded của GFT",
-    octDraft: "Ghi $3.000/ngày trên tài khoản funded",
-    decVerified: "GFT nâng lên $4.000/ngày cho các gói challenge chính (1-Step, 2-Step GOAT/Standard, 3-Step); phần vượt bị trừ, không breach",
+    topic: "GFT: Cap lãi $4.000 & gói mới",
+    octDraft: "Ghi $3.000/ngày trên funded; chưa có Instant Daily & 2-Step Premium",
+    decVerified: "GFT nâng cap lãi funded lên $4.000/ngày (challenge chính); bổ sung 2-Step Premium (85% split) & Instant Daily (3% trailing khoá vốn gốc, rút sau 24h)",
     status: "Cập nhật mới",
   },
   {
@@ -139,15 +139,15 @@ const AUDIT_DELTA_ROWS = [
     status: "Đã chuyển mùa",
   },
   {
-    topic: "E8 Markets: ELEV8 & E8 One preset",
-    octDraft: "Chưa rõ ELEV8 còn hiệu lực không; preset E8 One ghi 6%/3%/4% vs 9%/4%/6%",
-    decVerified: "ELEV8 đã ngừng (retired); cấu hình mặc định E8 One là 9% target / 4% daily / 6% dynamic theo quy tắc target = 1,5 x DD",
-    status: "Đã giải mã",
+    topic: "E8 Markets: Classic v.2, ELEV8 & trần VN",
+    octDraft: "Chưa rõ ELEV8; tưởng Classic đã bỏ; chưa ghi nhận giới hạn KYC Việt Nam",
+    decVerified: "ELEV8 đã ngừng; E8 Classic (v.2) quay lại với 4% static (tổng 5 dòng 1-Phase); Signature/Zero tối đa 4 payout; KYC VN trần $200K trên E8 One & hạn chế CME Futures",
+    status: "Cập nhật 05/12",
   },
   {
     topic: "Uy tín chi trả & cảnh báo Trustpilot",
     octDraft: "Chưa đối chiếu hồ sơ đánh giá độc lập bên ngoài trang bán hàng",
-    decVerified: "FTMO 4,8/5 (58K+ review), The5ers 4,7–4,8/5 (45K+ review), GFT 3,4–3,5/5 (tranh chấp copy/VPN), E8 bị rút điểm do fake reviews",
+    decVerified: "FTMO 4,8/5 (59K+ review), The5ers 4,8/5 (46K+ review), GFT ~3,5/5 (tranh chấp copy/VPN), E8 bị Trustpilot tạm ẩn điểm gỡ fake reviews (PropFirmMatch 4,8/5)",
     status: "Bổ sung 12/2026",
   },
 ];
@@ -155,38 +155,38 @@ const AUDIT_DELTA_ROWS = [
 const QUICK_COMPARE_ROWS = [
   {
     metric: "Các gói đang bán",
-    gft: "2-Step Standard, 2-Step GOAT, 1-Step, GOAT BLITZ, Pay Later + 6 gói Instant",
+    gft: "2-Step Standard, 2-Step GOAT, 2-Step Premium, 1-Step, GOAT BLITZ, Pay Later + 7 gói Instant (gồm Instant Daily)",
     ftmo: "2-Step, 1-Step, Instant (+ Futures Growth / Pro)",
     the5ers: "High Stakes (New & Classic), Growth (Pro & Hyper), Bootcamp, Summer Plan (+ Futures)",
-    e8: "E8 One, E8 Pro, E8 Signature, E8 Zero (chỉ còn mô hình 1 bước SimFi™)",
+    e8: "E8 One, E8 Pro, E8 Classic (v.2), E8 Signature, E8 Zero (5 dòng 1-Phase SimFi™)",
   },
   {
     metric: "Mục tiêu lợi nhuận",
-    gft: "2-Step: 10%/5% · GOAT: 8%/6% · 1-Step: 10% · Blitz: 3% · Instant: không",
+    gft: "2-Step: 10%/5% · GOAT: 8%/6% · Premium: 8%/5–6% · 1-Step: 10% · Blitz: 3% · Instant: không",
     ftmo: "2-Step: 10%/5% · 1-Step: 10% · Instant: không · Futures: $3K/$6K/$9K",
     the5ers: "HS: 10%/5% (New) hoặc 8%/5% (Classic) · Growth: 10% · Bootcamp: 6%x3",
-    e8: "One: 6–21% (1,5x DD) · Pro: 8% · Signature: 6% · Zero: 6–6,75%",
+    e8: "One: 6–21% (1,5x DD) · Pro: 8% · Classic v.2: 8% · Signature: 6% · Zero: 6–6,75%",
   },
   {
     metric: "Sàn ngày (Daily DD)",
-    gft: "5% (2-Step), 3% (1-Step từ 01/08/2026, Blitz, Instant), $30 cố định (Goat $1)",
+    gft: "5% (2-Step), 3–5% (Premium), 3% (1-Step từ 01/08/2026, Blitz, Instant), $30 cố định (Goat $1)",
     ftmo: "5% (2-Step), 3% (1-Step, Instant) · Futures Growth eval: không",
     the5ers: "5% (HS 2,5K–25K), 4% (HS 50K–100K), 3% (Growth/Summer), 3% soft (Hyper/Bootcamp funded)",
-    e8: "One: 3–9,2% (hard) · Pro: 2,5% (hard) · Signature: 2% Daily Pause (soft) · Zero: không",
+    e8: "One: 3–9,2% (hard) · Pro: 2,5% (hard) · Classic v.2: 2% hoặc Không · Signature: 2% Daily Pause (soft)",
   },
   {
     metric: "Sàn tổng (Max Loss)",
-    gft: "10% static (2-Step), 6% static (1-Step), 5% trailing (Blitz/HERO), trailing mọi Instant",
+    gft: "10% static (2-Step/Premium), 6% static (1-Step), 5% trailing (Blitz/HERO), 3% trailing khoá vốn gốc (Instant Daily)",
     ftmo: "2-Step: 10% static · 1-Step: 10% EOD trailing · Instant: 10% trailing balance (không reset)",
     the5ers: "HS: 10% static (8% ở 50K–100K) · Growth: 6% static · Bootcamp: 5%/4% · Futures: 4% EOD",
-    e8: "One: 4–14% dynamic (khóa vốn gốc) · Pro: 6–10% static · Signature: 3–4% EOD · Zero: 3% EOD không khóa",
+    e8: "One: 4–14% dynamic (khóa vốn gốc) · Pro: 6–10% static · Classic v.2: 4% static vĩnh viễn · Signature/Zero: 3–4% EOD",
   },
   {
     metric: "Công thức sàn ngày",
     gft: "max(Balance, Equity) tại 17:00 NY trừ X% (biên độ co giãn theo tài khoản)",
     ftmo: "Balance lúc 00:00 CET trừ (X% x vốn gốc) (khoản $ cố định suốt đời TK)",
     the5ers: "max(Balance, Equity) lúc 00:00 server (EET) trừ X% (đo trên equity)",
-    e8: "Số dư đầu ngày lúc 00:00 server trừ (X% x vốn gốc) (khoản $ cố định)",
+    e8: "One/Pro: Số dư đầu ngày trừ (X% x vốn gốc) · Classic v.2 (2%): trên max(Balance, Equity)",
   },
   {
     metric: "Ngày có lãi tối thiểu",
@@ -246,10 +246,10 @@ const QUICK_COMPARE_ROWS = [
   },
   {
     metric: "Trustpilot (12/2026)",
-    gft: "~3,4 – 3,5 / 5 (tranh chấp về copy/VPN khi rút tiền)",
-    ftmo: "~4,8 / 5 (58.000 – 59.000+ đánh giá)",
-    the5ers: "~4,7 – 4,8 / 5 (45.000 – 46.000+ đánh giá)",
-    e8: "Bị Trustpilot tạm rút điểm & gắn cảnh báo fake reviews",
+    gft: "~3,5 / 5 (>1.000 đánh giá · tranh chấp copy/VPN khi rút tiền)",
+    ftmo: "~4,8 / 5 (59.000+ đánh giá)",
+    the5ers: "~4,8 / 5 (46.000+ đánh giá)",
+    e8: "Bị Trustpilot tạm rút điểm & gắn cảnh báo fake reviews (PropFirmMatch 4,8/5)",
   },
 ];
 
@@ -257,13 +257,13 @@ const FOUR_MAX_LOSS_TYPES = [
   {
     type: "Static (Cố định từ vốn gốc)",
     formula: "Vốn ban đầu - X%",
-    firms: "FTMO 2-Step, GFT 2-Step Standard/GOAT, GFT 1-Step, The5ers High Stakes & Growth, E8 Pro (trước payout đầu)",
+    firms: "FTMO 2-Step, GFT 2-Step/Premium & 1-Step, The5ers High Stakes & Growth, E8 Classic (v.2) 4% vĩnh viễn, E8 Pro (trước payout 1)",
     note: "Dễ thở nhất: lãi không kéo sàn lên, càng lãi đệm càng dày",
   },
   {
     type: "Intraday Equity Trailing",
     formula: "Đỉnh equity (hoặc balance) trong ngày - X%",
-    firms: "GFT GOAT BLITZ (5%), GFT Instant HERO (5%, khóa ở vốn gốc và reset sau payout)",
+    firms: "GFT GOAT BLITZ (5%), GFT Instant HERO (5%, khóa vốn gốc & reset sau payout), GFT Instant Daily (3%, khoá vốn gốc)",
     note: "Chặt nhất: chỉ một nhịp lãi nổi rồi quay đầu trong phiên cũng đủ đẩy sàn chạm lệnh",
   },
   {
@@ -350,7 +350,7 @@ const EIGHT_CONTRADICTIONS_ROWS = [
     id: "#6",
     question: "Preset mặc định của E8 One là 6%/3%/4% hay 9%/4%/6%?",
     status: "Đã xác minh",
-    finding: "Cấu hình chuẩn hiển thị ở configurator là 9% target / 4% daily / 6% dynamic theo công thức cố định target = 1,5 x DD (mức 4% DD ứng với 6% target / 3% daily là tùy chọn thấp nhất).",
+    finding: "Cấu hình chuẩn hiển thị ở configurator là 9% target / 4% daily / 6% dynamic theo công thức cố định target = 1,5 x DD (mức 4% DD ứng với 6% target / 3% daily là tùy chọn thấp nhất). Ngoài ra E8 đã đưa trở lại E8 Classic (v.2) nâng tổng danh mục lên 5 gói 1-Phase.",
   },
   {
     id: "#7",
@@ -362,7 +362,7 @@ const EIGHT_CONTRADICTIONS_ROWS = [
     id: "#8",
     question: "Cap lãi $4.000/ngày (trước là $3.000) của GFT có áp cho các gói Instant không, và giá sale cuối cùng là bao nhiêu?",
     status: "Chốt ở checkout",
-    finding: "Cap $4.000/ngày ghi rõ trên nhóm 1-Step, 2-Step GOAT/Standard, 3-Step; riêng nhóm Instant Daily áp giới hạn rút 1%–3% và cap 6% (hoặc 4% ở 5K). Luôn chụp lại điều khoản + giá sau mã giảm ngay trước khi trả tiền.",
+    finding: "Cap $4.000/ngày ghi rõ trên nhóm 1-Step, 2-Step GOAT/Standard/Premium, 3-Step; riêng gói Instant Daily mới áp giới hạn rút 1%–3%/lần (các gói Instant cũ cap 6% hoặc 4% ở 5K). Luôn chụp lại điều khoản + giá sau mã giảm ngay trước khi trả tiền.",
   },
 ];
 
@@ -370,26 +370,26 @@ const DECISION_MATRIX_ROWS = [
   {
     profile: "Trader ưu tiên an toàn chi trả, đánh dài hạn, cần hoàn phí",
     pick: "FTMO 2-Step (10K–200K)",
-    reason: "10% static DD, 5% daily cố định bằng USD (lãi nổi không kéo sàn), không consistency, hoàn phí ở payout 1, Trustpilot 4,8/5 trên 58K+ đánh giá.",
+    reason: "10% static DD, 5% daily cố định bằng USD (lãi nổi không kéo sàn), không consistency, hoàn phí ở payout 1, Trustpilot 4,8/5 trên 59K+ đánh giá.",
     watchout: "Mất tối thiểu 4 ngày giao dịch; tài khoản Standard cấm tin +-2 phút và cấm giữ qua kỳ nghỉ >2 giờ (chọn Swing nếu đánh tin/qua tuần).",
   },
   {
     profile: "Trader muốn phí vào cửa thấp nhưng vẫn cần uy tín tốt (size <=25K)",
     pick: "The5ers High Stakes (Classic 2,5K–25K)",
-    reason: "Giá 5K chỉ $39, 25K $195; target 8%/5%, static DD 10%, không consistency, Trustpilot 4,7–4,8/5, có lộ trình scale và lương cố định ở mốc cao.",
+    reason: "Giá 5K chỉ $39, 25K $195; target 8%/5%, static DD 10%, không consistency, Trustpilot 4,8/5 (46K+ đánh giá), có lộ trình scale và lương cố định ở mốc cao.",
     watchout: "Nếu mua size 50K hoặc 100K, High Stakes bị siết daily xuống 4% và max loss xuống 8%. Cấm bulk trading (mở nhiều lệnh đồng loạt) và tin +-2 phút.",
   },
   {
     profile: "Trader ngân sách rất mỏng muốn đòn bẩy thử nghiệm (chấp nhận rủi ro đối tác cao hơn)",
     pick: "Goat Funded Trader 2-Step GOAT ($36–$263 sau mã)",
     reason: "Chi phí trên mỗi $1.000 Max DD thấp nhất bảng ($26,3/$1K DD ở 100K), sàn tổng static 10%, có Goat Guard cứu lần đầu chạm 2% floating.",
-    watchout: "Cấm VPN/VPS/proxy từ 06/10/2026; tối thiểu giữ lệnh 1 phút; cap tin đỏ 1%; Trustpilot ~3,4–3,5/5 với nhiều tranh chấp từ chối payout vì cáo buộc copy/IP.",
+    watchout: "Cấm VPN/VPS/proxy từ 06/10/2026; tối thiểu giữ lệnh 1 phút; cap tin đỏ 1%; Trustpilot ~3,5/5 với nhiều tranh chấp từ chối payout vì cáo buộc copy/IP.",
   },
   {
     profile: "Trader 1-Step không thích daily DD cứng hoặc muốn chạy Martingale/Grid hợp lệ",
-    pick: "E8 Signature (2% Daily Pause soft) hoặc E8 Pro (Static + rút hằng ngày)",
-    reason: "Signature dùng 2% Daily Pause (tạm dừng tới hết ngày thay vì cháy tài khoản); E8 không cấm tường minh Martingale/Grid trên gói Classic Markets.",
-    watchout: "Trustpilot của E8 đang bị tạm rút điểm cảnh báo fake reviews. E8 Pro cắt lãi vượt 2%/ngày và giữ 50% lợi nhuận làm buffer; Signature đóng lệnh 23:00 server.",
+    pick: "E8 Classic (v.2) (4% Static) hoặc E8 Pro (Static + rút hằng ngày)",
+    reason: "E8 Classic (v.2) giữ 4% static vĩnh viễn không buffer, không consistency; E8 không cấm tường minh Martingale/Grid trên Classic Markets.",
+    watchout: "Trustpilot của E8 đang bị tạm ẩn điểm cảnh báo fake reviews. KYC VN bị giới hạn E8 One $200K và hạn chế CME Futures (Signature/Zero); E8 Pro cắt lãi vượt 2%/ngày.",
   },
   {
     profile: "Trader hay giữ lệnh ngắn dưới 60 giây hoặc muốn không bị luật consistency",
@@ -402,23 +402,23 @@ const DECISION_MATRIX_ROWS = [
 const VERIFIED_SOURCES = [
   {
     firm: "Goat Funded Trader",
-    primary: "help.goatfundedtrader.com (2-Step, 1-Step, Blitz, Instant, Goat Guard, VPN Ban 06/10/2026, Min Hold, Daily Profit Cap)",
-    verification: "Đo trực tiếp server MT5 GoatFunded-Server2 (29/10/2026) + kiểm lại cập nhật Daily Profit Cap $4.000 & Trustpilot (~3,4–3,5/5) ngày 03/12/2026",
+    primary: "help.goatfundedtrader.com (2-Step Standard/GOAT/Premium, 1-Step, Blitz, Instant Daily/HERO, Goat Guard, VPN Ban 06/10/2026)",
+    verification: "Đo trực tiếp server MT5 GoatFunded-Server2 (29/10/2026) + kiểm lại cập nhật Daily Profit Cap $4.000, gói Instant Daily & Trustpilot (~3,5/5) ngày 05/12/2026",
   },
   {
     firm: "FTMO",
     primary: "ftmo.com/en (Trading Objectives 2-Step/1-Step/Instant, Futures Growth/Pro, Forbidden Practices, Premium Programme, Trading Update 08/10/2026)",
-    verification: "Đối chiếu quy tắc reset rút thưởng Instant vs 1-Step, Consistency 50% (từ 12/10/2026) & Trustpilot 4,8/5 (58K–59K+ reviews) ngày 03/12/2026",
+    verification: "Đối chiếu quy tắc reset rút thưởng Instant vs 1-Step, Consistency 50% (từ 12/10/2026) & Trustpilot 4,8/5 (59.000+ reviews) ngày 05/12/2026",
   },
   {
     firm: "The5ers",
     primary: "the5ers.com (/high-stakes/, /hyper-growth/, /bootcamp/, /summer-plan/, /futures/, /asset-specifications/, FAQ High Stakes 15/09/2026)",
-    verification: "Xác nhận công thức daily loss max(Balance, Equity), siết 4%/8% ở 50K–100K, trần $4M Hyper Growth & Trustpilot 4,7–4,8/5 (45K+ reviews) ngày 03/12/2026",
+    verification: "Xác nhận công thức daily loss max(Balance, Equity), siết 4%/8% ở 50K–100K, trần $4M Hyper Growth & Trustpilot 4,8/5 (46.000+ reviews) ngày 05/12/2026",
   },
   {
     firm: "E8 Markets",
-    primary: "help.e8markets.com (E8 One, E8 Pro, E8 Signature, E8 Zero, Daily Drawdown, Dynamic/EOD/Static Drawdown, Daily Pause, Server Time)",
-    verification: "Xác nhận ELEV8 đã ngừng, preset E8 One 9%/4%/6%, server UTC+2 mùa đông & tình trạng Trustpilot rút điểm cảnh báo fake reviews ngày 03/12/2026",
+    primary: "help.e8markets.com (E8 One, E8 Pro, E8 Classic v.2, E8 Signature, E8 Zero, Daily/Dynamic/EOD/Static Drawdown, Daily Pause, Server Time)",
+    verification: "Xác nhận ELEV8 đã ngừng, bổ sung E8 Classic v.2, Signature/Zero tối đa 4 payout, trần VN $200K E8 One & Trustpilot bị tạm ẩn điểm ngày 05/12/2026",
   },
 ];
 
@@ -570,7 +570,7 @@ function DailyFloorSimulator() {
           </h4>
         </div>
         <span className="font-mono text-xs text-muted-foreground tabular-nums">
-          Chuẩn hóa 03/12/2026
+          Chuẩn hóa 05/12/2026
         </span>
       </div>
 
@@ -711,23 +711,23 @@ export function PropFirm4WayPlaybook2026Article() {
       <ArticleSection
         id="kiem-toan-va-diem-sua-12-2026"
         title="Kiểm toán lại bản đồ 4 quỹ (10/2026 -> 12/2026): 5 điểm đã cập nhật & xác thực"
-        subtitle="Rà soát toàn bộ số liệu 29 gói sản phẩm từ bản gốc tháng 10/2026 trước khi chốt đồng hồ giờ Việt Nam mùa đông, công thức sàn ngày và hồ sơ Trustpilot"
+        subtitle="Rà soát toàn bộ số liệu 32 gói sản phẩm từ bản gốc tháng 10/2026 đến cập nhật 05/12/2026 về đồng hồ giờ Việt Nam mùa đông, công thức sàn ngày, gói mới và hồ sơ Trustpilot"
         icon={FileSearchIcon}
       >
         <ArticleEpigraph
           kicker="Bản chất pháp lý của cả 4 quỹ"
           quote="Mọi tài khoản của cả Goat Funded Trader, FTMO, The5ers và E8 Markets đều là tài khoản mô phỏng (simulated accounts). Thứ bạn mua không phải quyền quản lý tiền thật từ ngày đầu, mà là một hợp đồng đánh giá và chia lợi nhuận dựa trên kỷ luật tuân thủ bộ luật riêng của từng quỹ."
-          author="Charterm Research Desk · Kiểm toán lại ngày 03/12/2026"
+          author="Charterm Research Desk · Kiểm toán lại ngày 05/12/2026"
           date="Cập nhật từ bản gốc 16–29/10/2026"
           icon={AlertTriangleIcon}
         />
 
         <ArticleParagraph lead>
-          Bài viết này kiểm toán và hệ thống hóa lại toàn bộ cẩm nang đối chiếu 4 quỹ prop CFD/Futures phổ biến nhất với trader Việt Nam gồm Goat Funded Trader (GFT), FTMO, The5ers và E8 Markets. Tài liệu nền được thu thập trực tiếp từ help centre và trang bán hàng gốc ngày 16/10/2026, đo giờ server MT5 ngày 29/10/2026, sau đó được kiểm chứng chéo lại vào ngày 03/12/2026 khi cả Mỹ và châu Âu đã chuyển sang giờ tiêu chuẩn mùa đông.
+          Bài viết này kiểm toán và hệ thống hóa lại toàn bộ cẩm nang đối chiếu 4 quỹ prop CFD/Futures phổ biến nhất với trader Việt Nam gồm Goat Funded Trader (GFT), FTMO, The5ers và E8 Markets. Tài liệu nền được thu thập trực tiếp từ help centre và trang bán hàng gốc ngày 16/10/2026, đo giờ server MT5 ngày 29/10/2026, sau đó được kiểm chứng chéo lại toàn diện đến ngày 05/12/2026 khi cả Mỹ và châu Âu đã chuyển sang giờ tiêu chuẩn mùa đông.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Quá trình kiểm chứng lại phát hiện bốn thay đổi và mảnh ghép còn thiếu so với bản nháp tháng 10: công thức tính sàn ngày của The5ers thực chất đã rõ ràng, GFT nâng trần lãi ngày trên tài khoản funded lên $4.000, đồng hồ reset giờ Việt Nam của GFT và E8 đã dịch về 05:00 sáng sau ngày 01/11/2026, và hồ sơ Trustpilot của từng quỹ phân hóa rất mạnh khi đặt cạnh giá bán.
+          Quá trình kiểm chứng lại phát hiện các thay đổi và mảnh ghép quan trọng so với bản nháp tháng 10: công thức tính sàn ngày của The5ers thực chất đã rõ ràng (cùng họ max(Balance, Equity) với GFT), GFT nâng trần lãi ngày trên tài khoản funded lên $4.000 và bổ sung Instant Daily / 2-Step Premium, E8 Markets đưa trở lại E8 Classic (v.2) nâng danh mục lên 5 gói 1-Phase kèm giới hạn KYC Việt Nam $200K trên E8 One, đồng hồ reset giờ Việt Nam của GFT và E8 đã dịch về 05:00 sáng sau ngày 01/11/2026, và hồ sơ Trustpilot phân hóa rất mạnh khi đặt cạnh giá bán.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-4">
@@ -752,7 +752,7 @@ export function PropFirm4WayPlaybook2026Article() {
               <Table.Row>
                 <Table.Head>Hạng mục kiểm toán</Table.Head>
                 <Table.Head>Bản gốc (16–29/10/2026)</Table.Head>
-                <Table.Head>Xác thực lại (03/12/2026)</Table.Head>
+                <Table.Head>Xác thực lại (05/12/2026)</Table.Head>
                 <Table.Head>Trạng thái</Table.Head>
               </Table.Row>
             </Table.Header>
@@ -788,7 +788,7 @@ export function PropFirm4WayPlaybook2026Article() {
       <ArticleSection
         id="so-sanh-nhanh-4-quy"
         title="Bảng đối chiếu nhanh 4 quỹ trên 14 chỉ tiêu & 6 cái bẫy tốn tiền nhất"
-        subtitle="Toàn cảnh 29 gói sản phẩm từ phí vào cửa, mục tiêu lợi nhuận, drawdown, consistency, giờ reset đến uy tín chi trả thực tế"
+        subtitle="Toàn cảnh 32 gói sản phẩm từ phí vào cửa, mục tiêu lợi nhuận, drawdown, consistency, giờ reset đến uy tín chi trả thực tế"
         icon={ScaleIcon}
       >
         <ArticleParagraph>
@@ -899,7 +899,7 @@ export function PropFirm4WayPlaybook2026Article() {
 
         <ArticleSubheading
           badge="3.1"
-          title="Bốn kiểu sàn tổng (Max Overall Loss) trên 29 gói sản phẩm"
+          title="Bốn kiểu sàn tổng (Max Overall Loss) trên 32 gói sản phẩm"
         />
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -1018,7 +1018,7 @@ export function PropFirm4WayPlaybook2026Article() {
         <ArticleImage
           src="/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/dong-ho-reset-dst-4-quy-gio-viet-nam.jpg"
           alt="Sơ đồ đồng hồ đồng bộ giờ reset của bốn quỹ prop firm theo múi giờ Việt Nam"
-          caption="Đồng bộ mốc reset mùa đông (03/12/2026): GFT, The5ers và E8 cùng hội tụ tại 05:00 sáng giờ Việt Nam; FTMO theo múi CET lùi sau 1 tiếng ở mốc 06:00 sáng."
+          caption="Đồng bộ mốc reset mùa đông (05/12/2026): GFT, The5ers và E8 cùng hội tụ tại 05:00 sáng giờ Việt Nam; FTMO theo múi CET lùi sau 1 tiếng ở mốc 06:00 sáng."
         />
       </ArticleSection>
 
@@ -1158,11 +1158,11 @@ export function PropFirm4WayPlaybook2026Article() {
       >
         <ArticleSubheading
           badge="6.1"
-          title="Goat Funded Trader: 11 model, Goat Guard 2%, trần lãi mới $4.000 & lệnh cấm VPN"
+          title="Goat Funded Trader: 13 model (thêm 2-Step Premium & Instant Daily), Goat Guard 2%, trần lãi $4.000 & lệnh cấm VPN"
         />
 
         <ArticleParagraph>
-          Sau khi ngừng bán 2-Step PRO (13/06/2026) và 3-Step (12/08/2026), Goat Funded Trader vẫn là quỹ nhiều model nhất trong bốn cái tên: 2-Step Standard, 2-Step GOAT, 1-Step, GOAT BLITZ, Pay Later và 6 gói Instant (Instant GOAT, PREMIUM, PRO, HERO, Goat Stride, Goat $1). Nhờ mã giảm giá thường xuyên như GFT45 (-45%) hoặc FIRSTGFT (-50%), giá thực trả của GFT rẻ hơn hẳn FTMO (chỉ $263 cho 100K 2-Step GOAT và $17 cho size 5K).
+          Sau khi ngừng bán 2-Step PRO (13/06/2026) và 3-Step (12/08/2026), Goat Funded Trader vẫn là quỹ nhiều model nhất trong bốn cái tên: 2-Step Standard, 2-Step GOAT, 2-Step Premium (mới bổ sung với split mặc định 85%, tuỳ chọn Step 2 5%/6% và Daily DD 3%/4%/5%), 1-Step, GOAT BLITZ, Pay Later và 7 gói Instant (Instant Daily, GOAT, PREMIUM, PRO, HERO, Goat Stride, Goat $1 — riêng Goat $1 giới hạn tối đa 1 tài khoản/user). Đặc biệt, gói Instant Daily mới mở cuối 2026 dùng trailing 3% khoá ở vốn gốc, 1% trần lỗ thả nổi, bỏ yêu cầu số ngày tối thiểu/consistency và cho rút đầu sau 24 giờ (1%–3%/lần, split 60%→80%, hiệu lực 30 ngày).
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -1203,29 +1203,29 @@ export function PropFirm4WayPlaybook2026Article() {
 
         <ArticleSubheading
           badge="6.2"
-          title="E8 Markets: Tái định vị SimFi™ 1-Phase (One, Pro, Signature, Zero)"
+          title="E8 Markets: Hệ sinh thái 5 gói SimFi™ 1-Phase (thêm Classic v.2) & Hạn mức Việt Nam $200K"
         />
 
         <ArticleParagraph>
-          Mọi bài đánh giá trên mạng vẫn nhắc đến E8 Classic 2-Step (8%/5%) hoặc chương trình scaling ELEV8 $2,4M đều đã lỗi thời. E8 Markets đã chuyển toàn bộ danh mục hiện hành sang bốn gói một bước thuộc hệ SimFi™: E8 One (tự cấu hình tỷ lệ <code className="font-mono text-xs">target = 1,5 x DD</code>, cấu hình chuẩn là 9% target / 4% daily / 6% dynamic), E8 Pro (8% target / 2,5% daily / 6–10% static), E8 Signature (6% target / 3–4% EOD dynamic / 2% Daily Pause soft) và E8 Zero (Futures, 6–6,75% target / 3% EOD dynamic không khóa).
+          Mọi bài đánh giá trên mạng vẫn nhắc đến E8 Classic 2-Step (8%/5%) hoặc chương trình scaling ELEV8 $2,4M đều đã lỗi thời. E8 Markets đã chuyển toàn bộ danh mục hiện hành sang năm gói một bước thuộc hệ SimFi™: E8 One (tự cấu hình tỷ lệ <code className="font-mono text-xs">target = 1,5 x DD</code>, cấu hình chuẩn là 9% target / 4% daily / 6% dynamic), E8 Pro (8% target / 2,5% daily / 6–10% static), E8 Classic (v.2) (8% target / 4% static vĩnh viễn / chọn 2% Daily trên max(Balance, Equity) hoặc Không Daily DD, không consistency, rút hằng ngày), E8 Signature (6% target / 3–4% EOD dynamic / 2% Daily Pause soft) và E8 Zero (Futures, 6–6,75% target / 3% EOD dynamic không khóa ở eval).
         </ArticleParagraph>
 
         <ArticleCard className="p-4 space-y-2.5">
           <div className="font-serif font-semibold text-foreground">
-            Bốn điểm vận hành đặc trưng chỉ có ở E8 Markets
+            Bốn điểm vận hành đặc trưng chỉ có ở E8 Markets (kiểm chứng 05/12/2026)
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
             <p>
-              <strong className="text-foreground">1. Cơ chế khóa sàn &amp; giữ buffer của E8 Pro / One:</strong> E8 One cho rút on-demand từ ngày thứ 3 nếu best day &lt;= 40% và lãi ròng &gt; 50% daily DD, nhưng không reset loss level khi rút. E8 Pro rút hằng ngày (min 1% vốn gốc), trả 50% tiền mặt và giữ 50% làm đệm, đồng thời nhảy sàn static lên đúng vốn gốc sau lần rút đầu và cắt sạch lãi vượt 2%/ngày trong khung 00:00–01:00 server.
+              <strong className="text-foreground">1. Cơ chế khóa sàn &amp; giữ buffer của E8 Pro / One / Classic v.2:</strong> E8 One cho rút on-demand từ ngày thứ 3 nếu best day &lt;= 40% và lãi ròng &gt; 50% daily DD, nhưng không reset loss level khi rút. E8 Pro rút hằng ngày (min 1% vốn gốc), trả 50% tiền mặt và giữ 50% làm đệm, đồng thời nhảy sàn static lên đúng vốn gốc sau lần rút đầu và cắt sạch lãi vượt 2%/ngày trong khung 00:00–01:00 server. Riêng E8 Classic (v.2) giữ 4% static vĩnh viễn, rút hằng ngày min $100 net không buffer.
             </p>
             <p>
-              <strong className="text-foreground">2. Daily Pause (soft) và chặn qua đêm ở E8 Signature:</strong> Giai đoạn Performance của Signature dùng 2% Daily Pause (tạm ngưng đến 00:00 server nếu chạm, không mất tài khoản), buộc tự đóng mọi vị thế lúc 23:00 server và yêu cầu 5 ngày đạt &gt;=0,3% giữa các lần rút, đi kèm trần payout tăng dần theo thứ tự lần rút.
+              <strong className="text-foreground">2. Daily Pause (soft) &amp; trần 4 payout ở Signature / Zero:</strong> Giai đoạn Performance của Signature dùng 2% Daily Pause (tạm ngưng đến 00:00 server nếu chạm, không mất tài khoản), buộc tự đóng mọi vị thế lúc 23:00 server và yêu cầu 5 ngày đạt &gt;=0,3% từ payout 2. Cả E8 Signature lẫn E8 Zero (đơn từ 01/10/2026) đều áp trần tối đa 4 payout/tài khoản trước khi cấp challenge miễn phí cùng size.
             </p>
             <p>
               <strong className="text-foreground">3. Cho phép Martingale nhưng bóp chặt volume &amp; tần suất:</strong> E8 là quỹ hiếm hoi không cấm Martingale/Grid trên Classic Markets và cho phép dùng EA bên thứ ba (miễn mỗi người một chiến lược). Đổi lại, tối đa 50 lot/lệnh (chỉ 20 lot với XAUUSD), trần 100 lệnh mở cùng lúc, không quá 50% số lệnh giữ dưới 1 phút và tối đa 2.000 lệnh/request mỗi ngày.
             </p>
             <p>
-              <strong className="text-foreground">4. Trần phân bổ tính theo hộ gia đình:</strong> Tối đa $500.000/market cho E8 One &amp; Pro, tổng vốn mô phỏng $3,9 triệu được tính chung theo hộ gia đình (cùng địa chỉ/IP) thay vì từng cá nhân.
+              <strong className="text-foreground">4. Trần phân bổ hộ gia đình &amp; giới hạn KYC Việt Nam:</strong> Toàn cầu tối đa $500.000/market cho E8 One &amp; Pro (tổng $3,9M tính theo hộ gia đình/IP). Tuy nhiên, tài khoản KYC Việt Nam bị giới hạn E8 One tối đa $200.000 (size $400K/$500K bị khoá) và mảng CME Futures (Signature/Zero) có Việt Nam trong danh sách hạn chế.
             </p>
           </div>
         </ArticleCard>
@@ -1260,7 +1260,7 @@ export function PropFirm4WayPlaybook2026Article() {
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">FTMO</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                  ~4,8 / 5 (58.000–59.000+ đánh giá)
+                  ~4,8 / 5 (59.000+ đánh giá)
                 </Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm">Chuẩn mực cao nhất ngành</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
@@ -1270,7 +1270,7 @@ export function PropFirm4WayPlaybook2026Article() {
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">The5ers</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                  ~4,7–4,8 / 5 (45.000–46.000+ đánh giá)
+                  ~4,8 / 5 (46.000+ đánh giá)
                 </Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm">Rất cao (hoạt động từ 2016)</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
@@ -1280,21 +1280,21 @@ export function PropFirm4WayPlaybook2026Article() {
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">Goat Funded Trader</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-amber-600 dark:text-amber-400">
-                  ~3,4–3,5 / 5 (trung bình / tranh cãi)
+                  ~3,5 / 5 (&gt;1.000 đánh giá · trung bình)
                 </Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm">Phân hóa mạnh</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
-                  Giá thi rẻ và nhiều người vẫn nhận payout sau ~2 ngày, nhưng tỷ lệ phàn nàn trên Trustpilot/Reddit khá cao về việc khóa tài khoản khi rút tiền với lý do copy nhóm, VPN/VPS hoặc trùng IP/ví.
+                  Giá thi rẻ và nhiều người vẫn nhận payout sau ~1–2 ngày, nhưng tỷ lệ phàn nàn trên Trustpilot/Reddit khá cao về việc khóa tài khoản khi rút tiền với lý do copy nhóm, VPN/VPS hoặc trùng IP/ví.
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">E8 Markets</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-rose-600 dark:text-rose-400">
-                  Bị Trustpilot tạm rút điểm cảnh báo
+                  Bị Trustpilot tạm ẩn điểm cảnh báo
                 </Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm">Tranh cãi về điều khoản</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
-                  Trustpilot gắn thông báo vi phạm hướng dẫn và gỡ bỏ các đánh giá giả mạo (&gt;3.000 review lịch sử). Cộng đồng chia rẽ quanh cơ chế buffer 50/50, trần payout và điều khoản đơn phương.
+                  Trustpilot (3.311 reviews) gắn thông báo vi phạm hướng dẫn do gỡ đánh giá giả mạo; bù lại PropFirmMatch giữ mức 4,79–4,8/5. Cộng đồng hay tranh luận quanh buffer 50/50, ép risk 1% (de-risking) và hạn mức VN.
                 </Table.Cell>
               </Table.Row>
             </Table.Body>
@@ -1425,7 +1425,7 @@ export function PropFirm4WayPlaybook2026Article() {
               <Table.Row>
                 <Table.Head>Quỹ</Table.Head>
                 <Table.Head>Tài liệu gốc (16/10/2026)</Table.Head>
-                <Table.Head>Kiểm chứng thực tế &amp; cập nhật (29/10 – 03/12/2026)</Table.Head>
+                <Table.Head>Kiểm chứng thực tế &amp; cập nhật (29/10 – 05/12/2026)</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>

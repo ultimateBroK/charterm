@@ -45,12 +45,12 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "cu-lua-nguyen-ban", label: "Cú Lừa Nguyên Bản: 'Chèo Ít Đi, Lái Nhiều Hơn'", icon: LayersIcon, cat: "Lịch sử & Cấu trúc", badge: "01" },
-  { id: "cu-lua-the-he-moi", label: "Cú Lừa Agentic AI: Centaur vs Reverse Centaur", icon: CpuIcon, cat: "Hiện tượng", badge: "02" },
-  { id: "cai-gia-ca-nhan", label: "Cái Giá Cá Nhân: Nợ Nhận Thức & Thích Nghi Thụ Hưởng", icon: BrainIcon, cat: "Tâm lý học", badge: "03" },
-  { id: "cai-gia-to-chuc", label: "Cái Giá Tổ Chức: Bão Chi Phí, Tokenmaxxing & Thuế Giám Sát", icon: Building2Icon, cat: "Kinh tế học", badge: "04" },
-  { id: "cai-gia-xa-hoi", label: "Cái Giá Xã Hội: 'Bể Chứa Trách Nhiệm' & Cú Sốc Địa Chính Trị", icon: GlobeIcon, cat: "Địa chính trị", badge: "05" },
-  { id: "con-duong-thu-ba", label: "Hai Ngõ Cụt & Con Đường Thứ Ba: Phục Hồi Quyền Tự Chủ", icon: CompassIcon, cat: "Giải pháp", badge: "06" },
+  { id: "cu-lua-nguyen-ban", label: "Cú Lừa Nguyên Bản: 'Chèo Ít Đi, Lái Nhiều Hơn'", icon: LayersIcon, cat: "Lịch sử & Cấu trúc" },
+  { id: "cu-lua-the-he-moi", label: "Cú Lừa Agentic AI: Centaur vs Reverse Centaur", icon: CpuIcon, cat: "Hiện tượng" },
+  { id: "cai-gia-ca-nhan", label: "Cái Giá Cá Nhân: Nợ Nhận Thức & Thích Nghi Thụ Hưởng", icon: BrainIcon, cat: "Tâm lý học" },
+  { id: "cai-gia-to-chuc", label: "Cái Giá Tổ Chức: Bão Chi Phí, Tokenmaxxing & Thuế Giám Sát", icon: Building2Icon, cat: "Kinh tế học" },
+  { id: "cai-gia-xa-hoi", label: "Cái Giá Xã Hội: 'Bể Chứa Trách Nhiệm' & Cú Sốc Địa Chính Trị", icon: GlobeIcon, cat: "Địa chính trị" },
+  { id: "con-duong-thu-ba", label: "Hai Ngõ Cụt & Con Đường Thứ Ba: Phục Hồi Quyền Tự Chủ", icon: CompassIcon, cat: "Giải pháp" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -206,7 +206,6 @@ export function TheBigConOfAgenticAiArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="cu-lua-nguyen-ban"
-        sectionBadge="01"
         title="Cú Lừa Nguyên Bản: 'Chèo Ít Đi, Lái Nhiều Hơn' & Lời Nguyền Mất Kỹ Năng"
         subtitle="Bài học đắt giá từ cuốn sách The Big Con của Mariana Mazzucato: Khi việc thuê ngoài làm rỗng ruột bộ não của tổ chức."
         icon={LayersIcon}
@@ -268,7 +267,6 @@ export function TheBigConOfAgenticAiArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="cu-lua-the-he-moi"
-        sectionBadge="02"
         title="Cú Lừa Agentic AI: Centaur vs Reverse Centaur"
         subtitle="Khi những mức giá trợ giá ban đầu biến thành sự khóa chặt cấu trúc, và con người từ chủ nhân biến thành kẻ phục dịch máy tính."
         icon={CpuIcon}
@@ -321,7 +319,6 @@ export function TheBigConOfAgenticAiArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="cai-gia-ca-nhan"
-        sectionBadge="03"
         title="Cái Giá Cá Nhân: Nợ Nhận Thức & Thích Nghi Thụ Hưởng"
         subtitle="Từ George Orwell đến nghiên cứu của MIT: Quá trình đầu hàng trí tuệ diễn ra âm thầm như sự sa đọa của một người nghiện."
         icon={BrainIcon}
@@ -350,9 +347,10 @@ export function TheBigConOfAgenticAiArticle() {
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
             Một nữ sinh viên tham gia workshop viết sáng tạo. Cô bắt đầu bằng việc đưa câu chuyện của mình cho AI để sửa lỗi ngữ pháp. AI đề xuất sửa câu, cô đồng ý. Rồi AI đề xuất chỉnh sửa cấu trúc cốt truyện. Rồi AI viết lại toàn bộ tác phẩm.
           </p>
-          <blockquote className="pl-4 border-l-2 border-rose-500 italic text-foreground text-sm sm:text-base font-sans">
-            &quot;Đó là một tiến trình giống hệt sự sa đọa của một người nghiện — mỗi bước thoái lui đều cảm thấy rất nhỏ nhặt, nhưng mỗi bước lại khiến bước tiếp theo trở nên không thể cưỡng lại... Viết không đơn thuần là tạo ra câu chữ. Viết là sự rèn luyện sức bền thông qua sự chú ý duy trì liên tục. Đó là con đường duy nhất để ta nhận ra mình thực sự nghĩ gì thông qua nỗ lực diễn đạt nó.&quot;
-          </blockquote>
+          <ArticleQuote
+            quote="Đó là một tiến trình giống hệt sự sa đọa của một người nghiện — mỗi bước thoái lui đều cảm thấy rất nhỏ nhặt, nhưng mỗi bước lại khiến bước tiếp theo trở nên không thể cưỡng lại... Viết không đơn thuần là tạo ra câu chữ. Viết là sự rèn luyện sức bền thông qua sự chú ý duy trì liên tục. Đó là con đường duy nhất để ta nhận ra mình thực sự nghĩ gì thông qua nỗ lực diễn đạt nó."
+            context="GS. Micah Nathan · MIT / The Guardian"
+          />
           <p className="text-xs text-muted-foreground">
             Sử dụng trợ lý AI kéo dài sẽ làm suy yếu năng lực hình thành và diễn đạt tư tưởng độc lập, cho đến một ngày trang giấy trắng không chỉ là cảm giác khó chịu mà trở thành một nỗi kinh hoàng tê liệt.
           </p>
@@ -397,7 +395,6 @@ export function TheBigConOfAgenticAiArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="cai-gia-to-chuc"
-        sectionBadge="04"
         title="Cái Giá Tổ Chức: Bão Chi Phí, Tokenmaxxing & Thuế Giám Sát"
         subtitle="Khi token chi tiêu ngốn 10% quỹ lương nhưng 82% bị lãng phí: Ảo tưởng năng suất và sự xói mòn ký ức thể chế."
         icon={Building2Icon}
@@ -457,7 +454,6 @@ export function TheBigConOfAgenticAiArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="cai-gia-xa-hoi"
-        sectionBadge="05"
         title="Cái Giá Xã Hội & Địa Chính Trị: 'Bể Chứa Trách Nhiệm' & Cú Sốc Đứt Gãy"
         subtitle="Khi con người trong vòng lặp chỉ để chịu tội thay máy tính, và việc phụ thuộc vào hạ tầng AI nước ngoài biến thành điểm yếu quốc gia."
         icon={GlobeIcon}
@@ -502,7 +498,6 @@ export function TheBigConOfAgenticAiArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="con-duong-thu-ba"
-        sectionBadge="06"
         title="Hai Ngõ Cụt & Con Đường Thứ Ba: Phục Hồi Quyền Tự Chủ"
         subtitle="Không cấm đoán cực đoan, không mộng du đón nhận: Khung hành động phục hồi kỹ năng ở cả ba cấp độ cá nhân, tổ chức và xã hội."
         icon={CompassIcon}
@@ -539,7 +534,7 @@ export function TheBigConOfAgenticAiArticle() {
         {/* 3 Pillars of The Third Path */}
         <div className="space-y-6 my-8">
           <ArticlePillarCard
-            pillarNumber="01"
+            pillarNumber={1}
             title="Cấp Độ Cá Nhân: Giữ Vững Sự Vật Lộn Trí Tuệ (Productive Struggle)"
             badgeColor="emerald"
           >
@@ -560,7 +555,7 @@ export function TheBigConOfAgenticAiArticle() {
           </ArticlePillarCard>
 
           <ArticlePillarCard
-            pillarNumber="02"
+            pillarNumber={2}
             title="Cấp Độ Tổ Chức: Coi Ký Ức Thể Chế Là Tài Sản Chiến Lược Tối Cao"
             badgeColor="indigo"
           >
@@ -581,7 +576,7 @@ export function TheBigConOfAgenticAiArticle() {
           </ArticlePillarCard>
 
           <ArticlePillarCard
-            pillarNumber="03"
+            pillarNumber={3}
             title="Cấp Độ Xã Hội: Tiêu Chuẩn Pháp Lý Cho Trách Nhiệm Giải Trình"
             badgeColor="amber"
           >

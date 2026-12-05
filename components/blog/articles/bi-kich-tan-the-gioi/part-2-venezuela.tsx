@@ -39,10 +39,9 @@ export function Part2Venezuela() {
       {/* ================================================================== */}
       <ArticleSection
         id="venezuela-cacao-bolivar"
-        sectionBadge="P2.1"
         badge="Phần 2: Venezuela"
         icon={AnchorIcon}
-        title="2.1. Trùm Cacao, Simón Bolívar & Kỷ Nguyên Lãnh Chúa Caudillismo"
+        title="Trùm Cacao, Simón Bolívar & Kỷ Nguyên Lãnh Chúa Caudillismo"
         subtitle="Từ 'Tiểu Venice' bùn lầy, quý tộc Grandes Cacaos khởi nghĩa vì túi tiền đến trăm năm nội chiến giành đặc quyền lãnh chúa."
       >
         {/* --- Ý 1: CHUYẾN ĐI THỨ 3 & THÀNH PHỐ MA ÁM LA ISABELA --- */}
@@ -51,7 +50,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.1
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            1. Chuyến Đi Thứ Ba (1498): Trại Giam Nổi & Sự Sụp Đổ Của La Isabela
+            Chuyến Đi Thứ Ba (1498): Trại Giam Nổi & Sự Sụp Đổ Của La Isabela
           </h3>
         </div>
 
@@ -90,7 +89,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.2
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            2. Thuyết &quot;Trái Đất Hình Quả Lê / Bầu Ngực&quot; & Bức Thư Mị Dân 1498
+            Thuyết &quot;Trái Đất Hình Quả Lê / Bầu Ngực&quot; & Bức Thư Mị Dân 1498
           </h3>
         </div>
 
@@ -115,7 +114,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.3
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            3. Bobadilla Xích Cổ Columbus (1500) & Vụ Kiện 300 Năm &quot;Pleitos Colombinos&quot;
+            Bobadilla Xích Cổ Columbus (1500) & Vụ Kiện 300 Năm &quot;Pleitos Colombinos&quot;
           </h3>
         </div>
 
@@ -155,7 +154,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.4
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            4. Nguồn Gốc &quot;Veneziola&quot; (Tiểu Venice) & Bi Kịch Biên Giới Bằng Bút Chì
+            Nguồn Gốc &quot;Veneziola&quot; (Tiểu Venice) & Bi Kịch Biên Giới Bằng Bút Chì
           </h3>
         </div>
 
@@ -209,7 +208,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.5
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            5. Gán Nợ Thuộc Địa Cho Ngân Hàng Đức Welser (1528-1546) & Ảo Ảnh El Dorado
+            Gán Nợ Thuộc Địa Cho Ngân Hàng Đức Welser (1528-1546) & Ảo Ảnh El Dorado
           </h3>
         </div>
 
@@ -255,7 +254,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.6
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            6. &quot;Grandes Cacaos&quot; (Trùm Cacao), Giới Mantuano & Hệ Thống Đẳng Cấp Casta
+            &quot;Grandes Cacaos&quot; (Trùm Cacao), Giới Mantuano & Hệ Thống Đẳng Cấp Casta
           </h3>
         </div>
 
@@ -314,7 +313,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.7
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            7. Độc Quyền Guipuzcoana & Cuộc Đảo Chính 1810 Của Simón Bolívar
+            Độc Quyền Guipuzcoana & Cuộc Đảo Chính 1810 Của Simón Bolívar
           </h3>
         </div>
 
@@ -389,7 +388,7 @@ export function Part2Venezuela() {
             Khảo Cứu 2.8
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            8. Cú Lừa Chia Đất, Cái Chết Của Bolívar & Kỷ Nguyên Lãnh Chúa (Caudillismo)
+            Cú Lừa Chia Đất, Cái Chết Của Bolívar & Kỷ Nguyên Lãnh Chúa (Caudillismo)
           </h3>
         </div>
 

@@ -91,7 +91,7 @@ describe("Blog codebase migration compliance", () => {
     expect(violations).toEqual([]);
   });
 
-  it("ensures all 34 articles keep TOC IDs valid, avoid duplicate cover images, and sync shell metadata", () => {
+  it("ensures all 36 articles keep TOC IDs valid, avoid duplicate cover images, and sync shell metadata", () => {
     const sourceMap = getArticleSourceMap();
     const violations: string[] = [];
 
@@ -245,7 +245,7 @@ describe("Blog codebase migration compliance", () => {
     expect(violations).toEqual([]);
   });
 
-  it("keeps section heading numbers unique and aligned with Part/Chapter eyebrow badges across all 34 articles", () => {
+  it("keeps section heading numbers unique and aligned with Part/Chapter eyebrow badges across all 36 articles", () => {
     const sourceMap = getArticleSourceMap();
     const violations: string[] = [];
     const DummyIcon = () => null;
@@ -300,6 +300,94 @@ describe("Blog codebase migration compliance", () => {
           }
         }
       }
+
+      // 1) Ban single-section X.1 hierarchy when there is no X.2 anywhere in the article
+      const numericBadges = items
+        .map((it) => (domBadges[it.id]?.sectionBadge ?? sectionMap[it.id]?.badge ?? "").replace(/^P/i, ""))
+        .filter((b) => /^\d+(?:\.\d+)*$/.test(b));
+      const hasDotOneOnly =
+        numericBadges.length > 2 &&
+        numericBadges.filter((b) => /^\d+\.1$/.test(b)).length >= numericBadges.length - 1 &&
+        !numericBadges.some((b) => /^\d+\.2$/.test(b));
+      if (hasDotOneOnly) {
+        violations.push(`${slug}: single-section X.1 numbering without X.2 (${numericBadges.join(", ")})`);
+      }
+
+      // 2) Ban zero-padded section numbers ("01".."09") or "P1.1" prefixes
+      for (const item of items) {
+        const rawBadge = domBadges[item.id]?.sectionBadge ?? item.badge ?? "";
+        if (/^0[1-9]$/.test(rawBadge) || /^P\d+/i.test(rawBadge)) {
+          violations.push(`${slug}: non-standard badge "${rawBadge}" on "${item.id}" (use unpadded autoNumber)`);
+        }
+      }
+
+      // 3) Verify every <ArticleSubheading badge="..." /> aligns hierarchically under its parent <ArticleSection>
+      for (const secMatch of entry.allSrc.matchAll(/<ArticleSection\b([\s\S]*?)>([\s\S]*?)<\/ArticleSection>/g)) {
+        const secAttrs = secMatch[1];
+        const secBody = secMatch[2];
+        const secId = secAttrs.match(/\bid=["']([^"']+)["']/)?.[1] ?? "";
+        const parentNum = (
+          domBadges[secId]?.sectionBadge ??
+          sectionMap[secId]?.badge ??
+          ""
+        ).replace(/\.$/, "");
+        if (!/^\d+(?:\.\d+)*$/.test(parentNum)) continue;
+
+        for (const subMatch of secBody.matchAll(/<ArticleSubheading\b([\s\S]*?)\/>/g)) {
+          const subAttrs = subMatch[1];
+          const subBadge = subAttrs.match(/\bbadge=["']([^"']+)["']/)?.[1]?.replace(/\.$/, "");
+          if (subBadge && /^\d+(?:\.\d+)*$/.test(subBadge)) {
+            if (subBadge === parentNum || !subBadge.startsWith(`${parentNum}.`)) {
+              violations.push(
+                `${slug}: ArticleSubheading badge "${subBadge}" does not nest under section "${secId}" (${parentNum})`,
+              );
+            }
+          }
+        }
+      }
+
+      // 4) Ban raw <blockquote> with border-l-2 and leaked raw Markdown backticks in prose
+      if (/<blockquote\b[^>]*border-l-2/.test(entry.allSrc)) {
+        violations.push(`${slug}: contains raw <blockquote className="...border-l-2..."> (use ArticleQuote)`);
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("bans leaked raw Markdown formatting (**bold** or `code`) in JSX prose", () => {
+    const articleFiles = files.filter((file) => {
+      const rel = path.relative(path.join(process.cwd(), "components/blog"), file);
+      return rel.startsWith(`articles${path.sep}`);
+    });
+    const violations: string[] = [];
+
+    for (const file of articleFiles) {
+      const rel = path.relative(process.cwd(), file);
+      const lines = readFileSync(file, "utf8").split("\n");
+      lines.forEach((line, idx) => {
+        const trimmed = line.trim();
+        if (
+          trimmed.startsWith("//") ||
+          trimmed.startsWith("*") ||
+          line.includes("copyJournalMarkdown") ||
+          line.includes("copyChecklistMarkdown") ||
+          line.includes("className") ||
+          line.includes("${") ||
+          line.includes("const ") ||
+          line.includes("import ") ||
+          line.includes("=>") ||
+          line.includes("\\n")
+        ) {
+          return;
+        }
+        if (/\*\*[^*]{2,60}\*\*/.test(line) && !line.includes("`")) {
+          violations.push(`${rel}:${idx + 1} contains raw **markdown**`);
+        }
+        if (/`[a-zA-Z0-9_.-][^`\n]{1,40}`/.test(line) && !trimmed.startsWith("`") && !line.includes("`${")) {
+          violations.push(`${rel}:${idx + 1} contains raw backtick markdown`);
+        }
+      });
     }
 
     expect(violations).toEqual([]);

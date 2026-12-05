@@ -33,7 +33,7 @@ export function Part3VanhDai1VaXanhSM() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="vanh-dai-1-man-kich-don-duong"
-        title="7. Vành đai 1: Màn kịch bắt cóc Thủ đô để dọn đường cho VinFast"
+        title="Vành đai 1: Màn kịch bắt cóc Thủ đô để dọn đường cho VinFast"
         subtitle="Biến trung tâm 36 phố phường thành phòng thí nghiệm xã hội cưỡng bức và tước đoạt phương tiện mưu sinh duy nhất"
         badge="Cưỡng chế Đô thị"
         icon={CarIcon}
@@ -145,7 +145,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giam-sat-anpr-hop-dong-no-le"
-        title="8. UBND Hà Nội thực thi chính sách thế nào? Giám sát ANPR 2.100 tỷ và Hợp đồng nô lệ Xanh SM"
+        title="UBND Hà Nội thực thi chính sách thế nào? Giám sát ANPR 2.100 tỷ và Hợp đồng nô lệ Xanh SM"
         subtitle="Mạng lưới camera nhận diện biển số tự động phạt nguội qua VNeID và cơ chế bào tiền tài xế công nghệ"
         badge="Thực thi & Bóc lột"
         icon={ScaleIcon}

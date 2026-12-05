@@ -38,10 +38,9 @@ export function Part3HoaKy() {
       {/* ================================================================== */}
       <ArticleSection
         id="troi-day-hoa-ky-monroe"
-        sectionBadge="P3.1"
         badge="Phần 3: Đế quốc Hoa Kỳ"
         icon={FactoryIcon}
-        title="3.1. Sự Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe 'Sân Sau'"
+        title="Sự Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe 'Sân Sau'"
         subtitle="Cỗ máy công nghiệp hóa không đối thủ, kiểm soát tài nguyên Nam Mỹ và các cuộc khủng hoảng pháo hạm 1895–1903."
       >
         {/* --- Ý 1: BA LÀN SÓNG NHẬP CƯ & MIỀN ĐẤT HỨA --- */}
@@ -50,7 +49,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.1
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            1. Ba Làn Sóng Nhập Cư & Cái Bẫy Nợ &quot;Đất Miễn Phí&quot; Miền Viễn Tây
+            Ba Làn Sóng Nhập Cư & Cái Bẫy Nợ &quot;Đất Miễn Phí&quot; Miền Viễn Tây
           </h3>
         </div>
 
@@ -161,7 +160,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.2
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            2. Vụ Trộm Công Nghệ Dệt Slater Mill & Thị Trấn Công Ty Khép Kín
+            Vụ Trộm Công Nghệ Dệt Slater Mill & Thị Trấn Công Ty Khép Kín
           </h3>
         </div>
 
@@ -208,7 +207,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.3
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            3. Ngân Hàng London Baring Brothers & Vòng Tròn Ma Quỷ (The Devil&apos;s Circle)
+            Ngân Hàng London Baring Brothers & Vòng Tròn Ma Quỷ (The Devil&apos;s Circle)
           </h3>
         </div>
 
@@ -284,7 +283,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.4
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            4. Nội Chiến 1861–1865, Cuộc Đảo Chính Bạc & Khủng Hoảng 1893
+            Nội Chiến 1861–1865, Cuộc Đảo Chính Bạc & Khủng Hoảng 1893
           </h3>
         </div>
 
@@ -344,7 +343,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.5
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            5. Học Thuyết Monroe 1823, &quot;Sứ Mệnh Khai Sáng&quot; & Đội Tàu Bạch Hạm (Great White Fleet)
+            Học Thuyết Monroe 1823, &quot;Sứ Mệnh Khai Sáng&quot; & Đội Tàu Bạch Hạm (Great White Fleet)
           </h3>
         </div>
 
@@ -418,7 +417,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.6
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            6. Độc Tài Cipriano Castro & Cuộc Phong Tỏa Pháo Hạm Venezuela 1902–1903
+            Độc Tài Cipriano Castro & Cuộc Phong Tỏa Pháo Hạm Venezuela 1902–1903
           </h3>
         </div>
 
@@ -472,10 +471,9 @@ export function Part3HoaKy() {
       {/* ================================================================== */}
       <ArticleSection
         id="con-khat-dau-mo"
-        sectionBadge="P3.2"
         badge="Phần 3: Đế quốc Hoa Kỳ"
         icon={DropletsIcon}
-        title="3.2. Cơn Khát Dầu Mỏ Toàn Cầu — Từ Đèn Chiếu Đến Động Cơ Đốt Trong"
+        title="Cơn Khát Dầu Mỏ Toàn Cầu — Từ Đèn Chiếu Đến Động Cơ Đốt Trong"
         subtitle="Cuộc săn lùng 'vàng đen' toàn cầu, Standard Oil, chính sách Cửa Mở Trung Đông và phòng tuyến dầu mỏ Mexico."
       >
         {/* --- Ý 7: KỶ NGUYÊN ÁNH SÁNG & GIẾNG DẦU EDWIN DRAKE --- */}
@@ -484,7 +482,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.7
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            7. Kỷ Nguyên Ánh Sáng: Từ Dầu Cá Voi Đến Giếng Dầu Edwin Drake (1859)
+            Kỷ Nguyên Ánh Sáng: Từ Dầu Cá Voi Đến Giếng Dầu Edwin Drake (1859)
           </h3>
         </div>
 
@@ -564,7 +562,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.8
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            8. Quái Vật Bạch Tuộc Standard Oil & Kỷ Nguyên Động Cơ Đốt Trong
+            Quái Vật Bạch Tuộc Standard Oil & Kỷ Nguyên Động Cơ Đốt Trong
           </h3>
         </div>
 
@@ -618,7 +616,7 @@ export function Part3HoaKy() {
             Khảo Cứu 3.9
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            9. Báo Cáo USGS 1920, Hiệp Định Red Line 1928 & Bức Tường Mexico 1917
+            Báo Cáo USGS 1920, Hiệp Định Red Line 1928 & Bức Tường Mexico 1917
           </h3>
         </div>
 

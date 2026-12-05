@@ -361,7 +361,7 @@ export function ZenPsychologyArticle() {
         <ArticleSection
           id="bay-fomo"
           badge="Cạm bẫy tâm lý"
-          title="1. FOMO (Fear Of Missing Out) — Sự Dính Mắc Vào Tương Lai Giả Định"
+          title="FOMO (Fear Of Missing Out) — Sự Dính Mắc Vào Tương Lai Giả Định"
           subtitle="Khám phá cạm bẫy cảm xúc phổ biến nhất khiến 90% trader cá nhân đu đỉnh và cách hóa giải bằng trí tuệ tỉnh thức."
           icon={FlameIcon}
         >
@@ -421,7 +421,7 @@ export function ZenPsychologyArticle() {
         <ArticleSection
           id="bay-bay-dan"
           badge="Cạm bẫy tâm lý"
-          title="2. Bản Năng Bầy Đàn (Herd Instinct) — Sự Ảo Tưởng Về An Toàn"
+          title="Bản Năng Bầy Đàn (Herd Instinct) — Sự Ảo Tưởng Về An Toàn"
           subtitle="Tiếng ồn đám đông, hiệu ứng lan truyền trên mạng xã hội và bẫy thanh khoản của Smart Money."
           icon={RadioIcon}
         >
@@ -481,7 +481,7 @@ export function ZenPsychologyArticle() {
         <ArticleSection
           id="bay-fud"
           badge="Cạm bẫy tâm lý"
-          title="3. FUD (Fear, Uncertainty, Doubt) & Hoảng Loạn Cắt Lỗ Đúng Đáy"
+          title="FUD (Fear, Uncertainty, Doubt) & Hoảng Loạn Cắt Lỗ Đúng Đáy"
           subtitle="Phản ứng sinh học 'Chiến hay Biến' khi tài khoản suy giảm và cách chuyển hóa kháng cự thành kỷ luật."
           icon={ShieldAlertIcon}
         >

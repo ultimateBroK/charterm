@@ -40,11 +40,11 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "hien-tuong-phan-cam", label: "Khảo Sát 2026: Khi Công Chúng Ghét AI Hơn Cả ICE", icon: UsersIcon, cat: "Hiện tượng", badge: "01" },
-  { id: "trai-nghiem-ca-nhan", label: "Trải Nghiệm Công Sở & Nghịch Lý Đạo Đức Giả", icon: Building2Icon, cat: "Tâm lý học", badge: "02" },
-  { id: "cuoc-chien-data-center", label: "Tại Sao Làn Sóng Biểu Tình Nhắm Vào Data Center?", icon: ZapIcon, cat: "Hạ tầng", badge: "03" },
-  { id: "so-sanh-danh-doi", label: "Nghịch Lý Đánh Đổi: Vì Sao Ta Chấp Nhận Walmart Nhưng Tẩy Chay AI?", icon: ScaleIcon, cat: "Kinh tế học", badge: "04" },
-  { id: "tuong-lai-nganh-ai", label: "Sai Lầm Của Silicon Valley: Dân Chúng Không Hề Ngu Dốt", icon: CompassIcon, cat: "Kết luận", badge: "05" },
+  { id: "hien-tuong-phan-cam", label: "Khảo Sát 2026: Khi Công Chúng Ghét AI Hơn Cả ICE", icon: UsersIcon, cat: "Hiện tượng" },
+  { id: "trai-nghiem-ca-nhan", label: "Trải Nghiệm Công Sở & Nghịch Lý Đạo Đức Giả", icon: Building2Icon, cat: "Tâm lý học" },
+  { id: "cuoc-chien-data-center", label: "Tại Sao Làn Sóng Biểu Tình Nhắm Vào Data Center?", icon: ZapIcon, cat: "Hạ tầng" },
+  { id: "so-sanh-danh-doi", label: "Nghịch Lý Đánh Đổi: Vì Sao Ta Chấp Nhận Walmart Nhưng Tẩy Chay AI?", icon: ScaleIcon, cat: "Kinh tế học" },
+  { id: "tuong-lai-nganh-ai", label: "Sai Lầm Của Silicon Valley: Dân Chúng Không Hề Ngu Dốt", icon: CompassIcon, cat: "Kết luận" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -166,7 +166,6 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="hien-tuong-phan-cam"
-        sectionBadge="01"
         title="Khảo Sát 2026: Khi Công Chúng Ghét AI Hơn Cả ICE"
         subtitle="Sự trỗi dậy của phong trào phản kháng: Khi những số liệu vĩ mô hào nhoáng hoàn toàn bất lực trước trải nghiệm sống thực tế."
         icon={UsersIcon}
@@ -208,7 +207,6 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="trai-nghiem-ca-nhan"
-        sectionBadge="02"
         title="Trải Nghiệm Công Sở & Nghịch Lý Đạo Đức Giả"
         subtitle="Bị ép dùng AI nhưng bị dọa sa thải vì hóa đơn token: Khi sự hiệu quả của doanh nghiệp đồng nghĩa với thảm họa của người lao động."
         icon={Building2Icon}
@@ -267,7 +265,6 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="cuoc-chien-data-center"
-        sectionBadge="03"
         title="Tâm Điểm Bùng Nổ: Tại Sao Làn Sóng Biểu Tình Nhắm Vào Data Center?"
         subtitle="Khi chính phủ buông lỏng quản lý, chính quyền địa phương trở thành pháo đài duy nhất để người dân lên tiếng."
         icon={ZapIcon}
@@ -323,7 +320,6 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="so-sanh-danh-doi"
-        sectionBadge="04"
         title="Nghịch Lý Đánh Đổi: Vì Sao Ta Chấp Nhận Walmart Nhưng Tẩy Chay AI?"
         subtitle="So sánh cán cân nhận thức: Khi chi phí tài nguyên tương đương nhưng giá trị nhận lại là một con số không tròn trĩnh."
         icon={ScaleIcon}
@@ -445,7 +441,6 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="tuong-lai-nganh-ai"
-        sectionBadge="05"
         title="Sai Lầm Của Silicon Valley: Dân Chúng Không Hề Ngu Dốt"
         subtitle="Cảnh báo thẳng thắn tới các nhà sáng lập và nhà hoạch định chính sách: Bài toán không thể giải quyết bằng PR."
         icon={CompassIcon}
@@ -461,7 +456,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
 
         <div className="space-y-4 my-6">
           <ArticlePillarCard
-            pillarNumber="01"
+            pillarNumber={1}
             title="Đừng Đổ Lỗi Cho 'Sự Thiếu Hiểu Biết' Của Người Dân"
             badgeColor="amber"
           >
@@ -474,7 +469,7 @@ export function UnderstandingAntiAiPublicOpinionArticle() {
           </ArticlePillarCard>
 
           <ArticlePillarCard
-            pillarNumber="02"
+            pillarNumber={2}
             title="Tác Động Môi Trường Không Thể Đứng Độc Lập Khỏi Giá Trị"
             badgeColor="indigo"
           >

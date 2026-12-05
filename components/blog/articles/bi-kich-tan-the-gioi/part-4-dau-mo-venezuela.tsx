@@ -49,10 +49,9 @@ export function Part4DauMoVenezuela() {
       {/* ================================================================== */}
       <ArticleSection
         id="dau-mo-venezuela-asphalt"
-        sectionBadge="P4.1"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={FlameIcon}
-        title="4.1. Asphalt Coup, Barroso II & Căn Bệnh Hà Lan Dame Dos"
+        title="Asphalt Coup, Barroso II & Căn Bệnh Hà Lan Dame Dos"
         subtitle="Trầm tích Faja del Orinoco 1.200 tỷ thùng, giếng Barroso II phun trào và sự sụp đổ của hiệp ước Punto Fijo."
       >
         {/* --- Ý 1: ĐỊA CHẤT ORINOCO & HỒ NHỰA ĐƯỜNG GUANOCO --- */}
@@ -61,7 +60,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.1
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            1. Địa Chất Orinoco, Dầu Siêu Nặng & Hồ Nhựa Đường Guanoco
+            Địa Chất Orinoco, Dầu Siêu Nặng & Hồ Nhựa Đường Guanoco
           </h3>
         </div>
 
@@ -117,7 +116,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.2
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            2. &quot;Cuộc Đảo Chính Nhựa Đường&quot; (1908) & Đạo Luật Dầu Khí 1922 Dâng Cho Mỹ
+            &quot;Cuộc Đảo Chính Nhựa Đường&quot; (1908) & Đạo Luật Dầu Khí 1922 Dâng Cho Mỹ
           </h3>
         </div>
 
@@ -150,7 +149,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.3
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            3. Cú Nổ Giếng Barroso II (1922) & Bộ Ba &quot;Bố Già&quot; Hút Máu Dầu Mỏ
+            Cú Nổ Giếng Barroso II (1922) & Bộ Ba &quot;Bố Già&quot; Hút Máu Dầu Mỏ
           </h3>
         </div>
 
@@ -178,7 +177,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.4
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            4. Căn Bệnh Hà Lan (Dutch Disease) & Ảo Ảnh Văn Hóa &quot;Dame Dos&quot;
+            Căn Bệnh Hà Lan (Dutch Disease) & Ảo Ảnh Văn Hóa &quot;Dame Dos&quot;
           </h3>
         </div>
 
@@ -209,7 +208,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.5
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            5. Hiệp Ước Punto Fijo (1958) & Thảm Sát Caracazo (1989)
+            Hiệp Ước Punto Fijo (1958) & Thảm Sát Caracazo (1989)
           </h3>
         </div>
 
@@ -242,10 +241,9 @@ export function Part4DauMoVenezuela() {
       {/* ================================================================== */}
       <ArticleSection
         id="hugo-chavez-cach-mang-bolivar"
-        sectionBadge="P4.2"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={ShieldAlertIcon}
-        title="4.2. Hugo Chávez — Cú Lừa Hiến Pháp & Ảo Ảnh Thịnh Vượng"
+        title="Hugo Chávez — Cú Lừa Hiến Pháp & Ảo Ảnh Thịnh Vượng"
         subtitle="Đảo chính 1992, triết luận Luật của kẻ cai trị, Hiến pháp 1999 và đòn thanh trừng 18.000 chuyên gia PDVSA."
       >
         {/* --- Ý 6: XUẤT THÂN, MBR-200 & ĐẢO CHÍNH 1992 --- */}
@@ -254,7 +252,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.6
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            6. Xuất Thân &quot;El Arañero&quot;, MBR-200 & Bài Diễn Thuyết 72 Giây &quot;Por Ahora&quot;
+            Xuất Thân &quot;El Arañero&quot;, MBR-200 & Bài Diễn Thuyết 72 Giây &quot;Por Ahora&quot;
           </h3>
         </div>
 
@@ -275,7 +273,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.7
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            7. Triết Học Chính Trị: &quot;Con Người Muốn Được Cai Trị Hơn Là Tự Do Chết Đói&quot;
+            Triết Học Chính Trị: &quot;Con Người Muốn Được Cai Trị Hơn Là Tự Do Chết Đói&quot;
           </h3>
         </div>
 
@@ -300,7 +298,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.8
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            8. Chiến Dịch &quot;Las Catacumbas del Pueblo&quot; & Cú Lừa Hiến Pháp 1999
+            Chiến Dịch &quot;Las Catacumbas del Pueblo&quot; & Cú Lừa Hiến Pháp 1999
           </h3>
         </div>
 
@@ -332,10 +330,9 @@ export function Part4DauMoVenezuela() {
       {/* ================================================================== */}
       <ArticleSection
         id="expropiese-quoc-huu-hoa"
-        sectionBadge="P4.3"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={AlertTriangleIcon}
-        title="4.3. Cơn Điên 'Expropiese' & Tận Diệt Doanh Nghiệp Tư Nhân"
+        title="Cơn Điên 'Expropiese' & Tận Diệt Doanh Nghiệp Tư Nhân"
         subtitle="Quốc hữu hóa toàn diện, tư bản đỏ Boligarchs, bẫy tỷ giá CADIVI và cái chết bi tráng của Franklin Brito."
       >
         {/* --- Ý 9: CƠN MƯA TIỀN 140 USD & CÁC CHƯƠNG TRÌNH MISIONES --- */}
@@ -344,7 +341,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.9
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            9. Cơn Mưa Tiền Dầu Mỏ 140 USD & Các Chương Trình Dân Túy Misiones
+            Cơn Mưa Tiền Dầu Mỏ 140 USD & Các Chương Trình Dân Túy Misiones
           </h3>
         </div>
 
@@ -381,7 +378,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.10
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            10. Cơn Điên &quot;Exprópiese!&quot; (Tịch Thu!) & Nền Kinh Tế &quot;Vua Midas Ngược&quot;
+            Cơn Điên &quot;Exprópiese!&quot; (Tịch Thu!) & Nền Kinh Tế &quot;Vua Midas Ngược&quot;
           </h3>
         </div>
 
@@ -439,7 +436,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.11
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            11. Đảng Toàn Trị PSUV (2007) & Vay Nợ Trung Quốc &quot;Loans-for-Oil&quot;
+            Đảng Toàn Trị PSUV (2007) & Vay Nợ Trung Quốc &quot;Loans-for-Oil&quot;
           </h3>
         </div>
 
@@ -459,10 +456,9 @@ export function Part4DauMoVenezuela() {
       {/* ================================================================== */}
       <ArticleSection
         id="trieu-dai-maduro-sup-do"
-        sectionBadge="P4.4"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={SkullIcon}
-        title="4.4. Triều Đại Maduro — Ma Túy, Vàng Máu Arco Minero & Cấm Vận Dầu Mỏ"
+        title="Triều Đại Maduro — Ma Túy, Vàng Máu Arco Minero & Cấm Vận Dầu Mỏ"
         subtitle="Siêu lạm phát xóa 14 số 0, Cartel de los Soles, Quốc hội bù nhìn ANC và 7.7 triệu người dân đào tẩu."
       >
         {/* --- Ý 12: MADURO LÊN NGÔI & GIÁ DẦU SẬP 2014 --- */}
@@ -471,7 +467,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.12
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            12. Maduro Kế Vị, Giá Dầu Sập 2014 & Siêu Lạm Phát Triệu Phần Trăm
+            Maduro Kế Vị, Giá Dầu Sập 2014 & Siêu Lạm Phát Triệu Phần Trăm
           </h3>
         </div>
 
@@ -508,7 +504,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.13
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            13. Phe Đối Lập MUD Thắng 2/3 Quốc Hội (2015) & Cơn Sốt &quot;Vàng Máu&quot; Arco Minero
+            Phe Đối Lập MUD Thắng 2/3 Quốc Hội (2015) & Cơn Sốt &quot;Vàng Máu&quot; Arco Minero
           </h3>
         </div>
 
@@ -529,7 +525,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.14
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            14. Nhà Nước Narco-State, Quốc Hội Lập Hiến ANC 2017 & Đòn Khóa Sổ Của Mỹ (2019)
+            Nhà Nước Narco-State, Quốc Hội Lập Hiến ANC 2017 & Đòn Khóa Sổ Của Mỹ (2019)
           </h3>
         </div>
 
@@ -565,10 +561,9 @@ export function Part4DauMoVenezuela() {
       {/* ================================================================== */}
       <ArticleSection
         id="loi-ket-bai-hoc-lich-su"
-        sectionBadge="P5.1"
-        badge="Tổng kết & Bài học"
+        badge="Phần 5: Tổng kết & Bài học"
         icon={SparklesIcon}
-        title="5.1. Chu Kỳ Bi Kịch 500 Năm, Triết Luận Thị Trường & Tài Nguyên Kỷ Nguyên AI"
+        title="Chu Kỳ Bi Kịch 500 Năm, Triết Luận Thị Trường & Tài Nguyên Kỷ Nguyên AI"
         subtitle="Lịch sử lặp lại lần đầu là bi kịch, lần thứ hai là trò hề. Bài học xương máu về thể chế và thị trường tự do."
       >
         <ArticleQuote
@@ -582,7 +577,7 @@ export function Part4DauMoVenezuela() {
             Khảo Cứu 4.15
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            15. Bản Chất Của &quot;Thị Trường&quot;, Sự Mù Lòa Có Hệ Thống & Tài Nguyên Mới (AI / Dữ Liệu)
+            Bản Chất Của &quot;Thị Trường&quot;, Sự Mù Lòa Có Hệ Thống & Tài Nguyên Mới (AI / Dữ Liệu)
           </h3>
         </div>
 

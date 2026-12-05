@@ -149,7 +149,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="financialized-capitalism"
-        title="1. Financialized Capitalism (Chủ nghĩa Tư bản Tài chính hóa)"
+        title="Financialized Capitalism (Chủ nghĩa Tư bản Tài chính hóa)"
         subtitle="Khi nền kinh tế Mỹ dịch chuyển từ sản xuất công nghiệp thực sang giao dịch nợ, rủi ro và phái sinh."
         icon={FactoryIcon}
         badge="Bản chất kinh tế thế kỷ 21"
@@ -200,7 +200,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="dai-suy-thoai-1929-glass-steagall"
-        title="2. Đêm trường Mùa đông 1929 & Bức tường Lửa Glass-Steagall 1933"
+        title="Đêm trường Mùa đông 1929 & Bức tường Lửa Glass-Steagall 1933"
         subtitle="Bức tường tách biệt ngân hàng thương mại nhận tiền gửi với ngân hàng đầu tư đầu cơ sau cú sụp đổ Phố Wall 1929."
         icon={HistoryIcon}
         badge="Bài học xương máu"
@@ -319,7 +319,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="reaganomics-hayek-friedman"
-        title="3. 'Reaganomics' & Tôn Giáo Thị Trường Tự Do: Milton Friedman & Friedrich Hayek"
+        title="'Reaganomics' & Tôn Giáo Thị Trường Tự Do: Milton Friedman & Friedrich Hayek"
         subtitle="Sự lên ngôi của hệ tư tưởng phi điều tiết, cắt thuế giới siêu giàu và niềm tin tuyệt đối vào thị trường tự sửa sai."
         icon={BookOpenIcon}
         badge="Cuộc cách mạng Tân tự do (Neoliberalism)"
@@ -389,7 +389,7 @@ export function Part1FinancializedCapitalismReaganomics() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="lieu-phap-soc-chile-1982"
-        title="4. 'Liệu Pháp Sốc' ở Chile: Thí Nghiệm Đẫm Máu của Chicago Boys & Cú Sụp Đổ 1982"
+        title="'Liệu Pháp Sốc' ở Chile: Thí Nghiệm Đẫm Máu của Chicago Boys & Cú Sụp Đổ 1982"
         subtitle="Thí nghiệm tháo bỏ kiểm soát tài chính dưới chế độ Pinochet và hệ quả phá sản hàng loạt ngân hàng năm 1982."
         icon={FlameIcon}
         badge="Phòng thí nghiệm Tân tự do"

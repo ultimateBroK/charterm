@@ -341,7 +341,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="plato-book-viii"
           badge="Phần 1: Cổ thư Hy Lạp"
           icon={SparklesIcon}
-          title="1. Lời Cảnh Báo 2400 Năm Của Plato (The Republic - Book VIII)"
+          title="Lời Cảnh Báo 2400 Năm Của Plato (The Republic - Book VIII)"
           subtitle="Tại sao nền dân chủ luôn tự đào hố chôn mình khi sự tự do bị biến chất thành vô chính phủ?"
           themeColor="blue"
         >
@@ -383,7 +383,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="elite-vs-underdog"
           badge="Phần 2: Bất công Ngôn ngữ"
           icon={ScaleIcon}
-          title="2. Cái Miệng Đạo Đức Của Elite & Nỗi Uất Hận Của Kẻ Bị Bỏ Rơi"
+          title="Cái Miệng Đạo Đức Của Elite & Nỗi Uất Hận Của Kẻ Bị Bỏ Rơi"
           subtitle="Khi 'sự thật' bị biến thành ngôn ngữ độc quyền của kẻ thống trị, dân nghèo sẽ tìm đến bất kỳ ai nói tiếng lòng của họ"
           themeColor="blue"
         >
@@ -481,7 +481,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="chu-ky-5-the-che"
           badge="Phần 3: Quy luật Thể chế"
           icon={LayersIcon}
-          title="3. “Không Ai Là Nô Lệ Giỏi Hơn Kẻ Từng Mê Tự Do Nhất”"
+          title="“Không Ai Là Nô Lệ Giỏi Hơn Kẻ Từng Mê Tự Do Nhất”"
           subtitle="Chu kỳ 5 hình thái nhà nước của Plato và nguồn gốc sự xuất hiện của Kẻ mị dân"
           themeColor="blue"
         >
@@ -576,7 +576,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="de-che-chet-tu-trong"
           badge="Phần 4: Khủng hoảng Nội tại"
           icon={FlameIcon}
-          title="4. Mọi Đế Chế Đều Chết Từ Trong: Chén Thuốc Độc Của Nước Mỹ"
+          title="Mọi Đế Chế Đều Chết Từ Trong: Chén Thuốc Độc Của Nước Mỹ"
           subtitle="Nước Mỹ đang uống chén thuốc độc mà chính nó tự chế, rót ra, rồi bắt toàn dân cùng uống chung"
           themeColor="blue"
         >
@@ -608,7 +608,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="lich-su-vet-nut"
           badge="Phần 5: Biên niên Khủng hoảng"
           icon={HistoryIcon}
-          title="5. Ảo Giác 'Vẽ Bản Đồ Thế Giới' & Dòng Lịch Sử Vết Nứt (1961 - 2024)"
+          title="Ảo Giác 'Vẽ Bản Đồ Thế Giới' & Dòng Lịch Sử Vết Nứt (1961 - 2024)"
           subtitle="Hành trình từ ngai vàng Đệ nhị Thế chiến đến sự sụp đổ lòng tin vào các định chế Washington"
           themeColor="blue"
         >
@@ -678,7 +678,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="6-dau-hieu-de-che-sup"
           badge="Phần 6: Quy luật Suy tàn"
           icon={TrendingDownIcon}
-          title="6. Cái Chết Của Đế Chế: Như Băng Tan Chảy Không Một Tiếng Động"
+          title="Cái Chết Của Đế Chế: Như Băng Tan Chảy Không Một Tiếng Động"
           subtitle="6 Dấu hiệu suy vong của một đế chế khi người bên trong không còn tin có điều gì chung đáng để bảo vệ"
           themeColor="blue"
         >
@@ -751,7 +751,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           id="du-bao-2026-ket-luan"
           badge="Phần 7: Dự phóng Tương lai"
           icon={LandmarkIcon}
-          title="7. Tiên Đoán Bầu Cử Giữa Nhiệm Kỳ 2026 & Hồi Kết Của Một Đế Chế"
+          title="Tiên Đoán Bầu Cử Giữa Nhiệm Kỳ 2026 & Hồi Kết Của Một Đế Chế"
           subtitle="Cuộc nội chiến văn hóa được thể hiện qua lá phiếu và tương lai không thể hàn gắn"
           themeColor="blue"
         >

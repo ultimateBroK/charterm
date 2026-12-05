@@ -48,7 +48,7 @@ export function Part4ShadowBankingCloTimebomb() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="tro-he-cai-cach-dodd-frank"
-        title="17. Hồi Kết Của Màn Hài Kịch: Đạo Luật Dodd-Frank 2010 &amp; Quy Tắc Volcker Bị Rút Ruột"
+        title="Hồi Kết Của Màn Hài Kịch: Đạo Luật Dodd-Frank 2010 &amp; Quy Tắc Volcker Bị Rút Ruột"
         subtitle="Quá trình vận động hành lang làm suy yếu các điều khoản kiểm soát ngân hàng và miễn trừ cho nhóm ngân hàng khu vực."
         icon={ScaleIcon}
         badge="Cải cách trên giấy tờ"
@@ -107,7 +107,7 @@ export function Part4ShadowBankingCloTimebomb() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="shadow-banking-svb-2023"
-        title="18. Con Thú Cũ, Trò Chơi Mới: Rủi Ro Chuyển Nhà Sang Shadow Banking &amp; Vụ Sụp Đổ SVB 2023"
+        title="Con Thú Cũ, Trò Chơi Mới: Rủi Ro Chuyển Nhà Sang Shadow Banking &amp; Vụ Sụp Đổ SVB 2023"
         subtitle="Khi tín dụng dịch chuyển sang các quỹ tín dụng tư nhân và cú rút tiền số 42 tỷ USD trong hai ngày tại Silicon Valley Bank."
         icon={LockIcon}
         badge="Bài kiểm tra sức chịu đựng giả tạo"
@@ -128,7 +128,7 @@ export function Part4ShadowBankingCloTimebomb() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="clo-qua-bom-hen-gio"
-        title="19. CLO (Collateralized Loan Obligations) — Quả Bom Hẹn Giờ Nghìn Tỷ Đôla Thế Kỷ 21"
+        title="CLO (Collateralized Loan Obligations) — Quả Bom Hẹn Giờ Nghìn Tỷ Đôla Thế Kỷ 21"
         subtitle="Cấu trúc đóng gói nợ vay doanh nghiệp đòn bẩy cao covenant-lite tái lặp kịch bản CDO năm 2008 ở quy mô 1,4 nghìn tỷ USD."
         icon={BombIcon}
         badge="Đứa em song sinh của CDO 2008"
@@ -218,7 +218,7 @@ export function Part4ShadowBankingCloTimebomb() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="kich-ban-no-clo-viet-nam"
-        title="20. Kịch Bản Quả Bom CLO Phát Nổ &amp; Tác Động Khủng Khiếp Đến Việt Nam"
+        title="Kịch Bản Quả Bom CLO Phát Nổ &amp; Tác Động Khủng Khiếp Đến Việt Nam"
         subtitle="Chuỗi truyền dẫn từ đóng băng tín dụng USD toàn cầu tới tỷ giá, xuất khẩu và thị trường tài sản nội địa."
         icon={TrendingDownIcon}
         badge="Dự phóng khủng hoảng"
@@ -294,7 +294,7 @@ export function Part4ShadowBankingCloTimebomb() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ket-luan-triet-hoc-5-don-dap-tra"
-        title="21. Bản Cáo Trạng 80 Năm: Vạch Trần 5 Ngón Đòn Ngụy Biện Của Giới Kỹ Trị"
+        title="Bản Cáo Trạng 80 Năm: Vạch Trần 5 Ngón Đòn Ngụy Biện Của Giới Kỹ Trị"
         subtitle="Phản biện năm luận điệu kinh điển thường dùng để biện minh cho vòng lặp bong bóng, giải cứu và bất bình đẳng."
         icon={BookOpenIcon}
         badge="Triết học chính trị & Đòn phản biện"
@@ -361,7 +361,7 @@ export function Part4ShadowBankingCloTimebomb() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="nguon-tai-lieu-tham-khao"
-        title="22. Danh Mục Tài Liệu Tham Khảo &amp; Nguồn Tư Liệu Lịch Sử"
+        title="Danh Mục Tài Liệu Tham Khảo &amp; Nguồn Tư Liệu Lịch Sử"
         subtitle="Hệ thống tài liệu lưu trữ, đạo luật Quốc hội Hoa Kỳ và báo cáo điều tra làm nền tảng cho chuyên đề."
         icon={BookOpenIcon}
         badge="Khảo cứu học thuật"

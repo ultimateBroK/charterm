@@ -36,7 +36,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="petrodollar-didmca-1980"
-        title="5. Cú Sốc Nixon 1971, Thỏa Thuận Petrodollar & Đạo Luật DIDMCA 1980"
+        title="Cú Sốc Nixon 1971, Thỏa Thuận Petrodollar & Đạo Luật DIDMCA 1980"
         subtitle="Khi đồng USD rời bản vị vàng và đạo luật DIDMCA xóa bỏ trần lãi suất để tháo xích dòng vốn đầu cơ."
         icon={CoinsIcon}
         badge="Domino đầu tiên tháo xích Phố Wall"
@@ -126,7 +126,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="khung-hoang-sl-garn-st-germain"
-        title="6. Thảm Kịch S&L (Tiết Kiệm & Cho Vay) & Đạo Luật Garn-St. Germain 1982"
+        title="Thảm Kịch S&L (Tiết Kiệm & Cho Vay) & Đạo Luật Garn-St. Germain 1982"
         subtitle="Cách nới lỏng quy định và giữ bảo hiểm tiền gửi FDIC biến hàng nghìn tổ chức tiết kiệm thành canh bạc rủi ro đạo đức."
         icon={FlameIcon}
         badge="Chữa cháy bằng xăng"
@@ -208,7 +208,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="securitization-mbs-remic"
-        title="7. Cuộc Cách Mạng Securitization: MBS, SMMEA 1984 &amp; REMIC 1986"
+        title="Cuộc Cách Mạng Securitization: MBS, SMMEA 1984 &amp; REMIC 1986"
         subtitle="Đóng gói hàng triệu khoản vay thế chấp nhà ở thành chứng khoán MBS và chia lát rủi ro CDO để bán toàn cầu."
         icon={ShuffleIcon}
         badge="Biến nợ thành hàng hóa giao dịch"
@@ -328,7 +328,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="sec-rule-3a7-shadow-banking"
-        title="8. SEC Rule 3a-7 (1992): Bật Đèn Xanh Cho Hệ Thống 'Ngân Hàng Bóng Tối'"
+        title="SEC Rule 3a-7 (1992): Bật Đèn Xanh Cho Hệ Thống 'Ngân Hàng Bóng Tối'"
         subtitle="Miễn trừ giám sát cho các định chế chứng khoán hóa SPV, mở đường cho đòn bẩy khổng lồ ngoài bảng cân đối."
         icon={LockIcon}
         badge="Tắt đèn trong nhà máy"
@@ -352,7 +352,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="sup-do-glass-steagall-citigroup"
-        title="9. Cuộc Đảo Chính Thể Chế: Vụ Sáp Nhập Citigroup &amp; Khai Tử Glass-Steagall 1999"
+        title="Cuộc Đảo Chính Thể Chế: Vụ Sáp Nhập Citigroup &amp; Khai Tử Glass-Steagall 1999"
         subtitle="Đạo luật Gramm-Leach-Bliley xóa sổ bức tường lửa 1933, cho phép dùng tiền gửi dân chúng đánh bạc phái sinh."
         icon={Building2Icon}
         badge="Sự trỗi dậy của siêu thị tài chính Leviathan"
@@ -460,7 +460,7 @@ export function Part2SecuritizationDerivativesDidmca() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="derivatives-cfma-2000-cds"
-        title="10. Vũ Khí Hủy Diệt Phái Sinh: CFMA 2000, Credit Default Swaps (CDS) &amp; Cỗ Máy AIGFP"
+        title="Vũ Khí Hủy Diệt Phái Sinh: CFMA 2000, Credit Default Swaps (CDS) &amp; Cỗ Máy AIGFP"
         subtitle="Cấm cơ quan liên bang quản lý phái sinh OTC và biến hợp đồng bảo hiểm vỡ nợ CDS thành sòng bạc không tài sản đảm bảo."
         icon={ZapIcon}
         badge="Sòng bạc nghìn tỷ trong bóng tối"

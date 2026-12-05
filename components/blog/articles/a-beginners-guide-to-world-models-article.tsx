@@ -47,11 +47,11 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "khoi-nguon-world-models", label: "World Model Là Gì? Từ 1990 Đến JEPA Của Yann LeCun", icon: BrainIcon, cat: "Khái niệm", badge: "01" },
-  { id: "state-of-the-art-2026", label: "Đỉnh Cao Công Nghệ 2026: Marble, Happy Oyster & Nvidia Cosmos", icon: SparklesIcon, cat: "Công nghệ", badge: "02" },
-  { id: "bon-ho-kien-truc", label: "Phân Loại 4 Họ Kiến Trúc: JEPA, RSSM, MuZero & Diffusion", icon: LayersIcon, cat: "Cấu trúc", badge: "03" },
-  { id: "thuc-hanh-pytorch", label: "Tự Tay Xây Dựng World Model: Encoder, Dynamics & Decoder", icon: Code2Icon, cat: "Code PyTorch", badge: "04" },
-  { id: "ket-qua-so-sanh", label: "Huấn Luyện & Kiểm Thử Trên Atari BattleZone", icon: Gamepad2Icon, cat: "Thực nghiệm", badge: "05" },
+  { id: "khoi-nguon-world-models", label: "World Model Là Gì? Từ 1990 Đến JEPA Của Yann LeCun", icon: BrainIcon, cat: "Khái niệm" },
+  { id: "state-of-the-art-2026", label: "Đỉnh Cao Công Nghệ 2026: Marble, Happy Oyster & Nvidia Cosmos", icon: SparklesIcon, cat: "Công nghệ" },
+  { id: "bon-ho-kien-truc", label: "Phân Loại 4 Họ Kiến Trúc: JEPA, RSSM, MuZero & Diffusion", icon: LayersIcon, cat: "Cấu trúc" },
+  { id: "thuc-hanh-pytorch", label: "Tự Tay Xây Dựng World Model: Encoder, Dynamics & Decoder", icon: Code2Icon, cat: "Code PyTorch" },
+  { id: "ket-qua-so-sanh", label: "Huấn Luyện & Kiểm Thử Trên Atari BattleZone", icon: Gamepad2Icon, cat: "Thực nghiệm" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -171,7 +171,6 @@ export function BeginnersGuideToWorldModelsArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="khoi-nguon-world-models"
-        sectionBadge="01"
         title="World Model Là Gì? Từ 1990 Đến JEPA Của Yann LeCun"
         subtitle="Hành trình từ mạng hồi quy thập niên 90 tới tuyên ngôn kiến trúc tự chủ của giám đốc AI Meta."
         icon={BrainIcon}
@@ -209,7 +208,6 @@ export function BeginnersGuideToWorldModelsArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="state-of-the-art-2026"
-        sectionBadge="02"
         title="Đỉnh Cao Công Nghệ 2026: Marble, Happy Oyster & Nvidia Cosmos"
         subtitle="Khi những thế giới 3D tương tác thực thụ được sinh ra trong nháy mắt từ văn bản và trọng số mở."
         icon={SparklesIcon}
@@ -260,7 +258,6 @@ export function BeginnersGuideToWorldModelsArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="bon-ho-kien-truc"
-        sectionBadge="03"
         title="Phân Loại 4 Họ Kiến Trúc: JEPA, RSSM, MuZero & Diffusion"
         subtitle="Mổ xẻ 4 trường phái thiết kế mô hình thế giới đang định hình toàn bộ nền học máy hiện đại."
         icon={LayersIcon}
@@ -272,7 +269,7 @@ export function BeginnersGuideToWorldModelsArticle() {
 
         <div className="space-y-4 my-6">
           <ArticlePillarCard
-            pillarNumber="01"
+            pillarNumber={1}
             title="JEPA — Joint Embedding Predictive Architecture"
             badgeColor="blue"
           >
@@ -285,7 +282,7 @@ export function BeginnersGuideToWorldModelsArticle() {
           </ArticlePillarCard>
 
           <ArticlePillarCard
-            pillarNumber="02"
+            pillarNumber={2}
             title="RSSM — Recurrent Stochastic State Models"
             badgeColor="emerald"
           >
@@ -298,7 +295,7 @@ export function BeginnersGuideToWorldModelsArticle() {
           </ArticlePillarCard>
 
           <ArticlePillarCard
-            pillarNumber="03"
+            pillarNumber={3}
             title="Tree-Search Models (Mô Hình Cây Tìm Kiếm)"
             badgeColor="indigo"
           >
@@ -311,7 +308,7 @@ export function BeginnersGuideToWorldModelsArticle() {
           </ArticlePillarCard>
 
           <ArticlePillarCard
-            pillarNumber="04"
+            pillarNumber={4}
             title="Generative Foundation Simulators (Bộ Mô Phỏng Khuếch Tán Nền Tảng)"
             badgeColor="purple"
           >
@@ -330,18 +327,17 @@ export function BeginnersGuideToWorldModelsArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="thuc-hanh-pytorch"
-        sectionBadge="04"
         title="Tự Tay Xây Dựng World Model: Encoder, Dynamics & Decoder"
         subtitle="Hiện thực hóa mô hình SGF (Simple, Good, Fast) trên môi trường game kinh điển Atari BattleZone."
         icon={Code2Icon}
         themeColor="emerald"
       >
         <ArticleParagraph>
-          Phương pháp dễ tiếp cận và trực quan nhất để học lập trình World Model chính là kiến trúc <strong>SGF (Simple, Good, Fast)</strong> (công bố tại arXiv:2506.02612v1). Đây là một mô hình động lực học tiềm ẩn đơn giản hóa, không dùng các vòng lặp hồi quy phức tạp (như LSTM), kết hợp với cấu trúc Autoencoder 3 thành phần kinh điển của David Ha & Jürgen Schmidhuber (2018).
+          Phương pháp dễ tiếp cận và trực quan nhất để học lập trình World Model chính là kiến trúc <strong>SGF (Simple, Good, Fast)</strong> (công bố tại arXiv:2506.02612v1). Đây là một mô hình động lực học tiềm ẩn đơn giản hóa, không dùng các vòng lặp hồi quy phức tạp (như LSTM), kết hợp với cấu trúc Autoencoder 3 thành phần kinh điển của David Ha &amp; Jürgen Schmidhuber (2018).
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Chúng ta sẽ sử dụng tựa game kinh điển <strong>Atari BattleZone</strong> (`pip install ale-py gymnasium torch`): Bạn lái một chiếc xe tăng trong không gian 3D giả lập, đối đầu với xe tăng và tên lửa của đối phương trong không gian rời rạc gồm 18 hành động.
+          Chúng ta sẽ sử dụng tựa game kinh điển <strong>Atari BattleZone</strong> (<code>pip install ale-py gymnasium torch</code>): Bạn lái một chiếc xe tăng trong không gian 3D giả lập, đối đầu với xe tăng và tên lửa của đối phương trong không gian rời rạc gồm 18 hành động.
         </ArticleParagraph>
 
         {/* Observation Image from Notebook */}
@@ -462,7 +458,7 @@ export function BeginnersGuideToWorldModelsArticle() {
           </h4>
 
           <ArticleCodeBlock
-            title="1. Khởi tạo Dynamics Module nhận Latent State (128) + Action Embedding (32)"
+            title="Khởi tạo Dynamics Module nhận Latent State (128) + Action Embedding (32)"
             language="python"
             code={`class Dynamics(nn.Module):
     def __init__(self):
@@ -499,7 +495,6 @@ export function BeginnersGuideToWorldModelsArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="ket-qua-so-sanh"
-        sectionBadge="05"
         title="Huấn Luyện & Kiểm Thử Trên Atari BattleZone"
         subtitle="Đối chiếu trực tiếp giữa khung hình game thực tế và khung hình do World Model 'tưởng tượng' ra."
         icon={Gamepad2Icon}

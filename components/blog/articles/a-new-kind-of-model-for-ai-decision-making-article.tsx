@@ -48,12 +48,12 @@ import {
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "system-one-vs-llm", label: "System One Khác Gì Với LLMs?", icon: BrainIcon, cat: "Kiến trúc", badge: "01" },
-  { id: "cau-truc-primitive", label: "Cấu Trúc State & 3 Primitives", icon: CpuIcon, cat: "Cơ chế", badge: "02" },
-  { id: "thuc-nghiem-banking77", label: "Thực Nghiệm Dataset Banking77", icon: Code2Icon, cat: "Thực nghiệm", badge: "03" },
-  { id: "so-sanh-hieu-nang", label: "Độ Chính Xác, Tốc Độ & Chi Phí", icon: GaugeIcon, cat: "Hiệu năng", badge: "04" },
-  { id: "hieu-chuan-xac-suat", label: "Hiệu Chuẩn Xác Suất & Giảm 7 Class", icon: TrendingUpIcon, cat: "Phân tích", badge: "05" },
-  { id: "tong-ket-ung-dung", label: "Định Tuyến Thông Minh & Kết Luận", icon: SparklesIcon, cat: "Ứng dụng", badge: "06" },
+  { id: "system-one-vs-llm", label: "System One Khác Gì Với LLMs?", icon: BrainIcon, cat: "Kiến trúc" },
+  { id: "cau-truc-primitive", label: "Cấu Trúc State & 3 Primitives", icon: CpuIcon, cat: "Cơ chế" },
+  { id: "thuc-nghiem-banking77", label: "Thực Nghiệm Dataset Banking77", icon: Code2Icon, cat: "Thực nghiệm" },
+  { id: "so-sanh-hieu-nang", label: "Độ Chính Xác, Tốc Độ & Chi Phí", icon: GaugeIcon, cat: "Hiệu năng" },
+  { id: "hieu-chuan-xac-suat", label: "Hiệu Chuẩn Xác Suất & Giảm 7 Class", icon: TrendingUpIcon, cat: "Phân tích" },
+  { id: "tong-ket-ung-dung", label: "Định Tuyến Thông Minh & Kết Luận", icon: SparklesIcon, cat: "Ứng dụng" },
 ];
 
 /* ------------------------------------------------------------------ */

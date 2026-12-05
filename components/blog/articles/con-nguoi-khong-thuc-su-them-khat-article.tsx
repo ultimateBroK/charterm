@@ -237,7 +237,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="khoi-nguon-quyen-luc"
           badge="Phần 1: Nghịch lý Quyền lực"
           icon={SparklesIcon}
-          title="1. Quyền Lực Độc Tài: Được Kéo Lên Từ Dưới Đáy Xã Hội"
+          title="Quyền Lực Độc Tài: Được Kéo Lên Từ Dưới Đáy Xã Hội"
           subtitle="Tại sao đám đông lại tự nguyện trải thảm đỏ đón bạo chúa bước lên ngai vàng?"
           themeColor="purple"
         >
@@ -263,7 +263,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="dai-phan-quan-dostoevsky"
           badge="Phần 2: Tuyệt tác Văn học"
           icon={BookOpenIcon}
-          title="2. Huyền Thoại Đại Phán Quan (Anh Em Nhà Karamazov)"
+          title="Huyền Thoại Đại Phán Quan (Anh Em Nhà Karamazov)"
           subtitle="Dostoevsky và 3 cám dỗ trói buộc lương tâm nhân loại vĩnh viễn"
           themeColor="purple"
         >
@@ -338,7 +338,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="nhu-cau-nguoi-cam-den"
           badge="Phần 3: Tâm lý Đám đông"
           icon={EyeIcon}
-          title="3. Nhu Cầu 'Người Cầm Đèn' Trong Đêm Đen Vô Định"
+          title="Nhu Cầu 'Người Cầm Đèn' Trong Đêm Đen Vô Định"
           subtitle="Một lời nói dối có định hướng còn dễ chịu hơn một sự thật hỗn loạn không lối thoát"
           themeColor="purple"
         >
@@ -391,7 +391,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="plato-va-muon-gio-be-mang"
           badge="Phần 4: Cơ chế Đàn áp"
           icon={FlameIcon}
-          title="4. Plato & Nghệ Thuật 'Khai Thác Khủng Hoảng Để Củng Cố Quyền Lực'"
+          title="Plato & Nghệ Thuật 'Khai Thác Khủng Hoảng Để Củng Cố Quyền Lực'"
           subtitle="Xóa nhòa ranh giới giữa 'phản biện' và 'phản quốc' để biến an ninh quốc gia thành tấm séc trắng"
           themeColor="purple"
         >
@@ -434,7 +434,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="3-tru-cot-sup-do"
           badge="Phần 5: Điểm Bùng Phát"
           icon={LayersIcon}
-          title="5. Khi Nào Khối U Độc Tài Này Sẽ Chết?"
+          title="Khi Nào Khối U Độc Tài Này Sẽ Chết?"
           subtitle="3 Chân kiềng sinh tử quyết định sự tồn vong hay sụp đổ của một chế độ toàn trị"
           themeColor="purple"
         >
@@ -486,7 +486,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="khoang-trong-quyen-luc"
           badge="Phần 6: Cạm bẫy Hậu suy tàn"
           icon={ActivityIcon}
-          title="6. Khi Cả 3 Chân Kiềng Cùng Gãy: Khoảng Trống Quyền Lực Đẫm Máu"
+          title="Khi Cả 3 Chân Kiềng Cùng Gãy: Khoảng Trống Quyền Lực Đẫm Máu"
           subtitle="Sự sụp đổ của một chế độ độc tài không phải là trang cuối, mà chỉ là dấu chấm hết của chương một"
           themeColor="purple"
         >
@@ -533,7 +533,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="2-case-study-thanh-cong"
           badge="Phần 7: Bài học Thực tế"
           icon={CompassIcon}
-          title="7. Vậy Có Lối Thoát Hòa Bình Không? 2 Case Study Kinh Điển"
+          title="Vậy Có Lối Thoát Hòa Bình Không? 2 Case Study Kinh Điển"
           subtitle="Tây Ban Nha (1975) & Hàn Quốc (1987) — Khi chuyển đổi ôn hòa là ván cờ mặc cả khôn ngoan của giới tinh hoa"
           themeColor="purple"
         >
@@ -609,7 +609,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="khao-sat-va-ket-luan"
           badge="Phần 8: Suy ngẫm"
           icon={ShieldCheckIcon}
-          title="8. Khảo Sát Ý Kiến Độc Giả & Bài Học Lịch Sử"
+          title="Khảo Sát Ý Kiến Độc Giả & Bài Học Lịch Sử"
           subtitle="Tự do không phải là món quà được ban tặng, mà là năng lực tự chịu trách nhiệm cho số phận"
           themeColor="purple"
         >

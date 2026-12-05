@@ -38,7 +38,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="tien-re-fed-cantillon"
-        title="11. Dòng Sông 'Tiền Rẻ' của FED & Hiệu Ứng Bất Bình Đẳng Cantillon"
+        title="Dòng Sông 'Tiền Rẻ' của FED & Hiệu Ứng Bất Bình Đẳng Cantillon"
         subtitle="Lãi suất 1% sau khủng hoảng dot-com bơm phồng giá tài sản và đẩy dòng tiền vào cơn sốt cho vay dưới chuẩn."
         icon={CoinsIcon}
         badge="Cội nguồn cơn say bất động sản"
@@ -90,7 +90,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ninja-loans-vo-no-mbs"
-        title="12. Quá Trình Bơm Bong Bóng: NINJA Loans, ARM 2/28 &amp; Cú Sụp Đổ Domino"
+        title="Quá Trình Bơm Bong Bóng: NINJA Loans, ARM 2/28 &amp; Cú Sụp Đổ Domino"
         subtitle="Khi các khoản vay không cần thu nhập lẫn tài sản hết thời hạn ưu đãi và kéo sập cả chuỗi MBS gắn nhãn AAA."
         icon={TrendingDownIcon}
         badge="Gãy dòng tiền thế chấp"
@@ -150,7 +150,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="lehman-brothers-sup-do"
-        title="13. Cơn Hấp Hối của Lehman Brothers: Vụ Phá Sản Lớn Nhất Lịch Sử Hoa Kỳ"
+        title="Cơn Hấp Hối của Lehman Brothers: Vụ Phá Sản Lớn Nhất Lịch Sử Hoa Kỳ"
         subtitle="Cuối tuần định mệnh tháng 9/2008 khi đòn bẩy 31:1 mất thanh khoản qua đêm và làm đóng băng thị trường repo toàn cầu."
         icon={SkullIcon}
         badge="15/09/2008: Ngày định mệnh"
@@ -200,7 +200,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="fannie-freddie-ap-luc-bac-kinh"
-        title="14. Fannie Mae / Freddie Mac &amp; Cú Đòi Nợ 'Hạt Nhân' Từ Bắc Kinh"
+        title="Fannie Mae / Freddie Mac &amp; Cú Đòi Nợ 'Hạt Nhân' Từ Bắc Kinh"
         subtitle="Sức ép từ chủ nợ nắm giữ hàng trăm tỷ USD trái phiếu GSE buộc Washington phải quốc hữu hóa bảo lãnh thanh toán."
         icon={BuildingIcon}
         badge="Địa chính trị tài chính ngầm"
@@ -244,7 +244,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="warren-buffett-keo-goldman"
-        title="15. Kèo 'Thuốc Độc' của Warren Buffett &amp; Đêm Thoát Xác 21/9 của Goldman Sachs"
+        title="Kèo 'Thuốc Độc' của Warren Buffett &amp; Đêm Thoát Xác 21/9 của Goldman Sachs"
         subtitle="Cách các định chế đầu cơ chuyển đổi quy chế thành ngân hàng thương mại trong một đêm để tiếp cận cửa sổ vay khẩn cấp của FED."
         icon={HandshakeIcon}
         badge="Bán linh hồn lấy niềm tin"
@@ -284,7 +284,7 @@ export function Part3LehmanBrothersCollapseBailout() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="cuu-tro-tarp-700-ty"
-        title="16. Gói Cứu Trợ TARP 700 Tỷ USD: Ép Uống Thuốc Độc &amp; Ai Thực Sự Trả Giá?"
+        title="Gói Cứu Trợ TARP 700 Tỷ USD: Ép Uống Thuốc Độc &amp; Ai Thực Sự Trả Giá?"
         subtitle="Tư nhân hóa lợi nhuận thời kỳ tăng trưởng và xã hội hóa thua lỗ lên vai người đóng thuế khi khủng hoảng nổ ra."
         icon={VoteIcon}
         badge="Cứu trợ qua cửa sau"

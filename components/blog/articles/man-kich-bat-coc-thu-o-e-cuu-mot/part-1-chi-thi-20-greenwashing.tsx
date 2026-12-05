@@ -126,7 +126,7 @@ export function Part1ChiThi20Greenwashing() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="chi-thi-20-menh-lenh"
-        title="1. Trong Chỉ thị 20: Chính phủ từ thừa nhận thực trạng chuyển từ hô hào sang cưỡng chế"
+        title="Trong Chỉ thị 20: Chính phủ từ thừa nhận thực trạng chuyển từ hô hào sang cưỡng chế"
         subtitle="Mệnh lệnh tăng trưởng GDP 8% bằng mọi giá và trò tháo xích tín dụng cho bầy chó săn sân sau"
         badge="Chính sách & Tín dụng"
         icon={FileTextIcon}
@@ -219,7 +219,7 @@ export function Part1ChiThi20Greenwashing() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="bai-giang-tu-si-tk21"
-        title="2. Và khi người dân - kẻ gánh chịu hậu quả sau cùng thì bắt lên nghe bài giảng về đạo đức kinh tế"
+        title="Và khi người dân - kẻ gánh chịu hậu quả sau cùng thì bắt lên nghe bài giảng về đạo đức kinh tế"
         subtitle="Vũ khí kiểm soát nhận thức bằng biệt ngữ chuyên môn và 4 đòn ngụy biện bịt miệng dư luận"
         badge="Ngụy biện Kỹ trị"
         icon={BookOpenIcon}
@@ -379,7 +379,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="cui-prodest-4-nhom-loi-ich"
-        title="3. Cui prodest? Ai được lợi từ chính sách này?"
+        title="Cui prodest? Ai được lợi từ chính sách này?"
         subtitle="Bóc trần 4 nhóm cá mập đứng sau chia chác miếng bánh ngân sách và cơ chế độc quyền thị trường"
         badge="Lợi ích Sân sau"
         icon={BuildingIcon}
@@ -463,7 +463,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="greenwashing-va-bay-esg"
-        title="4. Tay chơi lớn nhất không chỉ có VinFast: Mùi Greenwashing nồng nặc và Cartel GFANZ 130 ngàn tỷ USD"
+        title="Tay chơi lớn nhất không chỉ có VinFast: Mùi Greenwashing nồng nặc và Cartel GFANZ 130 ngàn tỷ USD"
         subtitle="Vũ khí Trái phiếu Xanh ICMA, bẫy xếp hạng tín nhiệm S&P CICERO và Moody's Vigeo Eiris"
         badge="Bẫy Thể chế Toàn cầu"
         icon={GlobeIcon}

@@ -251,7 +251,7 @@ export function ChuHeoChanCuuArticle() {
           id="ngu-ngon-mo-dau"
           badge="Phần 1: Khởi nguồn"
           icon={SparklesIcon}
-          title="1. Một con heo có thể chăn cừu được không?"
+          title="Một con heo có thể chăn cừu được không?"
           subtitle="Chuyện ngụ ngôn về những sinh vật không bao giờ tự quyết định số phận"
           themeColor="emerald"
         >
@@ -277,7 +277,7 @@ export function ChuHeoChanCuuArticle() {
           id="heo-tien-si"
           badge="Phần 2: Thẩm quyền"
           icon={BookOpenIcon}
-          title="2. Con Heo mặc áo Tiến sĩ & Hội chứng Cuồng tín"
+          title="Con Heo mặc áo Tiến sĩ & Hội chứng Cuồng tín"
           subtitle="Khi bằng cấp từ Harvard, Oxford hay Toronto trở thành 'Giấy phép lùa gà'"
           themeColor="emerald"
         >
@@ -305,7 +305,7 @@ export function ChuHeoChanCuuArticle() {
           id="ho-so-venezuela"
           badge="Phần 3: Case Study Thực tế"
           icon={GlobeIcon}
-          title="3. Hồ sơ Venezuela & Khuôn mẫu 'Thể dục cho Não bộ'"
+          title="Hồ sơ Venezuela & Khuôn mẫu 'Thể dục cho Não bộ'"
           subtitle="Cách các học giả biến nỗi đau triệu người thành bài tập tình huống lạnh lùng"
           themeColor="emerald"
         >
@@ -322,14 +322,10 @@ export function ChuHeoChanCuuArticle() {
               <h3 className="text-sm sm:text-base font-bold text-foreground">
                 Hồ sơ Venezuela: Giữa lằn ranh Can thiệp Nhân đạo (Humanitarian Intervention) và Vi phạm Chủ quyền — Một tiếp cận từ lý thuyết R2P
               </h3>
-              <blockquote className="text-xs sm:text-sm text-muted-foreground italic leading-relaxed border-l-2 border-blue-500 pl-3 space-y-2">
-                <p>
-                  “Chào mừng quý khán thính giả quay trở lại. Hôm nay chúng ta sẽ không bàn về cảm xúc hay những tranh cãi chính trị thông thường, mà sẽ cùng nhau ‘tập thể dục cho não bộ’ để nhìn nhận sự kiện tại Venezuela dưới góc độ khoa học chính trị và công pháp quốc tế...
-                </p>
-                <p>
-                  Liệu hành động của Hoa Kỳ có cấu thành <strong>hành vi xâm lược (Act of Aggression)</strong> theo <strong>Nghị quyết 3314 của ĐHĐ LHQ</strong>? Hay đây là sự va chạm giữa <strong>‘The Law of Recognition’</strong> và <strong>‘The Law on the Use of Force’</strong>? Việc áp dụng R2P mà không có sự ủy quyền của Hội đồng Bảo an sẽ tạo ra tiền lệ nguy hiểm cho trật tự Westphalia...”
-                </p>
-              </blockquote>
+              <ArticleQuote
+                quote="“Chào mừng quý khán thính giả quay trở lại. Hôm nay chúng ta sẽ không bàn về cảm xúc hay những tranh cãi chính trị thông thường, mà sẽ cùng nhau ‘tập thể dục cho não bộ’ để nhìn nhận sự kiện tại Venezuela dưới góc độ khoa học chính trị và công pháp quốc tế... Liệu hành động của Hoa Kỳ có cấu thành hành vi xâm lược (Act of Aggression) theo Nghị quyết 3314 của ĐHĐ LHQ? Hay đây là sự va chạm giữa ‘The Law of Recognition’ và ‘The Law on the Use of Force’? Việc áp dụng R2P mà không có sự ủy quyền của Hội đồng Bảo an sẽ tạo ra tiền lệ nguy hiểm cho trật tự Westphalia...”"
+                context="Mẫu văn phong phân tích Công pháp Quốc tế (R2P)"
+              />
             </div>
 
             <ArticleQuote
@@ -420,7 +416,7 @@ export function ChuHeoChanCuuArticle() {
           id="sung-va-tien"
           badge="Phần 4: Bản chất Quyền lực"
           icon={FlameIcon}
-          title="4. Thế giới vận hành bằng Súng & Tiền — Không phải Mực in"
+          title="Thế giới vận hành bằng Súng & Tiền — Không phải Mực in"
           subtitle="Sức sát thương thực tế và sự vô dụng của cuốn sách luật khi đối mặt với bạo lực"
           themeColor="emerald"
         >
@@ -474,7 +470,7 @@ export function ChuHeoChanCuuArticle() {
           id="khe-uoc-va-bao-luc"
           badge="Phần 5: Cơ chế Thể chế"
           icon={ScaleIcon}
-          title="5. Khế ước Xã hội & Mục đích Tiết kiệm Chi phí Bạo lực"
+          title="Khế ước Xã hội & Mục đích Tiết kiệm Chi phí Bạo lực"
           subtitle="Cuốn sách luật là chiếc 'ống giảm thanh' cho khẩu súng của bộ máy cai trị"
           themeColor="emerald"
         >
@@ -526,7 +522,7 @@ export function ChuHeoChanCuuArticle() {
           id="nguy-bien-tham-quyen"
           badge="Phần 6: Lỗi Ngụy biện"
           icon={AlertTriangleIcon}
-          title="6. Bệnh 'Đem đít lộn ngược lên đầu' & Argument from Authority"
+          title="Bệnh 'Đem đít lộn ngược lên đầu' & Argument from Authority"
           subtitle="Bạo lực đẻ ra Trật tự, Luật pháp chỉ là biên bản nghiệm thu của bạo lực"
           themeColor="emerald"
         >
@@ -565,7 +561,7 @@ export function ChuHeoChanCuuArticle() {
           id="bay-complexity"
           badge="Phần 7: Tâm lý Đám đông"
           icon={LayersIcon}
-          title="7. Bẫy Complexity — Khi sự Phức tạp biến thành Thần chú"
+          title="Bẫy Complexity — Khi sự Phức tạp biến thành Thần chú"
           subtitle="Càng khó hiểu, bầy cừu càng vững tin và bám đuôi con heo để được khai sáng"
           themeColor="emerald"
         >
@@ -605,7 +601,7 @@ export function ChuHeoChanCuuArticle() {
           id="bo-loc-cui-bono"
           badge="Phần 8: Bộ lọc Tư duy"
           icon={SearchIcon}
-          title="8. Ma trận 3 Câu hỏi 'Cui Bono?' — Bóc trần Logic Lợi ích"
+          title="Ma trận 3 Câu hỏi 'Cui Bono?' — Bóc trần Logic Lợi ích"
           subtitle="Nhìn vào mục đích, động cơ và dòng tiền thay vì những lời hoa mỹ"
           themeColor="emerald"
         >
@@ -709,7 +705,7 @@ export function ChuHeoChanCuuArticle() {
           id="hoa-nhap-khong-hoa-tan"
           badge="Phần 9: Chiến lược Sinh tồn"
           icon={ShieldCheckIcon}
-          title="9. Hòa nhập nhưng không Hòa tan — Sự Thận trọng của Kẻ Săn Mồi"
+          title="Hòa nhập nhưng không Hòa tan — Sự Thận trọng của Kẻ Săn Mồi"
           subtitle="Cách sống khôn ngoan nhất trong một thế giới đầy cạm bẫy và bạo lực ngầm"
           themeColor="emerald"
         >
@@ -784,9 +780,9 @@ export function ChuHeoChanCuuArticle() {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     <strong>Điểm chí mạng:</strong> {PERSONAS[selectedPersona].fatalFlaw}
                   </p>
-                  <blockquote className="text-xs sm:text-sm italic text-emerald-600 dark:text-emerald-300 border-l-2 border-emerald-500 pl-3 py-1 bg-emerald-500/5 rounded-r">
-                    {PERSONAS[selectedPersona].quote}
-                  </blockquote>
+                  <p className="font-serif italic text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 border-s-2 border-emerald-500/60 ps-3 py-1 bg-emerald-500/5 rounded-e">
+                    “{PERSONAS[selectedPersona].quote}”
+                  </p>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -803,7 +799,7 @@ export function ChuHeoChanCuuArticle() {
           id="thuoc-giai-doc-khao-sat"
           badge="Phần 10: Tương tác"
           icon={RadioIcon}
-          title="10. Thuốc Giải Độc & Khảo sát Độc giả VietTalk"
+          title="Thuốc Giải Độc & Khảo sát Độc giả VietTalk"
           subtitle="Viết cho những người tìm kiếm sự thật, không viết cho những kẻ nghiện thuốc mê"
           themeColor="emerald"
         >

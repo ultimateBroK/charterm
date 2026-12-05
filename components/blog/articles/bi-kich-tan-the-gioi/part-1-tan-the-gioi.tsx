@@ -38,10 +38,9 @@ export function Part1TanTheGioi() {
       {/* ================================================================== */}
       <ArticleSection
         id="tan-the-gioi-columbus"
-        sectionBadge="P1.1"
         badge="Phần 1: Tân thế giới"
         icon={CompassIcon}
-        title="1.1. Sai Số Columbus & Cuộc Săn Hương Liệu"
+        title="Sai Số Columbus & Cuộc Săn Hương Liệu"
         subtitle="Hải trình 1492 gian khổ, sai số toán học 25% làm teo nhỏ Trái Đất và mở ra cuộc tranh giành thuộc địa đẫm máu."
       >
         {/* --- Ý 1: HIỆN THỰC TRẦN TRỤI DƯỚI BOONG TÀU 1492 --- */}
@@ -50,7 +49,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.1.1
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            1. Hải Trình 1492: 90 Gã Đàn Ông & Những &quot;Cỗ Quan Tài&quot; Trôi Nổi
+            Hải Trình 1492: 90 Gã Đàn Ông & Những &quot;Cỗ Quan Tài&quot; Trôi Nổi
           </h3>
         </div>
 
@@ -107,7 +106,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.1.2
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            2. Cú Lừa Toán Học 25% & Ván Bài Tất Tay Tại Salamanca
+            Cú Lừa Toán Học 25% & Ván Bài Tất Tay Tại Salamanca
           </h3>
         </div>
 
@@ -151,7 +150,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.1.3
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            3. Động Cơ Thực Sự: &quot;Vì Cái Mồm&quot; — Cơn Khát Hương Liệu Cứu Rỗi
+            Động Cơ Thực Sự: &quot;Vì Cái Mồm&quot; — Cơn Khát Hương Liệu Cứu Rỗi
           </h3>
         </div>
 
@@ -231,7 +230,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.1.4
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            4. Kinh Tế Học Hạt Tiêu & Độ Điên Nhục Đậu Khấu (Lãi 60.000%)
+            Kinh Tế Học Hạt Tiêu & Độ Điên Nhục Đậu Khấu (Lãi 60.000%)
           </h3>
         </div>
 
@@ -316,10 +315,9 @@ export function Part1TanTheGioi() {
       {/* ================================================================== */}
       <ArticleSection
         id="vang-bac-va-no-le"
-        sectionBadge="P1.2"
         badge="Phần 1: Tân thế giới"
         icon={CoinsIcon}
-        title="1.2. Vàng Bạc, Lương Thực & Khế Ước Nô Lệ Đại Tây Dương"
+        title="Vàng Bạc, Lương Thực & Khế Ước Nô Lệ Đại Tây Dương"
         subtitle="Dòng thác bạc Potosí làm điên đảo châu Âu, cuộc trao đổi sinh học Columbian Exchange và cái giá diệt chủng người bản địa."
       >
         {/* --- Ý 5: OTTOMAN & SỰ BẾ TẮC CỦA BÁN ĐẢO IBERIA --- */}
@@ -328,7 +326,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.2.1
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            5. Cú Sốc 1453: Mehmed II Đóng Sập Cửa & Đẩy Châu Âu Ra Biển
+            Cú Sốc 1453: Mehmed II Đóng Sập Cửa & Đẩy Châu Âu Ra Biển
           </h3>
         </div>
 
@@ -394,7 +392,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.2.2
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            6. Mỏ Bạc Potosí, Cách Mạng Giá Cả & Tuyến Đường Manila Galleon
+            Mỏ Bạc Potosí, Cách Mạng Giá Cả & Tuyến Đường Manila Galleon
           </h3>
         </div>
 
@@ -443,7 +441,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.2.3
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            7. Khoai Tây & Đường Mía: &quot;Ngân Hàng Calo&quot; Chạy Cỗ Máy Vô Sản
+            Khoai Tây & Đường Mía: &quot;Ngân Hàng Calo&quot; Chạy Cỗ Máy Vô Sản
           </h3>
         </div>
 
@@ -496,7 +494,7 @@ export function Part1TanTheGioi() {
             Khảo Cứu 1.2.4
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            8. Mậu Dịch Tam Giác & Sự Chuyển Hóa Sang Thực Dân Mới (Neocolonialism)
+            Mậu Dịch Tam Giác & Sự Chuyển Hóa Sang Thực Dân Mới (Neocolonialism)
           </h3>
         </div>
 

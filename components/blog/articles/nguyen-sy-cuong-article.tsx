@@ -189,7 +189,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="tong-quan"
         badge="Tổng quan nghiên cứu"
-        title="1. Bản chất sự kiện & Giới hạn tác động chính trị"
+        title="Bản chất sự kiện & Giới hạn tác động chính trị"
         subtitle="Đánh giá mức độ lan tỏa dư luận và ranh giới phản ứng chính trị xoay quanh vụ tai nạn BMW 30/5/2025."
         icon={SparklesIcon}
         themeColor="blue"
@@ -233,7 +233,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="timeline-14-thang"
         badge="Biên niên sử sự kiện"
-        title="2. Timeline 14 Tháng: Từ Hiện Trường Đến Bản Tin Thời Sự 17/8/2026"
+        title="Timeline 14 Tháng: Từ Hiện Trường Đến Bản Tin Thời Sự 17/8/2026"
         subtitle="Lần theo diễn biến hơn một năm im lặng tố tụng cho đến bản tin Thời sự mở đường miễn truy cứu trách nhiệm."
         icon={ClockIcon}
         themeColor="amber"
@@ -304,7 +304,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="giai-ma-phap-ly"
         badge="Phân tích Pháp lý Chuyên sâu"
-        title="3. Giải Mã Pháp Lý: Điều 260 vs. Khoản 3 Điều 29 Bộ Luật Hình Sự"
+        title="Giải Mã Pháp Lý: Điều 260 vs. Khoản 3 Điều 29 Bộ Luật Hình Sự"
         subtitle="Đối chiếu khung hình phạt tội vi phạm giao thông gây hậu quả nghiêm trọng với điều kiện áp dụng chế định miễn trách nhiệm."
         icon={GavelIcon}
         themeColor="blue"
@@ -438,7 +438,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="mang-luoi-quyen-luc"
         badge="Hồ sơ nhân vật & Thể chế"
-        title="4. Mạng Lưới Quyền Lực Gia Thế & Nghịch Lý Lịch Sử"
+        title="Mạng Lưới Quyền Lực Gia Thế & Nghịch Lý Lịch Sử"
         subtitle="Hồ sơ quan chức liên đới và nghịch lý khi vị trí thực thi đặc quyền lại từng gắn với phát ngôn chống đặc quyền."
         icon={BuildingIcon}
         themeColor="indigo"
@@ -509,7 +509,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="cuoc-chien-truyen-thong"
         badge="Phân tích Tuyên truyền & Kiểm duyệt"
-        title="5. Cuộc Chiến Truyền Thông & Vũ Khí Hóa Nhãn Dán 'Phản Động'"
+        title="Cuộc Chiến Truyền Thông & Vũ Khí Hóa Nhãn Dán 'Phản Động'"
         subtitle="Cách báo chí chính thống viết tắt danh tính và chiến thuật quy chụp động cơ chính trị đối với người đặt câu hỏi."
         icon={RadioIcon}
         themeColor="red"
@@ -549,7 +549,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="phan-ung-xa-hoi"
         badge="Xã hội học & Không gian số"
-        title="6. Phản Ứng Xã Hội: Từ 'Cây Công Lý' Đến Sự Thức Tỉnh Của Gen Z"
+        title="Phản Ứng Xã Hội: Từ 'Cây Công Lý' Đến Sự Thức Tỉnh Của Gen Z"
         subtitle="Không gian tưởng niệm dân sự tại số 55 Nguyễn Huy Tự và bước chuyển nhận thức về bình đẳng trước pháp luật."
         icon={MapPinIcon}
         themeColor="emerald"
@@ -580,7 +580,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="tac-dong-chinh-danh"
         badge="Khoa học Chính trị & Thể chế"
-        title="7. Tác Động Tính Chính Danh & Đánh Giá Sự Tồn Vong Của Thể Chế"
+        title="Tác Động Tính Chính Danh & Đánh Giá Sự Tồn Vong Của Thể Chế"
         subtitle="Chi phí xói mòn niềm tin công chúng khi xử lý vụ việc đi ngược cam kết thượng tôn pháp luật."
         icon={ScaleIcon}
         themeColor="blue"
@@ -638,7 +638,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="so-sanh-quoc-te"
         badge="Nghiên cứu Đối chiếu Quốc tế"
-        title="8. So Sánh Quốc Tế: Bài Học Từ Vụ 'Bố Tôi Là Lý Cương' (Trung Quốc 2010)"
+        title="So Sánh Quốc Tế: Bài Học Từ Vụ 'Bố Tôi Là Lý Cương' (Trung Quốc 2010)"
         subtitle="Đối chiếu cách xử lý khủng hoảng dư luận và tố tụng hình sự giữa vụ Lý Khởi Minh và vụ Nguyễn Sỹ Cương."
         icon={GlobeIcon}
         themeColor="red"
@@ -679,7 +679,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="du-bao-ket-luan"
         badge="Kết luận & Dự báo"
-        title="9. Dự Báo Kịch Bản Tương Lai & Tổng Kết Nghiên Cứu"
+        title="Dự Báo Kịch Bản Tương Lai & Tổng Kết Nghiên Cứu"
         subtitle="Các kịch bản tố tụng tiếp theo và hệ quả dài hạn đối với kỷ cương pháp lý."
         icon={ShieldCheckIcon}
         themeColor="blue"
