@@ -8,6 +8,9 @@ import {
 import { DEFAULT_INDICATORS, type IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 
 const ALL_INDICATORS_ON: IndicatorVisibility = {
+  sr: true,
+  structure: true,
+  pa: true,
   mtf_dash: true,
   ema: true,
   vwap: true,

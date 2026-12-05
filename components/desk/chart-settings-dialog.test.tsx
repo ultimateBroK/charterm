@@ -89,8 +89,6 @@ describe("ChartSettingsDialog non-truncating layout", () => {
           onAutoRefreshSecChange={() => {}}
           indicators={DEFAULT_INDICATORS}
           onIndicatorsChange={() => {}}
-          clarityMode="focus"
-          onClarityModeChange={() => {}}
           tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
           onTradeOverlayConfigChange={() => {}}
           onRightMarginPresetChange={() => {}}
@@ -98,8 +96,8 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       </I18nProvider>,
     );
     expect(typeof html).toBe("string");
-    expect(INDICATOR_PRESETS_META.smc_pro.labelEn).toBe("A+ Pre-Trade Gate");
-    expect(INDICATOR_PRESETS_META.trend_pullback.labelEn).toBe("Combo 1 · Trend Sniper");
+    expect(INDICATOR_PRESETS_META.unified_a_plus.labelEn).toBe("Unified 4-Layer A+");
+    expect(INDICATOR_PRESETS_META.pa_sr.labelEn).toBe("S/R · Price Action");
   });
 
   it("mounts the Playbook pill inline in leftSlot with @container/chart fallback without expanding the chart alert banner", () => {

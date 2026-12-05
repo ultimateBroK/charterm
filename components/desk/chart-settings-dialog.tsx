@@ -25,7 +25,6 @@ import {
   PRESETS,
   INDICATOR_PRESETS_META,
   INDICATOR_PRESET_ORDER,
-  type IndicatorClarityMode,
   type IndicatorKey,
   type IndicatorPresetId,
   type IndicatorVisibility,
@@ -94,8 +93,6 @@ export type ChartSettingsDialogProps = {
   // Indicator Settings
   indicators: IndicatorVisibility;
   onIndicatorsChange: (indicators: IndicatorVisibility) => void;
-  clarityMode?: IndicatorClarityMode;
-  onClarityModeChange?: (mode: IndicatorClarityMode) => void;
   // Trade Overlay Settings
   tradeOverlayConfig: TradeOverlayConfig;
   onTradeOverlayConfigChange: (config: TradeOverlayConfig) => void;
@@ -109,6 +106,7 @@ export type ChartSettingsDialogProps = {
 
 const INDICATOR_DETAILS: Array<{
   key: IndicatorKey;
+  group: "core" | "aux";
   labelVi: string;
   labelEn: string;
   descVi: string;
@@ -116,76 +114,112 @@ const INDICATOR_DETAILS: Array<{
   color: string;
 }> = [
   {
+    key: "sr",
+    group: "core",
+    labelVi: "Vùng Hỗ Trợ / Kháng Cự (ATR S/R)",
+    labelEn: "Support & Resistance Zones (ATR)",
+    descVi: "Mọi vùng Hỗ trợ/Kháng cự ATR trong tầm giá chạm; gắn ★ cho vùng đa chạm/hợp lưu phản ứng cao",
+    descEn: "All reachable ATR Support/Resistance bands; ★ highlights high-reaction confluent zones",
+    color: "#14B8A6",
+  },
+  {
+    key: "structure",
+    group: "core",
+    labelVi: "Cấu Trúc BOS / CHoCH / MSS + EQ 50%",
+    labelEn: "Market Structure (BOS/CHoCH/MSS & EQ)",
+    descVi: "Các mốc phá cấu trúc BOS/CHoCH/MSS gần nhất kèm đường cân bằng Equilibrium 50%",
+    descEn: "Recent structural breaks (BOS/CHoCH/MSS) and 50% Equilibrium",
+    color: "#22D3EE",
+  },
+  {
+    key: "pa",
+    group: "core",
+    labelVi: "Tín Hiệu Nến Price Action tại Vùng Giá",
+    labelEn: "Location-Gated Price Action Triggers",
+    descVi: "Pinbar, Engulfing, Inside Bar Break chỉ hiện khi chạm S/R, POI hoặc Sweep",
+    descEn: "Pinbar, Engulfing & Inside Bar breaks strictly at S/R, POI, HTF or Sweep",
+    color: "#10B981",
+  },
+  {
     key: "ob",
-    labelVi: "Khối Lệnh SMC (OB & BB)",
-    labelEn: "SMC Order Blocks (OB & BB)",
-    descVi: "Order Blocks & Breakers kèm đường trung bình 50% MT",
-    descEn: "Order Blocks & Breaker blocks with 50% MT median",
+    group: "core",
+    labelVi: "Khối Lệnh SMC (OB / BB / FVG Tươi)",
+    labelEn: "SMC Order Blocks, Breakers & FVG",
+    descVi: "Mọi khối OB/BB/FVG tươi trong tầm giá chạm (không giới hạn số lượng; ★ ưu tiên hợp lưu cao)",
+    descEn: "All reachable active OB/BB & qualified FVG CE 50% (unlimited; ★ highlights high-reaction POIs)",
     color: "#10B981",
   },
   {
     key: "liq",
+    group: "core",
     labelVi: "Vùng Thanh Khoản & Quét SL (BSL/SSL)",
     labelEn: "Liquidity Pools & Stop-Hunt Sweeps",
-    descVi: "Hiển thị vùng thanh khoản EQH/EQL, Asia H/L, PDH/PDL và cảnh báo nến săn SL (Sweep)",
-    descEn: "Display resting BSL/SSL pools (EQH/EQL, Asia H/L, PDH/PDL) and live/confirmed sweep alerts",
+    descVi: "Vùng thanh khoản EQH/EQL, Asia H/L, PDH/PDL và cảnh báo Sweep",
+    descEn: "Resting BSL/SSL pools and live/confirmed sweep alerts",
     color: "#F59E0B",
   },
   {
     key: "htf",
+    group: "core",
     labelVi: "Khung Lớn HTF Key Levels",
-    labelEn: "HTF Key Levels",
-    descVi: "Đỉnh/Đáy ngày hôm trước (PDH/PDL), 2 ngày và tuần trước",
-    descEn: "Previous day, 2-day & previous week High/Low levels",
+    labelEn: "HTF Key Levels (PDH/PDL · PWH/PWL)",
+    descVi: "Đỉnh/Đáy ngày hôm trước, 2 ngày và tuần trước (tự gộp mức trùng)",
+    descEn: "Previous day, 2-day & previous week High/Low levels (auto-merged)",
     color: "#F59E0B",
   },
   {
     key: "kz",
-    labelVi: "Phiên ICT Killzones",
-    labelEn: "ICT Killzone Sessions",
-    descVi: "Khung giờ mở cửa biến động cao: Á, London, NY Open (tối đa đến khung M30)",
-    descEn: "High-volatility opening sessions: Asian, London, NY Open (max M30 timeframe)",
+    group: "core",
+    labelVi: "Phiên ICT Killzones (Dải Ribbon)",
+    labelEn: "ICT Killzones (Top Ribbon)",
+    descVi: "Khung giờ Á, London, NY Open dạng dải ribbon 3px không che nến",
+    descEn: "Asian, London, NY Open sessions as a clean 3px top timeline ribbon",
     color: "#A855F7",
   },
   {
-    key: "ema",
-    labelVi: "Đường EMA 89 Xu Hướng",
-    labelEn: "EMA 89 Trend Filter",
-    descVi: "Đường trung bình hàm mũ phân định cấu trúc xu hướng",
-    descEn: "Exponential moving average separating trend direction",
-    color: "#EF4444",
-  },
-  {
     key: "mtf_dash",
+    group: "core",
     labelVi: "Bảng Đồng Thuận MTF",
     labelEn: "MTF Confluence Matrix",
-    descVi: "Ma trận đo lường xu hướng đa khung thời gian m1-m15-h1-h4",
+    descVi: "Ma trận xu hướng đa khung thời gian m1-m15-h1-h4",
     descEn: "Multi-timeframe trend alignment matrix m1-m15-h1-h4",
     color: "#06B6D4",
   },
   {
+    key: "ema",
+    group: "aux",
+    labelVi: "Đường EMA 89 Xu Hướng (Tùy chọn)",
+    labelEn: "EMA 89 Trend Filter (Optional)",
+    descVi: "Đường trung bình hàm mũ lọc xu hướng phụ trợ",
+    descEn: "Optional exponential moving average trend filter",
+    color: "#EF4444",
+  },
+  {
     key: "vwap",
-    labelVi: "Anchored VWAP & Dải Độ Lệch",
-    labelEn: "Anchored VWAP & Bands",
-    descVi: "VWAP neo ngày kèm 2 dải độ lệch chuẩn đo lường biên giá",
-    descEn: "Daily anchored VWAP with standard deviation volatility bands",
+    group: "aux",
+    labelVi: "Anchored VWAP & Dải Độ Lệch (Tùy chọn)",
+    labelEn: "Anchored VWAP & Bands (Optional)",
+    descVi: "VWAP neo ngày kèm 2 dải độ lệch chuẩn",
+    descEn: "Optional daily anchored VWAP with standard deviation bands",
     color: "#3B82F6",
   },
   {
-    key: "breaks",
-    labelVi: "Vùng Nghỉ Thị Trường (Cuối tuần / Lễ)",
-    labelEn: "Market Breaks & Closures",
-    descVi: "Tô sáng các vùng đóng cửa cuối tuần và ngày nghỉ lễ của sàn",
-    descEn: "Highlight weekend closure gaps and exchange holiday halts",
-    color: "#F43F5E",
+    key: "pp",
+    group: "aux",
+    labelVi: "Điểm Xoay Pivot Fibonacci (Tùy chọn)",
+    labelEn: "Fibonacci Pivot Points (Optional)",
+    descVi: "Điểm xoay P, R1-R5, S1-S5 đa khung thời gian",
+    descEn: "Optional multi-timeframe Fibonacci pivot points (P, R1-R5, S1-S5)",
+    color: "#FB8C00",
   },
   {
-    key: "pp",
-    labelVi: "Điểm Xoay Pivot MTF (Fibonacci)",
-    labelEn: "Pivot Points MTF (Fibonacci)",
-    descVi: "Điểm xoay P, R1-R5, S1-S5 đa khung thời gian theo phiên D1/W1/M1",
-    descEn: "Multi-timeframe Fibonacci pivot points (P, R1-R5, S1-S5) across D1/W1/M1 sessions",
-    color: "#FB8C00",
+    key: "breaks",
+    group: "aux",
+    labelVi: "Vùng Nghỉ Thị Trường (Tùy chọn)",
+    labelEn: "Market Breaks & Closures (Optional)",
+    descVi: "Tô sáng vùng đóng cửa cuối tuần và ngày nghỉ lễ của sàn",
+    descEn: "Optional weekend closure gaps and exchange holiday halts",
+    color: "#F43F5E",
   },
 ];
 
@@ -204,8 +238,6 @@ export function ChartSettingsDialog({
   onAutoRefreshSecChange,
   indicators,
   onIndicatorsChange,
-  clarityMode = "focus",
-  onClarityModeChange,
   tradeOverlayConfig,
   onTradeOverlayConfigChange,
   rightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
@@ -654,36 +686,59 @@ export function ChartSettingsDialog({
                 </div>
               </div>
 
-              {/* Indicator Toggles */}
+              {/* Core Strategy Indicator Toggles (PA · SMC · S/R) */}
               <div className="space-y-2.5 min-w-0">
                 <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                   <LayersIcon className="size-3.5 text-primary" />
-                  <span>{isVi ? "Chỉ báo chi tiết" : "Indicator Toggles"}</span>
+                  <span>{isVi ? "Chiến lược lõi (PA · SMC · S/R)" : "Core Strategy (PA · SMC · S/R)"}</span>
                 </label>
-                {onClarityModeChange && (
-                  <div className={cn("flex items-center justify-between gap-2.5 rounded-xl px-3 py-2", FROSTED_PANEL_CARD_TINTED)}>
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-foreground">
-                        {isVi ? "Chế độ lọc rối thông minh (Auto-Focus)" : "Smart Auto-Focus Declutter"}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground leading-snug">
-                        {isVi
-                          ? "Tự động gộp mức hội tụ (BSL/HTF/Pivot), giới hạn 3 mức gần giá mỗi phía và gom marker lịch sử"
-                          : "Merges confluent levels (BSL/HTF/Pivot), caps to 3 nearest levels per side, and clusters history markers"}
-                      </div>
-                    </div>
-                    <Switch
-                      className="shrink-0"
-                      label={isVi ? "Chế độ lọc rối thông minh" : "Smart Auto-Focus Declutter"}
-                      checked={clarityMode !== "full"}
-                      onCheckedChange={(checked) =>
-                        onClarityModeChange(checked ? "focus" : "full")
-                      }
-                    />
-                  </div>
-                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {INDICATOR_DETAILS.map((item) => {
+                  {INDICATOR_DETAILS.filter((item) => item.group === "core").map((item) => {
+                    const isChecked = Boolean(indicators[item.key]);
+                    const itemLabel = isVi ? item.labelVi : item.labelEn;
+                    return (
+                      <div
+                        key={item.key}
+                        className={cn(
+                          "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
+                          FROSTED_PANEL_CARD,
+                        )}
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span
+                            className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
+                            style={{
+                              backgroundColor: `${item.color}18`,
+                              borderColor: `${item.color}38`,
+                              color: item.color,
+                            }}
+                          >
+                            {renderIndicatorIcon(item.key, "size-3")}
+                          </span>
+                          <span className="text-xs font-medium text-foreground leading-snug">
+                            {itemLabel}
+                          </span>
+                        </div>
+                        <Switch
+                          className="shrink-0"
+                          label={itemLabel}
+                          checked={isChecked}
+                          onCheckedChange={() => handleIndicatorToggle(item.key)}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Auxiliary / Legacy Overlays */}
+              <div className="space-y-2.5 min-w-0">
+                <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
+                  <span>{isVi ? "Chỉ báo phụ trợ (Tùy chọn)" : "Auxiliary Overlays (Optional)"}</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {INDICATOR_DETAILS.filter((item) => item.group === "aux").map((item) => {
                     const isChecked = Boolean(indicators[item.key]);
                     const itemLabel = isVi ? item.labelVi : item.labelEn;
                     return (

@@ -13,6 +13,8 @@ import {
   CrosshairIcon,
   CompassIcon,
   MagnetIcon,
+  CandlestickChartIcon,
+  GitForkIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { IndicatorPresetId, IndicatorKey } from "@/lib/desk/indicator-profiles";
@@ -21,15 +23,15 @@ export type IndicatorPreset = IndicatorPresetId | "custom";
 
 export function renderPresetIcon(preset: IndicatorPreset | string, className = "size-3.5"): React.ReactNode {
   switch (preset) {
-    case "trend_mtf":
-      return <TrendingUpIcon className={cn(className, "text-warn")} />;
-    case "trend_pullback":
+    case "pa_sr":
       return <CrosshairIcon className={cn(className, "text-bull")} />;
-    case "sweep_reversal":
-      return <MagnetIcon className={cn(className, "text-bear")} />;
-    case "range_reversion":
-      return <WavesIcon className={cn(className, "text-info")} />;
-    case "smc_pro":
+    case "sr_pure":
+      return <TargetIcon className={cn(className, "text-warn")} />;
+    case "pa_pure":
+      return <TrendingUpIcon className={cn(className, "text-info")} />;
+    case "smc_core":
+      return <BoxesIcon className={cn(className, "text-primary")} />;
+    case "unified_a_plus":
       return <CompassIcon className={cn(className, "text-primary")} />;
     case "clean":
       return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
@@ -40,6 +42,12 @@ export function renderPresetIcon(preset: IndicatorPreset | string, className = "
 
 export function renderIndicatorIcon(key: IndicatorKey | string, className = "size-3.5"): React.ReactNode {
   switch (key) {
+    case "sr":
+      return <LayersIcon className={className} />;
+    case "structure":
+      return <GitForkIcon className={className} />;
+    case "pa":
+      return <CandlestickChartIcon className={className} />;
     case "ob":
       return <BoxesIcon className={className} />;
     case "liq":

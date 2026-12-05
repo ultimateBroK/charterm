@@ -8,30 +8,27 @@ describe("ChartTemplateButton Component", () => {
   it("renders trigger button with active preset label and h-7 geometry", () => {
     const html = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.trend_pullback}
+        indicators={PRESETS.pa_sr}
         onIndicatorsChange={() => {}}
       />
     );
 
-    // Geometry & styling
     expect(html).toContain("h-7");
     expect(html).toContain("rounded-lg");
     expect(html).toContain("font-mono");
     expect(html).toContain("text-xs");
-
-    // Combo 1 label & HoverCard trigger
-    expect(html).toContain("Thuận Sóng");
+    expect(html).toContain("S/R · PA");
     expect(html).toContain("data-slot=\"hover-card-trigger\"");
   });
 
-  it("updates label when preset is trend_mtf or clean", () => {
-    const trendHtml = renderToString(
+  it("updates label when preset is sr_pure or clean", () => {
+    const srHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.trend_mtf}
+        indicators={PRESETS.sr_pure}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(trendHtml).toContain("Xu Hướng");
+    expect(srHtml).toContain("S/R Thuần");
 
     const cleanHtml = renderToString(
       <ChartTemplateButton
@@ -41,46 +38,41 @@ describe("ChartTemplateButton Component", () => {
     );
     expect(cleanHtml).toContain("Nến Trơn");
   });
-  it("updates label when preset is sweep_reversal, range_reversion, or smc_pro", () => {
-    const sweepHtml = renderToString(
-      <ChartTemplateButton
-        indicators={PRESETS.sweep_reversal}
-        onIndicatorsChange={() => {}}
-      />
-    );
-    expect(sweepHtml).toContain("Săn Sweep");
 
-    const rangeHtml = renderToString(
+  it("updates label when preset is pa_pure, smc_core, or unified_a_plus", () => {
+    const paHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.range_reversion}
+        indicators={PRESETS.pa_pure}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(rangeHtml).toContain("Biên VWAP");
+    expect(paHtml).toContain("PA Thuần");
 
-    const smcProHtml = renderToString(
+    const smcHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.smc_pro}
+        indicators={PRESETS.smc_core}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(smcProHtml).toContain("Cổng A+");
+    expect(smcHtml).toContain("SMC Core");
+
+    const unifiedHtml = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.unified_a_plus}
+        onIndicatorsChange={() => {}}
+      />
+    );
+    expect(unifiedHtml).toContain("Hợp Lưu A+");
   });
-
 
   it("shows custom label when indicators do not match any preset", () => {
     const customHtml = renderToString(
       <ChartTemplateButton
         indicators={{
+          ...PRESETS.clean,
           mtf_dash: true,
-          ema: false,
           vwap: true,
-          ob: false,
-          liq: false,
-          htf: false,
           kz: true,
-          breaks: false,
-          pp: false,
         }}
         onIndicatorsChange={() => {}}
       />
@@ -91,27 +83,26 @@ describe("ChartTemplateButton Component", () => {
   it("renders a click-only Popover trigger when openOnHover is false", () => {
     const html = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.smc_pro}
+        indicators={PRESETS.unified_a_plus}
         onIndicatorsChange={() => {}}
         openOnHover={false}
       />
     );
 
-    expect(html).toContain("Cổng A+");
+    expect(html).toContain("Hợp Lưu A+");
     expect(html).toContain("data-slot=\"popover-trigger\"");
     expect(html).not.toContain("data-slot=\"hover-card-trigger\"");
   });
 
-  it("accepts clarityMode and onClarityModeChange props cleanly without altering trigger geometry", () => {
+  it("renders without crashing and exposes clean template metadata without Auto-Focus toggle", () => {
     const html = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.smc_pro}
+        indicators={PRESETS.smc_core}
         onIndicatorsChange={() => {}}
-        clarityMode="focus"
-        onClarityModeChange={() => {}}
       />
     );
-    expect(html).toContain("Cổng A+");
+    expect(html).toContain("SMC Core");
     expect(html).toContain("h-7");
+    expect(html).not.toContain("Auto-Focus");
   });
 });

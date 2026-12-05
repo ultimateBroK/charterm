@@ -26,10 +26,7 @@ import {
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
-import type {
-  IndicatorClarityMode,
-  IndicatorVisibility,
-} from "@/lib/desk/indicator-profiles";
+import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
 import {
@@ -56,7 +53,6 @@ export interface UseTerminalAnnotationsOptions {
   dataSource?: string | null;
   timeframe: string;
   indicators: IndicatorVisibility;
-  clarityMode?: IndicatorClarityMode;
   tradeOverlayConfig: TradeOverlayConfig;
   locale: string;
   isDark: boolean;
@@ -91,7 +87,6 @@ export function useTerminalAnnotations({
   dataSource,
   timeframe,
   indicators,
-  clarityMode = "focus",
   tradeOverlayConfig,
   locale,
   isDark,
@@ -215,7 +210,7 @@ export function useTerminalAnnotations({
     if (!baseSuite || structuralBarSig === "0") return baseSuite?.smc;
     const needsOb = Boolean(indicators.ob) && hasPrependedHistory;
     return needsOb
-      ? computeSmcOrderBlocks(latestSuiteBarsRef.current, { timeframe, maxCount: 6 })
+      ? computeSmcOrderBlocks(latestSuiteBarsRef.current, { timeframe, maxCount: 24 })
       : baseSuite.smc;
   }, [baseSuite, structuralBarSig, timeframe, indicators.ob, hasPrependedHistory]);
 
@@ -393,10 +388,13 @@ export function useTerminalAnnotations({
     return activePositionPricesKey.split(",").map(Number);
   }, [activePositionPricesKey]);
 
+  const srData = seriesData?.indicators?.sr ?? null;
+
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
       suite: effectiveSuite,
       smcData,
+      srData,
       pivot: effectivePivot,
       candles: indicatorCandles,
       currentPrice,
@@ -407,13 +405,13 @@ export function useTerminalAnnotations({
       locale: locale as "vi" | "en",
       timeframe,
       decimals,
-      clarityMode,
       activePositionPrices,
       isDark,
     });
   }, [
     effectiveSuite,
     smcData,
+    srData,
     effectivePivot,
     indicators,
     indicatorCandles,
@@ -424,7 +422,6 @@ export function useTerminalAnnotations({
     locale,
     timeframe,
     decimals,
-    clarityMode,
     activePositionPrices,
     isDark,
   ]);
@@ -440,14 +437,30 @@ export function useTerminalAnnotations({
   const chartMarkers: TradingMarker[] = useMemo(() => {
     return buildCleanMarkers({
       suite: effectiveSuite,
+      srData,
+      smcData,
       indicators,
       candleData: indicatorCandles,
       liquiditySweeps,
+      currentPrice,
+      atrValue,
+      isLiveBarUnclosed: liveUnclosed,
       locale: locale as "vi" | "en",
-      clarityMode,
       isDark,
     });
-  }, [effectiveSuite, indicators, indicatorCandles, liquiditySweeps, locale, clarityMode, isDark]);
+  }, [
+    effectiveSuite,
+    srData,
+    smcData,
+    indicators,
+    indicatorCandles,
+    liquiditySweeps,
+    currentPrice,
+    atrValue,
+    liveUnclosed,
+    locale,
+    isDark,
+  ]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
@@ -458,9 +471,12 @@ export function useTerminalAnnotations({
       currentPrice,
       atrValue,
       decimals,
+      timeframe,
+      structureEvents: smcData?.structure,
+      swings: smcData?.swings,
+      premiumDiscount: smcData?.premiumDiscount,
       liquiditySweeps,
       locale: locale as "vi" | "en",
-      clarityMode,
       activePositionPrices,
       isDark,
     });
@@ -472,9 +488,12 @@ export function useTerminalAnnotations({
     currentPrice,
     atrValue,
     decimals,
+    timeframe,
+    smcData?.structure,
+    smcData?.swings,
+    smcData?.premiumDiscount,
     liquiditySweeps,
     locale,
-    clarityMode,
     activePositionPrices,
     isDark,
   ]);

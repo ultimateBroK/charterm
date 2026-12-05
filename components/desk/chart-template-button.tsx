@@ -16,16 +16,13 @@ import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
 import {
-  FROSTED_PANEL_CARD,
   FROSTED_PANEL_CARD_ACTIVE,
   FROSTED_PANEL_CARD_INTERACTIVE,
 } from "@/components/panelui/frosted-surface";
-import { Switch } from "@/components/panelui/switch";
 import {
   PRESETS,
   INDICATOR_PRESETS_META,
   INDICATOR_PRESET_ORDER,
-  type IndicatorClarityMode,
   type IndicatorPresetId,
   type IndicatorVisibility,
   detectPreset,
@@ -41,8 +38,6 @@ import {
 export type ChartTemplateButtonProps = {
   indicators: IndicatorVisibility;
   onIndicatorsChange: (next: IndicatorVisibility) => void;
-  clarityMode?: IndicatorClarityMode;
-  onClarityModeChange?: (mode: IndicatorClarityMode) => void;
   onOpenAdvancedSettings?: () => void;
   /** Disable hover/focus auto-open (e.g. inside mobile overflow popovers). */
   openOnHover?: boolean;
@@ -54,8 +49,6 @@ export type ChartTemplateButtonProps = {
 export function ChartTemplateButton({
   indicators,
   onIndicatorsChange,
-  clarityMode = "focus",
-  onClarityModeChange,
   onOpenAdvancedSettings,
   openOnHover = true,
   placement = "toolbar",
@@ -180,29 +173,6 @@ export function ChartTemplateButton({
           );
         })}
       </div>
-
-      {onClarityModeChange && (
-        <div className={cn("flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
-          <div className="min-w-0">
-            <div className="text-[11px] font-semibold text-foreground leading-tight">
-              {isVi ? "Tự động lọc rối" : "Auto-Focus"}
-            </div>
-            <div className="text-[10px] text-muted-foreground leading-tight">
-              {isVi
-                ? "Gộp mức trùng & chỉ hiện vùng gần giá"
-                : "Merge confluent levels & focus near price"}
-            </div>
-          </div>
-          <Switch
-            className="shrink-0"
-            label={isVi ? "Tự động lọc rối" : "Auto-Focus"}
-            checked={clarityMode !== "full"}
-            onCheckedChange={(checked) =>
-              onClarityModeChange(checked ? "focus" : "full")
-            }
-          />
-        </div>
-      )}
 
       {/* Footer: Customize Indicators Button */}
       <div className="pt-1.5 border-t border-border/50">
