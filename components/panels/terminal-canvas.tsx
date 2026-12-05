@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -119,6 +119,12 @@ import {
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
 import { notifyChartLayoutGlide, notifyChartLayoutGlideEnd } from "@/lib/terminal/layout-glide";
+import { useDeskChartFullscreen } from "@/components/shell/desk-shell";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+type ChartFullscreenPhase = "inline" | "entering" | "fullscreen" | "exiting";
 
 type BottomTab = "positions" | "history" | "news";
 
@@ -387,10 +393,40 @@ export function TerminalCanvas({
         `${TERMINAL_LAYOUT_STORAGE_KEY}:${phone ? "phone" : "desk"}`,
         JSON.stringify(meta.requestedLayout ?? layout),
       );
-    } catch {}
+    } catch { }
   }, []);
 
   const [isPositionHudExpanded, setIsPositionHudExpanded] = useState(false);
+
+  const deskFullscreen = useDeskChartFullscreen();
+  const [fullscreenPhase, setFullscreenPhase] = useState<ChartFullscreenPhase>("inline");
+  const fullscreenPhaseRef = useRef<ChartFullscreenPhase>("inline");
+  const isChartFullscreen = fullscreenPhase === "entering" || fullscreenPhase === "fullscreen";
+  const chartSlotRef = useRef<HTMLDivElement>(null);
+  const chartStageHostRef = useRef<HTMLDivElement>(null);
+  const fullscreenBackdropRef = useRef<HTMLDivElement>(null);
+  const pendingFullscreenSettleRef = useRef(false);
+  const fullscreenAnimRef = useRef<{
+    startRect: DOMRect;
+    startBackdropOpacity: string;
+    targetPhase: "fullscreen" | "inline";
+  } | null>(null);
+  const fullscreenRafRef = useRef<number | null>(null);
+  const fullscreenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fullscreenCleanupRef = useRef<(() => void) | null>(null);
+
+  const clearFullscreenAnimTimers = useCallback(() => {
+    if (fullscreenRafRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(fullscreenRafRef.current);
+      fullscreenRafRef.current = null;
+    }
+    if (fullscreenTimerRef.current !== null) {
+      clearTimeout(fullscreenTimerRef.current);
+      fullscreenTimerRef.current = null;
+    }
+    fullscreenCleanupRef.current?.();
+    fullscreenCleanupRef.current = null;
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -401,8 +437,214 @@ export function TerminalCanvas({
         toggleTimerRef.current = null;
       }
       isTogglingMaximizeRef.current = false;
+      clearFullscreenAnimTimers();
+      deskFullscreen?.setChartFullscreenActive(false);
     };
-  }, []);
+  }, [clearFullscreenAnimTimers, deskFullscreen]);
+
+  useIsomorphicLayoutEffect(() => {
+    const el = chartStageHostRef.current;
+    if (!el) return;
+
+    if (fullscreenPhase === "inline" || fullscreenPhase === "fullscreen") {
+      el.style.transition = "";
+      el.style.top = "";
+      el.style.left = "";
+      el.style.width = "";
+      el.style.height = "";
+      el.style.borderRadius = "";
+      el.style.willChange = "";
+      if (fullscreenPhase === "inline") {
+        deskFullscreen?.setChartFullscreenActive(false);
+      }
+      if (pendingFullscreenSettleRef.current) {
+        pendingFullscreenSettleRef.current = false;
+        notifyChartLayoutGlideEnd();
+      }
+      return;
+    }
+
+    const anim = fullscreenAnimRef.current;
+    if (!anim) return;
+
+    clearFullscreenAnimTimers();
+
+    el.style.transition = "none";
+    el.style.willChange = "top, left, width, height, border-radius";
+    el.style.top = `${anim.startRect.top}px`;
+    el.style.left = `${anim.startRect.left}px`;
+    el.style.width = `${anim.startRect.width}px`;
+    el.style.height = `${anim.startRect.height}px`;
+    el.style.borderRadius = anim.targetPhase === "fullscreen" ? "12px" : "0px";
+
+    const backdropEl = fullscreenBackdropRef.current;
+    if (backdropEl) {
+      backdropEl.style.transition = "none";
+      backdropEl.style.opacity = anim.startBackdropOpacity;
+    }
+
+    void el.offsetHeight;
+
+    const finish = () => {
+      clearFullscreenAnimTimers();
+      fullscreenAnimRef.current = null;
+      pendingFullscreenSettleRef.current = true;
+      fullscreenPhaseRef.current = anim.targetPhase;
+      setFullscreenPhase(anim.targetPhase);
+    };
+
+    const durationMs = anim.targetPhase === "fullscreen" ? 260 : 240;
+
+    fullscreenRafRef.current = requestAnimationFrame(() => {
+      fullscreenRafRef.current = null;
+      let targetTop = 0;
+      let targetLeft = 0;
+      let targetWidth = window.innerWidth;
+      let targetHeight = window.innerHeight;
+      let targetRadius = "0px";
+      let targetBackdropOpacity = "1";
+
+      if (anim.targetPhase === "inline") {
+        const slotRect = chartSlotRef.current?.getBoundingClientRect();
+        if (!slotRect || slotRect.width < 10 || slotRect.height < 10) {
+          finish();
+          return;
+        }
+        targetTop = slotRect.top;
+        targetLeft = slotRect.left;
+        targetWidth = slotRect.width;
+        targetHeight = slotRect.height;
+        targetRadius = "12px";
+        targetBackdropOpacity = "0";
+      }
+
+      const onEnd = (e: TransitionEvent) => {
+        if (e.target !== el || (e.propertyName !== "width" && e.propertyName !== "height")) return;
+        finish();
+      };
+      el.addEventListener("transitionend", onEnd);
+      fullscreenCleanupRef.current = () => {
+        el.removeEventListener("transitionend", onEnd);
+      };
+
+      const easing = "cubic-bezier(0.32, 0.72, 0, 1)";
+      el.style.transition = `top ${durationMs}ms ${easing}, left ${durationMs}ms ${easing}, width ${durationMs}ms ${easing}, height ${durationMs}ms ${easing}, border-radius ${durationMs}ms ${easing}`;
+      el.style.top = `${targetTop}px`;
+      el.style.left = `${targetLeft}px`;
+      el.style.width = `${targetWidth}px`;
+      el.style.height = `${targetHeight}px`;
+      el.style.borderRadius = targetRadius;
+      if (backdropEl) {
+        backdropEl.style.transition = `opacity ${durationMs}ms ${easing}`;
+        backdropEl.style.opacity = targetBackdropOpacity;
+      }
+
+      fullscreenTimerRef.current = setTimeout(finish, durationMs + 70);
+    });
+
+    return () => {
+      clearFullscreenAnimTimers();
+    };
+  }, [clearFullscreenAnimTimers, deskFullscreen, fullscreenPhase]);
+
+  const toggleChartFullscreen = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const currentPhase = fullscreenPhaseRef.current;
+    const wantOpen = currentPhase === "inline" || currentPhase === "exiting";
+    const reducedMotion = Boolean(
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    );
+
+    if (reducedMotion) {
+      clearFullscreenAnimTimers();
+      fullscreenAnimRef.current = null;
+      pendingFullscreenSettleRef.current = false;
+      const el = chartStageHostRef.current;
+      if (el) {
+        el.style.transition = "";
+        el.style.top = "";
+        el.style.left = "";
+        el.style.width = "";
+        el.style.height = "";
+        el.style.borderRadius = "";
+        el.style.willChange = "";
+      }
+      notifyChartLayoutGlide({
+        axis: "xy",
+        deltaPx: 0,
+        durationMs: 0,
+        mode: "snap-crisp",
+      });
+      deskFullscreen?.setChartFullscreenActive(wantOpen);
+      const nextPhase: ChartFullscreenPhase = wantOpen ? "fullscreen" : "inline";
+      fullscreenPhaseRef.current = nextPhase;
+      setFullscreenPhase(nextPhase);
+      return;
+    }
+
+    if (wantOpen) {
+      const startRect =
+        currentPhase === "exiting" && chartStageHostRef.current
+          ? chartStageHostRef.current.getBoundingClientRect()
+          : chartSlotRef.current?.getBoundingClientRect();
+      if (!startRect || startRect.width < 10 || startRect.height < 10) {
+        notifyChartLayoutGlide({
+          axis: "xy",
+          deltaPx: 0,
+          durationMs: 0,
+          mode: "snap-crisp",
+        });
+        deskFullscreen?.setChartFullscreenActive(true);
+        fullscreenPhaseRef.current = "fullscreen";
+        setFullscreenPhase("fullscreen");
+        return;
+      }
+      const startBackdropOpacity =
+        currentPhase === "exiting" && fullscreenBackdropRef.current
+          ? window.getComputedStyle(fullscreenBackdropRef.current).opacity || "0"
+          : "0";
+      notifyChartLayoutGlide({
+        axis: "xy",
+        deltaPx: Math.round(window.innerHeight - startRect.height),
+        deltaW: Math.round(window.innerWidth - startRect.width),
+        durationMs: 260,
+        mode: "live-resize",
+        targetW: window.innerWidth,
+        targetH: window.innerHeight,
+      });
+      deskFullscreen?.setChartFullscreenActive(true);
+      fullscreenAnimRef.current = {
+        startRect,
+        startBackdropOpacity,
+        targetPhase: "fullscreen",
+      };
+      fullscreenPhaseRef.current = "entering";
+      setFullscreenPhase("entering");
+      return;
+    }
+
+    const currentRect =
+      chartStageHostRef.current?.getBoundingClientRect() ??
+      new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    const slotRect = chartSlotRef.current?.getBoundingClientRect();
+    const startBackdropOpacity = fullscreenBackdropRef.current
+      ? window.getComputedStyle(fullscreenBackdropRef.current).opacity || "1"
+      : "1";
+    notifyChartLayoutGlide({
+      axis: "xy",
+      deltaPx: slotRect ? Math.round(slotRect.height - currentRect.height) : 0,
+      deltaW: slotRect ? Math.round(slotRect.width - currentRect.width) : 0,
+      durationMs: 240,
+      mode: "live-resize",
+    });
+    fullscreenAnimRef.current = {
+      startRect: currentRect,
+      startBackdropOpacity,
+      targetPhase: "inline",
+    };
+    fullscreenPhaseRef.current = "exiting";
+    setFullscreenPhase("exiting");
+  }, [clearFullscreenAnimTimers, deskFullscreen]);
 
   const animateDockPanel = useCallback(
     (action: "expand" | "collapse") => {
@@ -419,13 +661,17 @@ export function TerminalCanvas({
       ensurePanelFlexBasisZero();
       isTogglingMaximizeRef.current = true;
 
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
       const groupEl =
         typeof document !== "undefined"
           ? document.getElementById("desk-terminal-layout")
           : null;
       const bottomEl =
         typeof document !== "undefined" ? document.getElementById("bottom") : null;
-      if (groupEl && bottomEl) {
+      if (!reducedMotion && groupEl && bottomEl) {
         const groupH = groupEl.getBoundingClientRect().height;
         const bottomH = bottomEl.getBoundingClientRect().height;
         const targetBottomH =
@@ -434,7 +680,12 @@ export function TerminalCanvas({
             : dockStripRef.current;
         const deltaPx = Math.round(bottomH - targetBottomH);
         if (Math.abs(deltaPx) > 4) {
-          notifyChartLayoutGlide({ axis: "y", deltaPx, durationMs: 300 });
+          notifyChartLayoutGlide({
+            axis: "y",
+            deltaPx,
+            durationMs: 300,
+            mode: "live-resize",
+          });
         }
         groupEl.setAttribute("data-dock-animating", "true");
         // Commit transition rule before flex-grow mutates
@@ -470,6 +721,11 @@ export function TerminalCanvas({
         isTogglingMaximizeRef.current = false;
         notifyChartLayoutGlideEnd();
       };
+
+      if (reducedMotion) {
+        finish();
+        return;
+      }
 
       if (bottomEl) {
         const onEnd = (e: TransitionEvent) => {
@@ -512,6 +768,7 @@ export function TerminalCanvas({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === "m" || e.key === "M")) {
+        if (fullscreenPhaseRef.current !== "inline") return;
         e.preventDefault();
         toggleMaximizeChart();
       }
@@ -519,6 +776,30 @@ export function TerminalCanvas({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleMaximizeChart]);
+
+  useEffect(() => {
+    if (!isChartFullscreen) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || chartSettingsOpen) return;
+      const activeEl = document.activeElement;
+      if (
+        activeEl instanceof HTMLElement &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.isContentEditable ||
+          activeEl.closest('[role="dialog"], [role="menu"], [data-slot="popover-content"]'))
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][data-open], [data-slot="popover-content"]')) {
+        return;
+      }
+      e.preventDefault();
+      toggleChartFullscreen();
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [chartSettingsOpen, isChartFullscreen, toggleChartFullscreen]);
 
   const handleTimeframeChange = useCallback(
     (newTf: string) => {
@@ -597,6 +878,13 @@ export function TerminalCanvas({
     candles: streamCandles,
     timeframe,
   });
+  const startBarReplay = barReplay.startReplay;
+  const handleReplayFromTime = useCallback(
+    (_timeSec: number, barIndex: number) => {
+      startBarReplay(barIndex);
+    },
+    [startBarReplay],
+  );
   const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
   const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Fetch SMC structure for the insight tab
@@ -632,8 +920,8 @@ export function TerminalCanvas({
   );
   const mt5IsLive = Boolean(
     mt5Data?.connected &&
-      mt5Data.account &&
-      (mt5Data.source === "mt5-mcp" || mt5Data.source === "live")
+    mt5Data.account &&
+    (mt5Data.source === "mt5-mcp" || mt5Data.source === "live")
   );
 
   // Fetch Propr Live ($5k/Funded) read-only account based on Settings trackingAccount preference:
@@ -1119,7 +1407,7 @@ export function TerminalCanvas({
   ]);
   const playbookHasLiveSignal = Boolean(
     playbookOverlayReport?.topVerdict?.executable ||
-      (playbookOverlayReport?.trackedSignal && !playbookOverlayReport.trackedSignal.isTerminal),
+    (playbookOverlayReport?.trackedSignal && !playbookOverlayReport.trackedSignal.isTerminal),
   );
   const playbookStance = useMemo<"buy" | "sell" | "wait" | null>(() => {
     const tracked = playbookOverlayReport?.trackedSignal;
@@ -1159,11 +1447,10 @@ export function TerminalCanvas({
           : isVi
             ? "Tất cả"
             : "All";
-  const playbookTooltip = `Playbook H1→M5${
-    playbookOverlayReport?.topVerdict && playbookStanceLabel
-      ? ` · ${playbookStanceLabel} ${playbookOverlayReport.topVerdict.totalScore}/9`
-      : ""
-  } · ${playbookLayerLabel}`;
+  const playbookTooltip = `Playbook H1→M5${playbookOverlayReport?.topVerdict && playbookStanceLabel
+    ? ` · ${playbookStanceLabel} ${playbookOverlayReport.topVerdict.totalScore}/9`
+    : ""
+    } · ${playbookLayerLabel}`;
   const renderPlaybookPill = (variant: "inline" | "floating") => (
     <div
       title={playbookTooltip}
@@ -1326,7 +1613,7 @@ export function TerminalCanvas({
   return (
     <div
       className={cn(
-        "@container/chart bg-card h-full w-full overflow-hidden flex flex-col rounded-xl border border-border",
+        "bg-card h-full w-full overflow-hidden flex flex-col rounded-xl border border-border",
         className
       )}
     >
@@ -1345,666 +1632,692 @@ export function TerminalCanvas({
           minSize={chartMin}
           className="flex flex-col min-h-0"
         >
-          <DeskChartFrame
-            isVi={isVi}
-            surface="flush"
-            className="h-full"
-            chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
-            chartBackground={resolvedAuroraTheme.background}
-            measureActive={chartActiveDrawingTool === "measure"}
-            onToggleMeasure={() =>
-              setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
-            }
-            drawingOpen={chartDrawingToolbarOpen}
-            drawingActive={
-              chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure"
-            }
-            drawingCount={chartDrawingCount}
-            onToggleDrawing={() => setChartDrawingToolbarOpen((v) => !v)}
-            hideDrawActionsOnNarrow={true}
-            expanded={isChartMaximized}
-            onToggleExpand={toggleMaximizeChart}
-            expandLabel={
-              isChartMaximized
-                ? isVi
-                  ? "Phục hồi bảng dưới"
-                  : "Restore dock"
-                : isVi
-                  ? "Tối đa hóa biểu đồ"
-                  : "Maximize chart"
-            }
-            expandTitle={
-              isChartMaximized
-                ? isVi
-                  ? "Phục hồi bảng dưới (Ctrl+M)"
-                  : "Restore dock (Ctrl+M)"
-                : isVi
-                  ? "Tối đa hóa biểu đồ (Ctrl+M)"
-                  : "Maximize chart (Ctrl+M)"
-            }
-            leftSlot={
-              <>
-                <DeskSymbolPicker
-                  symbol={symbol}
-                  dataSource={dataSource}
-                  isVi={isVi}
-                  variant="terminal"
-                  livePrice={liveCandle?.close ?? null}
-                  priceTrend={
-                    liveCandle
-                      ? liveCandle.close > liveCandle.open
-                        ? "bull"
-                        : liveCandle.close < liveCandle.open
-                          ? "bear"
+          <div ref={chartSlotRef} className="relative flex-1 min-h-0 w-full h-full">
+            {fullscreenPhase !== "inline" && (
+              <div
+                ref={fullscreenBackdropRef}
+                aria-hidden="true"
+                className="fixed inset-0 z-[44] bg-background/90 pointer-events-none motion-reduce:transition-none"
+              />
+            )}
+            <div
+              ref={chartStageHostRef}
+              data-slot="terminal-chart-fullscreen-host"
+              data-fullscreen-phase={fullscreenPhase}
+              className={cn(
+                "@container/chart flex flex-col min-h-0 bg-card",
+                fullscreenPhase === "inline"
+                  ? "h-full w-full"
+                  : fullscreenPhase === "fullscreen"
+                    ? "fixed inset-0 z-[45] overflow-hidden rounded-none border-0 shadow-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
+                    : "fixed z-[45] overflow-hidden border border-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
+              )}
+            >
+              <DeskChartFrame
+                isVi={isVi}
+                surface="flush"
+                className="h-full"
+                headerClassName={
+                  fullscreenPhase === "entering" || fullscreenPhase === "exiting"
+                    ? "[&_[role=toolbar]]:flex-nowrap [&_[role=toolbar]]:overflow-hidden"
+                    : undefined
+                }
+                chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                chartBackground={resolvedAuroraTheme.background}
+                measureActive={chartActiveDrawingTool === "measure"}
+                onToggleMeasure={() =>
+                  setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
+                }
+                drawingOpen={chartDrawingToolbarOpen}
+                drawingActive={
+                  chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure"
+                }
+                drawingCount={chartDrawingCount}
+                onToggleDrawing={() => setChartDrawingToolbarOpen((v) => !v)}
+                hideDrawActionsOnNarrow={true}
+                expanded={isChartFullscreen}
+                onToggleExpand={toggleChartFullscreen}
+                expandLabel={
+                  isChartFullscreen
+                    ? isVi
+                      ? "Thu nhỏ biểu đồ"
+                      : "Exit fullscreen"
+                    : isVi
+                      ? "Mở biểu đồ toàn màn hình"
+                      : "Fullscreen chart"
+                }
+                expandTitle={
+                  isChartFullscreen
+                    ? isVi
+                      ? "Thu nhỏ biểu đồ (Esc)"
+                      : "Exit fullscreen (Esc)"
+                    : isVi
+                      ? "Mở biểu đồ toàn màn hình"
+                      : "Fullscreen chart"
+                }
+                leftSlot={
+                  <>
+                    <DeskSymbolPicker
+                      symbol={symbol}
+                      dataSource={dataSource}
+                      isVi={isVi}
+                      variant="terminal"
+                      livePrice={liveCandle?.close ?? null}
+                      priceTrend={
+                        liveCandle
+                          ? liveCandle.close > liveCandle.open
+                            ? "bull"
+                            : liveCandle.close < liveCandle.open
+                              ? "bear"
+                              : "flat"
                           : "flat"
-                      : "flat"
-                  }
-                  decimals={decimals}
-                  onSelect={handleSymbolChange}
-                  onOpenCommandPalette={() => {
-                    window.dispatchEvent(
-                      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
-                    );
-                  }}
-                />
-                <ChartMarketStatusBadge
-                  symbol={symbol}
-                  dataSource={effectiveMarketSource}
-                  indicators={indicators}
-                  onIndicatorsChange={handleIndicatorsChange}
-                  isLiveFeedActive={isLiveFeedActive}
-                />
-                {playbookOverlayEnabled && renderPlaybookPill("inline")}
-                {pinnedAlgo.activeStrategy && (
-                  <button
-                    type="button"
-                    onClick={() => navigate({ to: "/algo" as any, search: { tab: "library" } as any })}
-                    title={
-                      isVi
-                        ? `Algo đã ghim: ${pinnedAlgo.activeStrategy.name}`
-                        : `Pinned Algo: ${pinnedAlgo.activeStrategy.name}`
-                    }
-                    className={`hidden @[1160px]/chart:inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} font-mono text-[11px] leading-none text-success hover:bg-success/15 transition-colors cursor-pointer shrink-0`}
-                  >
-                    <CpuIcon className="size-3 shrink-0" />
-                    <span className="max-w-[130px] truncate font-medium">
-                      {pinnedAlgo.activeStrategy.name}
-                    </span>
-                    {pinnedAlgo.activeSignal ? (
-                      <span className="uppercase font-semibold">
-                        · {pinnedAlgo.activeSignal.direction}
-                      </span>
-                    ) : null}
-                  </button>
-                )}
-              </>
-            }
-            controlsSlot={
-              <>
-                <div
-                  role="group"
-                  aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-                  className="hidden @[960px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
-                >
-                  <TimeframeBar
-                    timeframe={timeframe}
-                    onTimeframeChange={handleTimeframeChange}
-                  />
-                </div>
+                      }
+                      decimals={decimals}
+                      onSelect={handleSymbolChange}
+                      onOpenCommandPalette={() => {
+                        window.dispatchEvent(
+                          new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
+                        );
+                      }}
+                    />
+                    <ChartMarketStatusBadge
+                      symbol={symbol}
+                      dataSource={effectiveMarketSource}
+                      indicators={indicators}
+                      onIndicatorsChange={handleIndicatorsChange}
+                      isLiveFeedActive={isLiveFeedActive}
+                    />
+                    {playbookOverlayEnabled && renderPlaybookPill("inline")}
+                    {pinnedAlgo.activeStrategy && (
+                      <button
+                        type="button"
+                        onClick={() => navigate({ to: "/algo" as any, search: { tab: "library" } as any })}
+                        title={
+                          isVi
+                            ? `Algo đã ghim: ${pinnedAlgo.activeStrategy.name}`
+                            : `Pinned Algo: ${pinnedAlgo.activeStrategy.name}`
+                        }
+                        className={`hidden @[1160px]/chart:inline-flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} font-mono text-[11px] leading-none text-success hover:bg-success/15 transition-colors cursor-pointer shrink-0`}
+                      >
+                        <CpuIcon className="size-3 shrink-0" />
+                        <span className="max-w-[130px] truncate font-medium">
+                          {pinnedAlgo.activeStrategy.name}
+                        </span>
+                        {pinnedAlgo.activeSignal ? (
+                          <span className="uppercase font-semibold">
+                            · {pinnedAlgo.activeSignal.direction}
+                          </span>
+                        ) : null}
+                      </button>
+                    )}
+                  </>
+                }
+                controlsSlot={
+                  <>
+                    <div
+                      role="group"
+                      aria-label={isVi ? "Khung thời gian" : "Timeframes"}
+                      className="hidden @[960px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
+                    >
+                      <TimeframeBar
+                        timeframe={timeframe}
+                        onTimeframeChange={handleTimeframeChange}
+                      />
+                    </div>
 
-                <div
-                  role="group"
-                  aria-label={isVi ? "Mẫu chỉ báo" : "Indicator template"}
-                  className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
-                >
-                  <ChartTemplateButton
-                    indicators={indicators}
-                    onIndicatorsChange={handleIndicatorsChange}
-                    onOpenAdvancedSettings={() => {
-                      setChartSettingsTab("indicators");
-                      setChartSettingsOpen(true);
-                    }}
-                  />
-                  {isMarketClosed ? (
-                    <Badge
-                      variant="destructive"
-                      size="sm"
-                      className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold shrink-0`}
-                      title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                    <div
+                      role="group"
+                      aria-label={isVi ? "Mẫu chỉ báo" : "Indicator template"}
+                      className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
                     >
-                      <MoonIcon className="size-3 shrink-0" />
-                      <span>{isVi ? "Đóng cửa" : "Closed"}</span>
-                    </Badge>
-                  ) : null}
-                </div>
-              </>
-            }
-            overflowSlot={
-              <Popover open={mobileToolsOpen} onOpenChange={setMobileToolsOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon-xs"
-                    className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
-                    aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
-                    title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
-                  >
-                    <EllipsisIcon className="size-3.5" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  tabIndex={-1}
-                  onOpenAutoFocus={(e) => {
-                    e.preventDefault();
-                    (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
-                  }}
-                  className="w-[min(19rem,calc(100dvw-1rem))] p-2.5 flex flex-col gap-2 rounded-2xl"
-                >
-                  <ChartTemplateButton
-                    indicators={indicators}
-                    onIndicatorsChange={handleIndicatorsChange}
-                    onOpenAdvancedSettings={() => {
-                      setMobileToolsOpen(false);
-                      setChartSettingsTab("indicators");
-                      setChartSettingsOpen(true);
-                    }}
-                    openOnHover={false}
-                    placement="menu"
-                  />
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <Button
-                      variant="outline"
-                      size="md"
-                      fullWidth
-                      onClick={() => {
-                        setMobileToolsOpen(false);
-                        setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
+                      <ChartTemplateButton
+                        indicators={indicators}
+                        onIndicatorsChange={handleIndicatorsChange}
+                        onOpenAdvancedSettings={() => {
+                          setChartSettingsTab("indicators");
+                          setChartSettingsOpen(true);
+                        }}
+                      />
+                      {isMarketClosed ? (
+                        <Badge
+                          variant="destructive"
+                          size="sm"
+                          className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold shrink-0`}
+                          title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                        >
+                          <MoonIcon className="size-3 shrink-0" />
+                          <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </>
+                }
+                overflowSlot={
+                  <Popover open={mobileToolsOpen} onOpenChange={setMobileToolsOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon-xs"
+                        className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
+                        aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
+                        title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
+                      >
+                        <EllipsisIcon className="size-3.5" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      tabIndex={-1}
+                      onOpenAutoFocus={(e) => {
+                        e.preventDefault();
+                        (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
                       }}
+                      className="w-[min(19rem,calc(100dvw-1rem))] p-2.5 flex flex-col gap-2 rounded-2xl"
+                    >
+                      <ChartTemplateButton
+                        indicators={indicators}
+                        onIndicatorsChange={handleIndicatorsChange}
+                        onOpenAdvancedSettings={() => {
+                          setMobileToolsOpen(false);
+                          setChartSettingsTab("indicators");
+                          setChartSettingsOpen(true);
+                        }}
+                        openOnHover={false}
+                        placement="menu"
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="md"
+                          fullWidth
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
+                          }}
+                          className={cn(
+                            "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                            chartActiveDrawingTool === "measure" &&
+                            "border-info/50 bg-info/15 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
+                          )}
+                        >
+                          <RulerIcon className="size-3.5 shrink-0" />
+                          <span className="truncate">{isVi ? "Đo giá" : "Measure"}</span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="md"
+                          fullWidth
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            setChartDrawingToolbarOpen((v) => !v);
+                          }}
+                          className={cn(
+                            "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                            (chartDrawingToolbarOpen || chartActiveDrawingTool !== "cursor") &&
+                            "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                          )}
+                        >
+                          <PenToolIcon className="size-3.5 shrink-0" />
+                          <span className="truncate">
+                            {isVi ? "Vẽ" : "Draw"}
+                            {chartDrawingCount > 0 ? ` (${chartDrawingCount})` : ""}
+                          </span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="md"
+                          fullWidth
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            if (barReplay.isReplayActive) barReplay.stopReplay();
+                            else barReplay.startReplay();
+                          }}
+                          className={cn(
+                            "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                            barReplay.isReplayActive &&
+                            "border-warn/50 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn"
+                          )}
+                        >
+                          <HistoryIcon className="size-3.5 shrink-0" />
+                          <span className="truncate">{isVi ? "Tua nến" : "Replay"}</span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="md"
+                          fullWidth
+                          aria-pressed={playbookOverlayEnabled}
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            togglePlaybookOverlay();
+                          }}
+                          className={cn(
+                            "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                            playbookOverlayEnabled &&
+                            "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                          )}
+                        >
+                          <BookOpenCheckIcon className="size-3.5 shrink-0" />
+                          <span className="truncate">Playbook</span>
+                        </Button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                }
+                extraActionsSlot={
+                  <>
+                    <Toolbar.Button
+                      label={
+                        isVi
+                          ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
+                          : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
+                      }
+                      onClick={() => {
+                        setChartSettingsTab("feed");
+                        setChartSettingsOpen(true);
+                      }}
+                      className="border border-transparent"
+                    >
+                      <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
+                    </Toolbar.Button>
+
+                    <Toolbar.Button
+                      label={
+                        isVi
+                          ? "Tín hiệu Playbook H1 → M5: Bật/tắt lớp chiếu Entry, SL, TP, POI lên biểu đồ"
+                          : "Playbook H1 → M5 Signal: Toggle Entry, SL, TP, and POI chart overlay"
+                      }
+                      aria-pressed={playbookOverlayEnabled}
+                      onClick={togglePlaybookOverlay}
                       className={cn(
-                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
-                        chartActiveDrawingTool === "measure" &&
-                          "border-info/50 bg-info/15 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
+                        "hidden @[700px]/toolbar:inline-flex relative border border-transparent",
+                        playbookOverlayEnabled &&
+                        (playbookHasLiveSignal
+                          ? "border-bull/45 bg-bull/15 text-bull hover:bg-bull/20 hover:text-bull"
+                          : "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary")
                       )}
                     >
-                      <RulerIcon className="size-3.5 shrink-0" />
-                      <span className="truncate">{isVi ? "Đo giá" : "Measure"}</span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="md"
-                      fullWidth
+                      <BookOpenCheckIcon aria-hidden="true" />
+                      {playbookOverlayEnabled && playbookSignal.loading && !playbookOverlayReport ? (
+                        <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn animate-pulse ring-1 ring-card shrink-0" />
+                      ) : null}
+                    </Toolbar.Button>
+
+                    <Toolbar.Button
+                      label={
+                        isVi
+                          ? "Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias"
+                          : "Vela Bar Replay: Step through historical candles without lookahead bias"
+                      }
+                      aria-pressed={barReplay.isReplayActive}
                       onClick={() => {
-                        setMobileToolsOpen(false);
-                        setChartDrawingToolbarOpen((v) => !v);
-                      }}
-                      className={cn(
-                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
-                        (chartDrawingToolbarOpen || chartActiveDrawingTool !== "cursor") &&
-                          "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
-                      )}
-                    >
-                      <PenToolIcon className="size-3.5 shrink-0" />
-                      <span className="truncate">
-                        {isVi ? "Vẽ" : "Draw"}
-                        {chartDrawingCount > 0 ? ` (${chartDrawingCount})` : ""}
-                      </span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="md"
-                      fullWidth
-                      onClick={() => {
-                        setMobileToolsOpen(false);
                         if (barReplay.isReplayActive) barReplay.stopReplay();
                         else barReplay.startReplay();
                       }}
                       className={cn(
-                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
+                        "hidden @[700px]/toolbar:inline-flex border border-transparent",
                         barReplay.isReplayActive &&
-                          "border-warn/50 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn"
+                        "border-warn/45 bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn"
                       )}
                     >
-                      <HistoryIcon className="size-3.5 shrink-0" />
-                      <span className="truncate">{isVi ? "Tua nến" : "Replay"}</span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="md"
-                      fullWidth
-                      aria-pressed={playbookOverlayEnabled}
-                      onClick={() => {
-                        setMobileToolsOpen(false);
-                        togglePlaybookOverlay();
-                      }}
-                      className={cn(
-                        "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
-                        playbookOverlayEnabled &&
-                          "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
-                      )}
-                    >
-                      <BookOpenCheckIcon className="size-3.5 shrink-0" />
-                      <span className="truncate">Playbook</span>
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            }
-            extraActionsSlot={
-              <>
-                <Toolbar.Button
-                  label={
-                    isVi
-                      ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
-                      : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
-                  }
-                  onClick={() => {
-                    setChartSettingsTab("feed");
-                    setChartSettingsOpen(true);
-                  }}
-                  className="border border-transparent"
-                >
-                  <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
-                </Toolbar.Button>
-
-                <Toolbar.Button
-                  label={
-                    isVi
-                      ? "Tín hiệu Playbook H1 → M5: Bật/tắt lớp chiếu Entry, SL, TP, POI lên biểu đồ"
-                      : "Playbook H1 → M5 Signal: Toggle Entry, SL, TP, and POI chart overlay"
-                  }
-                  aria-pressed={playbookOverlayEnabled}
-                  onClick={togglePlaybookOverlay}
-                  className={cn(
-                    "hidden @[700px]/toolbar:inline-flex relative border border-transparent",
-                    playbookOverlayEnabled &&
-                      (playbookHasLiveSignal
-                        ? "border-bull/45 bg-bull/15 text-bull hover:bg-bull/20 hover:text-bull"
-                        : "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary")
-                  )}
-                >
-                  <BookOpenCheckIcon aria-hidden="true" />
-                  {playbookOverlayEnabled && playbookSignal.loading && !playbookOverlayReport ? (
-                    <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn animate-pulse ring-1 ring-card shrink-0" />
-                  ) : null}
-                </Toolbar.Button>
-
-                <Toolbar.Button
-                  label={
-                    isVi
-                      ? "Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias"
-                      : "Vela Bar Replay: Step through historical candles without lookahead bias"
-                  }
-                  aria-pressed={barReplay.isReplayActive}
-                  onClick={() => {
-                    if (barReplay.isReplayActive) barReplay.stopReplay();
-                    else barReplay.startReplay();
-                  }}
-                  className={cn(
-                    "hidden @[700px]/toolbar:inline-flex border border-transparent",
-                    barReplay.isReplayActive &&
-                      "border-warn/45 bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn"
-                  )}
-                >
-                  <HistoryIcon aria-hidden="true" />
-                </Toolbar.Button>
-              </>
-            }
-            subHeaderSlot={
-              <>
-                <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-1 border-t border-border-subtle">
-                  <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
-                    <TimeframeBar
-                      timeframe={timeframe}
-                      onTimeframeChange={handleTimeframeChange}
-                    />
-                  </div>
-                  {isMarketClosed ? (
-                    <div className="@[700px]/toolbar:hidden shrink-0">
-                      <Badge
-                        variant="destructive"
-                        size="sm"
-                        className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold`}
-                        title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
-                      >
-                        <MoonIcon className="size-3 shrink-0" />
-                        <span>{isVi ? "Đóng" : "Closed"}</span>
-                      </Badge>
-                    </div>
-                  ) : null}
-                </div>
-
-                {hasChartAlertBanner && (
-                  <div
-                    role="status"
-                    className={cn(
-                      "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-[11px] font-mono min-w-0",
-                      showSlWarning
-                        ? "border-bear/25 bg-bear/[0.08]"
-                        : "border-info/20 bg-info/[0.04]"
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-                      {showSlWarning && activeSlWarning && (
-                        <div
-                          title={isVi ? activeSlWarning.reasonVi : activeSlWarning.reasonEn}
-                          className="flex items-center gap-1.5 min-w-0 flex-1 text-bear font-semibold"
-                        >
-                          <ShieldAlertIcon className="size-3.5 shrink-0" />
-                          <span className="truncate sm:hidden">
-                            {isVi
-                              ? `SL #${activeSlWarning.ticket} sát ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-                              : `SL #${activeSlWarning.ticket} · ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
-                          </span>
-                          <span className="hidden sm:inline truncate">
-                            {isVi
-                              ? `SL #${activeSlWarning.ticket} sát vùng ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Nên dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-                              : `SL #${activeSlWarning.ticket} near ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {showSlWarning && slWarningSig && (
-                      <button
-                        type="button"
-                        onClick={() => setDismissedSlWarningSig(slWarningSig)}
-                        aria-label={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
-                        title={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
-                        className="shrink-0 size-5 rounded-md inline-flex items-center justify-center text-bear/80 hover:text-bear hover:bg-bear/15 transition-colors touch-manipulation"
-                      >
-                        <XIcon className="size-3.5" />
-                      </button>
-                    )}
-                  </div>
-                )}
-              </>
-            }
-          >
-            {/* On-Chart Position HUD Overlay (bottom-left on mobile, top-right next to price scale on sm+) */}
-            {showChartPositionHud && (
-              <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
-                {currentSymbolPositions.length === 1 ? (() => {
-                  const pos = currentSymbolPositions[0];
-                  const isBuy = pos.type === "BUY";
-                  const isProfit = pos.profit >= 0;
-                  const ptsDiff = currentPrice > 0
-                    ? (isBuy ? currentPrice - pos.openPrice : pos.openPrice - currentPrice)
-                    : null;
-                  const ptsDecimals = decimals > 2 ? 1 : 2;
-
-                  return (
-                    <div
-                      key={`chart-pos-hud-${pos.ticket}`}
-                      className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none"
-                    >
-                      <Badge
-                        variant={isBuy ? "success" : "destructive"}
-                        size="sm"
-                        className="font-mono text-[10px] font-bold uppercase tracking-wider"
-                      >
-                        {pos.type} {pos.volume}L
-                      </Badge>
-                      <span className="text-muted-foreground text-[11px] tabular-nums">
-                        @{pos.openPrice.toFixed(decimals)}
-                      </span>
-                      <span className="text-muted-foreground/40 text-[10px]">•</span>
-                      <span
-                        className={cn(
-                          "font-bold text-[11px] tabular-nums inline-flex items-baseline",
-                          isProfit ? "text-bull" : "text-bear"
-                        )}
-                      >
-                        <RollingNumber
-                          value={pos.profit}
-                          format={{
-                            style: "currency",
-                            currency: "USD",
-                            signDisplay: "exceptZero",
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          }}
-                          duration={320}
+                      <HistoryIcon aria-hidden="true" />
+                    </Toolbar.Button>
+                  </>
+                }
+                subHeaderSlot={
+                  <>
+                    <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border-subtle">
+                      <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
+                        <TimeframeBar
+                          timeframe={timeframe}
+                          onTimeframeChange={handleTimeframeChange}
                         />
-                        {ptsDiff !== null && (
-                          <span className="hidden sm:inline-flex items-baseline ml-1 font-normal opacity-85">
-                            (
-                            <RollingNumber
-                              value={ptsDiff}
-                              format={{
-                                signDisplay: "exceptZero",
-                                minimumFractionDigits: ptsDecimals,
-                                maximumFractionDigits: ptsDecimals,
-                                useGrouping: false,
-                              }}
-                              duration={280}
-                            />
-                            &nbsp;pts)
-                          </span>
-                        )}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={handleOpenPositionsTab}
-                        className="ml-0.5 size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
-                        title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
-                      >
-                        <ExternalLinkIcon className="size-3" />
-                      </Button>
-                    </div>
-                  );
-                })() : (() => {
-                  const totalVol = currentSymbolPositions.reduce((sum, p) => sum + p.volume, 0);
-                  const totalProfit = currentSymbolPositions.reduce((sum, p) => sum + p.profit, 0);
-                  const avgPrice = totalVol > 0
-                    ? currentSymbolPositions.reduce((sum, p) => sum + p.openPrice * p.volume, 0) / totalVol
-                    : 0;
-                  const isProfit = totalProfit >= 0;
-
-                  return (
-                    <div className="flex flex-col gap-1">
-                      {/* Summary Pill */}
-                      <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none">
-                        <Badge
-                          variant="outline"
-                          size="sm"
-                          className="font-mono text-[10px] font-bold uppercase tracking-wider border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
-                        >
-                          <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
-                          <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
-                          <RollingNumber value={totalVol} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
-                          <span>L</span>
-                        </Badge>
-                        <span className="text-muted-foreground text-[11px] tabular-nums">
-                          @{avgPrice.toFixed(decimals)}
-                        </span>
-                        <span className="text-muted-foreground/40 text-[10px]">•</span>
-                        <span
-                          className={cn(
-                            "font-bold text-[11px] tabular-nums inline-flex items-baseline gap-1",
-                            isProfit ? "text-bull" : "text-bear"
-                          )}
-                        >
-                          <span>Net:</span>
-                          <RollingNumber
-                            value={totalProfit}
-                            format={{
-                              style: "currency",
-                              currency: "USD",
-                              signDisplay: "exceptZero",
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            }}
-                            duration={320}
-                          />
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-expanded={isPositionHudExpanded}
-                          onClick={() => setIsPositionHudExpanded((v) => !v)}
-                          className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation active:scale-90 transition-transform duration-150"
-                          title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
-                        >
-                          <ToggleChevron
-                            open={isPositionHudExpanded}
-                            className={cn(
-                              "size-3.5",
-                              isPositionHudExpanded && "text-primary"
-                            )}
-                          />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={handleOpenPositionsTab}
-                          className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
-                          title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
-                        >
-                          <ExternalLinkIcon className="size-3" />
-                        </Button>
                       </div>
-
-                      {/* Expanded Position Chips */}
-                      <CollapsibleContent
-                        open={isPositionHudExpanded}
-                        innerClassName="flex flex-col gap-1 pl-1 max-h-48 overflow-y-auto scrollbar-none"
-                      >
-                          {currentSymbolPositions.map((pos) => {
-                            const isBuy = pos.type === "BUY";
-                            const isPosProfit = pos.profit >= 0;
-                            const ptsDiff = currentPrice > 0
-                              ? (isBuy ? currentPrice - pos.openPrice : pos.openPrice - currentPrice)
-                              : null;
-                            const ptsDecimals = decimals > 2 ? 1 : 2;
-
-                            return (
-                              <div
-                                key={`chart-pos-hud-${pos.ticket}`}
-                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-[11px] font-mono select-none"
-                              >
-                                <Badge
-                                  variant={isBuy ? "success" : "destructive"}
-                                  size="sm"
-                                  className="h-4 px-1 text-[10px] font-bold uppercase"
-                                >
-                                  {pos.type} {pos.volume}L
-                                </Badge>
-                                <span className="text-muted-foreground text-[10px] tabular-nums">
-                                  #{pos.ticket} @{pos.openPrice.toFixed(decimals)}
-                                </span>
-                                <span
-                                  className={cn(
-                                    "font-semibold text-[11px] tabular-nums ml-auto inline-flex items-baseline",
-                                    isPosProfit ? "text-bull" : "text-bear"
-                                  )}
-                                >
-                                  <RollingNumber
-                                    value={pos.profit}
-                                    format={{
-                                      style: "currency",
-                                      currency: "USD",
-                                      signDisplay: "exceptZero",
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    }}
-                                    duration={320}
-                                  />
-                                  {ptsDiff !== null && (
-                                    <span className="ml-1 font-normal opacity-80 text-[10px] inline-flex items-baseline">
-                                      (
-                                      <RollingNumber
-                                        value={ptsDiff}
-                                        format={{
-                                          signDisplay: "exceptZero",
-                                          minimumFractionDigits: ptsDecimals,
-                                          maximumFractionDigits: ptsDecimals,
-                                          useGrouping: false,
-                                        }}
-                                        duration={280}
-                                      />
-                                      &nbsp;pts)
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
-                            );
-                          })}
-                      </CollapsibleContent>
+                      {isMarketClosed ? (
+                        <div className="@[700px]/toolbar:hidden shrink-0">
+                          <Badge
+                            variant="destructive"
+                            size="sm"
+                            className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold`}
+                            title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                          >
+                            <MoonIcon className="size-3 shrink-0" />
+                            <span>{isVi ? "Đóng" : "Closed"}</span>
+                          </Badge>
+                        </div>
+                      ) : null}
                     </div>
-                  );
-                })()}
-              </div>
-            )}
 
-            {candles.length > 0 ? (
-              <>
-                <AuroraChart
-                  candles={candles}
-                  symbol={symbol}
-                  timeframe={timeframe}
-                  enableDrawingTools={true}
-                  hideFloatingDrawingTriggers={true}
-                  drawingToolbarOpen={chartDrawingToolbarOpen}
-                  onDrawingToolbarOpenChange={setChartDrawingToolbarOpen}
-                  activeDrawingTool={chartActiveDrawingTool}
-                  onActiveDrawingToolChange={setChartActiveDrawingTool}
-                  onDrawingCountChange={setChartDrawingCount}
-                  lines={effectiveChartOverlays.lines}
-                  boxes={effectiveChartOverlays.boxes}
-                  segments={effectiveChartOverlays.segments}
-                  polylines={effectiveChartOverlays.polylines}
-                  levels={effectiveChartOverlays.levels}
-                  bands={effectiveChartOverlays.bands}
-                  markers={effectiveChartOverlays.markers}
-                  marks={effectiveChartOverlays.marks}
-                  fitContainerHeight={true}
-                  decimals={decimals}
-                  visibleBars={chartVisibleBars}
-                  className="h-full w-full"
-                  extraRightBars={chartExtraRightBars}
-                  countdownTarget={chartCountdownTarget}
-                  onLoadOlderCandles={handleLoadOlderCandles}
-                  isLoadingOlder={isLoadingOlder}
-                  onReplayFromTime={(_timeSec, barIndex) => {
-                    barReplay.startReplay(barIndex);
-                  }}
-                  isDark={resolvedAuroraTheme.isDark}
-                  theme={resolvedAuroraTheme}
-                  showGrid={chartAppearance.showGrid}
-                />
-                <PerformanceHud
-                  suite={seriesData?.indicators?.suite}
-                  showMtfDash={indicators.mtf_dash}
-                  currentTimeframe={timeframe}
-                  onSelectTimeframe={handleTimeframeChange}
-                  chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
-                  topOffset={showChartPositionHud}
-                  leftOffset={playbookOverlayEnabled}
-                  className=""
-                />
+                    {hasChartAlertBanner && (
+                      <div
+                        role="status"
+                        className={cn(
+                          "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-[11px] font-mono min-w-0",
+                          showSlWarning
+                            ? "border-bear/25 bg-bear/[0.08]"
+                            : "border-info/20 bg-info/[0.04]"
+                        )}
+                      >
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                          {showSlWarning && activeSlWarning && (
+                            <div
+                              title={isVi ? activeSlWarning.reasonVi : activeSlWarning.reasonEn}
+                              className="flex items-center gap-1.5 min-w-0 flex-1 text-bear font-semibold"
+                            >
+                              <ShieldAlertIcon className="size-3.5 shrink-0" />
+                              <span className="truncate sm:hidden">
+                                {isVi
+                                  ? `SL #${activeSlWarning.ticket} sát ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
+                                  : `SL #${activeSlWarning.ticket} · ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
+                              </span>
+                              <span className="hidden sm:inline truncate">
+                                {isVi
+                                  ? `SL #${activeSlWarning.ticket} sát vùng ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Nên dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
+                                  : `SL #${activeSlWarning.ticket} near ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
+                              </span>
+                            </div>
+                          )}
+                        </div>
 
-                {/* Vela Replay Toolbar (Docked top-center) */}
-                {barReplay.isReplayActive && (
-                  <ReplayToolbar
-                    replay={barReplay}
-                    className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
-                  />
-                )}
+                        {showSlWarning && slWarningSig && (
+                          <button
+                            type="button"
+                            onClick={() => setDismissedSlWarningSig(slWarningSig)}
+                            aria-label={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
+                            title={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
+                            className="shrink-0 size-5 rounded-md inline-flex items-center justify-center text-bear/80 hover:text-bear hover:bg-bear/15 transition-colors touch-manipulation"
+                          >
+                            <XIcon className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                }
+              >
+                {/* On-Chart Position HUD Overlay (bottom-left on mobile, top-right next to price scale on sm+) */}
+                {showChartPositionHud && (
+                  <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
+                    {currentSymbolPositions.length === 1 ? (() => {
+                      const pos = currentSymbolPositions[0];
+                      const isBuy = pos.type === "BUY";
+                      const isProfit = pos.profit >= 0;
+                      const ptsDiff = currentPrice > 0
+                        ? (isBuy ? currentPrice - pos.openPrice : pos.openPrice - currentPrice)
+                        : null;
+                      const ptsDecimals = decimals > 2 ? 1 : 2;
 
-                {playbookOverlayEnabled && (
-                  <div className="@[1160px]/chart:hidden absolute top-7 left-2 z-20 pointer-events-none max-w-[calc(100%-5.5rem)]">
-                    {renderPlaybookPill("floating")}
+                      return (
+                        <div
+                          key={`chart-pos-hud-${pos.ticket}`}
+                          className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none"
+                        >
+                          <Badge
+                            variant={isBuy ? "success" : "destructive"}
+                            size="sm"
+                            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+                          >
+                            {pos.type} {pos.volume}L
+                          </Badge>
+                          <span className="text-muted-foreground text-[11px] tabular-nums">
+                            @{pos.openPrice.toFixed(decimals)}
+                          </span>
+                          <span className="text-muted-foreground/40 text-[10px]">•</span>
+                          <span
+                            className={cn(
+                              "font-bold text-[11px] tabular-nums inline-flex items-baseline",
+                              isProfit ? "text-bull" : "text-bear"
+                            )}
+                          >
+                            <RollingNumber
+                              value={pos.profit}
+                              format={{
+                                style: "currency",
+                                currency: "USD",
+                                signDisplay: "exceptZero",
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              }}
+                              duration={320}
+                            />
+                            {ptsDiff !== null && (
+                              <span className="hidden sm:inline-flex items-baseline ml-1 font-normal opacity-85">
+                                (
+                                <RollingNumber
+                                  value={ptsDiff}
+                                  format={{
+                                    signDisplay: "exceptZero",
+                                    minimumFractionDigits: ptsDecimals,
+                                    maximumFractionDigits: ptsDecimals,
+                                    useGrouping: false,
+                                  }}
+                                  duration={280}
+                                />
+                                &nbsp;pts)
+                              </span>
+                            )}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={handleOpenPositionsTab}
+                            className="ml-0.5 size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
+                            title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
+                          >
+                            <ExternalLinkIcon className="size-3" />
+                          </Button>
+                        </div>
+                      );
+                    })() : (() => {
+                      const totalVol = currentSymbolPositions.reduce((sum, p) => sum + p.volume, 0);
+                      const totalProfit = currentSymbolPositions.reduce((sum, p) => sum + p.profit, 0);
+                      const avgPrice = totalVol > 0
+                        ? currentSymbolPositions.reduce((sum, p) => sum + p.openPrice * p.volume, 0) / totalVol
+                        : 0;
+                      const isProfit = totalProfit >= 0;
+
+                      return (
+                        <div className="flex flex-col gap-1">
+                          {/* Summary Pill */}
+                          <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none">
+                            <Badge
+                              variant="outline"
+                              size="sm"
+                              className="font-mono text-[10px] font-bold uppercase tracking-wider border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
+                            >
+                              <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
+                              <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
+                              <RollingNumber value={totalVol} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
+                              <span>L</span>
+                            </Badge>
+                            <span className="text-muted-foreground text-[11px] tabular-nums">
+                              @{avgPrice.toFixed(decimals)}
+                            </span>
+                            <span className="text-muted-foreground/40 text-[10px]">•</span>
+                            <span
+                              className={cn(
+                                "font-bold text-[11px] tabular-nums inline-flex items-baseline gap-1",
+                                isProfit ? "text-bull" : "text-bear"
+                              )}
+                            >
+                              <span>Net:</span>
+                              <RollingNumber
+                                value={totalProfit}
+                                format={{
+                                  style: "currency",
+                                  currency: "USD",
+                                  signDisplay: "exceptZero",
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                }}
+                                duration={320}
+                              />
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-expanded={isPositionHudExpanded}
+                              onClick={() => setIsPositionHudExpanded((v) => !v)}
+                              className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation active:scale-90 transition-transform duration-150"
+                              title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
+                            >
+                              <ToggleChevron
+                                open={isPositionHudExpanded}
+                                className={cn(
+                                  "size-3.5",
+                                  isPositionHudExpanded && "text-primary"
+                                )}
+                              />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              onClick={handleOpenPositionsTab}
+                              className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
+                              title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
+                            >
+                              <ExternalLinkIcon className="size-3" />
+                            </Button>
+                          </div>
+
+                          {/* Expanded Position Chips */}
+                          <CollapsibleContent
+                            open={isPositionHudExpanded}
+                            innerClassName="flex flex-col gap-1 pl-1 max-h-48 overflow-y-auto scrollbar-none"
+                          >
+                            {currentSymbolPositions.map((pos) => {
+                              const isBuy = pos.type === "BUY";
+                              const isPosProfit = pos.profit >= 0;
+                              const ptsDiff = currentPrice > 0
+                                ? (isBuy ? currentPrice - pos.openPrice : pos.openPrice - currentPrice)
+                                : null;
+                              const ptsDecimals = decimals > 2 ? 1 : 2;
+
+                              return (
+                                <div
+                                  key={`chart-pos-hud-${pos.ticket}`}
+                                  className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-[11px] font-mono select-none"
+                                >
+                                  <Badge
+                                    variant={isBuy ? "success" : "destructive"}
+                                    size="sm"
+                                    className="h-4 px-1 text-[10px] font-bold uppercase"
+                                  >
+                                    {pos.type} {pos.volume}L
+                                  </Badge>
+                                  <span className="text-muted-foreground text-[10px] tabular-nums">
+                                    #{pos.ticket} @{pos.openPrice.toFixed(decimals)}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "font-semibold text-[11px] tabular-nums ml-auto inline-flex items-baseline",
+                                      isPosProfit ? "text-bull" : "text-bear"
+                                    )}
+                                  >
+                                    <RollingNumber
+                                      value={pos.profit}
+                                      format={{
+                                        style: "currency",
+                                        currency: "USD",
+                                        signDisplay: "exceptZero",
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                      }}
+                                      duration={320}
+                                    />
+                                    {ptsDiff !== null && (
+                                      <span className="ml-1 font-normal opacity-80 text-[10px] inline-flex items-baseline">
+                                        (
+                                        <RollingNumber
+                                          value={ptsDiff}
+                                          format={{
+                                            signDisplay: "exceptZero",
+                                            minimumFractionDigits: ptsDecimals,
+                                            maximumFractionDigits: ptsDecimals,
+                                            useGrouping: false,
+                                          }}
+                                          duration={280}
+                                        />
+                                        &nbsp;pts)
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </CollapsibleContent>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
-              </>
-            ) : (
-              <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
-                {chartLoading ? "Đang tải dữ liệu biểu đồ..." : "Chưa có dữ liệu nến."}
-              </div>
-            )}
-          </DeskChartFrame>
+
+                {candles.length > 0 ? (
+                  <>
+                    <AuroraChart
+                      candles={candles}
+                      symbol={symbol}
+                      timeframe={timeframe}
+                      enableDrawingTools={true}
+                      hideFloatingDrawingTriggers={true}
+                      drawingToolbarOpen={chartDrawingToolbarOpen}
+                      onDrawingToolbarOpenChange={setChartDrawingToolbarOpen}
+                      activeDrawingTool={chartActiveDrawingTool}
+                      onActiveDrawingToolChange={setChartActiveDrawingTool}
+                      onDrawingCountChange={setChartDrawingCount}
+                      lines={effectiveChartOverlays.lines}
+                      boxes={effectiveChartOverlays.boxes}
+                      segments={effectiveChartOverlays.segments}
+                      polylines={effectiveChartOverlays.polylines}
+                      levels={effectiveChartOverlays.levels}
+                      bands={effectiveChartOverlays.bands}
+                      markers={effectiveChartOverlays.markers}
+                      marks={effectiveChartOverlays.marks}
+                      fitContainerHeight={true}
+                      decimals={decimals}
+                      visibleBars={chartVisibleBars}
+                      className="h-full w-full"
+                      extraRightBars={chartExtraRightBars}
+                      countdownTarget={chartCountdownTarget}
+                      onLoadOlderCandles={handleLoadOlderCandles}
+                      isLoadingOlder={isLoadingOlder}
+                      onReplayFromTime={handleReplayFromTime}
+                      isDark={resolvedAuroraTheme.isDark}
+                      theme={resolvedAuroraTheme}
+                      showGrid={chartAppearance.showGrid}
+                    />
+                    <PerformanceHud
+                      suite={seriesData?.indicators?.suite}
+                      showMtfDash={indicators.mtf_dash}
+                      currentTimeframe={timeframe}
+                      onSelectTimeframe={handleTimeframeChange}
+                      chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                      topOffset={showChartPositionHud}
+                      leftOffset={playbookOverlayEnabled}
+                      className=""
+                    />
+
+                    {/* Vela Replay Toolbar (Docked top-center) */}
+                    {barReplay.isReplayActive && (
+                      <ReplayToolbar
+                        replay={barReplay}
+                        className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
+                      />
+                    )}
+
+                    {playbookOverlayEnabled && (
+                      <div className="@[1160px]/chart:hidden absolute top-7 left-2 z-20 pointer-events-none max-w-[calc(100%-5.5rem)]">
+                        {renderPlaybookPill("floating")}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
+                    {chartLoading ? "Đang tải dữ liệu biểu đồ..." : "Chưa có dữ liệu nến."}
+                  </div>
+                )}
+              </DeskChartFrame>
+            </div>
+          </div>
         </ResizablePanel>
 
         {/* HANDLE PHÂN CHIA CO GIÃN */}

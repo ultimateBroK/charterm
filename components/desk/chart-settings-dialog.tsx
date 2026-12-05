@@ -208,8 +208,8 @@ const INDICATOR_DETAILS: Array<{
     group: "aux",
     labelVi: "Điểm Xoay Pivot Fibonacci (Tùy chọn)",
     labelEn: "Fibonacci Pivot Points (Optional)",
-    descVi: "Điểm xoay P, R1-R5, S1-S5 đa khung thời gian",
-    descEn: "Optional multi-timeframe Fibonacci pivot points (P, R1-R5, S1-S5)",
+    descVi: "Điểm xoay P, R1-R3, S1-S3 chuẩn TradingView theo từng phiên",
+    descEn: "TradingView-style multi-timeframe Fibonacci pivot points (P, R1-R3, S1-S3)",
     color: "#FB8C00",
   },
   {
