@@ -8,6 +8,7 @@ Cách dùng: đọc một lượt để nắm bản đồ, sau đó dùng các b
 
 > [!CAUTION]
 > **Miễn trừ rủi ro pháp lý & thị trường:** Tài liệu giáo dục, không phải khuyến nghị đầu tư. Số liệu ví dụ tính theo giá vàng giữa tháng 10/2026 (~4.160 USD) và sẽ lệch khi thị trường đổi giá. Price Action không loại bỏ xác suất — nó chỉ giúp bạn định vị được chỗ đặt cược, mức sai và mức ăn.
+
 ## 1. Price Action là gì
 
 Price Action là cách ra quyết định chỉ từ chuyển động giá trên chart: các swing, các vùng giá và hình dạng cây nến — không phụ thuộc vào chỉ báo tính toán lại từ chính giá đó. Một người giao dịch Price Action hỏi ba câu trước mọi lệnh: **Thị trường đang đi hướng nào? Vùng giá nào quan trọng? Ngay tại vùng đó, giá đang làm gì?**
@@ -80,6 +81,7 @@ Nguyên tắc đọc nhanh: **bóng = nỗ lực thất bại, thân = kết qu�
 
 > [!IMPORTANT]
 > **Quy tắc nền tảng:** Một pattern chỉ đáng xét khi có ít nhất hai yếu tố đồng thuận (ví dụ: pin bar + vùng hỗ trợ + xu hướng khung lớn cùng chiều). Pattern đứng một mình là nhiễu.
+
 ### 2.3 Đọc "chất lượng" nến bằng số
 
 - So range nến với **ATR(14)** cùng khung: dưới 0,5 ATR = nén (chờ), 0,5–1,2 ATR = bình thường, trên 1,2–1,5 ATR kèm **thân ≥ 60–70% range** (đóng cửa sát đỉnh/đáy) = displacement (có dòng lệnh định hướng thực sự; nến doji bóng dài dù > 1,5 ATR chỉ là nhiễu biến động).
@@ -183,6 +185,7 @@ Chú ý quan trọng, và các nguồn SMC tử tế đều nói rõ: **một OB
 > **Cạm bẫy quét thanh khoản:** Coi sweep là đảm bảo đảo chiều là sai lầm chết người. Giá có thể xuyên đỉnh đơn giản vì động lượng tăng còn mạnh rồi đi tiếp. Cần xác nhận: cấu trúc khung nhỏ đổi chiều (MSS), displacement ngược hướng, và một vùng vào lệnh hợp lý.
 
 - Thứ tự chuẩn của một phiên "sạch": quét thanh khoản → MSS (đổi cấu trúc có xung lực) → hồi về FVG/OB → vào lệnh → target là vùng thanh khoản đối diện.
+
 ### 4.5 Vệ sinh chart
 
 - Xoá vùng đã bị vô hiệu ngay khi nó bị phá bằng close — vùng chết gây vào lệnh chết.
@@ -204,7 +207,7 @@ Giờ ICT tính theo America/New_York (có DST). Trong giai đoạn EDT (khi New
 | NY Lunch | 12:00 – 13:00 | 23:00 – 00:00 | Nghỉ trưa New York — không phải cửa sổ vào lệnh |
 | NY PM | 13:30 – 16:00 | 00:30 – 03:00 | Thanh khoản FX/vàng mỏng dần (chủ yếu quản lý lệnh cũ; chỉ số Mỹ và ngày FOMC vẫn có sóng) |
 
-Silver Bullet (cửa sổ 60 phút theo ICT): 03:00–04:00 NY = **14:00–15:00 VN**; 10:00–11:00 NY = **21:00–22:00 VN**; 14:00–15:00 NY = **01:00–02:00 VN hôm sau**. Đây là các cửa sổ tập trung cao, không phải lệnh bắt buộc — không có setup thì không vào. Lưu ý **mùa đông EST (UTC-5, từ Chủ nhật đầu tháng 11 đến Chủ nhật thứ hai tháng 3)**: cộng thêm **+1 giờ** vào toàn bộ cột Giờ Việt Nam và các khung Silver Bullet (cửa sổ 14:00–15:00 NY chủ yếu hiệu quả với chỉ số Mỹ hoặc ngày FOMC).
+Silver Bullet (cửa sổ 60 phút theo ICT): 03:00–04:00 NY = **14:00–15:00 VN**; 10:00–11:00 NY = **21:00–22:00 VN**; 14:00–15:00 NY = **01:00–02:00 VN hôm sau**. Đây là các cửa sổ tập trung cao, không phải lệnh bắt buộc — không có setup thì không vào. Lưu ý **mùa đông EST (UTC-5, từ Chủ nhật đầu tháng 11 đến Chủ nhật thứ hai tháng 3)**: cộng thêm **+1 giờ** vào toàn bộ cột Giờ Việt Nam và các khung Silver Bullet (cụ thể mùa đông: Asia `08:00–12:00`, London Open `14:00–17:00`, NY AM `20:30–23:00`, London Close `22:00–00:00`, NY Lunch `00:00–01:00`, NY PM `01:30–04:00`; Silver Bullet `15:00–16:00`, `22:00–23:00` và `02:00–03:00` VN — riêng cửa sổ 14:00–15:00 NY chủ yếu hiệu quả với chỉ số Mỹ hoặc ngày FOMC).
 
 ### 5.2 Chi phí giao dịch theo giờ
 
@@ -294,6 +297,7 @@ Trình tự đầy đủ, là dạng setup chất lượng cao nhất trong trư
 
 > [!TIP]
 > **Mẹo thực chiến OTE & CE:** Khi một OB nằm ngay cạnh hoặc bao trọn một FVG đang hoạt động, xác suất thành công tăng vọt. Hãy ưu tiên đặt limit tại CE (50% FVG) để đạt tỷ lệ R:R tối ưu thay vì vội vàng vào lệnh thị trường.
+
 ### 6.7 Setup "trông đẹp" vẫn thua — phân tích ví dụ
 
 Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: (a) khung D1 đang giảm và vùng 4.100 chỉ là điểm dừng tạm; (b) cách vùng giá chỉ 12 USD là BSL chưa quét trong khi stop 10 USD (target không đủ 2R); (c) tin CPI ra sau đó 20 phút (vi phạm quy tắc chặn 30 phút); (d) đặt stop sát đúng đáy wick không có đệm nhiễu nên bị hớt khi Bid giật nhẹ lúc thanh khoản mỏng. **Bốn nguyên nhân này đều nằm trong tầm kiểm soát của bạn** — không phải "thị trường xấu tính". Nhật ký là nơi phân loại lỗi này một cách vô cảm (mục 12).
@@ -315,7 +319,7 @@ Chọn **một** model cho mỗi setup và giữ cố định. Trộn model gi�
 - **Đặt SL và TP cùng lúc với entry** (lệnh Bracket: SL và TP gắn OCO tự hủy lẫn nhau), không để "tý nữa đặt".
 - **Đệm chống spread & nhiễu**: vì chart hiển thị giá **Bid** còn SL lệnh bán (short) khớp theo giá **Ask**, với **lệnh bán** phải cộng tối thiểu **1,0–1,5 × spread hiện tại** + đệm cấu trúc; với **lệnh mua** cộng đệm nhiễu **0,05–0,15 × ATR** (hoặc 0,5–1 × spread khi thị trường mỏng).
 - **Chia phần**: nếu vùng vào lệnh rộng, chia 2 limit (CE và 0,705) với cùng tổng rủi ro, không tăng tổng rủi ro (tính lot riêng từng phần theo khoảng stop từng mức để tổng lỗ chạm SL vẫn đúng 1R).
-- **Một cặp một lệnh**: không mở lệnh thứ hai cùng hướng cùng cặp nếu lệnh đầu chưa có lãi — đó là DCA trá hình (xem mục 8.7; ngoại trừ kế hoạch chia 2 limit đã ấn định tổng rủi ro cố định ở trên).
+- **Một cặp một lệnh**: không mở lệnh thứ hai cùng hướng cùng cặp nếu lệnh đầu chưa có lãi — đó là DCA trá hình (xem mục 8.7; ngoại trừ kế hoạch chia 2 limit đã ấn định tổng rủi ro cố định ở trên). Đồng thời không mở đồng thời nhiều cặp tương quan cùng chiều USD/vàng (ví dụ Long XAUUSD + Long EURUSD + Long GBPUSD); giữ tổng rủi ro ròng nhóm tương quan ≤ 1% vốn.
 
 ## 8. Stop loss & quản trị vốn
 
@@ -369,7 +373,7 @@ Diễn giải: một hệ thống thắng 45% gần như chắc chắn có lúc 
 
 ### 8.5 Công thức sizing và bảng cho XAUUSD
 
-Công thức: **Lot = (Số dư × %rủi ro) / (Khoảng stop tính bằng USD giá × Kích thước hợp đồng)**. Với vàng, hợp đồng chuẩn 100 oz nên mỗi 1 USD dịch chuyển giá = 100 USD/lot (lưu ý thuật ngữ MT5: `1 point MT5 = 0,01 USD = 1 USD/lot`, `1 pip = 0,10 USD = 10 USD/lot` — tránh nhầm 100 lần giữa point và USD giá).
+Công thức: **Lot = (Số dư × %rủi ro) / (Khoảng stop tính bằng USD giá × Kích thước hợp đồng)**. Với vàng, hợp đồng chuẩn 100 oz nên mỗi 1 USD dịch chuyển giá = 100 USD/lot (lưu ý thuật ngữ MT5 với báo giá 2 chữ số thập phân như `4160.00`: `1 point MT5 = 0,01 USD = 1 USD/lot`, `1 pip = 0,10 USD = 10 USD/lot` — tránh nhầm 100 lần giữa point và USD giá; nếu broker báo 3 chữ số thì `1 point = 0,001 USD`).
 
 | Số dư | Rủi ro | Stop 3$ | Stop 5$ | Stop 8$ | Stop 12$ |
 |---:|:---:|---:|---:|---:|---:|
@@ -419,7 +423,7 @@ Và nếu giá không dừng ở stop mà đi sâu hơn (gap, tin, xu hướng m
 > **Hiểm họa DCA khi giá đi ngược:**
 > 1. **DCA đều lot biến rủi ro 0,40% thành 1,95%–4,50% tại stop (và 5,7%–10,75% nếu trượt giá/gap) chỉ với 3–5 lần nhồi.** Với quỹ có mức lỗ tối đa tĩnh, đây là con đường cháy tài khoản nhanh nhất, kể cả khi "giá rồi sẽ hồi".
 > 2. **Giá TB chỉ được cải thiện một nửa số bước** $((n-1)/2 \times \text{khoảng cách})$: nhồi 5 lần đưa giá TB từ 4.160 xuống 4.140 — nhưng tổng vị thế tăng 5 lần. Lợi ích giá nhỏ hơn nhiều so với rủi ro tăng thêm.
-> 3. Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là **một kế hoạch viết trước** với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối. DCA có luật là một hệ thống; DCA theo cảm xúc là một ván cờ bạc liều mạng! Lưu ý prop firm: nhiều quỹ (như Goat Funded Trader) cấm tuyệt đối chiến lược martingale/grid-recovery, còn FTMO hạn chế nhồi vị thế một chiều quá mức — xem [Bản đồ Prop Firm 2026](./prop-firm-playbook-2026.md).
+> 3. Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là **một kế hoạch viết trước** với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối. DCA có luật là một hệ thống; DCA theo cảm xúc là một ván cờ bạc liều mạng! Lưu ý prop firm: nhiều quỹ (như Goat Funded Trader) cấm tuyệt đối chiến lược martingale/grid-recovery, còn FTMO hạn chế nhồi vị thế một chiều quá mức — xem [Quỹ CFD 10K & 25K 2026](./quy-cfd-10k-25k-2026.md).
 
 ## 9. Kiên nhẫn canh lệnh
 
@@ -452,7 +456,7 @@ Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà **chảy
 > - **5–6 điểm:** Ghi vào nhật ký là *"B trade, đã bỏ"* — đây là hành động kỷ luật mẫu mực.
 > - **< 5 điểm:** Tuyệt đối không nhìn lại, đóng chart ngay lập tức.
 
-Điểm mấu chốt về mặt tâm lý: một khi tiêu chuẩn đã viết ra, việc "bỏ qua" trở thành hành động có bằng chứng, không phải sự nhút nhát. Bạn không bỏ lỡ cơ hội — bạn đang thi hành luật của chính mình.
+Điểm mấu chốt về mặt tâm lý: một khi tiêu chuẩn đã viết ra, việc "bỏ qua" trở thành hành động có bằng chứng, không phải sự nhút nhát. Bạn không bỏ lỡ cơ hội — bạn đang thi hành luật của chính mình. (Ghi chú đồng bộ: trên `/playbook` của desk, bộ máy tự động siết ngưỡng thực thi lên `≥ 8/9` điểm để lọc nhiễu thuật toán, trong khi giao dịch đọc tay dùng `≥ 7/9` kèm đủ 5 Hard Veto.)
 
 ### 9.3 Chờ chủ động, không chờ thụ động
 
@@ -542,6 +546,8 @@ Và ghi nhận: **kết thúc một phiên bằng 0 lệnh khi không có setup 
 5. Xác định giới hạn lỗ ngày và số lệnh tối đa của mình.
 
 ### 10.2 Khi setup đang hình thành — checklist 9 câu
+
+> **Phân biệt 9.2 và 10.2:** Bảng 9.2 chấm **chất lượng setup** theo trọng số (7 tiêu chí = 9 điểm, trong đó HTF và độ tươi vùng mỗi mục 2 điểm; còn SL & Size là Hard Veto ngoài điểm). Checklist 10.2 bên dưới là **9 câu rà soát thao tác trước khi bấm nút** (mỗi câu 1 điểm, tách riêng SL và Size thành 2 cổng bắt buộc để không bao giờ quên khi vào lệnh thật).
 
 | # | Câu hỏi | Nếu "không" |
 |:---:|:---|:---|
@@ -724,6 +730,6 @@ Bảng thuật ngữ ICT/SMC đầy đủ (thuần Price Action theo Gate 6): [T
 - ThinkMarkets, *Gold Trading Strategy 2026* — <https://www.thinkmarkets.com/en/trading-academy/commodities/gold-trading-strategy-2026/>
 - TradingView, dữ liệu XAUUSD (đỉnh lịch sử 5.602,225 USD ngày 28/01/2026) — <https://www.tradingview.com/symbols/XAUUSD/>
 
-Tài liệu liên quan trong repo: [Bản đồ Prop Firm 2026 (luật quỹ, drawdown, consistency)](./prop-firm-playbook-2026.md) · [Thuật ngữ Forex/ICT](../1-user-guide/concepts.md) · [Hợp đồng Tools & API](../2-architecture/tools-api.md)
+Tài liệu liên quan trong repo: [Quỹ CFD 10K & 25K 2026 (luật quỹ, drawdown, consistency)](./quy-cfd-10k-25k-2026.md) · [Bốn quỹ Perp 2026](./prop-firms-4way-2026.md) · [Thuật ngữ Forex/ICT](../1-user-guide/concepts.md) · [Hợp đồng Tools & API](../2-architecture/tools-api.md)
 
 *Cập nhật: 17/10/2026. Số liệu thị trường và ví dụ chỉ mang tính minh hoạ quy trình, không phải khuyến nghị giao dịch.*
