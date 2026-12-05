@@ -127,7 +127,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.5rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2.375rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
+        "h-[calc(2.125rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -235,9 +235,9 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={tab.href} />}
                     className={cn(
-                      "relative h-7 pointer-fine:h-[26px] rounded-full px-2.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150",
+                      "relative h-7 pointer-fine:h-[26px] rounded-full px-2.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
-                      "ring-1 ring-transparent data-active:bg-primary/10 data-active:text-primary data-active:ring-primary/45 data-active:font-semibold data-active:hover:bg-primary/12",
+                      "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]"
                     )}
                   >
@@ -312,7 +312,7 @@ export function CommandBar({
           aria-expanded={Boolean(commandPaletteOpen)}
           aria-haspopup="dialog"
           className={cn(
-            "group hidden sm:inline-flex items-center gap-2 h-8 min-w-8 pointer-fine:h-7 pointer-fine:min-w-0 px-2.5 xl:w-44 justify-between rounded-full border backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground touch-manipulation",
+            "group hidden sm:inline-flex items-center gap-2 h-7 min-w-7 pointer-fine:h-6 pointer-fine:min-w-0 px-2.5 xl:w-44 justify-between rounded-full border backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground touch-manipulation",
             "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] motion-reduce:transition-none",
             commandPaletteOpen
               ? "border-foreground/30 bg-foreground/[0.12] text-foreground"
@@ -343,9 +343,9 @@ export function CommandBar({
         </Button>
 
         {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
-        <div className="inline-flex items-center h-8 pointer-fine:h-7 gap-0.5 rounded-full border border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] p-0.5">
+        <div className="inline-flex items-center h-7 pointer-fine:h-6 gap-0.5 rounded-full border border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] p-0.5">
           {!isChatHub && (
-            <ChatDrawer className="size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation" iconClassName="size-3.5" />
+            <ChatDrawer className="size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-3.5" />
           )}
 
           {/* Quick Trading Sound Mute Toggle */}
@@ -376,7 +376,7 @@ export function CommandBar({
                   });
                 }}
                 className={cn(
-                  "inline-flex size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
+                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
                   soundEnabled
                     ? "text-foreground/85 hover:text-foreground"
                     : "text-muted-foreground/55 hover:text-foreground",
@@ -411,7 +411,7 @@ export function CommandBar({
           })()}
 
           {/* Theme Toggle */}
-          <ThemeToggle className="size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation" iconClassName="size-3.5" />
+          <ThemeToggle className="size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-3.5" />
 
           {/* Settings Sheet */}
           <SettingsSheet
@@ -426,7 +426,7 @@ export function CommandBar({
                 size="icon-xs"
                 aria-expanded={Boolean(settingsOpen)}
                 className={cn(
-                  "inline-flex size-[26px] pointer-fine:size-[22px] rounded-full touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
                   settingsOpen
                     ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong"
                     : "text-muted-foreground hover:text-foreground",

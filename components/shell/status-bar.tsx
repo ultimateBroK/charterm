@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { TimeFlow } from "@/components/desk/rolling-time";
+import { notifyChartLayoutGlideEnd } from "@/lib/terminal/layout-glide";
 
 type StatusBarProps = {
   riskPerTrade?: string;
@@ -240,8 +241,13 @@ export function StatusBar({
   return (
     <footer
       data-shell-chrome="status"
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && e.propertyName === "height") {
+          notifyChartLayoutGlideEnd();
+        }
+      }}
       className={cn(
-        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible",
+        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-[56px] md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:py-0.5 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         className,
       )}
     >

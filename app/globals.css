@@ -485,11 +485,9 @@
 }
 
 /* A tap focuses controls. The ring is for the keyboard, not the finger.
-   Unlayered so it wins over Tailwind's focus-visible ring utilities. */
+   Only clear native outlines so resting ring-1 borders don't vanish on focus and pop back on blur. */
 html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role="textbox"]) {
   outline: none;
-  --tw-ring-color: transparent;
-  --tw-ring-shadow: 0 0 #0000;
 }
 
 /* Phone chart chrome: 32px instead of the 44px coarse target, so the plot keeps the row. */
@@ -1250,6 +1248,16 @@ pre,
 
 [data-dock-animating="true"] > [data-panel] {
   transition: flex-grow 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+main[data-chart-fullscreen="true"] {
+  contain: style !important;
+}
+
+[data-chart-fullscreen="true"] [data-page-transition] {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

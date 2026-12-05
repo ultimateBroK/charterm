@@ -217,4 +217,50 @@ describe("App Shell PanelUI compliance", () => {
     expect(cssSrc).toContain("@keyframes charterm-subtab-enter-right");
     expect(cssSrc).toContain("@keyframes charterm-subtab-enter-left");
   });
+
+  it("coordinates zero-delay live-resize for dock collapse and smooth animated fullscreen chart", () => {
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain("useDeskChartFullscreen");
+    expect(deskShellSrc).toContain('data-chart-fullscreen');
+
+    const terminalCanvasSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(terminalCanvasSrc).toContain('mode: "live-resize"');
+    expect(terminalCanvasSrc).toContain('mode: "snap-crisp"');
+    expect(terminalCanvasSrc).toContain('data-slot="terminal-chart-fullscreen-host"');
+    expect(terminalCanvasSrc).toContain("useDeskChartFullscreen");
+    expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
+
+    const auroraChartSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora-chart.tsx"),
+      "utf8",
+    );
+    expect(auroraChartSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');
+    expect(auroraChartSrc).toContain('detail.mode === "snap-crisp"');
+
+    expect(deskShellSrc).not.toContain('data-shell-chrome="pinned-nav-dock-bay"');
+    const railNavSrc = readFileSync(
+      join(process.cwd(), "components/shell/rail-nav.tsx"),
+      "utf8",
+    );
+    expect(railNavSrc).toContain("isInlinePinned");
+    expect(railNavSrc).toContain("isUnpinning");
+    expect(railNavSrc).toContain("pinGlideLayerRef");
+    expect(railNavSrc).toContain('positionerClassName="drop-shadow-none"');
+
+    const statusBarSrc = readFileSync(
+      join(process.cwd(), "components/shell/status-bar.tsx"),
+      "utf8",
+    );
+    expect(statusBarSrc).toContain("data-pinned=true");
+    expect(statusBarSrc).toContain("notifyChartLayoutGlideEnd");
+
+    const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    expect(cssSrc).toContain('main[data-chart-fullscreen="true"]');
+  });
 });

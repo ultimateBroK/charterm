@@ -1,13 +1,22 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
 import {
   MobileBottomNav,
   NAV_DOCK_PINNED_EVENT,
-  NAV_DOCK_PINNED_KEY,
   RailNav,
 } from "./rail-nav";
 import { ContextRail } from "./context-rail";
@@ -28,6 +37,16 @@ import { cn } from "@/lib/utils";
 
 const TERMINAL_SIDEBAR_COLLAPSED_KEY = "charterm:terminal-sidebar-collapsed";
 const LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
+
+type DeskFullscreenContextValue = {
+  setChartFullscreenActive: (active: boolean) => void;
+};
+
+const DeskFullscreenContext = createContext<DeskFullscreenContextValue | null>(null);
+
+export function useDeskChartFullscreen(): DeskFullscreenContextValue | null {
+  return useContext(DeskFullscreenContext);
+}
 
 const INTERACTIVE_SELECTOR = [
   "button",
@@ -261,7 +280,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         }
       }}
       className={cn(
-        "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-1 pr-1 [contain:layout_style]",
+        "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-0.5 pr-1 [contain:layout_style]",
         hasToggledSidebar &&
           "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         !isSidebarCollapsed ? "w-[342px] 2xl:w-[366px]" : "w-[38px]",
@@ -277,7 +296,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
         aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
         className={cn(
-          "group absolute inset-y-1 right-1 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity motion-reduce:transition-none",
+          "group absolute inset-y-0.5 right-1 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity motion-reduce:transition-none",
           isSidebarCollapsed
             ? "opacity-100 delay-100 duration-180"
             : "opacity-0 duration-120 pointer-events-none",
@@ -382,7 +401,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         aria-hidden={cockpitPhase === "closed" || undefined}
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
-          "absolute inset-y-1 left-0 z-20 w-[338px] 2xl:w-[362px] transform-gpu [contain:layout_style_paint]",
+          "absolute inset-y-0.5 left-0 z-20 w-[338px] 2xl:w-[362px] transform-gpu [contain:layout_style_paint]",
           cockpitPhase === "opening" &&
             "animate-[charterm-cockpit-reveal_220ms_cubic-bezier(0.32,0.72,0,1)_both] pointer-events-none motion-reduce:animate-none",
           cockpitPhase === "closing" &&
@@ -435,32 +454,43 @@ export function DeskShell({
   const isAlgo = pathname === "/algo";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const isBlog = pathname === "/blog" || pathname.startsWith("/blog/");
-  const [isNavDockPinned, setIsNavDockPinned] = useState(false);
+  const shellRootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+
+  const setChartFullscreenActive = useCallback((active: boolean) => {
+    const mainEl = mainRef.current;
+    const rootEl = shellRootRef.current;
+    if (active) {
+      mainEl?.setAttribute("data-chart-fullscreen", "true");
+      rootEl?.setAttribute("data-chart-fullscreen", "true");
+    } else {
+      mainEl?.removeAttribute("data-chart-fullscreen");
+      rootEl?.removeAttribute("data-chart-fullscreen");
+    }
+  }, []);
+
+  const fullscreenCtx = useMemo<DeskFullscreenContextValue>(
+    () => ({ setChartFullscreenActive }),
+    [setChartFullscreenActive],
+  );
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [pathname]);
+    if (!isTerminal) {
+      setChartFullscreenActive(false);
+    }
+  }, [pathname, isTerminal, setChartFullscreenActive]);
 
   useEffect(() => {
-    try {
-      const savedNavPinned = window.localStorage.getItem(NAV_DOCK_PINNED_KEY);
-      if (savedNavPinned === "1" || savedNavPinned === "true") {
-        setIsNavDockPinned(true);
-      }
-    } catch {
-      /* ignore */
-    }
-
     const onNavPinned = (e: Event) => {
       const detail = (e as CustomEvent<boolean>).detail;
       if (typeof detail === "boolean") {
         notifyChartLayoutGlide({
           axis: "y",
-          deltaPx: detail ? -64 : 64,
+          deltaPx: detail ? -28 : 28,
           durationMs: 300,
+          mode: "live-resize",
         });
-        setIsNavDockPinned(detail);
       }
     };
     window.addEventListener(NAV_DOCK_PINNED_EVENT, onNavPinned);
@@ -578,12 +608,14 @@ export function DeskShell({
   };
 
   return (
-    <div
-      className={cn(
-        "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
-        className
-      )}
-    >
+    <DeskFullscreenContext.Provider value={fullscreenCtx}>
+      <div
+        ref={shellRootRef}
+        className={cn(
+          "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
+          className
+        )}
+      >
       <RouteProgressBar />
       <CommandBar
         commandPaletteOpen={commandPaletteOpen}
@@ -604,7 +636,7 @@ export function DeskShell({
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col bg-background",
             isTerminal
-              ? "overflow-hidden p-1 [contain:layout_style]"
+              ? "overflow-hidden px-1 py-0.5 [contain:layout_style]"
               : isChat
                 ? "overflow-hidden p-1.5"
                 : isMacro
@@ -638,25 +670,7 @@ export function DeskShell({
         )}
       </div>
 
-      {/* In-Flow Reserved Bay when Bottom Workspace Nav Dock is Pinned */}
-      <div
-        data-shell-chrome="pinned-nav-dock-bay"
-        data-pinned={isNavDockPinned ? "true" : "false"}
-        aria-hidden="true"
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && e.propertyName === "height") {
-            notifyChartLayoutGlideEnd();
-          }
-        }}
-        className={cn(
-          "hidden md:block w-full shrink-0 transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          isNavDockPinned
-            ? "h-[64px] border-t border-border-subtle/75 bg-background"
-            : "h-0",
-        )}
-      />
-
-      {/* 3. Unified 3-Zone Bottom Telemetry Tape with Embedded 5-Dot Workspace Compass */}
+      {/* 3. Unified 3-Zone Bottom Telemetry Tape with Embedded Workspace Compass / Pinned Dock */}
       <StatusBar
         risk={risk}
         sessionName={activeSessionName}
@@ -709,6 +723,7 @@ export function DeskShell({
         onSelectSymbol={handleSelectSymbol}
         onSelectTimeframe={handleSelectTimeframe}
       />
-    </div>
+      </div>
+    </DeskFullscreenContext.Provider>
   );
 }
