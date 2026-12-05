@@ -47,6 +47,9 @@ import { PlaybookExpectancyRrChart } from "./charts/playbook-expectancy-rr-chart
 import { PlaybookDcaHazardChart } from "./charts/playbook-dca-hazard-chart";
 import { PlaybookLosingStreakChart } from "./charts/playbook-losing-streak-chart";
 import { SimplifyIndicatorOverloadChart } from "./charts/simplify-indicator-overload-chart";
+import { StrategyFamilyExpectancyChart } from "./charts/strategy-family-expectancy-chart";
+import { ExecutionModelKillzoneChart } from "./charts/execution-model-killzone-chart";
+import { OrderBookSrSmcMechanicsChart } from "./charts/order-book-sr-smc-mechanics-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -301,5 +304,22 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(html).toContain('data-slot="frame"');
     expect(html).toContain("COGNITIVE LOAD");
     expect(html).toContain("Cowan");
+  });
+
+  it("renders S/R, Price Action & SMC research charts with PanelUI Frame under SSR", () => {
+    const familyHtml = renderToString(<StrategyFamilyExpectancyChart />);
+    expect(familyHtml).toContain('data-slot="frame"');
+    expect(familyHtml).toContain("4 TÀI SẢN");
+    expect(familyHtml).toContain("+0,28R");
+
+    const execHtml = renderToString(<ExecutionModelKillzoneChart />);
+    expect(execHtml).toContain('data-slot="frame"');
+    expect(execHtml).toContain("XAUUSD EXECUTION");
+    expect(execHtml).toContain("5,58%");
+
+    const microHtml = renderToString(<OrderBookSrSmcMechanicsChart />);
+    expect(microHtml).toContain('data-slot="frame"');
+    expect(microHtml).toContain("SỔ LỆNH");
+    expect(microHtml).toContain("+0,25 ATR");
   });
 });

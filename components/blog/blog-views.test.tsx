@@ -29,6 +29,7 @@ import { EquityEdgePropFirmArticle } from "./articles/equity-edge-prop-firm-arti
 import { HypernovaPropFirmArticle } from "./articles/hypernova-prop-firm-article";
 import { PriceActionPlaybook2026Article } from "./articles/price-action-playbook-2026-article";
 import { TinhGianChiBaoDonGianHoaDocThiTruong2026Article } from "./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article";
+import { SrPriceActionSmcResearch2026Article } from "./articles/sr-price-action-smc-research-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -52,7 +53,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("36 bài");
+    expect(html).toContain("37 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -75,7 +76,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("36 chuyên khảo");
+    expect(html).toContain("37 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -499,6 +500,28 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026/cover.jpg",
+    );
+  });
+
+  it("renders SrPriceActionSmcResearch2026Article cleanly under SSR with microstructure evidence, charts, interactive lab & illustrations", async () => {
+    const html = await renderWithRouter(
+      "/blog/nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026",
+      <SrPriceActionSmcResearch2026Article />,
+    );
+    expect(html).toContain("Carol Osler");
+    expect(html).toContain("Kavajecz");
+    expect(html).toContain("+0,45R");
+    expect(html).toContain("-0,52R");
+    expect(html).toContain("13,13% → 5,58%");
+    expect(html).toContain("Chẩn đoán chiến thuật khuyến nghị");
+    expect(html).toContain(
+      "/images/blog/nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026/ba-lop-vi-mo-so-lenh.jpg",
+    );
+    expect(html).toContain(
+      "/images/blog/nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026/khung-hop-nhat-bon-tang.jpg",
+    );
+    expect(html).not.toContain(
+      "/images/blog/nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026/cover.jpg",
     );
   });
 });
