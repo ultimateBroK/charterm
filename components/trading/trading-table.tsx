@@ -174,7 +174,7 @@ export function TradingTable<T>({
                   className={cn(
                     "select-none font-sans font-medium text-muted-foreground",
                     isTerminal ? "h-6 text-[11px]" : "h-7.5 text-[11px]",
-                    col.sortable ? "p-0" : isTerminal ? "px-2 py-0" : "px-2.5 py-1",
+                    col.sortable ? "p-0" : isTerminal ? "px-2 py-0" : "px-3 py-1",
                     col.headerClassName,
                   )}
                 >
@@ -185,7 +185,9 @@ export function TradingTable<T>({
                       className={cn(
                         buttonVariants({ variant: "ghost", size: "xs" }),
                         "h-auto w-full min-h-6 gap-1.5 rounded-none font-sans font-medium text-muted-foreground hover:not-disabled:bg-transparent hover:not-disabled:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-                        isTerminal ? "px-2 py-0.5" : "px-2.5 py-1",
+                        isTerminal
+                          ? "px-2 py-0.5 in-data-[framed]:[th:first-child>&]:ps-4 in-data-[framed]:[th:last-child>&]:pe-4"
+                          : "px-3 py-1 in-data-[framed]:[th:first-child>&]:ps-4 in-data-[framed]:[th:last-child>&]:pe-4",
                         col.align === "right"
                           ? "justify-end"
                           : col.align === "center"
