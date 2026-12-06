@@ -256,22 +256,61 @@ export function buildTimelineNewsPins(
   return pins.map(({ lastUtcMin: _ignored, ...pin }) => pin);
 }
 
+function cyclicDistanceForward(fromMin: number, toMin: number): number {
+  return ((toMin - fromMin) % 1440 + 1440) % 1440;
+}
+
+function smoothWindowWeight(
+  m: number,
+  startMin: number,
+  endMin: number,
+  rampMin = 20,
+): number {
+  const duration = cyclicDistanceForward(startMin, endMin);
+  if (duration <= 0) return 0;
+  const elapsed = cyclicDistanceForward(startMin, m);
+  // Outside [0, duration], check pre-open / post-close ramp tail
+  if (elapsed > duration) {
+    const untilStart = cyclicDistanceForward(m, startMin);
+    const sinceEnd = cyclicDistanceForward(endMin, m);
+    if (untilStart <= rampMin) {
+      const t = 1 - untilStart / rampMin;
+      return 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * t));
+    }
+    if (sinceEnd <= rampMin) {
+      const t = 1 - sinceEnd / rampMin;
+      return 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * t));
+    }
+    return 0;
+  }
+  if (elapsed < rampMin) {
+    const t = elapsed / rampMin;
+    return 0.5 + 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * t));
+  }
+  if (duration - elapsed < rampMin) {
+    const t = (duration - elapsed) / rampMin;
+    return 0.5 + 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * t));
+  }
+  return 1;
+}
+
 /**
- * Relative institutional FX volume density across 24 UTC hours (pure session overlap schedule).
+ * Relative institutional FX volume density across 24 UTC hours (pure session overlap schedule)
+ * with smooth cosine transition ramps at session open/close boundaries.
  */
 export function sessionLiquidityAtMinute(utcMin: number): number {
   const m = ((Math.round(utcMin) % 1440) + 1440) % 1440;
   let score = 0.14;
   // Sydney 21:00 - 06:00
-  if (m >= 21 * 60 || m < 6 * 60) score += 0.14;
+  score += 0.14 * smoothWindowWeight(m, 21 * 60, 6 * 60, 20);
   // Tokyo 00:00 - 09:00
-  if (m >= 0 && m < 9 * 60) score += 0.22;
+  score += 0.22 * smoothWindowWeight(m, 0, 9 * 60, 20);
   // London 07:00 - 16:00
-  if (m >= 7 * 60 && m < 16 * 60) score += 0.36;
+  score += 0.36 * smoothWindowWeight(m, 7 * 60, 16 * 60, 22);
   // New York 13:00 - 22:00
-  if (m >= 13 * 60 && m < 22 * 60) score += 0.34;
+  score += 0.34 * smoothWindowWeight(m, 13 * 60, 22 * 60, 22);
   // Peak London + NY Interbank Overlap 13:00 - 16:00 UTC
-  if (m >= 13 * 60 && m < 16 * 60) score += 0.22;
+  score += 0.22 * smoothWindowWeight(m, 13 * 60, 16 * 60, 18);
   return Math.min(1, score);
 }
 

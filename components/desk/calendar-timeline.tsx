@@ -18,6 +18,7 @@ import {
   classifyCalendarEventSession,
   computeNewsSurprise,
 } from "@/lib/desk/macro-timeline";
+import type { CalendarPreferredSource } from "@/lib/forex/calendar";
 export type CalendarEventRow = {
   title: string;
   currency: string;
@@ -94,14 +95,21 @@ export const CALENDAR_FILTER_CHANGED_EVENT = "charterm:calendar-filter-changed";
 export type CalendarFilterState = {
   impacts: ImpactLevel[];
   currencies: string[];
-  source?: "forexfactory" | "fxempire";
+  source?: CalendarPreferredSource;
 };
 
 export const DEFAULT_CALENDAR_FILTER_STATE: CalendarFilterState = {
   impacts: ["medium", "high"],
   currencies: ["USD", "EUR", "GBP", "JPY"],
-  source: "forexfactory",
+  source: "tradingview",
 };
+
+function parseCalendarSource(raw: unknown): CalendarPreferredSource {
+  if (raw === "tradingview" || raw === "biquote" || raw === "fxempire") {
+    return raw;
+  }
+  return "tradingview";
+}
 
 export function loadCalendarFilterState(): CalendarFilterState {
   if (typeof window === "undefined") {
@@ -113,7 +121,7 @@ export function loadCalendarFilterState(): CalendarFilterState {
       return {
         impacts: ["medium", "high"],
         currencies: ["USD", "EUR", "GBP", "JPY"],
-        source: "forexfactory",
+        source: "tradingview",
       };
     }
     const parsed = JSON.parse(raw);
@@ -128,10 +136,7 @@ export function loadCalendarFilterState(): CalendarFilterState {
           (c: unknown): c is string => typeof c === "string",
         ) as string[])
       : ["USD", "EUR", "GBP", "JPY"];
-    const source =
-      parsed?.source === "fxempire" || parsed?.source === "forexfactory"
-        ? parsed.source
-        : "forexfactory";
+    const source = parseCalendarSource(parsed?.source);
     return {
       impacts: impacts.length ? impacts : ["medium", "high"],
       currencies: currencies.length ? currencies : ["USD", "EUR", "GBP", "JPY"],
@@ -141,7 +146,7 @@ export function loadCalendarFilterState(): CalendarFilterState {
     return {
       impacts: ["medium", "high"],
       currencies: ["USD", "EUR", "GBP", "JPY"],
-      source: "forexfactory",
+      source: "tradingview",
     };
   }
 }
@@ -340,11 +345,13 @@ function EventRow({
   nowMs,
   showTime = true,
   compact = false,
+  onInspectEvent,
 }: {
   e: Enriched;
   nowMs: number;
   showTime?: boolean;
   compact?: boolean;
+  onInspectEvent?: (ev: Enriched) => void;
 }) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
@@ -438,7 +445,20 @@ function EventRow({
         )}
       >
         {/* Col 1: Time (UTC+7 / UTC) */}
-        <div className="min-w-0 pl-1.5 sm:pl-1 flex items-center gap-1.5 font-mono text-[11px] tabular-nums whitespace-nowrap">
+        <div
+          onClick={onInspectEvent ? () => onInspectEvent(e) : undefined}
+          title={
+            onInspectEvent
+              ? isVi
+                ? "Ghim giờ này lên bản đồ 24H"
+                : "Pin this event on the 24H map"
+              : undefined
+          }
+          className={cn(
+            "min-w-0 pl-1.5 sm:pl-1 flex items-center gap-1.5 font-mono text-[11px] tabular-nums whitespace-nowrap",
+            onInspectEvent && showTime && "cursor-pointer hover:text-info transition-colors",
+          )}
+        >
           {showTime ? (
             <>
               <span className="font-semibold text-[12px] text-primary">
@@ -747,6 +767,7 @@ export function CalendarTimeline({
   emptyLabel,
   selectedDay = "all",
   onSelectDay,
+  onInspectEvent,
   collapsePastGroups = true,
   className,
 }: {
@@ -755,6 +776,7 @@ export function CalendarTimeline({
   emptyLabel: string;
   selectedDay?: string;
   onSelectDay?: (dayKey: string) => void;
+  onInspectEvent?: (ev: Enriched) => void;
   collapsePastGroups?: boolean;
   className?: string;
 }) {
@@ -906,7 +928,6 @@ export function CalendarTimeline({
   );
 
   const canPaginate = isMdUp && viewport.height >= 120;
-  const twoColEligible = canPaginate && viewport.width >= 1040;
 
   const { pages, defaultPageIdx } = useMemo(() => {
     if (!canPaginate) {
@@ -918,11 +939,7 @@ export function CalendarTimeline({
       pastEventCount,
       Math.max(132, viewport.height - 4),
     );
-    const colsPerPage = twoColEligible && cols.length > 1 ? 2 : 1;
-    const groupedPages: AgendaRenderItem[][][] = [];
-    for (let i = 0; i < cols.length; i += colsPerPage) {
-      groupedPages.push(cols.slice(i, i + colsPerPage));
-    }
+    const groupedPages: AgendaRenderItem[][][] = cols.map((col) => [col]);
     let nowIdx = 0;
     for (let p = 0; p < groupedPages.length; p++) {
       const hasNow = groupedPages[p]!.some((col) =>
@@ -940,7 +957,6 @@ export function CalendarTimeline({
     firstNowEvent,
     pastEventCount,
     viewport.height,
-    twoColEligible,
   ]);
 
   // Reset manual page override when filters or dataset change
@@ -954,7 +970,6 @@ export function CalendarTimeline({
     : Math.min(defaultPageIdx, Math.max(0, totalPages - 1));
 
   const currentPageCols = pages[safePageIndex] ?? [];
-  const isTwoColActive = currentPageCols.length === 2;
 
   if (events.length === 0) {
     return (
@@ -1029,7 +1044,12 @@ export function CalendarTimeline({
           return (
             <Fragment key={`${e.at}-${e.currency}-${e.title}-${i}`}>
               {showNowLine ? <li>{renderNowDivider()}</li> : null}
-              <EventRow e={e} nowMs={nowMs} showTime={showTime} />
+              <EventRow
+                e={e}
+                nowMs={nowMs}
+                showTime={showTime}
+                onInspectEvent={onInspectEvent}
+              />
             </Fragment>
           );
         })}
@@ -1104,17 +1124,9 @@ export function CalendarTimeline({
         </div>
       )}
 
-      {/* Table Header (1-col or 2-col mirrored) */}
-      <div
-        className={cn(
-          "hidden md:grid shrink-0",
-          isTwoColActive
-            ? "grid-cols-2 divide-x divide-border/60"
-            : "grid-cols-1",
-        )}
-      >
-        {renderColumnHeader(isTwoColActive)}
-        {isTwoColActive ? renderColumnHeader(true) : null}
+      {/* Single-Column Table Header */}
+      <div className="hidden md:grid grid-cols-1 shrink-0">
+        {renderColumnHeader(false)}
       </div>
 
       {/* Zero-Scroll Measured Viewport on md+, Natural Flow on Mobile */}
@@ -1133,13 +1145,10 @@ export function CalendarTimeline({
           >
             <div
               className={cn(
-                "grid overflow-hidden",
+                "grid grid-cols-1 overflow-hidden",
                 recentPastHighlights.length > 0 && totalPages <= 1
                   ? "shrink-0"
                   : "flex-1 min-h-0",
-                isTwoColActive
-                  ? "grid-cols-2 divide-x divide-border/60"
-                  : "grid-cols-1",
               )}
             >
               {currentPageCols.map((col, colIdx) => (
@@ -1160,7 +1169,8 @@ export function CalendarTimeline({
                           e={item.event}
                           nowMs={nowMs}
                           showTime={item.showTime}
-                          compact={isTwoColActive}
+                          compact={false}
+                          onInspectEvent={onInspectEvent}
                         />
                       );
                     })}
@@ -1195,6 +1205,7 @@ export function CalendarTimeline({
                       e={e}
                       nowMs={nowMs}
                       showTime
+                      onInspectEvent={onInspectEvent}
                     />
                   ))}
                 </ul>
@@ -1232,6 +1243,7 @@ export function CalendarTimeline({
                       e={e}
                       nowMs={nowMs}
                       showTime
+                      onInspectEvent={onInspectEvent}
                     />
                   ))}
                 </ul>

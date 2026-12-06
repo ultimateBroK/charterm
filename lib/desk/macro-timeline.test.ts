@@ -139,4 +139,15 @@ describe("inspectMinuteSnapshot & sessionLiquidityAtMinute", () => {
     expect(inspectMinuteSnapshot(-30, base).utcMin).toBe(0);
     expect(inspectMinuteSnapshot(2000, base).utcMin).toBe(1439);
   });
+
+  it("ramps smoothly across London-NY overlap boundary while preserving mid-session peaks", () => {
+    const preOverlap = sessionLiquidityAtMinute(12 * 60 + 30);
+    const edgeOverlap = sessionLiquidityAtMinute(13 * 60);
+    const peakOverlap = sessionLiquidityAtMinute(14 * 60 + 30);
+    expect(preOverlap).toBeCloseTo(0.5, 2);
+    expect(edgeOverlap).toBeGreaterThan(preOverlap);
+    expect(edgeOverlap).toBeLessThan(peakOverlap);
+    expect(peakOverlap).toBe(1);
+    expect(sessionLiquidityAtMinute(8 * 60 + 19)).toBeCloseTo(0.72, 2);
+  });
 });

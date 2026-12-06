@@ -43,7 +43,7 @@ describe("calendar filter persistence", () => {
     const state = loadCalendarFilterState();
     assert.deepEqual(state.impacts, ["medium", "high"]);
     assert.deepEqual(state.currencies, ["USD", "EUR", "GBP", "JPY"]);
-    assert.equal(state.source, "forexfactory");
+    assert.equal(state.source, "tradingview");
   });
 
   it("returns default filters when storage contains invalid JSON", () => {
