@@ -135,7 +135,7 @@ const frameVariants = tv({
       },
       plain: {},
       band: {
-        root: 'rounded-2xl bg-muted p-1',
+        root: 'rounded-2xl bg-muted p-1 dark:bg-secondary/70 dark:ring-1 dark:ring-border/50',
       },
       inset: {
         // The band is the popover surface with black mixed in, so it is the

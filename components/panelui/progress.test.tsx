@@ -68,7 +68,7 @@ describe("PanelUI Progress", () => {
     expect(html).toContain("bg-success/16");
   });
 
-  it("balances all 4 AccountSummaryCards with aligned footers and PanelUI Progress bars", () => {
+  it("renders all 4 AccountSummaryCards using Frame band, Stat, and RangeMeter", () => {
     const html = renderToString(
       <I18nProvider locale="en">
         <AccountSummaryCards
@@ -82,8 +82,8 @@ describe("PanelUI Progress", () => {
 
     const progressBars = html.match(/role="progressbar"/g) ?? [];
     expect(progressBars.length).toBe(4);
-    expect(html).toContain("mt-auto flex flex-col gap-1.5");
-    expect(html).toContain("h-full rounded-xl");
+    expect(html).toContain('data-variant="band"');
+    expect(html).toContain('data-slot="stat"');
     expect(html).toContain("Safe ≥ 500%");
   });
 });

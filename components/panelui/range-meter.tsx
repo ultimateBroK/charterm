@@ -55,21 +55,40 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 /** Which of the theme's roles the lit ticks and the tag are drawn in. */
 export type RangeMeterColor = 'primary' | 'info' | 'success' | 'warning' | 'destructive';
 
+/** Size density of the ruler and floating tag. */
+export type RangeMeterSize = 'default' | 'compact';
+
 const rangeMeterVariants = tv({
   slots: {
     // Room above the ruler for the tag, so the tag is inside the control's
     // own box and cannot be clipped by whatever the meter sits in.
-    root: 'relative w-full touch-none select-none rounded-lg pt-9 outline-none rtl:[--pu-dir:-1] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
-    ruler: 'relative flex h-10 items-end justify-between',
-    tick: 'w-[3px] rounded-full transition-[height,background-color,opacity,box-shadow] duration-200 ease-out motion-reduce:transition-none',
+    root: 'relative w-full touch-none select-none rounded-lg outline-none rtl:[--pu-dir:-1] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
+    ruler: 'relative flex items-end justify-between',
+    tick: 'rounded-full transition-[height,background-color,opacity,box-shadow] duration-200 ease-out motion-reduce:transition-none',
     marker:
-      'pointer-events-none absolute -bottom-2.5 size-1.5 -translate-x-1/2 rotate-45 rounded-[1px] bg-foreground rtl:translate-x-1/2',
+      'pointer-events-none absolute size-1.5 -translate-x-1/2 rotate-45 rounded-[1px] bg-foreground rtl:translate-x-1/2',
     // Siblings of the meter, written beside it rather than inside it.
     label: 'text-sm font-medium',
     scale: 'flex justify-between text-xs text-muted-foreground',
-    tag: 'pointer-events-none absolute top-0 flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--pu-color)] px-2.5 text-xs font-semibold tabular-nums text-[var(--pu-on-color)] shadow-[0_6px_18px_-4px_color-mix(in_oklab,var(--pu-color)_70%,transparent)] transition-[background-color,box-shadow,scale] duration-200 motion-reduce:transition-none [&_svg]:size-3.5 [&_svg]:shrink-0',
+    tag: 'pointer-events-none absolute top-0 flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--pu-color)] font-semibold tabular-nums text-[var(--pu-on-color)] shadow-[0_6px_18px_-4px_color-mix(in_oklab,var(--pu-color)_70%,transparent)] transition-[background-color,box-shadow,scale] duration-200 motion-reduce:transition-none [&_svg]:size-3.5 [&_svg]:shrink-0',
   },
   variants: {
+    size: {
+      default: {
+        root: 'pt-9',
+        ruler: 'h-10',
+        tick: 'w-[3px]',
+        marker: '-bottom-2.5',
+        tag: 'h-7 px-2.5 text-xs',
+      },
+      compact: {
+        root: 'pt-7',
+        ruler: 'h-7',
+        tick: 'w-[2.5px]',
+        marker: '-bottom-2',
+        tag: 'h-6 px-2 text-[11px]',
+      },
+    },
     /*
      * A role and what is written on it. `primary` has a partner in every
      * theme. The status roles are mid-tones, light enough that the theme
@@ -96,11 +115,18 @@ const rangeMeterVariants = tv({
     },
     // The marker hangs under the ruler, and the control makes room for it.
     marked: {
-      true: { root: 'pb-4' },
+      true: {},
     },
     interactive: {
       true: { root: 'cursor-grab active:cursor-grabbing active:[&_[data-tag]]:scale-110' },
     },
+  },
+  compoundVariants: [
+    { marked: true, size: 'default', class: { root: 'pb-4' } },
+    { marked: true, size: 'compact', class: { root: 'pb-3' } },
+  ],
+  defaultVariants: {
+    size: 'default',
   },
 });
 
@@ -124,6 +150,8 @@ export interface RangeMeterProps extends Omit<ComponentProps<'div'>, 'onChange' 
   ticks?: number;
   /** Which of the theme's roles the lit ticks and the tag are drawn in. */
   color?: RangeMeterColor;
+  /** Visual density of the ruler and floating tag. */
+  size?: RangeMeterSize;
   /** Writes the number in the tag. Defaults to the value as it is. */
   formatValue?: (value: number) => ReactNode;
   /** What a screen reader calls it. */
@@ -150,6 +178,7 @@ function RangeMeterRoot({
   marker,
   ticks = 41,
   color = 'primary',
+  size = 'default',
   formatValue,
   label = 'Reading',
   valueText,
@@ -159,7 +188,7 @@ function RangeMeterRoot({
   ...props
 }: RangeMeterProps & RenderProp<'div'>) {
   const interactive = onValueChange !== undefined;
-  const slots = rangeMeterVariants({ color, interactive, marked: marker !== undefined });
+  const slots = rangeMeterVariants({ color, size, interactive, marked: marker !== undefined });
   const ruler = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
@@ -267,7 +296,7 @@ function RangeMeterRoot({
                 // A bell: full height at the reading, resting height a few ticks out.
                 const rise = Math.exp(-distance * distance);
                 const lit = index <= at + 0.001;
-                const part = rangeMeterVariants({ lit, crest: index === crest });
+                const part = rangeMeterVariants({ lit, size, crest: index === crest });
                 return (
                   <span
                     key={index}

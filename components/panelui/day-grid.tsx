@@ -58,6 +58,8 @@ export type DayGridColor = 'primary' | 'info' | 'success' | 'warning' | 'destruc
 
 export interface DayCell {
   level: DayLevel;
+  /** Optional per-cell semantic color role override (e.g. 'success' vs 'destructive'). */
+  color?: DayGridColor;
   /** What the day is, for the tag and a screen reader: "14 May, 6 commits". */
   label?: string;
 }
@@ -98,13 +100,30 @@ const dayGridVariants = tv({
      * is a sibling of the grid, not a child, so it takes the same variant.
      */
     color: {
-      primary: { root: '[--pu-color:var(--primary)]', legend: '[--pu-color:var(--primary)]' },
-      info: { root: '[--pu-color:var(--info)]', legend: '[--pu-color:var(--info)]' },
-      success: { root: '[--pu-color:var(--success)]', legend: '[--pu-color:var(--success)]' },
-      warning: { root: '[--pu-color:var(--warning)]', legend: '[--pu-color:var(--warning)]' },
+      primary: {
+        root: '[--pu-color:var(--primary)]',
+        legend: '[--pu-color:var(--primary)]',
+        cell: '[--pu-color:var(--primary)]',
+      },
+      info: {
+        root: '[--pu-color:var(--info)]',
+        legend: '[--pu-color:var(--info)]',
+        cell: '[--pu-color:var(--info)]',
+      },
+      success: {
+        root: '[--pu-color:var(--success)]',
+        legend: '[--pu-color:var(--success)]',
+        cell: '[--pu-color:var(--success)]',
+      },
+      warning: {
+        root: '[--pu-color:var(--warning)]',
+        legend: '[--pu-color:var(--warning)]',
+        cell: '[--pu-color:var(--warning)]',
+      },
       destructive: {
         root: '[--pu-color:var(--destructive)]',
         legend: '[--pu-color:var(--destructive)]',
+        cell: '[--pu-color:var(--destructive)]',
       },
     },
     level: {
@@ -382,6 +401,7 @@ function DayGridRoot({
             {leadSlots}
             {cells.map((cell, index) => {
               const part = dayGridVariants({
+                color: cell.color,
                 level: cell.level,
                 interactive: true,
                 selected: value === index,
@@ -431,7 +451,7 @@ function DayGridRoot({
       >
         {leadSlots}
         {cells.map((cell, index) => {
-          const part = dayGridVariants({ level: cell.level });
+          const part = dayGridVariants({ color: cell.color, level: cell.level });
           return (
             <span
               key={index}

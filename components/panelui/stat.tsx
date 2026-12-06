@@ -60,7 +60,7 @@ const statVariants = tv({
       'ms-1 text-sm font-medium text-muted-foreground',
       'group-data-[size=lg]/stat-value:ms-1.5 group-data-[size=lg]/stat-value:text-base',
     ],
-    badge: 'rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground',
+    badge: 'rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground dark:bg-foreground/[0.08]',
   },
   variants: {
     size: {
