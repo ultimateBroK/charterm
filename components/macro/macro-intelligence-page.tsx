@@ -21,13 +21,18 @@ const SessionsPage = lazy(() =>
     default: m.SessionsPage,
   })),
 );
+const CalendarPage = lazy(() =>
+  import("@/components/desk/calendar-page").then((m) => ({
+    default: m.CalendarPage,
+  })),
+);
 const CorrelationPage = lazy(() =>
   import("@/components/desk/correlation-page").then((m) => ({
     default: m.CorrelationPage,
   })),
 );
 
-const MACRO_TAB_ORDER = ["sessions", "correlation"] as const;
+const MACRO_TAB_ORDER = ["sessions", "calendar", "correlation"] as const;
 type MacroTab = (typeof MACRO_TAB_ORDER)[number];
 
 export function MacroIntelligencePage() {
@@ -42,13 +47,12 @@ export function MacroIntelligencePage() {
 
   const tabParam = searchParams.get("tab");
   const activeTab: MacroTab = useMemo(() => {
+    if (tabParam === "calendar" || tabParam === "events") return "calendar";
     if (tabParam === "correlation" || tabParam === "matrix") return "correlation";
     return "sessions";
   }, [tabParam]);
-  const isCalendarAlias = tabParam === "calendar" || tabParam === "events";
 
   const [refreshKey, setRefreshKey] = useState(0);
-  const [focusCalendarSignal, setFocusCalendarSignal] = useState(0);
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [calendarSource, setCalendarSource] =
     useState<CalendarPreferredSource>("tradingview");
@@ -97,8 +101,9 @@ export function MacroIntelligencePage() {
   }, [sessionQuery, todayCalendarQuery]);
 
   const chatQuery = useMemo(() => {
+    if (activeTab === "calendar") return "economic_calendar scope=today";
     if (activeTab === "correlation") return "forex_correlation";
-    return "XAUUSD m15: forex_session includeSilverBullet · economic_calendar scope=today";
+    return "XAUUSD m15: forex_session includeSilverBullet";
   }, [activeTab]);
 
   return (
@@ -110,11 +115,6 @@ export function MacroIntelligencePage() {
         todayEvents={todayEvents}
         isRefreshing={sessionQuery.loading || todayCalendarQuery.loading}
         onRefresh={handleRefresh}
-        onFocusCalendar={
-          activeTab === "sessions"
-            ? () => setFocusCalendarSignal((n) => n + 1)
-            : undefined
-        }
         chatQuery={chatQuery}
       />
 
@@ -136,8 +136,13 @@ export function MacroIntelligencePage() {
               refreshKey={refreshKey}
               todayEvents={todayEvents}
               nowMs={minuteNowMs}
-              initialFocusCalendar={isCalendarAlias}
-              focusCalendarSignal={focusCalendarSignal}
+            />
+          )}
+          {activeTab === "calendar" && (
+            <CalendarPage
+              showHeader={false}
+              refreshKey={refreshKey}
+              nowMs={minuteNowMs}
             />
           )}
           {activeTab === "correlation" && (

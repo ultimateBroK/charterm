@@ -6,6 +6,7 @@ import {
   ActivityIcon,
   AlertTriangleIcon,
   ArrowDownRightIcon,
+  ArrowLeftRightIcon,
   ArrowUpRightIcon,
   InfoIcon,
   MessageSquareIcon,
@@ -107,10 +108,11 @@ function buildRealRollingPath(rolling?: number[]): {
   lastY: number;
   min: number;
   max: number;
+  delta: number;
 } | null {
   if (!rolling || rolling.length < 3) return null;
   const W = 240;
-  const H = 68;
+  const H = 64;
   const padY = 5;
   const zeroY = H / 2;
   const amp = H / 2 - padY;
@@ -126,6 +128,8 @@ function buildRealRollingPath(rolling?: number[]): {
     .join(" ");
   const last = pts[pts.length - 1]!;
   const area = `${line} L ${W} ${zeroY.toFixed(1)} L 0 ${zeroY.toFixed(1)} Z`;
+  const firstVal = rolling[0]!;
+  const lastVal = rolling[rolling.length - 1]!;
   return {
     line,
     area,
@@ -136,7 +140,227 @@ function buildRealRollingPath(rolling?: number[]): {
     lastY: last.y,
     min: Math.min(...rolling),
     max: Math.max(...rolling),
+    delta: lastVal - firstVal,
   };
+}
+
+function arcPoint(cx: number, cy: number, radius: number, rVal: number) {
+  const rad = ((270 + rVal * 90) * Math.PI) / 180;
+  return {
+    x: cx + radius * Math.cos(rad),
+    y: cy + radius * Math.sin(rad),
+  };
+}
+
+function arcSegment(cx: number, cy: number, radius: number, rStart: number, rEnd: number) {
+  const p1 = arcPoint(cx, cy, radius, rStart);
+  const p2 = arcPoint(cx, cy, radius, rEnd);
+  const sweep = rEnd >= rStart ? 1 : 0;
+  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${radius} ${radius} 0 0 ${sweep} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+}
+
+function PhaseArcGauge({
+  r,
+  hasValue,
+  regimeLabel,
+  regimeCls,
+}: {
+  r: number;
+  hasValue: boolean;
+  regimeLabel: string;
+  regimeCls: string;
+}) {
+  const clamped = Math.max(-1, Math.min(1, r));
+  const cx = 110;
+  const cy = 94;
+  const radius = 72;
+  const isPos = clamped >= 0;
+  const activeColor = isPos ? "var(--bull)" : "var(--bear)";
+  const tip = arcPoint(cx, cy, radius, clamped);
+  const needleInner = arcPoint(cx, cy, radius - 14, clamped);
+  const needleOuter = arcPoint(cx, cy, radius - 4, clamped);
+  const ticks = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1] as const;
+  const labels = [
+    { val: -1, text: "-1" },
+    { val: -0.7, text: "-.7" },
+    { val: 0, text: "0" },
+    { val: 0.7, text: "+.7" },
+    { val: 1, text: "+1" },
+  ] as const;
+
+  return (
+    <div className="relative mx-auto w-full max-w-[236px] select-none">
+      <svg viewBox="0 0 220 112" className="w-full h-auto block" aria-hidden>
+        {/* Background regime arc segments */}
+        <path
+          d={arcSegment(cx, cy, radius, -1, -0.7)}
+          fill="none"
+          stroke="var(--bear)"
+          strokeOpacity={0.3}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+        />
+        <path
+          d={arcSegment(cx, cy, radius, -0.68, 0.68)}
+          fill="none"
+          stroke="var(--border-strong)"
+          strokeOpacity={0.55}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+        />
+        <path
+          d={arcSegment(cx, cy, radius, 0.7, 1)}
+          fill="none"
+          stroke="var(--bull)"
+          strokeOpacity={0.3}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+        />
+
+        {/* Precision tick bezel */}
+        {ticks.map((t) => {
+          const isMajor = t === -1 || t === -0.7 || t === 0 || t === 0.7 || t === 1;
+          const p1 = arcPoint(cx, cy, radius - (isMajor ? 8 : 6.5), t);
+          const p2 = arcPoint(cx, cy, radius - 3, t);
+          return (
+            <line
+              key={t}
+              x1={p1.x}
+              y1={p1.y}
+              x2={p2.x}
+              y2={p2.y}
+              stroke="var(--muted-foreground)"
+              strokeOpacity={isMajor ? 0.5 : 0.22}
+              strokeWidth={isMajor ? 1 : 0.7}
+            />
+          );
+        })}
+
+        {/* Threshold labels */}
+        {labels.map((lbl) => {
+          const pos = arcPoint(cx, cy, radius + 12, lbl.val);
+          return (
+            <text
+              key={lbl.text}
+              x={pos.x}
+              y={pos.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill={
+                lbl.val === -0.7
+                  ? "var(--bear)"
+                  : lbl.val === 0.7
+                    ? "var(--bull)"
+                    : "var(--muted-foreground)"
+              }
+              fillOpacity={0.75}
+              fontSize={7.5}
+              fontWeight={600}
+              fontFamily="var(--font-mono)"
+            >
+              {lbl.text}
+            </text>
+          );
+        })}
+
+        {/* Active illuminated sweep from 0 to r */}
+        {hasValue && Math.abs(clamped) > 0.01 ? (
+          <path
+            d={arcSegment(cx, cy, radius, 0, clamped)}
+            fill="none"
+            stroke={activeColor}
+            strokeWidth={4.5}
+            strokeLinecap="round"
+          />
+        ) : null}
+
+        {/* Needle & live tip */}
+        {hasValue ? (
+          <g>
+            <line
+              x1={needleInner.x}
+              y1={needleInner.y}
+              x2={needleOuter.x}
+              y2={needleOuter.y}
+              stroke={activeColor}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={tip.x}
+              cy={tip.y}
+              r={3.8}
+              fill={activeColor}
+              stroke="var(--background)"
+              strokeWidth={1.5}
+            />
+          </g>
+        ) : null}
+      </svg>
+
+      {/* Center Readout inside the arch */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-1.5 flex flex-col items-center justify-end gap-1 text-center">
+        <span
+          className={cn(
+            "font-mono text-[26px] font-bold tracking-tight tabular-nums leading-none",
+            hasValue ? (isPos ? "text-bull" : "text-bear") : "text-muted-foreground",
+          )}
+        >
+          {hasValue ? (
+            <RollingNumber
+              value={clamped}
+              format={{
+                signDisplay: "always",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }}
+            />
+          ) : (
+            "--"
+          )}
+        </span>
+        <span
+          className={cn(
+            "rounded border px-1.5 py-0 font-mono text-[9.5px] font-semibold uppercase tracking-wider",
+            regimeCls,
+          )}
+        >
+          {regimeLabel}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function MiniRollingSpark({ rolling, isPos }: { rolling?: number[]; isPos: boolean }) {
+  if (!rolling || rolling.length < 3) return null;
+  const W = 40;
+  const H = 12;
+  const mid = H / 2;
+  const amp = H / 2 - 1.5;
+  const denom = rolling.length - 1;
+  const d = rolling
+    .map((v, i) => {
+      const clamped = Math.max(-1, Math.min(1, v));
+      const x = (i / denom) * W;
+      const y = mid - clamped * amp;
+      return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-3 w-10 shrink-0 opacity-85" aria-hidden>
+      <line x1="0" y1={mid} x2={W} y2={mid} stroke="var(--border)" strokeWidth="0.6" strokeDasharray="1.5 1.5" />
+      <path
+        d={d}
+        fill="none"
+        stroke={isPos ? "var(--bull)" : "var(--bear)"}
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 export function CorrelationPanel({
   symbols,
@@ -288,7 +512,6 @@ export function CorrelationPanel({
     const activeR = effectiveSelected?.r ?? 0;
     const validPairsCount = allRanked.length;
     const spark = buildRealRollingPath(effectiveSelected?.rolling);
-    const gaugeLeftPct = ((Math.max(-1, Math.min(1, activeR)) + 1) / 2) * 100;
     const couplingSentence =
       avgAbsR >= 0.65
         ? isVi
@@ -379,7 +602,7 @@ export function CorrelationPanel({
           onMouseLeave={() => setHoveredCell(null)}
         >
           {/* Top-left corner */}
-          <div className="sticky left-0 z-20 flex items-end justify-end bg-card pr-2 pb-1 font-mono text-[11px] font-semibold text-muted-foreground/60 uppercase">
+          <div className="sticky left-0 z-20 flex items-end justify-end bg-background pr-2 pb-1 font-mono text-[11px] font-semibold text-muted-foreground/60 uppercase">
             r
           </div>
 
@@ -410,7 +633,7 @@ export function CorrelationPanel({
               <div key={`r-${row}`} className="contents">
                 <div
                   className={cn(
-                    "sticky left-0 z-10 flex items-center justify-end bg-card pr-2 font-mono font-bold tracking-tight transition-colors snap-start",
+                    "sticky left-0 z-10 flex items-center justify-end bg-background pr-2 font-mono font-bold tracking-tight transition-colors snap-start",
                     n >= 6 ? "text-[11px]" : "text-[12px]",
                     rowHot ? "text-primary" : "text-foreground/85",
                   )}
@@ -555,16 +778,16 @@ export function CorrelationPanel({
     return (
       <div
         className={cn(
-          "grid w-full grid-cols-1 gap-2.5 md:flex-1 md:min-h-0 md:grid-cols-[minmax(0,1fr)_308px] lg:grid-cols-[minmax(0,1fr)_344px]",
+          "grid w-full grid-cols-1 md:flex-1 md:min-h-0 md:grid-cols-[minmax(0,1fr)_316px] lg:grid-cols-[minmax(0,1fr)_344px] divide-y md:divide-y-0 md:divide-x divide-border/60",
           className,
         )}
         data-slot="forex-correlation"
         data-variant={variant}
       >
         {/* LEFT HERO: Sculpted Matrix + Basket Telemetry Strip */}
-        <div className="flex flex-col md:min-h-0 justify-between gap-2">
+        <div className="flex flex-col md:min-h-0 justify-between bg-background">
           {/* Top Meta + Full/Triangle Toggle + Scale */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-2 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-[13px] font-semibold text-foreground truncate">
                 {t.correlation.matrixTitle}
@@ -634,7 +857,7 @@ export function CorrelationPanel({
           </div>
 
           {/* Mobile < 768px: Bipolar |r|-sorted pair list OR horizontal-scroll matrix */}
-          <div className="md:hidden flex flex-col gap-1.5">
+          <div className="md:hidden flex flex-col gap-1.5 p-2.5">
             {mobileMatrixMode ? (
               <div className="overflow-x-auto snap-x scrollbar-thin pb-1">
                 {renderDesktopMatrix(false)}
@@ -704,13 +927,13 @@ export function CorrelationPanel({
           </div>
 
           {/* Desktop/Tablet >= 768px: Container-fitted Square Matrix Hero */}
-          <div className="hidden md:flex flex-col flex-1 min-h-0 md:[container-type:size] overflow-hidden">
+          <div className="hidden md:flex flex-col flex-1 min-h-0 md:[container-type:size] overflow-hidden p-2">
             {renderDesktopMatrix(true)}
           </div>
 
           {/* Basket Risk Telemetry Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 shrink-0">
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/50 px-2.5 py-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/50 border-t border-border/60 shrink-0">
+            <div className="flex items-center justify-between gap-2 bg-background px-3 py-2">
               <div className="min-w-0">
                 <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {isVi ? "Ghép nối |r|" : "Mean |r|"}
@@ -750,7 +973,7 @@ export function CorrelationPanel({
                   rolling: topPos.rolling,
                 })
               }
-              className="flex items-center justify-between gap-2 rounded-lg border border-bull/25 bg-bull/[0.06] px-2.5 py-1.5 text-left transition-colors hover:border-bull/45 disabled:opacity-50"
+              className="flex items-center justify-between gap-2 bg-bull/[0.04] px-3 py-2 text-left transition-colors hover:bg-bull/[0.08] disabled:opacity-50"
             >
               <div className="min-w-0">
                 <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-bull/85">
@@ -778,7 +1001,7 @@ export function CorrelationPanel({
                   rolling: topNeg.rolling,
                 })
               }
-              className="flex items-center justify-between gap-2 rounded-lg border border-bear/25 bg-bear/[0.06] px-2.5 py-1.5 text-left transition-colors hover:border-bear/45 disabled:opacity-50"
+              className="flex items-center justify-between gap-2 bg-bear/[0.04] px-3 py-2 text-left transition-colors hover:bg-bear/[0.08] disabled:opacity-50"
             >
               <div className="min-w-0">
                 <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-bear/85">
@@ -796,7 +1019,7 @@ export function CorrelationPanel({
 
           {/* Consolidated Footer Inside Card */}
           <p
-            className="shrink-0 text-[11px] leading-snug text-muted-foreground/80 pt-1 border-t border-border/40 sm:truncate"
+            className="shrink-0 text-[11px] leading-snug text-muted-foreground/80 px-3 py-1.5 border-t border-border/50 bg-card/20 sm:truncate"
             title={t.correlation.footnote}
           >
             {formatPairCount(validPairsCount, isVi)} /{" "}
@@ -813,225 +1036,222 @@ export function CorrelationPanel({
           </p>
         </div>
 
-        {/* RIGHT INSPECTOR RAIL (Packed 3-Band Architecture, zero dead middle gap) */}
-        <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-background/60 p-2.5 md:min-h-0 md:overflow-hidden">
+        {/* RIGHT INSPECTOR RAIL (Horological Phase Coupling Console + Bipolar Spectrum) */}
+        <div className="flex flex-col bg-background md:min-h-0 md:overflow-y-auto scrollbar-thin divide-y divide-border/50">
           {effectiveSelected ? (
-            <div className="flex flex-col gap-2 shrink-0">
-              {/* Band 1: Pair Diagnostic Header + Bipolar Meter */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <ActivityIcon className="size-3.5 text-primary shrink-0" />
-                    <h4 className="font-mono text-[13px] font-bold text-foreground truncate">
-                      {effectiveSelected.a} ↔ {effectiveSelected.b}
+            <>
+              {/* Band 1: Header + 180° Phase Coupling Arc Gauge */}
+              <div className="flex flex-col shrink-0 divide-y divide-border/50">
+                <div className="flex h-9 items-center justify-between gap-2 bg-card/30 px-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h4 className="inline-flex items-center gap-1.5 font-mono text-[12.5px] font-bold leading-none text-foreground truncate">
+                      <span>{effectiveSelected.a}</span>
+                      <ArrowLeftRightIcon
+                        className="size-3 text-muted-foreground/65 shrink-0"
+                        aria-hidden
+                      />
+                      <span>{effectiveSelected.b}</span>
                     </h4>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "rounded border px-1.5 py-0 font-mono text-[10px] font-semibold uppercase",
-                        regimePill.cls,
-                      )}
-                    >
-                      {regimePill.label}
-                    </span>
-                    <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                    <span className="font-mono text-[10px] text-muted-foreground tabular-nums shrink-0">
                       {lookbackDays}D · {timeframe.toUpperCase()}
                     </span>
                   </div>
-                </div>
-                <span
-                  className={cn(
-                    "font-mono text-2xl font-bold tabular-nums leading-none shrink-0",
-                    activeR >= 0 ? "text-bull" : "text-bear",
-                  )}
-                >
-                  {effectiveSelected.r != null
-                    ? `${activeR >= 0 ? "+" : ""}${activeR.toFixed(2)}`
-                    : "--"}
-                </span>
-              </div>
 
-              {/* Bipolar -1..+1 Threshold Meter */}
-              <div className="space-y-1">
-                <div className="relative h-2 rounded-full border border-border/50 bg-muted/35 overflow-hidden">
-                  <div
-                    className="absolute inset-y-0 left-0 w-[15%] bg-bear/25"
-                    aria-hidden
-                  />
-                  <div
-                    className="absolute inset-y-0 right-0 w-[15%] bg-bull/25"
-                    aria-hidden
-                  />
-                  <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
-                  <div
-                    className={cn(
-                      "absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-card",
-                      activeR >= 0 ? "bg-bull" : "bg-bear",
-                    )}
-                    style={{ left: `${gaugeLeftPct}%` }}
-                  />
+                  <Link
+                    to="/chat"
+                    search={{
+                      q: `forex_correlation symbols ${effectiveSelected.a},${effectiveSelected.b} timeframe ${timeframe}`,
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 shrink-0"
+                    title={isVi ? "Phân tích AI" : "AI Analyze"}
+                  >
+                    <MessageSquareIcon className="size-3" />
+                    <span>{isVi ? "AI" : "Analyze"}</span>
+                  </Link>
                 </div>
-                <div className="flex justify-between font-mono text-[9.5px] text-muted-foreground/80 tabular-nums">
-                  <span>-1.0</span>
-                  <span>-0.7</span>
-                  <span>0</span>
-                  <span>+0.7</span>
-                  <span>+1.0</span>
+
+                <div className="px-3 pt-2 pb-2.5">
+                  <PhaseArcGauge
+                    r={activeR}
+                    hasValue={effectiveSelected.r != null}
+                    regimeLabel={regimePill.label}
+                    regimeCls={regimePill.cls}
+                  />
                 </div>
               </div>
 
-              {/* Band 2: Upgraded Rolling Correlation SVG with +/-0.7 Regime Zones */}
-              <div className="rounded-lg border border-border/50 bg-card/70 px-2.5 py-2 space-y-1">
-                <div className="flex items-center justify-between text-[10.5px] text-muted-foreground">
-                  <span className="font-mono uppercase tracking-wider font-semibold">
-                    {spark
-                      ? `Rolling ${lookbackDays}D`
-                      : isVi
-                        ? "Biên độ r"
-                        : "r Spectrum"}
-                  </span>
+              {/* Band 2: Edge-to-Edge Rolling Coupling Waveform + Flush Metrics */}
+              <div className="flex flex-col shrink-0 divide-y divide-border/50">
+                <div className="px-3 py-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                    <span className="uppercase tracking-wider font-semibold text-muted-foreground">
+                      {spark
+                        ? `Rolling ${lookbackDays}D`
+                        : isVi
+                          ? "Biên độ r"
+                          : "r Spectrum"}
+                    </span>
+                    {spark ? (
+                      <div className="flex items-center gap-2 tabular-nums">
+                        <span className="text-muted-foreground">
+                          {`${spark.min >= 0 ? "+" : ""}${spark.min.toFixed(2)}..${spark.max >= 0 ? "+" : ""}${spark.max.toFixed(2)}`}
+                        </span>
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            spark.delta >= 0 ? "text-bull" : "text-bear",
+                          )}
+                        >
+                          Δ{spark.delta >= 0 ? "+" : ""}
+                          {spark.delta.toFixed(2)}
+                        </span>
+                      </div>
+                    ) : effectiveSelected.samples ? (
+                      <span className="tabular-nums text-muted-foreground">
+                        {effectiveSelected.samples} {isVi ? "mẫu" : "bars"}
+                      </span>
+                    ) : null}
+                  </div>
+
                   {spark ? (
-                    <span className="font-mono tabular-nums text-foreground/85">
-                      {`${spark.min >= 0 ? "+" : ""}${spark.min.toFixed(2)}..${spark.max >= 0 ? "+" : ""}${spark.max.toFixed(2)}`}
-                    </span>
-                  ) : effectiveSelected.samples ? (
-                    <span className="font-mono tabular-nums">
-                      {effectiveSelected.samples} {isVi ? "mẫu" : "bars"}
-                    </span>
+                    <svg
+                      viewBox="0 0 240 64"
+                      className="h-16 w-full block"
+                      aria-hidden
+                    >
+                      <defs>
+                        <linearGradient
+                          id="corrAreaGrad"
+                          x1="0"
+                          x2="0"
+                          y1="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
+                            stopOpacity="0.24"
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
+                            stopOpacity="0"
+                          />
+                        </linearGradient>
+                      </defs>
+                      <rect
+                        x="0"
+                        y="0"
+                        width="240"
+                        height={spark.plus70Y}
+                        fill="var(--bull)"
+                        fillOpacity="0.06"
+                      />
+                      <rect
+                        x="0"
+                        y={spark.minus70Y}
+                        width="240"
+                        height={64 - spark.minus70Y}
+                        fill="var(--bear)"
+                        fillOpacity="0.06"
+                      />
+                      <line
+                        x1="0"
+                        y1={spark.plus70Y}
+                        x2="240"
+                        y2={spark.plus70Y}
+                        stroke="var(--bull)"
+                        strokeOpacity="0.22"
+                        strokeDasharray="2 3"
+                        strokeWidth="0.75"
+                      />
+                      <line
+                        x1="0"
+                        y1={spark.zeroY}
+                        x2="240"
+                        y2={spark.zeroY}
+                        stroke="var(--border)"
+                        strokeDasharray="3 3"
+                        strokeWidth="0.9"
+                      />
+                      <line
+                        x1="0"
+                        y1={spark.minus70Y}
+                        x2="240"
+                        y2={spark.minus70Y}
+                        stroke="var(--bear)"
+                        strokeOpacity="0.22"
+                        strokeDasharray="2 3"
+                        strokeWidth="0.75"
+                      />
+                      <path d={spark.area} fill="url(#corrAreaGrad)" />
+                      <path
+                        d={spark.line}
+                        fill="none"
+                        stroke={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx={spark.lastX}
+                        cy={spark.lastY}
+                        r="2.8"
+                        fill={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
+                        stroke="var(--background)"
+                        strokeWidth="1.2"
+                      />
+                    </svg>
+                  ) : (
+                    <p className="font-mono text-[11px] text-muted-foreground py-1.5">
+                      {isVi
+                        ? "Cần tối thiểu 18 nến để vẽ chuỗi rolling."
+                        : "Needs 18+ aligned bars for rolling curve."}
+                    </p>
+                  )}
+
+                  <p className="text-[11.5px] leading-snug text-muted-foreground">
+                    {couplingSentence}
+                  </p>
+
+                  {pairCollisions.length > 0 ? (
+                    <div className="flex items-start sm:items-center gap-1.5 rounded-md border border-bear/35 bg-bear/10 px-2 py-1 text-[10.5px] text-bear">
+                      <AlertTriangleIcon className="size-3 shrink-0 mt-0.5 sm:mt-0" />
+                      <span className="font-medium leading-snug sm:truncate">
+                        {t.correlation.newsCollision}: {pairCollisions[0]!.currency}{" "}
+                        {pairCollisions[0]!.title} (
+                        {formatDateTimeSeparated(pairCollisions[0]!.at)}{" "}
+                        {LABEL_UTC7})
+                      </span>
+                    </div>
                   ) : null}
                 </div>
 
-                {spark ? (
-                  <svg
-                    viewBox="0 0 240 68"
-                    className="h-[68px] w-full block"
-                    aria-hidden
-                  >
-                    <defs>
-                      <linearGradient
-                        id="corrAreaGrad"
-                        x1="0"
-                        x2="0"
-                        y1="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
-                          stopOpacity="0.28"
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
-                          stopOpacity="0.02"
-                        />
-                      </linearGradient>
-                    </defs>
-                    {/* +0.70 and -0.70 Regime Threshold Bands */}
-                    <rect
-                      x="0"
-                      y="0"
-                      width="240"
-                      height={spark.plus70Y}
-                      fill="var(--bull)"
-                      fillOpacity="0.08"
-                    />
-                    <rect
-                      x="0"
-                      y={spark.minus70Y}
-                      width="240"
-                      height={68 - spark.minus70Y}
-                      fill="var(--bear)"
-                      fillOpacity="0.08"
-                    />
-                    <line
-                      x1="0"
-                      y1={spark.plus70Y}
-                      x2="240"
-                      y2={spark.plus70Y}
-                      stroke="var(--bull)"
-                      strokeOpacity="0.25"
-                      strokeDasharray="2 3"
-                      strokeWidth="0.8"
-                    />
-                    <line
-                      x1="0"
-                      y1={spark.zeroY}
-                      x2="240"
-                      y2={spark.zeroY}
-                      stroke="var(--border)"
-                      strokeDasharray="3 3"
-                      strokeWidth="1"
-                    />
-                    <line
-                      x1="0"
-                      y1={spark.minus70Y}
-                      x2="240"
-                      y2={spark.minus70Y}
-                      stroke="var(--bear)"
-                      strokeOpacity="0.25"
-                      strokeDasharray="2 3"
-                      strokeWidth="0.8"
-                    />
-                    <path d={spark.area} fill="url(#corrAreaGrad)" />
-                    <path
-                      d={spark.line}
-                      fill="none"
-                      stroke={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle
-                      cx={spark.lastX}
-                      cy={spark.lastY}
-                      r="3"
-                      fill={activeR >= 0 ? "var(--bull)" : "var(--bear)"}
-                      stroke="var(--card)"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
-                ) : (
-                  <p className="font-mono text-[11px] text-muted-foreground py-2">
-                    {isVi
-                      ? "Cần tối thiểu 18 nến để vẽ chuỗi rolling."
-                      : "Needs 18+ aligned bars for rolling curve."}
-                  </p>
-                )}
-              </div>
-
-              <p className="text-[12px] leading-snug text-muted-foreground">
-                {couplingSentence}
-              </p>
-
-              {pairCollisions.length > 0 ? (
-                <div className="flex items-start sm:items-center gap-1.5 rounded-lg border border-bear/40 bg-bear/10 px-2 py-1 text-[11px] text-bear">
-                  <AlertTriangleIcon className="size-3.5 shrink-0 mt-0.5 sm:mt-0" />
-                  <span className="font-medium leading-snug sm:truncate">
-                    {t.correlation.newsCollision}: {pairCollisions[0]!.currency}{" "}
-                    {pairCollisions[0]!.title} (
-                    {formatDateTimeSeparated(pairCollisions[0]!.at)}{" "}
-                    {LABEL_UTC7})
-                  </span>
+                {/* Flush 2-cell coupling telemetry */}
+                <div className="grid grid-cols-2 divide-x divide-border/50">
+                  <div className="px-3 py-1.5 flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      |r| {isVi ? "Độ gắn" : "Strength"}
+                    </span>
+                    <span className="font-mono text-xs font-bold tabular-nums text-foreground">
+                      {effectiveSelected.r != null
+                        ? `${Math.round(Math.abs(activeR) * 100)}%`
+                        : "--"}
+                    </span>
+                  </div>
+                  <div className="px-3 py-1.5 flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {isVi ? "Mẫu nến" : "Samples"}
+                    </span>
+                    <span className="font-mono text-xs font-bold tabular-nums text-foreground">
+                      {effectiveSelected.samples ?? "--"}
+                    </span>
+                  </div>
                 </div>
-              ) : null}
-
-              <div className="flex justify-end">
-                <Link
-                  to="/chat"
-                  search={{
-                    q: `forex_correlation symbols ${effectiveSelected.a},${effectiveSelected.b} timeframe ${timeframe}`,
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-primary/50 bg-background px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/10"
-                >
-                  <MessageSquareIcon className="size-3.5" />
-                  <span>{isVi ? "Phân tích AI" : "AI Analyze"}</span>
-                </Link>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <div className="flex items-center gap-2 p-3 text-[13px] text-muted-foreground">
               <InfoIcon className="size-4 text-primary shrink-0" />
               <span>
                 {isVi
@@ -1041,23 +1261,23 @@ export function CorrelationPanel({
             </div>
           )}
 
-          {/* Band 3: Ranked Pair Spectrum (hidden on < md list mode to avoid duplication) */}
+          {/* Band 3: Flush Bipolar Spectrum Ladder (hidden on < md list mode to avoid duplication) */}
           {desktopRanked.length > 0 ? (
             <div
               className={cn(
-                "border-t border-border/50 pt-2 flex-col gap-1.5 flex-1 min-h-0 overflow-hidden",
+                "flex-col flex-1 min-h-0 overflow-hidden",
                 mobileMatrixMode ? "flex" : "hidden md:flex",
               )}
             >
-              <div className="flex items-center justify-between shrink-0">
-                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-border/45 bg-card/20 shrink-0">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {isVi ? "Phổ tương quan |r|" : "Correlation Spectrum"}
                 </span>
-                <span className="font-mono text-[10.5px] text-muted-foreground">
+                <span className="font-mono text-[10px] text-muted-foreground">
                   {formatPairCount(pairs.length, isVi)}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 overflow-y-auto scrollbar-thin pr-0.5">
+              <div className="flex flex-col divide-y divide-border/40 overflow-y-auto scrollbar-thin">
                 {desktopRanked.map((p) => {
                   const r = p.pearson!;
                   const pos = r >= 0;
@@ -1069,10 +1289,9 @@ export function CorrelationPanel({
                       (effectiveSelected.a === p.b &&
                         effectiveSelected.b === p.a));
                   return (
-                    <Button
+                    <button
+                      type="button"
                       key={`${p.a}-${p.b}`}
-                      variant={active ? "secondary" : "ghost"}
-                      fullWidth
                       onClick={() =>
                         setSelectedPair({
                           a: p.a,
@@ -1083,30 +1302,41 @@ export function CorrelationPanel({
                         })
                       }
                       className={cn(
-                        "h-auto flex-col items-stretch justify-start gap-1 px-2 py-1.5 font-mono tabular-nums text-left",
-                        active && "border border-foreground/50",
+                        "w-full flex flex-col gap-1.5 px-3 py-2 font-mono tabular-nums text-left transition-colors border-l-2",
+                        active
+                          ? pos
+                            ? "border-l-bull bg-bull/[0.05]"
+                            : "border-l-bear bg-bear/[0.05]"
+                          : "border-l-transparent hover:bg-muted/25",
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 w-full">
-                        <span className="text-[12px] font-semibold truncate">
-                          {p.a}/{p.b}
+                        <span className="text-[11.5px] font-semibold truncate text-foreground">
+                          {p.a}
+                          <span className="text-muted-foreground/55 font-normal">
+                            /
+                          </span>
+                          {p.b}
                         </span>
-                        <span
-                          className={cn(
-                            "text-[12px] font-bold shrink-0",
-                            pos ? "text-bull" : "text-bear",
-                          )}
-                        >
-                          {pos ? "+" : ""}
-                          {r.toFixed(2)}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <MiniRollingSpark rolling={p.rolling} isPos={pos} />
+                          <span
+                            className={cn(
+                              "w-11 text-right text-[11.5px] font-bold tabular-nums",
+                              pos ? "text-bull" : "text-bear",
+                            )}
+                          >
+                            {pos ? "+" : ""}
+                            {r.toFixed(2)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="relative h-1.5 w-full rounded-full bg-muted/40 overflow-hidden">
-                        <span className="absolute top-0 bottom-0 left-1/2 w-px bg-border" />
+                      <div className="relative h-[3px] w-full rounded-full bg-border/35 overflow-hidden">
+                        <span className="absolute top-0 bottom-0 left-1/2 w-px bg-muted-foreground/45" />
                         <span
                           className={cn(
-                            "absolute top-0 bottom-0 rounded-full",
-                            pos ? "bg-bull" : "bg-bear",
+                            "absolute top-0 bottom-0 rounded-full transition-all",
+                            pos ? "bg-bull/85" : "bg-bear/85",
                           )}
                           style={
                             pos
@@ -1115,7 +1345,7 @@ export function CorrelationPanel({
                           }
                         />
                       </div>
-                    </Button>
+                    </button>
                   );
                 })}
               </div>

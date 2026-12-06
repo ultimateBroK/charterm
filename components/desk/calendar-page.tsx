@@ -19,12 +19,14 @@ import { PageHeader } from "./page-header";
 export function CalendarPage({
   showHeader = false,
   refreshKey,
+  nowMs,
 }: {
   showHeader?: boolean;
   refreshKey?: number;
+  nowMs?: number | null;
 } = {}) {
   const { t } = useI18n();
-  const cal = useMacroCalendar({ refreshKey });
+  const cal = useMacroCalendar({ refreshKey, nowMs });
 
   const scopes: { id: DeskCalendarScope; label: string }[] = [
     { id: "today", label: t.calendar.today },

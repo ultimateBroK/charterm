@@ -189,9 +189,9 @@ export function CorrelationPage({
       ) : null}
 
       {/* OBSERVATORY MATRIX WORKSTATION */}
-      <section className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col md:flex-1 md:min-h-0 min-h-[280px]">
+      <section className="rounded-2xl border border-border/75 bg-background overflow-hidden flex flex-col md:flex-1 md:min-h-0 min-h-[280px]">
         {/* Wrap-Friendly Control Bar (never clips Timeframe / Lookback / Pairs on mobile) */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 px-2.5 py-1.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 bg-card/30 px-3 py-1.5 shrink-0">
           {/* Left: Basket Presets */}
           <ButtonGroup
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
@@ -363,7 +363,7 @@ export function CorrelationPage({
         </div>
 
         {/* Matrix Hero Content */}
-        <div className="flex flex-col flex-1 min-h-0 p-2 sm:p-2.5">
+        <div className="flex flex-col flex-1 min-h-0">
           {picked.length < 2 ? (
             <EmptyState
               title={t.correlation.symbolsDesc}

@@ -20,7 +20,9 @@ export function preloadHubRoute(href: string): void {
 
   if (pathPart === "/macro" || pathPart.startsWith("/macro/")) {
     preloadOnce("hub:/macro", () => import("@/components/macro/macro-intelligence-page"));
-    if (tab === "correlation" || tab === "matrix") {
+    if (tab === "calendar" || tab === "events") {
+      preloadOnce("sub:/macro:calendar", () => import("@/components/desk/calendar-page"));
+    } else if (tab === "correlation" || tab === "matrix") {
       preloadOnce("sub:/macro:correlation", () => import("@/components/desk/correlation-page"));
     } else {
       preloadOnce("sub:/macro:sessions", () => import("@/components/desk/sessions-page"));

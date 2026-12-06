@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CalendarDaysIcon,
   MessageSquareIcon,
   RefreshCwIcon,
-  RotateCcwIcon,
 } from "lucide-react";
 
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
-import type { EnrichedCalendarEvent } from "@/components/desk/calendar-timeline";
-import {
-  MacroCalendarDock,
-  MacroCatalystSidebarSection,
-} from "@/components/desk/macro-calendar-dock";
 import { DurationFlow } from "@/components/desk/rolling-time";
-import { useMacroCalendar } from "@/components/desk/use-macro-calendar";
 import { SessionOrbitalDial } from "@/components/macro/session-orbital-dial";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/panelui/button";
@@ -91,25 +84,17 @@ export function SessionsPage({
   refreshKey,
   todayEvents = [],
   nowMs,
-  initialFocusCalendar = false,
-  focusCalendarSignal = 0,
 }: {
   showHeader?: boolean;
   refreshKey?: number;
   todayEvents?: DeskCalendarEvent[];
   nowMs?: number | null;
-  initialFocusCalendar?: boolean;
-  focusCalendarSignal?: number;
 } = {}) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const [focusSymbol, setFocusSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [inspectedMinute, setInspectedMinute] = useState<number | null>(null);
-  const [stageLayout, setStageLayout] = useState<"split" | "map" | "calendar">(
-    initialFocusCalendar ? "calendar" : "split",
-  );
-  const calendarDockRef = useRef<HTMLDivElement | null>(null);
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>(
       `/api/desk/session?symbol=${encodeURIComponent(focusSymbol)}`,
@@ -120,21 +105,6 @@ export function SessionsPage({
       void refetch();
     }
   }, [refreshKey, refetch]);
-
-  useEffect(() => {
-    if (initialFocusCalendar) {
-      setStageLayout("calendar");
-    }
-  }, [initialFocusCalendar]);
-
-  useEffect(() => {
-    if (focusCalendarSignal <= 0) return;
-    setStageLayout((curr) => (curr === "map" ? "split" : curr));
-    calendarDockRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
-  }, [focusCalendarSignal]);
 
   // Standalone fallback timer when parent does not supply nowMs
   const [localNow, setLocalNow] = useState<number | null>(null);
@@ -154,44 +124,19 @@ export function SessionsPage({
   }, [nowMs]);
 
   const now = nowMs !== undefined ? nowMs : localNow;
-  const cal = useMacroCalendar({ refreshKey, nowMs: now });
 
   const baseDate = useMemo(
     () => (now != null ? new Date(now) : new Date()),
     [now],
   );
-  const selectedDayInfo = useMemo(
-    () =>
-      cal.selectedDay !== "all"
-        ? cal.weekStrip.find((d) => d.key === cal.selectedDay) ?? null
-        : null,
-    [cal.selectedDay, cal.weekStrip],
-  );
-  const mapBaseDate = useMemo(
-    () => (selectedDayInfo ? new Date(selectedDayInfo.iso) : baseDate),
-    [selectedDayInfo, baseDate],
-  );
-  const mapEvents = useMemo(
-    () => (cal.data ? cal.displayEvents : todayEvents),
-    [cal.data, cal.displayEvents, todayEvents],
-  );
 
   const minuteOfDay = utcMinuteOfDay(now ?? 0);
   const isClosed = now != null ? isMarketClosed(baseDate, focusSymbol) : false;
-  const isMapClosed =
-    now != null ? isMarketClosed(mapBaseDate, focusSymbol) : false;
 
   const newsPins = useMemo(
-    () => buildTimelineNewsPins(mapEvents, mapBaseDate),
-    [mapEvents, mapBaseDate],
+    () => buildTimelineNewsPins(todayEvents, baseDate),
+    [todayEvents, baseDate],
   );
-
-  const handleInspectEvent = (ev: EnrichedCalendarEvent) => {
-    const parsed = Date.parse(ev.at);
-    if (Number.isNaN(parsed)) return;
-    setInspectedMinute(utcMinuteOfDay(new Date(parsed)));
-    setStageLayout((curr) => (curr === "calendar" ? "split" : curr));
-  };
 
   const railSummary = useMemo(() => {
     const activeSessions = isClosed
@@ -379,7 +324,7 @@ export function SessionsPage({
 
   const killzoneCue = useMemo(() => {
     if (now == null || isClosed) {
-      return "13:00–16:00 UTC · 20:00–23:00 UTC+7";
+      return "20:00–23:00 UTC+7 · 13:00–16:00 UTC";
     }
     const kz = ICT_KILLZONES.find((w) =>
       isInWindow(windowMinuteOfDay(baseDate, w), w),
@@ -479,62 +424,48 @@ export function SessionsPage({
         />
       ) : (
         <div className="rounded-2xl border border-border/75 bg-background flex flex-col lg:grid lg:grid-cols-[316px_minmax(0,1fr)] xl:grid-cols-[344px_minmax(0,1fr)] lg:flex-1 lg:min-h-0 divide-y lg:divide-y-0 lg:divide-x divide-border/60 overflow-hidden">
-          {/* LEFT RAIL: 24H Chronometer + ICT Regime + Catalyst Spotlight */}
+          {/* LEFT RAIL: 24H Chronometer + ICT Regime */}
           <section className="flex flex-col bg-background lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
             <div className="flex h-9 items-center justify-between gap-2 border-b border-border/60 bg-card/30 px-3 shrink-0 sticky top-0 z-10 backdrop-blur-md">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-[12.5px] font-semibold tracking-tight text-foreground truncate">
                   {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
                 </h2>
-                <span className="rounded border border-border/60 bg-background px-1.5 py-0 font-mono text-[9.5px] font-semibold text-muted-foreground">
-                  UTC / +7
+                <span className="font-mono text-[10px] font-medium text-muted-foreground/75">
+                  <span className="text-primary">+7</span> / UTC
                 </span>
               </div>
 
-              {inspectedMinute != null ? (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setInspectedMinute(null)}
-                  className="h-6 gap-1 border-info/40 bg-info/10 px-2 text-[10px] font-semibold text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
-                >
-                  <RotateCcwIcon className="size-3" />
-                  <span>{t.sessions.resetToLive}</span>
-                </Button>
-              ) : (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase leading-none",
+                  isClosed ? "text-warn" : "text-primary",
+                )}
+              >
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase leading-none",
-                    isClosed
-                      ? "border-warn/35 bg-warn/10 text-warn"
-                      : "border-primary/35 bg-primary/10 text-primary",
+                    "size-1.5 rounded-full",
+                    isClosed ? "bg-warn" : "bg-primary",
                   )}
-                >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      isClosed ? "bg-warn" : "bg-primary",
-                    )}
-                  />
-                  {isClosed ? (isVi ? "Nghỉ" : "Closed") : "Live"}
-                </span>
-              )}
+                />
+                {isClosed ? (isVi ? "Nghỉ" : "Closed") : "Live"}
+              </span>
             </div>
 
             {/* Horological Orbital Dial */}
-            <div className="flex items-center justify-center px-3 py-2 shrink-0">
+            <div className="flex flex-1 items-center justify-center px-3 py-3">
               <SessionOrbitalDial
                 minuteOfDay={minuteOfDay}
                 inspectedMinute={inspectedMinute}
                 onInspectMinute={setInspectedMinute}
-                baseDate={mapBaseDate}
+                baseDate={baseDate}
                 newsPins={newsPins}
-                isClosed={isMapClosed}
+                isClosed={isClosed}
                 hasLiveClock={now != null}
                 activeLabel={dialPrimaryLabel}
                 remainingMins={dialRemainingMins}
                 isVi={isVi}
-                className="max-w-[208px] xl:max-w-[224px]"
+                className="max-w-[232px] xl:max-w-[252px]"
               />
             </div>
 
@@ -633,7 +564,9 @@ export function SessionsPage({
                         overlapStatus.label
                       )}
                     </span>
-                    <span className="text-muted-foreground/75">13–16 UTC</span>
+                    <span className="text-muted-foreground/75">
+                      <span className="text-primary/85">20–23 +7</span> · 13–16 UTC
+                    </span>
                   </div>
                   <Progress
                     value={overlapStatus.pct}
@@ -689,28 +622,17 @@ export function SessionsPage({
                 </span>
               </div>
             </div>
-
-            {/* Integrated Catalyst Spotlight & Impact Summary */}
-            <MacroCatalystSidebarSection
-              cal={cal}
-              showSurprises={true}
-              className="border-t border-border/60 shrink-0"
-            />
           </section>
 
-          {/* RIGHT STAGE: Unified 24H Map + Integrated Economic Calendar Dock */}
-          <section className="flex flex-col bg-background lg:flex-1 min-h-[540px] lg:min-h-0 overflow-hidden">
+          {/* RIGHT STAGE: 24H Seismograph Map */}
+          <section className="flex flex-col bg-background lg:flex-1 min-h-[380px] lg:min-h-0 overflow-hidden">
             <div className="flex h-9 items-center justify-between gap-2 border-b border-border/60 bg-card/30 px-3 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-[12.5px] font-semibold tracking-tight text-foreground truncate">
-                  {stageLayout === "calendar"
-                    ? t.calendar.title
-                    : t.sessions.dayMapTitle}
+                  {t.sessions.dayMapTitle}
                 </h2>
-                <span className="hidden sm:inline rounded border border-border/60 bg-background px-1.5 py-0 font-mono text-[9.5px] font-semibold text-muted-foreground">
-                  {selectedDayInfo
-                    ? `${selectedDayInfo.short} ${selectedDayInfo.dayNum}`
-                    : "24H"}
+                <span className="hidden sm:inline font-mono text-[10px] font-medium text-muted-foreground/75">
+                  24H
                 </span>
               </div>
 
@@ -742,30 +664,6 @@ export function SessionsPage({
                   </div>
                 ) : null}
 
-                <ButtonGroup
-                  aria-label={isVi ? "Chế độ hiển thị" : "Stage layout"}
-                  className="shrink-0"
-                >
-                  {(
-                    [
-                      { id: "split", label: isVi ? "Gộp" : "Split" },
-                      { id: "map", label: "Map" },
-                      { id: "calendar", label: isVi ? "Lịch" : "Cal" },
-                    ] as const
-                  ).map((mode) => (
-                    <Button
-                      key={mode.id}
-                      variant="ghost"
-                      size="xs"
-                      aria-pressed={stageLayout === mode.id}
-                      onClick={() => setStageLayout(mode.id)}
-                      className="h-6 px-2 text-[10.5px] font-semibold"
-                    >
-                      {mode.label}
-                    </Button>
-                  ))}
-                </ButtonGroup>
-
                 <Button
                   variant="outline"
                   size="xs"
@@ -794,44 +692,18 @@ export function SessionsPage({
               </div>
             </div>
 
-            {stageLayout !== "calendar" ? (
-              <div
-                className={cn(
-                  "flex flex-col min-h-0",
-                  stageLayout === "map"
-                    ? "flex-1"
-                    : "min-h-[250px] lg:flex-[1.05]",
-                )}
-              >
-                <SessionTimeline
-                  minuteOfDay={minuteOfDay}
-                  inspectedMinute={inspectedMinute}
-                  onInspectMinute={setInspectedMinute}
-                  newsPins={newsPins}
-                  todayEvents={mapEvents}
-                  baseDate={mapBaseDate}
-                  hasLiveClock={now != null}
-                  isClosed={isMapClosed}
-                />
-              </div>
-            ) : null}
-
-            {stageLayout !== "map" ? (
-              <div
-                ref={calendarDockRef}
-                className={cn(
-                  "flex flex-col min-h-0",
-                  stageLayout === "calendar"
-                    ? "flex-1"
-                    : "min-h-[260px] lg:flex-[0.95] border-t border-border/60",
-                )}
-              >
-                <MacroCalendarDock
-                  cal={cal}
-                  onInspectEvent={handleInspectEvent}
-                />
-              </div>
-            ) : null}
+            <div className="flex flex-col flex-1 min-h-0">
+              <SessionTimeline
+                minuteOfDay={minuteOfDay}
+                inspectedMinute={inspectedMinute}
+                onInspectMinute={setInspectedMinute}
+                newsPins={newsPins}
+                todayEvents={todayEvents}
+                baseDate={baseDate}
+                hasLiveClock={now != null}
+                isClosed={isClosed}
+              />
+            </div>
           </section>
         </div>
       )}

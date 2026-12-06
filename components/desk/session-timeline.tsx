@@ -37,6 +37,7 @@ const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
 const MINOR_HOURS = Array.from({ length: 25 }, (_, i) => i);
 const GRID_CROSS_HOURS = [3, 6, 9, 12, 15, 18, 21] as const;
 const GRID_CROSS_LEVELS = [25, 50, 75] as const;
+const LEFT_GUTTER_W_PX = 76;
 const RIGHT_SCALE_W_PX = 40;
 
 function hourPct(h: number): number {
@@ -88,8 +89,6 @@ function FloatingCanvasHud({
   isVi,
   offHoursLabel,
   nearbyNewsLabel,
-  resetLabel,
-  onReset,
 }: {
   snapshot: MinuteSnapshot;
   isPinned: boolean;
@@ -98,8 +97,6 @@ function FloatingCanvasHud({
   isVi: boolean;
   offHoursLabel: string;
   nearbyNewsLabel: string;
-  resetLabel: string;
-  onReset?: () => void;
 }) {
   const isInspecting = isPinned || isHovering;
   const activeTone = isPinned ? "text-info" : isInspecting ? "text-foreground" : "text-primary";
@@ -108,7 +105,7 @@ function FloatingCanvasHud({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto inline-flex max-w-[calc(100%-3.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1 text-[11px] font-mono select-none",
+        "pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1 text-[11px] font-mono select-none",
         "bg-popover/68 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] transition-colors duration-150",
         isPinned ? "border-info/45" : "border-border/60",
       )}
@@ -120,9 +117,9 @@ function FloatingCanvasHud({
             isPinned ? "bg-info" : isClosed ? "bg-warn" : "bg-primary",
           )}
         />
-        <span>{snapshot.utcLabel} UTC</span>
+        <span className="text-primary font-bold">{snapshot.utc7Label} +7</span>
         <span className="text-muted-foreground/50">·</span>
-        <span className="text-primary font-semibold">{snapshot.utc7Label} +7</span>
+        <span>{snapshot.utcLabel} UTC</span>
         <span className="hidden sm:inline text-muted-foreground/60 font-normal">
           · {snapshot.etLabel} ET
         </span>
@@ -179,18 +176,6 @@ function FloatingCanvasHud({
           {nearbyNewsLabel}:{" "}
           {snapshot.nearbyNews.map((n) => `${n.currency} ${n.title}`).join(" · ")}
         </span>
-      ) : null}
-
-      {isPinned && onReset ? (
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={onReset}
-          className="ml-0.5 h-5 gap-1 rounded-md border-info/40 bg-info/12 px-1.5 text-[10px] font-semibold text-info hover:not-disabled:bg-info/22 hover:not-disabled:text-info"
-        >
-          <RotateCcwIcon className="size-2.5" />
-          <span>{resetLabel}</span>
-        </Button>
       ) : null}
     </div>
   );
@@ -253,11 +238,6 @@ function LiquidityCurveCanvas({
 
   return (
     <div className="relative flex-1 min-w-0 overflow-hidden">
-      {/* Subtle embedded canvas micro-label (zero gutter wall) */}
-      <span className="pointer-events-none absolute left-2.5 bottom-1.5 z-10 font-mono text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/45 select-none">
-        {isVi ? "Mật độ thanh khoản 24H" : "24H Liquidity Profile"}
-      </span>
-
       {/* Horizontal reference hairlines (25% / 50% / 75%) */}
       {GRID_CROSS_LEVELS.map((lvl) => (
         <div
@@ -340,13 +320,6 @@ function LiquidityCurveCanvas({
         </span>
       </div>
 
-      {/* Weekend blueprint marker when market is closed */}
-      {isClosed ? (
-        <span className="pointer-events-none absolute right-12 bottom-1.5 rounded border border-warn/30 bg-warn/[0.08] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-warn/85">
-          {isVi ? "Khung tham chiếu cuối tuần" : "Weekend Blueprint"}
-        </span>
-      ) : null}
-
       {/* Horizontal dashed reference line from live/active point to right Y-axis badge */}
       {hasLiveClock ? (
         <div
@@ -414,8 +387,8 @@ function RibbonLane({
       const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
       const tooltip =
         w.tz === "America/New_York"
-          ? `${w.label} (${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} ET · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7)`
-          : `${w.label} (${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} UTC · ${minToHhMm(shiftMin(w.startMin, 7))}–${minToHhMm(shiftMin(w.endMin, 7))} UTC+7)`;
+          ? `${w.label} (${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7 · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} ET)`
+          : `${w.label} (${minToHhMm(shiftMin(w.startMin, 7))}–${minToHhMm(shiftMin(w.endMin, 7))} UTC+7 · ${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} UTC)`;
       return windowSegmentsOnUtcMap(w, baseDate).map((seg, i) => ({
         key: `${w.id}-${i}`,
         seg,
@@ -444,19 +417,20 @@ function RibbonLane({
   return (
     <div
       className={cn(
-        "relative border-b border-border/45 shrink-0",
-        twoLanes
-          ? kind === "session"
-            ? "h-10 sm:h-11"
-            : "h-10 sm:h-11"
-          : kind === "session"
-            ? "h-6 sm:h-7"
-            : "h-6 sm:h-7",
+        "flex border-b border-border/45 shrink-0",
+        twoLanes ? "h-10 sm:h-11" : "h-6 sm:h-7",
       )}
     >
-      <span className="pointer-events-none absolute left-2 top-0.5 z-10 font-mono text-[8.5px] font-semibold uppercase tracking-widest text-muted-foreground/35 select-none">
-        {label}
-      </span>
+      <div
+        className="shrink-0 border-r border-border/50 bg-background flex items-center px-2.5 select-none"
+        style={{ width: LEFT_GUTTER_W_PX }}
+      >
+        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+          {label}
+        </span>
+      </div>
+
+      <div className="relative flex-1 min-w-0">
 
       {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => {
         const lanePosClass = twoLanes
@@ -525,6 +499,7 @@ function RibbonLane({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -544,12 +519,18 @@ function MacroTicksLane({
     return windows.flatMap((w) => {
       const utcWin = toUtcClockWindow(w, baseDate);
       const shortName = shortMacroLabel(w.label);
+      const cleanLabel = w.label.replace(/\s*\(.*?\)$/, "");
+      const utc7Range = `${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))}`;
+      const utcRange = `${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)}`;
       const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
-      const tooltip = `${w.label} (${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} ET · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7)`;
+      const tooltip = `${cleanLabel} · ${utc7Range} +7 · ${utcRange} UTC`;
       return windowSegmentsOnUtcMap(w, baseDate).map((seg, i) => ({
         key: `${w.id}-${i}`,
         centerPct: seg.leftPct + seg.widthPct / 2,
         shortName,
+        cleanLabel,
+        utc7Range,
+        utcRange,
         tooltip,
         isActive,
       }));
@@ -557,14 +538,21 @@ function MacroTicksLane({
   }, [windows, baseDate, isClosed]);
 
   return (
-    <div className="relative h-6 sm:h-7 border-b border-border/45 shrink-0">
-      <span className="pointer-events-none absolute left-2 top-0.5 z-10 font-mono text-[8.5px] font-semibold uppercase tracking-widest text-muted-foreground/35 select-none">
-        MACROS
-      </span>
+    <div className="flex h-6 sm:h-7 border-b border-border/45 shrink-0">
+      <div
+        className="shrink-0 border-r border-border/50 bg-background flex items-center px-2.5 select-none"
+        style={{ width: LEFT_GUTTER_W_PX }}
+      >
+        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+          MACROS
+        </span>
+      </div>
 
-      {items.map(({ key, centerPct, shortName, tooltip, isActive }) => {
-        const alignRight = centerPct > 72;
-        const alignLeft = centerPct < 24;
+      <div className="relative flex-1 min-w-0">
+
+      {items.map(({ key, centerPct, shortName, cleanLabel, utc7Range, utcRange, tooltip, isActive }) => {
+        const alignRight = centerPct > 68;
+        const alignLeft = centerPct < 32;
         return (
           <div
             key={key}
@@ -581,7 +569,6 @@ function MacroTicksLane({
           >
             <button
               type="button"
-              title={tooltip}
               aria-label={tooltip}
               className={cn(
                 "inline-flex items-center gap-1 rounded px-1 py-0.5 font-mono text-[9px] font-semibold leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
@@ -615,13 +602,16 @@ function MacroTicksLane({
                       : "left-1/2 -translate-x-1/2",
                 )}
               >
-                <span className="font-semibold text-info">{shortName}</span>
-                <span className="text-muted-foreground"> · {tooltip}</span>
+                <span className="font-semibold text-info">{cleanLabel}</span>
+                <span className="text-muted-foreground"> · </span>
+                <span className="font-semibold text-primary">{utc7Range} +7</span>
+                <span className="text-muted-foreground"> · {utcRange} UTC</span>
               </div>
             ) : null}
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -648,13 +638,20 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
   return (
     <div
       className={cn(
-        "relative border-b border-border/45 shrink-0",
+        "flex border-b border-border/45 shrink-0",
         hasTwoLanes ? "h-10" : "h-6",
       )}
     >
-      <span className="pointer-events-none absolute left-2 top-0.5 z-10 font-mono text-[8.5px] font-semibold uppercase tracking-widest text-muted-foreground/35 select-none">
-        NEWS
-      </span>
+      <div
+        className="shrink-0 border-r border-border/50 bg-background flex items-center px-2.5 select-none"
+        style={{ width: LEFT_GUTTER_W_PX }}
+      >
+        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+          NEWS
+        </span>
+      </div>
+
+      <div className="relative flex-1 min-w-0">
 
       {lanePins.map(({ pin, lane }) => {
         const isHigh = pin.highestImpact === "high";
@@ -756,6 +753,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -781,19 +779,27 @@ function HourAxis({
 
   return (
     <div className="relative flex bg-background select-none shrink-0 border-t border-border/50">
+      <div
+        className="shrink-0 border-r border-border/50 flex flex-col items-start justify-end px-2.5 pb-1 font-mono text-[8.5px] uppercase leading-tight"
+        style={{ width: LEFT_GUTTER_W_PX }}
+      >
+        <span className="font-semibold text-primary">+7</span>
+        <span className="text-muted-foreground/65">{LABEL_UTC}</span>
+      </div>
+
       <div className="relative flex-1 min-w-0 py-1">
-        {/* Docked X-axis Crosshair Badge (AuroraChart style) */}
+        {/* Docked X-axis Crosshair Badge (UTC+7 primary) */}
         {isInspecting ? (
           <div
             className={cn(
-              "pointer-events-none absolute top-0.5 z-30 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums shadow-sm",
+              "pointer-events-none absolute top-1.5 z-30 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums shadow-sm",
               isPinned
                 ? "border-info/60 bg-info text-info-foreground"
                 : "border-border bg-popover text-foreground",
             )}
             style={{ left: `${activePct}%`, transform: badgeTransform }}
           >
-            {minToHhMm(activeMinute)}
+            {minToHhMm(shiftMin(activeMinute, 7))}
           </div>
         ) : null}
 
@@ -821,32 +827,12 @@ function HourAxis({
         </div>
 
         <div className="relative mt-0.5 h-3.5 w-full">
-          {MAJOR_HOURS.map((h) => (
-            <span
-              key={`u-${h}`}
-              className={cn(
-                "absolute font-mono text-[9.5px] sm:text-[10.5px] font-semibold tabular-nums leading-none",
-                h === 0 || h === 12 || h === 24
-                  ? "text-foreground/90"
-                  : "text-muted-foreground",
-              )}
-              style={{
-                left: `${hourPct(h)}%`,
-                transform: tickTransform(h),
-              }}
-            >
-              {h === 24 ? "24" : pad2(h)}
-            </span>
-          ))}
-        </div>
-
-        <div className="relative mt-0.5 h-3.5 w-full border-t border-dashed border-primary/15 pt-0.5">
           {MAJOR_HOURS.map((h) => {
             const local = h === 24 ? 7 : Math.floor(shiftMin(h * 60, 7) / 60);
             return (
               <span
                 key={`v-${h}`}
-                className="absolute font-mono text-[9.5px] sm:text-[10.5px] font-medium tabular-nums leading-none text-primary/90"
+                className="absolute font-mono text-[9.5px] sm:text-[10.5px] font-semibold tabular-nums leading-none text-primary"
                 style={{
                   left: `${hourPct(h)}%`,
                   transform: tickTransform(h),
@@ -857,17 +843,34 @@ function HourAxis({
             );
           })}
         </div>
+
+        <div className="relative mt-0.5 h-3.5 w-full border-t border-dashed border-border/50 pt-0.5">
+          {MAJOR_HOURS.map((h) => (
+            <span
+              key={`u-${h}`}
+              className={cn(
+                "absolute font-mono text-[9.5px] sm:text-[10px] font-medium tabular-nums leading-none",
+                h === 0 || h === 12 || h === 24
+                  ? "text-foreground/75"
+                  : "text-muted-foreground/75",
+              )}
+              style={{
+                left: `${hourPct(h)}%`,
+                transform: tickTransform(h),
+              }}
+            >
+              {h === 24 ? "24" : pad2(h)}
+            </span>
+          ))}
+        </div>
       </div>
 
-      {/* Right Y-axis corner label */}
+      {/* Right Y-axis corner */}
       {hasRightScale ? (
         <div
-          className="shrink-0 border-l border-border/50 flex flex-col items-center justify-center font-mono text-[8.5px] uppercase leading-tight text-muted-foreground/70"
+          className="shrink-0 border-l border-border/50"
           style={{ width: RIGHT_SCALE_W_PX }}
-        >
-          <span>{LABEL_UTC}</span>
-          <span className="text-primary/80">+7</span>
-        </div>
+        />
       ) : null}
     </div>
   );
@@ -976,8 +979,7 @@ export function SessionTimeline({
   );
 
   const nowPct = (minuteOfDay / 1440) * 100;
-  const nowH = Math.floor(minuteOfDay / 60);
-  const nowM = minuteOfDay % 60;
+  const nowUtc7Min = shiftMin(minuteOfDay, 7);
   const needleTranslate =
     nowPct < 8 ? "translate-x-0" : nowPct > 92 ? "-translate-x-full" : "-translate-x-1/2";
   const inspectPct = isPinned ? (inspectedMinute / 1440) * 100 : null;
@@ -985,14 +987,16 @@ export function SessionTimeline({
 
   const liveLiqPct = Math.round(sessionLiquidityAtMinute(minuteOfDay) * 100);
   const activeLiqPct = Math.round(sessionLiquidityAtMinute(effectiveMinute) * 100);
+  const hideLivePillNearInspect =
+    (isPinned || isHovering) && Math.abs(effectiveMinute - minuteOfDay) < 75;
 
   const resolveMinuteFromClientX = (clientX: number, snapStep: number): number | null => {
     const el = plotRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     const scaleW = showLiquidityCurve ? RIGHT_SCALE_W_PX : 0;
-    const trackW = rect.width - scaleW;
-    const x = clientX - rect.left;
+    const trackW = rect.width - LEFT_GUTTER_W_PX - scaleW;
+    const x = clientX - rect.left - LEFT_GUTTER_W_PX;
     if (x < 0 || x > trackW || trackW <= 0) return null;
     const raw = Math.round(((x / trackW) * 1440) / snapStep) * snapStep;
     return clampMinute(raw);
@@ -1031,8 +1035,11 @@ export function SessionTimeline({
       >
         {/* Floating Frosted Glass HUD Pill (MtfHud / Terminal style) */}
         <div
-          className="pointer-events-none absolute top-2.5 left-2.5 z-30 flex items-start justify-between gap-2"
-          style={{ right: showLiquidityCurve ? RIGHT_SCALE_W_PX + 10 : 10 }}
+          className="pointer-events-none absolute top-2.5 z-30 flex items-start justify-between gap-2"
+          style={{
+            left: LEFT_GUTTER_W_PX + 10,
+            right: showLiquidityCurve ? RIGHT_SCALE_W_PX + 10 : 10,
+          }}
         >
           <FloatingCanvasHud
             snapshot={hudSnapshot}
@@ -1042,15 +1049,16 @@ export function SessionTimeline({
             isVi={isVi}
             offHoursLabel={t.sessions.offHours}
             nearbyNewsLabel={t.sessions.nearbyNews}
-            resetLabel={t.sessions.resetToLive}
-            onReset={onInspectMinute ? () => onInspectMinute(null) : undefined}
           />
         </div>
 
         {/* Continuous 24H Grid + Overlap Corridor + Laser + Crosshair (aligned to plot width) */}
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 z-10"
-          style={{ right: showLiquidityCurve ? RIGHT_SCALE_W_PX : 0 }}
+          className="pointer-events-none absolute inset-y-0 z-10"
+          style={{
+            left: LEFT_GUTTER_W_PX,
+            right: showLiquidityCurve ? RIGHT_SCALE_W_PX : 0,
+          }}
         >
           {MINOR_HOURS.map((h) => {
             if (h === 0 || h === 24) return null;
@@ -1101,18 +1109,20 @@ export function SessionTimeline({
                 )}
                 style={{ left: `calc(${nowPct}% - 0.75px)` }}
               />
-              <div
-                className={cn(
-                  "absolute bottom-1 rounded px-1.5 py-0.5 text-[9.5px] font-mono font-bold leading-none tabular-nums shadow-sm",
-                  isClosed
-                    ? "border border-border bg-muted text-muted-foreground"
-                    : "bg-primary text-primary-foreground",
-                  needleTranslate,
-                )}
-                style={{ left: `${nowPct}%` }}
-              >
-                {pad2(nowH)}:{pad2(nowM)}
-              </div>
+              {!hideLivePillNearInspect ? (
+                <div
+                  className={cn(
+                    "absolute bottom-1 rounded px-1.5 py-0.5 text-[9.5px] font-mono font-bold leading-none tabular-nums shadow-sm",
+                    isClosed
+                      ? "border border-border bg-muted text-muted-foreground"
+                      : "bg-primary text-primary-foreground",
+                    needleTranslate,
+                  )}
+                  style={{ left: `${nowPct}%` }}
+                >
+                  {minToHhMm(nowUtc7Min)}
+                </div>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -1120,6 +1130,14 @@ export function SessionTimeline({
         {/* Row 1: Liquidity Curve + Docked Right Y-Axis Scale (guaranteed equal height) */}
         {showLiquidityCurve ? (
           <div className="flex flex-1 min-h-[96px] sm:min-h-[110px] border-b border-border/50">
+            <div
+              className="shrink-0 border-r border-border/50 bg-background flex items-end px-2.5 pb-1.5 select-none"
+              style={{ width: LEFT_GUTTER_W_PX }}
+            >
+              <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+                {isVi ? "Liq 24H" : "24H Liq"}
+              </span>
+            </div>
             <LiquidityCurveCanvas
               minuteOfDay={minuteOfDay}
               activeMinute={effectiveMinute}
@@ -1196,7 +1214,7 @@ export function SessionTimeline({
             step={15}
             value={inspectedMinute ?? minuteOfDay}
             label={t.sessions.timeScrubber}
-            format={(v) => `${minToHhMm(v)} UTC`}
+            format={(v) => `${minToHhMm(shiftMin(v, 7))} +7 (${minToHhMm(v)} UTC)`}
             onValueChange={(v) => onInspectMinute(Array.isArray(v) ? (v[0] ?? 0) : v)}
             className="flex-1"
           >

@@ -224,7 +224,7 @@ export function CommandBar({
           className="w-fit min-w-0 max-w-full h-full lg:justify-self-center"
           barClassName="h-full w-fit gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
         >
-          <NavigationMenu.List className="m-0 p-0 gap-1 h-full items-center [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
+          <NavigationMenu.List className="-mx-1 my-0 px-1 py-0.5 gap-1 h-full items-center [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
             {activeSubtabs.map((tab) => {
               const active = isSubtabActive(pathname, currentTab, tab);
               const fullLabel = isVi ? tab.labelVi : tab.labelEn;

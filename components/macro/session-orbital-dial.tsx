@@ -113,7 +113,7 @@ function buildRingArcs(
     const radius = ringForIndex(w, idx);
     const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
     const d = describeArc(CX, CY, radius, utcWin.startMin, utcWin.endMin);
-    const title = `${w.label} · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7`;
+    const title = `${w.label} · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7 · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC`;
     return { id: w.id, label: w.label, d, isActive, title };
   });
 }
@@ -317,39 +317,40 @@ export function SessionOrbitalDial({
         })}
 
         {MAJOR_HOURS.map((h) => {
-          const utcPos = polar(CX, CY, 133, h * 60);
+          const utcPos = polar(CX, CY, 111, h * 60);
           const localH = Math.floor(shiftMin(h * 60, 7) / 60);
-          const localPos = polar(CX, CY, 111, h * 60);
+          const localPos = polar(CX, CY, 133, h * 60);
           return (
             <g key={`lbl-${h}`}>
-              <text
-                x={utcPos.x}
-                y={utcPos.y}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fill={
-                  h === 0 || h === 12
-                    ? "var(--foreground)"
-                    : "var(--muted-foreground)"
-                }
-                fontSize={9.5}
-                fontWeight={600}
-                fontFamily="var(--font-mono)"
-              >
-                {pad2(h)}
-              </text>
               <text
                 x={localPos.x}
                 y={localPos.y}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fill="var(--primary)"
-                fillOpacity={0.75}
+                fill={
+                  localH === 7 || localH === 19
+                    ? "var(--primary)"
+                    : "var(--foreground)"
+                }
+                fillOpacity={localH === 7 || localH === 19 ? 0.95 : 0.78}
+                fontSize={9.5}
+                fontWeight={600}
+                fontFamily="var(--font-mono)"
+              >
+                {pad2(localH)}
+              </text>
+              <text
+                x={utcPos.x}
+                y={utcPos.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill="var(--muted-foreground)"
+                fillOpacity={0.65}
                 fontSize={7.5}
                 fontWeight={500}
                 fontFamily="var(--font-mono)"
               >
-                {pad2(localH)}
+                {pad2(h)}
               </text>
             </g>
           );
