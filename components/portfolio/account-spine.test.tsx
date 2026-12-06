@@ -46,8 +46,12 @@ describe("AccountSpine Component", () => {
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    // Must show flat state instead of emphasizing 0 floating
-    expect(html).toContain("Chưa mở lệnh");
+    // Must show all 4 cards cleanly across responsive breakpoints without hiding Card 2/4 on mobile
+    expect(html).toContain("grid-cols-1 sm:grid-cols-2 lg:grid-cols-4");
+    expect(html).not.toContain("hidden md:flex");
+    // Must show flat state without duplicate wording
+    expect(html).toContain("Đứng ngoài");
+    expect(html).not.toContain("phẳng");
     // Must omit fake 9,999% margin level when margin === 0
     expect(html).not.toContain("9,999");
     expect(html).not.toContain("Margin");
@@ -59,7 +63,7 @@ describe("AccountSpine Component", () => {
     expect(html).toContain("DEMO");
     // Prop Buffer surfaces binding constraint (Daily < Max), visible reset countdown, floor & Target runway
     expect(html).toContain(formatCurrency(risk.daily.bufferRemaining));
-    expect(html).toContain("còn lại hôm nay");
+    expect(html).toContain("Còn lại hôm nay");
     expect(html).toContain(formatCurrency(risk.daily.breachThresholdLevel));
     expect(html).toContain("Mục tiêu");
     expect(html).toContain("Luật quỹ");
@@ -97,7 +101,7 @@ describe("AccountSpine Component", () => {
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
     expect(html).toContain("$150.00");
-    expect(html).toContain("còn lại tối đa");
+    expect(html).toContain("Còn lại tối đa");
     expect(html).toContain("$9,000.00");
   });
 
@@ -127,7 +131,7 @@ describe("AccountSpine Component", () => {
     const html = rawHtml.replace(/<!--.*?-->/g, "");
     expect(html).toContain("Funded ·");
     expect(html).toContain(">Soft Pause<");
-    expect(html).toContain("tạm dừng ngày");
+    expect(html).toContain("Tạm dừng ngày");
   });
 
   it("shows live equity delta, floating P&L, and margin level when positions are open", () => {
@@ -179,6 +183,21 @@ describe("AccountSpine Component", () => {
     expect(html).toContain("+$175.08");
     expect(html).toContain("1 vị thế mở");
     expect(html).not.toContain("Chưa mở lệnh");
+
+    // Empty live account with 0 history shows "Chưa mở lệnh"
+    const emptyLiveHtml = renderToString(
+      <AccountSpine
+        account={{ ...flatAccount, login: 123456, isLive: true }}
+        positions={[]}
+        history={[]}
+        risk={risk}
+        biasReport={biasReport}
+        source="mt5-live"
+        isLiveConnected={true}
+      />
+    ).replace(/<!--.*?-->/g, "");
+    expect(emptyLiveHtml).toContain("Chưa mở lệnh");
+    expect(emptyLiveHtml).toContain("Đứng ngoài");
   });
 
   it("renders compact account bar cleanly when collapsed={true} without duplicating equity", () => {
@@ -245,6 +264,12 @@ describe("AccountSpine Component", () => {
     ).replace(/<!--.*?-->/g, "");
     expect(proprHtml).toContain("Propr");
     expect(proprHtml).toContain("Rules");
+    expect(proprHtml).toContain("Daily limit left");
+    expect(proprHtml).toContain("Target ");
+    expect(proprHtml).toContain("Need ");
+    expect(proprHtml).toContain(">Flat<");
+    expect(proprHtml).not.toContain("Flat (flat)");
+    expect(proprHtml).not.toContain("No open trades · 0 open");
     expect(proprHtml).not.toContain("Tùy biến");
 
     const customRisk = calculateRiskGuard(proprAccount, [], [], {

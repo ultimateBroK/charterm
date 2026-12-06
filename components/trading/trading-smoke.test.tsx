@@ -171,10 +171,25 @@ describe("Trading UI Smoke Test", () => {
     expect(overviewHtml).toContain("Calendar");
     expect(overviewHtml).toContain("Performance");
     expect(overviewHtml).toContain("Radars");
+    expect(overviewHtml).toContain("Max Drawdown");
+    expect(overviewHtml).toContain("Expectancy");
+    expect(overviewHtml).toContain("Win Rate");
+    expect(overviewHtml).toContain("Profit Factor");
+    expect(overviewHtml).toContain("grid-cols-1 sm:grid-cols-2 lg:grid-cols-4");
     expect(overviewHtml).toContain("Weekly Trade Distribution");
     expect(overviewHtml).toContain("24h Hourly Edge (UTC+7)");
     expect(overviewHtml).toContain("Session Edge Matrix");
     expect(overviewHtml).toContain("Session P&amp;L share");
+
+    const bentoHtml = renderToString(
+      <I18nProvider locale="en">
+        <OverviewKpiBento data={DEFAULT_MOCK_OVERVIEW} />
+      </I18nProvider>,
+    );
+    expect(bentoHtml).toContain("Max Drawdown");
+    expect(bentoHtml).toContain("SQN");
+    expect(bentoHtml).toContain("Sharpe");
+    expect(bentoHtml).not.toContain("PROFITABLE");
 
     const radarHtml = renderToString(
       <TradingRadarCards radars={DEFAULT_MOCK_OVERVIEW.radars} overviewData={DEFAULT_MOCK_OVERVIEW} />,

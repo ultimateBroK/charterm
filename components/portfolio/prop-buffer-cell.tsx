@@ -2,12 +2,19 @@
 
 import React from "react";
 import { AlertTriangleIcon, ClockIcon, InfoIcon, ShieldCheckIcon } from "lucide-react";
-import { getPresetDisplayName, type RiskGuardCalculation, type RiskMetricDetail, type RiskStatusLevel } from "@/lib/mt5/risk-calc";
+import {
+  getPresetDisplayName,
+  type RiskGuardCalculation,
+  type RiskMetricDetail,
+  type RiskStatusLevel,
+} from "@/lib/mt5/risk-calc";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
+import { Stat } from "@/components/panelui/stat";
 import { Button } from "@/components/panelui/button";
 import { Kpi } from "@/components/panelui/kpi";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { StatBandCard } from "@/components/ui/stat-band-card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export type PropBufferBindingSource = "daily" | "max";
@@ -35,7 +42,7 @@ function clampPct(value: number): number {
 function resolveTone(
   status: RiskStatusLevel,
   isSoftPauseBinding: boolean,
-  overallStatus: RiskStatusLevel
+  overallStatus: RiskStatusLevel,
 ): "safe" | "warn" | "danger" {
   if (status === "breached" || status === "danger") {
     if (isSoftPauseBinding && overallStatus !== "breached" && overallStatus !== "danger") {
@@ -142,14 +149,14 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
     vm.bindingSource === "daily"
       ? vm.isSoftPauseBinding
         ? isVi
-          ? "tạm dừng ngày"
-          : "daily pause"
+          ? "Tạm dừng ngày"
+          : "Daily pause"
         : isVi
-          ? "còn lại hôm nay"
-          : "daily limit left"
+          ? "Còn lại hôm nay"
+          : "Daily limit left"
       : isVi
-        ? "còn lại tối đa"
-        : "max drawdown left";
+        ? "Còn lại tối đa"
+        : "Max drawdown left";
 
   const heroColorClass =
     vm.tone === "danger"
@@ -158,19 +165,8 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
         ? "text-warn"
         : "text-foreground";
 
-  const runwayFillClass =
-    vm.tone === "danger"
-      ? "bg-bear"
-      : vm.tone === "warn"
-        ? "bg-warn"
-        : "bg-bull/85";
-
-  const markerRingClass =
-    vm.tone === "danger"
-      ? "bg-bear ring-card"
-      : vm.tone === "warn"
-        ? "bg-warn ring-card"
-        : "bg-foreground ring-card";
+  const progressColor =
+    vm.tone === "danger" ? "destructive" : vm.tone === "warn" ? "warning" : "success";
 
   const remainingR = Math.max(0, vm.bindingMetric.remainingInR);
   const remainingRText = `${remainingR.toFixed(1)}R`;
@@ -184,275 +180,234 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
     ? `Buffer khả dụng ${fmtUsd(vm.bindingMetric.bufferRemaining)} (${bindingTag}, ${remainingRText}), sàn ${fmtUsd(vm.bindingMetric.breachThresholdLevel)}; ${vm.secondaryMetric ? `${vm.secondarySource === "daily" ? "Daily" : "Max"} ${fmtUsd(vm.secondaryMetric.bufferRemaining)}; ` : ""}${vm.hasTarget ? `Target ${vm.targetProgressPct.toFixed(0)}% mục tiêu ${fmtUsd(vm.targetEquityFloor)}` : "Funded"}; reset ${resetText}`
     : `Effective buffer ${fmtUsd(vm.bindingMetric.bufferRemaining)} (${bindingTag}, ${remainingRText}), floor ${fmtUsd(vm.bindingMetric.breachThresholdLevel)}; ${vm.secondaryMetric ? `${vm.secondarySource === "daily" ? "Daily" : "Max"} ${fmtUsd(vm.secondaryMetric.bufferRemaining)}; ` : ""}${vm.hasTarget ? `Target ${vm.targetProgressPct.toFixed(0)}% goal ${fmtUsd(vm.targetEquityFloor)}` : "Funded"}; reset ${resetText}`;
 
-  const iconTone = vm.tone === "danger" ? "bad" : vm.tone === "warn" ? "flat" : "good";
+  const headerActions = (
+    <div className="flex items-center gap-1.5">
+      {vm.isSoftPauseBinding && (
+        <span className="hidden lg:inline px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-none shrink-0">
+          Soft Pause
+        </span>
+      )}
+      <span
+        className="inline-flex items-center gap-1 text-micro font-mono text-muted-foreground tabular-nums whitespace-nowrap"
+        title={
+          isVi
+            ? `Reset ngày lúc ${risk.resetInfo.resetTimeFormatted}`
+            : `Daily reset at ${risk.resetInfo.resetTimeFormatted}`
+        }
+      >
+        <ClockIcon className="size-3 shrink-0 opacity-75" />
+        {resetHours !== null && resetMins !== null ? (
+          <span className="inline-flex items-baseline">
+            <span className="sr-only">{resetText}</span>
+            <span aria-hidden="true" className="inline-flex items-baseline">
+              <RollingNumber value={resetHours} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
+              <span>{isVi ? "g" : "h"}</span>
+              <span className="ml-1 inline-flex items-baseline">
+                <RollingNumber value={resetMins} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
+                <span>{isVi ? "p" : "m"}</span>
+              </span>
+            </span>
+          </span>
+        ) : (
+          <span>{resetText}</span>
+        )}
+      </span>
+      {onOpenRules && (
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={onOpenRules}
+          className="h-5 px-1.5 text-micro text-muted-foreground hover:not-disabled:text-primary gap-1"
+          title={isVi ? "Xem chi tiết luật quỹ" : "View prop firm rules"}
+        >
+          <ShieldCheckIcon className="size-3" />
+          <span className="hidden sm:inline">{isVi ? "Luật quỹ" : "Rules"}</span>
+        </Button>
+      )}
+    </div>
+  );
+
+  const targetLabel = vm.hasTarget ? (
+    <span className="inline-flex items-center gap-1 truncate">
+      {isVi ? `Mục tiêu ${fmtUsd(vm.targetEquityFloor)}` : `Target ${fmtUsd(vm.targetEquityFloor)}`}
+    </span>
+  ) : (
+    <span>
+      {isVi
+        ? `An toàn (sàn ${fmtUsd(vm.bindingMetric.breachThresholdLevel)})`
+        : `Safe (floor ${fmtUsd(vm.bindingMetric.breachThresholdLevel)})`}
+    </span>
+  );
 
   return (
-    <Kpi surface className="h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none min-w-0">
-      {/* Row 1: Kpi Header matching AccountSummaryCards */}
-      <Kpi.Header className="gap-1.5">
-        <Kpi.Icon
-          tone={iconTone}
-          className={cn(
-            "rounded-md size-5",
-            vm.tone === "warn" && "bg-warn/15 text-warn"
-          )}
-        >
-          {vm.tone === "danger" || vm.tone === "warn" ? <AlertTriangleIcon /> : <ShieldCheckIcon />}
-        </Kpi.Icon>
-        <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
-          <span className="sm:hidden">{isVi ? "Quỹ" : "Buffer"}</span>
+    <StatBandCard
+      compact
+      title={
+        <span className="inline-flex items-center gap-1.5">
+          {vm.tone === "danger" || vm.tone === "warn" ? (
+            <AlertTriangleIcon className={cn("size-3.5 shrink-0", vm.tone === "danger" ? "text-bear" : "text-warn")} />
+          ) : null}
+          <span className="sm:hidden">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
           <span className="hidden sm:inline">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
-        </Kpi.Title>
-        <Kpi.Actions className="gap-1.5">
-          {vm.isSoftPauseBinding && (
-            <span className="hidden lg:inline px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase bg-warn/15 text-warn border border-warn/30 leading-none shrink-0">
-              Soft Pause
-            </span>
-          )}
-          <span
-            className="inline-flex items-center gap-1 text-micro font-mono text-muted-foreground tabular-nums whitespace-nowrap"
-            title={
-              isVi
-                ? `Reset ngày lúc ${risk.resetInfo.resetTimeFormatted}`
-                : `Daily reset at ${risk.resetInfo.resetTimeFormatted}`
-            }
-          >
-            <ClockIcon className="size-3 shrink-0 opacity-75" />
-            {resetHours !== null && resetMins !== null ? (
-              <span className="inline-flex items-baseline">
-                <span className="sr-only">{resetText}</span>
-                <span aria-hidden="true" className="inline-flex items-baseline gap-0.5">
-                  <span className="hidden 2xl:inline font-sans text-micro text-muted-foreground/90 mr-0.5">
-                    {isVi ? "Reset sau" : "Reset in"}
-                  </span>
-                  <RollingNumber value={resetHours} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
-                  <span>{isVi ? "g " : "h "}</span>
-                  <RollingNumber value={resetMins} format={{ useGrouping: false, maximumFractionDigits: 0 }} duration={320} />
-                  <span>{isVi ? "p" : "m"}</span>
-                </span>
+        </span>
+      }
+      action={headerActions}
+      footer={
+        <>
+          <span className="truncate">
+            {isVi ? "Ngưỡng sàn" : "Floor"}{" "}
+            <strong className="font-mono text-foreground/85">{fmtUsd(vm.bindingMetric.breachThresholdLevel)}</strong>
+          </span>
+          <span className="shrink-0 font-mono">
+            {vm.hasTarget && risk.profitTarget.remainingAmount > 0 ? (
+              <span className="text-bull">
+                {isVi ? "Cần" : "Need"} {fmtUsd(risk.profitTarget.remainingAmount)}
               </span>
             ) : (
-              <span>{resetText}</span>
+              <span>Funded · {vm.bindingMetric.bufferPercent.toFixed(0)}%</span>
             )}
           </span>
-          {onOpenRules && (
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={onOpenRules}
-              className="h-5 px-1.5 text-micro text-muted-foreground hover:not-disabled:text-primary gap-1"
-              title={isVi ? "Xem chi tiết luật quỹ" : "View prop firm rules"}
-            >
-              <ShieldCheckIcon className="size-3" />
-              <span className="hidden sm:inline">{isVi ? "Luật quỹ" : "Rules"}</span>
-            </Button>
-          )}
-        </Kpi.Actions>
-      </Kpi.Header>
+        </>
+      }
+    >
+      <Kpi className="flex-1 justify-between gap-1.5">
+        <Kpi.Content className="items-end justify-between gap-2">
+          <Kpi.Stat className="gap-0.5 min-w-0">
+            <Kpi.Title className="text-xs font-normal truncate">{bindingTag}</Kpi.Title>
+            <Kpi.Value className={cn("text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight", heroColorClass)}>
+              <RollingNumber
+                value={vm.bindingMetric.bufferRemaining}
+                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                duration={420}
+              />
+            </Kpi.Value>
+          </Kpi.Stat>
+          <Stat.Badge className="px-2 py-0.5 text-[11px] font-mono shrink-0">
+            {remainingRText}
+          </Stat.Badge>
+        </Kpi.Content>
 
-      {/* Row 2: Binding Constraint Hero + R-unit & Target Remaining Insight */}
-      <Kpi.Content className="flex-1 items-end justify-between gap-2 min-w-0">
-        <div className="flex items-baseline gap-1.5 min-w-0">
-          <Kpi.Value className={cn("text-kpi-sub sm:text-kpi-hero font-mono font-bold leading-none", heroColorClass)}>
-            <RollingNumber
-              value={vm.bindingMetric.bufferRemaining}
-              format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-              duration={420}
-            />
-          </Kpi.Value>
-          <span className="text-micro text-muted-foreground shrink-0 whitespace-nowrap leading-tight">
-            {bindingTag}
-          </span>
-        </div>
-
-        <div className="hidden sm:flex items-baseline gap-1.5 text-micro font-mono text-muted-foreground shrink-0 tabular-nums">
-          <span className="text-foreground/90 font-medium inline-flex items-baseline">
-            <RollingNumber value={remainingR} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} duration={320} />
-            R
-          </span>
-          {vm.hasTarget && risk.profitTarget.remainingAmount > 0 ? (
-            <span className="hidden xl:inline-flex items-baseline gap-1 text-bull/90 font-sans">
-              <span>· {isVi ? "cần" : "need"}</span>
-              <span className="font-mono font-semibold">{fmtUsd(risk.profitTarget.remainingAmount)}</span>
-            </span>
-          ) : vm.secondaryMetric ? (
-            <span className="hidden 2xl:inline-flex items-baseline gap-1 text-muted-foreground/85 font-sans">
-              <span>· {vm.secondarySource === "max" ? "Max" : "Daily"}</span>
-              <span className="font-mono">
-                <RollingNumber
-                  value={vm.secondaryMetric.bufferRemaining}
-                  format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                  duration={420}
-                />
-              </span>
-            </span>
-          ) : null}
-        </div>
-      </Kpi.Content>
-
-      {/* Row 3: Footer + Unified Equity Runway */}
-      <div className="mt-auto flex flex-col gap-1">
+        {/* PanelUI KPI Towards-a-Target Progress (click for full rule breakdown) */}
         <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
               fullWidth
               aria-label={ariaSummary}
-              className="group h-auto flex-col items-stretch justify-start gap-1 rounded-md -mx-0.5 px-0.5 py-0 text-left font-normal hover:not-disabled:bg-muted/35"
+              className="group h-auto flex-col items-stretch justify-start gap-1 rounded-sm p-0 text-left font-normal hover:not-disabled:bg-muted/35"
             >
-              {/* Runway anchors: Nearest Breach Floor <-> Target / Funded */}
-              <div className="flex items-center justify-between gap-1.5 border-t border-border pt-1 text-micro font-sans leading-none text-muted-foreground tabular-nums">
-                <span className="truncate">
-                  <span className="sm:hidden font-mono">{fmtUsd(vm.bindingMetric.breachThresholdLevel)}</span>
-                  <span className="hidden sm:inline">
-                    {isVi ? "Ngưỡng sàn" : "Floor"}{" "}
-                    <span className="font-mono text-foreground/85">{fmtUsd(vm.bindingMetric.breachThresholdLevel)}</span>
+              <Kpi.Progress
+                value={vm.hasTarget ? vm.targetProgressPct : vm.bindingMetric.bufferPercent}
+                maxValue={100}
+                size="xs"
+                color={progressColor}
+                label={
+                  <span className="inline-flex items-center gap-1">
+                    {targetLabel}
+                    <InfoIcon className="size-3 opacity-60 group-hover:opacity-100" />
                   </span>
-                </span>
-                <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:text-foreground transition-colors">
-                  {vm.hasTarget ? (
-                    <>
-                      <span>
-                        <span className="sm:hidden font-mono">{vm.targetProgressPct.toFixed(0)}%</span>
-                        <span className="hidden sm:inline">
-                          {isVi ? "Mục tiêu" : "Target"}{" "}
-                          <span className="font-mono text-foreground/85">{vm.targetProgressPct.toFixed(0)}%</span>
-                        </span>
-                      </span>
-                      <span className="hidden 2xl:inline font-mono text-muted-foreground/85">
-                        ({fmtUsd(vm.targetEquityFloor)})
-                      </span>
-                    </>
-                  ) : (
-                    <span>Funded · <span className="font-mono">{vm.bindingMetric.bufferPercent.toFixed(0)}%</span></span>
-                  )}
-                  <InfoIcon className="size-3 opacity-65 group-hover:opacity-100" />
-                </span>
-              </div>
-
-              {/* Runway track (matches Progress height xs) */}
-              <div className="relative h-1 w-full rounded-full bg-foreground/[0.09]">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-[width,background-color] duration-300",
-                    runwayFillClass
-                  )}
-                  style={{ width: `${vm.runwayPositionPct}%` }}
-                />
-                {vm.baselineMarkerPct !== null && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 h-1 w-px bg-muted-foreground/45"
-                    style={{ left: `${vm.baselineMarkerPct}%` }}
-                  />
-                )}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2 rounded-full ring-2 transition-[left] duration-300",
-                    markerRingClass
-                  )}
-                  style={{ left: `${vm.runwayPositionPct}%` }}
-                />
-              </div>
+                }
+                showValueLabel
+                aria-label={ariaSummary}
+              />
             </Button>
           </PopoverTrigger>
 
-        <PopoverContent
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          className="w-80 p-3 font-sans text-caption space-y-2.5"
-        >
-          {/* Model & Rule Header */}
-          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">
-            <span className="font-sans font-semibold text-caption text-foreground truncate">
-              {getPresetDisplayName(risk, isVi ? "vi" : "en")}
-            </span>
-            <span className="px-1.5 py-0.5 rounded text-micro border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
-              {ddTypeLabel} · <span className="font-mono">{risk.safetyScore}%</span>
-            </span>
-          </div>
+          <PopoverContent
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            className="w-80 p-3 font-sans text-caption space-y-2.5"
+          >
+            {/* Model & Rule Header */}
+            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">
+              <span className="font-sans font-semibold text-caption text-foreground truncate">
+                {getPresetDisplayName(risk, isVi ? "vi" : "en")}
+              </span>
+              <span className="px-1.5 py-0.5 rounded text-micro border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
+                {ddTypeLabel} · <span className="font-mono">{risk.safetyScore}%</span>
+              </span>
+            </div>
 
-          {/* Drawdown & Target Breakdown */}
-          <div className="space-y-1.5">
-            {vm.hasDailyLimit ? (
+            {/* Drawdown & Target Breakdown */}
+            <div className="space-y-1.5">
+              {vm.hasDailyLimit ? (
+                <div
+                  className={cn(
+                    "flex items-center justify-between gap-2 rounded px-1.5 py-1",
+                    vm.bindingSource === "daily" && "bg-muted/40",
+                  )}
+                >
+                  <span className="text-muted-foreground">
+                    {isVi ? "Ngày" : "Daily"} ({risk.daily.limitPercent}%)
+                    {vm.bindingSource === "daily" ? " · *" : ""}
+                  </span>
+                  <span className="tabular-nums text-foreground">
+                    {fmtUsd(risk.daily.bufferRemaining)} ({risk.daily.remainingInR.toFixed(1)}R) ·{" "}
+                    {isVi ? "sàn" : "floor"} {fmtUsd(risk.daily.breachThresholdLevel)}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2 px-1.5 py-1 text-muted-foreground">
+                  <span>{isVi ? "Ngày" : "Daily"}</span>
+                  <span>{isVi ? "Không giới hạn ngày" : "No daily limit"}</span>
+                </div>
+              )}
+
               <div
                 className={cn(
                   "flex items-center justify-between gap-2 rounded px-1.5 py-1",
-                  vm.bindingSource === "daily" && "bg-muted/40"
+                  vm.bindingSource === "max" && "bg-muted/40",
                 )}
               >
                 <span className="text-muted-foreground">
-                  {isVi ? "Ngày" : "Daily"} ({risk.daily.limitPercent}%)
-                  {vm.bindingSource === "daily" ? " · *" : ""}
+                  Max DD ({risk.maxDrawdown.limitPercent}%)
+                  {vm.bindingSource === "max" ? " · *" : ""}
                 </span>
                 <span className="tabular-nums text-foreground">
-                  {fmtUsd(risk.daily.bufferRemaining)} ({risk.daily.remainingInR.toFixed(1)}R) ·{" "}
-                  {isVi ? "sàn" : "fl"} {fmtUsd(risk.daily.breachThresholdLevel)}
+                  {fmtUsd(risk.maxDrawdown.bufferRemaining)} ({risk.maxDrawdown.remainingInR.toFixed(1)}R) ·{" "}
+                  {isVi ? "sàn" : "floor"} {fmtUsd(risk.maxDrawdown.breachThresholdLevel)}
                 </span>
               </div>
-            ) : (
-              <div className="flex items-center justify-between gap-2 px-1.5 py-1 text-muted-foreground">
-                <span>{isVi ? "Ngày" : "Daily"}</span>
-                <span>{isVi ? "Không giới hạn ngày" : "No daily limit"}</span>
+
+              <div className="flex items-center justify-between gap-2 px-1.5 py-1">
+                <span className="text-muted-foreground">
+                  {vm.hasTarget
+                    ? `${isVi ? "Mục tiêu" : "Target"} (${risk.profitTarget.targetPercent.toFixed(0)}%)`
+                    : "Funded"}
+                </span>
+                <span className="tabular-nums text-foreground">
+                  {vm.hasTarget
+                    ? `${vm.targetProgressPct.toFixed(0)}% · ${fmtUsd(vm.targetEquityFloor)} (${isVi ? "còn" : "left"} ${fmtUsd(risk.profitTarget.remainingAmount)})`
+                    : isVi
+                      ? "Không áp target"
+                      : "No target"}
+                </span>
+              </div>
+            </div>
+
+            {vm.isSoftPauseBinding && (
+              <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-micro font-sans text-warn leading-snug">
+                {isVi ? risk.daily.softPauseExplanationVi : risk.daily.softPauseExplanationEn}
               </div>
             )}
 
-            <div
-              className={cn(
-                "flex items-center justify-between gap-2 rounded px-1.5 py-1",
-                vm.bindingSource === "max" && "bg-muted/40"
-              )}
-            >
-              <span className="text-muted-foreground">
-                Max DD ({risk.maxDrawdown.limitPercent}%)
-                {vm.bindingSource === "max" ? " · *" : ""}
-              </span>
-              <span className="tabular-nums text-foreground">
-                {fmtUsd(risk.maxDrawdown.bufferRemaining)} ({risk.maxDrawdown.remainingInR.toFixed(1)}R) ·{" "}
-                {isVi ? "sàn" : "fl"} {fmtUsd(risk.maxDrawdown.breachThresholdLevel)}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 px-1.5 py-1">
-              <span className="text-muted-foreground">
-                {vm.hasTarget
-                  ? `${isVi ? "Mục tiêu" : "Target"} (${risk.profitTarget.targetPercent.toFixed(0)}%)`
-                  : "Funded"}
-              </span>
-              <span className="tabular-nums text-foreground">
-                {vm.hasTarget
-                  ? `${vm.targetProgressPct.toFixed(0)}% · ${fmtUsd(vm.targetEquityFloor)} (${isVi ? "còn" : "left"} ${fmtUsd(risk.profitTarget.remainingAmount)})`
+            {/* Trading Days & Reset Footer */}
+            <div className="pt-1.5 border-t border-border/50 flex items-center justify-between gap-2 text-muted-foreground">
+              <span>
+                {risk.tradingDays.minRequiredDays > 0
+                  ? `${isVi ? "Ngày GD" : "Days"}: ${risk.tradingDays.currentDays}/${risk.tradingDays.minRequiredDays}`
                   : isVi
-                    ? "Không áp target"
-                    : "No target"}
+                    ? "Reset ngày"
+                    : "Daily reset"}
+              </span>
+              <span className="tabular-nums text-foreground">
+                {resetText} ({risk.resetInfo.resetTimeFormatted})
               </span>
             </div>
-          </div>
-
-          {vm.isSoftPauseBinding && (
-            <div className="rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-micro font-sans text-warn leading-snug">
-              {isVi ? risk.daily.softPauseExplanationVi : risk.daily.softPauseExplanationEn}
-            </div>
-          )}
-
-          {/* Trading Days & Reset Footer */}
-          <div className="pt-1.5 border-t border-border/50 flex items-center justify-between gap-2 text-muted-foreground">
-            <span>
-              {risk.tradingDays.minRequiredDays > 0
-                ? `${isVi ? "Ngày gd" : "Days"}: ${risk.tradingDays.currentDays}/${risk.tradingDays.minRequiredDays}`
-                : isVi
-                  ? "Reset ngày"
-                  : "Daily reset"}
-            </span>
-            <span className="tabular-nums text-foreground">
-              {resetText} ({risk.resetInfo.resetTimeFormatted})
-            </span>
-          </div>
-        </PopoverContent>
-      </Popover>
-      </div>
-    </Kpi>
+          </PopoverContent>
+        </Popover>
+      </Kpi>
+    </StatBandCard>
   );
 }

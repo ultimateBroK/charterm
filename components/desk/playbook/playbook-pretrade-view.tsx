@@ -10,15 +10,6 @@ import {
   sanitizePositiveNumber,
   scaleStopOption,
 } from "@/lib/playbook/pretrade-math";
-import {
-  GaugeArc,
-  GaugeDot,
-  GaugeMarks,
-  GaugeTickFill,
-  GaugeTickLabels,
-  GaugeZones,
-  LinearGauge,
-} from "@/components/gauge";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -28,6 +19,7 @@ import { Frame } from "@/components/panelui/frame";
 import { Input } from "@/components/panelui/input";
 import { Kpi } from "@/components/panelui/kpi";
 import { RadioGroup } from "@/components/panelui/radio-group";
+import { RangeMeter } from "@/components/panelui/range-meter";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Sheet } from "@/components/panelui/sheet";
 import { Stat } from "@/components/panelui/stat";
@@ -96,8 +88,6 @@ export function PlaybookPreTradeView({
   );
   const grade = total >= 7 ? "A" : total >= 5 ? "B" : "C";
   const verdict = GRADE_COPY[grade];
-  const gradeVariant = grade === "A" ? "success" : grade === "B" ? "warning" : "destructive";
-  const gradeColor = grade === "A" ? "var(--bull)" : grade === "B" ? "var(--warn)" : "var(--bear)";
   const pointsToGradeA = Math.max(0, 7 - total);
 
   const blockers = useMemo(
@@ -157,12 +147,12 @@ export function PlaybookPreTradeView({
     >
       {/* Column 1: A+ Grading Mode + 7 Criteria Scorecard + Blocker Path */}
       <div className="flex flex-col min-h-0 min-w-0 gap-2 lg:h-full">
-        <Card size="sm" as="section" className="shrink-0 min-w-0 rounded-2xl shadow-none">
-          <Card.Header className="py-2 px-3">
-            <Card.Title as="h2" className="text-xs font-semibold">
+        <Frame variant="band" render={<section />} className="shrink-0 min-w-0">
+          <Frame.Header className="py-1.5 px-2.5 items-center">
+            <Frame.Title className="text-xs font-semibold">
               {isVi ? "Chế độ chấm điểm" : "Grading mode"}
-            </Card.Title>
-            <Card.Action className="flex items-center gap-1">
+            </Frame.Title>
+            <Frame.Action className="flex items-center gap-1">
               {manual ? (
                 <Button
                   type="button"
@@ -196,17 +186,18 @@ export function PlaybookPreTradeView({
                   {isVi ? "Chấm tay" : "Manual"}
                 </Button>
               </ButtonGroup>
-            </Card.Action>
-          </Card.Header>
-          <Card.Content className="px-3 pb-2.5 space-y-1.5">
+            </Frame.Action>
+          </Frame.Header>
+          <Frame.Panel className="px-3 py-2.5 gap-2">
             <Stat>
-              <Stat.Content>
+              <Stat.Content className="gap-0.5">
                 <Stat.Label className="text-xs leading-snug">
                   {isVi ? verdict.vi : verdict.en}
                 </Stat.Label>
                 <Stat.Value
                   size="sm"
                   className={cn(
+                    "font-mono",
                     grade === "A" ? "text-bull" : grade === "B" ? "text-warn" : "text-bear",
                   )}
                 >
@@ -214,47 +205,36 @@ export function PlaybookPreTradeView({
                   <Stat.Unit>/9</Stat.Unit>
                 </Stat.Value>
               </Stat.Content>
-              <Badge variant={gradeVariant} size="sm">
+              <Stat.Badge
+                className={cn(
+                  "font-semibold",
+                  grade === "A" ? "text-bull" : grade === "B" ? "text-warn" : "text-bear",
+                )}
+              >
                 {isVi ? `Hạng ${grade}` : `Grade ${grade}`}
-              </Badge>
+              </Stat.Badge>
             </Stat>
-            <LinearGauge
-              value={total}
-              min={0}
-              max={9}
-              orientation="horizontal"
-              length={240}
-              padding={{ top: 8, right: 10, bottom: 18, left: 10 }}
-              transition={{ type: "spring", visualDuration: 0.35, bounce: 0.14 }}
-              aria-label={isVi ? "Phân bổ điểm A+" : "A+ score breakdown"}
-            >
-              <GaugeZones
-                zones={[
-                  { to: 5, color: "var(--bear)" },
-                  { to: 7, color: "var(--warn)" },
-                  { to: 9, color: "var(--bull)" },
-                ]}
-                width={7}
-                opacity={0.22}
-                gap={3}
-                cap="round"
+            <div className="flex flex-col gap-1">
+              <RangeMeter
+                min={0}
+                max={9}
+                value={total}
+                marker={7}
+                ticks={19}
+                size="compact"
+                color={grade === "A" ? "success" : grade === "B" ? "warning" : "destructive"}
+                formatValue={(v) => `${v}/9`}
+                label={isVi ? "Phân bổ điểm A+" : "A+ score breakdown"}
+                valueText={`${total} out of 9`}
               />
-              <GaugeTickFill
-                count={9}
-                offset={-11}
-                length={4}
-                litLength={6.5}
-                width={2}
-                color={gradeColor}
-                dimColor="color-mix(in oklab, var(--muted-foreground) 25%, transparent)"
+              <RangeMeter.Scale
+                start="0/9"
+                end={isVi ? "Hạng A ≥ 7/9" : "Grade A ≥ 7/9"}
+                className="font-mono text-[11px]"
               />
-              <GaugeArc width={7} color={gradeColor} cap="round" />
-              <GaugeMarks values={[7]} length={12} width={2} color="var(--foreground)" opacity={0.85} />
-              <GaugeDot radius={4.5} color={gradeColor} halo={3} haloColor="var(--card)" />
-              <GaugeTickLabels count={3} offset={-18} fontSize={9} font="mono" color="var(--muted-foreground)" />
-            </LinearGauge>
-          </Card.Content>
-        </Card>
+            </div>
+          </Frame.Panel>
+        </Frame>
 
         <Frame className="min-w-0 lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl">
           <Frame.Header className="py-2 px-3 shrink-0">

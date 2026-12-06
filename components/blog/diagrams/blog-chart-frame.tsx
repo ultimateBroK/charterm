@@ -141,7 +141,7 @@ export function BlogChartStatCard({
     <Card
       size="sm"
       className={cn(
-        "p-3",
+        "p-3 shadow-none",
         meta ? meta.accentSurface : "bg-muted/25 border-border-subtle",
         className,
       )}

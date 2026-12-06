@@ -1,12 +1,12 @@
 "use client";
 
-import { CoinsIcon, LandmarkIcon, TrendingUpIcon, WalletIcon } from "lucide-react";
 import { Kpi } from "@/components/panelui/kpi";
+import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { StatBandCard } from "@/components/ui/stat-band-card";
 import { convertUsdtToCurrency, formatMoney } from "@/lib/gate/format";
 import type { DisplayCurrency, GateAccountSnapshot, GateFxRates } from "@/lib/gate/types";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 type GateKpiStripProps = {
   snapshot: GateAccountSnapshot | null;
@@ -59,154 +59,130 @@ export function GateKpiStrip({
       ? (unrealizedPnlUsdt / m.stocksCostBasisUsdt) * 100
       : 0;
 
-  const shell = compact
-    ? "h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none"
-    : "h-full rounded-2xl p-3 gap-1.5 shadow-none";
-  const valueSize = compact
-    ? "text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none"
-    : "text-kpi-sub sm:text-kpi-hero font-mono font-bold leading-none";
-  const iconBox = compact ? "size-5 rounded-md" : "size-6 rounded-md";
-  const footerPad = compact ? "pt-0.5 text-micro justify-between" : "pt-1 text-micro justify-between";
+  const navTotal = Math.max(0, totalNavUsdt);
+  const stocksSharePct = navTotal > 0 ? Math.min(100, (stocksEquityUsdt / navTotal) * 100) : 0;
+  const earnSharePct = navTotal > 0 ? Math.min(100, (earnTotalUsdt / navTotal) * 100) : 0;
+  const spotSharePct = navTotal > 0 ? Math.min(100, (spotTotalUsdt / navTotal) * 100) : 0;
+  const cashSharePct = navTotal > 0 ? Math.max(0, 100 - stocksSharePct - earnSharePct - spotSharePct) : 0;
 
   return (
-    <div className="grid grid-cols-2 items-stretch gap-1.5 lg:grid-cols-4 shrink-0">
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone="neutral" className={iconBox}>
-            <WalletIcon />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">
-            {isVi ? "Tổng Tài Sản (NAV)" : "Total Net Asset Value"}
-          </Kpi.Title>
-          <Kpi.Actions>
-            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground">
-              {snapshot?.unifiedMode ? snapshot.unifiedMode.toUpperCase() : "GATE"}
-            </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 flex-col items-start justify-end gap-0.5">
-          <Kpi.Value className={valueSize}>
+    <div className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4 shrink-0">
+      {/* Card 1: Total Net Asset Value — Segmented NAV composition */}
+      <StatBandCard
+        compact={compact}
+        title={isVi ? "Tổng Tài Sản (NAV)" : "Total Net Asset Value"}
+        action={snapshot?.unifiedMode ? snapshot.unifiedMode.toUpperCase() : "GATE"}
+        label={`UID ${snapshot?.accountUid || "—"}`}
+        value={
+          <>
             <RollingNumber value={navDisplay} format={fmt} />
             {suffix}
-          </Kpi.Value>
-        </Kpi.Content>
-        <Kpi.Footer className={footerPad}>
-          <span className="font-mono tabular-nums">UID {snapshot?.accountUid || "—"}</span>
-          <span className="font-mono tabular-nums">
-            {currency === "USDT"
-              ? `${(m?.totalNavBtc ?? 0).toFixed(6)} BTC`
-              : formatMoney(totalNavUsdt, "USDT", fx)}
-          </span>
-        </Kpi.Footer>
-      </Kpi>
+          </>
+        }
+        badge={
+          currency === "USDT"
+            ? `${(m?.totalNavBtc ?? 0).toFixed(6)} BTC`
+            : formatMoney(totalNavUsdt, "USDT", fx)
+        }
+      >
+        <Progress
+          size="sm"
+          aria-label={isVi ? "Phân bổ NAV" : "NAV allocation"}
+          segments={
+            navTotal > 0
+              ? [
+                  { value: stocksSharePct, color: "info", label: "Stocks" },
+                  { value: earnSharePct, color: "success", label: "Earn" },
+                  { value: spotSharePct, color: "primary", label: "Spot" },
+                  { value: cashSharePct, color: "muted", label: "Cash" },
+                ]
+              : [{ value: 0, color: "muted" }]
+          }
+        />
+      </StatBandCard>
 
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone={pnlPositive ? "good" : "bad"} className={iconBox}>
-            <TrendingUpIcon />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">
-            {isVi ? "PnL Chưa Chốt & Hôm Nay" : "Unrealized & Today PnL"}
-          </Kpi.Title>
-          <Kpi.Actions>
-            <span
-              className={cn(
-                "rounded px-1.5 py-0.5 font-mono text-micro tabular-nums",
-                pnlPositive
-                  ? "bg-success/15 text-[var(--success)]"
-                  : "bg-destructive/15 text-destructive",
-              )}
-            >
-              {pnlPct >= 0 ? "+" : ""}
-              {pnlPct.toFixed(2)}%
-            </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 flex-col items-start justify-end gap-0.5">
-          <Kpi.Value
-            className={cn(
-              valueSize,
-              pnlPositive ? "text-[var(--success)]" : "text-destructive",
-            )}
-          >
+      {/* Card 2: Unrealized & Today PnL — Kpi.Trend + Today footer */}
+      <StatBandCard
+        compact={compact}
+        title={isVi ? "PnL Chưa Chốt & Hôm Nay" : "Unrealized & Today PnL"}
+        action={<Kpi.Trend value={pnlPct} variant="badge" />}
+        label={isVi ? "Lãi / lỗ chưa chốt" : "Unrealized return"}
+        value={
+          <>
             {unrealizedPnlUsdt > 0 ? "+" : ""}
             <RollingNumber value={pnlDisplay} format={fmt} />
             {suffix}
-          </Kpi.Value>
-        </Kpi.Content>
-        <Kpi.Footer className={footerPad}>
-          <span>{isVi ? "Hôm nay:" : "Today:"}</span>
-          <span
-            className={cn(
-              "font-mono font-medium tabular-nums",
-              todayPositive ? "text-[var(--success)]" : "text-destructive",
-            )}
-          >
-            {formatMoney(todayPnlUsdt, currency, fx, { signed: true })}
-          </span>
-        </Kpi.Footer>
-      </Kpi>
-
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone="neutral" className={iconBox}>
-            <LandmarkIcon />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">
-            Gate Stocks / ETF
-          </Kpi.Title>
-          <Kpi.Actions>
-            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground tabular-nums">
-              {snapshot?.stockPositions.length ?? 0} {isVi ? "mã" : "pos"}
+          </>
+        }
+        valueClassName={pnlPositive ? "text-[var(--success)]" : "text-destructive"}
+        footer={
+          <>
+            <span>{isVi ? "Hôm nay:" : "Today:"}</span>
+            <span
+              className={
+                todayPositive
+                  ? "font-mono font-semibold text-[var(--success)]"
+                  : "font-mono font-semibold text-destructive"
+              }
+            >
+              {formatMoney(todayPnlUsdt, currency, fx, { signed: true })}
             </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 flex-col items-start justify-end gap-0.5">
-          <Kpi.Value className={valueSize}>
+          </>
+        }
+      />
+
+      {/* Card 3: Gate Stocks / ETF — Share of NAV progress */}
+      <StatBandCard
+        compact={compact}
+        title="Gate Stocks / ETF"
+        action={`${snapshot?.stockPositions.length ?? 0} ${isVi ? "mã" : "pos"}`}
+        label={isVi ? "Giá trị cổ phiếu" : "Equities value"}
+        value={
+          <>
             <RollingNumber value={stocksDisplay} format={fmt} />
             {suffix}
-          </Kpi.Value>
-        </Kpi.Content>
-        <Kpi.Footer className={footerPad}>
-          <span className="tabular-nums">{isVi ? "Tiền mặt:" : "Cash:"} {formatMoney(stocksCashUsdt, currency, fx)}</span>
-          <span className="font-mono tabular-nums">
-            {totalNavUsdt > 0 ? `${((stocksEquityUsdt / totalNavUsdt) * 100).toFixed(1)}%` : "0%"}
-          </span>
-        </Kpi.Footer>
-      </Kpi>
+          </>
+        }
+        badge={`${isVi ? "Tiền mặt:" : "Cash:"} ${formatMoney(stocksCashUsdt, currency, fx)}`}
+      >
+        <Progress
+          value={stocksSharePct}
+          size="sm"
+          color="info"
+          label={isVi ? "Tỷ trọng NAV" : "Share of NAV"}
+          showValueLabel
+          aria-label="Stocks share of NAV"
+        />
+      </StatBandCard>
 
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone="good" className={iconBox}>
-            <CoinsIcon />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">
-            {isVi ? "Cổ Tức, Earn & Spot" : "Dividends, Earn & Spot"}
-          </Kpi.Title>
-          <Kpi.Actions>
-            <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground tabular-nums">
-              Fee {formatMoney(totalStockFeesUsdt, "USDT", fx)}
-            </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 flex-col items-start justify-end gap-0.5">
-          <Kpi.Value className={valueSize}>
+      {/* Card 4: Dividends, Earn & Spot — Compact footer breakdown */}
+      <StatBandCard
+        compact={compact}
+        title={isVi ? "Cổ Tức, Earn & Spot" : "Dividends, Earn & Spot"}
+        action={`Fee ${formatMoney(totalStockFeesUsdt, "USDT", fx)}`}
+        label={isVi ? "Tổng lợi suất thụ động" : "Dividends & Earn"}
+        value={
+          <>
             <RollingNumber value={yieldDisplay} format={fmt} />
             {suffix}
-          </Kpi.Value>
-        </Kpi.Content>
-        <Kpi.Footer className={footerPad}>
-          <span className="tabular-nums">
-            {isVi ? "Cổ tức:" : "Div:"}{" "}
-            {formatMoney(totalDividendsUsdt, currency, fx, {
-              decimals: currency === "USDT" ? 4 : undefined,
-            })}
-          </span>
-          <span className="font-mono tabular-nums">
-            Spot {formatMoney(spotTotalUsdt, currency, fx)}
-          </span>
-        </Kpi.Footer>
-      </Kpi>
+          </>
+        }
+        footer={
+          <>
+            <span>
+              {isVi ? "Cổ tức:" : "Div:"}{" "}
+              <strong className="font-mono text-foreground">
+                {formatMoney(totalDividendsUsdt, currency, fx, {
+                  decimals: currency === "USDT" ? 4 : undefined,
+                })}
+              </strong>
+            </span>
+            <span>
+              Spot <strong className="font-mono text-foreground">{formatMoney(spotTotalUsdt, currency, fx)}</strong>
+            </span>
+          </>
+        }
+      />
     </div>
   );
 }
