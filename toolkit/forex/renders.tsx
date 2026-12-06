@@ -132,13 +132,13 @@ export const EconomicCalendarRender = createToolRenderer<
   },
   { scope?: string; currency?: string }
 >({
-  title: ({ isVi }) => (isVi ? "Lịch kinh tế (Forex Factory)" : "Economic Calendar (Forex Factory)"),
+  title: ({ isVi }) => (isVi ? "Lịch kinh tế" : "Economic Calendar"),
   badge: ({ isVi, data }) => {
     const count = data?.events?.length ?? 0;
     return isVi ? `${count} sự kiện` : `${count} events`;
   },
   loadingMessage: ({ isVi }) =>
-    isVi ? "Đang tải lịch kinh tế (Forex Factory)…" : "Loading economic calendar (Forex Factory)…",
+    isVi ? "Đang tải lịch kinh tế…" : "Loading economic calendar…",
   render: ({ data }) => (
     <div className="my-1">
       <CalendarPanel

@@ -70,7 +70,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     command: "/news",
     aliases: ["/cal"],
     label: "Lịch kinh tế & tin tức tác động",
-    description: "Tra cứu sự kiện kinh tế Forex Factory & FXEmpire theo scope và mức tác động.",
+    description: "Tra cứu sự kiện kinh tế (TradingView, Biquote & FXEmpire) theo scope và mức tác động.",
     example: "/news today high",
     category: "market",
     guidanceText: `📰 **Cú Pháp Lịch Kinh Tế & Tin Tức (/news)**:

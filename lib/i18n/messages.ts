@@ -111,7 +111,8 @@ export function localizeError(
   if (
     lower.includes("calendar") ||
     lower.includes("lịch kinh tế") ||
-    lower.includes("forex factory") ||
+    lower.includes("tradingview") ||
+    lower.includes("biquote") ||
     lower.includes("fxempire")
   ) {
     return locale === "vi"

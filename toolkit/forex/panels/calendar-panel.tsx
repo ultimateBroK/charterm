@@ -143,8 +143,6 @@ function HeaderBar({
   return (
     <div className="mb-2 flex flex-wrap items-center gap-x-2 px-0.5 text-[11px] text-muted-foreground">
       <span className="font-medium text-foreground">{t.calendar.panelTitle}</span>
-      <span className="opacity-40">·</span>
-      <span>{t.calendar.ffWeek}</span>
       {highImpactCount != null ? (
         <>
           <span className="opacity-40">·</span>

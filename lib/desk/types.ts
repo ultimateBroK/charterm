@@ -87,8 +87,8 @@ export type DeskCalendarResponse = {
   weekOffset?: number;
   cached?: boolean;
   fetchedAt: string;
-  /** fxempire | forexfactory (scrapling) | forexfactory-weekly */
-  source?: "fxempire" | "forexfactory" | "forexfactory-weekly";
+  /** tradingview | biquote | fxempire */
+  source?: "tradingview" | "biquote" | "fxempire";
   /** True when upstreams failed and the last successful fetch is served. */
   stale?: boolean;
 };

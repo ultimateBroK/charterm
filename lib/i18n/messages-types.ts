@@ -486,7 +486,6 @@ export type Messages = {
     previous: string;
     eventsCount: string;
     panelTitle: string;
-    ffWeek: string;
     highCount: string;
     colTime: string;
     colImpact: string;
@@ -522,9 +521,9 @@ export type Messages = {
     now: string;
     moreEvents: string;
     source: string;
+    sourceTv: string;
+    sourceBq: string;
     sourceFx: string;
-    sourceFfNoActual: string;
-    sourceFfScrapling: string;
     sourceLabel: string;
     stale: string;
     pending: string;

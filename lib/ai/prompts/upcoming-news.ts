@@ -17,7 +17,7 @@ export async function loadUpcomingHighImpactNewsLine(
 ): Promise<string | null> {
   try {
     const res = await Promise.race([
-      fetchEconomicCalendar({ preferredSource: "forexfactory" }),
+      fetchEconomicCalendar({ preferredSource: "tradingview" }),
       new Promise<null>((resolve) =>
         setTimeout(() => resolve(null), NEWS_RACE_TIMEOUT_MS),
       ),

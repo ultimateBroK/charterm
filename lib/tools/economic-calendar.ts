@@ -91,7 +91,7 @@ export async function runEconomicCalendar(args: EconomicCalendarInput) {
 
   return {
     kind: "economic_calendar" as const,
-    source: "forexfactory-weekly" as const,
+    source: result.source,
     from: events[0]?.at ?? result.from,
     to: events[events.length - 1]?.at ?? result.to,
     cached: result.cached,
@@ -182,7 +182,7 @@ function applyScope(
 
 export const economicCalendarTool = tool({
   description:
-    "Economic calendar for the current week (Forex Factory weekly feed). " +
+    "Economic calendar for the current week (TradingView, Biquote, and FXEmpire feeds). " +
     "Scopes: today (default) | week | tomorrow | next_24h | upcoming_high. " +
     "Defaults to Medium and High impact events for specified symbol/currencies. " +
     "Do not invent events.",
@@ -191,7 +191,7 @@ export const economicCalendarTool = tool({
     z.union([
       z.object({
         kind: z.literal("economic_calendar"),
-        source: z.literal("forexfactory-weekly"),
+        source: z.enum(["tradingview", "biquote", "fxempire"]),
         from: z.string(),
         to: z.string(),
         cached: z.boolean().optional(),

@@ -4,6 +4,7 @@ import {
   filterCalendarEvents,
   type CalendarEvent,
   type CalendarImpact,
+  type CalendarPreferredSource,
 } from "@/lib/forex/calendar";
 
 import type { DeskCalendarResponse } from "./types";
@@ -118,7 +119,7 @@ export async function buildDeskCalendar(options?: {
   currencies?: string[];
   minImpact?: CalendarImpact;
   limit?: number;
-  source?: "forexfactory" | "fxempire";
+  source?: CalendarPreferredSource;
   bypassCache?: boolean;
   weekOffset?: number;
 }): Promise<DeskCalendarResponse> {
@@ -126,7 +127,7 @@ export async function buildDeskCalendar(options?: {
   const scope: DeskCalendarScope =
     weekOffset !== 0 ? "week" : (options?.scope ?? "week");
   const limit = options?.limit ?? (weekOffset !== 0 ? 200 : 60);
-  const preferredSource = options?.source ?? "forexfactory";
+  const preferredSource = options?.source ?? "tradingview";
   const week = await fetchEconomicCalendar({
     preferredSource,
     bypassCache: options?.bypassCache,

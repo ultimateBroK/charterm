@@ -34,7 +34,9 @@ export const GET = createApiHandler({
     const weekOffset = weekOffsetRaw != null ? clampWeekOffset(Number(weekOffsetRaw)) : 0;
     const sourceParam = url.searchParams.get("source")?.toLowerCase();
     const source =
-      sourceParam === "fxempire" || sourceParam === "forexfactory"
+      sourceParam === "tradingview" ||
+      sourceParam === "biquote" ||
+      sourceParam === "fxempire"
         ? sourceParam
         : undefined;
     const refreshParam = url.searchParams.get("refresh")?.toLowerCase();

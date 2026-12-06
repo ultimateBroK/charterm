@@ -382,9 +382,9 @@ describe("forexSmcTool", () => {
 function seedCalendar() {
   const soon = new Date(Date.now() + 3 * 24 * 3600_000).toISOString();
   cacheSet(
-    "ff_scrapling_calendar_week_v1",
+    "tradingview_calendar_week_v1",
     {
-      source: "forexfactory",
+      source: "tradingview",
       fetchedAt: new Date().toISOString(),
       cached: false,
       from: soon,
