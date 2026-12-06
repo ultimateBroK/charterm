@@ -1,11 +1,14 @@
 "use client";
 
-import React from "react";
-import { DollarSign, Target, Percent, PieChart } from "lucide-react";
+import React, { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
+import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
+import { LineChart } from "@/components/panelui/line-chart";
+import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { useI18n } from "@/lib/i18n";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
 export interface OverviewKpiBentoProps {
@@ -14,316 +17,429 @@ export interface OverviewKpiBentoProps {
 }
 
 export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, className }) => {
-  const isNetProfit = data.netPnL >= 0;
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+
   const totalTrades =
     data.tradingActivity?.totalTrades ??
     data.winsCount + data.lossesCount + data.beCount;
   const profitFactor = data.profitFactor ?? 0;
-  const pfTone = profitFactor >= 1.5 ? "good" : profitFactor >= 1.0 ? "neutral" : "bad";
-  const pfBadgeVariant = profitFactor >= 1.5 ? "success" : profitFactor >= 1.0 ? "warning" : "destructive";
-  const rrRatioPct =
-    data.lossesCount === 0 && data.winsCount > 0
-      ? 100
-      : Math.min(((data.avgRealizedRR || 0) / (data.targetRR || 2)) * 100, 100);
   const quant = data.quantMetrics;
   const sqnVal = quant?.sqn ?? 0;
-  const consistencyPct = quant?.consistencyBestDayPct ?? 0;
+  const sharpeVal = quant?.sharpe ?? 0;
   const maxDdUsd = quant?.maxDrawdownUsd ?? 0;
+  const maxDdPct = quant?.maxDrawdownPct ?? 0;
+  const currentDdUsd = quant?.currentDrawdownUsd ?? 0;
+  const longestRecTrades = quant?.longestRecoveryTrades ?? 0;
   const streakCount = quant?.currentStreakCount ?? 0;
   const streakType = quant?.currentStreakType ?? "flat";
+  const maxWinStreak = data.streaksAndPatterns?.maxWinStreak ?? 0;
+
+  const winRate = data.winRatePercent ?? 0;
+  const winRateDelta = data.winRateChangePercent ?? 0;
+  const wins = data.winsCount ?? 0;
+  const losses = data.lossesCount ?? 0;
+  const bes = data.beCount ?? 0;
+  const outcomeTotal = Math.max(1, wins + losses + bes);
+
+  // Mathematically coherent Expectancy & Breakeven Edge
+  const avgWin = data.pnlStats?.avgWinningTrade ?? 0;
+  const avgLoss = Math.abs(data.pnlStats?.avgLosingTrade ?? 0);
+  const expectancyUsd =
+    data.pnlStats?.avgTradePnL ??
+    (totalTrades > 0 ? data.netPnL / totalTrades : 0);
+  const payoffRatio = avgLoss > 0 ? avgWin / avgLoss : data.avgRealizedRR ?? 0;
+  const breakevenWinRate = payoffRatio > 0 ? (1 / (1 + payoffRatio)) * 100 : 50;
+  const edgeOverBreakeven = totalTrades > 0 ? winRate - breakevenWinRate : 0;
+
+  // Underwater drawdown curve (distinct from equity curve in AccountSpine)
+  const drawdownChartData = useMemo(() => {
+    const pts = data.cumulativePnl?.points ?? [];
+    if (pts.length > 1) {
+      let runningPeak = 0;
+      return pts.map((pt, idx) => {
+        if (pt.cumulativePnl > runningPeak) runningPeak = pt.cumulativePnl;
+        const dd = Math.min(0, pt.cumulativePnl - runningPeak);
+        return {
+          label: pt.date || `T${idx + 1}`,
+          value: Number(dd.toFixed(2)),
+        };
+      });
+    }
+    return [
+      { label: "Start", value: 0 },
+      { label: "Now", value: Math.min(0, currentDdUsd) },
+    ];
+  }, [data.cumulativePnl?.points, currentDdUsd]);
+
+  const hasDrawdown = maxDdUsd < -0.01;
+  const isAtPeak = Math.abs(currentDdUsd) < 0.5;
+  const pfVariant =
+    totalTrades === 0
+      ? "secondary"
+      : profitFactor >= 1.5
+        ? "success"
+        : profitFactor >= 1.0
+          ? "info"
+          : "destructive";
+  const pfLabel =
+    totalTrades === 0
+      ? isVi
+        ? "Chưa có lệnh"
+        : "No trades"
+      : profitFactor >= 1.5
+        ? isVi
+          ? "Hiệu suất cao"
+          : "Strong edge"
+        : profitFactor >= 1.0
+          ? isVi
+            ? "Có lợi nhuận"
+            : "Net positive"
+          : isVi
+            ? "Giảm rủi ro"
+            : "Below 1.0";
 
   return (
-    <div className={cn("grid grid-cols-2 lg:grid-cols-4 gap-2", className)}>
-      {/* Card 1: Net P&L */}
-      <Kpi
-        surface
-        className={cn(
-          "rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between",
-          isNetProfit ? "border-bull/35" : "border-bear/35",
-        )}
-      >
-        <Kpi.Header>
-          <Kpi.Icon tone={isNetProfit ? "good" : "bad"} className="size-5 rounded-md">
-            <DollarSign className="size-3" />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
-            Net P&amp;L
-          </Kpi.Title>
-          <Kpi.Actions>
-            <Kpi.Trend
-              value={data.netPnLChangePercent}
-              variant="badge"
-              caption="ROI"
-            />
-          </Kpi.Actions>
-        </Kpi.Header>
+    <Frame variant="band" className={cn("min-w-0", className)}>
+      <Frame.Panel className="p-0 overflow-hidden">
+        <Kpi.Group
+          orientation="horizontal"
+          className={cn(
+            "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0",
+            "divide-y sm:divide-y-0 lg:divide-x divide-border/60",
+            "sm:[&>*:nth-child(odd)]:border-r sm:[&>*:nth-child(n+3)]:border-t",
+            "lg:[&>*:nth-child(odd)]:border-r-0 lg:[&>*:nth-child(n+3)]:border-t-0",
+            "*:px-3 *:py-2.5 *:first:ps-3 *:last:pe-3",
+          )}
+        >
+          {/* Cell 1: Max Drawdown & Underwater Curve */}
+          <Kpi className="justify-between gap-1.5">
+            <Kpi.Header className="gap-1.5">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+                {isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge
+                  variant={!hasDrawdown ? "success" : Math.abs(maxDdPct) >= 6 ? "destructive" : "warning"}
+                  size="sm"
+                  className="font-mono shrink-0"
+                >
+                  {hasDrawdown
+                    ? `-${Math.abs(maxDdPct).toFixed(1)}% DD`
+                    : isVi
+                      ? "Đỉnh mới"
+                      : "At Peak"}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
 
-        <Kpi.Content layout="inline" className="items-end gap-2">
-          <Kpi.Stat>
-            <Kpi.Value className={cn("text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none", isNetProfit ? "text-bull" : "text-bear")}>
-              <RollingNumber
-                value={data.netPnL}
-                format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
-              />
-            </Kpi.Value>
-          </Kpi.Stat>
-          <Kpi.Chart
-            data={data.sparklineData.map((point) => point.value)}
-            color={isNetProfit ? "success" : "destructive"}
-            filled
-            height={22}
-            strokeWidth={1.5}
-            className="w-18 sm:w-22 shrink-0"
-            aria-label="Net P&L trend"
-          />
-        </Kpi.Content>
-
-        <Kpi.Footer className="justify-between text-micro border-t border-border/50 pt-1 tabular-nums gap-1">
-          <span className="inline-flex items-baseline gap-1">
-            <span>Peak:</span>
-            <strong className="text-bull font-semibold font-mono">
-              <RollingNumber
-                value={data.cumulativePnl?.peak ?? 0}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
-                duration={380}
-              />
-            </strong>
-          </span>
-          <span className="inline-flex items-baseline gap-1">
-            <span>Max DD:</span>
-            <strong className="text-bear font-semibold font-mono">
-              <RollingNumber
-                value={maxDdUsd}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
-                duration={380}
-              />
-            </strong>
-          </span>
-          <span className="hidden xl:inline-flex items-baseline gap-1">
-            <span>Trough:</span>
-            <strong className="text-bear font-semibold font-mono">
-              <RollingNumber
-                value={data.cumulativePnl?.trough ?? 0}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
-                duration={380}
-              />
-            </strong>
-          </span>
-        </Kpi.Footer>
-      </Kpi>
-
-      {/* Card 2: Average Realized R:R */}
-      <Kpi surface className="rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between">
-        <Kpi.Header>
-          <Kpi.Icon tone="neutral" className="size-5 rounded-md bg-info/15 text-info">
-            <Target className="size-3" />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
-            Avg Realized R:R
-          </Kpi.Title>
-          <Kpi.Actions>
-            <Badge variant="info" size="sm" className="font-mono shrink-0">
-              Target {data.targetRR || 2}:1
-            </Badge>
-          </Kpi.Actions>
-        </Kpi.Header>
-
-        <Kpi.Content layout="below" className="items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <Kpi.Value className="text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none">
-              {data.lossesCount === 0 && data.winsCount > 0 ? (
-                "Max"
-              ) : (
-                <span className="inline-flex items-baseline">
+            <Kpi.Content layout="inline" className="items-end gap-2">
+              <Kpi.Stat className="gap-0">
+                <Kpi.Value
+                  className={cn(
+                    "text-lg sm:text-xl font-mono font-semibold leading-none",
+                    hasDrawdown ? "text-bear" : "text-bull",
+                  )}
+                >
                   <RollingNumber
-                    value={data.avgRealizedRR ?? 0}
-                    format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                    value={maxDdUsd}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 0,
+                    }}
                   />
-                  R
+                </Kpi.Value>
+              </Kpi.Stat>
+              <LineChart
+                data={drawdownChartData}
+                xDataKey="label"
+                compact
+                height={30}
+                curve="monotone"
+                className="w-20 sm:w-22 shrink-0"
+                label={isVi ? "Đường sụt giảm vốn" : "Underwater drawdown"}
+              >
+                <LineChart.Area
+                  dataKey="value"
+                  color={hasDrawdown ? "destructive" : "success"}
+                  opacity={0.22}
+                />
+                <LineChart.Line
+                  dataKey="value"
+                  color={hasDrawdown ? "destructive" : "success"}
+                  strokeWidth={1.75}
+                />
+                <LineChart.ReferenceLine y={0} dashArray="2 3" color="muted-foreground" />
+                <LineChart.Tooltip
+                  showLabel={false}
+                  formatValue={(v) => (v < 0 ? `-$${Math.abs(v).toFixed(2)}` : "$0.00")}
+                />
+              </LineChart>
+            </Kpi.Content>
+
+            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+              <span className="inline-flex items-baseline gap-1">
+                <span>{isVi ? "Đỉnh" : "Peak"}</span>
+                <strong className="text-bull font-semibold font-mono">
+                  <RollingNumber
+                    value={Math.max(0, data.cumulativePnl?.peak ?? 0)}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 0,
+                    }}
+                    duration={380}
+                  />
+                </strong>
+              </span>
+              <span className="inline-flex items-baseline gap-1">
+                <span>{isVi ? "Hiện tại" : "Current"}</span>
+                <strong className={cn("font-semibold font-mono", isAtPeak ? "text-bull" : "text-warn")}>
+                  {isAtPeak ? "$0" : `-$${Math.abs(currentDdUsd).toFixed(0)}`}
+                </strong>
+                {longestRecTrades > 0 && (
+                  <span className="text-muted-foreground font-mono">· {longestRecTrades}T</span>
+                )}
+              </span>
+            </Kpi.Footer>
+          </Kpi>
+
+          {/* Cell 2: Expectancy & Breakeven Edge */}
+          <Kpi className="justify-between gap-1.5">
+            <Kpi.Header className="gap-1.5">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+                {isVi ? "Kỳ vọng" : "Expectancy"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge
+                  variant={
+                    totalTrades === 0
+                      ? "secondary"
+                      : edgeOverBreakeven >= 5
+                        ? "success"
+                        : edgeOverBreakeven >= 0
+                          ? "info"
+                          : "destructive"
+                  }
+                  size="sm"
+                  className="font-mono shrink-0"
+                  title={isVi ? "Lợi thế win rate so với điểm hòa vốn" : "Win rate edge above breakeven"}
+                >
+                  {totalTrades > 0
+                    ? `${edgeOverBreakeven >= 0 ? "+" : ""}${edgeOverBreakeven.toFixed(1)}% vs BE`
+                    : isVi
+                      ? "Chưa có dữ liệu"
+                      : "No edge"}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
+
+            <Kpi.Content className="items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1 min-w-0">
+                <Kpi.Value
+                  className={cn(
+                    "text-lg sm:text-xl font-mono font-semibold leading-none",
+                    expectancyUsd > 0 ? "text-bull" : expectancyUsd < 0 ? "text-bear" : "text-foreground",
+                  )}
+                >
+                  <RollingNumber
+                    value={expectancyUsd}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      signDisplay: "exceptZero",
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }}
+                  />
+                </Kpi.Value>
+                <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                  {isVi ? "/lệnh" : "/trade"}
+                </span>
+              </div>
+              {totalTrades >= 2 ? (
+                <Badge
+                  variant={sqnVal >= 2 ? "success" : sqnVal >= 1 ? "info" : "secondary"}
+                  size="sm"
+                  className="font-mono shrink-0"
+                  title="System Quality Number (Van Tharp)"
+                >
+                  SQN {sqnVal.toFixed(2)}
+                </Badge>
+              ) : null}
+            </Kpi.Content>
+
+            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+              <span>
+                Payoff{" "}
+                <strong className="font-mono text-foreground">
+                  {losses === 0 && wins > 0 ? "Max" : `${payoffRatio.toFixed(2)}:1`}
+                </strong>
+              </span>
+              <span>
+                BE WR{" "}
+                <strong className="font-mono text-foreground">
+                  {breakevenWinRate.toFixed(1)}%
+                </strong>
+              </span>
+            </Kpi.Footer>
+          </Kpi>
+
+          {/* Cell 3: Win Rate & Outcome Distribution */}
+          <Kpi className="justify-between gap-1.5">
+            <Kpi.Header className="gap-1.5">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+                {isVi ? "Tỷ lệ thắng" : "Win Rate"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Kpi.Trend
+                  value={winRateDelta}
+                  variant="badge"
+                  caption={isVi ? "tuần" : "vs wk"}
+                />
+              </Kpi.Actions>
+            </Kpi.Header>
+
+            <div className="space-y-1.5">
+              <Kpi.Content className="items-baseline justify-between gap-2">
+                <Kpi.Value className="text-lg sm:text-xl font-mono font-semibold leading-none">
+                  <RollingNumber
+                    value={winRate / 100}
+                    format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                  />
+                </Kpi.Value>
+                <div className="flex items-center gap-1 font-mono text-[11px] shrink-0">
+                  <span className="text-bull font-semibold">{wins}W</span>
+                  <span className="text-muted-foreground">/</span>
+                  <span className="text-bear font-semibold">{losses}L</span>
+                  {bes > 0 && (
+                    <>
+                      <span className="text-muted-foreground">/</span>
+                      <span className="text-muted-foreground font-semibold">{bes}BE</span>
+                    </>
+                  )}
+                </div>
+              </Kpi.Content>
+
+              <Progress
+                size="xs"
+                aria-label={`${wins} wins, ${losses} losses`}
+                segments={
+                  wins + losses + bes > 0
+                    ? [
+                        { value: (wins / outcomeTotal) * 100, color: "success", label: "Wins" },
+                        { value: (bes / outcomeTotal) * 100, color: "muted", label: "BE" },
+                        { value: (losses / outcomeTotal) * 100, color: "destructive", label: "Losses" },
+                      ]
+                    : [{ value: 0, color: "muted" }]
+                }
+              />
+            </div>
+
+            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+              <span>
+                {isVi ? "Chuỗi thắng:" : "Best streak:"}{" "}
+                <strong className="font-mono text-foreground">{maxWinStreak}W</strong>
+              </span>
+              <span>
+                {isVi ? "Hiện tại:" : "Current:"}{" "}
+                <strong
+                  className={cn(
+                    "font-mono",
+                    streakType === "win"
+                      ? "text-bull"
+                      : streakType === "loss"
+                        ? "text-bear"
+                        : "text-muted-foreground",
+                  )}
+                >
+                  {streakCount > 0 && streakType !== "flat"
+                    ? `${streakCount}${streakType === "win" ? "W" : "L"}`
+                    : "—"}
+                </strong>
+              </span>
+            </Kpi.Footer>
+          </Kpi>
+
+          {/* Cell 4: Profit Factor & Risk-Adjusted Ratio */}
+          <Kpi className="justify-between gap-1.5">
+            <Kpi.Header className="gap-1.5">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+                Profit Factor
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge variant={pfVariant} size="sm" className="shrink-0">
+                  {pfLabel}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
+
+            <Kpi.Content className="items-baseline justify-between gap-2">
+              <Kpi.Value
+                className={cn(
+                  "text-lg sm:text-xl font-mono font-semibold leading-none",
+                  profitFactor >= 1.0 ? "text-bull" : "text-bear",
+                )}
+              >
+                <RollingNumber
+                  value={profitFactor}
+                  format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                />
+              </Kpi.Value>
+              {totalTrades >= 2 ? (
+                <Badge
+                  variant={sharpeVal >= 1 ? "success" : sharpeVal >= 0 ? "secondary" : "destructive"}
+                  size="sm"
+                  className="font-mono shrink-0"
+                  title="Annualized Sharpe Ratio"
+                >
+                  Sharpe {sharpeVal.toFixed(2)}
+                </Badge>
+              ) : (
+                <span className="text-[11px] font-mono text-muted-foreground">
+                  {totalTrades} {isVi ? "lệnh" : totalTrades === 1 ? "trade" : "trades"}
                 </span>
               )}
-            </Kpi.Value>
-            <span className="text-micro text-muted-foreground font-mono inline-flex items-baseline gap-1 shrink-0">
-              <span>Ratio:</span>
-              <strong className="text-info font-bold">
-                {data.lossesCount === 0 && data.winsCount > 0 ? (
-                  "100%"
-                ) : (
+            </Kpi.Content>
+
+            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+              <span className="inline-flex items-baseline gap-1">
+                <span>{isVi ? "TB thắng" : "Avg Win"}</span>
+                <strong className="text-bull font-semibold font-mono">
                   <RollingNumber
-                    value={(data.avgRealizedRR || 0) / (data.targetRR || 2)}
-                    format={{ style: "percent", maximumFractionDigits: 0 }}
-                    duration={320}
+                    value={avgWin}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }}
+                    duration={350}
                   />
-                )}
-              </strong>
-            </span>
-          </div>
-          {totalTrades >= 2 && (
-            <Badge
-              variant={sqnVal >= 2 ? "success" : sqnVal >= 1 ? "info" : "secondary"}
-              size="sm"
-              className="font-mono shrink-0"
-              title="System Quality Number (Van Tharp)"
-            >
-              SQN {sqnVal.toFixed(2)}
-            </Badge>
-          )}
-        </Kpi.Content>
-
-        <Kpi.Progress
-          value={Math.min(((data.avgRealizedRR || 0) / 5) * 100, 100)}
-          color="info"
-          size="xs"
-          label={`Target attainment (${Math.round(rrRatioPct)}%)`}
-          className="pt-1 border-t border-border/50"
-        />
-      </Kpi>
-
-      {/* Card 3: Win Rate */}
-      <Kpi surface className="rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between">
-        <Kpi.Header>
-          <Kpi.Icon tone="good" className="size-5 rounded-md">
-            <Percent className="size-3" />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
-            Win Rate
-          </Kpi.Title>
-          <Kpi.Actions>
-            <Kpi.Trend
-              value={data.winRateChangePercent ?? 0}
-              variant="badge"
-              caption="vs wk"
-            />
-          </Kpi.Actions>
-        </Kpi.Header>
-
-        <Kpi.Content layout="below" className="items-baseline gap-2">
-          <Kpi.Value className="text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none">
-            <RollingNumber
-              value={(data.winRatePercent ?? 0) / 100}
-              format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-            />
-          </Kpi.Value>
-          <div className="flex items-center gap-1 font-mono text-micro shrink-0 flex-wrap">
-            <Badge variant="success" size="sm" className="font-bold">
-              <RollingNumber value={data.winsCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />W
-            </Badge>
-            <Badge variant="destructive" size="sm" className="font-bold">
-              <RollingNumber value={data.lossesCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />L
-            </Badge>
-            {(data.beCount ?? 0) > 0 && (
-              <Badge variant="secondary" size="sm" className="font-bold">
-                <RollingNumber value={data.beCount ?? 0} format={{ maximumFractionDigits: 0 }} duration={280} />BE
-              </Badge>
-            )}
-            {streakCount >= 2 && streakType !== "flat" && (
-              <Badge
-                variant={streakType === "win" ? "success" : "warning"}
-                size="sm"
-                className="font-bold"
-                title="Current active streak"
-              >
-                {streakCount}{streakType === "win" ? "W" : "L"} strk
-              </Badge>
-            )}
-          </div>
-        </Kpi.Content>
-
-        <Kpi.Progress
-          value={data.winRatePercent ?? 0}
-          color={
-            (data.winRatePercent ?? 0) >= 50
-              ? "success"
-              : (data.winRatePercent ?? 0) >= 35
-                ? "warning"
-                : "destructive"
-          }
-          size="xs"
-          label={`${data.winsCount ?? 0}W / ${data.lossesCount ?? 0}L`}
-          className="pt-1 border-t border-border/50"
-        />
-      </Kpi>
-
-      {/* Card 4: Profit Factor */}
-      <Kpi
-        surface
-        className={cn(
-          "rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 justify-between",
-          profitFactor >= 1.5
-            ? "border-bull/35"
-            : profitFactor >= 1.0
-              ? "border-warn/35"
-              : "border-bear/35",
-        )}
-      >
-        <Kpi.Header>
-          <Kpi.Icon tone={pfTone} className="size-5 rounded-md">
-            <PieChart className="size-3" />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
-            Profit Factor
-          </Kpi.Title>
-          <Kpi.Actions>
-            <Badge variant={pfBadgeVariant} size="sm" className="font-bold uppercase tracking-tight shrink-0">
-              {profitFactor >= 1.5
-                ? "EXCELLENT"
-                : profitFactor >= 1.0
-                  ? "PROFITABLE"
-                  : "REDUCE RISK"}
-            </Badge>
-          </Kpi.Actions>
-        </Kpi.Header>
-
-        <Kpi.Content layout="below" className="items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <Kpi.Value className={cn("text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none", profitFactor >= 1.0 ? "text-bull" : "text-bear")}>
-              <RollingNumber
-                value={profitFactor}
-                format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-              />
-            </Kpi.Value>
-            <div className="text-micro text-muted-foreground font-sans tabular-nums shrink-0">
-              Total:{" "}
-              <strong className="text-foreground font-semibold font-mono">
-                <RollingNumber value={totalTrades} />
-              </strong>
-            </div>
-          </div>
-          {consistencyPct > 0 && (
-            <Badge
-              variant={consistencyPct > 30 ? "warning" : "success"}
-              size="sm"
-              className="font-mono shrink-0"
-              title="Best single day share of net profit (Prop consistency)"
-            >
-              Best Day {consistencyPct.toFixed(0)}%
-            </Badge>
-          )}
-        </Kpi.Content>
-
-        <Kpi.Footer className="justify-between text-micro border-t border-border/50 pt-1 tabular-nums">
-          <span className="inline-flex items-baseline gap-1">
-            <span>Avg Win:</span>
-            <strong className="text-bull font-semibold font-mono">
-              <RollingNumber
-                value={data.pnlStats?.avgWinningTrade ?? 0}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                duration={350}
-              />
-            </strong>
-          </span>
-          <span className="inline-flex items-baseline gap-1">
-            <span>Avg Loss:</span>
-            <strong className="text-bear font-semibold font-mono">
-              <RollingNumber
-                value={data.pnlStats?.avgLosingTrade ?? 0}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-                duration={350}
-              />
-            </strong>
-          </span>
-        </Kpi.Footer>
-      </Kpi>
-    </div>
+                </strong>
+              </span>
+              <span className="inline-flex items-baseline gap-1">
+                <span>{isVi ? "TB thua" : "Avg Loss"}</span>
+                <strong className="text-bear font-semibold font-mono">
+                  <RollingNumber
+                    value={avgLoss}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }}
+                    duration={350}
+                  />
+                </strong>
+              </span>
+            </Kpi.Footer>
+          </Kpi>
+        </Kpi.Group>
+      </Frame.Panel>
+    </Frame>
   );
 };

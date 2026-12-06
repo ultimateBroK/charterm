@@ -256,13 +256,13 @@ export const OverviewDistributionMatrix: React.FC<
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="flex-1 min-h-0 rounded-xl p-2.5 flex flex-col justify-between gap-2">
+        <Frame.Panel className="flex-1 min-h-0 rounded-xl p-2.5 flex flex-col justify-between gap-1.5 overflow-hidden">
           <div className="shrink-0 w-full">
             {weeklyMode === "count" ? (
               <BarChart
                 data={weeklyRows}
                 xDataKey="day"
-                height={176}
+                height={152}
                 barGap={0.25}
                 barWidth={28}
                 label={isVi ? "Phân bổ giao dịch tuần" : "Weekly Trade Distribution"}
@@ -285,7 +285,7 @@ export const OverviewDistributionMatrix: React.FC<
                 data={weeklyRows}
                 xDataKey="day"
                 stacked
-                height={176}
+                height={152}
                 barGap={0.25}
                 barWidth={32}
                 label={weeklyMode === "pnl" ? "Weekly Net P&L" : "Weekly Expectancy"}
@@ -312,7 +312,7 @@ export const OverviewDistributionMatrix: React.FC<
 
           {/* Weekday Net $ / WR% / Count Micro-Strip */}
           <div
-            className="grid gap-1.5 pt-1.5 border-t border-border/60 shrink-0"
+            className="grid gap-1 sm:gap-1.5 pt-1.5 border-t border-border/60 shrink-0"
             style={{ gridTemplateColumns: `repeat(${Math.max(1, weeklyRows.length)}, minmax(0, 1fr))` }}
           >
             {weeklyRows.map((row) => {
@@ -322,7 +322,7 @@ export const OverviewDistributionMatrix: React.FC<
                 <div
                   key={row.day}
                   className={cn(
-                    "rounded-lg border px-1.5 py-1 text-center font-mono tabular-nums transition-colors",
+                    "rounded-lg border px-1 sm:px-1.5 py-1 text-center font-mono tabular-nums transition-colors min-w-0",
                     isBest
                       ? "border-bull/40 bg-bull/[0.06]"
                       : isWorst
@@ -330,9 +330,9 @@ export const OverviewDistributionMatrix: React.FC<
                         : "border-border/50 bg-muted/25",
                   )}
                 >
-                  <div className="flex items-center justify-between text-micro text-muted-foreground">
-                    <span className="font-bold text-foreground/90">{row.day}</span>
-                    <span>{row.trades}T</span>
+                  <div className="flex items-center justify-between gap-0.5 text-[10px] sm:text-micro text-muted-foreground">
+                    <span className="font-bold text-foreground/90 truncate">{row.day}</span>
+                    <span className="shrink-0">{row.trades}T</span>
                   </div>
                   <div
                     className={cn(
@@ -371,8 +371,8 @@ export const OverviewDistributionMatrix: React.FC<
               </div>
             </div>
 
-            <div className="relative flex-1 min-h-0 flex flex-col justify-between rounded-lg bg-muted/25 border border-border/50 px-2.5 py-2">
-              <div className="grid grid-cols-24 gap-1 flex-1 min-h-[120px] xl:min-h-[144px] items-center">
+            <div className="relative flex-1 min-h-0 flex flex-col justify-between rounded-lg bg-muted/25 border border-border/50 px-2 sm:px-2.5 py-1.5">
+              <div className="grid grid-cols-24 gap-0.5 sm:gap-1 flex-1 min-h-[76px] xl:min-h-[96px] items-center">
                 {hourlyEdge.map((h) => {
                   const pct = h.trades > 0 ? Math.max(8, Math.round((Math.abs(h.netPnl) / hourlyExtremes.maxAbs) * 100)) : 0;
                   const isPos = h.netPnl >= 0;
@@ -541,7 +541,7 @@ export const OverviewDistributionMatrix: React.FC<
           </div>
 
           {/* B. 2x2 Bento Session Edge Grid */}
-          <div className="flex-1 min-h-0 p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {sessionSummary.items.map(({ session: sess }) => {
               const isProfit = sess.type === "PROFIT";
               const isLoss = sess.type === "LOSS";
@@ -568,7 +568,7 @@ export const OverviewDistributionMatrix: React.FC<
                 <div
                   key={sess.name}
                   className={cn(
-                    "rounded-xl border p-2.5 flex flex-col justify-between gap-2 transition-colors min-w-0",
+                    "rounded-xl border p-2 flex flex-col justify-between gap-1.5 transition-colors min-w-0",
                     isLive
                       ? "border-bull/35 bg-bull/[0.04]"
                       : isLoss
@@ -749,7 +749,7 @@ export const OverviewDistributionMatrix: React.FC<
           </div>
 
           {/* C. Integrated Prop Consistency, Pace & 6-Slot Recent Form Dock */}
-          <div className="px-3 py-2.5 border-t border-border/70 bg-muted/20 shrink-0">
+          <div className="px-3 py-2 border-t border-border/70 bg-muted/20 shrink-0">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-center font-mono tabular-nums">
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1 text-micro">

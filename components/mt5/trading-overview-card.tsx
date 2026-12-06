@@ -67,6 +67,7 @@ interface TradingOverviewCardProps {
   activeLens?: OverviewLens;
   onLensChange?: (lens: OverviewLens) => void;
   hideLensBarOnDesktop?: boolean;
+  hideLensBar?: boolean;
   className?: string;
 }
 // Theme-aware chart palettes (light / dark) — synced with the desk design tokens
@@ -264,6 +265,7 @@ export function TradingOverviewCard({
   activeLens,
   onLensChange,
   hideLensBarOnDesktop = false,
+  hideLensBar = false,
   className,
 }: TradingOverviewCardProps) {
   const { locale } = useI18n();
@@ -571,13 +573,14 @@ export function TradingOverviewCard({
 
   return (
     <div className={cn("flex flex-col gap-1.5 min-w-0 lg:min-h-0 lg:overflow-hidden text-foreground font-sans selection:bg-bull/20", className)}>
-      {/* Viewport-locked Overview Lens Bar — slim level-3 strip distinct from parent MT5 tabs (hidden on xl: when unified into Mt5Dashboard toolbar) */}
-      <div
-        className={cn(
-          "shrink-0 flex flex-wrap items-center justify-between gap-2 px-1 py-0.5",
-          hideLensBarOnDesktop && "xl:hidden"
-        )}
-      >
+      {/* Viewport-locked Overview Lens Bar — slim level-3 strip distinct from parent MT5 tabs */}
+      {!hideLensBar && (
+        <div
+          className={cn(
+            "shrink-0 flex flex-wrap items-center justify-between gap-2 px-1 py-0.5",
+            hideLensBarOnDesktop && "xl:hidden"
+          )}
+        >
         <div
           role="group"
           aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}
@@ -629,6 +632,7 @@ export function TradingOverviewCard({
           </span>
         </div>
       </div>
+      )}
 
       <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
       {overviewLens === "summary" && (

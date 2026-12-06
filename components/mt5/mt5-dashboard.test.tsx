@@ -16,9 +16,13 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     "utf8",
   );
 
-  it("exposes the MT5 & Telegram tab in the MT5 Live toolbar", () => {
+  it("exposes Connections and Analytics tabs using PanelUI Tabs in Mt5Dashboard", () => {
     expect(dashboardSrc).toContain('id: "integrations" as const');
-    expect(dashboardSrc).toContain('label: "MT5 & Telegram"');
+    expect(dashboardSrc).toContain('"Connections"');
+    expect(dashboardSrc).toContain('id: "analytics" as const');
+    expect(dashboardSrc).toContain("<Tabs");
+    expect(dashboardSrc).toContain("<Usage");
+    expect(dashboardSrc).toContain("<LiveAccountOverview");
   });
 
   it("arranges McpConfigPanel (4 cols) and wide TelegramConfigPanel (8 cols) evenly in a 12-col cockpit", () => {

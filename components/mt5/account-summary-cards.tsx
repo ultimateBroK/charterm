@@ -1,21 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  WalletIcon,
-  TrendingUpIcon,
-  ShieldCheckIcon,
-  AlertTriangleIcon,
-  ActivityIcon,
-  CalendarDaysIcon,
-} from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { Kpi } from "@/components/panelui/kpi";
+import { LineChart } from "@/components/panelui/line-chart";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { StatBandCard } from "@/components/ui/stat-band-card";
 
 type AccountSummaryCardsProps = {
   account: Mt5AccountSummary;
@@ -26,13 +19,29 @@ type AccountSummaryCardsProps = {
 
 const usd = { style: "currency", currency: "USD" } as const;
 
-export function AccountSummaryCards({ account, history = [], positions = [], compact = false }: AccountSummaryCardsProps) {
+function fmtUsd(value: number, signed = false): string {
+  const abs = Math.abs(value).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  if (signed && value > 0) return `+$${abs}`;
+  if (value < 0) return `-$${abs}`;
+  return `$${abs}`;
+}
+
+export function AccountSummaryCards({
+  account,
+  history = [],
+  positions = [],
+  compact = false,
+}: AccountSummaryCardsProps) {
   const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const m = t.mt5Monitor;
 
   const accountAge = useMemo(
     () => calculateAccountAgeFromTrades(history, positions),
-    [history, positions]
+    [history, positions],
   );
   const floatingProfit = Number(account.floatingProfit) || 0;
   const balance = Number(account.balance) || 0;
@@ -47,7 +56,6 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
   const totalRealizedPnl =
     account.totalRealizedProfit ??
     (account.initialBalance ? balance - account.initialBalance : 0);
-  const isRealizedProfitable = totalRealizedPnl >= 0;
 
   const isMarginSafe = marginLevel === 0 || marginLevel >= 500;
   const isMarginWarning = marginLevel > 0 && marginLevel < 500 && marginLevel >= 200;
@@ -57,10 +65,10 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
     equity > 0
       ? Math.max(0, Math.min(100, (freeMargin / equity) * 100))
       : margin === 0
-      ? 100
-      : 0;
+        ? 100
+        : 0;
+  const usedMarginPercent = Math.max(0, 100 - freeMarginPercent);
 
-  const marginTone = isMarginDanger ? "bad" : isMarginWarning ? "flat" : "good";
   const marginColor = isMarginDanger ? "destructive" : isMarginWarning ? "warning" : "success";
   const equityRatioPct =
     balance > 0 ? Math.min(100, Math.max(0, (equity / balance) * 100)) : 100;
@@ -70,6 +78,27 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
       : equity >= balance * 0.95
         ? "warning"
         : "destructive";
+
+  const equityChartSeries = useMemo(() => {
+    const startBal = account.initialBalance || balance;
+    if (history.length > 0) {
+      let running = startBal;
+      const pts = [{ label: "Start", value: running }];
+      const recent = history.slice(-24);
+      for (let i = 0; i < recent.length; i++) {
+        const tr = recent[i]!;
+        running += (Number(tr.profit) || 0) + (Number(tr.commission) || 0) + (Number(tr.swap) || 0);
+        pts.push({ label: `#${i + 1}`, value: Number(running.toFixed(2)) });
+      }
+      pts.push({ label: "Now", value: equity });
+      return pts;
+    }
+    return [
+      { label: "Start", value: balance },
+      { label: "Now", value: equity },
+    ];
+  }, [history, account.initialBalance, balance, equity]);
+
   const floatingProgressValue =
     Math.abs(floatingProfit) >= 0.01
       ? Math.min(100, Math.max(6, Math.abs(pnlPercent) * 20))
@@ -80,205 +109,177 @@ export function AccountSummaryCards({ account, history = [], positions = [], com
       : isProfitable
         ? "success"
         : "destructive";
-  const marginLevelProgressValue =
-    marginLevel === 0 ? 100 : Math.min(100, (marginLevel / 1000) * 100);
-  const shell = compact
-    ? "h-full rounded-xl p-2 sm:px-2.5 sm:py-1.5 gap-1 shadow-none"
-    : "h-full rounded-2xl p-3 gap-1.5 shadow-none";
-  const valueSize = compact
-    ? "text-kpi-sm sm:text-kpi-sub font-mono font-bold leading-none"
-    : "text-kpi-sub sm:text-kpi-hero font-mono font-bold leading-none";
-  const footerPad = compact ? "pt-1 text-micro" : "pt-1.5 text-micro";
-  const bottomCluster = "mt-auto flex flex-col gap-1.5";
+
+  const marginLevelMeterValue =
+    marginLevel === 0 ? 1000 : Math.min(1000, marginLevel);
 
   return (
     <div className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone="neutral" className={cn("rounded-md", compact ? "size-5" : "size-6")}>
-            <WalletIcon />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">{m.balanceEquity}</Kpi.Title>
-          <Kpi.Actions>
-            <span
-              className="hidden max-w-[110px] truncate rounded bg-secondary px-1.5 py-0.5 font-mono text-micro text-muted-foreground sm:inline-block"
-              title={account.broker || account.server || "MT5"}
-            >
-              {account.broker || account.server || "MT5"}
-            </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 flex-col items-start justify-end gap-0.5">
-          <Kpi.Value className={valueSize}>
-            <RollingNumber value={equity} format={usd} />
-          </Kpi.Value>
-          {account.name && !compact && (
-            <span
-              className="max-w-full truncate text-micro font-medium text-muted-foreground"
-              title={account.name}
-            >
-              {account.name}
-            </span>
-          )}
-        </Kpi.Content>
-        <div className={bottomCluster}>
-          <Kpi.Footer className={cn("flex-wrap justify-between gap-x-2 border-t border-border", footerPad)}>
-            <span className="truncate">{account.login ? `#${account.login}` : "MT5"}</span>
+      {/* Card 1: Balance & Equity — PanelUI LineChart + equity ratio */}
+      <StatBandCard
+        compact={compact}
+        title={m.balanceEquity}
+        action={account.broker || account.server || "MT5"}
+        footer={
+          <>
+            <span>{account.login ? `#${account.login}` : "MT5"}</span>
             <span>
-              Bal{" "}
-              <strong className="font-semibold text-foreground">
-                <RollingNumber value={balance} format={usd} />
-              </strong>
+              Bal <strong className="font-mono text-foreground">{fmtUsd(balance)}</strong>
             </span>
-            {accountAge.accountAgeDays > 0 ? (
-              <span
-                className="flex shrink-0 items-center gap-1 font-semibold text-primary"
-                title={
-                  accountAge.firstTradeDate
-                    ? locale === "vi"
-                      ? `Lệnh đầu tiên: ${accountAge.firstTradeDate}`
-                      : `First trade: ${accountAge.firstTradeDate}`
-                    : undefined
-                }
-              >
-                <CalendarDaysIcon className="size-3" />
-                <span>{locale === "vi" ? `${accountAge.accountAgeDays} ngày tuổi` : `${accountAge.accountAgeDays}d age`}</span>
-              </span>
-            ) : (
-              <span className="shrink-0">Lev 1:{account.leverage || 100}</span>
-            )}
-          </Kpi.Footer>
+          </>
+        }
+      >
+        <Kpi className="flex-1 justify-between gap-1.5">
+          <Kpi.Content layout="inline" className="items-end gap-2">
+            <Kpi.Stat className="gap-0.5 min-w-0">
+              <Kpi.Title className="text-xs truncate">
+                {account.name || (account.login ? `#${account.login}` : "MT5")}
+                {accountAge.accountAgeDays > 0
+                  ? ` · ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
+                  : ""}
+              </Kpi.Title>
+              <Kpi.Value className="text-xl sm:text-2xl font-mono font-bold leading-none">
+                <RollingNumber value={equity} format={usd} />
+              </Kpi.Value>
+            </Kpi.Stat>
+            <LineChart
+              data={equityChartSeries}
+              xDataKey="label"
+              compact
+              height={32}
+              curve="monotone"
+              className="w-18 sm:w-22 shrink-0"
+              label={m.balanceEquity}
+            >
+              <LineChart.Area dataKey="value" color={equityProgressColor} opacity={0.22} />
+              <LineChart.Line dataKey="value" color={equityProgressColor} strokeWidth={1.75} />
+              <LineChart.Tooltip showLabel={false} formatValue={(v) => fmtUsd(v)} />
+            </LineChart>
+          </Kpi.Content>
           <Progress
             value={equityRatioPct}
-            size="sm"
+            size="xs"
             color={equityProgressColor}
             aria-label={m.balanceEquity}
           />
-        </div>
-      </Kpi>
+        </Kpi>
+      </StatBandCard>
 
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone={isProfitable ? "good" : "bad"} className={cn("rounded-md", compact ? "size-5" : "size-6")}>
-            <TrendingUpIcon className={cn(!isProfitable && "rotate-180")} />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">{m.floatingPnl}</Kpi.Title>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 items-end">
-          <Kpi.Value className={cn(valueSize, isProfitable ? "text-bull" : "text-bear")}>
-            <RollingNumber
-              value={floatingProfit}
-              format={{ ...usd, signDisplay: "exceptZero" }}
-            />
-          </Kpi.Value>
-          <Kpi.Trend value={pnlPercent} variant="badge" />
-        </Kpi.Content>
-        <div className={bottomCluster}>
-          <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
+      {/* Card 2: Floating P/L — Kpi.Trend + Progress */}
+      <StatBandCard
+        compact={compact}
+        title={m.floatingPnl}
+        action={<Kpi.Trend value={pnlPercent} variant="badge" />}
+        label={isVi ? "Lãi / lỗ thả nổi" : "Open exposure"}
+        value={
+          <RollingNumber
+            value={floatingProfit}
+            format={{ ...usd, signDisplay: "exceptZero" }}
+          />
+        }
+        valueClassName={isProfitable ? "text-bull" : "text-bear"}
+        footer={
+          <>
             <span>{m.realized}</span>
-            <span className={cn("font-semibold", isRealizedProfitable ? "text-bull" : "text-bear")}>
-              <RollingNumber
-                value={totalRealizedPnl}
-                format={{ ...usd, signDisplay: "exceptZero" }}
-              />
-            </span>
-          </Kpi.Footer>
-          <Progress
-            value={floatingProgressValue}
-            size="sm"
-            color={floatingProgressColor}
-            aria-label={m.floatingPnl}
-          />
-        </div>
-      </Kpi>
-
-      <Kpi surface color="info" className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone="neutral" className={cn("rounded-md bg-info/15 text-info", compact ? "size-5" : "size-6")}>
-            <ActivityIcon />
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">{m.freeMargin}</Kpi.Title>
-          <Kpi.Actions>
-            <span className="font-sans tabular-nums text-micro font-semibold text-info">
-              <RollingNumber
-                value={freeMarginPercent / 100}
-                format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-              />
-            </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 items-end">
-          <Kpi.Value className={valueSize}>
-            <RollingNumber value={freeMargin} format={usd} />
-          </Kpi.Value>
-        </Kpi.Content>
-        <div className={bottomCluster}>
-          <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
-            <span>Used</span>
-            <strong className="font-semibold text-foreground">
-              <RollingNumber value={margin} format={usd} />
+            <strong className={totalRealizedPnl >= 0 ? "font-mono text-bull" : "font-mono text-bear"}>
+              {fmtUsd(totalRealizedPnl, true)}
             </strong>
-          </Kpi.Footer>
-          <Progress
-            value={freeMarginPercent}
-            size="sm"
-            color="info"
-            aria-label={m.freeMargin}
-          />
-        </div>
-      </Kpi>
+          </>
+        }
+      >
+        <Progress
+          value={floatingProgressValue}
+          size="sm"
+          color={floatingProgressColor}
+          aria-label={m.floatingPnl}
+        />
+      </StatBandCard>
 
-      <Kpi surface className={shell}>
-        <Kpi.Header>
-          <Kpi.Icon tone={marginTone} className={cn("rounded-md", compact ? "size-5" : "size-6")}>
-            {isMarginSafe ? <ShieldCheckIcon /> : <AlertTriangleIcon />}
-          </Kpi.Icon>
-          <Kpi.Title className="text-micro uppercase tracking-wider">{m.marginLevel}</Kpi.Title>
-          <Kpi.Actions>
-            <span
-              className={cn(
-                "rounded px-1.5 py-0.5 text-micro font-bold uppercase tracking-tight",
-                isMarginSafe && "bg-bull/15 text-bull",
-                isMarginWarning && "bg-warn/15 text-warn",
-                isMarginDanger && "bg-bear/15 text-bear",
-              )}
-            >
-              {isMarginSafe ? "SAFE" : isMarginWarning ? "WARNING" : "DANGER"}
-            </span>
-          </Kpi.Actions>
-        </Kpi.Header>
-        <Kpi.Content className="flex-1 items-end">
-          <Kpi.Value
-            className={cn(
-              valueSize,
-              isMarginSafe && "text-bull",
-              isMarginWarning && "text-warn",
-              isMarginDanger && "text-bear",
-            )}
-          >
-            {marginLevel > 0 ? (
-              <RollingNumber value={marginLevel} format={{ maximumFractionDigits: 1, minimumFractionDigits: 1 }} />
-            ) : (
-              m.safeMargin
-            )}
-            {marginLevel > 0 ? <span className="text-base">%</span> : null}
-          </Kpi.Value>
-        </Kpi.Content>
-        <div className={bottomCluster}>
-          <Kpi.Footer className={cn("justify-between border-t border-border", footerPad)}>
-            <span>Lev 1:{account.leverage || 100}</span>
-            <span className="font-medium text-muted-foreground">
-              {locale === "vi" ? "An toàn ≥ 500%" : "Safe ≥ 500%"}
-            </span>
-          </Kpi.Footer>
+      {/* Card 3: Free Margin — Segmented Free vs Used Progress */}
+      <StatBandCard
+        compact={compact}
+        title={m.freeMargin}
+        action={`${freeMarginPercent.toFixed(1)}% free`}
+        label={isVi ? "Ký quỹ khả dụng" : "Available margin"}
+        value={<RollingNumber value={freeMargin} format={usd} />}
+        footer={
+          <>
+            <span>Used</span>
+            <strong className="font-mono text-foreground">{fmtUsd(margin)}</strong>
+          </>
+        }
+      >
+        <Progress
+          size="sm"
+          aria-label={m.freeMargin}
+          segments={[
+            { value: freeMarginPercent, color: "info", label: "Free" },
+            { value: usedMarginPercent, color: usedMarginPercent > 50 ? "warning" : "muted", label: "Used" },
+          ]}
+        />
+      </StatBandCard>
+
+      {/* Card 4: Margin Level — Compact Progress when compact, RangeMeter vs 500% when expanded */}
+      <StatBandCard
+        compact={compact}
+        title={m.marginLevel}
+        action={isVi ? "An toàn ≥ 500%" : "Safe ≥ 500%"}
+        label={`Lev 1:${account.leverage || 100}`}
+        value={
+          marginLevel > 0 ? (
+            <RollingNumber
+              value={marginLevel}
+              format={{ maximumFractionDigits: 1, minimumFractionDigits: 1 }}
+            />
+          ) : (
+            m.safeMargin
+          )
+        }
+        unit={marginLevel > 0 ? "%" : undefined}
+        valueClassName={
+          isMarginSafe ? "text-bull" : isMarginWarning ? "text-warn" : "text-bear"
+        }
+        badge={isMarginSafe ? "SAFE" : isMarginWarning ? "WARNING" : "DANGER"}
+        badgeClassName={
+          isMarginSafe ? "text-bull" : isMarginWarning ? "text-warn" : "text-bear"
+        }
+        meter={
+          compact
+            ? undefined
+            : {
+                min: 0,
+                max: 1000,
+                value: marginLevelMeterValue,
+                marker: 500,
+                color: marginColor,
+                formatValue: () => (marginLevel === 0 ? "∞" : `${Math.round(marginLevel)}%`),
+                label: m.marginLevel,
+                valueText:
+                  marginLevel === 0
+                    ? "Safe margin"
+                    : `${marginLevel.toFixed(1)} percent margin level`,
+                scaleStart: "0%",
+                scaleEnd: "1000%+",
+              }
+        }
+        footer={
+          compact ? (
+            <>
+              <span>Lev 1:{account.leverage || 100}</span>
+              <span>{isVi ? "An toàn ≥ 500%" : "Safe ≥ 500%"}</span>
+            </>
+          ) : undefined
+        }
+      >
+        {compact ? (
           <Progress
-            value={marginLevelProgressValue}
+            value={marginLevel === 0 ? 100 : Math.min(100, (marginLevel / 1000) * 100)}
             size="sm"
             color={marginColor}
             aria-label={m.marginLevel}
           />
-        </div>
-      </Kpi>
+        ) : null}
+      </StatBandCard>
     </div>
   );
 }

@@ -8,8 +8,8 @@ import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import type { QuantEdgeMetrics, RDistributionBucket } from "@/lib/mt5/analytics-types";
 import type { EnrichedCumulativePoint } from "@/lib/mt5/cumulative-analytics";
 import { Badge } from "@/components/panelui/badge";
-import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
+import { Kpi } from "@/components/panelui/kpi";
 import { cn } from "@/lib/utils";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 
@@ -129,32 +129,35 @@ export function PnlRiskStrip({
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-border/60 font-mono text-[11px] tabular-nums shrink-0">
-            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
-              <div className="text-[10px] font-sans text-muted-foreground">Max DD</div>
-              <div className="font-bold text-bear">
+          <Kpi.Group
+            orientation="horizontal"
+            className="grid grid-cols-4 gap-0 pt-2 border-t border-border/60 divide-border/60 shrink-0 *:px-2 *:first:ps-0 *:last:pe-0"
+          >
+            <Kpi className="gap-0.5">
+              <Kpi.Title className="text-[11px]">Max DD</Kpi.Title>
+              <Kpi.Value className="text-xs font-mono font-bold text-bear">
                 {maxDdUsd < 0 ? `-$${Math.abs(maxDdUsd).toFixed(1)}` : "$0.0"}
-              </div>
-            </Card>
-            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
-              <div className="text-[10px] font-sans text-muted-foreground">Current DD</div>
-              <div className={cn("font-bold", currentDdUsd < -0.01 ? "text-warn" : "text-bull")}>
+              </Kpi.Value>
+            </Kpi>
+            <Kpi className="gap-0.5">
+              <Kpi.Title className="text-[11px]">Current DD</Kpi.Title>
+              <Kpi.Value className={cn("text-xs font-mono font-bold", currentDdUsd < -0.01 ? "text-warn" : "text-bull")}>
                 {currentDdUsd < 0 ? `-$${Math.abs(currentDdUsd).toFixed(1)}` : "$0.0"}
-              </div>
-            </Card>
-            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
-              <div className="text-[10px] font-sans text-muted-foreground">Sharpe</div>
-              <div className={cn("font-bold", sharpe >= 1 ? "text-bull" : sharpe >= 0 ? "text-foreground" : "text-bear")}>
+              </Kpi.Value>
+            </Kpi>
+            <Kpi className="gap-0.5">
+              <Kpi.Title className="text-[11px]">Sharpe</Kpi.Title>
+              <Kpi.Value className={cn("text-xs font-mono font-bold", sharpe >= 1 ? "text-bull" : sharpe >= 0 ? "text-foreground" : "text-bear")}>
                 {sharpe.toFixed(2)}
-              </div>
-            </Card>
-            <Card size="sm" className="p-1.5 rounded-lg bg-muted/35 shadow-none">
-              <div className="text-[10px] font-sans text-muted-foreground">Sortino</div>
-              <div className={cn("font-bold", sortino >= 1 ? "text-bull" : sortino >= 0 ? "text-foreground" : "text-bear")}>
+              </Kpi.Value>
+            </Kpi>
+            <Kpi className="gap-0.5">
+              <Kpi.Title className="text-[11px]">Sortino</Kpi.Title>
+              <Kpi.Value className={cn("text-xs font-mono font-bold", sortino >= 1 ? "text-bull" : sortino >= 0 ? "text-foreground" : "text-bear")}>
                 {sortino.toFixed(2)}
-              </div>
-            </Card>
-          </div>
+              </Kpi.Value>
+            </Kpi>
+          </Kpi.Group>
         </Frame.Panel>
       </Frame>
 
