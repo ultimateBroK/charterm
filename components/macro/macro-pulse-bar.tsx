@@ -28,12 +28,13 @@ import { formatTimePair, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 export type MacroPulseBarProps = {
-  activeTab: "sessions" | "calendar" | "correlation";
+  activeTab: "sessions" | "correlation";
   nowMs: number | null;
   sessionData: DeskSessionResponse | null;
   todayEvents: DeskCalendarEvent[];
   isRefreshing?: boolean;
   onRefresh: () => void;
+  onFocusCalendar?: () => void;
   chatQuery: string;
 };
 
@@ -46,6 +47,7 @@ export function MacroPulseBar({
   todayEvents,
   isRefreshing = false,
   onRefresh,
+  onFocusCalendar,
   chatQuery,
 }: MacroPulseBarProps) {
   const { t, locale } = useI18n();
@@ -174,7 +176,7 @@ export function MacroPulseBar({
 
   return (
     <header
-      className="rounded-xl border border-border bg-card overflow-hidden shrink-0"
+      className="rounded-xl border border-border/75 bg-background overflow-hidden shrink-0"
       data-macro-tab={activeTab}
     >
       {/* Desktop Observatory Meridian Strip */}
@@ -256,56 +258,81 @@ export function MacroPulseBar({
         </div>
 
         {/* Chamber 3: Macro Hazard Telegraph */}
-        <Link
-          to="/macro"
-          search={{ tab: "calendar" }}
-          title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
-          className={cn(
+        {(() => {
+          const hazardContent = (
+            <>
+              {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
+                <AlertTriangleIcon className="size-3.5 shrink-0" />
+              ) : (
+                <CalendarIcon className="size-3.5 shrink-0" />
+              )}
+
+              {hazardState.kind === "hazard" && hazardState.event ? (
+                <span className="truncate font-mono font-semibold">
+                  {t.sessions.newsHazardPrefix} · {hazardState.event.currency}{" "}
+                  {hazardState.event.title}
+                </span>
+              ) : hazardState.kind === "upcoming" && hazardState.event ? (
+                <span className="truncate font-medium">
+                  {t.sessions.nextTier1Prefix}:{" "}
+                  <span className="font-mono font-semibold">
+                    {hazardState.event.currency}
+                  </span>{" "}
+                  {hazardState.event.title} ·{" "}
+                  <span className="font-mono tabular-nums inline-flex items-baseline gap-1">
+                    <span>{isVi ? "còn" : "in"}</span>
+                    <DurationFlow
+                      totalMinutes={hazardState.deltaMin}
+                      locale={isVi ? "vi" : "en"}
+                      className="font-mono"
+                    />
+                  </span>
+                </span>
+              ) : hazardState.kind === "none" ? (
+                <span className="truncate font-medium">
+                  {t.sessions.noTier1Today}
+                </span>
+              ) : (
+                <span className="truncate font-medium">{t.sessions.newsClear}</span>
+              )}
+
+              {highTodayCount > 0 ? (
+                <span className="ml-auto rounded border border-border/70 bg-background/60 px-1.5 py-0 font-mono text-[10px] font-semibold tabular-nums text-foreground shrink-0">
+                  T1:<RollingNumber value={highTodayCount} />
+                </span>
+              ) : null}
+            </>
+          );
+
+          const sharedClass = cn(
             "flex items-center gap-2 px-3 py-1.5 text-[11px] transition-colors min-w-0 max-w-[340px]",
             hazardToneClass,
-          )}
-        >
-          {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
-            <AlertTriangleIcon className="size-3.5 shrink-0" />
-          ) : (
-            <CalendarIcon className="size-3.5 shrink-0" />
-          )}
+          );
 
-          {hazardState.kind === "hazard" && hazardState.event ? (
-            <span className="truncate font-mono font-semibold">
-              {t.sessions.newsHazardPrefix} · {hazardState.event.currency}{" "}
-              {hazardState.event.title}
-            </span>
-          ) : hazardState.kind === "upcoming" && hazardState.event ? (
-            <span className="truncate font-medium">
-              {t.sessions.nextTier1Prefix}:{" "}
-              <span className="font-mono font-semibold">
-                {hazardState.event.currency}
-              </span>{" "}
-              {hazardState.event.title} ·{" "}
-              <span className="font-mono tabular-nums inline-flex items-baseline gap-1">
-                <span>{isVi ? "còn" : "in"}</span>
-                <DurationFlow
-                  totalMinutes={hazardState.deltaMin}
-                  locale={isVi ? "vi" : "en"}
-                  className="font-mono"
-                />
-              </span>
-            </span>
-          ) : hazardState.kind === "none" ? (
-            <span className="truncate font-medium">
-              {t.sessions.noTier1Today}
-            </span>
-          ) : (
-            <span className="truncate font-medium">{t.sessions.newsClear}</span>
-          )}
+          if (onFocusCalendar) {
+            return (
+              <button
+                type="button"
+                onClick={onFocusCalendar}
+                title={isVi ? "Mở Lịch kinh tế" : "Focus Economic Calendar"}
+                className={cn(sharedClass, "cursor-pointer text-left")}
+              >
+                {hazardContent}
+              </button>
+            );
+          }
 
-          {highTodayCount > 0 ? (
-            <span className="ml-auto rounded border border-border/70 bg-background/60 px-1.5 py-0 font-mono text-[10px] font-semibold tabular-nums text-foreground shrink-0">
-              T1:<RollingNumber value={highTodayCount} />
-            </span>
-          ) : null}
-        </Link>
+          return (
+            <Link
+              to="/macro"
+              search={{ tab: "calendar" }}
+              title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
+              className={sharedClass}
+            >
+              {hazardContent}
+            </Link>
+          );
+        })()}
 
         {/* Chamber 4: Actions */}
         <div className="flex items-center px-2.5 py-1.5 shrink-0">

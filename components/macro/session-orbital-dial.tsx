@@ -310,8 +310,8 @@ export function SessionOrbitalDial({
               x2={p2.x}
               y2={p2.y}
               stroke="var(--foreground)"
-              strokeOpacity={isMajor ? 0.55 : 0.22}
-              strokeWidth={isMajor ? 1.25 : 0.75}
+              strokeOpacity={isMajor ? 0.45 : 0.16}
+              strokeWidth={isMajor ? 1 : 0.65}
             />
           );
         })}
@@ -364,9 +364,9 @@ export function SessionOrbitalDial({
               fill="none"
               stroke={arc.isActive ? "var(--primary)" : "var(--muted-foreground)"}
               strokeOpacity={
-                isClosed ? 0.2 : arc.isActive ? 0.9 : 0.28
+                isClosed ? 0.2 : arc.isActive ? 0.92 : 0.24
               }
-              strokeWidth={5.5}
+              strokeWidth={4}
               strokeLinecap="round"
             >
               <title>{arc.title}</title>
@@ -383,9 +383,9 @@ export function SessionOrbitalDial({
               fill="none"
               stroke={arc.isActive ? "var(--primary)" : "var(--border-strong)"}
               strokeOpacity={
-                isClosed ? 0.2 : arc.isActive ? 1 : 0.55
+                isClosed ? 0.2 : arc.isActive ? 1 : 0.5
               }
-              strokeWidth={4}
+              strokeWidth={3}
               strokeLinecap="round"
             >
               <title>{arc.title}</title>
@@ -468,9 +468,9 @@ export function SessionOrbitalDial({
             <circle
               cx={liveHand.outer.x}
               cy={liveHand.outer.y}
-              r={3.2}
+              r={3}
               fill="var(--primary)"
-              stroke="var(--card)"
+              stroke="var(--background)"
               strokeWidth={1.2}
             />
           </g>

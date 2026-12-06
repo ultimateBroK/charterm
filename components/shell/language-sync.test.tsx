@@ -364,14 +364,14 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).not.toContain("lucide-bot");
   });
 
-  it("CommandBar renders Section views on /macro and resolves calendar & alias tabs", async () => {
+  it("CommandBar renders Section views on /macro and resolves merged calendar & alias tabs", async () => {
     const calHtml = await renderCommandBarAt("/macro?tab=calendar", "en");
     const calCurrent = (calHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
       a.includes('aria-current="page"')
     );
     expect(calHtml).toContain('aria-label="Section views"');
     expect(calCurrent).toHaveLength(1);
-    expect(calCurrent[0]).toContain('href="/macro?tab=calendar"');
+    expect(calCurrent[0]).toContain('href="/macro"');
 
     const aliasHtml = await renderCommandBarAt("/macro?tab=events", "vi");
     const aliasCurrent = (aliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
@@ -379,7 +379,7 @@ describe("UI Language & Settings Synchronization", () => {
     );
     expect(aliasHtml).toContain('aria-label="Mục con trong phân hệ"');
     expect(aliasCurrent).toHaveLength(1);
-    expect(aliasCurrent[0]).toContain('href="/macro?tab=calendar"');
+    expect(aliasCurrent[0]).toContain('href="/macro"');
   });
 
   it("CommandBar resolves portfolio and playbook subtabs with aria-current=page", async () => {
@@ -449,7 +449,7 @@ describe("UI Language & Settings Synchronization", () => {
 
     const macroHtml = await renderShellAt("/macro?tab=calendar", <RailNav />, "vi");
     expect(macroHtml).toContain('aria-label="Chính"');
-    expect(macroHtml).toContain("Macro · Tin Đỏ");
+    expect(macroHtml).toContain("Macro · ICT &amp; Tin");
     const macroCurrent = (macroHtml.match(/<[^>]+aria-current="page"[^>]*>/g) ?? []);
     expect(macroCurrent).toHaveLength(1);
     expect(macroCurrent[0]).toContain("data-active");

@@ -89,8 +89,7 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "library", href: "/algo?tab=library", labelVi: "Thư Viện & Ghim", labelEn: "Library & Deploy", shortLabelVi: "Thư Viện", shortLabelEn: "Library" },
   ],
   "/macro": [
-    { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
-    { id: "calendar", href: "/macro?tab=calendar", labelVi: "Lịch Tin Đỏ", labelEn: "Economic Calendar", shortLabelVi: "Tin Đỏ", shortLabelEn: "Calendar" },
+    { id: "sessions", href: "/macro", labelVi: "ICT & Lịch Tin", labelEn: "ICT & Calendar", shortLabelVi: "ICT & Tin", shortLabelEn: "ICT" },
     { id: "correlation", href: "/macro?tab=correlation", labelVi: "Tương Quan", labelEn: "Correlation", shortLabelVi: "Tương Quan", shortLabelEn: "Corr" },
   ],
   "/portfolio": [
@@ -114,8 +113,14 @@ export function isSubtabActive(
 ): boolean {
   if (pathname === "/") return tabItem.href === "/";
   if (pathname === "/macro") {
-    if (tabItem.id === "sessions") return !currentTab || currentTab === "sessions";
-    if (tabItem.id === "calendar") return currentTab === "calendar" || currentTab === "events";
+    if (tabItem.id === "sessions") {
+      return (
+        !currentTab ||
+        currentTab === "sessions" ||
+        currentTab === "calendar" ||
+        currentTab === "events"
+      );
+    }
     if (tabItem.id === "correlation") return currentTab === "correlation" || currentTab === "matrix";
     return currentTab === tabItem.id;
   }

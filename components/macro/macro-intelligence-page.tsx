@@ -10,6 +10,7 @@ import {
 } from "@/components/desk/calendar-timeline";
 import { useDeskFetch, useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk/types";
+import type { CalendarPreferredSource } from "@/lib/forex/calendar";
 import { useI18n } from "@/lib/i18n";
 
 import { MacroPulseBar } from "./macro-pulse-bar";
@@ -20,18 +21,13 @@ const SessionsPage = lazy(() =>
     default: m.SessionsPage,
   })),
 );
-const CalendarPage = lazy(() =>
-  import("@/components/desk/calendar-page").then((m) => ({
-    default: m.CalendarPage,
-  })),
-);
 const CorrelationPage = lazy(() =>
   import("@/components/desk/correlation-page").then((m) => ({
     default: m.CorrelationPage,
   })),
 );
 
-const MACRO_TAB_ORDER = ["sessions", "calendar", "correlation"] as const;
+const MACRO_TAB_ORDER = ["sessions", "correlation"] as const;
 type MacroTab = (typeof MACRO_TAB_ORDER)[number];
 
 export function MacroIntelligencePage() {
@@ -44,18 +40,18 @@ export function MacroIntelligencePage() {
     [location.searchStr],
   );
 
+  const tabParam = searchParams.get("tab");
   const activeTab: MacroTab = useMemo(() => {
-    const tabParam = searchParams.get("tab");
-    if (tabParam === "calendar" || tabParam === "events") return "calendar";
     if (tabParam === "correlation" || tabParam === "matrix") return "correlation";
     return "sessions";
-  }, [searchParams]);
+  }, [tabParam]);
+  const isCalendarAlias = tabParam === "calendar" || tabParam === "events";
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const [focusCalendarSignal, setFocusCalendarSignal] = useState(0);
   const [nowMs, setNowMs] = useState<number | null>(null);
-  const [calendarSource, setCalendarSource] = useState<
-    "forexfactory" | "fxempire"
-  >("forexfactory");
+  const [calendarSource, setCalendarSource] =
+    useState<CalendarPreferredSource>("tradingview");
 
   useEffect(() => {
     setNowMs(Date.now());
@@ -66,11 +62,11 @@ export function MacroIntelligencePage() {
   }, []);
 
   useEffect(() => {
-    setCalendarSource(loadCalendarFilterState().source ?? "forexfactory");
+    setCalendarSource(loadCalendarFilterState().source ?? "tradingview");
     const onFilterChanged = (ev: Event) => {
       const detail = (ev as CustomEvent<CalendarFilterState>).detail;
       const nextSource =
-        detail?.source ?? loadCalendarFilterState().source ?? "forexfactory";
+        detail?.source ?? loadCalendarFilterState().source ?? "tradingview";
       setCalendarSource(nextSource);
     };
     window.addEventListener(CALENDAR_FILTER_CHANGED_EVENT, onFilterChanged);
@@ -101,9 +97,8 @@ export function MacroIntelligencePage() {
   }, [sessionQuery, todayCalendarQuery]);
 
   const chatQuery = useMemo(() => {
-    if (activeTab === "calendar") return "economic_calendar scope=today";
     if (activeTab === "correlation") return "forex_correlation";
-    return "XAUUSD m15: forex_session includeSilverBullet";
+    return "XAUUSD m15: forex_session includeSilverBullet · economic_calendar scope=today";
   }, [activeTab]);
 
   return (
@@ -115,6 +110,11 @@ export function MacroIntelligencePage() {
         todayEvents={todayEvents}
         isRefreshing={sessionQuery.loading || todayCalendarQuery.loading}
         onRefresh={handleRefresh}
+        onFocusCalendar={
+          activeTab === "sessions"
+            ? () => setFocusCalendarSignal((n) => n + 1)
+            : undefined
+        }
         chatQuery={chatQuery}
       />
 
@@ -136,10 +136,9 @@ export function MacroIntelligencePage() {
               refreshKey={refreshKey}
               todayEvents={todayEvents}
               nowMs={minuteNowMs}
+              initialFocusCalendar={isCalendarAlias}
+              focusCalendarSignal={focusCalendarSignal}
             />
-          )}
-          {activeTab === "calendar" && (
-            <CalendarPage showHeader={false} refreshKey={refreshKey} />
           )}
           {activeTab === "correlation" && (
             <CorrelationPage
