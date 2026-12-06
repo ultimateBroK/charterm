@@ -117,7 +117,7 @@ describe("Trading UI Smoke Test", () => {
     expect(html).not.toContain("border-warn/40");
   });
 
-  it("renders HistoryTradesTable workbench with locked scroll region and sticky table header", () => {
+  it("renders HistoryTradesTable workbench with fluid Growth Curve stage, unclipped table, and sticky header", () => {
     const html = renderToString(
       <I18nProvider locale="en">
         <HistoryTradesTable history={MOCK_DEMO_HISTORY} account={MOCK_DEMO_ACCOUNT} />
@@ -125,11 +125,26 @@ describe("Trading UI Smoke Test", () => {
     );
 
     expect(html).toContain("Growth Curve");
-    expect(html).toContain("lg:grid-rows-[minmax(0,1fr)]");
+    expect(html).not.toContain("lg:grid-rows-[minmax(0,1fr)]");
+    expect(html).toContain("lg:grid-cols-6");
     expect(html).toContain('role="region"');
     expect(html).toContain("sticky top-0");
+    expect(html).toContain("max-height:none");
     expect(html).toContain("Wins");
     expect(html).toContain("Losses");
+  });
+
+  it("renders HistoryTradesTable cleanly with empty history without clipped or bloated layout", () => {
+    const html = renderToString(
+      <I18nProvider locale="vi">
+        <HistoryTradesTable history={[]} account={MOCK_DEMO_ACCOUNT} />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain("Đường Tăng Trưởng");
+    expect(html).toContain("Chưa có lệnh đã đóng");
+    expect(html).toContain("Thắng");
+    expect(html).toContain("Thua");
   });
 
   it("renders AreaChart with explicit height without aspect-ratio lock", () => {

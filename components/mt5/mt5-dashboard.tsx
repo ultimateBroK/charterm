@@ -390,7 +390,7 @@ export function Mt5Dashboard({
       <div className="flex flex-col gap-1.5 border-b border-border/60 min-w-0 shrink-0 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Account Switcher + Live Health Badge */}
         <div className="flex items-center justify-between gap-2 min-w-0 shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1 min-w-0 flex-1 lg:flex-initial">
             {shared && (
               <Menu>
                 <Menu.Trigger
@@ -399,7 +399,7 @@ export function Mt5Dashboard({
                       variant="ghost"
                       size="xs"
                       className={cn(
-                        "h-8 max-w-48 px-2 text-micro font-mono gap-1.5 touch-manipulation",
+                        "h-8 min-w-0 max-w-[148px] sm:max-w-44 xl:max-w-48 px-1.5 sm:px-2 text-micro font-mono gap-1 touch-manipulation",
                         activeProvider === "propr"
                           ? "text-primary hover:not-disabled:bg-primary/10"
                           : "text-foreground hover:not-disabled:bg-muted/50",
@@ -539,7 +539,7 @@ export function Mt5Dashboard({
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="h-8 px-1.5 hover:not-disabled:bg-muted/50"
+                    className="h-8 px-1 shrink-0 hover:not-disabled:bg-muted/50"
                     title={
                       isVi
                         ? "Chọn chu kỳ làm mới dữ liệu"
@@ -552,7 +552,7 @@ export function Mt5Dashboard({
                   variant={liveBadgeVariant}
                   dot={isLiveConnected ? "pulse" : undefined}
                   size="sm"
-                  className="font-mono"
+                  className="font-mono whitespace-nowrap"
                 >
                   {liveBadgeText}
                   {activeProvider !== "propr" && autoRefreshSec > 0
@@ -670,7 +670,7 @@ export function Mt5Dashboard({
                 <Tabs.Trigger
                   key={tab.id}
                   value={tab.id}
-                  className="h-9 px-2.5 text-caption gap-1.5"
+                  className="h-9 px-2 xl:px-2.5 text-caption gap-1.5"
                 >
                   <Icon className="size-3.5 shrink-0" />
                   <span>{tab.label}</span>
@@ -929,6 +929,7 @@ export function Mt5Dashboard({
           history={history}
           account={account}
           serverOffsetHours={serverOffsetHours}
+          className="lg:flex-1 lg:min-h-0"
         />
       )}
 

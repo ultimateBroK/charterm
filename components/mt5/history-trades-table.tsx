@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, memo } from "react";
+import { useState, useMemo, useEffect, useRef, memo } from "react";
 import {
   SearchIcon,
   ClockIcon,
@@ -9,6 +9,7 @@ import {
   ArrowRightIcon,
   CalendarIcon,
   HashIcon,
+  XIcon,
 } from "lucide-react";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
@@ -70,12 +71,17 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const [internalOutcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">("all");
   const outcomeFilter = externalOutcomeFilter ?? internalOutcomeFilter;
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
-  const PAGE_SIZE = 25;
+  const [autoPageSize, setAutoPageSize] = useState<number | null>(null);
+  const effectivePageSize = autoPageSize ?? 10;
   const [page, setPage] = useState(1);
+
+  const tableStageRef = useRef<HTMLDivElement>(null);
+  const frameHeaderRef = useRef<HTMLDivElement>(null);
+  const frameFooterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPage(1);
-  }, [effectiveSearchTerm, outcomeFilter]);
+  }, [effectiveSearchTerm, outcomeFilter, viewMode]);
 
   const filteredHistory = useMemo(() => {
     const term = effectiveSearchTerm.trim().toLowerCase();
@@ -109,14 +115,65 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       });
     }
 
-    return [...filteredHistory].sort((a, b) => {
-      const valA = (a[sortField] ?? 0) as string | number;
-      const valB = (b[sortField] ?? 0) as string | number;
-      if (valA < valB) return sortAsc ? -1 : 1;
-      if (valA > valB) return sortAsc ? 1 : -1;
-      return 0;
-    });
+      return [...filteredHistory].sort((a, b) => {
+        const valA = (a[sortField] ?? 0) as string | number;
+        const valB = (b[sortField] ?? 0) as string | number;
+        if (valA < valB) return sortAsc ? -1 : 1;
+        if (valA > valB) return sortAsc ? 1 : -1;
+        return 0;
+      });
   }, [filteredHistory, sortField, sortAsc]);
+
+  useEffect(() => {
+    if (variant === "terminal" || compact) return;
+    const stage = tableStageRef.current;
+    if (!stage || typeof window === "undefined") return;
+
+    const computeFit = () => {
+      if (window.innerWidth < 1024) {
+        setAutoPageSize((prev) => (prev === null ? prev : null));
+        return;
+      }
+
+      const availH = stage.clientHeight;
+      const availW = stage.clientWidth;
+      if (availH <= 0) return;
+
+      const headerH = frameHeaderRef.current?.offsetHeight ?? 44;
+      const footerH = frameFooterRef.current?.offsetHeight ?? 40;
+
+      if (viewMode === "cards") {
+        const cols = availW >= 1280 ? 3 : availW >= 768 ? 2 : 1;
+        const firstCard = stage.querySelector("[data-history-card]");
+        const measuredCardH = firstCard ? firstCard.getBoundingClientRect().height : 0;
+        const cardH = measuredCardH >= 60 && measuredCardH <= 160 ? measuredCardH : 94;
+        const cardStep = cardH + 10;
+        const bodyAvail = availH - headerH - footerH - 28;
+        const fitRows = Math.max(1, Math.floor((bodyAvail + 10) / cardStep));
+        const fit = fitRows * cols;
+        setAutoPageSize((prev) => (prev === fit ? prev : fit));
+        return;
+      }
+
+      const theadEl = stage.querySelector('[data-slot="table-header"]');
+      const theadH = theadEl ? theadEl.getBoundingClientRect().height : 32;
+      const firstRow = stage.querySelector('[data-slot="table-body"] tr');
+      const measuredRowH = firstRow ? firstRow.getBoundingClientRect().height : 0;
+      const rowH = measuredRowH >= 24 && measuredRowH <= 48 ? measuredRowH : 33;
+      const bodyAvail = availH - headerH - footerH - theadH - 8;
+      const fit = Math.max(3, Math.floor(bodyAvail / rowH));
+      setAutoPageSize((prev) => (prev === fit ? prev : fit));
+    };
+
+    computeFit();
+    const ro = new ResizeObserver(computeFit);
+    ro.observe(stage);
+    window.addEventListener("resize", computeFit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", computeFit);
+    };
+  }, [variant, compact, viewMode, sortedHistory.length]);
 
   const {
     totalTrades,
@@ -454,51 +511,55 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
     );
   }
 
-  const showSplitGrowth = !hideGrowthChart && !compact;
+  const showGrowthChart = !hideGrowthChart && !compact;
   const filteredProfitPct = validBase > 0 ? (filteredProfit / validBase) * 100 : 0;
-  const totalPages = Math.max(1, Math.ceil(sortedHistory.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(sortedHistory.length / effectivePageSize));
   const safePage = Math.min(page, totalPages);
   const paginatedHistory = useMemo(() => {
-    if (compact || sortedHistory.length <= PAGE_SIZE) return sortedHistory;
-    const start = (safePage - 1) * PAGE_SIZE;
-    return sortedHistory.slice(start, start + PAGE_SIZE);
-  }, [compact, safePage, sortedHistory]);
+    if (compact || sortedHistory.length <= effectivePageSize) return sortedHistory;
+    const start = (safePage - 1) * effectivePageSize;
+    return sortedHistory.slice(start, start + effectivePageSize);
+  }, [compact, effectivePageSize, safePage, sortedHistory]);
 
   return (
     <div
       className={cn(
-        showSplitGrowth
-          ? "flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:min-h-0 lg:overflow-hidden gap-2.5"
-          : "space-y-3",
+        showGrowthChart
+          ? "flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+          : "space-y-3 min-w-0",
         className,
       )}
     >
-      {showSplitGrowth && (
-        <div className="lg:col-span-5 xl:col-span-4 lg:min-h-0 lg:h-full flex flex-col">
-          <AccountGrowthChart history={history} account={account} compact className="lg:h-full" />
-        </div>
+      {showGrowthChart && (
+        <AccountGrowthChart
+          history={history}
+          account={account}
+          serverOffsetHours={serverOffsetHours}
+          className="shrink-0"
+        />
       )}
 
-      <Frame
-        variant={compact ? "band" : "default"}
+      <div
+        ref={tableStageRef}
         className={cn(
-          "flex flex-col min-w-0",
-          showSplitGrowth
-            ? "lg:col-span-7 xl:col-span-8 lg:min-h-0 lg:h-full rounded-2xl"
-            : compact
-              ? "rounded-2xl"
-              : "rounded-2xl",
+          "min-w-0 flex flex-col",
+          showGrowthChart && "lg:flex-1 lg:min-h-0",
         )}
       >
-        {/* Pinned Workbench Header synced with Left Growth Panel */}
+      <Frame
+        variant={compact ? "band" : "default"}
+        className="flex flex-col min-w-0 max-h-full rounded-2xl"
+      >
+        {/* Adaptive Header: wraps cleanly across breakpoints without grid/flex collision */}
         <Frame.Header
+          ref={frameHeaderRef}
           className={cn(
-            "flex flex-wrap items-center justify-between gap-2 shrink-0",
-            compact ? "px-3 py-2" : "px-3.5 py-2.5 min-h-[42px]",
+            "!flex flex-wrap items-center justify-between gap-2.5 shrink-0",
+            compact ? "px-3 py-2" : "px-3.5 py-2",
           )}
         >
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <Frame.Title className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
+            <Frame.Title className="text-xs font-bold uppercase tracking-[0.06em] text-foreground">
               {m.tabHistory}
             </Frame.Title>
             <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
@@ -523,7 +584,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                   size="xs"
                   aria-pressed={outcomeFilter === opt.id}
                   onClick={() => setOutcomeFilter(opt.id)}
-                  className="h-6 px-2 text-[11px] font-medium"
+                  className="h-6 px-2.5 text-[11px] font-medium"
                 >
                   {opt.label}
                 </Button>
@@ -531,8 +592,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </ButtonGroup>
           </div>
 
-          <Frame.Action className="flex items-center gap-2 shrink-0">
-            <Input.Group className="w-36 sm:w-44">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 min-w-0 w-full sm:w-auto">
+            <Input.Group className="flex-1 min-w-[160px] sm:flex-none sm:w-52">
               <Input.Addon align="start" className="ps-2">
                 <SearchIcon className="size-3.5 text-muted-foreground" />
               </Input.Addon>
@@ -545,19 +606,33 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 onChange={(e) => setInternalSearchTerm(e.target.value)}
                 className="h-7 text-[11px]"
               />
+              {externalSearchTerm === undefined && internalSearchTerm.length > 0 && (
+                <Input.Addon align="end" className="pe-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => setInternalSearchTerm("")}
+                    aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
+                    className="size-5 text-muted-foreground hover:not-disabled:text-foreground"
+                  >
+                    <XIcon className="size-3" />
+                  </Button>
+                </Input.Addon>
+              )}
             </Input.Group>
 
-            <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"}>
+            <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"} className="shrink-0">
               <Button
                 type="button"
                 variant="ghost"
                 size="xs"
                 aria-pressed={viewMode === "table"}
                 onClick={() => setViewMode("table")}
-                className="h-6 gap-1 px-2 text-[11px] font-medium"
+                className="h-6 gap-1 px-2.5 text-[11px] font-medium"
               >
                 <TableIcon className="size-3" />
-                <span className="hidden sm:inline">{isVi ? "Bảng" : "Table"}</span>
+                <span>{isVi ? "Bảng" : "Table"}</span>
               </Button>
               <Button
                 type="button"
@@ -565,20 +640,20 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 size="xs"
                 aria-pressed={viewMode === "cards"}
                 onClick={() => setViewMode("cards")}
-                className="h-6 gap-1 px-2 text-[11px] font-medium"
+                className="h-6 gap-1 px-2.5 text-[11px] font-medium"
               >
                 <LayoutGridIcon className="size-3" />
-                <span className="hidden sm:inline">{isVi ? "Thẻ" : "Cards"}</span>
+                <span>{isVi ? "Thẻ" : "Cards"}</span>
               </Button>
             </ButtonGroup>
-          </Frame.Action>
+          </div>
         </Frame.Header>
 
-        {/* Internal Scrollable Region (keeps outer page lock at 100dvh on desktop) */}
+        {/* Unclipped Fluid Panel: grows naturally with current page rows, horizontal scroll only when needed */}
         <Frame.Panel
           className={cn(
-            "min-h-0 flex flex-col divide-y-0",
-            compact ? "max-h-[420px] rounded-xl" : "flex-1 overflow-hidden",
+            "min-w-0 flex flex-col divide-y-0",
+            compact ? "max-h-[420px] rounded-xl" : "border-b border-border/60",
           )}
         >
           {viewMode === "cards" ? (
@@ -586,14 +661,17 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               tabIndex={0}
               role="region"
               aria-label={m.tabHistory}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-2.5 scrollbar-thin"
+              className={cn(
+                "p-3",
+                compact && "flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scrollbar-thin",
+              )}
             >
               {paginatedHistory.length === 0 ? (
-                <div className="py-12 text-center text-xs text-muted-foreground">
+                <div className="py-10 text-center text-xs text-muted-foreground">
                   {m.noHistory}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 content-start">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 content-start">
                   {paginatedHistory.map((h, idx) => {
                     const netPnl = h.profit + h.swap + h.commission;
                     const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi, serverOffsetHours);
@@ -604,6 +682,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                     return (
                       <div
                         key={`card-trade-${h.ticket}-${idx}`}
+                        data-history-card=""
                         className="rounded-xl border border-border/80 bg-card/60 p-3 space-y-2 hover:border-border transition-colors"
                       >
                         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/60">
@@ -649,21 +728,27 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             <TradingTable
               variant="surface"
               stickyHeader
-              maxHeight="100%"
+              maxHeight={compact ? "100%" : "none"}
               scrollLabel={m.tabHistory}
               data={paginatedHistory}
               columns={cardColumns}
               rowKey={(h, idx) => `history-table-${h.ticket}-${idx}`}
               emptyText={m.noHistory}
-              containerClassName="flex-1 min-h-0 h-full border-0 rounded-none bg-transparent"
+              containerClassName={cn(
+                "border-0 rounded-none bg-transparent",
+                compact && "flex-1 min-h-0 h-full",
+              )}
             />
           )}
         </Frame.Panel>
 
-        {/* Pinned Summary + Pagination Footer */}
+        {/* Summary + Viewport-Fitted Pagination Footer */}
         {!compact && (
-          <Frame.Footer className="shrink-0 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-            <div className="flex items-center gap-3 text-muted-foreground">
+          <Frame.Footer
+            ref={frameFooterRef}
+            className="shrink-0 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-mono"
+          >
+            <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
               <span className="inline-flex items-baseline gap-1">
                 <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
                 <span>{isVi ? "thắng" : "W"} ·</span>
@@ -676,7 +761,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               </span>
             </div>
 
-            {sortedHistory.length > PAGE_SIZE && (
+            {sortedHistory.length > effectivePageSize && (
               <Pagination
                 count={totalPages}
                 page={safePage}
@@ -686,7 +771,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               >
                 <Pagination.Status
                   page={safePage}
-                  pageSize={PAGE_SIZE}
+                  pageSize={effectivePageSize}
                   total={sortedHistory.length}
                 />
               </Pagination>
@@ -694,6 +779,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </Frame.Footer>
         )}
       </Frame>
+      </div>
     </div>
   );
 });
