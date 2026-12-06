@@ -1,26 +1,9 @@
-const FF_MONTHS = [
-  "jan",
-  "feb",
-  "mar",
-  "apr",
-  "may",
-  "jun",
-  "jul",
-  "aug",
-  "sep",
-  "oct",
-  "nov",
-  "dec",
-] as const;
-
 export const MIN_CALENDAR_WEEK_OFFSET = -52;
 export const MAX_CALENDAR_WEEK_OFFSET = 52;
 
 export type CalendarWeekWindow = {
   weekOffset: number;
-  /** Forex Factory query param e.g. "nov15.2026" (Sunday-based week) */
-  ffWeekParam: string;
-  /** Reference date YYYY-MM-DD (Wednesday of target week for stable year inference) */
+  /** Reference date YYYY-MM-DD (Wednesday of target week) */
   refDate: string;
   /** UTC YYYY-MM-DD start (Sunday) */
   dateFrom: string;
@@ -44,7 +27,7 @@ export function clampWeekOffset(raw: number | undefined | null): number {
 }
 
 /**
- * Resolves the Sunday–Saturday Forex Factory / FXEmpire calendar window
+ * Resolves the Sunday–Saturday economic calendar window
  * for a given weekOffset (0 = current week, -1 = last week, +1 = next week).
  */
 export function resolveCalendarWeekWindow(
@@ -82,15 +65,11 @@ export function resolveCalendarWeekWindow(
     ),
   );
 
-  const m = FF_MONTHS[sundayUtc.getUTCMonth()] ?? "jan";
-  const d = sundayUtc.getUTCDate();
-  const y = sundayUtc.getUTCFullYear();
   const dateFrom = sundayUtc.toISOString().slice(0, 10);
   const dateTo = saturdayUtc.toISOString().slice(0, 10);
 
   return {
     weekOffset,
-    ffWeekParam: `${m}${d}.${y}`,
     refDate: wednesdayUtc.toISOString().slice(0, 10),
     dateFrom,
     dateTo,

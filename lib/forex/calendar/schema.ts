@@ -1,17 +1,5 @@
 import { z } from "zod";
 
-export const FfRawEventSchema = z.object({
-  title: z.string(),
-  country: z.string(),
-  date: z.string(),
-  impact: z.string(),
-  forecast: z.string().optional().default(""),
-  previous: z.string().optional().default(""),
-  actual: z.string().optional(),
-});
-
-export type FfRawEvent = z.infer<typeof FfRawEventSchema>;
-
 export const CalendarImpactSchema = z.enum([
   "high",
   "medium",

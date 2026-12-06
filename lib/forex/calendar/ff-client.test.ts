@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
 import { cacheSet } from "../cache";
+import { BIQUOTE_CACHE_KEY } from "./biquote-client";
 import type { CalendarEvent } from "./schema";
 import {
   calendarModelBrief,
-  FF_WEEKLY_CACHE_KEY,
   fetchEconomicCalendar,
   filterCalendarEvents,
   readStaleCalendar,
   type EconomicCalendarResult,
 } from "./ff-client";
-import { FF_SCRAPLING_CACHE_KEY } from "./ff-scrapling";
 import { FXEMPIRE_CACHE_KEY } from "./fxempire-client";
+import { TRADINGVIEW_CACHE_KEY } from "./tradingview-client";
 import { resolveCalendarWeekWindow } from "./week-window";
 
 // Keep fixture writes out of the real .cache/forex (cache.ts picks its dir lazily).
@@ -194,23 +194,20 @@ describe("fetchEconomicCalendar", () => {
 });
 
 describe("resolveCalendarWeekWindow", () => {
-  it("computes Sunday-based FF week params for current, past, and future weeks", () => {
+  it("computes Sunday-based calendar week bounds for current, past, and future weeks", () => {
     const base = new Date("2026-11-15T10:00:00.000Z"); // Sunday
     const curr = resolveCalendarWeekWindow(0, base);
     const prev = resolveCalendarWeekWindow(-1, base);
     const next = resolveCalendarWeekWindow(1, base);
 
-    assert.equal(curr.ffWeekParam, "nov15.2026");
     assert.equal(curr.dateFrom, "2026-11-15");
     assert.equal(curr.dateTo, "2026-11-21");
     assert.equal(curr.mondayDate, "2026-11-16");
 
-    assert.equal(prev.ffWeekParam, "nov8.2026");
     assert.equal(prev.dateFrom, "2026-11-08");
     assert.equal(prev.dateTo, "2026-11-14");
     assert.equal(prev.isPastWeek, true);
 
-    assert.equal(next.ffWeekParam, "nov22.2026");
     assert.equal(next.dateFrom, "2026-11-22");
     assert.equal(next.dateTo, "2026-11-28");
     assert.equal(next.isCurrentWeek, false);
@@ -233,20 +230,20 @@ describe("readStaleCalendar", () => {
   });
 
   it("returns the newest entry flagged stale + cached", () => {
-    cacheSet(FF_SCRAPLING_CACHE_KEY, mk("forexfactory", 13 * 3600_000), 60_000);
+    cacheSet(TRADINGVIEW_CACHE_KEY, mk("tradingview", 13 * 3600_000), 60_000);
     cacheSet(FXEMPIRE_CACHE_KEY, mk("fxempire", 3 * 3600_000), 60_000);
-    cacheSet(FF_WEEKLY_CACHE_KEY, mk("forexfactory-weekly", 1 * 3600_000), 60_000);
+    cacheSet(BIQUOTE_CACHE_KEY, mk("biquote", 1 * 3600_000), 60_000);
     const r = readStaleCalendar();
     assert.ok(r);
-    assert.equal(r.source, "forexfactory-weekly");
+    assert.equal(r.source, "biquote");
     assert.equal(r.stale, true);
     assert.equal(r.cached, true);
   });
 
   it("returns null when every entry is older than 12h", () => {
-    cacheSet(FF_SCRAPLING_CACHE_KEY, mk("forexfactory", 13 * 3600_000), 60_000);
+    cacheSet(TRADINGVIEW_CACHE_KEY, mk("tradingview", 13 * 3600_000), 60_000);
     cacheSet(FXEMPIRE_CACHE_KEY, mk("fxempire", 14 * 3600_000), 60_000);
-    cacheSet(FF_WEEKLY_CACHE_KEY, mk("forexfactory-weekly", 20 * 3600_000), 60_000);
+    cacheSet(BIQUOTE_CACHE_KEY, mk("biquote", 20 * 3600_000), 60_000);
     assert.equal(readStaleCalendar(), null);
   });
 });
