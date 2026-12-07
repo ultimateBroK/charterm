@@ -9,6 +9,7 @@ import { computeElapsedParts, TradeChronometer } from "./trade-chronometer";
 import { TerminalBottomDock } from "@/components/panels/terminal-canvas/terminal-bottom-dock";
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
+import type { Mt5Position } from "@/lib/mt5/types";
 
 describe("computePositionCorridor", () => {
   it("normalizes SELL position so moving lower advances toward TP (right)", () => {
@@ -363,5 +364,187 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain("Flash Manufacturing PMI");
     expect(html).toContain("Flash Services PMI");
     expect(html).toContain("in ");
+  });
+
+  it("renders Open Orders tab in TerminalBottomDock when Propr openOrders are supplied", () => {
+    const html = renderToString(
+      <TerminalBottomDock
+        activeTab="orders"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={[]}
+        openOrders={[
+          {
+            orderId: "urn:prp-order:1",
+            intentId: "01TEST",
+            accountId: "urn:prp-account:1",
+            exchange: "hyperliquid",
+            productType: "perp",
+            asset: "xyz:GOLD",
+            base: "GOLD",
+            quote: "USDC",
+            type: "take_profit_market",
+            side: "sell",
+            positionSide: "long",
+            timeInForce: "GTC",
+            status: "open",
+            quantity: "2",
+            triggerPrice: "3809.39",
+            reduceOnly: true,
+            closePosition: false,
+            cumulativeQuantity: "0",
+            cumulativeQuote: "0",
+            createdAt: "2026-12-07T15:37:35.000Z",
+            updatedAt: "2026-12-07T15:37:35.000Z",
+          },
+        ]}
+        proprAccountId="urn:prp-account:1"
+        history={[]}
+        filteredNewsEvents={[]}
+        tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Open Orders");
+    expect(html).toContain('data-slot="open-orders-table"');
+    expect(html).toContain("XAUUSD");
+    expect(html).toContain("take_profit_market");
+    expect(html).toContain("$3809.39");
+    expect(html).toContain("Cancel");
+  });
+
+  it("renders Propr units (GOLD instead of Lots) and TP/SL + Close buttons only for Propr positions", () => {
+    const proprPosId = "urn:prp-position:gold-1";
+    const { hashProprIdToNumber } = require("@/lib/propr/mt5-adapter") as typeof import("@/lib/propr/mt5-adapter");
+    const ticket = hashProprIdToNumber(proprPosId);
+
+    const samplePos: Mt5Position = {
+      ticket,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 1,
+      openPrice: 3758.3,
+      currentPrice: 3762.05,
+      sl: 0,
+      tp: 0,
+      profit: 3.75,
+      swap: 0,
+      commission: -0.34,
+      openTime: "2026-12-07T13:12:50.000Z",
+      comment: "ISOLATED 8x · xyz:GOLD",
+    };
+
+    const proprHtml = renderToString(
+      <TerminalBottomDock
+        activeTab="positions"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={[samplePos]}
+        proprAccountId="urn:prp-account:1"
+        proprPositions={[
+          {
+            positionId: proprPosId,
+            accountId: "urn:prp-account:1",
+            exchange: "hyperliquid",
+            productType: "perp",
+            status: "open",
+            asset: "xyz:GOLD",
+            base: "GOLD",
+            quote: "USDC",
+            positionSide: "long",
+            leverage: "8",
+            marginMode: "isolated",
+            quantity: "1",
+            entryPrice: "3758.3",
+            markPrice: "3762.05",
+            unrealizedPnl: "3.75",
+            realizedPnl: "0",
+            marginUsed: "469.78",
+            notionalValue: "3762.05",
+          },
+        ]}
+        account={{
+          login: 123456,
+          name: "Free Trial",
+          broker: "Propr (Hyperliquid)",
+          server: "Propr-Challenge-Live",
+          balance: 5003.2,
+          equity: 5006.61,
+          margin: 469.78,
+          freeMargin: 4536.83,
+          marginLevel: 1065,
+          floatingProfit: 3.75,
+          currency: "USDC",
+          leverage: 8,
+          isLive: true,
+          lastUpdated: new Date().toISOString(),
+        }}
+        history={[]}
+        filteredNewsEvents={[]}
+        tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(proprHtml).toContain("1 GOLD");
+    expect(proprHtml).not.toContain("1.00L");
+    expect(proprHtml).not.toContain("Vol 1.00L");
+    expect(proprHtml).toContain("TP/SL");
+    expect(proprHtml).toContain("Close");
+
+    const mt5Html = renderToString(
+      <TerminalBottomDock
+        activeTab="positions"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={[samplePos]}
+        account={{
+          login: 998877,
+          name: "MT5 Demo",
+          broker: "MetaQuotes Demo",
+          server: "MetaQuotes-Demo",
+          balance: 10000,
+          equity: 10003.75,
+          margin: 100,
+          freeMargin: 9903.75,
+          marginLevel: 10000,
+          floatingProfit: 3.75,
+          currency: "USD",
+          leverage: 100,
+          isLive: false,
+          lastUpdated: new Date().toISOString(),
+        }}
+        history={[]}
+        filteredNewsEvents={[]}
+        tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(mt5Html).toContain("1.00L");
+    expect(mt5Html).not.toContain("1 GOLD");
+    expect(mt5Html).not.toContain("Edit TP / SL");
   });
 });

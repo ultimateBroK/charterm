@@ -187,10 +187,13 @@ export function PnlDisplay({
 
 // 3. Volume Display
 
+import { formatProprQuantity } from "@/lib/propr/volume-unit";
+
 export interface VolumeDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   volume: number | null | undefined;
-  unit?: "L" | "Lot" | "lots" | "none";
+  unit?: "L" | "Lot" | "lots" | "none" | (string & {});
   animated?: boolean;
+  trimZeros?: boolean;
   size?: "xs" | "sm" | "md";
   decimals?: number;
 }
@@ -199,6 +202,7 @@ export function VolumeDisplay({
   volume,
   unit = "L",
   animated = false,
+  trimZeros,
   size = "sm",
   decimals = 2,
   className,
@@ -211,6 +215,8 @@ export function VolumeDisplay({
     md: "text-sm font-medium",
   }[size];
 
+  const isMt5LotUnit = unit === "L" || unit === "Lot" || unit === "lots";
+  const shouldTrim = trimZeros ?? (!isMt5LotUnit && unit !== "none");
   const unitLabel = unit === "none" ? "" : unit === "L" ? "L" : ` ${unit}`;
 
   return (
@@ -225,14 +231,14 @@ export function VolumeDisplay({
       {animated ? (
         <RollingNumber
           value={num}
-          format={{
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals,
-            useGrouping: false,
-          }}
+          format={
+            shouldTrim
+              ? { minimumFractionDigits: 0, maximumFractionDigits: Math.max(decimals, 4), useGrouping: false }
+              : { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }
+          }
         />
       ) : (
-        <span>{num.toFixed(decimals)}</span>
+        <span>{shouldTrim ? formatProprQuantity(num, Math.max(decimals, 4)) : num.toFixed(decimals)}</span>
       )}
       {unitLabel && (
         <span className="text-[0.85em] text-muted-foreground ml-0.5 font-sans font-normal">
