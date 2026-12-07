@@ -436,7 +436,8 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         aria-hidden={cockpitPhase === "closed" || undefined}
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
-          "absolute inset-y-0.5 left-0 z-20 w-[338px] 2xl:w-[362px] transform-gpu [contain:layout_style_paint]",
+          "absolute inset-y-0.5 left-0 z-20 w-[338px] 2xl:w-[362px]",
+          cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
           cockpitPhase === "opening" &&

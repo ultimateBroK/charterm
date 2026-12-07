@@ -1156,8 +1156,8 @@ export function TerminalCanvas({
               label: isBuy ? "B" : "S",
             },
             title: `Lệnh #${h.ticket} (${h.type} ${titleVolDisplay})`,
-            tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice}`,
-            detail: `Mã vé: #${h.ticket}\nKhối lượng: ${volDisplay}\nGiá mở: ${h.openPrice}\nGiá đóng: ${h.closePrice || "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+            tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice.toFixed(decimals)}`,
+            detail: `Mã vé: #${h.ticket}\nKhối lượng: ${volDisplay}\nGiá mở: ${h.openPrice.toFixed(decimals)}\nGiá đóng: ${h.closePrice ? h.closePrice.toFixed(decimals) : "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
             data: {
               ticket: h.ticket,
               type: h.type,
@@ -1198,6 +1198,7 @@ export function TerminalCanvas({
     tradeOverlayConfig.showTimelineNews,
     tradeOverlayConfig.showTimelineTrades,
     resolvedAuroraTheme.isDark,
+    decimals,
   ]);
 
   const mt5Connected = Boolean(mt5Data?.connected);

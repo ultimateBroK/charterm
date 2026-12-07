@@ -263,6 +263,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain('data-slot="cockpit-space-toggle"');
     expect(html).not.toContain('data-slot="cockpit-space-switcher"');
     expect(html).toContain('data-slot="propr-order-space"');
+    expect(html).toContain('data-slot="propr-account-footer"');
     expect(html).not.toContain("Open Orders");
     expect(html).toContain("Buy / Long GOLD");
     expect(html).toContain("Take Profit / Stop Loss");

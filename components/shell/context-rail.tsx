@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeftRightIcon, ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
 import { useDeskFetch, useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
@@ -241,6 +242,7 @@ function ContextRailImpl({
     };
   }, [active, checkScrollOverflow, account, risk, sessionData, events, effectiveSpace]);
 
+  const shouldReduceMotion = useReducedMotion();
   const statusLedClass =
     risk?.overallStatus === "danger"
       ? "bg-bear animate-pulse"
@@ -249,6 +251,23 @@ function ContextRailImpl({
         : risk?.overallStatus === "safe"
           ? "bg-bull"
           : "bg-primary";
+
+  const isProprSpace = effectiveSpace === "propr" && isProprAccount;
+  const headerTitle = isProprSpace
+    ? isVi
+      ? "Vào Lệnh Propr"
+      : "Propr Order"
+    : isVi
+      ? "Thanh Ngữ Cảnh"
+      : "Trading Cockpit";
+  const toggleLabel =
+    effectiveSpace === "propr"
+      ? isVi
+        ? "Tổng quan"
+        : "Cockpit"
+      : isVi
+        ? "Vào lệnh"
+        : "Order";
 
   return (
     <div
@@ -266,15 +285,20 @@ function ContextRailImpl({
             aria-hidden="true"
           />
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
-          <span className="truncate">
-            {effectiveSpace === "propr" && isProprAccount
-              ? isVi
-                ? "Vào Lệnh Propr"
-                : "Propr Order"
-              : isVi
-                ? "Thanh Ngữ Cảnh"
-                : "Trading Cockpit"}
-          </span>
+          <div className="relative overflow-hidden min-w-0">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isProprSpace ? "propr" : "cockpit"}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="block truncate"
+              >
+                {headerTitle}
+              </motion.span>
+            </AnimatePresence>
+          </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {isProprAccount && (
@@ -297,21 +321,40 @@ function ContextRailImpl({
                     : "Switch to Propr Order space"
               }
               className={cn(
-                "h-6 px-2 gap-1 text-[10px] font-semibold tracking-tight",
+                "group relative h-6 px-2 gap-1.5 text-[10px] font-semibold tracking-tight overflow-hidden",
+                "transition-[color,background-color,border-color,box-shadow,transform] duration-200 active:scale-95",
                 effectiveSpace === "propr"
-                  ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/15"
-                  : "border-bull/35 bg-bull/10 text-bull hover:bg-bull/15",
+                  ? "border-primary/40 bg-primary/12 text-primary hover:bg-primary/20 shadow-[0_0_12px_-4px_var(--primary)]"
+                  : "border-bull/40 bg-bull/12 text-bull hover:bg-bull/20 shadow-[0_0_12px_-4px_var(--bull)]",
               )}
             >
-              <ArrowLeftRightIcon className="size-3 shrink-0" />
-              <span>
-                {effectiveSpace === "propr"
-                  ? isVi
-                    ? "Tổng quan"
-                    : "Cockpit"
-                  : isVi
-                    ? "Vào lệnh"
-                    : "Order"}
+              <motion.span
+                animate={{ rotate: effectiveSpace === "propr" ? 180 : 0 }}
+                transition={
+                  shouldReduceMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 420, damping: 28 }
+                }
+                className="inline-flex items-center justify-center shrink-0"
+              >
+                <ArrowLeftRightIcon className="size-3 transition-transform duration-150 group-hover:scale-110" />
+              </motion.span>
+              <span className="relative inline-flex items-center overflow-hidden min-w-[38px] justify-center">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={effectiveSpace}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={{
+                      duration: shouldReduceMotion ? 0 : 0.16,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="inline-block whitespace-nowrap"
+                  >
+                    {toggleLabel}
+                  </motion.span>
+                </AnimatePresence>
               </span>
             </Button>
           )}
@@ -334,50 +377,72 @@ function ContextRailImpl({
         </div>
       </div>
 
-      {/* 2. Scrollable Instrument Bays — dense, zero-clipping instrument stack */}
+      {/* 2. Scrollable Instrument Bays (cockpit) or Flexible Docked Layout (propr) */}
       <div
         ref={scrollContainerRef}
         onScroll={checkScrollOverflow}
         className={cn(
-          "flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full",
-          effectiveSpace === "cockpit" && "divide-y divide-border-subtle",
+          "flex-1 min-h-0 flex flex-col overflow-x-hidden",
+          isProprSpace
+            ? "overflow-hidden"
+            : "overflow-y-auto pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full divide-y divide-border-subtle",
         )}
       >
-        {effectiveSpace === "propr" && isProprAccount ? (
-          <ProprOrderSpace
-            symbol={symbol ?? "XAUUSD"}
-            account={account}
-            risk={risk ?? null}
-            proprSnapshot={proprSnapshot}
-            onRefreshPropr={onRefreshPropr}
-          />
-        ) : (
-          <>
-            {/* Bay 01: Account & Capital Cockpit */}
-            <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
+        <AnimatePresence mode="wait" initial={false}>
+          {isProprSpace ? (
+            <motion.div
+              key="space-propr"
+              initial={shouldReduceMotion ? false : { opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -10 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 min-h-0 flex flex-col"
+            >
+              <ProprOrderSpace
+                symbol={symbol ?? "XAUUSD"}
+                account={account}
+                risk={risk ?? null}
+                proprSnapshot={proprSnapshot}
+                onRefreshPropr={onRefreshPropr}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="space-cockpit"
+              initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 10 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col divide-y divide-border-subtle"
+            >
+              {/* Bay 01: Account & Capital Cockpit */}
+              <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
 
-            {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
-            <ChallengeMeters risk={risk ?? null} />
+              {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
+              <ChallengeMeters risk={risk ?? null} />
 
-            {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
-            <SessionCockpitCard sessionData={sessionData} now={now} />
+              {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
+              <SessionCockpitCard sessionData={sessionData} now={now} />
 
-            {/* Bay 04: Upcoming Economic News & Prop Firm Lockout Radar */}
-            <NewsRadarCard
-              events={events}
-              highImpactCount={highImpactCount}
-              now={now}
-              impacts={filterState.impacts}
-            />
-          </>
-        )}
+              {/* Bay 04: Upcoming Economic News & Prop Firm Lockout Radar */}
+              <NewsRadarCard
+                events={events}
+                highImpactCount={highImpactCount}
+                now={now}
+                impacts={filterState.impacts}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* 3. Subtle bottom gradient glow indicating content below */}
+      {/* 3. Subtle bottom gradient glow indicating content below (cockpit mode only) */}
       <div
         className={cn(
           "absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-card/90 via-card/40 to-transparent transition-opacity duration-200 z-10 flex items-end justify-center pb-1",
-          hasMoreBelow ? "opacity-100" : "opacity-0",
+          hasMoreBelow && !isProprSpace
+            ? "opacity-100"
+            : "opacity-0",
         )}
         aria-hidden="true"
       >

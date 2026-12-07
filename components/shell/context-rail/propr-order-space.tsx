@@ -23,7 +23,6 @@ import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
 import { Input } from "@/components/panelui/input";
 import { Menu } from "@/components/panelui/menu";
-import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Slider } from "@/components/panelui/slider";
 import { Switch } from "@/components/panelui/switch";
 import { TooltipProvider } from "@/components/panelui/tooltip";
@@ -594,6 +593,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         closePosition: shouldClosePosition,
         positionId: currentSymbolPosition?.positionId ?? null,
         symbol,
+        quantity: sizing.quantityBase > 0 ? sizing.quantityBase : undefined,
         markPrice: refPrice > 0 ? refPrice : undefined,
         estimatedPnl: shouldClosePosition ? currentSymbolPosition?.unrealizedPnl : undefined,
       });
@@ -670,221 +670,222 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
     <TooltipProvider>
       <div
         data-slot="propr-order-space"
-        className="flex flex-col gap-2 p-2.5 text-card-foreground"
+        className="flex flex-col flex-1 min-h-0 h-full overflow-hidden text-card-foreground"
       >
-        {/* Optional compact Propr Account Selector when multiple Propr accounts exist */}
-        {proprSnapshot && proprSnapshot.accounts.length > 1 && (
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-muted-foreground truncate">
-              {isVi ? "Tài khoản:" : "Account:"}
-            </span>
+        {/* Top/Middle: Flexible Order Entry Area (fits without scroll even with TP/SL open on standard screens) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-1.5 flex flex-col gap-1.5 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 [&::-webkit-scrollbar-thumb]:rounded-full">
+          {/* Optional compact Propr Account Selector when multiple Propr accounts exist */}
+          {proprSnapshot && proprSnapshot.accounts.length > 1 && (
+            <div className="flex items-center justify-between gap-2 text-[11px] shrink-0">
+              <span className="text-muted-foreground truncate">
+                {isVi ? "Tài khoản:" : "Account:"}
+              </span>
+              <Menu>
+                <Menu.Trigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      data-slot="propr-account-switcher"
+                      className="h-6 px-2 gap-1 text-[11px] font-medium min-w-0 max-w-[215px]"
+                    >
+                      <span className="truncate">
+                        {resolveProprLocalizedText(selectedProprAccount?.label, "Propr")}
+                      </span>
+                      <span className="font-sans tabular-nums text-muted-foreground shrink-0">
+                        ({formatUsd(derivedRisk.equity, 0)})
+                      </span>
+                      <ChevronsUpDownIcon className="size-3 text-muted-foreground shrink-0" />
+                    </Button>
+                  }
+                />
+                <Menu.Content side="bottom" align="end" className="min-w-[210px]">
+                  {proprSnapshot.accounts.map((acc) => {
+                    const accLabel = resolveProprLocalizedText(acc.label, "Propr");
+                    const isActive = acc.accountId === activeAccountId;
+                    return (
+                      <Menu.Item
+                        key={acc.accountId}
+                        onClick={() => {
+                          const current = loadLabSettings();
+                          saveLabSettings({
+                            ...current,
+                            trackingAccount: {
+                              mode: "propr",
+                              proprAccountId: acc.accountId,
+                            },
+                          });
+                          onRefreshPropr?.();
+                        }}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="truncate tabular-nums">
+                          {accLabel} · ${acc.balance.toFixed(0)}
+                        </span>
+                        {isActive && <CheckIcon className="size-3.5 text-primary shrink-0" />}
+                      </Menu.Item>
+                    );
+                  })}
+                </Menu.Content>
+              </Menu>
+            </div>
+          )}
+
+          {/* Unsupported symbol notice */}
+          {!symbolSupported && (
+            <Alert variant="plain" tone="warning" className="text-[11px] shrink-0">
+              <Alert.Icon>
+                <AlertTriangleIcon className="size-3.5" />
+              </Alert.Icon>
+              <Alert.Description className="text-[11px] leading-snug">
+                {isVi
+                  ? `${symbol} chưa có trên Propr (hỗ trợ XAUUSD, XAGUSD, BTCUSD, ETHUSD, SOLUSD, NAS100...).`
+                  : `${symbol} is not listed on Propr (supports XAUUSD, XAGUSD, BTCUSD, ETHUSD, SOLUSD, NAS100...).`}
+              </Alert.Description>
+            </Alert>
+          )}
+
+          {/* 1. Top Control Row: Order Type + Margin/Leverage + Settings */}
+          <div className="flex items-center gap-1.5 min-w-0 shrink-0">
             <Menu>
               <Menu.Trigger
                 render={
                   <Button
                     type="button"
                     variant="outline"
-                    size="xs"
-                    data-slot="propr-account-switcher"
-                    className="h-6 px-2 gap-1 text-[11px] font-medium min-w-0 max-w-[215px]"
+                    size="sm"
+                    className="h-7 w-auto min-w-[84px] shrink-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold"
                   >
-                    <span className="truncate">
-                      {resolveProprLocalizedText(selectedProprAccount?.label, "Propr")}
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <span className="capitalize">{orderKind}</span>
+                      {orderKind === "chase" && (
+                        <Badge variant="warning" size="sm" className="h-4 px-1 text-[9px] font-bold">
+                          BETA
+                        </Badge>
+                      )}
                     </span>
-                    <span className="font-mono text-muted-foreground shrink-0">
-                      ({formatUsd(derivedRisk.equity, 0)})
-                    </span>
-                    <ChevronsUpDownIcon className="size-3 text-muted-foreground shrink-0" />
+                    <ChevronsUpDownIcon className="size-3.5 text-muted-foreground shrink-0" />
                   </Button>
                 }
               />
-              <Menu.Content side="bottom" align="end" className="min-w-[210px]">
-                {proprSnapshot.accounts.map((acc) => {
-                  const accLabel = resolveProprLocalizedText(acc.label, "Propr");
-                  const isActive = acc.accountId === activeAccountId;
-                  return (
-                    <Menu.Item
-                      key={acc.accountId}
-                      onClick={() => {
-                        const current = loadLabSettings();
-                        saveLabSettings({
-                          ...current,
-                          trackingAccount: {
-                            mode: "propr",
-                            proprAccountId: acc.accountId,
-                          },
-                        });
-                        onRefreshPropr?.();
-                      }}
-                      className="flex items-center justify-between gap-2 text-xs"
-                    >
-                      <span className="truncate">
-                        {accLabel} · ${acc.balance.toFixed(0)}
-                      </span>
-                      {isActive && <CheckIcon className="size-3.5 text-primary shrink-0" />}
-                    </Menu.Item>
-                  );
-                })}
+              <Menu.Content side="bottom" align="start" className="min-w-[160px]">
+                {(
+                  [
+                    { id: "market", label: "Market" },
+                    { id: "limit", label: "Limit" },
+                    { id: "chase", label: "Chase", beta: true },
+                  ] as const
+                ).map((item) => (
+                  <Menu.Item
+                    key={item.id}
+                    onClick={() => setOrderKind(item.id)}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{item.label}</span>
+                      {"beta" in item && item.beta && (
+                        <Badge variant="warning" size="sm" className="h-4 px-1 text-[9px] font-bold">
+                          BETA
+                        </Badge>
+                      )}
+                    </span>
+                    {orderKind === item.id && <CheckIcon className="size-3.5 text-primary" />}
+                  </Menu.Item>
+                ))}
               </Menu.Content>
             </Menu>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setMarginDialogOpen(true)}
+              className="h-7 flex-1 min-w-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold"
+              title={isVi ? "Cấu hình Margin & Đòn bẩy" : "Margin & Leverage settings"}
+            >
+              <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                <span className="capitalize truncate">{marginMode}</span>
+                <span className="font-sans font-bold tabular-nums shrink-0">{leverage}x</span>
+                {autoMaxLeverage && (
+                  <Badge
+                    variant="success"
+                    size="sm"
+                    className="h-4 px-1 text-[9px] font-bold tracking-tight shrink-0 whitespace-nowrap"
+                  >
+                    AUTO MAX
+                  </Badge>
+                )}
+              </span>
+              <ChevronsUpDownIcon className="size-3.5 text-muted-foreground shrink-0" />
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              onClick={() => setSettingsOpen(true)}
+              aria-label={isVi ? "Cài đặt lệnh Propr" : "Propr order settings"}
+              className="size-7 rounded-md shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <SettingsIcon className="size-3.5" />
+            </Button>
           </div>
-        )}
 
-        {/* Unsupported symbol notice */}
-        {!symbolSupported && (
-          <Alert variant="plain" tone="warning" className="text-[11px]">
-            <Alert.Icon>
-              <AlertTriangleIcon className="size-3.5" />
-            </Alert.Icon>
-            <Alert.Description className="text-[11px] leading-snug">
-              {isVi
-                ? `${symbol} chưa có trên Propr (hỗ trợ XAUUSD, XAGUSD, BTCUSD, ETHUSD, SOLUSD, NAS100...).`
-                : `${symbol} is not listed on Propr (supports XAUUSD, XAGUSD, BTCUSD, ETHUSD, SOLUSD, NAS100...).`}
-            </Alert.Description>
-          </Alert>
-        )}
-
-        {/* 1. Top Control Row: Order Type + Margin/Leverage + Settings */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Menu>
-            <Menu.Trigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 w-auto min-w-[84px] shrink-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold"
-                >
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    <span className="capitalize">{orderKind}</span>
-                    {orderKind === "chase" && (
-                      <Badge variant="warning" size="sm" className="h-4 px-1 text-[9px] font-bold">
-                        BETA
-                      </Badge>
-                    )}
-                  </span>
-                  <ChevronsUpDownIcon className="size-3.5 text-muted-foreground shrink-0" />
-                </Button>
-              }
-            />
-            <Menu.Content side="bottom" align="start" className="min-w-[160px]">
-              {(
-                [
-                  { id: "market", label: "Market" },
-                  { id: "limit", label: "Limit" },
-                  { id: "chase", label: "Chase", beta: true },
-                ] as const
-              ).map((item) => (
-                <Menu.Item
-                  key={item.id}
-                  onClick={() => setOrderKind(item.id)}
-                  className="flex items-center justify-between gap-2 text-xs"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <span>{item.label}</span>
-                    {"beta" in item && item.beta && (
-                      <Badge variant="warning" size="sm" className="h-4 px-1 text-[9px] font-bold">
-                        BETA
-                      </Badge>
-                    )}
-                  </span>
-                  {orderKind === item.id && <CheckIcon className="size-3.5 text-primary" />}
-                </Menu.Item>
-              ))}
-            </Menu.Content>
-          </Menu>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setMarginDialogOpen(true)}
-            className="h-7 flex-1 min-w-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold"
-            title={isVi ? "Cấu hình Margin & Đòn bẩy" : "Margin & Leverage settings"}
+          {/* 2. Side Segmented Switch via PanelUI ButtonGroup */}
+          <ButtonGroup
+            role="radiogroup"
+            aria-label={isVi ? "Hướng lệnh" : "Order side"}
+            className="w-full p-0.5 rounded-lg bg-muted/40 border border-border-subtle shrink-0"
           >
-            <span className="inline-flex items-center gap-1 min-w-0 truncate">
-              <span className="capitalize truncate">{marginMode}</span>
-              <span className="font-mono font-semibold shrink-0">{leverage}x</span>
-              {autoMaxLeverage && (
-                <Badge
-                  variant="success"
-                  size="sm"
-                  className="h-4 px-1 text-[9px] font-bold tracking-tight shrink-0 whitespace-nowrap"
-                >
-                  AUTO MAX
-                </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              role="radio"
+              aria-checked={isBuy}
+              data-active={isBuy || undefined}
+              onClick={() => setSide("buy")}
+              className={cn(
+                "flex-1 h-7 min-w-0 rounded-md! text-xs font-semibold",
+                isBuy && "font-bold text-bull! bg-bull/14! inset-ring-bull/30!",
               )}
-            </span>
-            <ChevronsUpDownIcon className="size-3.5 text-muted-foreground shrink-0" />
-          </Button>
+            >
+              Buy / Long
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              role="radio"
+              aria-checked={!isBuy}
+              data-active={!isBuy || undefined}
+              onClick={() => setSide("sell")}
+              className={cn(
+                "flex-1 h-7 min-w-0 rounded-md! text-xs font-semibold",
+                !isBuy && "font-bold text-bear! bg-bear/14! inset-ring-bear/30!",
+              )}
+            >
+              Sell / Short
+            </Button>
+          </ButtonGroup>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            onClick={() => setSettingsOpen(true)}
-            aria-label={isVi ? "Cài đặt lệnh Propr" : "Propr order settings"}
-            className="size-7 rounded-md shrink-0 text-muted-foreground hover:text-foreground"
-          >
-            <SettingsIcon className="size-3.5" />
-          </Button>
-        </div>
+          {/* 2b. Chase Runtime Notice Banner */}
+          {orderKind === "chase" && (
+            <Alert variant="plain" tone="warning" className="text-[11px] rounded-lg px-2.5 py-1.5 shrink-0">
+              <Alert.Description className="text-[11px] leading-snug font-medium">
+                {isVi
+                  ? "Chase chạy trên trình duyệt — giữ tab này mở ở đúng thị trường và tài khoản, nếu không lệnh sẽ ngừng tự đuổi giá."
+                  : "Chase runs in your browser — keep this tab open on this market and account, or your orders will stop being chased."}
+              </Alert.Description>
+            </Alert>
+          )}
 
-        {/* 2. Side Segmented Switch via PanelUI ButtonGroup */}
-        <ButtonGroup
-          role="radiogroup"
-          aria-label={isVi ? "Hướng lệnh" : "Order side"}
-          className="w-full p-1 rounded-xl bg-muted/40 border border-border-subtle"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            role="radio"
-            aria-checked={isBuy}
-            data-active={isBuy || undefined}
-            onClick={() => setSide("buy")}
-            className={cn(
-              "flex-1 min-w-0 rounded-lg! text-xs font-semibold",
-              isBuy && "font-bold text-bull! bg-bull/14! inset-ring-bull/30!",
-            )}
-          >
-            Buy / Long
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            role="radio"
-            aria-checked={!isBuy}
-            data-active={!isBuy || undefined}
-            onClick={() => setSide("sell")}
-            className={cn(
-              "flex-1 min-w-0 rounded-lg! text-xs font-semibold",
-              !isBuy && "font-bold text-bear! bg-bear/14! inset-ring-bear/30!",
-            )}
-          >
-            Sell / Short
-          </Button>
-        </ButtonGroup>
-
-        {/* 2b. Chase Runtime Notice Banner */}
-        {orderKind === "chase" && (
-          <Alert variant="plain" tone="warning" className="text-[11px] rounded-lg px-2.5 py-2">
-            <Alert.Description className="text-[11px] leading-snug font-medium">
-              {isVi
-                ? "Chase chạy trên trình duyệt — giữ tab này mở ở đúng thị trường và tài khoản, nếu không lệnh sẽ ngừng tự đuổi giá."
-                : "Chase runs in your browser — keep this tab open on this market and account, or your orders will stop being chased."}
-            </Alert.Description>
-          </Alert>
-        )}
-
-        {/* 3. Amount Well (Hero in Market/Limit, compact inline Value row in Chase) + Slider */}
-        <div className="flex flex-col gap-2.5 py-1">
-          {orderKind === "chase" ? (
-            <div className="flex flex-col gap-1.5">
-              <Input.Group size="md" className="h-9 rounded-lg bg-muted/25">
-                <Input.Addon align="start" className="me-0! ps-3! pe-2! text-xs font-medium text-muted-foreground">
+          {/* 3. Crisp Amount Card + Slider (anti-blur tabular numerals, zero clipping) */}
+          <div className="flex flex-col gap-1.5 rounded-xl border border-border/85 bg-muted/20 px-2.5 py-2 focus-within:border-ring/70 focus-within:bg-muted/30 transition-colors shrink-0">
+            {orderKind === "chase" ? (
+              <Input.Group size="sm" className="h-8 rounded-lg bg-background/70">
+                <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
                   Value
                 </Input.Addon>
                 <Input
@@ -894,9 +895,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   value={amountInput}
                   onChange={(e) => setAmountInput(sanitizeDecimalInput(e.target.value, 6))}
                   aria-label={isVi ? "Khối lượng lệnh" : "Order amount"}
-                  className="px-2! text-right font-mono text-sm font-semibold tabular-nums"
+                  className="px-2! text-right font-sans text-sm font-bold tabular-nums lining-nums text-foreground"
                 />
-                <Input.Addon align="end" className="ms-0! ps-0! pe-2!">
+                <Input.Addon align="end" className="ms-0! ps-0! pe-1.5!">
                   <Button
                     type="button"
                     variant="ghost"
@@ -915,496 +916,497 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   </Button>
                 </Input.Addon>
               </Input.Group>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-1">
-              <div className="flex items-center justify-center gap-1.5 w-full min-w-0">
-                <div className="inline-grid items-center justify-items-end min-w-0 max-w-[calc(100%-7.5rem)]">
-                  <span
-                    aria-hidden="true"
-                    className="invisible col-start-1 row-start-1 whitespace-pre font-mono text-[30px] leading-9 font-semibold tabular-nums select-none pointer-events-none"
-                  >
-                    {amountInput || "0"}
+            ) : (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2 leading-none">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    {isVi ? "Khối lượng" : "Order Size"}
                   </span>
+                  <button
+                    type="button"
+                    onClick={handleToggleDenomination}
+                    className="inline-flex items-center gap-1 text-[11px] font-sans font-semibold tabular-nums lining-nums text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    title={
+                      denomination === "quote"
+                        ? `Switch to ${assetMeta.base}`
+                        : `Switch to ${assetMeta.quote}`
+                    }
+                  >
+                    <span>
+                      {denomination === "quote"
+                        ? `≈ ${sizing.quantityBase > 0 ? sizing.quantityBase : 0} ${assetMeta.base}`
+                        : `≈ ${sizing.orderValueUsd > 0 ? formatUsd(sizing.orderValueUsd) : "$0.00"} ${assetMeta.quote}`}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 min-w-0">
                   <input
                     type="text"
-                    size={1}
                     inputMode="decimal"
-                    placeholder="0"
+                    placeholder="0.00"
                     value={amountInput}
                     onChange={(e) => setAmountInput(sanitizeDecimalInput(e.target.value, 6))}
                     aria-label={isVi ? "Khối lượng lệnh" : "Order amount"}
-                    className="col-start-1 row-start-1 w-0 min-w-full p-0 border-0 bg-transparent text-right font-mono text-[30px] leading-9 font-semibold tabular-nums text-foreground placeholder:text-foreground/40 outline-none"
+                    className="min-w-0 flex-1 bg-transparent p-0 border-0 outline-none font-sans text-[22px] leading-7 font-bold tabular-nums lining-nums tracking-tight text-foreground placeholder:text-muted-foreground/45"
                   />
+                  <button
+                    type="button"
+                    onClick={handleToggleDenomination}
+                    aria-label={isVi ? "Đổi đơn vị USDC / Base" : "Toggle USDC / Base unit"}
+                    title={
+                      denomination === "quote"
+                        ? `Switch to ${assetMeta.base}`
+                        : `Switch to ${assetMeta.quote}`
+                    }
+                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg border border-border/80 bg-background/80 hover:bg-background text-xs font-bold tracking-tight text-foreground transition-colors cursor-pointer select-none shrink-0"
+                  >
+                    <span>{denomination === "quote" ? assetMeta.quote : assetMeta.base}</span>
+                    <ArrowUpDownIcon className="size-3 text-muted-foreground" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleToggleDenomination}
-                  aria-label={isVi ? "Đổi đơn vị USDC / Base" : "Toggle USDC / Base unit"}
-                  title={
-                    denomination === "quote"
-                      ? `Switch to ${assetMeta.base}`
-                      : `Switch to ${assetMeta.quote}`
-                  }
-                  className="inline-flex items-center gap-1.5 text-lg font-bold tracking-tight text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
-                >
-                  <span>{denomination === "quote" ? assetMeta.quote : assetMeta.base}</span>
-                  <span className="inline-flex size-6 items-center justify-center rounded-full bg-secondary/80 border border-border-subtle">
-                    <ArrowUpDownIcon className="size-3" />
-                  </span>
-                </button>
               </div>
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                onClick={handleToggleDenomination}
-                className="h-auto p-0 text-sm leading-5 font-mono font-medium text-muted-foreground hover:text-foreground tabular-nums no-underline!"
-              >
-                {denomination === "quote"
-                  ? `${sizing.quantityBase > 0 ? sizing.quantityBase : 0} ${assetMeta.base}`
-                  : `${sizing.orderValueUsd > 0 ? sizing.orderValueUsd.toFixed(2) : 0} ${assetMeta.quote}`}
-              </Button>
-            </div>
-          )}
-
-          {/* Percentage Slider + PanelUI Input.Group % + MAX */}
-          <div className="flex items-center gap-1.5 min-w-0">
-            <div className="relative flex-1 min-w-0 px-2 flex items-center">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-2 flex items-center justify-between"
-              >
-                {[0, 25, 50, 75, 100].map((stop) => (
-                  <span
-                    key={stop}
-                    className={cn(
-                      "size-1.5 rounded-full transition-colors",
-                      sizing.utilizationPct >= stop
-                        ? isBuy
-                          ? "bg-bull/80"
-                          : "bg-bear/80"
-                        : "bg-muted-foreground/45",
-                    )}
-                  />
-                ))}
-              </div>
-              <Slider
-                variant="line"
-                color={isBuy ? "success" : "destructive"}
-                min={0}
-                max={100}
-                step={1}
-                value={Math.round(sizing.utilizationPct)}
-                label={isVi ? "Phần trăm sức mua" : "Buying power percent"}
-                onValueChange={(val) => {
-                  const next = Array.isArray(val) ? val[0] : val;
-                  if (typeof next === "number") applyBuyingPowerPct(next);
-                }}
-              />
-            </div>
-
-            <Input.Group size="sm" className="w-[74px] h-7 shrink-0 rounded-lg">
-              <Input
-                type="text"
-                inputMode="numeric"
-                value={sliderPctDraft}
-                onChange={(e) => {
-                  const clean = sanitizeIntegerInput(e.target.value, 100);
-                  setSliderPctDraft(clean);
-                  const n = Number(clean);
-                  if (clean !== "" && Number.isFinite(n)) {
-                    applyBuyingPowerPct(n);
-                  } else if (clean === "") {
-                    applyBuyingPowerPct(0);
-                  }
-                }}
-                aria-label={isVi ? "Phần trăm vị thế" : "Position percentage"}
-                className="ps-2! pe-1! text-right font-mono text-xs tabular-nums"
-              />
-              <Input.Addon align="end" className="ms-0! ps-0! pe-2! text-[11px] font-mono">
-                %
-              </Input.Addon>
-            </Input.Group>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => applyBuyingPowerPct(100)}
-              className="h-7 px-2.5 text-[10px] font-bold tracking-wider uppercase shrink-0"
-            >
-              MAX
-            </Button>
-          </div>
-        </div>
-
-        {/* 4. Order Size (Chase) / Buying Power / Current Position */}
-        <div className="flex flex-col gap-1 px-0.5 text-xs">
-          {orderKind === "chase" && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">Order Size</span>
-              <span className="font-mono font-semibold tabular-nums text-foreground">
-                {sizing.quantityBase > 0 ? sizing.quantityBase : 0} {assetMeta.base}
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2">
-            <DottedMetricLabel
-              label={isVi ? "Sức mua (Buying Power)" : "Buying Power"}
-              tooltip={
-                isVi
-                  ? `Số dư khả dụng (${formatUsd(derivedRisk.availableBalance)}) × đòn bẩy ${leverage}x.`
-                  : `Available balance (${formatUsd(derivedRisk.availableBalance)}) × ${leverage}x leverage.`
-              }
-            />
-            <span className="font-mono font-semibold tabular-nums text-foreground">
-              {sizing.buyingPowerUsd.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}{" "}
-              {assetMeta.quote}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">
-              {isVi ? "Vị thế hiện tại" : "Current Position"}
-            </span>
-            {currentSymbolPosition ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSide(currentSymbolPosition.positionSide === "long" ? "sell" : "buy");
-                  setReduceOnly(true);
-                  setDenomination("base");
-                  setAmountInput(String(currentSymbolPosition.quantity));
-                }}
-                title={isVi ? "Click để điền lệnh đóng vị thế" : "Click to populate Reduce / Close order"}
-                className={cn(
-                  "font-mono font-semibold tabular-nums underline decoration-dotted underline-offset-4 cursor-pointer",
-                  currentSymbolPosition.positionSide === "long" ? "text-bull" : "text-bear",
-                )}
-              >
-                {`${currentSymbolPosition.positionSide === "short" ? "-" : ""}${currentSymbolPosition.quantity} ${assetMeta.base}`}
-              </button>
-            ) : (
-              <span className="font-mono font-semibold tabular-nums text-foreground">
-                0 {assetMeta.base}
-              </span>
             )}
-          </div>
-        </div>
 
-        {/* 4b. Limit Price + Immediate-Fill Warning OR Chase Target Row */}
-        {orderKind === "limit" && (
-          <div className="flex flex-col gap-1">
-            <Input.Group size="md" className="h-9 rounded-lg bg-muted/25">
-              <Input.Addon align="start" className="me-0! ps-3! pe-2! text-xs font-medium text-muted-foreground">
-                Price
-              </Input.Addon>
-              <Input
-                type="text"
-                inputMode="decimal"
-                placeholder={liveMarkPrice > 0 ? liveMarkPrice.toFixed(assetMeta.priceDecimals) : "0"}
-                value={limitPriceInput}
-                onChange={(e) =>
-                  setLimitPriceInput(sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2))
-                }
-                aria-label={isVi ? "Giá Limit (USDC)" : "Limit price (USDC)"}
-                className="px-2! text-right font-mono text-sm font-semibold tabular-nums"
-              />
-              <Input.Addon align="end" className="ms-0! ps-0! pe-2!">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => {
-                    if (liveMarkPrice > 0) {
-                      setLimitPriceInput(liveMarkPrice.toFixed(assetMeta.priceDecimals));
+            {/* Percentage Slider + Crisp % Input + MAX */}
+            <div className="flex items-center gap-1.5 min-w-0 pt-0.5">
+              <div className="relative flex-1 min-w-0 px-1.5 flex items-center">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1.5 flex items-center justify-between"
+                >
+                  {[0, 25, 50, 75, 100].map((stop) => (
+                    <span
+                      key={stop}
+                      className={cn(
+                        "size-1.5 rounded-full transition-colors",
+                        sizing.utilizationPct >= stop
+                          ? isBuy
+                            ? "bg-bull/80"
+                            : "bg-bear/80"
+                          : "bg-muted-foreground/45",
+                      )}
+                    />
+                  ))}
+                </div>
+                <Slider
+                  variant="line"
+                  color={isBuy ? "success" : "destructive"}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Math.round(sizing.utilizationPct)}
+                  label={isVi ? "Phần trăm sức mua" : "Buying power percent"}
+                  onValueChange={(val) => {
+                    const next = Array.isArray(val) ? val[0] : val;
+                    if (typeof next === "number") applyBuyingPowerPct(next);
+                  }}
+                />
+              </div>
+
+              <Input.Group size="sm" className="w-[64px] h-6 shrink-0 rounded-md bg-background/70">
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={sliderPctDraft}
+                  onChange={(e) => {
+                    const clean = sanitizeIntegerInput(e.target.value, 100);
+                    setSliderPctDraft(clean);
+                    const n = Number(clean);
+                    if (clean !== "" && Number.isFinite(n)) {
+                      applyBuyingPowerPct(n);
+                    } else if (clean === "") {
+                      applyBuyingPowerPct(0);
                     }
                   }}
-                  className="h-6 px-1.5 text-xs font-semibold text-bull"
-                >
-                  Mid
-                </Button>
-              </Input.Addon>
-            </Input.Group>
-            {showLimitCrossWarning && (
-              <p className="text-[11px] leading-snug text-warn px-0.5">
-                {isVi
-                  ? `Giá đặt đang ${isBuy ? "cao hơn" : "thấp hơn"} giá thị trường, lệnh có thể khớp ngay quanh ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}.`
-                  : `Your target is ${isBuy ? "above" : "below"} the last price, so this fills immediately at about ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}, not at your target.`}
-              </p>
-            )}
+                  aria-label={isVi ? "Phần trăm vị thế" : "Position percentage"}
+                  className="ps-1.5! pe-0.5! text-right font-sans text-xs font-semibold tabular-nums lining-nums"
+                />
+                <Input.Addon align="end" className="ms-0! ps-0! pe-1.5! text-[10px] font-semibold">
+                  %
+                </Input.Addon>
+              </Input.Group>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => applyBuyingPowerPct(100)}
+                className="h-6 px-2 text-[10px] font-bold tracking-wider uppercase shrink-0"
+              >
+                MAX
+              </Button>
+            </div>
           </div>
-        )}
 
-        {orderKind === "chase" && (
-          <div className="flex items-center justify-between px-0.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              <ZapIcon className="size-3.5 text-warn" />
-              <span>Chase Price ({isBuy ? "Bid" : "Ask"})</span>
-            </span>
-            <span className="font-mono font-semibold tabular-nums text-foreground">
-              {liveMarkPrice > 0 ? formatPrice(liveMarkPrice, assetMeta.priceDecimals) : "Mark"}
-            </span>
-          </div>
-        )}
-
-        {/* 5. Reduce Only PanelUI Frame Row */}
-        <Frame variant="plain">
-          <Frame.Panel className="rounded-xl border border-border bg-muted/25">
-            <Frame.Row
-              onClick={() => setReduceOnly((prev) => !prev)}
-              className="h-9 px-3 py-0 gap-2.5"
-            >
-              <Checkbox
-                size="md"
-                color="info"
-                checked={reduceOnly}
-                onCheckedChange={(checked) => setReduceOnly(Boolean(checked))}
-                onClick={(e) => e.stopPropagation()}
-                label="Reduce Only"
-                className="rounded-full"
-              />
-              <Frame.Content>
-                <span className="text-xs font-semibold text-foreground">Reduce Only</span>
-              </Frame.Content>
-            </Frame.Row>
-          </Frame.Panel>
-        </Frame>
-
-        {/* 6. Take Profit / Stop Loss PanelUI Frame Card */}
-        <Frame variant="plain">
-          <Frame.Panel
-            className={cn(
-              "rounded-xl border divide-y-0 transition-colors",
-              tpSlEnabled ? "border-info/45 bg-muted/20" : "border-border bg-muted/25",
-            )}
-          >
-            <Frame.Row
-              onClick={() => setTpSlEnabled((prev) => !prev)}
-              aria-expanded={tpSlEnabled}
-              className="h-9 px-3 py-0 gap-2.5"
-            >
-              <Checkbox
-                size="md"
-                color="info"
-                checked={tpSlEnabled}
-                onCheckedChange={(checked) => setTpSlEnabled(Boolean(checked))}
-                onClick={(e) => e.stopPropagation()}
-                label="Take Profit / Stop Loss"
-                className="rounded-full"
-              />
-              <Frame.Content>
-                <span className="text-xs font-semibold text-foreground">
-                  Take Profit / Stop Loss
+          {/* 4. Order Size (Chase) / Buying Power / Current Position */}
+          <div className="flex flex-col gap-0.5 px-0.5 text-[11px] leading-4 shrink-0">
+            {orderKind === "chase" && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Order Size</span>
+                <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                  {sizing.quantityBase > 0 ? sizing.quantityBase : 0} {assetMeta.base}
                 </span>
-              </Frame.Content>
-              <Frame.Actions>
-                <ToggleChevron open={tpSlEnabled} className="size-3.5 text-muted-foreground" />
-              </Frame.Actions>
-            </Frame.Row>
+              </div>
+            )}
 
-            <CollapsibleContent
-              open={tpSlEnabled}
-              innerClassName="px-2.5 pb-2.5 pt-0.5 flex flex-col gap-2"
-            >
-              <ProprTpSlEditor
-                state={tpSlState}
-                variant="order"
-                side={side}
-                refPrice={refPrice}
-                quantityBase={sizing.quantityBase}
-                assetMeta={assetMeta}
-                isVi={isVi}
-              />
-            </CollapsibleContent>
-          </Frame.Panel>
-        </Frame>
-
-        {/* 7. Primary Execute Button */}
-        <Button
-          type="button"
-          fullWidth
-          size="md"
-          loading={submitting}
-          disabled={!symbolSupported}
-          onClick={handlePrimarySubmit}
-          className={cn(
-            "text-xs font-bold tracking-tight",
-            isBuy
-              ? "bg-bull border-bull/50 text-black hover:not-disabled:bg-bull/90"
-              : "bg-bear border-bear/50 text-white hover:not-disabled:bg-bear/90",
-          )}
-        >
-          {submitting
-            ? isVi
-              ? "Đang gửi lệnh..."
-              : "Submitting..."
-            : `${isBuy ? "Buy / Long" : "Sell / Short"} ${assetMeta.base}`}
-        </Button>
-
-        {feedback && (
-          <Alert
-            variant="plain"
-            tone={feedback.tone === "success" ? "success" : "destructive"}
-            className="text-[11px]"
-          >
-            <Alert.Description className="text-[11px] leading-snug">
-              {feedback.message}
-            </Alert.Description>
-          </Alert>
-        )}
-
-        {/* 8. Order Telemetry Summary */}
-        <div className="flex flex-col gap-1 px-0.5 pt-1 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <DottedMetricLabel
-              label="Estimated Breach Price"
-              tooltip={
-                isVi
-                  ? "Mức giá ước tính chạm giới hạn Daily Loss hoặc Max Drawdown với khối lượng lệnh này."
-                  : "Estimated mark price where account equity breaches your tighter daily or max drawdown rule."
-              }
-            />
-            <span className="font-mono tabular-nums text-foreground">
-              {estimatedBreachPrice != null
-                ? formatPrice(estimatedBreachPrice, assetMeta.priceDecimals)
-                : "—"}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <DottedMetricLabel
-              label="Order Value"
-              tooltip={
-                isVi
-                  ? "Tổng giá trị danh nghĩa (Notional) của lệnh theo giá hiện tại hoặc giá Limit."
-                  : "Total notional USD value of this order at mark or limit price."
-              }
-            />
-            <span className="font-mono tabular-nums text-foreground">
-              {sizing.orderValueUsd > 0 ? formatUsd(sizing.orderValueUsd) : "—"}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <DottedMetricLabel
-              label="Margin Required"
-              tooltip={
-                isVi
-                  ? `Số tiền ký quỹ ban đầu cần thiết (= Order Value / ${leverage}x).`
-                  : `Initial margin required for this position (= Order Value / ${leverage}x).`
-              }
-            />
-            <span className="font-mono tabular-nums text-foreground">
-              {sizing.marginRequiredUsd > 0 ? formatUsd(sizing.marginRequiredUsd) : "—"}
-            </span>
-          </div>
-
-          {orderKind === "market" && (
             <div className="flex items-center justify-between gap-2">
               <DottedMetricLabel
-                label="Slippage"
+                label={isVi ? "Sức mua (Buying Power)" : "Buying Power"}
                 tooltip={
                   isVi
-                    ? "Mức trượt giá tối đa cho phép khi khớp lệnh Market."
-                    : "Maximum price slippage tolerated when executing this market order."
+                    ? `Số dư khả dụng (${formatUsd(derivedRisk.availableBalance)}) × đòn bẩy ${leverage}x.`
+                    : `Available balance (${formatUsd(derivedRisk.availableBalance)}) × ${leverage}x leverage.`
                 }
               />
-              <div className="flex items-center gap-1.5 font-mono text-xs tabular-nums">
-                {editingSlippage ? (
-                  <Input.Group size="sm" className="w-22 h-6 rounded-md">
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      value={slippageDraft}
-                      onChange={(e) => setSlippageDraft(sanitizeDecimalInput(e.target.value, 2))}
-                      onBlur={() => {
-                        const n = Number(slippageDraft);
-                        if (Number.isFinite(n) && n >= 0.1 && n <= 50) setMaxSlippagePct(n);
-                        setEditingSlippage(false);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
+              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                {sizing.buyingPowerUsd.toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{" "}
+                {assetMeta.quote}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">
+                {isVi ? "Vị thế hiện tại" : "Current Position"}
+              </span>
+              {currentSymbolPosition ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSide(currentSymbolPosition.positionSide === "long" ? "sell" : "buy");
+                    setReduceOnly(true);
+                    setDenomination("base");
+                    setAmountInput(String(currentSymbolPosition.quantity));
+                  }}
+                  title={isVi ? "Click để điền lệnh đóng vị thế" : "Click to populate Reduce / Close order"}
+                  className={cn(
+                    "font-sans font-semibold tabular-nums lining-nums underline decoration-dotted underline-offset-4 cursor-pointer",
+                    currentSymbolPosition.positionSide === "long" ? "text-bull" : "text-bear",
+                  )}
+                >
+                  {`${currentSymbolPosition.positionSide === "short" ? "-" : ""}${currentSymbolPosition.quantity} ${assetMeta.base}`}
+                </button>
+              ) : (
+                <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                  0 {assetMeta.base}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* 4b. Limit Price + Immediate-Fill Warning OR Chase Target Row */}
+          {orderKind === "limit" && (
+            <div className="flex flex-col gap-1 shrink-0">
+              <Input.Group size="sm" className="h-8 rounded-lg bg-muted/25">
+                <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
+                  Price
+                </Input.Addon>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder={liveMarkPrice > 0 ? liveMarkPrice.toFixed(assetMeta.priceDecimals) : "0"}
+                  value={limitPriceInput}
+                  onChange={(e) =>
+                    setLimitPriceInput(sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2))
+                  }
+                  aria-label={isVi ? "Giá Limit (USDC)" : "Limit price (USDC)"}
+                  className="px-2! text-right font-sans text-[13px] font-bold tabular-nums lining-nums text-foreground"
+                />
+                <Input.Addon align="end" className="ms-0! ps-0! pe-1.5!">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      if (liveMarkPrice > 0) {
+                        setLimitPriceInput(liveMarkPrice.toFixed(assetMeta.priceDecimals));
+                      }
+                    }}
+                    className="h-6 px-1.5 text-xs font-semibold text-bull"
+                  >
+                    Mid
+                  </Button>
+                </Input.Addon>
+              </Input.Group>
+              {showLimitCrossWarning && (
+                <p className="text-[11px] leading-snug text-warn px-0.5">
+                  {isVi
+                    ? `Giá đặt đang ${isBuy ? "cao hơn" : "thấp hơn"} giá thị trường, lệnh có thể khớp ngay quanh ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}.`
+                    : `Your target is ${isBuy ? "above" : "below"} the last price, so this fills immediately at about ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}, not at your target.`}
+                </p>
+              )}
+            </div>
+          )}
+
+          {orderKind === "chase" && (
+            <div className="flex items-center justify-between px-0.5 text-[11px] leading-4 shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <ZapIcon className="size-3.5 text-warn" />
+                <span>Chase Price ({isBuy ? "Bid" : "Ask"})</span>
+              </span>
+              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                {liveMarkPrice > 0 ? formatPrice(liveMarkPrice, assetMeta.priceDecimals) : "Mark"}
+              </span>
+            </div>
+          )}
+
+          {/* 5. Unified Compact Execution Options (Reduce Only | Take Profit / Stop Loss) */}
+          <Frame variant="plain" className="shrink-0">
+            <Frame.Panel
+              className={cn(
+                "rounded-xl border divide-y-0 transition-colors",
+                tpSlEnabled ? "border-info/45 bg-muted/20" : "border-border bg-muted/20",
+              )}
+            >
+              <div className="grid grid-cols-2 divide-x divide-border/70 h-8">
+                <button
+                  type="button"
+                  onClick={() => setReduceOnly((prev) => !prev)}
+                  className="flex items-center gap-2 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors cursor-pointer min-w-0"
+                >
+                  <Checkbox
+                    size="sm"
+                    color="info"
+                    checked={reduceOnly}
+                    onCheckedChange={(checked) => setReduceOnly(Boolean(checked))}
+                    onClick={(e) => e.stopPropagation()}
+                    label="Reduce Only"
+                    className="rounded-full shrink-0"
+                  />
+                  <span className="text-[11px] font-semibold text-foreground truncate">
+                    Reduce Only
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTpSlEnabled((prev) => !prev)}
+                  aria-expanded={tpSlEnabled}
+                  aria-label="Take Profit / Stop Loss"
+                  className="flex items-center gap-1.5 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors cursor-pointer min-w-0"
+                >
+                  <Checkbox
+                    size="sm"
+                    color="info"
+                    checked={tpSlEnabled}
+                    onCheckedChange={(checked) => setTpSlEnabled(Boolean(checked))}
+                    onClick={(e) => e.stopPropagation()}
+                    label="Take Profit / Stop Loss"
+                    className="rounded-full shrink-0"
+                  />
+                  <span className="text-[11px] font-semibold text-foreground truncate">
+                    TP / SL
+                  </span>
+                  <span className="sr-only">Take Profit / Stop Loss</span>
+                  <ToggleChevron
+                    open={tpSlEnabled}
+                    className="size-3.5 text-muted-foreground ml-auto shrink-0"
+                  />
+                </button>
+              </div>
+
+              <CollapsibleContent
+                open={tpSlEnabled}
+                innerClassName="px-2 pb-2 pt-1.5 border-t border-border/70 flex flex-col gap-1.5"
+              >
+                <ProprTpSlEditor
+                  state={tpSlState}
+                  variant="order"
+                  side={side}
+                  refPrice={refPrice}
+                  quantityBase={sizing.quantityBase}
+                  assetMeta={assetMeta}
+                  isVi={isVi}
+                />
+              </CollapsibleContent>
+            </Frame.Panel>
+          </Frame>
+
+          {/* 6. Primary Execute Button */}
+          <Button
+            type="button"
+            fullWidth
+            size="md"
+            loading={submitting}
+            disabled={!symbolSupported}
+            onClick={handlePrimarySubmit}
+            className={cn(
+              "h-9 text-xs font-bold tracking-tight shrink-0",
+              isBuy
+                ? "bg-bull border-bull/50 text-black hover:not-disabled:bg-bull/90"
+                : "bg-bear border-bear/50 text-white hover:not-disabled:bg-bear/90",
+            )}
+          >
+            {submitting
+              ? isVi
+                ? "Đang gửi lệnh..."
+                : "Submitting..."
+              : `${isBuy ? "Buy / Long" : "Sell / Short"} ${assetMeta.base}`}
+          </Button>
+
+          {feedback && (
+            <Alert
+              variant="plain"
+              tone={feedback.tone === "success" ? "success" : "destructive"}
+              className="text-[11px] shrink-0"
+            >
+              <Alert.Description className="text-[11px] leading-snug">
+                {feedback.message}
+              </Alert.Description>
+            </Alert>
+          )}
+
+          {/* 7. Order Telemetry Summary */}
+          <div className="flex flex-col gap-0.5 px-0.5 pt-0.5 text-[11px] leading-4 shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              <DottedMetricLabel
+                label="Estimated Breach Price"
+                tooltip={
+                  isVi
+                    ? "Mức giá ước tính chạm giới hạn Daily Loss hoặc Max Drawdown với khối lượng lệnh này."
+                    : "Estimated mark price where account equity breaches your tighter daily or max drawdown rule."
+                }
+              />
+              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                {estimatedBreachPrice != null
+                  ? formatPrice(estimatedBreachPrice, assetMeta.priceDecimals)
+                  : "—"}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <DottedMetricLabel
+                label="Order Value"
+                tooltip={
+                  isVi
+                    ? "Tổng giá trị danh nghĩa (Notional) của lệnh theo giá hiện tại hoặc giá Limit."
+                    : "Total notional USD value of this order at mark or limit price."
+                }
+              />
+              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                {sizing.orderValueUsd > 0 ? formatUsd(sizing.orderValueUsd) : "—"}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <DottedMetricLabel
+                label="Margin Required"
+                tooltip={
+                  isVi
+                    ? `Số tiền ký quỹ ban đầu cần thiết (= Order Value / ${leverage}x).`
+                    : `Initial margin required for this position (= Order Value / ${leverage}x).`
+                }
+              />
+              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                {sizing.marginRequiredUsd > 0 ? formatUsd(sizing.marginRequiredUsd) : "—"}
+              </span>
+            </div>
+
+            {orderKind === "market" && (
+              <div className="flex items-center justify-between gap-2">
+                <DottedMetricLabel
+                  label="Slippage"
+                  tooltip={
+                    isVi
+                      ? "Mức trượt giá tối đa cho phép khi khớp lệnh Market."
+                      : "Maximum price slippage tolerated when executing this market order."
+                  }
+                />
+                <div className="flex items-center gap-1.5 font-sans font-semibold text-[11px] tabular-nums lining-nums">
+                  {editingSlippage ? (
+                    <Input.Group size="sm" className="w-20 h-5.5 rounded-md">
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={slippageDraft}
+                        onChange={(e) => setSlippageDraft(sanitizeDecimalInput(e.target.value, 2))}
+                        onBlur={() => {
                           const n = Number(slippageDraft);
                           if (Number.isFinite(n) && n >= 0.1 && n <= 50) setMaxSlippagePct(n);
                           setEditingSlippage(false);
-                        }
-                      }}
-                      className="ps-2! pe-1! text-right text-xs font-mono tabular-nums"
-                      autoFocus
-                    />
-                    <Input.Addon align="end" className="ms-0! ps-0! pe-2! text-[10px] font-mono">
-                      %
-                    </Input.Addon>
-                  </Input.Group>
-                ) : (
-                  <>
-                    <span className="text-muted-foreground">Est: —</span>
-                    <span className="text-border">|</span>
-                    <span className="text-foreground">Max: {maxSlippagePct.toFixed(2)} %</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() => {
-                        setSlippageDraft(maxSlippagePct.toFixed(2));
-                        setEditingSlippage(true);
-                      }}
-                      aria-label={isVi ? "Sửa Max Slippage" : "Edit max slippage"}
-                      className="size-5 text-muted-foreground hover:text-foreground"
-                    >
-                      <PencilIcon className="size-3" />
-                    </Button>
-                  </>
-                )}
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            const n = Number(slippageDraft);
+                            if (Number.isFinite(n) && n >= 0.1 && n <= 50) setMaxSlippagePct(n);
+                            setEditingSlippage(false);
+                          }
+                        }}
+                        className="ps-1.5! pe-0.5! text-right text-[11px] font-sans font-semibold tabular-nums"
+                        autoFocus
+                      />
+                      <Input.Addon align="end" className="ms-0! ps-0! pe-1.5! text-[10px]">
+                        %
+                      </Input.Addon>
+                    </Input.Group>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground font-normal">Est: —</span>
+                      <span className="text-border">|</span>
+                      <span className="text-foreground">Max: {maxSlippagePct.toFixed(2)}%</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => {
+                          setSlippageDraft(maxSlippagePct.toFixed(2));
+                          setEditingSlippage(true);
+                        }}
+                        aria-label={isVi ? "Sửa Max Slippage" : "Edit max slippage"}
+                        className="size-4.5 text-muted-foreground hover:text-foreground"
+                      >
+                        <PencilIcon className="size-2.5" />
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="flex items-center justify-between gap-2">
-            <DottedMetricLabel
-              label="Fees"
-              tooltip={
-                isVi
-                  ? "Phí khớp lệnh Taker / Maker trên tài sản đang chọn."
-                  : "Taker / Maker execution fee rates for this market."
-              }
-            />
-            <span className="font-mono tabular-nums text-foreground">
-              {(feeRates.taker * 100).toFixed(4)}% / {(feeRates.maker * 100).toFixed(4)}%
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <DottedMetricLabel
+                label="Fees"
+                tooltip={
+                  isVi
+                    ? "Phí khớp lệnh Taker / Maker trên tài sản đang chọn."
+                    : "Taker / Maker execution fee rates for this market."
+                }
+              />
+              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
+                {(feeRates.taker * 100).toFixed(4)}% / {(feeRates.maker * 100).toFixed(4)}%
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* 9. Prop Challenge / Funded Account Footer */}
-        <div className="flex flex-col gap-2 pt-2.5 mt-0.5 border-t border-border">
+        {/* Bottom: Fixed/Pinned Prop Challenge / Funded Account Telemetry Footer (Always Full, No Collapse) */}
+        <div
+          data-slot="propr-account-footer"
+          className="shrink-0 mt-auto flex flex-col gap-1.5 px-2.5 py-2 border-t border-border bg-card"
+        >
           <div className="flex items-end justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0 min-w-0">
               <DottedMetricLabel
                 label="Account Value"
+                className="text-[11px] leading-3.5"
                 tooltip={
                   isVi
                     ? "Tổng Equity tài khoản Propr hiện tại bao gồm lời/lỗ thả nổi."
                     : "Current Propr account equity including open unrealized PnL."
                 }
               />
-              <span className="font-mono text-base font-bold tabular-nums text-foreground">
-                <RollingNumber
-                  value={derivedRisk.equity}
-                  format={{ style: "currency", currency: "USD" }}
-                />
+              <span className="font-sans text-[15px] leading-5 font-bold tabular-nums lining-nums tracking-tight text-foreground">
+                {formatUsd(derivedRisk.equity)}
               </span>
             </div>
-            <div className="flex flex-col items-end gap-0.5">
-              <span className="text-xs text-muted-foreground">Today</span>
+            <div className="flex flex-col items-end gap-0 shrink-0">
+              <span className="text-[10px] leading-3.5 text-muted-foreground">Today</span>
               <span
                 className={cn(
-                  "font-mono text-sm font-semibold tabular-nums",
+                  "font-sans text-xs leading-4 font-bold tabular-nums lining-nums",
                   todayPnl > 0 ? "text-bull" : todayPnl < 0 ? "text-bear" : "text-foreground",
                 )}
               >
@@ -1414,7 +1416,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           </div>
 
           {/* Max Loss — Daily Limit — Start — Target gradient bar */}
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <div className="relative h-2 flex items-center">
               <div
                 className="w-full h-1 rounded-full"
@@ -1425,7 +1427,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               />
               {dailyLimitMarkerPct != null && (
                 <span
-                  className="absolute -top-0.5 h-3 w-0.5 -translate-x-1/2 bg-bear rounded-full"
+                  className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 bg-bear rounded-full"
                   style={{ left: `${dailyLimitMarkerPct}%` }}
                   title={`Daily Limit: ${formatUsd(derivedRisk.dailyLimit)}`}
                   aria-hidden="true"
@@ -1437,7 +1439,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 aria-hidden="true"
               />
               <span
-                className="absolute -top-1.5 -translate-x-1/2 text-[10px] leading-none text-foreground"
+                className="absolute -top-1.5 -translate-x-1/2 text-[9px] leading-none text-foreground"
                 style={{ left: `${equityMarkerPct}%` }}
                 aria-hidden="true"
               >
@@ -1445,24 +1447,24 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               </span>
             </div>
 
-            <div className="grid grid-cols-3 text-[11px] leading-tight">
-              <div className="flex flex-col">
+            <div className="grid grid-cols-3 text-[10px] leading-tight">
+              <div className="flex items-center gap-1">
                 <span className="text-muted-foreground">Max Loss</span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
+                <span className="font-sans font-semibold tabular-nums text-foreground">
                   {formatUsd(maxLossVal, 0)}
                 </span>
               </div>
-              <div className="flex flex-col items-center">
+              <div className="flex items-center justify-center gap-1">
                 <span className="text-muted-foreground">Start</span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
+                <span className="font-sans font-semibold tabular-nums text-foreground">
                   {formatUsd(startVal, 0)}
                 </span>
               </div>
-              <div className="flex flex-col items-end">
+              <div className="flex items-center justify-end gap-1">
                 <span className="text-muted-foreground">
                   {derivedRisk.profitTargetEquity != null ? "Target" : "HWM"}
                 </span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
+                <span className="font-sans font-semibold tabular-nums text-foreground">
                   {formatUsd(
                     derivedRisk.profitTargetEquity != null ? targetVal : derivedRisk.highWaterMark,
                     0,
@@ -1472,12 +1474,14 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             </div>
           </div>
 
-          {/* 5 Prop Telemetry Rows */}
-          <div className="flex flex-col gap-0.5 text-xs pt-0.5">
+          {/* Always-Visible Compact Bento Telemetry Grid (Zero Collapse) */}
+          <div className="grid grid-cols-2 gap-1 pt-0.5">
             {profitTargetUsd != null && (
-              <div className="flex items-center justify-between -mx-1.5 px-1.5 py-0.5 rounded-md hover:bg-foreground/4 transition-colors">
-                <span className="text-muted-foreground">Profit Target</span>
-                <span className="font-mono tabular-nums">
+              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
+                <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                  Profit Target
+                </span>
+                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
                   <span className={profitEarnedUsd >= 0 ? "text-bull font-semibold" : "text-bear font-semibold"}>
                     {profitEarnedUsd < 0 ? `-${formatUsd(profitEarnedUsd)}` : formatUsd(profitEarnedUsd)}
                   </span>
@@ -1487,9 +1491,11 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             )}
 
             {dailyMaxLossUsd > 0 && (
-              <div className="flex items-center justify-between -mx-1.5 px-1.5 py-0.5 rounded-md hover:bg-foreground/4 transition-colors">
-                <span className="text-muted-foreground">Daily Loss</span>
-                <span className="font-mono tabular-nums">
+              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
+                <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                  Daily Loss
+                </span>
+                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
                   <span
                     className={cn(
                       "font-semibold",
@@ -1507,9 +1513,11 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               </div>
             )}
 
-            <div className="flex items-center justify-between -mx-1.5 px-1.5 py-0.5 rounded-md hover:bg-foreground/4 transition-colors">
-              <span className="text-muted-foreground">Drawdown Used</span>
-              <span className="font-mono tabular-nums">
+            <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
+              <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                Drawdown Used
+              </span>
+              <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
                 <span
                   className={cn(
                     "font-semibold",
@@ -1526,11 +1534,13 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               </span>
             </div>
 
-            <div className="flex items-center justify-between -mx-1.5 px-1.5 py-0.5 rounded-md hover:bg-foreground/4 transition-colors">
-              <span className="text-muted-foreground">Unrealized PnL</span>
+            <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
+              <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                Unrealized PnL
+              </span>
               <span
                 className={cn(
-                  "font-mono font-semibold tabular-nums",
+                  "font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums truncate",
                   derivedRisk.totalUnrealizedPnl > 0
                     ? "text-bull"
                     : derivedRisk.totalUnrealizedPnl < 0
@@ -1542,17 +1552,18 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               </span>
             </div>
 
-            <div className="flex items-center justify-between -mx-1.5 px-1.5 py-0.5 rounded-md hover:bg-foreground/4 transition-colors">
+            <div className="col-span-2 flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-muted/25 border border-border/60 text-[11px] leading-3.5">
               <DottedMetricLabel
                 label="Margin Ratio"
+                className="text-[10px]"
                 tooltip={
                   isVi
                     ? "Tỷ lệ ký quỹ sử dụng hiện tại so với vốn ròng."
                     : "Percentage of available margin currently utilized by open positions."
                 }
               />
-              <span className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums text-bull">
-                <GaugeIcon className="size-3.5" />
+              <span className="inline-flex items-center gap-1 font-sans font-semibold tabular-nums lining-nums text-bull">
+                <GaugeIcon className="size-3" />
                 <span>{(derivedRisk.marginRatio * 100).toFixed(2)}%</span>
               </span>
             </div>

@@ -2,13 +2,13 @@
 
 import { useState, useMemo, useEffect, useRef, lazy, Suspense, memo } from "react";
 import {
-  ChevronDownIcon,
   HistoryIcon,
   LayersIcon,
   ListOrderedIcon,
   NewspaperIcon,
   Rows3Icon,
   SearchIcon,
+  SlidersHorizontalIcon,
   Table2Icon,
   Trash2Icon,
   XIcon,
@@ -138,7 +138,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     setNewsNowMs(Date.now());
   }, []);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
+  const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
+  const showDesktopSearch = desktopSearchOpen || searchTerm.trim().length > 0;
   const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 300 });
   const [hasMountedBody, setHasMountedBody] = useState(!isChartMaximized);
   const wasBodyMountedRef = useRef(!isChartMaximized);
@@ -162,6 +165,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     }
   };
 
+  useEffect(() => {
+    if (desktopSearchOpen) {
+      desktopSearchInputRef.current?.focus();
+    }
+  }, [desktopSearchOpen]);
+
   // Refresh news countdown every 30s while on News tab
   useEffect(() => {
     if (activeTab !== "news" || isChartMaximized) return;
@@ -181,21 +190,18 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     );
   }, [positions, searchTerm]);
 
-  const { longCount, shortCount, dockPositionsVolume, dockPositionsProfit } = useMemo(() => {
+  const { longCount, shortCount, dockPositionsProfit } = useMemo(() => {
     let longs = 0;
     let shorts = 0;
-    let vol = 0;
     let prof = 0;
     for (const p of filteredPositions) {
       if (p.type.toUpperCase() === "BUY") longs++;
       else shorts++;
-      vol += p.volume;
       prof += p.profit;
     }
     return {
       longCount: longs,
       shortCount: shorts,
-      dockPositionsVolume: vol,
       dockPositionsProfit: prof,
     };
   }, [filteredPositions]);
@@ -369,8 +375,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         <div
           className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-7 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
         >
-          {/* Left: PanelUI Underline Tabs + Live Exposure Ribbon */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 h-full">
+          {/* Left: PanelUI Underline Tabs + Minimal Status Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 h-full">
             <Tabs
               variant="underline"
               value={activeTab}
@@ -391,6 +397,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     <Tabs.Trigger
                       key={tab.id}
                       value={tab.id}
+                      title={tab.labelFull}
                       onClick={(e) => {
                         e.currentTarget.scrollIntoView({
                           behavior: "smooth",
@@ -400,7 +407,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         if (isChartMaximized) onToggleMaximizeChart();
                       }}
                       className={cn(
-                        `h-full shrink-0 px-1.5 sm:px-2.5 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
+                        `h-full shrink-0 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
@@ -410,99 +417,22 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           isActive ? "text-primary" : "text-muted-foreground/75",
                         )}
                       />
-                      {tab.labelShort !== tab.labelFull ? (
-                        <>
-                          <span className="hidden sm:inline">{tab.labelFull}</span>
-                          <span className="sm:hidden">{tab.labelShort}</span>
-                        </>
-                      ) : (
-                        <span>{tab.labelFull}</span>
+                      <span>{tab.labelShort}</span>
+                      {tab.count > 0 && (
+                        <Tabs.Badge className="h-4 min-w-4 px-1 text-micro font-mono tabular-nums">
+                          {tab.count}
+                        </Tabs.Badge>
                       )}
-                      <Tabs.Badge className="h-4 min-w-4 px-1 text-micro font-mono tabular-nums">
-                        {tab.count}
-                      </Tabs.Badge>
                     </Tabs.Trigger>
                   );
                 })}
               </Tabs.List>
             </Tabs>
 
-            {/* Hairline Vertical Divider */}
-            <div className="hidden sm:block h-4 w-px bg-border/60 shrink-0" />
-
-            {/* Desktop Live Telemetry Ribbon */}
-            {activeTab === "news" ? (
-              <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      tradeOverlayConfig.newsPriorityFilter === "high"
-                        ? "bg-bear"
-                        : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                          ? "bg-warn"
-                          : "bg-info",
-                    )}
-                  />
-                  <span className="text-foreground font-semibold">
-                    {tradeOverlayConfig.newsPriorityFilter === "high"
-                      ? isVi
-                        ? "Tin đỏ"
-                        : "High Impact"
-                      : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                        ? isVi
-                          ? "Đỏ + Cam"
-                          : "Med+"
-                        : isVi
-                          ? "Tất cả tin"
-                          : "All Impact"}
-                  </span>
-                </span>
-                <span className="text-border-strong">·</span>
-                <span className="font-mono tabular-nums text-muted-foreground/85">
-                  {symbol} / USD
-                </span>
-              </div>
-            ) : activeTab === "positions" ? (
-              <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                {/* Directional Side Split */}
-                {filteredPositions.length > 0 && (
-                  <Badge
-                    variant="outline"
-                    size="sm"
-                    className="gap-1 px-1.5 font-mono text-[10.5px] font-semibold tabular-nums"
-                    title={isVi ? "Tỷ lệ lệnh Mua / Bán" : "Long / Short split"}
-                  >
-                    {longCount > 0 && <span className="text-bull">{longCount}L</span>}
-                    {longCount > 0 && shortCount > 0 && (
-                      <span className="text-border-strong">/</span>
-                    )}
-                    {shortCount > 0 && <span className="text-bear">{shortCount}S</span>}
-                  </Badge>
-                )}
-
-                <span className="inline-flex items-baseline gap-1">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
-                    {isPropr ? (isVi ? "KL" : "Size") : "Vol"}
-                  </span>
-                  <span className="font-mono tabular-nums font-semibold text-foreground">
-                    <RollingNumber
-                      value={dockPositionsVolume}
-                      format={
-                        isPropr
-                          ? { minimumFractionDigits: 0, maximumFractionDigits: 4, useGrouping: false }
-                          : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-                      }
-                      duration={260}
-                    />
-                    {dockVolumeSummary.unitLabel
-                      ? dockVolumeSummary.unitLabel === "L"
-                        ? "L"
-                        : ` ${dockVolumeSummary.unitLabel}`
-                      : null}
-                  </span>
-                </span>
-
+            {/* Minimal Desktop Telemetry (only primary metric when populated) */}
+            {activeTab === "positions" && filteredPositions.length > 0 && (
+              <>
+                <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
                 <Badge
                   variant={
                     dockPositionsProfit > 0
@@ -512,7 +442,21 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         : "outline"
                   }
                   size="sm"
-                  className="px-2 font-mono text-[11px] font-semibold tabular-nums"
+                  title={[
+                    [
+                      longCount > 0 ? `${longCount}L` : null,
+                      shortCount > 0 ? `${shortCount}S` : null,
+                    ]
+                      .filter(Boolean)
+                      .join("/"),
+                    `${isPropr ? (isVi ? "KL" : "Size") : "Vol"} ${dockVolumeSummary.formatted}`,
+                    dockPositionsEquityPct !== null
+                      ? `${dockPositionsEquityPct >= 0 ? "+" : ""}${dockPositionsEquityPct.toFixed(2)}%`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  className="hidden sm:inline-flex px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
                 >
                   <RollingNumber
                     value={dockPositionsProfit}
@@ -525,200 +469,158 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     }}
                     duration={320}
                   />
-                  {dockPositionsEquityPct !== null && (
-                    <span className="text-[10px] opacity-80 font-medium hidden lg:inline">
-                      ({dockPositionsEquityPct >= 0 ? "+" : ""}
-                      {dockPositionsEquityPct.toFixed(2)}%)
-                    </span>
-                  )}
                 </Badge>
-              </div>
-            ) : activeTab === "orders" ? (
-              <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                <Badge variant="outline" size="sm" className="gap-1.5 px-1.5 font-mono text-[10.5px] tabular-nums">
-                  <span>Limit {openOrdersLimitCount}</span>
-                  <span className="text-border-strong">·</span>
-                  <span>TP/SL {openOrdersConditionalCount}</span>
-                </Badge>
-                {orderCancelError && (
-                  <span className="text-bear text-[10.5px] font-medium truncate max-w-[180px]">
-                    {orderCancelError}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                {/* Outcome Quick Filter */}
-                <ButtonGroup aria-label={isVi ? "Lọc kết quả lệnh" : "Outcome filter"}>
-                  {(
-                    [
-                      { id: "all", label: isVi ? "Tất cả" : "All" },
-                      { id: "win", label: isVi ? "Thắng" : "Win" },
-                      { id: "loss", label: isVi ? "Thua" : "Loss" },
-                    ] as const
-                  ).map((opt) => {
-                    const active = historyOutcomeFilter === opt.id;
-                    return (
-                      <Button
-                        key={opt.id}
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        aria-pressed={active}
-                        onClick={() => setHistoryOutcomeFilter(opt.id)}
-                        className={cn(
-                          "h-5 px-1.5 text-[10px] font-medium",
-                          active && opt.id === "win" && "text-bull",
-                          active && opt.id === "loss" && "text-bear",
-                        )}
-                      >
-                        {opt.label}
-                      </Button>
-                    );
-                  })}
-                </ButtonGroup>
+              </>
+            )}
 
-                <span className="hidden lg:inline-flex items-baseline gap-1">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
-                    WR
-                  </span>
-                  <span className="font-mono tabular-nums font-semibold text-bull">
-                    <RollingNumber
-                      value={dockHistoryWinRate / 100}
-                      format={{
-                        style: "percent",
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      }}
-                      duration={280}
-                    />
-                  </span>
+            {activeTab === "orders" && orderCancelError && (
+              <>
+                <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
+                <span className="hidden sm:inline text-bear text-[10.5px] font-medium truncate max-w-[180px]">
+                  {orderCancelError}
                 </span>
+              </>
+            )}
 
-                <Badge
-                  variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
-                  size="sm"
-                  className="px-2 font-mono text-[11px] font-semibold tabular-nums"
-                >
-                  <RollingNumber
-                    value={dockHistoryNetPnl}
-                    format={{
-                      style: "currency",
-                      currency: "USD",
-                      signDisplay: "exceptZero",
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }}
-                    duration={320}
-                  />
-                </Badge>
-              </div>
+            {activeTab === "history" && (filteredHistory.length > 0 || historyOutcomeFilter !== "all") && (
+              <>
+                <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                  {historyOutcomeFilter !== "all" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setHistoryOutcomeFilter("all")}
+                      title={isVi ? "Xóa lọc kết quả" : "Clear outcome filter"}
+                      className={cn(
+                        "h-5 px-1.5 gap-1 text-[10px] font-semibold rounded-[5px]",
+                        historyOutcomeFilter === "win" ? "text-bull border-bull/35" : "text-bear border-bear/35",
+                      )}
+                    >
+                      <span>
+                        {historyOutcomeFilter === "win"
+                          ? isVi
+                            ? "Thắng"
+                            : "Win"
+                          : isVi
+                            ? "Thua"
+                            : "Loss"}
+                      </span>
+                      <XIcon className="size-2.5 opacity-75" />
+                    </Button>
+                  )}
+                  {filteredHistory.length > 0 && (
+                    <Badge
+                      variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
+                      size="sm"
+                      title={`WR ${dockHistoryWinRate.toFixed(1)}%`}
+                      className="px-2 font-mono text-[11px] font-semibold tabular-nums"
+                    >
+                      <RollingNumber
+                        value={dockHistoryNetPnl}
+                        format={{
+                          style: "currency",
+                          currency: "USD",
+                          signDisplay: "exceptZero",
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }}
+                        duration={320}
+                      />
+                    </Badge>
+                  )}
+                </div>
+              </>
             )}
           </div>
 
-          {/* Right: View Switcher, Overlays Popover, Search & Collapse */}
-          <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
-            {/* Deck / Table Switcher (Open Positions desktop only) */}
-            {activeTab === "positions" && dockDoor.isMounted && (
-              <ButtonGroup
-                aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}
-                className={cn(
-                  "hidden sm:flex h-8 pointer-fine:h-5 p-0.5! rounded-[6px]! border border-border/70 bg-card/70 items-center transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-                  dockDoor.slidIn
-                    ? "opacity-100 scale-100"
-                    : "opacity-0 scale-95 pointer-events-none",
-                )}
+          {/* Right: Expandable Search, Display/Filters Popover & Collapse */}
+          <div className="flex items-center gap-1 shrink-0 pr-0.5">
+            {/* Desktop Collapsible Search */}
+            {showDesktopSearch ? (
+              <Input.Group
+                size="sm"
+                className="hidden sm:flex w-36 md:w-44 h-7 pointer-fine:h-5 rounded-[6px] border-border/70 bg-card/70 shadow-none dark:bg-card/70"
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={positionsViewMode === "deck"}
-                  onClick={() => handleViewModeChange("deck")}
-                  title={isVi ? "Chế độ Execution Deck (SL↔TP trực quan)" : "Execution Deck view (SL↔TP corridor)"}
-                  className={cn(
-                    "h-full px-1.5 gap-1 rounded-[6px]! text-[10.5px]",
-                    positionsViewMode === "deck" && "text-primary font-semibold",
-                  )}
-                >
-                  <Rows3Icon className="size-3" />
-                  <span className="hidden xl:inline">Deck</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={positionsViewMode === "table"}
-                  onClick={() => handleViewModeChange("table")}
-                  title={isVi ? "Chế độ Bảng gọn" : "Compact Table view"}
-                  className={cn(
-                    "h-full px-1.5 gap-1 rounded-[6px]! text-[10.5px]",
-                    positionsViewMode === "table" && "text-primary font-semibold",
-                  )}
-                >
-                  <Table2Icon className="size-3" />
-                  <span className="hidden xl:inline">{isVi ? "Bảng" : "Table"}</span>
-                </Button>
-              </ButtonGroup>
+                <Input.Addon align="start" className="px-0 ps-2 pe-1.5 me-0">
+                  <SearchIcon className="size-3 text-muted-foreground/75" />
+                </Input.Addon>
+                <Input
+                  ref={desktopSearchInputRef}
+                  size="sm"
+                  type="text"
+                  aria-label={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
+                  placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
+                  value={searchTerm}
+                  onChange={(e) => onSearchTermChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      onSearchTermChange("");
+                      setDesktopSearchOpen(false);
+                    }
+                  }}
+                  className="h-full ps-0! pe-1.5! text-[11px] leading-none font-mono placeholder:font-sans placeholder:text-[11px]"
+                />
+                <Input.Addon align="end" className="px-0 pe-1 ms-0">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => {
+                      onSearchTermChange("");
+                      setDesktopSearchOpen(false);
+                    }}
+                    className="size-4 rounded-[4px] text-muted-foreground hover:text-foreground"
+                    title={isVi ? "Đóng tìm kiếm" : "Close search"}
+                    aria-label={isVi ? "Đóng tìm kiếm" : "Close search"}
+                  >
+                    <XIcon className="size-2.5" />
+                  </Button>
+                </Input.Addon>
+              </Input.Group>
+            ) : (
+              <Button
+                data-slot="dock-search-toggle"
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setDesktopSearchOpen(true)}
+                className="hidden sm:inline-flex size-7 pointer-fine:size-5 rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
+                title={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
+                aria-label={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
+              >
+                <SearchIcon className="size-3.5" />
+              </Button>
             )}
 
-            {/* Quick News & Trade Display Filter Popover */}
+            {/* Unified Display, View Mode & Overlays Popover */}
             <Popover>
               <PopoverTrigger asChild>
                 <Button
-                  variant="outline"
-                  size="xs"
-                  className={`h-7 pointer-fine:h-5 ${PHONE_CHROME_H_SM} gap-1 sm:gap-1.5 px-1.5 sm:px-2 rounded-[6px] border-border/70 bg-card/70 text-micro text-foreground hover:not-disabled:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
-                  title={isVi ? "Bật/tắt hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
-                  aria-label={isVi ? "Bộ lọc hiển thị Lệnh & Tin tức" : "Toggle Trades & News overlays"}
+                  data-slot="dock-display-trigger"
+                  variant="ghost"
+                  size="icon-xs"
+                  className={`relative size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
+                  title={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
+                  aria-label={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
                 >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full shrink-0",
-                      !tradeOverlayConfig.showTimelineNews
-                        ? "bg-muted-foreground/40"
-                        : tradeOverlayConfig.newsPriorityFilter === "high"
-                          ? "bg-bear"
-                          : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                            ? "bg-warn"
-                            : "bg-info",
-                    )}
-                  />
-                  <span className="hidden md:inline">
-                    News:{" "}
-                    {!tradeOverlayConfig.showTimelineNews
-                      ? isVi
-                        ? "Tắt"
-                        : "Off"
-                      : tradeOverlayConfig.newsPriorityFilter === "high"
-                        ? isVi
-                          ? "Đỏ"
-                          : "High"
-                        : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                          ? isVi
-                            ? "Đỏ+Cam"
-                            : "Med+"
-                          : isVi
-                            ? "Tất cả"
-                            : "All"}
-                  </span>
-                  <span className="text-border/60 hidden md:inline">·</span>
-                  <span className="hidden md:inline text-muted-foreground">
-                    {isVi ? "Lệnh" : "Trades"}:{" "}
+                  <SlidersHorizontalIcon className="size-3.5" />
+                  {(tradeOverlayConfig.showTimelineNews || historyOutcomeFilter !== "all") && (
                     <span
+                      aria-hidden="true"
                       className={cn(
-                        "font-semibold",
-                        tradeOverlayConfig.showHistory || tradeOverlayConfig.showTimelineTrades
-                          ? "text-bull"
-                          : "text-muted-foreground",
+                        "absolute top-1 right-1 pointer-fine:top-0.5 pointer-fine:right-0.5 size-1.5 rounded-full",
+                        !tradeOverlayConfig.showTimelineNews
+                          ? "bg-primary"
+                          : tradeOverlayConfig.newsPriorityFilter === "high"
+                            ? "bg-bear"
+                            : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                              ? "bg-warn"
+                              : "bg-info",
                       )}
-                    >
-                      {tradeOverlayConfig.showHistory || tradeOverlayConfig.showTimelineTrades
-                        ? "ON"
-                        : "OFF"}
-                    </span>
-                  </span>
-                  <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" />
+                    />
+                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -727,7 +629,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               >
                 <div className="flex items-center justify-between border-b border-border-subtle pb-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                    {isVi ? "Hiển thị Lệnh & Tin Tức" : "Trades & News Filter"}
+                    {isVi ? "Hiển thị & Bộ lọc" : "Display & Filters"}
                   </span>
                   <button
                     type="button"
@@ -737,6 +639,82 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     {isVi ? "Nâng cao →" : "Advanced →"}
                   </button>
                 </div>
+
+                {/* Positions Layout Switcher */}
+                {activeTab === "positions" && (
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+                    <span className="text-[11px] font-semibold text-foreground">
+                      {isVi ? "Chế độ vị thế" : "Positions View"}
+                    </span>
+                    <ButtonGroup aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}>
+                      <Button
+                        type="button"
+                        variant={positionsViewMode === "deck" ? "secondary" : "outline"}
+                        size="xs"
+                        aria-pressed={positionsViewMode === "deck"}
+                        onClick={() => handleViewModeChange("deck")}
+                        className={cn(
+                          "h-6 px-2 gap-1 text-[11px]",
+                          positionsViewMode === "deck" && "text-primary font-semibold",
+                        )}
+                      >
+                        <Rows3Icon className="size-3" />
+                        <span>Deck</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={positionsViewMode === "table" ? "secondary" : "outline"}
+                        size="xs"
+                        aria-pressed={positionsViewMode === "table"}
+                        onClick={() => handleViewModeChange("table")}
+                        className={cn(
+                          "h-6 px-2 gap-1 text-[11px]",
+                          positionsViewMode === "table" && "text-primary font-semibold",
+                        )}
+                      >
+                        <Table2Icon className="size-3" />
+                        <span>{isVi ? "Bảng" : "Table"}</span>
+                      </Button>
+                    </ButtonGroup>
+                  </div>
+                )}
+
+                {/* History Outcome Filter */}
+                {activeTab === "history" && (
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+                    <span className="text-[11px] font-semibold text-foreground">
+                      {isVi ? "Lọc kết quả" : "Outcome Filter"}
+                    </span>
+                    <ButtonGroup aria-label={isVi ? "Lọc kết quả lệnh" : "Outcome filter"}>
+                      {(
+                        [
+                          { id: "all", label: isVi ? "Tất cả" : "All" },
+                          { id: "win", label: isVi ? "Thắng" : "Win" },
+                          { id: "loss", label: isVi ? "Thua" : "Loss" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = historyOutcomeFilter === opt.id;
+                        return (
+                          <Button
+                            key={opt.id}
+                            type="button"
+                            variant={active ? "secondary" : "outline"}
+                            size="xs"
+                            aria-pressed={active}
+                            onClick={() => setHistoryOutcomeFilter(opt.id)}
+                            className={cn(
+                              "h-6 px-2 text-[11px] font-medium",
+                              active && opt.id === "win" && "text-bull font-semibold",
+                              active && opt.id === "loss" && "text-bear font-semibold",
+                            )}
+                          >
+                            {opt.label}
+                          </Button>
+                        );
+                      })}
+                    </ButtonGroup>
+                  </div>
+                )}
 
                 {/* News Priority Selector */}
                 <div className="space-y-1.5">
@@ -862,50 +840,17 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </PopoverContent>
             </Popover>
 
-            {/* Quick Search */}
-            <Input.Group
-              size="sm"
-              className="hidden sm:flex w-36 md:w-44 h-7 pointer-fine:h-5 rounded-[6px] border-border/70 bg-card/70 shadow-none dark:bg-card/70"
-            >
-              <Input.Addon align="start" className="px-0 ps-2 pe-1.5 me-0">
-                <SearchIcon className="size-3 text-muted-foreground/75" />
-              </Input.Addon>
-              <Input
-                size="sm"
-                type="text"
-                aria-label={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
-                placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
-                value={searchTerm}
-                onChange={(e) => onSearchTermChange(e.target.value)}
-                className="h-full ps-0! pe-2! text-[11px] leading-none font-mono placeholder:font-sans placeholder:text-[11px]"
-              />
-              {searchTerm && (
-                <Input.Addon align="end" className="px-0 pe-1 ms-0">
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => onSearchTermChange("")}
-                    className="size-4 rounded-[4px] text-muted-foreground"
-                    title={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                    aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
-                  >
-                    <XIcon className="size-2.5" />
-                  </Button>
-                </Input.Addon>
-              )}
-            </Input.Group>
-
             {/* Collapse / Expand Toggle */}
             <Button
               data-slot="dock-toggle"
-              variant="outline"
+              variant="ghost"
               size="icon-xs"
               aria-expanded={!isChartMaximized}
               onClick={onToggleMaximizeChart}
               className={cn(
-                `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] border-border/70 bg-card/70 text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,border-color,transform] duration-150`,
+                `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150`,
                 isChartMaximized &&
-                  "border-border/80 bg-card/85 text-primary hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10",
+                  "bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
               )}
               title={
                 isChartMaximized
