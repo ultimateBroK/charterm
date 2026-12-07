@@ -137,6 +137,32 @@ export function TradingSoundSection({
     return undefined;
   };
 
+  const dispatchTradeToastPreview = (kind: TradingSoundEventKind) => {
+    if (typeof window === "undefined") return;
+    const eventPrice =
+      kind === "tp_hit" ? previewTp : kind === "sl_hit" ? previewSl : previewPrice;
+    window.dispatchEvent(
+      new CustomEvent("charterm:trade-toast-preview", {
+        detail: {
+          kind,
+          ticket: 1,
+          symbol: previewSymbol,
+          direction: "BUY",
+          volume: 1,
+          volumeLabel: "1 GOLD",
+          venue: "propr",
+          price: eventPrice,
+          profit: sampleProfitFor(kind),
+          sl: kind === "order_open" || kind === "sl_tp_modify" ? previewSl : undefined,
+          tp: kind === "order_open" || kind === "sl_tp_modify" ? previewTp : undefined,
+          slChanged: kind === "sl_tp_modify" ? true : undefined,
+          tpChanged: kind === "sl_tp_modify" ? true : undefined,
+          timestamp: Date.now(),
+        },
+      }),
+    );
+  };
+
   const previewSound = (
     kind: TradingSoundEventKind,
     overrides?: Partial<PlayTradingSoundOptions> & { soundPatch?: Partial<TradingSoundSettings> },
@@ -150,6 +176,9 @@ export function TradingSoundSection({
     const voiceId = merged.voiceLang === "vi" ? merged.ttsVoiceVi : merged.ttsVoiceEn;
 
     setActivePreviewKind(kind);
+    if (!overrides?.ignoreCustomClip) {
+      dispatchTradeToastPreview(kind);
+    }
     return playTradingSound(kind, {
       volume: Math.max(0.25, merged.volume),
       pack: merged.pack,
@@ -206,6 +235,7 @@ export function TradingSoundSection({
     for (const kind of sequence) {
       if (demoCancelRef.current) break;
       setActivePreviewKind(kind);
+      dispatchTradeToastPreview(kind);
       await playTradingSound(kind, {
         volume: Math.max(0.25, sound.volume),
         pack: sound.pack,

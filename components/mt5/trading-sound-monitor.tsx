@@ -56,35 +56,55 @@ export function shouldSkipClaimedTradeSeq(
 }
 
 function formatToastPrice(price: number): string {
-  const maxFrac = price > 0 && price < 20 ? 4 : 2;
+  let minFrac = 2;
+  let maxFrac = 2;
+  if (price > 0 && price < 0.1) {
+    minFrac = 4;
+    maxFrac = 6;
+  } else if (price > 0 && price < 20) {
+    minFrac = 4;
+    maxFrac = 5;
+  } else if (price > 0 && price < 500) {
+    minFrac = 2;
+    maxFrac = 3;
+  }
   return price.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: minFrac,
     maximumFractionDigits: maxFrac,
   });
 }
 
 function formatToastSignedUsd(amount: number): string {
-  const abs = Math.abs(amount).toLocaleString(undefined, {
+  const normalized = Math.abs(amount) < 0.005 ? 0 : amount;
+  const abs = Math.abs(normalized).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return amount > 0 ? `+$${abs}` : amount < 0 ? `-$${abs}` : `$${abs}`;
+  return normalized > 0 ? `+$${abs}` : normalized < 0 ? `-$${abs}` : `$${abs}`;
 }
 
 export interface TradeToastSpec {
   type: ToastType;
   priority: "high" | "low";
   title: string;
+  symbol: string;
+  actionLabel: string;
+  isCloseEvent: boolean;
+  isVi: boolean;
   venueLabel: string;
   directionLabel: string;
   isLong: boolean;
   sizeText: string;
   priceText: string | null;
+  priceValueText: string | null;
   profitText: string | null;
   profitPositive: boolean | null;
   tpText: string | null;
+  tpValueText: string | null;
   slText: string | null;
+  slValueText: string | null;
   clearedText: string | null;
+  showClearedFooter: boolean;
 }
 
 /**
@@ -96,7 +116,7 @@ export function buildTradeToastSpec(
   isVi: boolean,
 ): TradeToastSpec {
   const meta = TRADING_SOUND_EVENT_META.find((m) => m.kind === event.kind);
-  const label = event.actionLabel
+  const rawLabel = event.actionLabel
     ? isVi
       ? event.actionLabel.vi
       : event.actionLabel.en
@@ -125,26 +145,56 @@ export function buildTradeToastSpec(
         : null
     : null;
 
+  // Keep close action concise when the semantic PnL readout already communicates profit/loss.
+  const actionLabel =
+    !event.actionLabel &&
+    profitText &&
+    (event.kind === "manual_close_profit" || event.kind === "manual_close_loss")
+      ? isVi
+        ? "Đóng tay"
+        : "Manual close"
+      : rawLabel;
+
+  const isCloseEvent =
+    event.kind === "tp_hit" ||
+    event.kind === "sl_hit" ||
+    event.kind === "manual_close_profit" ||
+    event.kind === "manual_close_loss" ||
+    event.kind === "manual_close_be" ||
+    event.kind === "partial_close";
+
   const isPropr = event.venue === "propr";
   const venueLabel = isPropr ? "PROPR" : "MT5";
   const isLong = event.direction === "BUY";
   const directionLabel = isPropr ? (isLong ? "LONG" : "SHORT") : event.direction;
-  const sizeText =
-    event.volumeLabel ??
-    formatTradeVolume(event.volume, event.symbol, isPropr);
-  const priceText =
-    typeof event.price === "number" && event.price > 0
-      ? `@ ${formatToastPrice(event.price)}`
-      : null;
 
-  const tpText =
+  const hasPositiveVolume = typeof event.volume === "number" && Number.isFinite(event.volume) && event.volume > 0;
+  const rawSizeText =
+    event.volumeLabel ??
+    (hasPositiveVolume ? formatTradeVolume(event.volume, event.symbol, isPropr) : "");
+  const sizeText =
+    hasPositiveVolume ||
+    (event.volumeLabel && !/^0(?:\.0+)?(?:\s|$|L$)/i.test(event.volumeLabel.trim()))
+      ? rawSizeText
+      : "";
+
+  const priceValueText =
+    typeof event.price === "number" && event.price > 0
+      ? formatToastPrice(event.price)
+      : null;
+  const priceText = priceValueText ? `@ ${priceValueText}` : null;
+
+  const tpValueText =
     typeof event.tp === "number" && event.tp > 0
-      ? `TP ${formatToastPrice(event.tp)}${event.tpCount && event.tpCount > 1 ? ` (${event.tpCount})` : ""}`
+      ? `${formatToastPrice(event.tp)}${event.tpCount && event.tpCount > 1 ? ` (${event.tpCount})` : ""}`
       : null;
-  const slText =
+  const tpText = tpValueText ? `TP ${tpValueText}` : null;
+
+  const slValueText =
     typeof event.sl === "number" && event.sl > 0
-      ? `SL ${formatToastPrice(event.sl)}${event.slCount && event.slCount > 1 ? ` (${event.slCount})` : ""}`
+      ? `${formatToastPrice(event.sl)}${event.slCount && event.slCount > 1 ? ` (${event.slCount})` : ""}`
       : null;
+  const slText = slValueText ? `SL ${slValueText}` : null;
 
   const clearedText =
     event.kind === "sl_tp_modify" &&
@@ -164,35 +214,156 @@ export function buildTradeToastSpec(
             : "SL cleared"
       : null;
 
-  const isCloseEvent =
-    event.kind === "tp_hit" ||
-    event.kind === "sl_hit" ||
-    event.kind === "manual_close_profit" ||
-    event.kind === "manual_close_loss" ||
-    event.kind === "manual_close_be" ||
-    event.kind === "partial_close";
+  const showClearedFooter = Boolean(
+    clearedText && actionLabel.toLowerCase() !== clearedText.toLowerCase(),
+  );
 
-  const title =
-    isCloseEvent && profitText
-      ? `${label} · ${event.symbol} (${profitText})`
-      : `${label} · ${event.symbol}`;
+  const title = `${actionLabel} · ${event.symbol}`;
 
   return {
     type,
     priority:
       event.kind === "sl_hit" || event.kind === "tp_hit" ? "high" : "low",
     title,
+    symbol: event.symbol,
+    actionLabel,
+    isCloseEvent,
+    isVi,
     venueLabel,
     directionLabel,
     isLong,
     sizeText,
     priceText,
+    priceValueText,
     profitText,
     profitPositive,
     tpText,
+    tpValueText,
     slText,
+    slValueText,
     clearedText,
+    showClearedFooter,
   };
+}
+
+export function TradeToastPnlBadge({
+  profitText,
+  profitPositive,
+}: {
+  profitText: string;
+  profitPositive: boolean | null;
+}) {
+  return (
+    <span
+      className={`shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold leading-5 tabular-nums ${
+        profitPositive === true
+          ? "text-bull"
+          : profitPositive === false
+            ? "text-bear"
+            : "text-muted-foreground"
+      }`}
+    >
+      {profitText}
+    </span>
+  );
+}
+
+export function TradeToastHeader({ spec }: { spec: TradeToastSpec }) {
+  return (
+    <span className="flex min-w-0 items-baseline justify-between gap-4">
+      <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="font-semibold tracking-[-0.01em] text-foreground">
+          {spec.symbol}
+        </span>
+        <span
+          className={`text-[11px] font-semibold tracking-wide uppercase ${
+            spec.isLong ? "text-bull" : "text-bear"
+          }`}
+        >
+          {spec.directionLabel}
+        </span>
+        {spec.sizeText ? (
+          <span className="font-mono text-xs font-medium tabular-nums text-foreground/85">
+            {spec.sizeText}
+          </span>
+        ) : null}
+      </span>
+      {spec.profitText ? (
+        <TradeToastPnlBadge
+          profitText={spec.profitText}
+          profitPositive={spec.profitPositive}
+        />
+      ) : !spec.isCloseEvent && spec.priceValueText ? (
+        <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-foreground/85">
+          {spec.priceValueText}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
+  const hasTargetsOrCleared = Boolean(
+    spec.tpValueText || spec.slValueText || spec.showClearedFooter,
+  );
+  const exitPrefix = spec.isVi ? "Chốt" : "Exit";
+
+  return (
+    <span className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-[11.5px] leading-4 text-muted-foreground">
+      <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <span className="font-medium text-foreground/75">{spec.actionLabel}</span>
+        <span aria-hidden="true" className="text-muted-foreground/45">
+          ·
+        </span>
+        <span className="text-[10.5px] font-semibold tracking-wider uppercase text-muted-foreground">
+          {spec.venueLabel}
+        </span>
+      </span>
+
+      {spec.isCloseEvent && spec.priceValueText && !hasTargetsOrCleared ? (
+        <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+          <span>{exitPrefix}</span>
+          <span className="font-mono tabular-nums text-foreground/80">
+            {spec.priceValueText}
+          </span>
+        </span>
+      ) : null}
+
+      {hasTargetsOrCleared ? (
+        <span className="inline-flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono text-[11px] tabular-nums">
+          {spec.isCloseEvent && spec.priceValueText ? (
+            <span className="inline-flex items-baseline gap-1 font-sans text-[11.5px] text-muted-foreground">
+              <span>{exitPrefix}</span>
+              <span className="font-mono tabular-nums text-foreground/80">
+                {spec.priceValueText}
+              </span>
+            </span>
+          ) : null}
+          {spec.tpValueText ? (
+            <span className="inline-flex items-baseline gap-1 text-bull/90">
+              <span className="text-[10px] font-semibold uppercase opacity-75">
+                TP
+              </span>
+              <span>{spec.tpValueText}</span>
+            </span>
+          ) : null}
+          {spec.slValueText ? (
+            <span className="inline-flex items-baseline gap-1 text-bear/90">
+              <span className="text-[10px] font-semibold uppercase opacity-75">
+                SL
+              </span>
+              <span>{spec.slValueText}</span>
+            </span>
+          ) : null}
+          {spec.showClearedFooter && spec.clearedText ? (
+            <span className="font-sans text-[11px] text-muted-foreground">
+              {spec.clearedText}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function getTabId(): string {
@@ -330,62 +501,11 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
         type: spec.type,
         priority: spec.priority,
         timeout: 4500,
-        title: spec.title,
-        description: (
-          <div className="flex flex-col gap-1 pt-0.5 text-xs">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <div className="inline-flex items-center gap-1.5 min-w-0 truncate">
-                <span className="rounded px-1 py-px text-[9.5px] font-semibold tracking-wider uppercase bg-muted text-muted-foreground">
-                  {spec.venueLabel}
-                </span>
-                <span
-                  className={`font-semibold uppercase ${
-                    spec.isLong ? "text-bull" : "text-bear"
-                  }`}
-                >
-                  {spec.directionLabel}
-                </span>
-                {spec.sizeText && (
-                  <span className="font-mono font-medium tabular-nums text-foreground">
-                    {spec.sizeText}
-                  </span>
-                )}
-              </div>
-              {spec.priceText && (
-                <span className="font-mono tabular-nums text-muted-foreground shrink-0">
-                  {spec.priceText}
-                </span>
-              )}
-            </div>
-
-            {(spec.tpText || spec.slText || spec.clearedText || spec.profitText) && (
-              <div className="flex items-center justify-between gap-2 min-w-0 text-[11px] font-mono tabular-nums">
-                <div className="inline-flex items-center gap-2 min-w-0 truncate">
-                  {spec.tpText && <span className="text-bull">{spec.tpText}</span>}
-                  {spec.slText && <span className="text-bear">{spec.slText}</span>}
-                  {spec.clearedText && (
-                    <span className="font-sans text-muted-foreground">
-                      {spec.clearedText}
-                    </span>
-                  )}
-                </div>
-                {spec.profitText && (
-                  <span
-                    className={`font-semibold shrink-0 ${
-                      spec.profitPositive === true
-                        ? "text-bull"
-                        : spec.profitPositive === false
-                          ? "text-bear"
-                          : "text-muted-foreground"
-                    }`}
-                  >
-                    {spec.profitText}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        ),
+        title: <TradeToastHeader spec={spec} />,
+        data: {
+          dither: false,
+        },
+        description: <TradeToastDescription spec={spec} />,
       });
     };
 
@@ -507,7 +627,13 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       if (!mapped) return;
       playProprEvent(mapped.event, mapped.dedupeKeys, true);
     };
+    const onPreviewTradeToast = (e: Event) => {
+      const payload = (e as CustomEvent<Mt5TradeEventPayload | undefined>).detail;
+      if (!payload) return;
+      pushToast({ ...payload, seq: --proprSeq });
+    };
     window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
+    window.addEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
 
     const connectProprStream = () => {
       if (closed || proprEs) return;
@@ -629,6 +755,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     return () => {
       closed = true;
       window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
+      window.removeEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
       window.removeEventListener("charterm:settings-changed", onSettingsChanged);
       es?.close();
       proprEs?.close();

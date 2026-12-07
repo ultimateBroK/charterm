@@ -12,6 +12,8 @@ import {
   XIcon,
 } from "lucide-react";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
+import { formatSymbolPrice } from "@/lib/common/formatting";
+import { getInstrumentMeta } from "@/lib/forex/instruments";
 import { getProprBaseUnit, isProprAccount } from "@/lib/propr/volume-unit";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
@@ -47,6 +49,11 @@ type HistoryTradesTableProps = {
 };
 
 type SortableHistoryField = keyof Mt5HistoryTrade;
+
+function formatHistoryPrice(symbol: string, price: number): string {
+  if (!Number.isFinite(price) || price <= 0) return "-";
+  return formatSymbolPrice(price, symbol, getInstrumentMeta(symbol).decimals);
+}
 
 export const HistoryTradesTable = memo(function HistoryTradesTable({
   history,
@@ -285,9 +292,11 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       accessorKey: "openPrice",
       cell: (h) => (
         <div className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums whitespace-nowrap">
-          <span className="text-muted-foreground">{h.openPrice}</span>
+          <span className="text-muted-foreground">{formatHistoryPrice(h.symbol, h.openPrice)}</span>
           <ArrowRightIcon className="size-2.5 text-muted-foreground/55 shrink-0" />
-          <span className="font-semibold text-foreground">{h.closePrice || "-"}</span>
+          <span className="font-semibold text-foreground">
+            {h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-"}
+          </span>
         </div>
       ),
     },
@@ -390,9 +399,11 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       align: "right",
       cell: (h) => (
         <div className="inline-flex items-center justify-end gap-1 font-mono text-[11px] whitespace-nowrap">
-          <span className="text-muted-foreground">{h.openPrice}</span>
+          <span className="text-muted-foreground">{formatHistoryPrice(h.symbol, h.openPrice)}</span>
           <ArrowRightIcon className="size-2.5 text-primary/70 shrink-0" />
-          <span className="text-foreground font-semibold">{h.closePrice || "-"}</span>
+          <span className="text-foreground font-semibold">
+            {h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-"}
+          </span>
         </div>
       ),
     },
@@ -516,8 +527,10 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                   </div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
                     <span className="truncate">
-                      {h.openPrice} <span className="opacity-60">→</span>{" "}
-                      <span className="font-semibold text-foreground">{h.closePrice || "-"}</span>
+                      {formatHistoryPrice(h.symbol, h.openPrice)} <span className="opacity-60">→</span>{" "}
+                      <span className="font-semibold text-foreground">
+                        {h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-"}
+                      </span>
                     </span>
                     <span className="shrink-0 truncate">
                       {formatToLocalDateTime(h.closeTime, false, serverOffsetHours)}
@@ -740,9 +753,13 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
 
                         <div className="grid grid-cols-2 gap-2 text-[11px]">
                           <div className="flex items-center gap-1 font-mono text-foreground truncate">
-                            <span className="text-muted-foreground">{h.openPrice}</span>
+                            <span className="text-muted-foreground">
+                              {formatHistoryPrice(h.symbol, h.openPrice)}
+                            </span>
                             <ArrowRightIcon className="size-2.5 text-primary shrink-0" />
-                            <span className="font-semibold">{h.closePrice || "-"}</span>
+                            <span className="font-semibold">
+                              {h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-"}
+                            </span>
                           </div>
                           <div className="flex items-center justify-end gap-1 font-mono text-foreground">
                             <ClockIcon className="size-3 text-info shrink-0" />

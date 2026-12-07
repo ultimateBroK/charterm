@@ -255,6 +255,7 @@ export function ProprPositionActions({
         closePosition: true,
         positionId: proprPosition.positionId,
         symbol: position.symbol || assetMeta.base,
+        quantity: qty,
         markPrice: markPrice > 0 ? markPrice : undefined,
         estimatedPnl: position.profit,
       });
