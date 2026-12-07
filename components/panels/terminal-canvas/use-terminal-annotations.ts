@@ -58,6 +58,7 @@ export interface UseTerminalAnnotationsOptions {
   isDark: boolean;
   brokerOffsetHours?: number;
   isLiveBarUnclosed?: boolean;
+  isPropr?: boolean;
 }
 
 export function isIndicatorDatasetChanged(
@@ -92,6 +93,7 @@ export function useTerminalAnnotations({
   isDark,
   brokerOffsetHours,
   isLiveBarUnclosed,
+  isPropr = false,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
   // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
@@ -290,6 +292,7 @@ export function useTerminalAnnotations({
       isVi: locale === "vi",
       isDark,
       brokerOffsetHours,
+      isPropr,
     });
   }, [
     positions,
@@ -301,6 +304,7 @@ export function useTerminalAnnotations({
     locale,
     isDark,
     brokerOffsetHours,
+    isPropr,
   ]);
   const chartLines = useMemo(() => {
     return buildCleanLines({

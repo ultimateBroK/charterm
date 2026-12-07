@@ -5,17 +5,30 @@ import {
   ChevronDownIcon,
   HistoryIcon,
   LayersIcon,
+  ListOrderedIcon,
   NewspaperIcon,
   Rows3Icon,
   SearchIcon,
   Table2Icon,
+  Trash2Icon,
   XIcon,
 } from "lucide-react";
 import { CollapsibleContent, ToggleChevron, useSlidingDoor } from "@/components/ui/collapsible-motion";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
+import type {
+  ProprAccountSummary,
+  ProprDailyMetrics,
+  ProprOrder,
+  ProprPosition,
+} from "@/lib/propr/types";
+import { toChartermDisplaySymbol } from "@/lib/propr/mt5-adapter";
+import { emitProprOrdersChanged } from "@/lib/propr/optimistic-sync";
+import { unlockTradingAudio } from "@/lib/audio/trading-sound";
+import { isProprAccount, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import type { NewsPriorityFilter, TradeOverlayConfig } from "@/lib/desk/trade-overlays";
 import { OpenPositionsTable, type PositionsViewMode } from "@/components/mt5/open-positions-table";
+import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -23,6 +36,7 @@ import { Input } from "@/components/panelui/input";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Switch } from "@/components/panelui/switch";
+import { Table } from "@/components/panelui/table";
 import { Tabs } from "@/components/panelui/tabs";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { groupByDateAndTime } from "@/lib/time/display";
@@ -47,7 +61,7 @@ const HistoryTradesTable = lazy(() =>
 
 const VIEW_MODE_STORAGE_KEY = "charterm:dock-positions-view";
 
-export type BottomDockTab = "positions" | "history" | "news";
+export type BottomDockTab = "positions" | "orders" | "history" | "news";
 
 export interface TerminalBottomDockProps {
   activeTab: BottomDockTab;
@@ -59,6 +73,12 @@ export interface TerminalBottomDockProps {
   symbol: string;
   locale: "vi" | "en";
   positions: Mt5Position[];
+  proprPositions?: ProprPosition[];
+  openOrders?: ProprOrder[];
+  proprAccount?: ProprAccountSummary | null;
+  proprDailyMetrics?: ProprDailyMetrics | null;
+  proprAccountId?: string | null;
+  onRefreshPropr?: () => void;
   history: Mt5HistoryTrade[];
   account?: Mt5AccountSummary;
   serverOffsetHours?: number;
@@ -90,6 +110,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   symbol,
   locale,
   positions,
+  proprPositions,
+  openOrders,
+  proprAccount,
+  proprDailyMetrics,
+  proprAccountId,
+  onRefreshPropr,
   history,
   account,
   serverOffsetHours,
@@ -100,9 +126,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   onSelectSymbol,
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
+  const isPropr = isProprAccount(account) || Boolean(proprAccountId);
   const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>("deck");
   const [historyOutcomeFilter, setHistoryOutcomeFilter] = useState<"all" | "win" | "loss">("all");
   const [newsNowMs, setNewsNowMs] = useState<number>(0);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+  const [orderCancelError, setOrderCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     setPositionsViewMode(loadSavedViewMode());
@@ -171,6 +200,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     };
   }, [filteredPositions]);
 
+  const dockVolumeSummary = useMemo(
+    () => summarizeVenueVolume(filteredPositions, isPropr, "L"),
+    [filteredPositions, isPropr],
+  );
+
   const equityBase =
     account && Number.isFinite(account.equity) && account.equity > 0
       ? account.equity
@@ -220,6 +254,67 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     );
   }, [filteredNewsEvents, searchTerm]);
 
+  const hasOpenOrdersTab = openOrders !== undefined;
+  const filteredOpenOrders = useMemo(() => {
+    const list = openOrders ?? [];
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return list;
+    return list.filter((ord) => {
+      const displaySym = toChartermDisplaySymbol(ord.asset, ord.base).toLowerCase();
+      return (
+        displaySym.includes(term) ||
+        ord.asset.toLowerCase().includes(term) ||
+        ord.base.toLowerCase().includes(term) ||
+        ord.type.toLowerCase().includes(term) ||
+        ord.orderId.toLowerCase().includes(term)
+      );
+    });
+  }, [openOrders, searchTerm]);
+
+  const { openOrdersLimitCount, openOrdersConditionalCount } = useMemo(() => {
+    let limitCount = 0;
+    let condCount = 0;
+    for (const ord of filteredOpenOrders) {
+      if (ord.type === "limit" || ord.type === "market") limitCount++;
+      else condCount++;
+    }
+    return { openOrdersLimitCount: limitCount, openOrdersConditionalCount: condCount };
+  }, [filteredOpenOrders]);
+
+  const handleCancelProprOrder = async (orderId: string) => {
+    if (!proprAccountId) return;
+    unlockTradingAudio();
+    setCancellingOrderId(orderId);
+    setOrderCancelError(null);
+    try {
+      const targetOrder =
+        openOrders?.find((o) => o.orderId === orderId) ?? null;
+      const res = await fetch(
+        `/api/propr/orders?accountId=${encodeURIComponent(proprAccountId)}&orderId=${encodeURIComponent(orderId)}`,
+        { method: "DELETE" },
+      );
+      const json = await res.json();
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || `HTTP ${res.status}`);
+      }
+      const cancelledOrder = json.order ?? targetOrder;
+      emitProprOrdersChanged({
+        kind: "order_cancelled",
+        accountId: proprAccountId,
+        orderId,
+        cancelledOrder,
+        symbol: cancelledOrder
+          ? toChartermDisplaySymbol(cancelledOrder.asset, cancelledOrder.base)
+          : symbol,
+      });
+      onRefreshPropr?.();
+    } catch (err) {
+      setOrderCancelError(err instanceof Error ? err.message : "Cancel failed");
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
   const groupedNews = useMemo(
     () => groupByDateAndTime(shownNews, (ev) => ev.at),
     [shownNews],
@@ -235,6 +330,17 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           labelShort: isVi ? "Vị Thế" : "Positions",
           count: positions.length,
         },
+        ...(hasOpenOrdersTab
+          ? [
+              {
+                id: "orders" as const,
+                Icon: ListOrderedIcon,
+                labelFull: isVi ? "Lệnh Chờ (Propr)" : "Open Orders",
+                labelShort: isVi ? "Lệnh Chờ" : "Orders",
+                count: openOrders?.length ?? 0,
+              },
+            ]
+          : []),
         {
           id: "history" as const,
           Icon: HistoryIcon,
@@ -250,7 +356,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           count: filteredNewsEvents.length,
         },
       ] as const,
-    [isVi, positions.length, history.length, filteredNewsEvents.length],
+    [isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length],
   );
 
   return (
@@ -377,15 +483,23 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
                 <span className="inline-flex items-baseline gap-1">
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
-                    Vol
+                    {isPropr ? (isVi ? "KL" : "Size") : "Vol"}
                   </span>
                   <span className="font-mono tabular-nums font-semibold text-foreground">
                     <RollingNumber
                       value={dockPositionsVolume}
-                      format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                      format={
+                        isPropr
+                          ? { minimumFractionDigits: 0, maximumFractionDigits: 4, useGrouping: false }
+                          : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                      }
                       duration={260}
                     />
-                    L
+                    {dockVolumeSummary.unitLabel
+                      ? dockVolumeSummary.unitLabel === "L"
+                        ? "L"
+                        : ` ${dockVolumeSummary.unitLabel}`
+                      : null}
                   </span>
                 </span>
 
@@ -418,6 +532,19 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </span>
                   )}
                 </Badge>
+              </div>
+            ) : activeTab === "orders" ? (
+              <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
+                <Badge variant="outline" size="sm" className="gap-1.5 px-1.5 font-mono text-[10.5px] tabular-nums">
+                  <span>Limit {openOrdersLimitCount}</span>
+                  <span className="text-border-strong">·</span>
+                  <span>TP/SL {openOrdersConditionalCount}</span>
+                </Badge>
+                {orderCancelError && (
+                  <span className="text-bear text-[10.5px] font-medium truncate max-w-[180px]">
+                    {orderCancelError}
+                  </span>
+                )}
               </div>
             ) : (
               <div className="hidden sm:flex items-center gap-2 text-[11px] leading-none text-muted-foreground shrink-0 whitespace-nowrap">
@@ -868,7 +995,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </span>
                   )}
                   <span>
-                    Vol <span className="font-mono tabular-nums">{dockPositionsVolume.toFixed(2)}L</span>
+                    {isPropr ? (isVi ? "KL" : "Size") : "Vol"}{" "}
+                    <span className="font-mono tabular-nums">{dockVolumeSummary.formatted}</span>
                   </span>
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
@@ -936,6 +1064,28 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     <SearchIcon className="size-3.5" />
                   </Button>
                 </div>
+              </>
+            ) : activeTab === "orders" ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tabular-nums">
+                  <span>Limit {openOrdersLimitCount}</span>
+                  <span className="text-border/60">·</span>
+                  <span>TP/SL {openOrdersConditionalCount}</span>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-pressed={showMobileSearch}
+                  aria-label={isVi ? "Lọc lệnh chờ" : "Filter open orders"}
+                  onClick={() => setMobileSearchOpen((prev) => !prev)}
+                  className={cn(
+                    "size-7 rounded-md shrink-0 text-muted-foreground",
+                    showMobileSearch && "bg-primary/10 text-primary",
+                  )}
+                >
+                  <SearchIcon className="size-3.5" />
+                </Button>
               </>
             ) : (
               <>
@@ -1078,13 +1228,125 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 positions={positions}
                 account={account}
                 serverOffsetHours={serverOffsetHours}
+                locale={locale}
                 searchTerm={searchTerm}
                 viewMode={positionsViewMode}
                 hideToolbar
                 variant="terminal"
+                proprAccountId={proprAccountId}
+                proprPositions={proprPositions}
+                proprOpenOrders={openOrders}
+                proprAccount={proprAccount}
+                proprDailyMetrics={proprDailyMetrics}
+                onRefreshPropr={onRefreshPropr}
                 onSelectSymbol={onSelectSymbol}
               />
             </div>
+          )}
+
+          {activeTab === "orders" && (
+            <ScrollArea
+              data-slot="open-orders-table"
+              className="flex-1 min-h-0"
+              viewportClassName="p-2"
+            >
+              {orderCancelError && (
+                <Alert variant="plain" tone="destructive" className="mb-2 text-[11px]">
+                  <Alert.Description className="text-[11px]">{orderCancelError}</Alert.Description>
+                </Alert>
+              )}
+              {filteredOpenOrders.length === 0 ? (
+                <div className="flex h-full min-h-[116px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
+                  <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
+                    <ListOrderedIcon className="size-4" />
+                  </div>
+                  <p className="text-xs font-medium text-foreground/85">
+                    {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border/60 bg-background/40 overflow-hidden">
+                  <Table density="compact" framed>
+                    <Table.Header>
+                      <Table.Row className="bg-muted/25">
+                        <Table.Head className="h-7 text-[10px] font-semibold uppercase tracking-wider">Symbol</Table.Head>
+                        <Table.Head className="h-7 text-[10px] font-semibold uppercase tracking-wider">Side / Type</Table.Head>
+                        <Table.Head align="end" className="h-7 text-[10px] font-semibold uppercase tracking-wider">Qty</Table.Head>
+                        <Table.Head align="end" className="h-7 text-[10px] font-semibold uppercase tracking-wider">Price / Trigger</Table.Head>
+                        <Table.Head className="h-7 text-[10px] font-semibold uppercase tracking-wider">TIF</Table.Head>
+                        <Table.Head align="end" className="h-7 text-[10px] font-semibold uppercase tracking-wider">
+                          {isVi ? "Hành động" : "Action"}
+                        </Table.Head>
+                      </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                      {filteredOpenOrders.map((ord) => {
+                        const displaySym = toChartermDisplaySymbol(ord.asset, ord.base);
+                        const isBuyOrd = ord.side === "buy";
+                        const targetPx = ord.triggerPrice ?? ord.price;
+                        return (
+                          <Table.Row key={ord.orderId} className="text-xs">
+                            <Table.Cell className="py-1.5 font-mono font-semibold whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => onSelectSymbol(displaySym)}
+                                className="hover:text-primary transition-colors cursor-pointer"
+                              >
+                                {displaySym}
+                              </button>
+                              <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                                {ord.base}
+                              </span>
+                            </Table.Cell>
+                            <Table.Cell className="py-1.5 whitespace-nowrap">
+                              <Badge
+                                variant={isBuyOrd ? "success" : "destructive"}
+                                size="sm"
+                                className="mr-1.5 h-4 px-1 text-[10px] font-mono font-bold uppercase"
+                              >
+                                {ord.side}
+                              </Badge>
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {ord.type}
+                              </span>
+                            </Table.Cell>
+                            <Table.Cell align="end" className="py-1.5 font-mono whitespace-nowrap">
+                              {ord.quantity} {ord.base}
+                            </Table.Cell>
+                            <Table.Cell align="end" className="py-1.5 font-mono whitespace-nowrap">
+                              {targetPx ? `$${targetPx}` : "Market"}
+                            </Table.Cell>
+                            <Table.Cell className="py-1.5 whitespace-nowrap">
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {ord.timeInForce}
+                              </span>
+                              {ord.reduceOnly && (
+                                <Badge variant="outline" size="sm" className="ml-1.5 h-4 px-1 text-[9px]">
+                                  Reduce
+                                </Badge>
+                              )}
+                            </Table.Cell>
+                            <Table.Cell align="end" className="py-1.5 whitespace-nowrap">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+                                onClick={() => void handleCancelProprOrder(ord.orderId)}
+                                className="h-6 px-2 gap-1 text-[11px] text-muted-foreground hover:text-bear"
+                              >
+                                <Trash2Icon className="size-3" />
+                                <span>{isVi ? "Hủy" : "Cancel"}</span>
+                              </Button>
+                            </Table.Cell>
+                          </Table.Row>
+                        );
+                      })}
+                    </Table.Body>
+                  </Table>
+                </div>
+              )}
+            </ScrollArea>
           )}
 
           {activeTab === "history" && (

@@ -2,13 +2,14 @@
 
 import { useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { useGroupRef, usePanelRef, type Layout, type LayoutChangedMeta } from "react-resizable-panels";
-import { TerminalBottomDock } from "./terminal-canvas/terminal-bottom-dock";
+import { TerminalBottomDock, type BottomDockTab } from "./terminal-canvas/terminal-bottom-dock";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type {
   DeskSmcResponse,
@@ -56,6 +57,7 @@ import { usePlaybookSignal } from "@/components/desk/playbook/use-playbook-signa
 import { usePinnedAlgoOverlay } from "./terminal-canvas/use-pinned-algo-overlay";
 import { useI18n } from "@/lib/i18n";
 import { formatDateTimeSeparated } from "@/lib/time/display";
+import { formatTradeVolume, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import {
   DEFAULT_TRACKING_ACCOUNT,
   LAB_SETTINGS_KEY,
@@ -70,6 +72,11 @@ import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import {
+  applyProprMutationToSnapshot,
+  PROPR_ORDERS_CHANGED_EVENT,
+  type ProprOrdersMutationDetail,
+} from "@/lib/propr/optimistic-sync";
 import type { ProprPortfolioSnapshot, ProprWsEvent } from "@/lib/propr/types";
 import {
   BookOpenCheckIcon,
@@ -126,7 +133,7 @@ const useIsomorphicLayoutEffect =
 
 type ChartFullscreenPhase = "inline" | "entering" | "fullscreen" | "exiting";
 
-type BottomTab = "positions" | "history" | "news";
+type BottomTab = BottomDockTab;
 
 type TerminalCanvasProps = {
   symbol?: string;
@@ -944,7 +951,10 @@ export function TerminalCanvas({
     staleTime: 0,
   });
 
+  const queryClient = useQueryClient();
   const [proprLiveMarks, setProprLiveMarks] = useState<Record<string, number>>({});
+  const proprLiveMarksRef = useRef<Record<string, number>>({});
+  proprLiveMarksRef.current = proprLiveMarks;
   const proprAvailable = Boolean(proprData?.configured && proprData.selectedAccount);
   const isTrackingPropr = shouldTrackPropr && proprAvailable;
 
@@ -984,28 +994,65 @@ export function TerminalCanvas({
           }
         } else if (
           parsed?.type === "account.updated" ||
+          parsed?.type === "order.created" ||
+          parsed?.type === "order.updated" ||
+          parsed?.type === "order.cancelled" ||
+          parsed?.type === "order.triggered" ||
+          parsed?.type === "order.filled" ||
+          parsed?.type === "order.partially_filled" ||
           parsed?.type === "position.opened" ||
           parsed?.type === "position.updated" ||
           parsed?.type === "position.closed" ||
+          parsed?.type === "position.liquidated" ||
+          parsed?.type === "position.take_profit.hit" ||
+          parsed?.type === "position.stop_loss.hit" ||
           parsed?.type === "trade.created"
         ) {
           if (refetchTimer) clearTimeout(refetchTimer);
           refetchTimer = setTimeout(() => {
             refetchTimer = null;
             void refetchPropr();
-          }, 400);
+          }, 120);
         }
       } catch {
         // ignore parse errors
       }
     };
 
+    const onOrdersChanged = (e: Event) => {
+      const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
+      if (detail && proprAccountUrl) {
+        queryClient.setQueryData<ProprPortfolioSnapshot & { ok?: boolean }>(
+          [proprAccountUrl],
+          (prev) => {
+            if (!prev) return prev;
+            return {
+              ...applyProprMutationToSnapshot(prev, detail, proprLiveMarksRef.current),
+              ok: prev.ok,
+            };
+          },
+        );
+      }
+      if (refetchTimer) {
+        clearTimeout(refetchTimer);
+        refetchTimer = null;
+      }
+      void refetchPropr();
+    };
+    window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
     return () => {
       es.close();
+      window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
       if (flushTimer) clearTimeout(flushTimer);
       if (refetchTimer) clearTimeout(refetchTimer);
     };
-  }, [isTrackingPropr, refetchPropr]);
+  }, [isTrackingPropr, refetchPropr, proprAccountUrl, queryClient]);
+
+  useEffect(() => {
+    if (!isTrackingPropr && activeBottomTab === "orders") {
+      setActiveBottomTab("positions");
+    }
+  }, [isTrackingPropr, activeBottomTab]);
 
   const adaptedPropr = useMemo(() => {
     if (!isTrackingPropr || !proprData) return null;
@@ -1096,6 +1143,8 @@ export function TerminalCanvas({
           const isBuy = h.type === "BUY";
           const profit = typeof h.profit === "number" ? h.profit : 0;
           const isWin = profit >= 0;
+          const volDisplay = formatTradeVolume(h.volume, h.symbol, isTrackingPropr, "lots");
+          const titleVolDisplay = formatTradeVolume(h.volume, h.symbol, isTrackingPropr, "lot");
           list.push({
             id: `trade-${h.ticket}`,
             time: tradeTime,
@@ -1106,13 +1155,14 @@ export function TerminalCanvas({
               textColor: isWin ? (chartIsDark ? "#00d67d" : "#16a34a") : (chartIsDark ? "#ff4660" : "#dc2626"),
               label: isBuy ? "B" : "S",
             },
-            title: `Lệnh #${h.ticket} (${h.type} ${h.volume} lot)`,
+            title: `Lệnh #${h.ticket} (${h.type} ${titleVolDisplay})`,
             tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice}`,
-            detail: `Mã vé: #${h.ticket}\nKhối lượng: ${h.volume} lots\nGiá mở: ${h.openPrice}\nGiá đóng: ${h.closePrice || "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+            detail: `Mã vé: #${h.ticket}\nKhối lượng: ${volDisplay}\nGiá mở: ${h.openPrice}\nGiá đóng: ${h.closePrice || "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
             data: {
               ticket: h.ticket,
               type: h.type,
               volume: h.volume,
+              ...(isTrackingPropr ? { unitLabel: volDisplay.split(" ").slice(1).join(" ") } : {}),
               openPrice: h.openPrice,
               closePrice: h.closePrice,
               closeTime: h.closeTime || h.openTime,
@@ -1213,6 +1263,7 @@ export function TerminalCanvas({
     isDark: resolvedAuroraTheme.isDark,
     brokerOffsetHours: serverOffsetHours,
     isLiveBarUnclosed,
+    isPropr: isTrackingPropr,
   });
 
   const chartCountdownTarget = useMemo(
@@ -2056,7 +2107,7 @@ export function TerminalCanvas({
                             size="sm"
                             className="font-mono text-[10px] font-bold uppercase tracking-wider"
                           >
-                            {pos.type} {pos.volume}L
+                            {pos.type} {formatTradeVolume(pos.volume, pos.symbol, isTrackingPropr, "L")}
                           </Badge>
                           <span className="text-muted-foreground text-[11px] tabular-nums">
                             @{pos.openPrice.toFixed(decimals)}
@@ -2126,8 +2177,20 @@ export function TerminalCanvas({
                             >
                               <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
                               <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
-                              <RollingNumber value={totalVol} format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} duration={260} />
-                              <span>L</span>
+                              <RollingNumber
+                                value={totalVol}
+                                format={
+                                  isTrackingPropr
+                                    ? { minimumFractionDigits: 0, maximumFractionDigits: 4, useGrouping: false }
+                                    : { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                                }
+                                duration={260}
+                              />
+                              <span>
+                                {isTrackingPropr
+                                  ? summarizeVenueVolume(currentSymbolPositions, true, "L").unitLabel
+                                  : "L"}
+                              </span>
                             </Badge>
                             <span className="text-muted-foreground text-[11px] tabular-nums">
                               @{avgPrice.toFixed(decimals)}
@@ -2202,7 +2265,7 @@ export function TerminalCanvas({
                                     size="sm"
                                     className="h-4 px-1 text-[10px] font-bold uppercase"
                                   >
-                                    {pos.type} {pos.volume}L
+                                    {pos.type} {formatTradeVolume(pos.volume, pos.symbol, isTrackingPropr, "L")}
                                   </Badge>
                                   <span className="text-muted-foreground text-[10px] tabular-nums">
                                     #{pos.ticket} @{pos.openPrice.toFixed(decimals)}
@@ -2352,6 +2415,12 @@ export function TerminalCanvas({
               symbol={symbol}
               locale={locale}
               positions={positions}
+              proprPositions={isTrackingPropr ? (proprData?.openPositions ?? []) : undefined}
+              openOrders={isTrackingPropr ? (proprData?.openOrders ?? []) : undefined}
+              proprAccount={isTrackingPropr ? (proprData?.selectedAccount ?? null) : null}
+              proprDailyMetrics={isTrackingPropr ? (proprData?.dailyMetrics ?? null) : null}
+              proprAccountId={isTrackingPropr ? (proprData?.selectedAccountId ?? null) : null}
+              onRefreshPropr={refetchPropr}
               history={history}
               account={account}
               serverOffsetHours={serverOffsetHours}

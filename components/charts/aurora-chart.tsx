@@ -5072,7 +5072,12 @@ export const AuroraChart = memo(function AuroraChart({
                             const profit = String(m.data?.profit ?? "");
                             const isLoss = profit.startsWith("-");
                             const ticket = m.data?.ticket ? `#${m.data.ticket}` : "";
-                            const vol = m.data?.volume ? `${m.data.volume}L` : "";
+                            const vol =
+                              m.data?.volume != null
+                                ? m.data?.unitLabel
+                                  ? `${m.data.volume} ${m.data.unitLabel}`
+                                  : `${m.data.volume}L`
+                                : "";
                             const openNum = typeof m.data?.openPrice === "number" ? m.data.openPrice : null;
                             const closeNum = typeof m.data?.closePrice === "number" ? m.data.closePrice : null;
                             const ptsDiff =

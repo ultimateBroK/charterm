@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
+import { getProprBaseUnit, isProprAccount } from "@/lib/propr/volume-unit";
 import { formatTradeDuration } from "@/lib/telegram/formatters";
 import { cn } from "@/lib/utils";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
@@ -414,7 +415,17 @@ export function TradeChartReviewDialog({
           <Sheet.Header className="p-3.5 sm:p-4 pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <DirectionBadge type={trade.type} size="sm" />
-              <VolumeDisplay volume={trade.volume} unit="Lot" size="sm" className="font-semibold text-muted-foreground" />
+              <VolumeDisplay
+                volume={trade.volume}
+                unit={
+                  isProprAccount(sharedMt5?.account, sharedMt5?.activeProvider) ||
+                  trade.comment?.toLowerCase().startsWith("propr ")
+                    ? getProprBaseUnit(trade.symbol)
+                    : "Lot"
+                }
+                size="sm"
+                className="font-semibold text-muted-foreground"
+              />
               <Sheet.Title className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
                 <span>{trade.symbol}</span>
                 <Badge variant="outline" size="sm" className="font-mono font-normal text-muted-foreground">

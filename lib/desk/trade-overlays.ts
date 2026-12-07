@@ -6,6 +6,7 @@ import type {
 } from "@/lib/charts/types";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+import { formatTradeVolume } from "@/lib/propr/volume-unit";
 
 export const TRADE_OVERLAY_PREF_KEY = "desk_chart_trade_overlay_prefs_v1";
 
@@ -85,6 +86,8 @@ export type BuildTradeOverlaysParams = {
   brokerOffsetHours?: number;
   /** Optional per-ticket strategy classification tags overlaid in detailed mode */
   strategyTags?: Record<number, { shortTag: string; label?: string }>;
+  /** When true, format volume using Propr asset ticker (e.g. `1 GOLD`) instead of MT5 `L`. */
+  isPropr?: boolean;
 };
 
 function getStorage(): Storage | null {
@@ -625,6 +628,7 @@ export function buildTradeOverlays(
     isVi = true,
     isDark = true,
     strategyTags,
+    isPropr = false,
   } = params;
 
   const config: TradeOverlayConfig = {
@@ -710,12 +714,13 @@ export function buildTradeOverlays(
 
       // 1.1 Horizontal Entry Level when user explicitly selects entryStyle === "full"; SL/TP are right-anchored rays when candles exist
       if (config.entryStyle === "full") {
+        const volLabel = formatTradeVolume(pos.volume, pos.symbol, isPropr, "L");
         levels.push({
           price: pos.openPrice,
           title:
             config.density === "detailed"
-              ? `${pos.type} #${pos.ticket} (${pos.volume}L) ${profitFormatted}`
-              : `${pos.type} ${pos.volume}L (${profitFormatted})`,
+              ? `${pos.type} #${pos.ticket} (${volLabel}) ${profitFormatted}`
+              : `${pos.type} ${volLabel} (${profitFormatted})`,
           color: entryColor,
           textColor: posPnlColor,
           dashed: false,
@@ -769,13 +774,14 @@ export function buildTradeOverlays(
         const t2 = lastCandle.time;
 
         // Marker on candle
+        const posVolLabel = formatTradeVolume(pos.volume, pos.symbol, isPropr, "L");
         if (entryMatch && !entryMatch.isBeforeChart) {
           markers.push({
             time: entryMatch.candle.time,
             position: isBuy ? "belowBar" : "aboveBar",
             color: entryColor,
             shape: isBuy ? "arrowUp" : "arrowDown",
-            text: config.density === "detailed" ? `${pos.type} ${pos.volume}L` : undefined,
+            text: config.density === "detailed" ? `${pos.type} ${posVolLabel}` : undefined,
             price: pos.openPrice,
             kind: "position",
             priority: 90,
@@ -788,8 +794,8 @@ export function buildTradeOverlays(
 
           const rayLabel =
             config.density === "detailed"
-              ? `${pos.type} #${pos.ticket} (${pos.volume}L) @ ${pos.openPrice.toFixed(decimals)} (${profitFormatted})`
-              : `${pos.type} ${pos.volume}L • ${profitFormatted}`;
+              ? `${pos.type} #${pos.ticket} (${posVolLabel}) @ ${pos.openPrice.toFixed(decimals)} (${profitFormatted})`
+              : `${pos.type} ${posVolLabel} • ${profitFormatted}`;
 
           segments.push({
             id: `pos-ray-${pos.ticket}`,
@@ -933,7 +939,10 @@ export function buildTradeOverlays(
           position: isBuy ? "belowBar" : "aboveBar",
           color: isBuy ? histBuyMarkerColor : histSellMarkerColor,
           shape: isBuy ? "arrowUp" : "arrowDown",
-          text: config.density === "detailed" ? `${h.type} ${h.volume}L${tagSuffix}` : undefined,
+          text:
+            config.density === "detailed"
+              ? `${h.type} ${formatTradeVolume(h.volume, h.symbol, isPropr, "L")}${tagSuffix}`
+              : undefined,
           price: h.openPrice,
           kind: "history",
           priority: 30,
