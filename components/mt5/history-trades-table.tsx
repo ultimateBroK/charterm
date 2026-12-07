@@ -74,6 +74,16 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const [autoPageSize, setAutoPageSize] = useState<number | null>(null);
   const effectivePageSize = autoPageSize ?? 10;
   const [page, setPage] = useState(1);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    if (variant !== "terminal" || typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [variant]);
 
   const tableStageRef = useRef<HTMLDivElement>(null);
   const frameHeaderRef = useRef<HTMLDivElement>(null);
@@ -451,6 +461,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         )}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {isMobileViewport && (
           <div className="sm:hidden flex-1 min-h-0 overflow-auto scrollbar-thin divide-y divide-border/30">
             {sortedHistory.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">
@@ -495,6 +506,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               ))
             )}
           </div>
+          )}
           <TradingTable
             variant="terminal"
             stickyHeader

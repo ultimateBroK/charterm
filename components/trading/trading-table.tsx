@@ -116,12 +116,96 @@ export function TradingTable<T>({
   const isTerminal = variant === "terminal";
   const resolvedMaxHeight = maxHeight ?? (stickyHeader ? "100%" : undefined);
   const isPinned = resolvedMaxHeight != null;
+  const shouldVirtualize = isPinned && resolvedMaxHeight !== "none" && sortedData.length > 30;
+
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const tableBodyRef = React.useRef<HTMLTableSectionElement>(null);
+  const [scrollTop, setScrollTop] = React.useState(0);
+  const [viewportHeight, setViewportHeight] = React.useState(0);
+  const [rowHeight, setRowHeight] = React.useState(isTerminal ? 29 : 34);
+  const scrollRafRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    if (!shouldVirtualize) return;
+    const container = scrollContainerRef.current;
+    if (!container || typeof window === "undefined") return;
+
+    const measureViewport = () => {
+      const nextH = container.clientHeight;
+      if (nextH > 0) {
+        setViewportHeight((prev) => (Math.abs(prev - nextH) > 4 ? nextH : prev));
+      }
+    };
+    measureViewport();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(measureViewport);
+      ro.observe(container);
+    }
+    return () => {
+      ro?.disconnect();
+      if (scrollRafRef.current !== null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
+  }, [shouldVirtualize]);
+
+  React.useEffect(() => {
+    if (!shouldVirtualize || viewportHeight <= 0) return;
+    const firstRow = tableBodyRef.current?.querySelector<HTMLTableRowElement>(
+      'tr:not([data-virtual-spacer])',
+    );
+    const measured = firstRow?.offsetHeight ?? 0;
+    if (measured >= 20 && measured <= 80 && Math.abs(measured - rowHeight) > 1) {
+      setRowHeight(measured);
+    }
+  }, [shouldVirtualize, viewportHeight, sortedData.length, rowHeight]);
+
+  const handleContainerScroll = React.useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      if (!shouldVirtualize) return;
+      const nextTop = e.currentTarget.scrollTop;
+      if (typeof requestAnimationFrame === "undefined") {
+        setScrollTop(nextTop);
+        return;
+      }
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        const el = scrollContainerRef.current;
+        if (el) {
+          setScrollTop(el.scrollTop);
+        }
+      });
+    },
+    [shouldVirtualize],
+  );
+
+  const isVirtualActive = shouldVirtualize && viewportHeight > 0;
+  const maxStartIdx = isVirtualActive
+    ? Math.max(0, sortedData.length - Math.ceil(viewportHeight / rowHeight) - 8)
+    : 0;
+  const startIdx = isVirtualActive
+    ? Math.min(maxStartIdx, Math.max(0, Math.floor(scrollTop / rowHeight) - 6))
+    : 0;
+  const endIdx = isVirtualActive
+    ? Math.min(sortedData.length, Math.ceil((scrollTop + viewportHeight) / rowHeight) + 8)
+    : sortedData.length;
+  const visibleRows = isVirtualActive
+    ? sortedData.slice(startIdx, endIdx)
+    : sortedData;
+  const topSpacerH = isVirtualActive ? startIdx * rowHeight : 0;
+  const bottomSpacerH = isVirtualActive
+    ? Math.max(0, (sortedData.length - endIdx) * rowHeight)
+    : 0;
 
   return (
     <div
       data-slot="trading-table-container"
       className={cn(
-        "relative flex flex-col w-full min-h-0 overflow-hidden",
+        "relative flex flex-col w-full min-h-0 overflow-hidden [contain:layout_style]",
         isTerminal
           ? "border border-border/30 bg-background"
           : "rounded-md border border-border/60 bg-card",
@@ -137,6 +221,8 @@ export function TradingTable<T>({
           isPinned && "overscroll-contain [scrollbar-gutter:stable]",
         )}
         containerProps={{
+          ref: scrollContainerRef,
+          onScroll: shouldVirtualize ? handleContainerScroll : undefined,
           tabIndex: scrollLabel ? 0 : undefined,
           role: scrollLabel ? "region" : undefined,
           "aria-label": scrollLabel,
@@ -226,7 +312,7 @@ export function TradingTable<T>({
           </TableRow>
         </TableHeader>
 
-        <TableBody>
+        <TableBody ref={tableBodyRef}>
           {sortedData.length === 0 ? (
             <TableRow className="hover:bg-transparent">
               <TableCell
@@ -244,38 +330,51 @@ export function TradingTable<T>({
               </TableCell>
             </TableRow>
           ) : (
-            sortedData.map((row, index) => {
-              const key = rowKey(row, index);
-              const isClickable = Boolean(onRowClick);
+            <>
+              {topSpacerH > 0 && (
+                <tr aria-hidden="true" data-virtual-spacer="top" className="border-0">
+                  <td colSpan={columns.length} style={{ height: topSpacerH, padding: 0, border: 0 }} />
+                </tr>
+              )}
+              {visibleRows.map((row, localIdx) => {
+                const index = startIdx + localIdx;
+                const key = rowKey(row, index);
+                const isClickable = Boolean(onRowClick);
 
-              return (
-                <TableRow
-                  key={key}
-                  onClick={() => onRowClick?.(row)}
-                  className={cn(
-                    "transition-colors",
-                    isTerminal
-                      ? "border-b border-border/25 hover:bg-muted/30"
-                      : "border-b border-border/40 hover:bg-muted/40",
-                    isClickable && "cursor-pointer active:bg-muted/60",
-                  )}
-                >
-                  {columns.map((col) => (
-                    <TableCell
-                      key={col.id}
-                      align={toTableAlign(col.align)}
-                      className={cn(
-                        col.align === "right" ? "font-mono tabular-nums" : "font-sans",
-                        isTerminal ? "py-1 px-2 text-xs" : "py-1.5 px-2.5 text-xs",
-                        col.className,
-                      )}
-                    >
-                      {col.cell(row, index)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              );
-            })
+                return (
+                  <TableRow
+                    key={key}
+                    onClick={() => onRowClick?.(row)}
+                    className={cn(
+                      "transition-colors",
+                      isTerminal
+                        ? "border-b border-border/25 hover:bg-muted/30"
+                        : "border-b border-border/40 hover:bg-muted/40",
+                      isClickable && "cursor-pointer active:bg-muted/60",
+                    )}
+                  >
+                    {columns.map((col) => (
+                      <TableCell
+                        key={col.id}
+                        align={toTableAlign(col.align)}
+                        className={cn(
+                          col.align === "right" ? "font-mono tabular-nums" : "font-sans",
+                          isTerminal ? "py-1 px-2 text-xs" : "py-1.5 px-2.5 text-xs",
+                          col.className,
+                        )}
+                      >
+                        {col.cell(row, index)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                );
+              })}
+              {bottomSpacerH > 0 && (
+                <tr aria-hidden="true" data-virtual-spacer="bottom" className="border-0">
+                  <td colSpan={columns.length} style={{ height: bottomSpacerH, padding: 0, border: 0 }} />
+                </tr>
+              )}
+            </>
           )}
         </TableBody>
       </Table>
