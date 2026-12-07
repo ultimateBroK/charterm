@@ -1,12 +1,13 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
+import { ArrowLeftRightIcon, ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
 import { useDeskFetch, useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
+import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
@@ -22,18 +23,26 @@ import {
   AccountCockpitCard,
   SessionCockpitCard,
   NewsRadarCard,
+  ProprOrderSpace,
 } from "./context-rail/index";
+
+const COCKPIT_SPACE_STORAGE_KEY = "charterm:cockpit-space";
+
+export type CockpitSpace = "cockpit" | "propr";
 
 export type ContextRailProps = {
   className?: string;
   risk?: RiskGuardCalculation | null;
   account?: Mt5AccountSummary | null;
   provider?: "mt5" | "propr";
+  proprSnapshot?: ProprPortfolioSnapshot | null;
+  onRefreshPropr?: () => void;
   symbol?: string;
   timeframe?: string;
   dataSource?: string;
   onCollapse?: () => void;
   active?: boolean;
+  defaultSpace?: CockpitSpace;
 };
 
 function ContextRailImpl({
@@ -41,10 +50,13 @@ function ContextRailImpl({
   risk,
   account: propAccount,
   provider: propProvider,
+  proprSnapshot,
+  onRefreshPropr,
   symbol,
   dataSource,
   onCollapse,
   active = true,
+  defaultSpace = "cockpit",
 }: ContextRailProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -155,6 +167,43 @@ function ContextRailImpl({
   const conn = useMt5Connection();
   const account = propAccount !== undefined ? propAccount : conn.account;
   const activeProvider = propProvider ?? conn.provider;
+  const isProprAccount =
+    activeProvider === "propr" ||
+    Boolean(account?.broker?.toLowerCase().includes("propr"));
+
+  const [activeSpace, setActiveSpace] = useState<CockpitSpace>(defaultSpace);
+
+  useEffect(() => {
+    if (!isProprAccount) {
+      setActiveSpace("cockpit");
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(COCKPIT_SPACE_STORAGE_KEY);
+      if (saved === "cockpit" || saved === "propr") {
+        setActiveSpace(saved);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [isProprAccount]);
+
+  const handleSpaceChange = useCallback(
+    (next: string) => {
+      if (next !== "cockpit" && next !== "propr") return;
+      setActiveSpace(next);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(COCKPIT_SPACE_STORAGE_KEY, next);
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    [],
+  );
+
+  const effectiveSpace: CockpitSpace = isProprAccount ? activeSpace : "cockpit";
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
@@ -190,7 +239,7 @@ function ContextRailImpl({
     return () => {
       window.clearTimeout(initialTimer);
     };
-  }, [active, checkScrollOverflow, account, risk, sessionData, events]);
+  }, [active, checkScrollOverflow, account, risk, sessionData, events, effectiveSpace]);
 
   const statusLedClass =
     risk?.overallStatus === "danger"
@@ -217,9 +266,55 @@ function ContextRailImpl({
             aria-hidden="true"
           />
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
-          <span className="truncate">{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
+          <span className="truncate">
+            {effectiveSpace === "propr" && isProprAccount
+              ? isVi
+                ? "Vào Lệnh Propr"
+                : "Propr Order"
+              : isVi
+                ? "Thanh Ngữ Cảnh"
+                : "Trading Cockpit"}
+          </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
+          {isProprAccount && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-slot="cockpit-space-toggle"
+              aria-pressed={effectiveSpace === "propr"}
+              onClick={() =>
+                handleSpaceChange(effectiveSpace === "propr" ? "cockpit" : "propr")
+              }
+              title={
+                effectiveSpace === "propr"
+                  ? isVi
+                    ? "Quay lại Tổng quan Cockpit"
+                    : "Switch to Telemetry Cockpit"
+                  : isVi
+                    ? "Chuyển sang không gian Vào lệnh Propr"
+                    : "Switch to Propr Order space"
+              }
+              className={cn(
+                "h-6 px-2 gap-1 text-[10px] font-semibold tracking-tight",
+                effectiveSpace === "propr"
+                  ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/15"
+                  : "border-bull/35 bg-bull/10 text-bull hover:bg-bull/15",
+              )}
+            >
+              <ArrowLeftRightIcon className="size-3 shrink-0" />
+              <span>
+                {effectiveSpace === "propr"
+                  ? isVi
+                    ? "Tổng quan"
+                    : "Cockpit"
+                  : isVi
+                    ? "Vào lệnh"
+                    : "Order"}
+              </span>
+            </Button>
+          )}
           {onCollapse && (
             <Button
               variant="ghost"
@@ -243,24 +338,39 @@ function ContextRailImpl({
       <div
         ref={scrollContainerRef}
         onScroll={checkScrollOverflow}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col divide-y divide-border-subtle pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
+        className={cn(
+          "flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full",
+          effectiveSpace === "cockpit" && "divide-y divide-border-subtle",
+        )}
       >
-        {/* Bay 01: Account & Capital Cockpit */}
-        <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
+        {effectiveSpace === "propr" && isProprAccount ? (
+          <ProprOrderSpace
+            symbol={symbol ?? "XAUUSD"}
+            account={account}
+            risk={risk ?? null}
+            proprSnapshot={proprSnapshot}
+            onRefreshPropr={onRefreshPropr}
+          />
+        ) : (
+          <>
+            {/* Bay 01: Account & Capital Cockpit */}
+            <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
 
-        {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
-        <ChallengeMeters risk={risk ?? null} />
+            {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
+            <ChallengeMeters risk={risk ?? null} />
 
-        {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
-        <SessionCockpitCard sessionData={sessionData} now={now} />
+            {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
+            <SessionCockpitCard sessionData={sessionData} now={now} />
 
-        {/* Bay 04: Upcoming Economic News & Prop Firm Lockout Radar */}
-        <NewsRadarCard
-          events={events}
-          highImpactCount={highImpactCount}
-          now={now}
-          impacts={filterState.impacts}
-        />
+            {/* Bay 04: Upcoming Economic News & Prop Firm Lockout Radar */}
+            <NewsRadarCard
+              events={events}
+              highImpactCount={highImpactCount}
+              now={now}
+              impacts={filterState.impacts}
+            />
+          </>
+        )}
       </div>
 
       {/* 3. Subtle bottom gradient glow indicating content below */}

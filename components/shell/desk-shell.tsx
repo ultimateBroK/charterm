@@ -111,6 +111,8 @@ type TerminalCockpitAsideProps = {
   risk: ReturnType<typeof useDeskRisk>["risk"];
   account: ReturnType<typeof useDeskRisk>["account"];
   provider: ReturnType<typeof useDeskRisk>["provider"];
+  proprSnapshot: ReturnType<typeof useDeskRisk>["proprSnapshot"];
+  onRefreshPropr: ReturnType<typeof useDeskRisk>["refreshPropr"];
   currentSymbol: string;
   currentTimeframe: string;
   dataSource?: string;
@@ -126,6 +128,8 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
   risk,
   account,
   provider,
+  proprSnapshot,
+  onRefreshPropr,
   currentSymbol,
   currentTimeframe,
   dataSource,
@@ -447,6 +451,8 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           risk={risk}
           account={account}
           provider={provider}
+          proprSnapshot={proprSnapshot}
+          onRefreshPropr={onRefreshPropr}
           symbol={currentSymbol}
           timeframe={currentTimeframe}
           dataSource={dataSource}
@@ -536,7 +542,13 @@ export function DeskShell({
   // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
   const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
-  const { risk, account: deskAccount, provider: deskProvider } = useDeskRisk();
+  const {
+    risk,
+    account: deskAccount,
+    provider: deskProvider,
+    proprSnapshot,
+    refreshPropr,
+  } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery(
     isTerminal ? { symbol: currentSymbol, source: settings.dataSource } : undefined,
   );
@@ -700,6 +712,8 @@ export function DeskShell({
             risk={risk}
             account={deskAccount}
             provider={deskProvider}
+            proprSnapshot={proprSnapshot}
+            onRefreshPropr={refreshPropr}
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
             dataSource={settings.dataSource}
@@ -742,6 +756,8 @@ export function DeskShell({
                 risk={risk}
                 account={deskAccount}
                 provider={deskProvider}
+                proprSnapshot={proprSnapshot}
+                onRefreshPropr={refreshPropr}
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
                 dataSource={settings.dataSource}

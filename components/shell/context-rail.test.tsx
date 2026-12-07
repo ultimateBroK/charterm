@@ -193,4 +193,87 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toContain("$102,450.80");
     expect(html).not.toContain("Tùy biến (Custom)");
   });
+
+  it("hides Propr order space when selected account is MT5 (even if defaultSpace='propr')", () => {
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail
+          risk={mockRisk}
+          account={mockAccount}
+          provider="mt5"
+          symbol="XAUUSD"
+          defaultSpace="propr"
+        />
+      </QueryClientProvider>,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).not.toContain('data-slot="cockpit-space-toggle"');
+    expect(html).not.toContain('data-slot="cockpit-space-switcher"');
+    expect(html).not.toContain('data-slot="propr-order-space"');
+    expect(html).toContain("Số dư (Balance)");
+  });
+
+  it("shows Propr order space switcher and dedicated order entry UI only for Propr accounts", () => {
+    const proprAccount: Mt5AccountSummary = {
+      login: 55112233,
+      name: "Propr $5k Challenge",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      balance: 5000,
+      equity: 5000,
+      margin: 0,
+      freeMargin: 5000,
+      marginLevel: 0,
+      floatingProfit: 0,
+      currency: "USDC",
+      leverage: 8,
+      isLive: true,
+      initialBalance: 5000,
+      totalRealizedProfit: 0,
+      lastUpdated: new Date().toISOString(),
+    };
+    const proprRisk = calculateRiskGuard(proprAccount, [], [], {
+      preset: "custom",
+      firm: "custom",
+      phase: "phase1",
+      presetName: "Propr $5k",
+      initialBalance: 5000,
+      maxDailyLossPercent: 3,
+      maxTotalLossPercent: 6,
+      profitTargetPercent: 10,
+      minTradingDays: 0,
+      oneRAmount: 25,
+      drawdownType: "static",
+      useHighWaterMarkForDaily: false,
+      activeAssetClass: "metals",
+    });
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail
+          risk={proprRisk}
+          account={proprAccount}
+          provider="propr"
+          symbol="XAUUSD"
+          defaultSpace="propr"
+        />
+      </QueryClientProvider>,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain('data-slot="cockpit-space-toggle"');
+    expect(html).not.toContain('data-slot="cockpit-space-switcher"');
+    expect(html).toContain('data-slot="propr-order-space"');
+    expect(html).not.toContain("Open Orders");
+    expect(html).toContain("Buy / Long GOLD");
+    expect(html).toContain("Take Profit / Stop Loss");
+    expect(html).toContain("Reduce Only");
+    expect(html).toContain("Estimated Breach Price");
+    expect(html).toContain("Account Value");
+    expect(html).toContain("Max Loss");
+    expect(html).toContain("Profit Target");
+    expect(html).toContain("Daily Loss");
+    expect(html).toContain("Drawdown Used");
+    expect(html).toContain("Margin Ratio");
+    expect(html).not.toMatch(/\b(bg|text|border)-(emerald|rose|amber|sky|indigo)-[0-9]+/);
+  });
 });
