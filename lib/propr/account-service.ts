@@ -23,16 +23,26 @@ import type {
 } from "./types";
 
 const SNAPSHOT_TTL_MS = 5_000;
+const METADATA_TTL_MS = 60_000;
 
 interface CachedSnapshotEntry {
   snapshot: ProprPortfolioSnapshot;
   expiresAt: number;
 }
 
+interface CachedMetadataEntry {
+  health: ProprHealthServices | null;
+  user: ProprUserProfile;
+  leverageLimits: ProprLeverageLimits;
+  expiresAt: number;
+}
+
 const snapshotCache = new Map<string, CachedSnapshotEntry>();
+let metadataCache: CachedMetadataEntry | null = null;
 
 export function clearProprSnapshotCache(): void {
   snapshotCache.clear();
+  metadataCache = null;
 }
 
 export { resolveProprLocalizedText };
@@ -219,26 +229,64 @@ export async function fetchProprSnapshot(opts?: {
   }
 
   const client = createProprClient(creds);
+  const requestedId = opts?.accountId?.trim() || null;
 
   try {
-    const [healthRes, userRes, issuancesRes, attemptsRes, leverageRes] =
-      await Promise.allSettled([
-        client.getHealthServices(),
-        client.getUserMe(),
-        client.listBookAccountIssuances(),
-        client.listChallengeAttempts(),
-        client.getEffectiveLeverageLimits(),
-      ]);
+    const validMeta =
+      metadataCache && metadataCache.expiresAt > Date.now() ? metadataCache : null;
 
-    if (userRes.status === "rejected") {
-      throw userRes.reason;
+    // Fire global + metadata (when stale) AND per-account fetches (when accountId is known)
+    // in a single parallel burst instead of waiting for 2 sequential round-trips.
+    const metaPromises = validMeta
+      ? null
+      : Promise.allSettled([
+          client.getHealthServices(),
+          client.getUserMe(),
+          client.getEffectiveLeverageLimits(),
+        ]);
+    const accountsPromises = Promise.allSettled([
+      client.listBookAccountIssuances(),
+      client.listChallengeAttempts(),
+    ]);
+    const preAccountPromises = requestedId
+      ? Promise.allSettled([
+          client.getDailyMetrics(requestedId),
+          client.getPositions(requestedId, { limit: 100 }),
+          client.getOrders(requestedId, { limit: 50 }),
+          client.getTrades(requestedId, { limit: 100 }),
+        ])
+      : null;
+
+    const [metaSettled, [issuancesRes, attemptsRes], preAccountSettled] = await Promise.all([
+      metaPromises,
+      accountsPromises,
+      preAccountPromises,
+    ]);
+
+    let health: ProprHealthServices | null;
+    let user: ProprUserProfile;
+    let leverageLimits: ProprLeverageLimits;
+
+    if (metaSettled) {
+      const [healthRes, userRes, leverageRes] = metaSettled;
+      if (userRes.status === "rejected") {
+        throw userRes.reason;
+      }
+      health = healthRes.status === "fulfilled" ? healthRes.value : null;
+      user = userRes.value;
+      leverageLimits =
+        leverageRes.status === "fulfilled" ? leverageRes.value : DEFAULT_LEVERAGE_LIMITS;
+      metadataCache = {
+        health,
+        user,
+        leverageLimits,
+        expiresAt: Date.now() + METADATA_TTL_MS,
+      };
+    } else {
+      health = validMeta!.health;
+      user = validMeta!.user;
+      leverageLimits = validMeta!.leverageLimits;
     }
-
-    const health: ProprHealthServices | null =
-      healthRes.status === "fulfilled" ? healthRes.value : null;
-    const user: ProprUserProfile = userRes.value;
-    const leverageLimits: ProprLeverageLimits =
-      leverageRes.status === "fulfilled" ? leverageRes.value : DEFAULT_LEVERAGE_LIMITS;
 
     const fundedAccounts =
       issuancesRes.status === "fulfilled"
@@ -261,7 +309,6 @@ export async function fetchProprSnapshot(opts?: {
     }
     const accounts = sortAccountsByPriority(Array.from(dedupMap.values()));
 
-    const requestedId = opts?.accountId?.trim();
     const selectedAccount =
       (requestedId ? accounts.find((a) => a.accountId === requestedId) : undefined) ??
       accounts[0] ??
@@ -273,12 +320,16 @@ export async function fetchProprSnapshot(opts?: {
     let trades: ProprTrade[] = [];
 
     if (selectedAccount) {
-      const [dailyRes, posRes, ordRes, tradeRes] = await Promise.allSettled([
-        client.getDailyMetrics(selectedAccount.accountId),
-        client.getPositions(selectedAccount.accountId, { limit: 100 }),
-        client.getOrders(selectedAccount.accountId, { limit: 50 }),
-        client.getTrades(selectedAccount.accountId, { limit: 100 }),
-      ]);
+      const accountTuple =
+        preAccountSettled && selectedAccount.accountId === requestedId
+          ? preAccountSettled
+          : await Promise.allSettled([
+              client.getDailyMetrics(selectedAccount.accountId),
+              client.getPositions(selectedAccount.accountId, { limit: 100 }),
+              client.getOrders(selectedAccount.accountId, { limit: 50 }),
+              client.getTrades(selectedAccount.accountId, { limit: 100 }),
+            ]);
+      const [dailyRes, posRes, ordRes, tradeRes] = accountTuple;
 
       if (dailyRes.status === "fulfilled") dailyMetrics = dailyRes.value;
       if (posRes.status === "fulfilled") allPositions = posRes.value.data ?? [];

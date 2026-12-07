@@ -171,3 +171,73 @@ export async function fetchProprLiveMark(
     return null;
   }
 }
+
+export interface ProprAssetTradingMeta {
+  asset: string;
+  makerFeeRate: number;
+  takerFeeRate: number;
+  maxOrderNotionalValue: number | null;
+  status: string;
+}
+
+const UNIVERSE_META_TTL_MS = 5 * 60_000;
+let universeMetaCache: {
+  expiresAt: number;
+  byAsset: Map<string, ProprAssetTradingMeta>;
+} | null = null;
+
+/**
+ * Fetches per-asset fee schedule (`maker` / `taker`) and `maxOrderNotionalValue`
+ * from `https://www.propr.xyz/api/universe/config` (cached for 5 minutes).
+ */
+export async function fetchProprAssetTradingMeta(
+  assetOrSymbol: string,
+  opts?: { fetchImpl?: typeof fetch; timeoutMs?: number },
+): Promise<ProprAssetTradingMeta | null> {
+  const coin =
+    resolveHyperliquidCoinForChartermSymbol(assetOrSymbol) ?? assetOrSymbol.trim();
+  if (!coin) return null;
+
+  if (!universeMetaCache || universeMetaCache.expiresAt <= Date.now()) {
+    try {
+      const fetchFn = opts?.fetchImpl ?? fetch;
+      const res = await fetchFn("https://www.propr.xyz/api/universe/config", {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(opts?.timeoutMs ?? 5_000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          data?: Array<{
+            asset?: string;
+            status?: string;
+            maxOrderNotionalValue?: string | number | null;
+            feeSchedule?: { maker?: string | number; taker?: string | number } | null;
+          }>;
+        };
+        const map = new Map<string, ProprAssetTradingMeta>();
+        for (const item of json?.data ?? []) {
+          if (!item?.asset) continue;
+          const maker = Number(item.feeSchedule?.maker);
+          const taker = Number(item.feeSchedule?.taker);
+          const maxNotional = Number(item.maxOrderNotionalValue);
+          map.set(item.asset.toUpperCase(), {
+            asset: item.asset,
+            makerFeeRate: Number.isFinite(maker) && maker >= 0 ? maker : 0.00015,
+            takerFeeRate: Number.isFinite(taker) && taker >= 0 ? taker : 0.00045,
+            maxOrderNotionalValue:
+              Number.isFinite(maxNotional) && maxNotional > 0 ? maxNotional : null,
+            status: item.status ?? "whitelisted",
+          });
+        }
+        universeMetaCache = {
+          expiresAt: Date.now() + UNIVERSE_META_TTL_MS,
+          byAsset: map,
+        };
+      }
+    } catch {
+      // Keep stale cache or return null cleanly
+    }
+  }
+
+  return universeMetaCache?.byAsset.get(coin.toUpperCase()) ?? null;
+}

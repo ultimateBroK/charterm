@@ -51,6 +51,8 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/propr/config": () => import("@/app/api/propr/config/route"),
   "/api/propr/account": () => import("@/app/api/propr/account/route"),
   "/api/propr/stream": () => import("@/app/api/propr/stream/route"),
+  "/api/propr/orders": () => import("@/app/api/propr/orders/route"),
+  "/api/propr/margin-config": () => import("@/app/api/propr/margin-config/route"),
   "/api/telegram/test": () => import("@/app/api/telegram/test/route"),
   "/api/telegram/send-positions": () =>
     import("@/app/api/telegram/send-positions/route"),

@@ -36,6 +36,8 @@ export type DeskRiskState = {
   isConnected: boolean;
   loading: boolean;
   provider: "mt5" | "propr";
+  proprSnapshot: ProprPortfolioSnapshot | null;
+  refreshPropr: () => void;
 };
 
 /**
@@ -86,7 +88,11 @@ export function useDeskRisk(): DeskRiskState {
       : "/api/propr/account"
     : null;
 
-  const { data: proprData, loading: proprLoading } = useDeskFetch<ProprAccountApiResponse>(
+  const {
+    data: proprData,
+    loading: proprLoading,
+    refetch: refetchPropr,
+  } = useDeskFetch<ProprAccountApiResponse>(
     proprUrl,
     {
       refreshIntervalMs: isAutoRefreshEnabled ? Math.max(refreshIntervalMs, 5_000) : 15_000,
@@ -128,5 +134,7 @@ export function useDeskRisk(): DeskRiskState {
     isConnected: Boolean(adaptedPropr || mt5IsLive),
     loading: mt5Loading && proprLoading,
     provider: adaptedPropr ? "propr" : "mt5",
+    proprSnapshot: adaptedPropr ? (proprData ?? null) : null,
+    refreshPropr: refetchPropr,
   };
 }
