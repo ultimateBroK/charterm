@@ -23,6 +23,7 @@ export type ProprOrdersMutationDetail =
       closePosition?: boolean;
       positionId?: string | null;
       symbol?: string;
+      quantity?: number;
       markPrice?: number;
       estimatedPnl?: number;
     }

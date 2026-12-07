@@ -493,6 +493,14 @@ function SheetFrame({
           if (!next && !dismissible && details.reason !== 'close-press' && details.reason !== 'imperative-action') {
             return;
           }
+          if (
+            !next &&
+            details.reason === 'outside-press' &&
+            details.event?.target instanceof Element &&
+            details.event.target.closest('[data-slot="toast-viewport"]')
+          ) {
+            return;
+          }
           setOpen(next);
         }}
       >

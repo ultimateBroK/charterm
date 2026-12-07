@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { buildTradeToastSpec } from "@/components/mt5/trading-sound-monitor";
+import { createElement, Fragment } from "react";
+import { renderToString } from "react-dom/server";
+import {
+  buildTradeToastSpec,
+  TradeToastDescription,
+  TradeToastHeader,
+  TradeToastPnlBadge,
+} from "@/components/mt5/trading-sound-monitor";
 import {
   mapProprMutationToTradeEvent,
   mapProprWsEventToTradeEvent,
@@ -245,5 +252,127 @@ describe("Propr Trade Sound Event Mappers", () => {
     });
     const clearedSpec = buildTradeToastSpec({ ...cleared!.event, seq: -2 }, true);
     expect(clearedSpec.clearedText).toBe("Đã xoá TP/SL");
+    expect(clearedSpec.showClearedFooter).toBe(false);
+  });
+
+  test("buildTradeToastSpec avoids duplicate PnL in title, omits zero volume, and recovers cumulativeQuantity", () => {
+    const mappedZeroOrderQty = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      closePosition: true,
+      reduceOnly: true,
+      positionId: "pos1",
+      symbol: "XAUUSD",
+      estimatedPnl: 2.1,
+      markPrice: 3760.45,
+      createdOrders: [
+        makeOrder({
+          closePosition: true,
+          reduceOnly: true,
+          side: "sell",
+          quantity: "0",
+          cumulativeQuantity: "0.5",
+          averageFillPrice: "3760.45",
+        }),
+      ],
+    });
+    expect(mappedZeroOrderQty?.event.volume).toBe(0.5);
+
+    const closeSpec = buildTradeToastSpec(
+      {
+        kind: "manual_close_profit",
+        ticket: 1,
+        symbol: "XAUUSD",
+        direction: "BUY",
+        volume: 0,
+        volumeLabel: "0 GOLD",
+        venue: "propr",
+        price: 3760.45,
+        profit: 2.1,
+        timestamp: 1_700_000_000_000,
+        seq: -3,
+      },
+      false,
+    );
+    expect(closeSpec.title).toBe("Manual close · XAUUSD");
+    expect(closeSpec.title).not.toContain("+$2.10");
+    expect(closeSpec.profitText).toBe("+$2.10");
+    expect(closeSpec.sizeText).toBe("");
+    expect(closeSpec.priceValueText).toBe("3,760.45");
+
+    const html = renderToString(
+      createElement(
+        Fragment,
+        null,
+        createElement(TradeToastHeader, { spec: closeSpec }),
+        createElement(TradeToastDescription, { spec: closeSpec }),
+      ),
+    );
+    expect(html).toContain("+$2.10");
+    expect(html).toContain("PROPR");
+    expect(html).toContain("LONG");
+    expect(html).toContain("Exit");
+    expect(html).toContain("3,760.45");
+    expect(html).not.toContain("0 GOLD");
+    expect(html).not.toContain("@3,760.45");
+  });
+
+  test("handles tiny negative breakeven PnL without -$0.00, preserves FX/JPY precision, and separates open/close dedupe keys", () => {
+    const openMapped = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      positionId: "pos-scalp",
+      symbol: "EURUSD",
+      createdOrders: [makeOrder({ orderId: "ord-open-1", asset: "EUR", base: "EUR" })],
+    });
+    const closeMapped = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      positionId: "pos-scalp",
+      closePosition: true,
+      reduceOnly: true,
+      symbol: "EURUSD",
+      estimatedPnl: -0.001,
+      createdOrders: [
+        makeOrder({
+          orderId: "ord-close-1",
+          asset: "EUR",
+          base: "EUR",
+          closePosition: true,
+          reduceOnly: true,
+          side: "sell",
+        }),
+      ],
+    });
+    const openKeySet = new Set(openMapped!.dedupeKeys);
+    expect(closeMapped!.dedupeKeys.some((k) => openKeySet.has(k))).toBe(false);
+
+    const beSpec = buildTradeToastSpec(
+      {
+        ...closeMapped!.event,
+        price: 1.08425,
+        seq: -4,
+      },
+      false,
+    );
+    expect(beSpec.profitText).toBe("$0.00");
+    expect(beSpec.priceValueText).toBe("1.08425");
+
+    const jpySpec = buildTradeToastSpec(
+      {
+        kind: "order_open",
+        ticket: 2,
+        symbol: "USDJPY",
+        direction: "SELL",
+        volume: 0.2,
+        venue: "mt5",
+        price: 152.345,
+        timestamp: 1_700_000_000_000,
+        seq: -5,
+      },
+      true,
+    );
+    expect(jpySpec.priceValueText).toBe("152.345");
+    expect(jpySpec.sizeText).toBe("0.20L");
   });
 });

@@ -174,30 +174,59 @@ export function DitherText({ text, animateOnMount = true, caret = true, accent, 
   const arriving = elapsed < durationOf(active.from, active.to);
   const glyphs = Array.from({ length }, (_, index) => glyphAt(active.from, active.to, index, elapsed));
 
+  const isFreshMount = active.from.length === 0;
+
   return (
     <span data-slot="dither-text" data-changing="" className={className}>
       {label}
-      <span aria-hidden="true" className="whitespace-pre" style={accent ? ({ '--dither-accent': accent } as CSSProperties) : undefined}>
-        {glyphs.map((glyph, index) => (
-          <span key={index} className="relative">
-            {glyph.kind === 'char' ? glyph.char : null}
-            {glyph.kind === 'gap' ? ' ' : null}
-            {glyph.kind === 'mono' ? (
-              <span className="font-mono text-[0.92em] text-(--dither-accent,currentColor) opacity-55">{glyph.char}</span>
-            ) : null}
-            {glyph.kind === 'cell' ? (
-              <span
-                className="inline-block h-[0.82em] w-[0.6em] align-[-0.06em] text-(--dither-accent,currentColor)"
-                style={CELL[glyph.level]}
-              />
-            ) : null}
-            {caret && index === head - 1 && (arriving || Math.floor(elapsed / 260) % 2 === 0) ? (
-              <span className="absolute inset-y-[0.08em] -end-[0.08em] w-[0.09em] bg-(--dither-accent,currentColor)" />
-            ) : null}
-          </span>
-        ))}
+      <span aria-hidden="true" className="relative whitespace-pre-wrap break-words" style={accent ? ({ '--dither-accent': accent } as CSSProperties) : undefined}>
+        {glyphs.map((glyph, index) => {
+          const targetChar = active.to[index];
+          const lockCharWidth = isFreshMount && targetChar !== undefined && targetChar !== ' ';
+
+          if (lockCharWidth) {
+            return (
+              <span key={index} className="relative">
+                <span className={glyph.kind === 'char' ? undefined : 'invisible'}>{targetChar}</span>
+                {glyph.kind === 'mono' ? (
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[0.9em] text-(--dither-accent,currentColor) opacity-55">
+                    {glyph.char}
+                  </span>
+                ) : null}
+                {glyph.kind === 'cell' ? (
+                  <span
+                    className="pointer-events-none absolute inset-x-0 top-[0.16em] bottom-[0.16em] text-(--dither-accent,currentColor)"
+                    style={CELL[glyph.level]}
+                  />
+                ) : null}
+                {caret && index === head - 1 && (arriving || Math.floor(elapsed / 260) % 2 === 0) ? (
+                  <span className="pointer-events-none absolute inset-y-[0.08em] -end-[0.06em] w-[0.09em] bg-(--dither-accent,currentColor)" />
+                ) : null}
+              </span>
+            );
+          }
+
+          return (
+            <span key={index} className="relative">
+              {glyph.kind === 'char' ? glyph.char : null}
+              {glyph.kind === 'gap' ? ' ' : null}
+              {glyph.kind === 'mono' ? (
+                <span className="font-mono text-[0.92em] text-(--dither-accent,currentColor) opacity-55">{glyph.char}</span>
+              ) : null}
+              {glyph.kind === 'cell' ? (
+                <span
+                  className="inline-block h-[0.82em] w-[0.6em] align-[-0.06em] text-(--dither-accent,currentColor)"
+                  style={CELL[glyph.level]}
+                />
+              ) : null}
+              {caret && index === head - 1 && (arriving || Math.floor(elapsed / 260) % 2 === 0) ? (
+                <span className="pointer-events-none absolute inset-y-[0.08em] -end-[0.08em] w-[0.09em] bg-(--dither-accent,currentColor)" />
+              ) : null}
+            </span>
+          );
+        })}
         {caret && head === 0 ? (
-          <span className="inline-block h-[0.84em] w-[0.09em] align-[-0.06em] bg-(--dither-accent,currentColor)" />
+          <span className="pointer-events-none absolute inset-y-[0.08em] start-0 w-[0.09em] bg-(--dither-accent,currentColor)" />
         ) : null}
       </span>
     </span>

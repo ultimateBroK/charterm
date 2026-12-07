@@ -57,7 +57,7 @@
  * needs an answer before the reader moves on belongs in an Alert Dialog.
  */
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
 import { FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
 import { maskStyle, prefersReducedMotion, SweepCells, useCardSweep, type SweepPhase } from './dither';
@@ -70,20 +70,24 @@ export type ToastEffect = 'type' | 'materialize' | 'timer';
 const toastVariants = tv({
   slots: {
     viewport: [
-      'fixed z-[60] flex w-[calc(100%-2*var(--toast-inset))] max-w-[22.5rem] outline-none [--toast-inset:1rem] sm:[--toast-inset:1.5rem]',
+      'fixed z-[60] flex w-[calc(100vw-2*var(--toast-inset))] max-w-[24.5rem] outline-none [--toast-inset:0.75rem] sm:[--toast-inset:1.25rem]',
       'data-[position^=top]:top-(--toast-inset) data-[position^=bottom]:bottom-(--toast-inset)',
       'data-[position$=left]:left-(--toast-inset) data-[position$=right]:right-(--toast-inset)',
-      'data-[position$=center]:left-1/2 data-[position$=center]:-translate-x-1/2',
+      'data-[position$=center]:inset-x-0 data-[position$=center]:mx-auto',
     ],
     // In place, for a preview: as tall as the front toast, in the flow of the page.
-    inlineViewport: 'relative w-full max-w-[22.5rem] [--toast-inset:0px] h-(--toast-frontmost-height,5rem) min-h-16',
+    inlineViewport: 'relative w-full max-w-[24.5rem] [--toast-inset:0px] h-(--toast-frontmost-height,5rem) min-h-16',
     root: [
-      'group/toast absolute inset-x-0 z-[calc(100-var(--toast-index))] select-none',
-      `rounded-xl ${FROSTED_POPOVER_SURFACE}`,
-      '[--gap:0.625rem] [--peek:0.5rem] [--shrink:calc(var(--toast-index)*0.05)]',
-      // Collapsed, every toast is as tall as the front one, so the ones behind show only as edges.
-      'h-(--toast-frontmost-height,var(--toast-height)) data-expanded:h-(--toast-height)',
-      '[transition:transform_0.45s_cubic-bezier(0.22,1,0.36,1),opacity_0.3s,height_0.2s]',
+      'group/toast absolute z-[calc(100-var(--toast-index))] transform-gpu select-none',
+      'w-fit min-w-[min(14rem,100%)] max-w-full',
+      'data-[position$=right]:right-0 data-[position$=left]:left-0 data-[position$=center]:inset-x-0 data-[position$=center]:mx-auto',
+      `rounded-xl ${FROSTED_POPOVER_SURFACE} bg-card/96 dark:bg-popover/96`,
+      '[--gap:0.5rem] [--peek:0.45rem] [--shrink:calc(var(--toast-index)*0.045)]',
+      // Frontmost and expanded toasts size to their content so text is never height-clamped or clipped;
+      // collapsed behind-toasts match the frontmost box cleanly.
+      'not-data-behind:h-auto data-expanded:h-auto',
+      'not-data-expanded:data-behind:h-(--toast-frontmost-height,var(--toast-height)) not-data-expanded:data-behind:w-(--toast-frontmost-width,100%) not-data-expanded:data-behind:overflow-hidden',
+      '[transition:transform_0.36s_cubic-bezier(0.22,1,0.36,1),opacity_0.16s]',
       'data-[position^=bottom]:bottom-0 data-[position^=bottom]:origin-bottom',
       'data-[position^=top]:top-0 data-[position^=top]:origin-top',
       // Collapsed: peeking out behind the front one, a little smaller each.
@@ -110,24 +114,27 @@ const toastVariants = tv({
     ],
     // A layer under or over the content, clipped to the card's corners.
     surface: 'pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]',
-    timer: 'absolute inset-x-0 bottom-0 h-[3px] origin-left bg-(--toast-color) group-data-expanded/toast:[animation-play-state:paused] motion-reduce:[animation:none!important]',
+    timerTrack: 'absolute inset-x-3.5 bottom-1.5 h-[2px] overflow-hidden rounded-full',
+    timer: 'block h-full w-full origin-left rounded-full bg-(--toast-color)/85 group-data-expanded/toast:[animation-play-state:paused] motion-reduce:[animation:none!important]',
     content: [
-      'relative flex items-start gap-3 overflow-hidden p-4 transition-opacity duration-200',
+      'relative flex flex-col gap-1.5 px-3.5 py-3 transition-opacity duration-200',
+      'group-data-[effect=timer]/toast:pb-3.5',
       // Behind the front one, collapsed, its content would show through the edge.
       'not-data-expanded:data-behind:opacity-0',
     ],
+    header: 'flex min-w-0 items-start gap-2',
     mark: 'mt-[0.3125rem] grid size-2.5 shrink-0 grid-cols-2 grid-rows-2 gap-px text-(--toast-color)',
-    body: 'flex min-w-0 flex-1 flex-col gap-1',
-    title: 'text-sm font-medium leading-5 text-foreground',
-    description: 'text-[0.8125rem] leading-5 text-muted-foreground',
+    title: 'min-w-0 flex-1 break-words text-[0.8125rem] font-semibold leading-5 tracking-[-0.01em] text-foreground',
+    badge: 'shrink-0 self-center',
+    description: 'w-full min-w-0 break-words text-[0.8125rem] leading-5 text-muted-foreground',
     action: [
-      'inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md border bg-background px-2.5 text-xs font-medium text-foreground shadow-xs outline-none',
+      'inline-flex h-6 shrink-0 cursor-pointer items-center self-center rounded-md border bg-background px-2 text-xs font-medium text-foreground shadow-xs outline-none',
       'hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/30',
     ],
     close: [
-      'relative -me-1 -mt-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none',
-      'opacity-0 transition-opacity group-hover/toast:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
-      'hover:bg-accent hover:text-foreground pointer-coarse:opacity-100',
+      "relative -me-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none after:absolute after:-inset-1.5 after:content-['']",
+      'opacity-55 transition-opacity group-hover/toast:opacity-95 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
+      'hover:bg-foreground/[0.08] hover:text-foreground hover:opacity-100 pointer-coarse:opacity-100',
     ],
   },
 });
@@ -175,6 +182,10 @@ function textOf(node: ReactNode): string | null {
 export interface ToastData {
   /** Which dither this one toast is drawn with, overriding the provider's `effect`. */
   effect?: ToastEffect;
+  /** Whether the title animates via ordered dither on mount/change. Default `true`. */
+  dither?: boolean;
+  /** Optional compact status/metric badge rendered on the header row beside the title. */
+  badge?: ReactNode;
 }
 
 const DEFAULT_TIMEOUT = 5000;
@@ -195,11 +206,11 @@ const TEXT_OUT_MS = 380;
  */
 function Dithered({ text, show, accent, caret }: { text: string; show: boolean; accent: string; caret?: boolean }) {
   return (
-    <span className="grid">
-      <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+    <span className="grid min-w-0">
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1 min-w-0 break-words pe-1">
         {text}
       </span>
-      <span className="col-start-1 row-start-1">
+      <span className="col-start-1 row-start-1 w-0 min-w-full break-words">
         <DitherText text={show ? text : ''} accent={accent} caret={caret} />
       </span>
     </span>
@@ -213,6 +224,7 @@ function ToastItem({
   swipe,
   effect: fallback,
   timeout: defaultTimeout,
+  onFrontmostWidth,
 }: {
   toast: ReturnType<typeof BaseToast.useToastManager>['toasts'][number];
   index: number;
@@ -220,15 +232,35 @@ function ToastItem({
   swipe: ('up' | 'down' | 'left' | 'right')[];
   effect: ToastEffect;
   timeout: number;
+  onFrontmostWidth?: (width: number) => void;
 }) {
   const slots = toastVariants();
   const type: ToastType = toast.type && toast.type in COLOR ? (toast.type as ToastType) : 'default';
-  const effect = (toast.data as ToastData | undefined)?.effect ?? fallback;
+  const toastData = toast.data as ToastData | undefined;
+  const effect = toastData?.effect ?? fallback;
+  const ditherTitle = toastData?.dither !== false;
+  const badge = toastData?.badge;
   const title = textOf(toast.title);
   const leaving = toast.transitionStatus === 'ending';
   const timeout = toast.timeout ?? defaultTimeout;
   const description = textOf(toast.description);
   const materialize = effect === 'materialize';
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (index !== 0 || !onFrontmostWidth) return;
+    const node = rootRef.current;
+    if (!node) return;
+    const report = () => {
+      const w = node.offsetWidth;
+      if (w > 0) onFrontmostWidth(w);
+    };
+    report();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(report);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [index, onFrontmostWidth]);
 
   // Materialize runs in order: the card dithers in, then its text resolves
   // through dither; leaving, the text dissolves first and the card follows.
@@ -251,6 +283,7 @@ function ToastItem({
 
   return (
     <BaseToast.Root
+      ref={rootRef}
       toast={toast}
       swipeDirection={swipe}
       data-slot="toast"
@@ -259,7 +292,11 @@ function ToastItem({
       data-position={position}
       data-behind={index > 0 ? '' : undefined}
       className={slots.root()}
-      style={{ '--toast-color': COLOR[type], ...sweep.mask } as CSSProperties}
+      style={{
+        '--toast-color': COLOR[type],
+        borderColor: 'color-mix(in oklab, var(--toast-color) 20%, var(--border-strong))',
+        ...sweep.mask,
+      } as CSSProperties}
     >
       {materialize && phase !== 'done' ? (
         <span aria-hidden="true" className={slots.surface({ className: 'z-20' })}>
@@ -267,46 +304,53 @@ function ToastItem({
         </span>
       ) : null}
       <BaseToast.Content className={slots.content()}>
-        <Mark type={type} />
-        <div className={slots.body()}>
+        <div className={slots.header()}>
+          <Mark type={type} />
           <BaseToast.Title data-slot="toast-title" className={slots.title()}>
-            {title !== null ? <Dithered text={title} show={showText} accent={COLOR[type]} /> : toast.title}
+            {title !== null && ditherTitle ? (
+              <Dithered text={title} show={showText} accent={COLOR[type]} />
+            ) : (
+              toast.title
+            )}
           </BaseToast.Title>
-          {toast.description ? (
-            <BaseToast.Description data-slot="toast-description" className={slots.description()}>
-              {materialize && description !== null ? (
-                <Dithered text={description} show={showText} accent={COLOR[type]} caret={false} />
-              ) : (
-                toast.description
-              )}
-            </BaseToast.Description>
-          ) : null}
+          {badge ? <span data-slot="toast-badge" className={slots.badge()}>{badge}</span> : null}
+          {toast.actionProps ? <BaseToast.Action data-slot="toast-action" className={slots.action()} /> : null}
+          <BaseToast.Close data-slot="toast-close" aria-label="Dismiss" className={slots.close()}>
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+              <path d="M4.5 4.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
+            </svg>
+          </BaseToast.Close>
         </div>
-        {toast.actionProps ? <BaseToast.Action data-slot="toast-action" className={slots.action()} /> : null}
-        <BaseToast.Close data-slot="toast-close" aria-label="Dismiss" className={slots.close()}>
-          <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
-            <path d="M4.5 4.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
-          </svg>
-        </BaseToast.Close>
+        {toast.description ? (
+          <BaseToast.Description data-slot="toast-description" className={slots.description()}>
+            {materialize && description !== null ? (
+              <Dithered text={description} show={showText} accent={COLOR[type]} caret={false} />
+            ) : (
+              toast.description
+            )}
+          </BaseToast.Description>
+        ) : null}
       </BaseToast.Content>
       {effect === 'timer' ? (
         <span aria-hidden="true" className={slots.surface()}>
-          {timeout > 0 ? (
-            // Restarted by every update, which also restarts the toast's own timer.
-            <span
-              key={toast.updateKey ?? 0}
-              data-slot="toast-timer"
-              className={slots.timer()}
-              style={{ ...maskStyle(10, 1), animation: `panelui-toast-timer ${timeout}ms linear forwards` }}
-            />
-          ) : (
-            // No timeout: it waits, so the bar sweeps instead of running down.
-            <span
-              data-slot="toast-timer"
-              className={slots.timer({ className: 'w-2/5 origin-center' })}
-              style={{ ...maskStyle(10, 1), animation: 'panelui-toast-sweep 1.4s cubic-bezier(0.45,0,0.55,1) infinite' }}
-            />
-          )}
+          <span className={slots.timerTrack()}>
+            {timeout > 0 ? (
+              // Restarted by every update, which also restarts the toast's own timer.
+              <span
+                key={toast.updateKey ?? 0}
+                data-slot="toast-timer"
+                className={slots.timer()}
+                style={{ animation: `panelui-toast-timer ${timeout}ms linear forwards` }}
+              />
+            ) : (
+              // No timeout: it waits, so the bar sweeps instead of running down.
+              <span
+                data-slot="toast-timer"
+                className={slots.timer({ className: 'w-2/5 origin-center' })}
+                style={{ animation: 'panelui-toast-sweep 1.4s cubic-bezier(0.45,0,0.55,1) infinite' }}
+              />
+            )}
+          </span>
         </span>
       ) : null}
     </BaseToast.Root>
@@ -327,9 +371,18 @@ function ToastList({
   const { toasts } = BaseToast.useToastManager();
   const slots = toastVariants();
   const swipe = swipeOf(position);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const lastFrontWidthRef = useRef<number>(0);
+
+  const handleFrontmostWidth = useCallback((width: number) => {
+    if (lastFrontWidthRef.current === width) return;
+    lastFrontWidthRef.current = width;
+    viewportRef.current?.style.setProperty('--toast-frontmost-width', `${width}px`);
+  }, []);
 
   const viewport = (
     <BaseToast.Viewport
+      ref={viewportRef}
       data-slot="toast-viewport"
       data-position={position}
       data-inline={inline ? '' : undefined}
@@ -345,6 +398,7 @@ function ToastList({
           swipe={swipe}
           effect={effect}
           timeout={timeout}
+          onFrontmostWidth={index === 0 ? handleFrontmostWidth : undefined}
         />
       ))}
     </BaseToast.Viewport>

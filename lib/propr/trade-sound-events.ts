@@ -99,7 +99,10 @@ export function mapProprMutationToTradeEvent(
 
     const symbol = resolveProprSymbol(primary.asset, primary.base, detail.symbol);
     const direction = primary.positionSide === "short" ? "SELL" : "BUY";
-    const volume = toFiniteNumber(primary.quantity, 0);
+    const volume =
+      toFiniteNumber(primary.quantity, 0) ||
+      toFiniteNumber(primary.cumulativeQuantity, 0) ||
+      toFiniteNumber(detail.quantity, 0);
     const volumeLabel = formatTradeVolume(volume, symbol, true);
     const price = toFiniteNumber(
       primary.averageFillPrice ?? primary.price ?? primary.triggerPrice ?? detail.markPrice,
@@ -107,16 +110,13 @@ export function mapProprMutationToTradeEvent(
     );
     const { tp, sl, tpCount, slCount } = extractConditionalTargets(detail.createdOrders.slice(1));
     const ticketSource = detail.positionId || primary.positionId || primary.orderId;
-    const dedupeKeys = [
-      ...detail.createdOrders.map((o) => `ord:${o.orderId}`),
-      ...(ticketSource ? [`pos:${ticketSource}`] : []),
-    ];
+    const orderDedupeKeys = detail.createdOrders.map((o) => `ord:${o.orderId}`);
 
     if (detail.closePosition || primary.closePosition) {
       const pnl = detail.estimatedPnl ?? 0;
       return {
         dedupeKeys: [
-          ...dedupeKeys,
+          ...orderDedupeKeys,
           ...(ticketSource ? [`close:${ticketSource}`] : []),
         ],
         event: {
@@ -136,7 +136,10 @@ export function mapProprMutationToTradeEvent(
 
     if (detail.reduceOnly || primary.reduceOnly) {
       return {
-        dedupeKeys,
+        dedupeKeys: [
+          ...orderDedupeKeys,
+          ...(primary.orderId ? [`partial:${primary.orderId}`] : []),
+        ],
         event: {
           kind: "partial_close",
           ticket: hashProprIdToNumber(ticketSource),
@@ -160,8 +163,8 @@ export function mapProprMutationToTradeEvent(
     const isChase = primary.timeInForce === "GTX";
     return {
       dedupeKeys: [
-        ...dedupeKeys,
-        ...(ticketSource ? [`open:${ticketSource}`] : []),
+        ...orderDedupeKeys,
+        ...(ticketSource ? [`open:${ticketSource}`, `pos:${ticketSource}`] : []),
       ],
       event: {
         kind: "order_open",
@@ -297,7 +300,8 @@ export function mapProprWsEventToTradeEvent(
   if (type === "position.closed") {
     return {
       dedupeKeys: [
-        ...(positionId ? [`close:${positionId}`, `pos:${positionId}`] : []),
+        ...(positionId ? [`close:${positionId}`] : []),
+        ...(orderId ? [`ord:${orderId}`] : []),
       ],
       event: {
         kind: classifyPnlCloseKind(pnl),
