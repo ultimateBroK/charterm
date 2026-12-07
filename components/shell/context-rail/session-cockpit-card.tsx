@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { memo, useState, useCallback, useMemo, useEffect } from "react";
 import {
   ClockIcon,
   ZapIcon,
@@ -77,7 +77,7 @@ const FOREX_PILLS: SessionPillDef[] = [
   },
 ];
 
-export function SessionCockpitCard({
+export const SessionCockpitCard = memo(function SessionCockpitCard({
   sessionData,
   now,
   defaultCollapsed = false,
@@ -510,4 +510,4 @@ export function SessionCockpitCard({
       </CollapsibleContent>
     </section>
   );
-}
+});

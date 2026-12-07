@@ -1757,7 +1757,7 @@ export function TerminalCanvas({
                     <div
                       role="group"
                       aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-                      className="hidden @[960px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
+                      className="hidden @[860px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
                     >
                       <TimeframeBar
                         timeframe={timeframe}
@@ -1965,7 +1965,7 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div className="@[960px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border-subtle">
+                    <div className="@[860px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border-subtle">
                       <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
                         <TimeframeBar
                           timeframe={timeframe}

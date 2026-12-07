@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { memo, useState, useCallback, useEffect } from "react";
 import { WalletIcon } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
@@ -33,7 +33,7 @@ export type AccountCockpitCardProps = {
   defaultCollapsed?: boolean;
 };
 
-export function AccountCockpitCard({
+export const AccountCockpitCard = memo(function AccountCockpitCard({
   account,
   risk,
   provider,
@@ -584,4 +584,4 @@ export function AccountCockpitCard({
       </CollapsibleContent>
     </section>
   );
-}
+});

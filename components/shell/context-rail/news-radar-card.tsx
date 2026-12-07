@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { memo, useState, useCallback, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CalendarIcon,
@@ -29,7 +29,7 @@ export type NewsRadarCardProps = {
   impacts?: ImpactLevel[];
 };
 
-export function NewsRadarCard({
+export const NewsRadarCard = memo(function NewsRadarCard({
   events,
   highImpactCount,
   now,
@@ -346,4 +346,4 @@ export function NewsRadarCard({
       </CollapsibleContent>
     </section>
   );
-}
+});

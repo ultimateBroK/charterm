@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useState, useEffect, useMemo } from "react";
+import { memo, useCallback, useId, useState, useEffect, useMemo } from "react";
 import {
   AlertOctagonIcon,
   AlertTriangleIcon,
@@ -50,7 +50,7 @@ const RISK_SHIELD_ZONES = [
   { to: 100, color: "var(--bull)" },
 ];
 
-export function ChallengeMeters({
+export const ChallengeMeters = memo(function ChallengeMeters({
   risk,
   className,
   defaultCollapsed = false,
@@ -964,4 +964,4 @@ export function ChallengeMeters({
       </CollapsibleContent>
     </section>
   );
-}
+});

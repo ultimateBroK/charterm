@@ -1260,6 +1260,19 @@ main[data-chart-fullscreen="true"] {
   will-change: auto !important;
 }
 
+[data-cockpit-animating="true"] .animate-pulse,
+[data-cockpit-animating="true"] .animate-ping {
+  animation-play-state: paused !important;
+}
+
+[data-cockpit-animating="true"] [data-slot="dock-body"] {
+  pointer-events: none;
+}
+
+[data-cockpit-animating="true"] [data-slot="table-row"] {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-dock-animating="true"] > [data-panel] {
     transition: none;

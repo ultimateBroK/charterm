@@ -100,6 +100,10 @@ function formatStatusSessionLabel(
     .join(" · ");
 }
 
+const COCKPIT_COLLAPSED_WIDTH = 38;
+const COCKPIT_TRANSITION_MS = 300;
+const COCKPIT_SETTLE_FALLBACK_MS = 420;
+
 type CockpitPhase = "open" | "opening" | "closing" | "closed";
 
 type TerminalCockpitAsideProps = {
@@ -110,6 +114,7 @@ type TerminalCockpitAsideProps = {
   currentSymbol: string;
   currentTimeframe: string;
   dataSource?: string;
+  middleRowRef: React.RefObject<HTMLDivElement | null>;
 };
 
 /**
@@ -124,6 +129,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
   currentSymbol,
   currentTimeframe,
   dataSource,
+  middleRowRef,
 }: TerminalCockpitAsideProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const isSidebarCollapsedRef = useRef(isSidebarCollapsed);
@@ -136,13 +142,31 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
   const cockpitSettleTimerRef = useRef<number | null>(null);
 
   const getCockpitExpandedWidth = () =>
-    typeof window !== "undefined" && window.innerWidth >= 1536 ? 368 : 344;
+    typeof window !== "undefined" && window.innerWidth >= 1536 ? 366 : 342;
 
-  const settleCockpitTransition = useCallback(() => {
+  const setMiddleRowAnimating = useCallback(
+    (animating: boolean) => {
+      const row = middleRowRef.current;
+      if (!row) return;
+      if (animating) {
+        row.setAttribute("data-cockpit-animating", "true");
+      } else {
+        row.removeAttribute("data-cockpit-animating");
+      }
+    },
+    [middleRowRef],
+  );
+
+  const clearPendingToggleTimers = useCallback(() => {
     if (cockpitSettleTimerRef.current !== null && typeof window !== "undefined") {
       window.clearTimeout(cockpitSettleTimerRef.current);
       cockpitSettleTimerRef.current = null;
     }
+  }, []);
+
+  const settleCockpitTransition = useCallback(() => {
+    clearPendingToggleTimers();
+    setMiddleRowAnimating(false);
 
     const phase = cockpitPhaseRef.current;
     if (phase === "opening") {
@@ -154,7 +178,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
       setCockpitPhase("closed");
       notifyChartLayoutGlideEnd();
     }
-  }, []);
+  }, [clearPendingToggleTimers, setMiddleRowAnimating]);
 
   useEffect(() => {
     try {
@@ -192,24 +216,19 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
       if (readyRaf2 !== null && typeof cancelAnimationFrame !== "undefined") {
         cancelAnimationFrame(readyRaf2);
       }
-      if (cockpitSettleTimerRef.current !== null && typeof window !== "undefined") {
-        window.clearTimeout(cockpitSettleTimerRef.current);
-        cockpitSettleTimerRef.current = null;
-      }
+      clearPendingToggleTimers();
+      setMiddleRowAnimating(false);
     };
-  }, []);
+  }, [clearPendingToggleTimers, setMiddleRowAnimating]);
 
   const toggleSidebar = useCallback(() => {
-    if (cockpitSettleTimerRef.current !== null && typeof window !== "undefined") {
-      window.clearTimeout(cockpitSettleTimerRef.current);
-      cockpitSettleTimerRef.current = null;
-    }
+    clearPendingToggleTimers();
 
     const prevCollapsed = isSidebarCollapsedRef.current;
     const nextCollapsed = !prevCollapsed;
     isSidebarCollapsedRef.current = nextCollapsed;
     const expandedW = getCockpitExpandedWidth();
-    const targetAsideW = nextCollapsed ? 40 : expandedW;
+    const targetAsideW = nextCollapsed ? COCKPIT_COLLAPSED_WIDTH : expandedW;
     const asideEl = cockpitAsideRef.current;
     const asideRectW = asideEl?.getBoundingClientRect().width ?? 0;
     const isAsideVisible =
@@ -217,7 +236,11 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
       (typeof window === "undefined" ||
         window.getComputedStyle(asideEl!).display !== "none");
     const currentAsideW =
-      asideRectW > 0 ? asideRectW : prevCollapsed ? 40 : expandedW;
+      asideRectW > 0
+        ? asideRectW
+        : prevCollapsed
+          ? COCKPIT_COLLAPSED_WIDTH
+          : expandedW;
     const deltaPx = Math.round(currentAsideW - targetAsideW);
 
     try {
@@ -229,34 +252,42 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
     const reducedMotion =
       typeof window !== "undefined" &&
       Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    if (reducedMotion) {
+    if (reducedMotion || (isAsideVisible && deltaPx === 0)) {
       const settledPhase: CockpitPhase = nextCollapsed ? "closed" : "open";
       cockpitPhaseRef.current = settledPhase;
+      setMiddleRowAnimating(false);
       setHasToggledSidebar(true);
       setIsSidebarCollapsed(nextCollapsed);
       setCockpitPhase(settledPhase);
+      notifyChartLayoutGlideEnd();
       return;
     }
 
     const nextPhase: CockpitPhase = nextCollapsed ? "closing" : "opening";
     cockpitPhaseRef.current = nextPhase;
     setHasToggledSidebar(true);
-    setIsSidebarCollapsed(nextCollapsed);
-    setCockpitPhase(nextPhase);
+    setMiddleRowAnimating(true);
 
+    // Commit width transition & chart layout-glide in the exact same frame so chart & cockpit never desync by 1 frame.
     if (isAsideVisible && Math.abs(deltaPx) > 0) {
       notifyChartLayoutGlide({
         axis: "x",
         deltaPx,
-        durationMs: 300,
+        durationMs: COCKPIT_TRANSITION_MS,
         mode: "resize-track",
       });
     }
 
+    setIsSidebarCollapsed(nextCollapsed);
+    setCockpitPhase(nextPhase);
+
     if (typeof window !== "undefined") {
-      cockpitSettleTimerRef.current = window.setTimeout(settleCockpitTransition, 420);
+      cockpitSettleTimerRef.current = window.setTimeout(
+        settleCockpitTransition,
+        COCKPIT_SETTLE_FALLBACK_MS,
+      );
     }
-  }, [settleCockpitTransition]);
+  }, [clearPendingToggleTimers, setMiddleRowAnimating, settleCockpitTransition]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -402,15 +433,17 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
           "absolute inset-y-0.5 left-0 z-20 w-[338px] 2xl:w-[362px] transform-gpu [contain:layout_style_paint]",
+          (cockpitPhase === "opening" || cockpitPhase === "closing") &&
+            "will-change-[opacity] pointer-events-none",
           cockpitPhase === "opening" &&
-            "animate-[charterm-cockpit-reveal_220ms_cubic-bezier(0.32,0.72,0,1)_both] pointer-events-none motion-reduce:animate-none",
+            "animate-[charterm-cockpit-reveal_220ms_cubic-bezier(0.32,0.72,0,1)_both] motion-reduce:animate-none",
           cockpitPhase === "closing" &&
-            "opacity-0 transition-opacity duration-[180ms] delay-[80ms] ease-[cubic-bezier(0.32,0.72,0,1)] pointer-events-none motion-reduce:transition-none",
+            "opacity-0 transition-opacity duration-[180ms] delay-[60ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           cockpitPhase === "closed" && "invisible pointer-events-none opacity-0",
         )}
       >
         <ContextRail
-          active={cockpitPhase !== "closed"}
+          active={cockpitPhase === "open"}
           risk={risk}
           account={account}
           provider={provider}
@@ -455,6 +488,7 @@ export function DeskShell({
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const isBlog = pathname === "/blog" || pathname.startsWith("/blog/");
   const shellRootRef = useRef<HTMLDivElement>(null);
+  const middleRowRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
   const setChartFullscreenActive = useCallback((active: boolean) => {
@@ -629,7 +663,10 @@ export function DeskShell({
       />
 
       {/* 2. Middle Row: Full-Width Canvas Viewport + Right Trading Cockpit */}
-      <div className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden">
+      <div
+        ref={middleRowRef}
+        className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden [contain:layout_style]"
+      >
         {/* Center Canvas Viewport */}
         <main
           ref={mainRef}
@@ -666,6 +703,7 @@ export function DeskShell({
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
             dataSource={settings.dataSource}
+            middleRowRef={middleRowRef}
           />
         )}
       </div>
