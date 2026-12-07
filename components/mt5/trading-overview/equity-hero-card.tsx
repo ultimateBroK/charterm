@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { motion } from "motion/react";
+import React, { useId, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { ToggleChevron } from "@/components/ui/collapsible-motion";
 import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
@@ -11,6 +11,7 @@ import { Switch } from "@/components/panelui/switch";
 import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,
+  resolveChartDotLabelProps,
 } from "@/lib/mt5/cumulative-analytics";
 import { formatShortUtcDate, parseCalendarDateMs } from "@/lib/mt5/daily-analytics";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
@@ -21,6 +22,9 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+
+const HERO_CHART_MARGIN = { margin: { top: 20, right: 20, left: 4, bottom: 6 } };
+const HERO_X_PADDING = { left: 10, right: 16 };
 
 const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
 const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] };
@@ -90,6 +94,13 @@ export interface EquityHeroCardProps {
  * with timeframe chips, Insights overlay controls, and compact inline footer stats.
  */
 export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) {
+  const shouldReduceMotion = useReducedMotion();
+  const svgChartId = useId().replace(/:/g, "");
+  const cumClipId = `cumEquityWipeClip-${svgChartId}`;
+  const cumGradId = `cumSignGrad-${svgChartId}`;
+  const cumStemTextureId = `cumStemTexture-${svgChartId}`;
+  const cumStemMaskId = `cumStemMask-${svgChartId}`;
+  const cumStemFillId = `cumStemFill-${svgChartId}`;
   const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
 
@@ -138,7 +149,9 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
     const latestTs = Math.max(...points.map((p) => parseTs(p)));
     let activePoints: typeof points = [];
     if (timeframe === "1D") {
-      activePoints = points.slice(-1);
+      const cutoffTs = latestTs - 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
+      activePoints = filtered.length >= 2 ? filtered : points.slice(-Math.min(points.length, 3));
     } else if (timeframe === "1W") {
       const cutoffTs = latestTs - 7 * 24 * 60 * 60 * 1000;
       const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
@@ -349,8 +362,9 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             data={computedCumulativeData.points}
             config={CUMULATIVE_CONFIG}
             className="h-[300px] w-full"
+            chartProps={HERO_CHART_MARGIN}
           >
-            <EvilAreaChart.XAxis dataKey="date" />
+            <EvilAreaChart.XAxis dataKey="date" padding={HERO_X_PADDING} />
             <EvilAreaChart.YAxis
               domain={cumYDomain}
               ticks={cumYTicks}
@@ -359,34 +373,39 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
 
             <defs>
-              <clipPath id="cumEquityWipeClip" clipPathUnits="objectBoundingBox">
-                <motion.rect
-                  x="0"
-                  y="0"
-                  height="1"
-                  initial={{ width: 0 }}
-                  animate={{ width: 1 }}
-                  transition={{ duration: 0.8, ease: [0, 0.7, 0.5, 1] }}
-                />
+              <clipPath id={cumClipId} clipPathUnits="objectBoundingBox">
+                {shouldReduceMotion ? (
+                  <rect x="0" y="0" width="1" height="1" />
+                ) : (
+                  <motion.rect
+                    key={`${timeframe}-${cumViewMode}-${cumXAxisDays}`}
+                    x="0"
+                    y="0"
+                    height="1"
+                    initial={{ width: 0 }}
+                    animate={{ width: 1 }}
+                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
               </clipPath>
 
-              <linearGradient id="cumSignGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={cumGradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#00df81" />
                 <stop offset={`${zeroOffsetPercent}%`} stopColor="#00df81" />
                 <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
                 <stop offset="100%" stopColor="#f43f5e" />
               </linearGradient>
 
-              <pattern id="cumStemTexture" patternUnits="userSpaceOnUse" width="4" height="4">
+              <pattern id={cumStemTextureId} patternUnits="userSpaceOnUse" width="4" height="4">
                 <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeWidth="1.2" />
               </pattern>
 
-              <mask id="cumStemMask">
-                <rect width="100%" height="100%" fill="url(#cumStemTexture)" fillOpacity="0.3" />
+              <mask id={cumStemMaskId}>
+                <rect width="100%" height="100%" fill={`url(#${cumStemTextureId})`} fillOpacity="0.3" />
               </mask>
 
-              <pattern id="cumStemFill" patternUnits="userSpaceOnUse" width="100%" height="100%">
-                <rect width="100%" height="100%" fill="url(#cumSignGrad)" mask="url(#cumStemMask)" />
+              <pattern id={cumStemFillId} patternUnits="userSpaceOnUse" width="100%" height="100%">
+                <rect width="100%" height="100%" fill={`url(#${cumGradId})`} mask={`url(#${cumStemMaskId})`} />
               </pattern>
             </defs>
 
@@ -436,12 +455,12 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               <Area
                 type="monotone"
                 dataKey="cumulativePnl"
-                stroke="url(#cumSignGrad)"
+                stroke={`url(#${cumGradId})`}
                 strokeWidth={2}
-                fill="url(#cumStemFill)"
+                fill={`url(#${cumStemFillId})`}
                 baseValue={0}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
 
@@ -454,7 +473,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 fillOpacity={0.15}
                 strokeWidth={1.8}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
 
@@ -487,42 +506,79 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
 
             <ReferenceLine y={0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
 
-            {filteredCumulative.bestDayDate && (() => {
-              const pt =
-                computedCumulativeData.points.find((p) => {
-                  if (p.date === filteredCumulative.bestDayDate) return true;
-                  const ms = parseCalendarDateMs(p);
-                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
-                }) ?? computedCumulativeData.points.find((p) => p.isPeak);
-              if (!pt) return null;
+            {(() => {
+              const pts = computedCumulativeData.points;
+              const total = pts.length;
+              if (total === 0) return null;
+              const [yMin, yMax] = cumYDomain;
+
+              const bestIdx = filteredCumulative.bestDayDate
+                ? (() => {
+                    const matched = pts.findIndex((p) => {
+                      if (p.date === filteredCumulative.bestDayDate) return true;
+                      const ms = parseCalendarDateMs(p);
+                      return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
+                    });
+                    return matched >= 0 ? matched : pts.findIndex((p) => p.isPeak);
+                  })()
+                : -1;
+              const bestPt = bestIdx >= 0 ? pts[bestIdx] : null;
+
+              const worstIdx = filteredCumulative.worstDayDate
+                ? (() => {
+                    const matched = pts.findIndex((p) => {
+                      if (p.date === filteredCumulative.worstDayDate) return true;
+                      const ms = parseCalendarDateMs(p);
+                      return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
+                    });
+                    return matched >= 0 ? matched : pts.findIndex((p) => p.isTrough);
+                  })()
+                : -1;
+              const worstPt = worstIdx >= 0 ? pts[worstIdx] : null;
+
               return (
-                <ReferenceDot
-                  x={pt.date}
-                  y={pt.cumulativePnl}
-                  r={4}
-                  fill="#00df81"
-                  stroke="#03624c"
-                  strokeWidth={2}
-                />
-              );
-            })()}
-            {filteredCumulative.worstDayDate && (() => {
-              const pt =
-                computedCumulativeData.points.find((p) => {
-                  if (p.date === filteredCumulative.worstDayDate) return true;
-                  const ms = parseCalendarDateMs(p);
-                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
-                }) ?? computedCumulativeData.points.find((p) => p.isTrough);
-              if (!pt) return null;
-              return (
-                <ReferenceDot
-                  x={pt.date}
-                  y={pt.cumulativePnl}
-                  r={4}
-                  fill="#f43f5e"
-                  stroke="#be123c"
-                  strokeWidth={2}
-                />
+                <>
+                  {bestPt && (
+                    <ReferenceDot
+                      x={bestPt.date}
+                      y={bestPt.cumulativePnl}
+                      r={4}
+                      fill="#00df81"
+                      stroke="#03624c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "Best Day",
+                        index: bestIdx,
+                        total,
+                        y: bestPt.cumulativePnl,
+                        yMin,
+                        yMax,
+                        preferredPosition: "top",
+                        fill: "#00df81",
+                      })}
+                    />
+                  )}
+                  {worstPt && (
+                    <ReferenceDot
+                      x={worstPt.date}
+                      y={worstPt.cumulativePnl}
+                      r={4}
+                      fill="#f43f5e"
+                      stroke="#be123c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "Worst Day",
+                        index: worstIdx,
+                        total,
+                        y: worstPt.cumulativePnl,
+                        yMin,
+                        yMax,
+                        preferredPosition: "bottom",
+                        fill: "#f43f5e",
+                      })}
+                    />
+                  )}
+                </>
               );
             })()}
           </EvilAreaChart>

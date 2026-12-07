@@ -402,7 +402,7 @@ export function DirectionAndDurationPanel({
         </div>
       )}
 
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-info/[0.08] blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(6,182,212,0.08),transparent)] pointer-events-none" />
     </div>
   );
 }

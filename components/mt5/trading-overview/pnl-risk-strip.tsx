@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { ShieldAlertIcon, BarChart3Icon } from "lucide-react";
 import { Area, ReferenceLine, Tooltip } from "recharts";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
@@ -57,13 +57,18 @@ function DrawdownTooltip({ active, payload }: { active?: boolean; payload?: Arra
   );
 }
 
-export function PnlRiskStrip({
+export const PnlRiskStrip = memo(function PnlRiskStrip({
   cumulativePoints,
   quantMetrics,
   rDistribution,
   isVi,
   className,
 }: PnlRiskStripProps) {
+  const formatDrawdownTick = useCallback(
+    (val: number) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : "$0"),
+    [],
+  );
+
   const maxBucketCount = useMemo(() => {
     const counts = rDistribution?.buckets.map((b) => b.count) ?? [0];
     return Math.max(1, ...counts);
@@ -107,7 +112,7 @@ export function PnlRiskStrip({
               >
                 <EvilAreaChart.XAxis dataKey="date" />
                 <EvilAreaChart.YAxis
-                  tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : "$0")}
+                  tickFormatter={formatDrawdownTick}
                 />
                 <Tooltip content={<DrawdownTooltip />} />
                 <ReferenceLine y={0} stroke="rgba(255,255,255,0.22)" strokeDasharray="3 3" />
@@ -208,7 +213,7 @@ export function PnlRiskStrip({
                   </span>
                   <div className="w-full flex-1 flex items-end">
                     <div
-                      className={cn("w-full rounded-t-md transition-all duration-200", barColor)}
+                      className={cn("w-full rounded-t-md transition-[height,background-color] duration-200", barColor)}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
@@ -238,4 +243,4 @@ export function PnlRiskStrip({
       </Frame>
     </div>
   );
-}
+});

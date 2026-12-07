@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useId, useMemo, useState } from "react";
 import {
   InfoIcon,
   ChevronDownIcon,
@@ -19,7 +19,8 @@ import {
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { formatCurrency } from "@/lib/mt5/format";
-import { motion } from "motion/react";
+import { RollingNumber } from "@/components/panelui/rolling-number";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Popover,
   PopoverTrigger,
@@ -42,6 +43,7 @@ import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,
+  resolveChartDotLabelProps,
 } from "@/lib/mt5/cumulative-analytics";
 import {
   calculateDailyPnlAnalytics,
@@ -88,7 +90,28 @@ const CUMULATIVE_CONFIG = {
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
-  "bg-card border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-all duration-300 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden";
+  "bg-card border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-[border-color,box-shadow] duration-200 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden";
+
+const CUMULATIVE_CHART_MARGIN = { margin: { top: 22, right: 24, left: 4, bottom: 6 } };
+const CUMULATIVE_X_PADDING = { left: 10, right: 16 };
+const DAILY_CHART_MARGIN = { margin: { top: 24, right: 20, left: 4, bottom: 10 } };
+const DAILY_X_PADDING = { left: 8, right: 12 };
+const DAILY_Y_DOMAIN: [(min: number) => number, (max: number) => number] = [
+  (min) => Math.min(0, Math.floor(min * 1.18)),
+  (max) => Math.max(0, Math.ceil(max * 1.18)),
+];
+const ROLLING_SHARPE_CONFIG = {
+  rollingSharpe: {
+    label: "Rolling Sharpe",
+    colors: { light: ["#03624c"], dark: ["#00df81"] },
+  },
+} satisfies ChartConfig;
+const CURRENCY_FORMAT_2DP: Intl.NumberFormatOptions = {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+};
 
 function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -270,10 +293,61 @@ export function TradingOverviewCard({
 }: TradingOverviewCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const shouldReduceMotion = useReducedMotion();
+  const svgChartId = useId().replace(/:/g, "");
+  const cumClipId = `cumEquityWipeClip-${svgChartId}`;
+  const cumGradId = `cumSignGrad-${svgChartId}`;
+  const cumStemTextureId = `cumStemTexture-${svgChartId}`;
+  const cumStemMaskId = `cumStemMask-${svgChartId}`;
+  const cumStemFillId = `cumStemFill-${svgChartId}`;
+  const sharpeClipId = `sharpeWipeClip-${svgChartId}`;
+  const sharpeGradId = `sharpeLineGrad-${svgChartId}`;
+
   const isMock = source === "demo" || (source !== "mt5-mcp" && account.login === 88492015);
+  const openPositionsCount = positions.length;
+  const openPositionsCostSig = useMemo(() => {
+    if (history.length > 0 || positions.length === 0) return "0";
+    let swap = 0;
+    let comm = 0;
+    for (const p of positions) {
+      swap += Number(p.swap) || 0;
+      comm += Number(p.commission) || 0;
+    }
+    return `${positions.length}:${swap.toFixed(2)}:${comm.toFixed(2)}`;
+  }, [history.length, positions]);
+  const accountBaseLogin = account.login;
+  const accountBaseName = account.name;
+  const accountBaseInitial = account.initialBalance;
+  const accountBaseBalance = account.balance;
+
+  // Recompute overview analytics only when closed history, base capital, or open-position count/fees change —
+  // avoids tearing & Recharts re-renders on every 0.5s floating equity/price tick.
   const data = React.useMemo(
-    () => calculateTradingOverview(history, positions, account, 3, isMock),
-    [history, positions, account, isMock]
+    () =>
+      calculateTradingOverview(
+        history,
+        positions,
+        {
+          ...account,
+          login: accountBaseLogin,
+          name: accountBaseName,
+          initialBalance: accountBaseInitial,
+          balance: accountBaseBalance,
+        },
+        3,
+        isMock,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      history,
+      openPositionsCount,
+      openPositionsCostSig,
+      accountBaseLogin,
+      accountBaseName,
+      accountBaseInitial,
+      accountBaseBalance,
+      isMock,
+    ],
   );
   // Stabilize radars by serialized signature so live tick equity updates don't flash SVG radars.
   const radarsSig = React.useMemo(() => JSON.stringify(data.radars), [data.radars]);
@@ -287,7 +361,8 @@ export function TradingOverviewCard({
   }, [radarsSig, data.radars]);
   const accountAge = React.useMemo(
     () => calculateAccountAgeFromTrades(history, positions),
-    [history, positions]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [history, openPositionsCount],
   );
   const sharedPortfolio = useOptionalPortfolioMt5Data();
   const [internalLens, setInternalLens] = useState<OverviewLens>("summary");
@@ -337,7 +412,9 @@ export function TradingOverviewCard({
 
     let activePoints: typeof points = [];
     if (timeframe === "1D") {
-      activePoints = points.slice(-1);
+      const cutoffTs = latestTs - 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
+      activePoints = filtered.length >= 2 ? filtered : points.slice(-Math.min(points.length, 3));
     } else if (timeframe === "1W") {
       const cutoffTs = latestTs - 7 * 24 * 60 * 60 * 1000;
       const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
@@ -439,6 +516,25 @@ export function TradingOverviewCard({
     () => new Map(computedDailyPnlData.points.map((p) => [p.axisKey, p.date])),
     [computedDailyPnlData.points]
   );
+
+  const formatCumYAxisTick = useCallback(
+    (val: number) => (val < 0 ? `-$${Math.abs(val).toFixed(2)}` : `$${val.toFixed(2)}`),
+    [],
+  );
+  const formatDailyXAxisTick = useCallback(
+    (val: string | number) => dailyAxisLabelMap.get(String(val)) ?? String(val),
+    [dailyAxisLabelMap],
+  );
+  const formatDailyYAxisTick = useCallback(
+    (val: number) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`),
+    [],
+  );
+  const formatSharpeTooltip = useCallback(
+    (val: unknown) => [Number(val).toFixed(2), "Rolling Sharpe"] as [string, string],
+    [],
+  );
+
+  const cumAnimKey = `${timeframe}-${cumViewMode}-${cumXAxisDays}`;
 
   const DYNAMIC_DAILY_CONFIG = React.useMemo(() => {
     return {
@@ -904,28 +1000,34 @@ export function TradingOverviewCard({
             data={computedCumulativeData.points}
             config={CUMULATIVE_CONFIG}
             className="h-56 lg:h-full w-full aspect-auto"
+            chartProps={CUMULATIVE_CHART_MARGIN}
           >
-            <EvilAreaChart.XAxis dataKey="date" />
+            <EvilAreaChart.XAxis dataKey="date" padding={CUMULATIVE_X_PADDING} />
             <EvilAreaChart.YAxis
               domain={cumYDomain}
               ticks={cumYTicks}
-              tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(2)}` : `$${val.toFixed(2)}`)}
+              tickFormatter={formatCumYAxisTick}
             />
             <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
 
             <defs>
-              <clipPath id="cumEquityWipeClip" clipPathUnits="objectBoundingBox">
-                <motion.rect
-                  x="0"
-                  y="0"
-                  height="1"
-                  initial={{ width: 0 }}
-                  animate={{ width: 1 }}
-                  transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
-                />
+              <clipPath id={cumClipId} clipPathUnits="objectBoundingBox">
+                {shouldReduceMotion ? (
+                  <rect x="0" y="0" width="1" height="1" />
+                ) : (
+                  <motion.rect
+                    key={cumAnimKey}
+                    x="0"
+                    y="0"
+                    height="1"
+                    initial={{ width: 0 }}
+                    animate={{ width: 1 }}
+                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
               </clipPath>
 
-              <linearGradient id="cumSignGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={cumGradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#00df81" />
                 <stop offset={`${zeroOffsetPercent}%`} stopColor="#00df81" />
                 <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
@@ -934,7 +1036,7 @@ export function TradingOverviewCard({
 
               {/* Vertical CRT Stem Fill Pattern */}
               <pattern
-                id="cumStemTexture"
+                id={cumStemTextureId}
                 patternUnits="userSpaceOnUse"
                 width="4"
                 height="4"
@@ -942,12 +1044,12 @@ export function TradingOverviewCard({
                 <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeWidth="1.2" />
               </pattern>
 
-              <mask id="cumStemMask">
-                <rect width="100%" height="100%" fill="url(#cumStemTexture)" fillOpacity="0.35" />
+              <mask id={cumStemMaskId}>
+                <rect width="100%" height="100%" fill={`url(#${cumStemTextureId})`} fillOpacity="0.35" />
               </mask>
 
-              <pattern id="cumStemFill" patternUnits="userSpaceOnUse" width="100%" height="100%">
-                <rect width="100%" height="100%" fill="url(#cumSignGrad)" mask="url(#cumStemMask)" />
+              <pattern id={cumStemFillId} patternUnits="userSpaceOnUse" width="100%" height="100%">
+                <rect width="100%" height="100%" fill={`url(#${cumGradId})`} mask={`url(#${cumStemMaskId})`} />
               </pattern>
             </defs>
 
@@ -1011,7 +1113,7 @@ export function TradingOverviewCard({
                   strokeWidth={1.2}
                   dot={false}
                   isAnimationActive={false}
-                  style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                  style={{ clipPath: `url(#${cumClipId})` }}
                 />
                 <Line
                   type="monotone"
@@ -1021,7 +1123,7 @@ export function TradingOverviewCard({
                   strokeWidth={1.2}
                   dot={false}
                   isAnimationActive={false}
-                  style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                  style={{ clipPath: `url(#${cumClipId})` }}
                 />
               </>
             )}
@@ -1083,12 +1185,12 @@ export function TradingOverviewCard({
               <Area
                 type="monotone"
                 dataKey="cumulativePnl"
-                stroke="url(#cumSignGrad)"
+                stroke={`url(#${cumGradId})`}
                 strokeWidth={2.5}
-                fill="url(#cumStemFill)"
+                fill={`url(#${cumStemFillId})`}
                 baseValue={0}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
 
@@ -1102,7 +1204,7 @@ export function TradingOverviewCard({
                 fillOpacity={0.15}
                 strokeWidth={2}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
 
@@ -1116,7 +1218,7 @@ export function TradingOverviewCard({
                 strokeDasharray="4 4"
                 dot={false}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
             {cumShowEma10 && (
@@ -1128,7 +1230,7 @@ export function TradingOverviewCard({
                 strokeDasharray="3 3"
                 dot={false}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
             {cumShowEma20 && (
@@ -1140,7 +1242,7 @@ export function TradingOverviewCard({
                 strokeDasharray="3 3"
                 dot={false}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
             {cumShowMa30 && (
@@ -1152,7 +1254,7 @@ export function TradingOverviewCard({
                 strokeDasharray="4 4"
                 dot={false}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
             {cumShowLinearReg && (
@@ -1163,114 +1265,155 @@ export function TradingOverviewCard({
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
-                style={{ clipPath: "url(#cumEquityWipeClip)" }}
+                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
 
             {/* Monthly Dividers matching Image 1 */}
             {cumShowMonthlyDividers &&
-              computedCumulativeData.monthDividers.map((divider) => (
-                <ReferenceLine
-                  key={`month-${divider.date}`}
-                  x={divider.date}
-                  stroke="rgba(255, 255, 255, 0.25)"
-                  strokeDasharray="3 3"
-                  label={{
-                    value: divider.label,
-                    position: "top",
-                    dy: -8,
-                    fill: "#9ca3af",
-                    fontSize: 10,
-                    fontWeight: "bold",
-                  }}
-                />
-              ))}
-
-            <ReferenceLine
-              y={0}
-              stroke="rgba(255, 255, 255, 0.25)"
-              strokeDasharray="3 3"
-              label={{ value: "Breakeven", position: "insideTopLeft", fill: "#6b7280", fontSize: 10 }}
-            />
-
-            {filteredCumulative.bestDayDate && (() => {
-              const bestDotPoint =
-                computedCumulativeData.points.find((p) => {
-                  if (p.date === filteredCumulative.bestDayDate) return true;
-                  const ms = parseCalendarDateMs(p);
-                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
-                }) ?? computedCumulativeData.points.find((p) => p.isPeak);
-              if (!bestDotPoint) return null;
-              return (
-                <ReferenceDot
-                  x={bestDotPoint.date}
-                  y={bestDotPoint.cumulativePnl}
-                  r={5}
-                  fill="#00df81"
-                  stroke="#03624c"
-                  strokeWidth={2}
-                  label={{
-                    value: "Best Day",
-                    position: "top",
-                    fill: "#00df81",
-                    fontSize: 10,
-                    fontWeight: "bold",
-                  }}
-                />
-              );
-            })()}
-            {filteredCumulative.worstDayDate && (() => {
-              const worstDotPoint =
-                computedCumulativeData.points.find((p) => {
-                  if (p.date === filteredCumulative.worstDayDate) return true;
-                  const ms = parseCalendarDateMs(p);
-                  return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
-                }) ?? computedCumulativeData.points.find((p) => p.isTrough);
-              if (!worstDotPoint) return null;
-              return (
-                <ReferenceDot
-                  x={worstDotPoint.date}
-                  y={worstDotPoint.cumulativePnl}
-                  r={5}
-                  fill="#f43f5e"
-                  stroke="#be123c"
-                  strokeWidth={2}
-                  label={{
-                    value: "Worst Day",
-                    position: "bottom",
-                    fill: "#f43f5e",
-                    fontSize: 10,
-                    fontWeight: "bold",
-                  }}
-                />
-              );
-            })()}
-
-            {/* Low point badge if end point is near trough */}
-            {(() => {
-              const lastP = computedCumulativeData.points[computedCumulativeData.points.length - 1];
-              if (!lastP) return null;
-              const isNearTrough = Math.abs(lastP.cumulativePnl - filteredCumulative.trough) < 15;
-              if (isNearTrough && lastP.date !== filteredCumulative.worstDayDate) {
+              computedCumulativeData.monthDividers.map((divider) => {
+                const divIdx = computedCumulativeData.points.findIndex(
+                  (p) => p.date === divider.date,
+                );
+                const totalPts = computedCumulativeData.points.length;
+                const divAnchor =
+                  totalPts > 1 && divIdx >= 0
+                    ? divIdx / (totalPts - 1) >= 0.88
+                      ? "end"
+                      : divIdx / (totalPts - 1) <= 0.12
+                        ? "start"
+                        : "middle"
+                    : "middle";
                 return (
-                  <ReferenceDot
-                    x={lastP.date}
-                    y={lastP.cumulativePnl}
-                    r={5}
-                    fill="#f43f5e"
-                    stroke="#be123c"
-                    strokeWidth={2}
+                  <ReferenceLine
+                    key={`month-${divider.date}`}
+                    x={divider.date}
+                    stroke="rgba(255, 255, 255, 0.25)"
+                    strokeDasharray="3 3"
                     label={{
-                      value: "▼ Low",
-                      position: "bottom",
-                      fill: "#f43f5e",
+                      value: divider.label,
+                      position: "top",
+                      dy: -4,
+                      textAnchor: divAnchor,
+                      fill: "#9ca3af",
                       fontSize: 10,
                       fontWeight: "bold",
                     }}
                   />
                 );
-              }
-              return null;
+              })}
+
+            <ReferenceLine
+              y={0}
+              stroke="rgba(255, 255, 255, 0.25)"
+              strokeDasharray="3 3"
+              label={{ value: "Breakeven", position: "insideTopLeft", dy: -2, fill: "#6b7280", fontSize: 10 }}
+            />
+
+            {(() => {
+              const pts = computedCumulativeData.points;
+              const total = pts.length;
+              if (total === 0) return null;
+              const [yMin, yMax] = cumYDomain;
+
+              const bestIdx = filteredCumulative.bestDayDate
+                ? (() => {
+                    const matched = pts.findIndex((p) => {
+                      if (p.date === filteredCumulative.bestDayDate) return true;
+                      const ms = parseCalendarDateMs(p);
+                      return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
+                    });
+                    return matched >= 0 ? matched : pts.findIndex((p) => p.isPeak);
+                  })()
+                : -1;
+              const bestDotPoint = bestIdx >= 0 ? pts[bestIdx] : null;
+
+              const worstIdx = filteredCumulative.worstDayDate
+                ? (() => {
+                    const matched = pts.findIndex((p) => {
+                      if (p.date === filteredCumulative.worstDayDate) return true;
+                      const ms = parseCalendarDateMs(p);
+                      return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
+                    });
+                    return matched >= 0 ? matched : pts.findIndex((p) => p.isTrough);
+                  })()
+                : -1;
+              const worstDotPoint = worstIdx >= 0 ? pts[worstIdx] : null;
+
+              const lastIdx = total - 1;
+              const lastP = pts[lastIdx];
+              const isNearTrough =
+                Boolean(lastP) && Math.abs(lastP.cumulativePnl - filteredCumulative.trough) < 15;
+              const showLowBadge =
+                Boolean(lastP) &&
+                isNearTrough &&
+                lastP.date !== filteredCumulative.worstDayDate &&
+                worstIdx !== lastIdx;
+
+              return (
+                <>
+                  {bestDotPoint && (
+                    <ReferenceDot
+                      x={bestDotPoint.date}
+                      y={bestDotPoint.cumulativePnl}
+                      r={5}
+                      fill="#00df81"
+                      stroke="#03624c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "Best Day",
+                        index: bestIdx,
+                        total,
+                        y: bestDotPoint.cumulativePnl,
+                        yMin,
+                        yMax,
+                        preferredPosition: "top",
+                        fill: "#00df81",
+                      })}
+                    />
+                  )}
+                  {worstDotPoint && (
+                    <ReferenceDot
+                      x={worstDotPoint.date}
+                      y={worstDotPoint.cumulativePnl}
+                      r={5}
+                      fill="#f43f5e"
+                      stroke="#be123c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "Worst Day",
+                        index: worstIdx,
+                        total,
+                        y: worstDotPoint.cumulativePnl,
+                        yMin,
+                        yMax,
+                        preferredPosition: "bottom",
+                        fill: "#f43f5e",
+                      })}
+                    />
+                  )}
+                  {showLowBadge && lastP && (
+                    <ReferenceDot
+                      x={lastP.date}
+                      y={lastP.cumulativePnl}
+                      r={5}
+                      fill="#f43f5e"
+                      stroke="#be123c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "▼ Low",
+                        index: lastIdx,
+                        total,
+                        y: lastP.cumulativePnl,
+                        yMin,
+                        yMax,
+                        preferredPosition: "bottom",
+                        fill: "#f43f5e",
+                      })}
+                    />
+                  )}
+                </>
+              );
             })()}
           </EvilAreaChart>
         </div>
@@ -1285,9 +1428,11 @@ export function TradingOverviewCard({
                 filteredCumulative.current >= 0 ? "text-bull" : "text-bear"
               )}
             >
-              {filteredCumulative.current < 0
-                ? `-$${Math.abs(filteredCumulative.current).toFixed(2)}`
-                : `$${filteredCumulative.current.toFixed(2)}`}
+              <RollingNumber
+                value={filteredCumulative.current}
+                format={CURRENCY_FORMAT_2DP}
+                duration={280}
+              />
             </span>
           </div>
 
@@ -1299,9 +1444,11 @@ export function TradingOverviewCard({
                 filteredCumulative.period >= 0 ? "text-bull" : "text-bear"
               )}
             >
-              {filteredCumulative.period < 0
-                ? `-$${Math.abs(filteredCumulative.period).toFixed(2)}`
-                : `$${filteredCumulative.period.toFixed(2)}`}
+              <RollingNumber
+                value={filteredCumulative.period}
+                format={CURRENCY_FORMAT_2DP}
+                duration={280}
+              />
             </span>
           </div>
 
@@ -1309,9 +1456,11 @@ export function TradingOverviewCard({
             <span className="size-2 rounded-full bg-bull shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
             <span className="text-muted-foreground">Peak:</span>
             <span className="font-extrabold font-mono text-foreground">
-              {filteredCumulative.peak < 0
-                ? `-$${Math.abs(filteredCumulative.peak).toFixed(2)}`
-                : `$${filteredCumulative.peak.toFixed(2)}`}
+              <RollingNumber
+                value={filteredCumulative.peak}
+                format={CURRENCY_FORMAT_2DP}
+                duration={280}
+              />
             </span>
           </div>
 
@@ -1319,9 +1468,11 @@ export function TradingOverviewCard({
             <span className="size-2 rounded-full bg-bear shadow-[0_0_6px_rgba(244,63,94,0.8)]" />
             <span className="text-muted-foreground">Trough:</span>
             <span className="font-extrabold font-mono text-foreground">
-              {filteredCumulative.trough < 0
-                ? `-$${Math.abs(filteredCumulative.trough).toFixed(2)}`
-                : `$${filteredCumulative.trough.toFixed(2)}`}
+              <RollingNumber
+                value={filteredCumulative.trough}
+                format={CURRENCY_FORMAT_2DP}
+                duration={280}
+              />
             </span>
           </div>
 
@@ -1351,8 +1502,8 @@ export function TradingOverviewCard({
           )}
         </div>
 
-        {/* Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-48 bg-bull/[0.08] rounded-full blur-3xl pointer-events-none" />
+        {/* Ambient Glow (pure radial gradient, zero GPU blur pass) */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-48 rounded-full bg-[radial-gradient(closest-side,rgba(0,223,129,0.08),transparent)] pointer-events-none" />
 
         {/* Sub-chart Panel: Rolling Sharpe (30d, annualized) matching Image 1 */}
         {cumShowRollingSharpe && (
@@ -1367,22 +1518,14 @@ export function TradingOverviewCard({
             <div className="h-24 w-full relative">
               <EvilAreaChart
                 data={computedCumulativeData.points}
-                config={{
-                  rollingSharpe: {
-                    label: "Rolling Sharpe",
-                    colors: { light: ["#03624c"], dark: ["#00df81"] },
-                  },
-                }}
+                config={ROLLING_SHARPE_CONFIG}
                 className="h-24 w-full"
               >
                 <EvilAreaChart.XAxis dataKey="date" />
                 <EvilAreaChart.YAxis domain={[-3.5, 3.5]} ticks={[-3, 0, 3]} />
                 <EvilAreaChart.Tooltip
                   roundness="lg"
-                  formatter={(val: any) => [
-                    Number(val).toFixed(2),
-                    "Rolling Sharpe",
-                  ]}
+                  formatter={formatSharpeTooltip}
                 />
                 <ReferenceLine
                   y={0}
@@ -1391,17 +1534,22 @@ export function TradingOverviewCard({
                 />
 
                 <defs>
-                  <clipPath id="sharpeWipeClip" clipPathUnits="objectBoundingBox">
-                    <motion.rect
-                      x="0"
-                      y="0"
-                      height="1"
-                      initial={{ width: 0 }}
-                      animate={{ width: 1 }}
-                      transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
-                    />
+                  <clipPath id={sharpeClipId} clipPathUnits="objectBoundingBox">
+                    {shouldReduceMotion ? (
+                      <rect x="0" y="0" width="1" height="1" />
+                    ) : (
+                      <motion.rect
+                        key={cumAnimKey}
+                        x="0"
+                        y="0"
+                        height="1"
+                        initial={{ width: 0 }}
+                        animate={{ width: 1 }}
+                        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                    )}
                   </clipPath>
-                  <linearGradient id="sharpeLineGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id={sharpeGradId} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#00df81" />
                     <stop offset="50%" stopColor="#00df81" />
                     <stop offset="50.1%" stopColor="#f43f5e" />
@@ -1412,11 +1560,11 @@ export function TradingOverviewCard({
                 <Line
                   type="monotone"
                   dataKey="rollingSharpe"
-                  stroke="url(#sharpeLineGrad)"
+                  stroke={`url(#${sharpeGradId})`}
                   strokeWidth={1.8}
                   dot={false}
                   isAnimationActive={false}
-                  style={{ clipPath: "url(#sharpeWipeClip)" }}
+                  style={{ clipPath: `url(#${sharpeClipId})` }}
                 />
 
                 {(() => {
@@ -1607,13 +1755,17 @@ export function TradingOverviewCard({
             data={computedDailyPnlData.points}
             config={DYNAMIC_DAILY_CONFIG}
             className="h-56 lg:h-full w-full aspect-auto"
-            chartProps={{ margin: { top: 16, right: 8, left: 0, bottom: 0 } }}
+            chartProps={DAILY_CHART_MARGIN}
           >
             <EvilComposedChart.XAxis
               dataKey="axisKey"
-              tickFormatter={(val) => dailyAxisLabelMap.get(String(val)) ?? String(val)}
+              padding={DAILY_X_PADDING}
+              tickFormatter={formatDailyXAxisTick}
             />
-            <EvilComposedChart.YAxis tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`)} />
+            <EvilComposedChart.YAxis
+              domain={DAILY_Y_DOMAIN}
+              tickFormatter={formatDailyYAxisTick}
+            />
             <Tooltip
               cursor={{ strokeDasharray: "3 3", strokeWidth: 2 }}
               content={
@@ -1662,42 +1814,107 @@ export function TradingOverviewCard({
               label={{ value: "Breakeven", position: "insideTopLeft", fill: "#6b7280", fontSize: 10 }}
             />
             {showMonthlyDividers &&
-              computedDailyPnlData.monthDividers.map((div) => (
-                <ReferenceLine
-                  key={div.key}
-                  x={div.axisKey}
-                  strokeDasharray="3 3"
-                  stroke="#4b5563"
-                  label={{ value: div.monthLabel, position: "top", fill: "#9ca3af", fontSize: 10 }}
-                />
-              ))}
-            {computedDailyPnlData.bestDayKey && (
-              <ReferenceDot
-                x={computedDailyPnlData.bestDayKey}
-                y={computedDailyPnlData.bestDayVal}
-                r={5}
-                fill="#00df81"
-                stroke="#03624c"
-                strokeWidth={2}
-                label={{ value: "Best Day", position: "top", fill: "#00df81", fontSize: 10, fontWeight: "bold" }}
-              />
-            )}
-            {computedDailyPnlData.worstDayKey && (
-              <ReferenceDot
-                x={computedDailyPnlData.worstDayKey}
-                y={computedDailyPnlData.worstDayVal}
-                r={5}
-                fill="#f43f5e"
-                stroke="#be123c"
-                strokeWidth={2}
-                label={{ value: "Worst Day", position: "bottom", fill: "#f43f5e", fontSize: 10, fontWeight: "bold" }}
-              />
-            )}
+              computedDailyPnlData.monthDividers.map((div) => {
+                const divIdx = computedDailyPnlData.points.findIndex(
+                  (p) => p.axisKey === div.axisKey,
+                );
+                const totalPts = computedDailyPnlData.points.length;
+                const divAnchor =
+                  totalPts > 1 && divIdx >= 0
+                    ? divIdx / (totalPts - 1) >= 0.88
+                      ? "end"
+                      : divIdx / (totalPts - 1) <= 0.12
+                        ? "start"
+                        : "middle"
+                    : "middle";
+                return (
+                  <ReferenceLine
+                    key={div.key}
+                    x={div.axisKey}
+                    strokeDasharray="3 3"
+                    stroke="#4b5563"
+                    label={{
+                      value: div.monthLabel,
+                      position: "top",
+                      dy: -4,
+                      textAnchor: divAnchor,
+                      fill: "#9ca3af",
+                      fontSize: 10,
+                    }}
+                  />
+                );
+              })}
+            {(() => {
+              const pts = computedDailyPnlData.points;
+              const total = pts.length;
+              if (total === 0) return null;
+              let yMin = 0;
+              let yMax = 0;
+              for (const p of pts) {
+                const v = Number(p.pnl ?? 0);
+                if (v < yMin) yMin = v;
+                if (v > yMax) yMax = v;
+              }
+              yMin = Math.floor(yMin * 1.18);
+              yMax = Math.ceil(yMax * 1.18);
+
+              const bestIdx = computedDailyPnlData.bestDayKey
+                ? pts.findIndex((p) => p.axisKey === computedDailyPnlData.bestDayKey)
+                : -1;
+              const worstIdx = computedDailyPnlData.worstDayKey
+                ? pts.findIndex((p) => p.axisKey === computedDailyPnlData.worstDayKey)
+                : -1;
+
+              return (
+                <>
+                  {computedDailyPnlData.bestDayKey && (
+                    <ReferenceDot
+                      x={computedDailyPnlData.bestDayKey}
+                      y={computedDailyPnlData.bestDayVal}
+                      r={5}
+                      fill="#00df81"
+                      stroke="#03624c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "Best Day",
+                        index: bestIdx,
+                        total,
+                        y: computedDailyPnlData.bestDayVal,
+                        yMin,
+                        yMax,
+                        preferredPosition: "top",
+                        fill: "#00df81",
+                      })}
+                    />
+                  )}
+                  {computedDailyPnlData.worstDayKey && (
+                    <ReferenceDot
+                      x={computedDailyPnlData.worstDayKey}
+                      y={computedDailyPnlData.worstDayVal}
+                      r={5}
+                      fill="#f43f5e"
+                      stroke="#be123c"
+                      strokeWidth={2}
+                      label={resolveChartDotLabelProps({
+                        value: "Worst Day",
+                        index: worstIdx,
+                        total,
+                        y: computedDailyPnlData.worstDayVal,
+                        yMin,
+                        yMax,
+                        preferredPosition: "bottom",
+                        fill: "#f43f5e",
+                      })}
+                    />
+                  )}
+                </>
+              );
+            })()}
           </EvilComposedChart>
         </div>
 
-        {/* Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
+        {/* Ambient Glow (pure radial gradient, zero GPU blur pass) */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(0,223,129,0.08),transparent)] pointer-events-none" />
       </div>
       </div>
 
@@ -1950,8 +2167,8 @@ export function TradingOverviewCard({
         {/* Quant Edge Strip */}
         <QuantEdgeStrip quant={data.quantMetrics} isVi={isVi} />
 
-        {/* Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-primary/[0.08] blur-3xl pointer-events-none" />
+        {/* Ambient Glow (pure radial gradient, zero GPU blur pass) */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(var(--primary-rgb,16,185,129),0.08),transparent)] pointer-events-none" />
       </div>
 
       {/* Section 6: Long/short & hold-time edge + Execution & Positions Hub */}

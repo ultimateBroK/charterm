@@ -477,8 +477,8 @@ export function calculateCumulativeYAxis(
 
   const diff = maxVal - minVal;
   const step = diff > 350 ? 100 : diff > 150 ? 50 : 25;
-  const floorMin = Math.floor((minVal - step * 0.2) / step) * step;
-  const ceilMax = Math.ceil((maxVal + step * 0.2) / step) * step;
+  const floorMin = Math.floor((minVal - step * 0.35) / step) * step;
+  const ceilMax = Math.ceil((maxVal + step * 0.35) / step) * step;
 
   const ticks: number[] = [];
   for (let v = floorMin; v <= ceilMax; v += step) {
@@ -498,5 +498,81 @@ export function calculateCumulativeYAxis(
     cumYDomain: [floorMin, ceilMax],
     cumYTicks: ticks,
     zeroOffsetPercent: zeroPerc,
+  };
+}
+
+export interface ChartDotLabelConfig {
+  value: string;
+  position: "top" | "bottom";
+  textAnchor: "start" | "middle" | "end";
+  dx: number;
+  dy: number;
+  fill: string;
+  fontSize: number;
+  fontWeight: string;
+}
+
+/**
+ * Computes edge-aware SVG label placement for ReferenceDot markers so labels never
+ * clip past chart frame edges or X/Y axes when switching timeframes.
+ */
+export function resolveChartDotLabelProps({
+  value,
+  index,
+  total,
+  y,
+  yMin,
+  yMax,
+  preferredPosition,
+  fill,
+  fontSize = 10,
+}: {
+  value: string;
+  index: number;
+  total: number;
+  y: number;
+  yMin: number;
+  yMax: number;
+  preferredPosition: "top" | "bottom";
+  fill: string;
+  fontSize?: number;
+}): ChartDotLabelConfig {
+  let textAnchor: "start" | "middle" | "end" = "middle";
+  let dx = 0;
+
+  if (total > 1 && index >= 0) {
+    const xRatio = index / (total - 1);
+    if (xRatio >= 0.85) {
+      textAnchor = "end";
+      dx = -4;
+    } else if (xRatio <= 0.15) {
+      textAnchor = "start";
+      dx = 4;
+    }
+  }
+
+  const span = Math.max(1, yMax - yMin);
+  const yRatio = (y - yMin) / span;
+
+  let position: "top" | "bottom" = preferredPosition;
+  let dy = preferredPosition === "top" ? -3 : 3;
+
+  if (preferredPosition === "bottom" && yRatio < 0.18) {
+    position = "top";
+    dy = -3;
+  } else if (preferredPosition === "top" && yRatio > 0.88) {
+    position = "bottom";
+    dy = 3;
+  }
+
+  return {
+    value,
+    position,
+    textAnchor,
+    dx,
+    dy,
+    fill,
+    fontSize,
+    fontWeight: "bold",
   };
 }
