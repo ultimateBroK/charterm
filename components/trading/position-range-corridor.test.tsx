@@ -7,6 +7,7 @@ import {
 } from "./position-range-corridor";
 import { computeElapsedParts, TradeChronometer } from "./trade-chronometer";
 import { TerminalBottomDock } from "@/components/panels/terminal-canvas/terminal-bottom-dock";
+import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import type { Mt5Position } from "@/lib/mt5/types";
@@ -197,7 +198,7 @@ describe("TradeChronometer", () => {
 });
 
 describe("TerminalBottomDock", () => {
-  it("renders under-rail tabs, directional split, Deck/Table toggle, and zero emojis", () => {
+  it("renders streamlined under-rail tabs, collapsed search/display controls, and zero emojis", () => {
     const html = renderToString(
       <TerminalBottomDock
         activeTab="positions"
@@ -222,11 +223,13 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain('data-slot="terminal-bottom-dock"');
     expect(html).toContain('data-slot="positions-execution-deck"');
     expect(html).toContain('data-slot="trade-chronometer"');
+    expect(html).toContain('data-slot="dock-search-toggle"');
+    expect(html).toContain('data-slot="dock-display-trigger"');
     expect(html).toContain("Open Positions");
     expect(html).toContain("Trade History");
     expect(html).toContain("News");
-    expect(html).toContain("Deck");
-    expect(html).toContain("Table");
+    expect(html).not.toContain("News:");
+    expect(html).not.toContain("Filter symbol...");
     expect(html).not.toContain("⏱");
   });
 
@@ -546,5 +549,51 @@ describe("TerminalBottomDock", () => {
     expect(mt5Html).toContain("1.00L");
     expect(mt5Html).not.toContain("1 GOLD");
     expect(mt5Html).not.toContain("Edit TP / SL");
+  });
+
+  it("formats HistoryTradesTable open/close prices without floating point artifacts (2 decimals for XAUUSD)", () => {
+    const html = renderToString(
+      <HistoryTradesTable
+        variant="terminal"
+        hideToolbar
+        history={[
+          {
+            ticket: 80398013,
+            symbol: "XAUUSD",
+            type: "SELL",
+            volume: 1.2,
+            openPrice: 3781.2,
+            closePrice: 3755.6999999999994,
+            profit: 30,
+            swap: -0.05,
+            commission: 0,
+            openTime: "2026-12-07T10:08:08.000Z",
+            closeTime: "2026-12-07T12:03:59.000Z",
+            comment: "",
+          },
+          {
+            ticket: 95086344,
+            symbol: "XAUUSD",
+            type: "BUY",
+            volume: 2,
+            openPrice: 3785.2,
+            closePrice: 3778.313097,
+            profit: -14.64,
+            swap: 0.05,
+            commission: 0,
+            openTime: "2026-12-07T08:37:35.000Z",
+            closeTime: "2026-12-07T09:49:06.000Z",
+            comment: "",
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain("3781.20");
+    expect(html).toContain("3755.70");
+    expect(html).toContain("3785.20");
+    expect(html).toContain("3778.31");
+    expect(html).not.toContain("3755.6999999999994");
+    expect(html).not.toContain("3778.313097");
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronsUpDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import type { ProprConditionalLegInput, ProprTpSlMode } from "@/lib/propr/order-builder";
@@ -11,6 +11,7 @@ import {
   offsetToTrigger,
   roundToStep,
   sanitizeDecimalInput,
+  syncTriggerOffsetPair,
   triggerToOffset,
   type OffsetUnit,
   type PartialTpSlRow,
@@ -115,6 +116,7 @@ export function StackedInputBox({
   hint,
   headerAction,
   addonEnd,
+  compact = false,
   className,
   children,
 }: {
@@ -122,6 +124,7 @@ export function StackedInputBox({
   hint?: string;
   headerAction?: React.ReactNode;
   addonEnd: React.ReactNode;
+  compact?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -140,14 +143,15 @@ export function StackedInputBox({
         size="sm"
         onMouseDown={focusChildInput}
         className={cn(
-          "flex-col items-stretch justify-between h-auto! min-h-[54px] w-full min-w-0 px-2.5 py-1.5 gap-1 rounded-lg cursor-text border-border/80 bg-muted/35 hover:bg-muted/45",
+          "flex-col items-stretch justify-between h-auto! w-full min-w-0 rounded-lg cursor-text border-border/85 bg-background/60 hover:bg-muted/35 transition-colors",
+          compact ? "min-h-[42px] px-2 py-1 gap-0.5" : "min-h-[54px] px-2.5 py-1.5 gap-1",
           className,
         )}
       >
-        <div className="flex items-center justify-between gap-1.5 w-full min-w-0 leading-4">
-          <Field.Label className="w-auto! min-w-0 text-[11px] font-medium text-foreground/75 gap-1 leading-4">
+        <div className="flex items-center justify-between gap-1.5 w-full min-w-0 leading-3.5">
+          <Field.Label className="w-auto! min-w-0 text-[10px] font-medium text-muted-foreground gap-1 leading-3.5">
             <Label.Text>{label}</Label.Text>
-            {hint && <Label.Hint className="text-[10px] text-muted-foreground">{hint}</Label.Hint>}
+            {hint && <Label.Hint className="text-[10px] text-muted-foreground/80">{hint}</Label.Hint>}
           </Field.Label>
           {headerAction && <div className="shrink-0 flex items-center">{headerAction}</div>}
         </div>
@@ -198,6 +202,117 @@ export function useProprTpSlState(params: {
   const [partialTps, setPartialTps] = useState<ExtendedPartialRow[]>([]);
   const [partialSls, setPartialSls] = useState<ExtendedPartialRow[]>([]);
   const [partialDraft, setPartialDraft] = useState<PartialDraftState | null>(null);
+
+  const tpOffsetFocusedRef = useRef(false);
+  const slOffsetFocusedRef = useRef(false);
+  const partialOffsetFocusedRef = useRef(false);
+
+  const setTpOffsetFocused = useCallback((focused: boolean) => {
+    tpOffsetFocusedRef.current = focused;
+  }, []);
+  const setSlOffsetFocused = useCallback((focused: boolean) => {
+    slOffsetFocusedRef.current = focused;
+  }, []);
+  const setPartialOffsetFocused = useCallback((focused: boolean) => {
+    partialOffsetFocusedRef.current = focused;
+  }, []);
+
+  const latestEntireRef = useRef({
+    tpTriggerInput,
+    tpOffsetInput,
+    tpOffsetUnit,
+    slTriggerInput,
+    slOffsetInput,
+    slOffsetUnit,
+  });
+  latestEntireRef.current = {
+    tpTriggerInput,
+    tpOffsetInput,
+    tpOffsetUnit,
+    slTriggerInput,
+    slOffsetInput,
+    slOffsetUnit,
+  };
+
+  const prevSyncDepsRef = useRef({ refPrice, side, quantityBase });
+
+  useEffect(() => {
+    const prev = prevSyncDepsRef.current;
+    const refOrSideChanged = prev.refPrice !== refPrice || prev.side !== side;
+    const qtyChanged = prev.quantityBase !== quantityBase;
+    prevSyncDepsRef.current = { refPrice, side, quantityBase };
+    if (!refOrSideChanged && !qtyChanged) return;
+
+    const cur = latestEntireRef.current;
+
+    const nextTp = syncTriggerOffsetPair({
+      kind: "tp",
+      side,
+      entryPrice: refPrice,
+      quantityBase,
+      priceDecimals,
+      triggerInput: cur.tpTriggerInput,
+      offsetInput: cur.tpOffsetInput,
+      offsetUnit: cur.tpOffsetUnit,
+      offsetFocused: tpOffsetFocusedRef.current,
+      refOrSideChanged,
+      qtyChanged,
+    });
+    if (nextTp.triggerInput !== cur.tpTriggerInput) {
+      setTpTriggerInput(nextTp.triggerInput);
+    }
+    if (nextTp.offsetInput !== cur.tpOffsetInput) {
+      setTpOffsetInput(nextTp.offsetInput);
+    }
+
+    const nextSl = syncTriggerOffsetPair({
+      kind: "sl",
+      side,
+      entryPrice: refPrice,
+      quantityBase,
+      priceDecimals,
+      triggerInput: cur.slTriggerInput,
+      offsetInput: cur.slOffsetInput,
+      offsetUnit: cur.slOffsetUnit,
+      offsetFocused: slOffsetFocusedRef.current,
+      refOrSideChanged,
+      qtyChanged,
+    });
+    if (nextSl.triggerInput !== cur.slTriggerInput) {
+      setSlTriggerInput(nextSl.triggerInput);
+    }
+    if (nextSl.offsetInput !== cur.slOffsetInput) {
+      setSlOffsetInput(nextSl.offsetInput);
+    }
+
+    setPartialDraft((prevDraft) => {
+      if (!prevDraft) return prevDraft;
+      const synced = syncTriggerOffsetPair({
+        kind: prevDraft.kind,
+        side,
+        entryPrice: refPrice,
+        quantityBase,
+        priceDecimals,
+        triggerInput: prevDraft.triggerPrice,
+        offsetInput: prevDraft.offsetValue,
+        offsetUnit: prevDraft.offsetUnit,
+        offsetFocused: partialOffsetFocusedRef.current,
+        refOrSideChanged,
+        qtyChanged,
+      });
+      if (
+        synced.triggerInput === prevDraft.triggerPrice &&
+        synced.offsetInput === prevDraft.offsetValue
+      ) {
+        return prevDraft;
+      }
+      return {
+        ...prevDraft,
+        triggerPrice: synced.triggerInput,
+        offsetValue: synced.offsetInput,
+      };
+    });
+  }, [refPrice, side, quantityBase, priceDecimals]);
 
   const handleTpTriggerChange = useCallback(
     (val: string) => {
@@ -622,6 +737,9 @@ export function useProprTpSlState(params: {
     rrComputed,
     activeConditionalLegs,
     resetFromOrders,
+    setTpOffsetFocused,
+    setSlOffsetFocused,
+    setPartialOffsetFocused,
   };
 }
 
@@ -649,6 +767,10 @@ export function ProprTpSlEditor({
 }) {
   const isBuy = side === "buy";
   const isPos = variant === "position";
+  const isCompact = !isPos;
+  const numericInputClass = isCompact
+    ? "h-5! px-0! font-sans text-[13px] font-semibold tabular-nums tracking-tight text-foreground"
+    : "h-5! px-0! font-mono text-xs tabular-nums";
   const shouldReduceMotion = useReducedMotion();
   const smoothEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
   const collapseReveal = (duration = 0.2) => ({
@@ -665,12 +787,18 @@ export function ProprTpSlEditor({
 
     return (
       <Frame variant="plain" className="mt-0">
-        <Frame.Panel className="rounded-xl border border-border bg-card/85 p-2.5 flex flex-col gap-2 divide-y-0">
-          <div className="grid grid-cols-2 gap-2 min-w-0">
+        <Frame.Panel
+          className={cn(
+            "rounded-xl border border-border bg-card/85 flex flex-col divide-y-0",
+            isCompact ? "p-2 gap-1.5" : "p-2.5 gap-2",
+          )}
+        >
+          <div className={cn("grid grid-cols-2 min-w-0", isCompact ? "gap-1.5" : "gap-2")}>
             <StackedInputBox
+              compact={isCompact}
               label="Trigger"
               addonEnd={
-                <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                   {assetMeta.quote}
                 </span>
               }
@@ -702,11 +830,12 @@ export function ProprTpSlEditor({
                   );
                 }}
                 aria-label={`${isTp ? "Take profit" : "Stop loss"} trigger price`}
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
 
             <StackedInputBox
+              compact={isCompact}
               label={isTp ? "Gain" : "Loss"}
               hint="Offset"
               addonEnd={
@@ -737,7 +866,7 @@ export function ProprTpSlEditor({
                       };
                     })
                   }
-                  className="h-5 px-1 gap-0.5 text-[10px] font-mono text-muted-foreground shrink-0"
+                  className="h-5 px-1 gap-0.5 text-[10px] font-semibold text-muted-foreground shrink-0"
                 >
                   <span>{draft.offsetUnit === "percent" ? "%" : "$"}</span>
                   <ChevronsUpDownIcon className="size-2.5" />
@@ -749,6 +878,8 @@ export function ProprTpSlEditor({
                 inputMode="decimal"
                 placeholder=""
                 value={draft.offsetValue}
+                onFocus={() => state.setPartialOffsetFocused(true)}
+                onBlur={() => state.setPartialOffsetFocused(false)}
                 onChange={(e) => {
                   const val = sanitizeDecimalInput(e.target.value, 2);
                   const num = Number(val);
@@ -774,11 +905,12 @@ export function ProprTpSlEditor({
                   );
                 }}
                 aria-label={`${isTp ? "Gain" : "Loss"} offset`}
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
 
             <StackedInputBox
+              compact={isCompact}
               label="Size"
               hint={
                 state.partialDraftComputed.qtyBase > 0
@@ -800,7 +932,7 @@ export function ProprTpSlEditor({
                         : null,
                     )
                   }
-                  className="h-5 px-1 gap-0.5 text-[10px] font-mono text-muted-foreground shrink-0"
+                  className="h-5 px-1 gap-0.5 text-[10px] font-semibold text-muted-foreground shrink-0"
                 >
                   <span>{draft.sizeUnit === "percent" ? "%" : assetMeta.base}</span>
                   <ChevronsUpDownIcon className="size-2.5" />
@@ -820,15 +952,16 @@ export function ProprTpSlEditor({
                   state.setPartialDraft((prev) => (prev ? { ...prev, sizeValue: val } : null));
                 }}
                 aria-label="Partial level size"
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
 
             <StackedInputBox
+              compact={isCompact}
               label="Limit"
               hint="(optional)"
               addonEnd={
-                <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                   {assetMeta.quote}
                 </span>
               }
@@ -843,46 +976,76 @@ export function ProprTpSlEditor({
                   state.setPartialDraft((prev) => (prev ? { ...prev, limitPrice: val } : null));
                 }}
                 aria-label="Optional limit price"
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
           </div>
 
-          <div className="flex flex-col gap-0.5 text-[11px] px-0.5">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Distance</span>
-              <span className="font-mono tabular-nums text-foreground">
-                {state.partialDraftComputed.distancePct != null
-                  ? `${state.partialDraftComputed.distancePct >= 0 ? "+" : ""}${state.partialDraftComputed.distancePct.toFixed(2)}%`
-                  : "—"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
+          {isCompact ? (
+            <div className="flex items-center justify-between gap-2 text-[11px] px-0.5 tabular-nums">
               <span className="text-muted-foreground">
-                {isTp ? "Est. profit" : "Est. loss"}
+                Dist:{" "}
+                <strong className="font-semibold text-foreground">
+                  {state.partialDraftComputed.distancePct != null
+                    ? `${state.partialDraftComputed.distancePct >= 0 ? "+" : ""}${state.partialDraftComputed.distancePct.toFixed(2)}%`
+                    : "—"}
+                </strong>
               </span>
-              <span
-                className={cn(
-                  "font-mono tabular-nums font-medium",
-                  state.partialDraftComputed.estPnl == null
-                    ? "text-foreground"
-                    : state.partialDraftComputed.estPnl >= 0
-                      ? "text-bull"
-                      : "text-bear",
-                )}
-              >
-                {state.partialDraftComputed.estPnl != null
-                  ? formatSignedUsd(state.partialDraftComputed.estPnl)
-                  : "—"}
+              <span className="text-muted-foreground">
+                {isTp ? "Est. PnL:" : "Est. Loss:"}{" "}
+                <strong
+                  className={cn(
+                    "font-semibold",
+                    state.partialDraftComputed.estPnl == null
+                      ? "text-foreground"
+                      : state.partialDraftComputed.estPnl >= 0
+                        ? "text-bull"
+                        : "text-bear",
+                  )}
+                >
+                  {state.partialDraftComputed.estPnl != null
+                    ? formatSignedUsd(state.partialDraftComputed.estPnl)
+                    : "—"}
+                </strong>
               </span>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col gap-0.5 text-[11px] px-0.5">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Distance</span>
+                <span className="font-mono tabular-nums text-foreground">
+                  {state.partialDraftComputed.distancePct != null
+                    ? `${state.partialDraftComputed.distancePct >= 0 ? "+" : ""}${state.partialDraftComputed.distancePct.toFixed(2)}%`
+                    : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  {isTp ? "Est. profit" : "Est. loss"}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono tabular-nums font-medium",
+                    state.partialDraftComputed.estPnl == null
+                      ? "text-foreground"
+                      : state.partialDraftComputed.estPnl >= 0
+                        ? "text-bull"
+                        : "text-bear",
+                  )}
+                >
+                  {state.partialDraftComputed.estPnl != null
+                    ? formatSignedUsd(state.partialDraftComputed.estPnl)
+                    : "—"}
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-1.5">
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size={isCompact ? "xs" : "sm"}
               onClick={() => state.setPartialDraft(null)}
             >
               {isVi ? "Hủy" : "Cancel"}
@@ -890,7 +1053,7 @@ export function ProprTpSlEditor({
             <Button
               type="button"
               variant="default"
-              size="sm"
+              size={isCompact ? "xs" : "sm"}
               disabled={
                 !draft.triggerPrice ||
                 Number(draft.triggerPrice) <= 0 ||
@@ -916,121 +1079,129 @@ export function ProprTpSlEditor({
       "h-7 px-2 first:ps-3! last:pe-3! text-[10px] font-medium tracking-wider uppercase text-foreground/70";
     const dataCellClass = "py-1.5 px-2 first:ps-3! last:pe-3! tabular-nums whitespace-nowrap";
 
+    const isDraftOpen = state.partialDraft?.kind === kind;
+    const showTable = hasRows || !(isCompact && isDraftOpen);
+
     return (
-      <div className="flex flex-col gap-2 w-full min-w-0">
-        <span className="text-[11px] font-medium text-foreground/85">
+      <div className={cn("flex flex-col w-full min-w-0", isCompact ? "gap-1.5" : "gap-2")}>
+        <span className={cn("text-[11px] font-semibold", isTp ? "text-bull" : "text-bear")}>
           {isTp ? "Take Profit" : "Stop Loss"}
         </span>
-        <Table
-          density="compact"
-          containerClassName="w-full overflow-x-auto rounded-lg border border-border/75 bg-muted/20"
-        >
-          <Table.Header>
-            <Table.Row className="bg-muted/35 border-b-0 hover:bg-muted/35">
-              <Table.Head className={headCellClass}>Trigger</Table.Head>
-              <Table.Head align="end" className={headCellClass}>
-                Δ%
-              </Table.Head>
-              <Table.Head align="end" className={headCellClass}>
-                Qty {assetMeta.base}
-              </Table.Head>
-              <Table.Head align="end" className={headCellClass}>
-                Size
-              </Table.Head>
-              <Table.Head
-                align="end"
-                className={cn(headCellClass, hasRows && "pe-1.5!")}
-              >
-                {isTp ? "Est. PnL" : "Est. Loss"}
-              </Table.Head>
-              {hasRows && <Table.Head className="h-7 w-7 ps-0! last:pe-2.5!" aria-label="Actions" />}
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {!hasRows ? (
-              <Table.Row className="hover:bg-transparent">
-                <Table.Cell
-                  colSpan={5}
-                  className="py-3.5 px-3! text-center text-[11px] text-muted-foreground"
+        {showTable && (
+          <Table
+            density="compact"
+            containerClassName="w-full overflow-x-auto rounded-lg border border-border/75 bg-muted/20"
+          >
+            <Table.Header>
+              <Table.Row className="bg-muted/35 border-b-0 hover:bg-muted/35">
+                <Table.Head className={headCellClass}>Trigger</Table.Head>
+                <Table.Head align="end" className={headCellClass}>
+                  Δ%
+                </Table.Head>
+                <Table.Head align="end" className={headCellClass}>
+                  Qty {assetMeta.base}
+                </Table.Head>
+                <Table.Head align="end" className={headCellClass}>
+                  Size
+                </Table.Head>
+                <Table.Head
+                  align="end"
+                  className={cn(headCellClass, hasRows && "pe-1.5!")}
                 >
-                  {isTp ? "No take profit levels yet" : "No stop loss levels yet"}
-                </Table.Cell>
+                  {isTp ? "Est. PnL" : "Est. Loss"}
+                </Table.Head>
+                {hasRows && <Table.Head className="h-7 w-7 ps-0! last:pe-2.5!" aria-label="Actions" />}
               </Table.Row>
-            ) : (
-              rows.map((row) => {
-                const px = Number(row.triggerPrice) || 0;
-                const qty = Number(row.qtyBase) || 0;
-                const deltaPct =
-                  refPrice > 0 && px > 0
-                    ? (((isBuy ? px - refPrice : refPrice - px) / refPrice) * 100)
-                    : 0;
-                const sizeUsd = px * qty;
-                const estPnl =
-                  refPrice > 0 && px > 0 && qty > 0
-                    ? (isBuy ? px - refPrice : refPrice - px) * qty
-                    : 0;
-                return (
-                  <Table.Row
-                    key={row.id}
-                    render={
-                      <motion.tr
-                        initial={shouldReduceMotion ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{
-                          duration: shouldReduceMotion ? 0 : 0.16,
-                          ease: smoothEase,
-                        }}
-                      />
-                    }
-                    className="text-[11px] font-mono border-border/60"
+            </Table.Header>
+            <Table.Body>
+              {!hasRows ? (
+                <Table.Row className="hover:bg-transparent">
+                  <Table.Cell
+                    colSpan={5}
+                    className={cn(
+                      "px-3! text-center text-[11px] text-muted-foreground",
+                      isCompact ? "py-2" : "py-3.5",
+                    )}
                   >
-                    <Table.Cell className={dataCellClass}>
-                      <div className="flex flex-col leading-tight">
-                        <span>${row.triggerPrice}</span>
-                        {row.limitPrice ? (
-                          <span className="text-[9px] text-muted-foreground">
-                            Lim ${row.limitPrice}
-                          </span>
-                        ) : null}
-                      </div>
-                    </Table.Cell>
-                    <Table.Cell align="end" className={cn(dataCellClass, "text-muted-foreground")}>
-                      {refPrice > 0 ? `${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%` : "—"}
-                    </Table.Cell>
-                    <Table.Cell align="end" className={dataCellClass}>
-                      {row.qtyBase}
-                    </Table.Cell>
-                    <Table.Cell align="end" className={cn(dataCellClass, "text-muted-foreground")}>
-                      ${sizeUsd.toFixed(0)}
-                    </Table.Cell>
-                    <Table.Cell
-                      align="end"
-                      className={cn(
-                        dataCellClass,
-                        "pe-1.5!",
-                        isTp ? "text-bull" : "text-bear",
-                      )}
+                    {isTp ? "No take profit levels yet" : "No stop loss levels yet"}
+                  </Table.Cell>
+                </Table.Row>
+              ) : (
+                rows.map((row) => {
+                  const px = Number(row.triggerPrice) || 0;
+                  const qty = Number(row.qtyBase) || 0;
+                  const deltaPct =
+                    refPrice > 0 && px > 0
+                      ? (((isBuy ? px - refPrice : refPrice - px) / refPrice) * 100)
+                      : 0;
+                  const sizeUsd = px * qty;
+                  const estPnl =
+                    refPrice > 0 && px > 0 && qty > 0
+                      ? (isBuy ? px - refPrice : refPrice - px) * qty
+                      : 0;
+                  return (
+                    <Table.Row
+                      key={row.id}
+                      render={
+                        <motion.tr
+                          initial={shouldReduceMotion ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{
+                            duration: shouldReduceMotion ? 0 : 0.16,
+                            ease: smoothEase,
+                          }}
+                        />
+                      }
+                      className="text-[11px] font-sans tabular-nums border-border/60"
                     >
-                      {estPnl !== 0 ? formatSignedUsd(estPnl, 1) : "—"}
-                    </Table.Cell>
-                    <Table.Cell className="py-1.5 ps-0! last:pe-2.5! text-end">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
-                        aria-label={isTp ? "Remove take profit level" : "Remove stop loss level"}
-                        className="size-6 text-muted-foreground hover:text-bear"
+                      <Table.Cell className={dataCellClass}>
+                        <div className="flex flex-col leading-tight">
+                          <span>${row.triggerPrice}</span>
+                          {row.limitPrice ? (
+                            <span className="text-[9px] text-muted-foreground">
+                              Lim ${row.limitPrice}
+                            </span>
+                          ) : null}
+                        </div>
+                      </Table.Cell>
+                      <Table.Cell align="end" className={cn(dataCellClass, "text-muted-foreground")}>
+                        {refPrice > 0 ? `${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%` : "—"}
+                      </Table.Cell>
+                      <Table.Cell align="end" className={dataCellClass}>
+                        {row.qtyBase}
+                      </Table.Cell>
+                      <Table.Cell align="end" className={cn(dataCellClass, "text-muted-foreground")}>
+                        ${sizeUsd.toFixed(0)}
+                      </Table.Cell>
+                      <Table.Cell
+                        align="end"
+                        className={cn(
+                          dataCellClass,
+                          "pe-1.5!",
+                          isTp ? "text-bull" : "text-bear",
+                        )}
                       >
-                        <Trash2Icon className="size-3" />
-                      </Button>
-                    </Table.Cell>
-                  </Table.Row>
-                );
-              })
-            )}
-          </Table.Body>
-        </Table>
+                        {estPnl !== 0 ? formatSignedUsd(estPnl, 1) : "—"}
+                      </Table.Cell>
+                      <Table.Cell className="py-1.5 ps-0! last:pe-2.5! text-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
+                          aria-label={isTp ? "Remove take profit level" : "Remove stop loss level"}
+                          className="size-6 text-muted-foreground hover:text-bear"
+                        >
+                          <Trash2Icon className="size-3" />
+                        </Button>
+                      </Table.Cell>
+                    </Table.Row>
+                  );
+                })
+              )}
+            </Table.Body>
+          </Table>
+        )}
 
         <div className="relative w-full min-w-0 min-h-8">
           <motion.div
@@ -1086,24 +1257,33 @@ export function ProprTpSlEditor({
       variant="segmented"
       value={state.mode}
       onValueChange={(v) => state.setMode(v as ProprTpSlMode)}
-      className="w-full min-w-0 gap-3"
+      className={cn("w-full min-w-0", isCompact ? "gap-1.5" : "gap-3")}
     >
       <Tabs.List className="w-full! grid grid-cols-3 gap-0.5 p-0.5 rounded-lg border-border/80 bg-muted/45 overflow-x-visible! [mask-image:none]! [&_[data-slot=tabs-indicator]]:bg-foreground! [&_[data-slot=tabs-indicator]]:ring-0!">
         <Tabs.Trigger
           value="entire"
-          className="w-full min-w-0 h-7 px-2 text-xs font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!"
+          className={cn(
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!",
+            isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
+          )}
         >
           {isPos ? "Entire Position" : "Entire"}
         </Tabs.Trigger>
         <Tabs.Trigger
           value="risk_reward"
-          className="w-full min-w-0 h-7 px-2 text-xs font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!"
+          className={cn(
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!",
+            isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
+          )}
         >
           Risk/Reward
         </Tabs.Trigger>
         <Tabs.Trigger
           value="partial"
-          className="w-full min-w-0 h-7 px-2 text-xs font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!"
+          className={cn(
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!",
+            isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
+          )}
         >
           {isPos ? "Partial Position" : "Partial"}
         </Tabs.Trigger>
@@ -1112,47 +1292,42 @@ export function ProprTpSlEditor({
       {/* Tab 1: Entire / Entire Position */}
       <Tabs.Content
         value="entire"
-        className="flex flex-col gap-2.5 focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!"
+        className={cn(
+          "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
+          isCompact ? "gap-1.5" : "gap-2.5",
+        )}
       >
         <div className="flex flex-col">
-          <span className="mb-1.5 text-[11px] font-medium text-foreground/80">Take Profit</span>
-          <div className="grid grid-cols-2 gap-2 min-w-0">
+          <div className={cn("flex items-center justify-between gap-2", isCompact ? "mb-1" : "mb-1.5")}>
+            <span className="text-[11px] font-semibold text-bull">Take Profit</span>
+            <div className="inline-flex items-center gap-1.5">
+              {state.tpTriggerInput && (
+                <button
+                  type="button"
+                  onClick={() => state.handleTpTriggerChange("")}
+                  aria-label="Clear Take Profit"
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <XIcon className="size-3" />
+                </button>
+              )}
+              {!state.tpAddLimit && (
+                <button
+                  type="button"
+                  onClick={() => state.setTpAddLimit(true)}
+                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                >
+                  + Limit
+                </button>
+              )}
+            </div>
+          </div>
+          <div className={cn("grid grid-cols-2 min-w-0", isCompact ? "gap-1.5" : "gap-2")}>
             <StackedInputBox
+              compact={isCompact}
               label="Trigger"
-              headerAction={
-                !state.tpAddLimit ? (
-                  <div className="inline-flex items-center gap-1.5">
-                    {state.tpTriggerInput && (
-                      <button
-                        type="button"
-                        onClick={() => state.handleTpTriggerChange("")}
-                        aria-label="Clear Take Profit"
-                        className="text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        <XIcon className="size-3" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => state.setTpAddLimit(true)}
-                      className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                    >
-                      Add limit
-                    </button>
-                  </div>
-                ) : state.tpTriggerInput ? (
-                  <button
-                    type="button"
-                    onClick={() => state.handleTpTriggerChange("")}
-                    aria-label="Clear Take Profit"
-                    className="text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <XIcon className="size-3" />
-                  </button>
-                ) : undefined
-              }
               addonEnd={
-                <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                   {assetMeta.quote}
                 </span>
               }
@@ -1160,7 +1335,7 @@ export function ProprTpSlEditor({
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder=""
+                placeholder="0.00"
                 value={state.tpTriggerInput}
                 onChange={(e) =>
                   state.handleTpTriggerChange(
@@ -1168,11 +1343,12 @@ export function ProprTpSlEditor({
                   )
                 }
                 aria-label="Take profit trigger price"
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
 
             <StackedInputBox
+              compact={isCompact}
               label="Gain"
               hint="Offset"
               addonEnd={
@@ -1181,7 +1357,7 @@ export function ProprTpSlEditor({
                   variant="ghost"
                   size="xs"
                   onClick={state.toggleTpOffsetUnit}
-                  className="h-5 px-1 gap-0.5 text-[10px] font-mono text-muted-foreground shrink-0"
+                  className="h-5 px-1 gap-0.5 text-[10px] font-semibold text-muted-foreground shrink-0"
                   title="Toggle % / $"
                 >
                   <span>{state.tpOffsetUnit === "percent" ? "%" : "$"}</span>
@@ -1192,11 +1368,13 @@ export function ProprTpSlEditor({
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder=""
+                placeholder="0.00"
                 value={state.tpOffsetInput}
+                onFocus={() => state.setTpOffsetFocused(true)}
+                onBlur={() => state.setTpOffsetFocused(false)}
                 onChange={(e) => state.handleTpOffsetChange(sanitizeDecimalInput(e.target.value, 2))}
                 aria-label="Take profit offset"
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
           </div>
@@ -1209,6 +1387,7 @@ export function ProprTpSlEditor({
               >
                 <div className="pt-1.5">
                   <StackedInputBox
+                    compact={isCompact}
                     label="Limit"
                     hint="(optional)"
                     headerAction={
@@ -1224,7 +1403,7 @@ export function ProprTpSlEditor({
                       </button>
                     }
                     addonEnd={
-                      <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+                      <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                         {assetMeta.quote}
                       </span>
                     }
@@ -1240,7 +1419,7 @@ export function ProprTpSlEditor({
                         )
                       }
                       aria-label="Take profit limit price"
-                      className="h-5! px-0! font-mono text-xs tabular-nums"
+                      className={numericInputClass}
                     />
                   </StackedInputBox>
                 </div>
@@ -1250,44 +1429,36 @@ export function ProprTpSlEditor({
         </div>
 
         <div className="flex flex-col">
-          <span className="mb-1.5 text-[11px] font-medium text-foreground/80">Stop Loss</span>
-          <div className="grid grid-cols-2 gap-2 min-w-0">
+          <div className={cn("flex items-center justify-between gap-2", isCompact ? "mb-1" : "mb-1.5")}>
+            <span className="text-[11px] font-semibold text-bear">Stop Loss</span>
+            <div className="inline-flex items-center gap-1.5">
+              {state.slTriggerInput && (
+                <button
+                  type="button"
+                  onClick={() => state.handleSlTriggerChange("")}
+                  aria-label="Clear Stop Loss"
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <XIcon className="size-3" />
+                </button>
+              )}
+              {!state.slAddLimit && (
+                <button
+                  type="button"
+                  onClick={() => state.setSlAddLimit(true)}
+                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                >
+                  + Limit
+                </button>
+              )}
+            </div>
+          </div>
+          <div className={cn("grid grid-cols-2 min-w-0", isCompact ? "gap-1.5" : "gap-2")}>
             <StackedInputBox
+              compact={isCompact}
               label="Trigger"
-              headerAction={
-                !state.slAddLimit ? (
-                  <div className="inline-flex items-center gap-1.5">
-                    {state.slTriggerInput && (
-                      <button
-                        type="button"
-                        onClick={() => state.handleSlTriggerChange("")}
-                        aria-label="Clear Stop Loss"
-                        className="text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        <XIcon className="size-3" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => state.setSlAddLimit(true)}
-                      className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                    >
-                      Add limit
-                    </button>
-                  </div>
-                ) : state.slTriggerInput ? (
-                  <button
-                    type="button"
-                    onClick={() => state.handleSlTriggerChange("")}
-                    aria-label="Clear Stop Loss"
-                    className="text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <XIcon className="size-3" />
-                  </button>
-                ) : undefined
-              }
               addonEnd={
-                <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                   {assetMeta.quote}
                 </span>
               }
@@ -1295,7 +1466,7 @@ export function ProprTpSlEditor({
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder=""
+                placeholder="0.00"
                 value={state.slTriggerInput}
                 onChange={(e) =>
                   state.handleSlTriggerChange(
@@ -1303,11 +1474,12 @@ export function ProprTpSlEditor({
                   )
                 }
                 aria-label="Stop loss trigger price"
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
 
             <StackedInputBox
+              compact={isCompact}
               label="Loss"
               hint="Offset"
               addonEnd={
@@ -1316,7 +1488,7 @@ export function ProprTpSlEditor({
                   variant="ghost"
                   size="xs"
                   onClick={state.toggleSlOffsetUnit}
-                  className="h-5 px-1 gap-0.5 text-[10px] font-mono text-muted-foreground shrink-0"
+                  className="h-5 px-1 gap-0.5 text-[10px] font-semibold text-muted-foreground shrink-0"
                   title="Toggle % / $"
                 >
                   <span>{state.slOffsetUnit === "percent" ? "%" : "$"}</span>
@@ -1327,11 +1499,13 @@ export function ProprTpSlEditor({
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder=""
+                placeholder="0.00"
                 value={state.slOffsetInput}
+                onFocus={() => state.setSlOffsetFocused(true)}
+                onBlur={() => state.setSlOffsetFocused(false)}
                 onChange={(e) => state.handleSlOffsetChange(sanitizeDecimalInput(e.target.value, 2))}
                 aria-label="Stop loss offset"
-                className="h-5! px-0! font-mono text-xs tabular-nums"
+                className={numericInputClass}
               />
             </StackedInputBox>
           </div>
@@ -1344,6 +1518,7 @@ export function ProprTpSlEditor({
               >
                 <div className="pt-1.5">
                   <StackedInputBox
+                    compact={isCompact}
                     label="Limit"
                     hint="(optional)"
                     headerAction={
@@ -1359,7 +1534,7 @@ export function ProprTpSlEditor({
                       </button>
                     }
                     addonEnd={
-                      <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+                      <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                         {assetMeta.quote}
                       </span>
                     }
@@ -1375,7 +1550,7 @@ export function ProprTpSlEditor({
                         )
                       }
                       aria-label="Stop loss limit price"
-                      className="h-5! px-0! font-mono text-xs tabular-nums"
+                      className={numericInputClass}
                     />
                   </StackedInputBox>
                 </div>
@@ -1388,18 +1563,22 @@ export function ProprTpSlEditor({
       {/* Tab 2: Risk/Reward */}
       <Tabs.Content
         value="risk_reward"
-        className="flex flex-col gap-2.5 focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!"
+        className={cn(
+          "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
+          isCompact ? "gap-1.5" : "gap-2.5",
+        )}
       >
         {quantityBase <= 0 && (
           <p className="text-[11px] font-medium text-warn">
             {isVi ? "Hãy nhập khối lượng lệnh trước" : "Set a trade quantity first"}
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2">
+        <div className={cn("grid grid-cols-2", isCompact ? "gap-1.5" : "gap-2")}>
           <StackedInputBox
+            compact={isCompact}
             label="Stop Loss"
             addonEnd={
-              <span className="shrink-0 text-[10px] font-mono text-muted-foreground select-none">
+              <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
                 {assetMeta.quote}
               </span>
             }
@@ -1411,11 +1590,12 @@ export function ProprTpSlEditor({
               value={state.rrSlUsdInput}
               onChange={(e) => state.setRrSlUsdInput(sanitizeDecimalInput(e.target.value, 2))}
               aria-label="Stop loss risk USDC"
-              className="h-5! px-0! text-right font-mono text-xs tabular-nums"
+              className={cn(numericInputClass, "text-right")}
             />
           </StackedInputBox>
 
           <StackedInputBox
+            compact={isCompact}
             label="Take Profit"
             addonEnd={
               <Button
@@ -1423,7 +1603,7 @@ export function ProprTpSlEditor({
                 variant="ghost"
                 size="xs"
                 onClick={() => state.setRrRewardUnit((u) => (u === "usd" ? "rr" : "usd"))}
-                className="h-5 px-1 gap-0.5 text-[10px] font-mono text-muted-foreground shrink-0"
+                className="h-5 px-1 gap-0.5 text-[10px] font-semibold text-muted-foreground shrink-0"
                 title="Toggle USDC / R:R"
               >
                 <span>{state.rrRewardUnit === "usd" ? assetMeta.quote : "R"}</span>
@@ -1438,37 +1618,37 @@ export function ProprTpSlEditor({
               value={state.rrTpInput}
               onChange={(e) => state.setRrTpInput(sanitizeDecimalInput(e.target.value, 2))}
               aria-label="Take profit reward"
-              className="h-5! px-0! text-right font-mono text-xs tabular-nums"
+              className={cn(numericInputClass, "text-right")}
             />
           </StackedInputBox>
         </div>
 
-        <div className="flex flex-col gap-1.5 text-xs pt-0.5">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Trigger Price</span>
-            <span className="font-mono tabular-nums text-foreground">
+        <div className={cn("grid grid-cols-2 gap-x-3 text-[11px] pt-0.5", isCompact ? "gap-y-1" : "gap-y-1.5")}>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-muted-foreground">TP Trig</span>
+            <span className="font-sans font-semibold tabular-nums text-foreground">
               {state.rrComputed.tpTrigger
                 ? formatPrice(state.rrComputed.tpTrigger, assetMeta.priceDecimals)
                 : "—"}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Take Profit</span>
-            <span className="font-mono tabular-nums text-bull">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-muted-foreground">TP PnL</span>
+            <span className="font-sans font-semibold tabular-nums text-bull">
               {state.rrComputed.tpGainUsd ? `+${formatUsd(state.rrComputed.tpGainUsd)}` : "—"}
             </span>
           </div>
-          <div className="flex items-center justify-between pt-0.5">
-            <span className="text-muted-foreground">Trigger Price</span>
-            <span className="font-mono tabular-nums text-foreground">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-muted-foreground">SL Trig</span>
+            <span className="font-sans font-semibold tabular-nums text-foreground">
               {state.rrComputed.slTrigger
                 ? formatPrice(state.rrComputed.slTrigger, assetMeta.priceDecimals)
                 : "—"}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Stop Loss</span>
-            <span className="font-mono tabular-nums text-bear">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-muted-foreground">SL Loss</span>
+            <span className="font-sans font-semibold tabular-nums text-bear">
               {state.rrComputed.slLossUsd ? `-${formatUsd(state.rrComputed.slLossUsd)}` : "—"}
             </span>
           </div>
@@ -1478,7 +1658,10 @@ export function ProprTpSlEditor({
       {/* Tab 3: Partial / Partial Position */}
       <Tabs.Content
         value="partial"
-        className="flex flex-col gap-2.5 focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!"
+        className={cn(
+          "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
+          isCompact ? "gap-1.5" : "gap-2.5",
+        )}
       >
         {renderPartialSection("tp")}
         {renderPartialSection("sl")}

@@ -7,6 +7,7 @@ import {
   offsetToTrigger,
   sanitizeDecimalInput,
   sanitizeIntegerInput,
+  syncTriggerOffsetPair,
   triggerToOffset,
 } from "./propr-order-math";
 import type { ProprDerivedAccountRisk } from "@/lib/propr/types";
@@ -163,5 +164,98 @@ describe("Propr Order Math", () => {
     });
     expect(funded.estimatedPassPrice).toBeNull();
     expect(funded.estimatedBreachPrice).toBeCloseTo(3908.3, 2);
+  });
+
+  test("syncTriggerOffsetPair updates TP and SL percent offsets when limit price is entered or changed", () => {
+    const tpUpdated = syncTriggerOffsetPair({
+      kind: "tp",
+      side: "buy",
+      entryPrice: 3762.35,
+      quantityBase: 1.2,
+      priceDecimals: 2,
+      triggerInput: "3780.01",
+      offsetInput: "0.53",
+      offsetUnit: "percent",
+      refOrSideChanged: true,
+      qtyChanged: false,
+    });
+    expect(tpUpdated).toEqual({ triggerInput: "3780.01", offsetInput: "0.47" });
+
+    const slUpdated = syncTriggerOffsetPair({
+      kind: "sl",
+      side: "buy",
+      entryPrice: 3762.35,
+      quantityBase: 1.2,
+      priceDecimals: 2,
+      triggerInput: "3756.46",
+      offsetInput: "",
+      offsetUnit: "percent",
+      refOrSideChanged: true,
+      qtyChanged: false,
+    });
+    expect(slUpdated).toEqual({ triggerInput: "3756.46", offsetInput: "0.16" });
+
+    // Clears invalid offset when limit price moves past trigger for Buy/Long
+    const tpInvalid = syncTriggerOffsetPair({
+      kind: "tp",
+      side: "buy",
+      entryPrice: 3790,
+      quantityBase: 1.2,
+      priceDecimals: 2,
+      triggerInput: "3780.01",
+      offsetInput: "0.47",
+      offsetUnit: "percent",
+      refOrSideChanged: true,
+      qtyChanged: false,
+    });
+    expect(tpInvalid).toEqual({ triggerInput: "3780.01", offsetInput: "" });
+  });
+
+  test("syncTriggerOffsetPair handles usd offset updates, empty-trigger rescue, and focus guard", () => {
+    // Updates USD offset when limit price or quantity changes
+    const usdUpdated = syncTriggerOffsetPair({
+      kind: "tp",
+      side: "buy",
+      entryPrice: 3762.35,
+      quantityBase: 2,
+      priceDecimals: 2,
+      triggerInput: "3780.01",
+      offsetInput: "21.19",
+      offsetUnit: "usd",
+      refOrSideChanged: false,
+      qtyChanged: true,
+    });
+    expect(usdUpdated).toEqual({ triggerInput: "3780.01", offsetInput: "35.32" });
+
+    // Rescues orphaned offset when refPrice transitions from 0 to a limit price
+    const rescued = syncTriggerOffsetPair({
+      kind: "tp",
+      side: "buy",
+      entryPrice: 3762.35,
+      quantityBase: 1.2,
+      priceDecimals: 2,
+      triggerInput: "",
+      offsetInput: "0.47",
+      offsetUnit: "percent",
+      refOrSideChanged: true,
+      qtyChanged: false,
+    });
+    expect(rescued).toEqual({ triggerInput: "3780.03", offsetInput: "0.47" });
+
+    // Does not overwrite offset while user is actively typing in the offset input
+    const focused = syncTriggerOffsetPair({
+      kind: "tp",
+      side: "buy",
+      entryPrice: 3762.35,
+      quantityBase: 1.2,
+      priceDecimals: 2,
+      triggerInput: "3780.01",
+      offsetInput: "1.",
+      offsetUnit: "percent",
+      offsetFocused: true,
+      refOrSideChanged: true,
+      qtyChanged: false,
+    });
+    expect(focused).toEqual({ triggerInput: "3780.01", offsetInput: "1." });
   });
 });

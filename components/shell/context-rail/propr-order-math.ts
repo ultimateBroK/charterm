@@ -188,6 +188,81 @@ export function offsetToTrigger(params: {
 }
 
 /**
+ * Re-synchronizes a Trigger/Offset input pair when entry reference price,
+ * order side, or quantity changes (unless the user is actively typing in offset).
+ */
+export function syncTriggerOffsetPair(params: {
+  kind: "tp" | "sl";
+  side: ProprOrderSide;
+  entryPrice: number;
+  quantityBase: number;
+  priceDecimals: number;
+  triggerInput: string;
+  offsetInput: string;
+  offsetUnit: OffsetUnit;
+  offsetFocused?: boolean;
+  refOrSideChanged: boolean;
+  qtyChanged: boolean;
+}): { triggerInput: string; offsetInput: string } {
+  const {
+    kind,
+    side,
+    entryPrice,
+    quantityBase,
+    priceDecimals,
+    triggerInput,
+    offsetInput,
+    offsetUnit,
+    offsetFocused = false,
+    refOrSideChanged,
+    qtyChanged,
+  } = params;
+
+  if (offsetFocused) {
+    return { triggerInput, offsetInput };
+  }
+  if (!refOrSideChanged && !(qtyChanged && offsetUnit === "usd")) {
+    return { triggerInput, offsetInput };
+  }
+
+  if (triggerInput.trim() !== "") {
+    const trigNum = Number(triggerInput);
+    const nextOffset = triggerToOffset({
+      kind,
+      side,
+      entryPrice,
+      triggerPrice: trigNum,
+      quantityBase,
+      unit: offsetUnit,
+    });
+    return {
+      triggerInput,
+      offsetInput: nextOffset != null && nextOffset > 0 ? nextOffset.toFixed(2) : "",
+    };
+  }
+
+  if (offsetInput.trim() !== "") {
+    const offNum = Number(offsetInput);
+    const nextTrigger = offsetToTrigger({
+      kind,
+      side,
+      entryPrice,
+      offsetValue: offNum,
+      quantityBase,
+      unit: offsetUnit,
+    });
+    if (nextTrigger != null && nextTrigger > 0) {
+      return {
+        triggerInput: nextTrigger.toFixed(priceDecimals),
+        offsetInput,
+      };
+    }
+  }
+
+  return { triggerInput, offsetInput };
+}
+
+/**
  * Computes Risk/Reward mode trigger prices from dollar risk (SL) and reward (TP or R:R multiple).
  */
 export function computeRiskRewardTriggers(params: {
