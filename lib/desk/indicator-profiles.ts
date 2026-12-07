@@ -5,7 +5,7 @@
  * 1. pa_sr (Default): S/R · Price Action (ATR S/R Zones + Location-Gated PA Triggers)
  * 2. sr_pure: Support & Resistance (ATR S/R Zones + HTF PDH/PDL/PWH/PWL Levels)
  * 3. pa_pure: Price Action Thuần (BOS/CHoCH Structure + Location-Gated PA + MTF Bias)
- * 4. smc_core: SMC Core (BOS/CHoCH/MSS + EQ 50% + Fresh OB/FVG + Liquidity Sweeps + Killzone Ribbon)
+ * 4. smc_core: SMC Core (BOS/CHoCH/MSS + EQ 50% + Fresh OB/FVG + Liquidity Sweeps + Killzone Boxes)
  * 5. unified_a_plus: Hợp Lưu 4 Tầng A+ (S/R Zones + Structure + Fresh OB/FVG + Liquidity + PA Triggers)
  * 6. clean: Nến Trơn (100% Naked Candlesticks)
  */
@@ -84,7 +84,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     pa: true,
     mtf_dash: true,
   },
-  /** 4. SMC Core (BOS/CHoCH/MSS + EQ 50% + Fresh OB/FVG + Liquidity Sweeps + Killzone Ribbon) */
+  /** 4. SMC Core (BOS/CHoCH/MSS + EQ 50% + Fresh OB/FVG + Liquidity Sweeps + Killzone Boxes) */
   smc_core: {
     ...allOff(),
     structure: true,
@@ -168,13 +168,13 @@ export const INDICATOR_PRESETS_META: Record<
     label: "SMC Core",
     shortLabel: "SMC Core",
     icon: "Boxes",
-    desc: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzone dạng dải",
+    desc: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzone dạng khung",
     labelVi: "SMC Core",
     labelEn: "SMC Core",
     shortLabelVi: "SMC Core",
     shortLabelEn: "SMC Core",
-    descVi: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzone dạng dải",
-    descEn: "Pure SMC suite: BOS/MSS + EQ 50% + fresh OB/FVG + BSL/SSL sweeps + top Killzone ribbon",
+    descVi: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzone dạng khung",
+    descEn: "Pure SMC suite: BOS/MSS + EQ 50% + fresh OB/FVG + BSL/SSL sweeps + Killzone boxes",
   },
   unified_a_plus: {
     label: "Hợp Lưu 4 Tầng A+",

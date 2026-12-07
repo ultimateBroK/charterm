@@ -98,7 +98,7 @@ describe("Indicator presets & constants", () => {
     assert.equal(p.ema, false);
   });
 
-  it("smc_core preset enables structure, OB/FVG, liquidity sweeps, and killzone ribbon without VWAP/Pivots/EMA", () => {
+  it("smc_core preset enables structure, OB/FVG, liquidity sweeps, and killzone boxes without VWAP/Pivots/EMA", () => {
     const p = PRESETS.smc_core;
     assert.equal(p.structure, true);
     assert.equal(p.ob, true);

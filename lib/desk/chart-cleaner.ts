@@ -1556,10 +1556,9 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     }
   }
 
-  // 3. ICT Killzones (always top 3px timeline ribbon — zero candle occlusion, max M30)
+  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
   if (indicators.kz && suite?.killzones && isKillzoneVisibleTimeframe(options.timeframe)) {
-    const kzList = suite.killzones.slice(-12);
-    for (const kz of kzList) {
+    for (const kz of suite.killzones) {
       let col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.12)";
       let borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.55)";
       let txtCol = isDark ? "#93C5FD" : "#1D4ED8";
@@ -1604,11 +1603,11 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: txtCol,
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-center",
-        midline: false,
+        midline: true,
         midlineLabel: "50%",
         midlineColor: txtCol,
         glassStyle: true,
-        displayMode: "ribbon",
+        displayMode: "box",
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,

@@ -170,10 +170,10 @@ const INDICATOR_DETAILS: Array<{
   {
     key: "kz",
     group: "core",
-    labelVi: "Phiên ICT Killzones (Dải Ribbon)",
-    labelEn: "ICT Killzones (Top Ribbon)",
-    descVi: "Khung giờ Á, London, NY Open dạng dải ribbon 3px không che nến",
-    descEn: "Asian, London, NY Open sessions as a clean 3px top timeline ribbon",
+    labelVi: "Phiên ICT Killzones",
+    labelEn: "ICT Killzone Sessions",
+    descVi: "Khung giá High/Low phiên Á, London, NY Open kèm đường 50% (tối đa đến khung M30)",
+    descEn: "High/Low session boxes for Asian, London, NY Open with 50% midline (max M30 timeframe)",
     color: "#A855F7",
   },
   {

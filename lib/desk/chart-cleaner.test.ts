@@ -309,7 +309,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(inZoneOb.midlineVisibility, "always");
     });
 
-    it("renders ICT Killzone always as clean top timeline ribbon without candle occlusion", () => {
+    it("renders ICT Killzone as price-bounded box with 50% midline", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
         indicators: KEY_LEVELS_VIS,
@@ -318,8 +318,8 @@ describe("Chart Cleaner Suite", () => {
       const kz = boxes.find((b) => b.kind === "session");
       assert.ok(kz);
       assert.equal(kz.subKind, "killzone");
-      assert.equal(kz.displayMode, "ribbon");
-      assert.equal(kz.midline, false);
+      assert.equal(kz.displayMode, "box");
+      assert.equal(kz.midline, true);
       assert.equal(kz.top, 2175);
       assert.equal(kz.bottom, 2150);
       assert.ok(kz.label?.includes("London"));
@@ -1467,7 +1467,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(trails[0]?.opacity, 0.28);
     });
 
-    it("keeps Killzone as top ribbon + always-visible OB 50% MT + compactLabel without any toggle", () => {
+    it("keeps Killzone as box + always-visible OB 50% MT + compactLabel without any toggle", () => {
       const boxes = buildCleanBoxes({
         suite: mockSuiteData,
         indicators: PRESETS.smc_core,
@@ -1476,7 +1476,8 @@ describe("Chart Cleaner Suite", () => {
         atrValue: 5,
       });
       const kz = boxes.find((b) => b.subKind === "killzone");
-      assert.equal(kz?.displayMode, "ribbon");
+      assert.equal(kz?.displayMode, "box");
+      assert.equal(kz?.midline, true);
       const bullOb = boxes.find((b) => b.id.startsWith("smc-bull-ob-"));
       assert.equal(bullOb?.midlineVisibility, "always");
 
