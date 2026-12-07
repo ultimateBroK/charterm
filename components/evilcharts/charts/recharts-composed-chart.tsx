@@ -803,9 +803,6 @@ const CustomBar = ({
   const hitAreaWidth = background?.width ?? width;
   const hitAreaHeight = background?.height ?? height;
 
-  // motion.dev grow-in props for this bar — an empty object once it has finished
-  const grow = getBarGrowAnimation(animationType, index, dataLength, introStartedAt) ?? {};
-
   const getFill = () => {
     switch (variant) {
       case "hatched":
@@ -839,39 +836,72 @@ const CustomBar = ({
   const absHeight = Math.abs(height);
   const absWidth = Math.abs(width);
 
+  // Skip rendering and animating zero-size bars (e.g. inactive side of stacked pnlPos/pnlNeg)
+  if (absHeight <= 0 || absWidth <= 0) {
+    return hitArea ? <g style={cursorStyle} onClick={onClick}>{hitArea}</g> : <g />;
+  }
+
+  const baselineY = height < 0 ? realY : realY + absHeight;
+  const originX = realX + absWidth / 2;
+
+  // motion.dev grow-in props for this bar — null once it has finished or animation is off
+  const grow = getBarGrowAnimation(
+    animationType,
+    index,
+    dataLength,
+    introStartedAt,
+    originX,
+    baselineY,
+  );
+  const hoverTransitionClass =
+    isClickable || enableHoverHighlight ? "transition-opacity duration-200" : undefined;
+
   if (variant === "stripped") {
+    const content = (
+      <>
+        <rect x={realX} y={realY} width={absWidth} height={absHeight} fill={getFill()} />
+        <rect x={realX} y={realY} width={absWidth} height={2} fill={`url(#${id}-bar-colors)`} />
+      </>
+    );
     return (
       <g style={cursorStyle} onClick={onClick}>
-        <motion.g
-          {...grow}
-          filter={filter}
-          opacity={fillOpacity}
-          className="transition-opacity duration-200"
-        >
-          <rect x={realX} y={realY} width={absWidth} height={absHeight} fill={getFill()} />
-          <rect x={realX} y={realY} width={absWidth} height={2} fill={`url(#${id}-bar-colors)`} />
-        </motion.g>
+        {grow ? (
+          <motion.g
+            {...grow}
+            filter={filter}
+            opacity={fillOpacity}
+            className={hoverTransitionClass}
+          >
+            {content}
+          </motion.g>
+        ) : (
+          <g filter={filter} opacity={fillOpacity} className={hoverTransitionClass}>
+            {content}
+          </g>
+        )}
         {hitArea}
       </g>
     );
   }
 
+  const barRect = (
+    <rect
+      x={realX}
+      y={realY}
+      width={absWidth}
+      height={absHeight}
+      rx={barRadius}
+      ry={barRadius}
+      fill={getFill()}
+      opacity={fillOpacity}
+      filter={filter}
+      className={hoverTransitionClass}
+    />
+  );
+
   return (
     <g style={cursorStyle} onClick={onClick}>
-      <motion.g {...grow}>
-        <rect
-          x={realX}
-          y={realY}
-          width={absWidth}
-          height={absHeight}
-          rx={barRadius}
-          ry={barRadius}
-          fill={getFill()}
-          opacity={fillOpacity}
-          filter={filter}
-          className="transition-opacity duration-200"
-        />
-      </motion.g>
+      {grow ? <motion.g {...grow}>{barRect}</motion.g> : barRect}
       {hitArea}
     </g>
   );
@@ -893,6 +923,8 @@ const getBarGrowAnimation = (
   index: number,
   dataLength: number,
   introStartedAt: number,
+  originX: number,
+  baselineY: number,
 ) => {
   if (animationType === "none" || index < 0 || dataLength <= 0) return null;
 
@@ -915,8 +947,10 @@ const getBarGrowAnimation = (
       step = index;
   }
 
-  const startMs = step * BAR_STAGGER * 1000;
-  const durationMs = BAR_GROW_DURATION * 1000;
+  // Cap total stagger spread so dense daily charts finish crisply without main-thread churn
+  const stepMs = lastIndex > 0 ? Math.min(BAR_STAGGER * 1000, 360 / lastIndex) : 0;
+  const startMs = step * stepMs;
+  const durationMs = dataLength > 15 ? 320 : BAR_GROW_DURATION * 1000;
   const endMs = startMs + durationMs;
   const elapsed = Date.now() - introStartedAt;
 
@@ -934,7 +968,7 @@ const getBarGrowAnimation = (
       ease: REVEAL_EASE,
       delay: Math.max(0, startMs - elapsed) / 1000,
     },
-    style: { originY: 1 }, // grow upward from the baseline
+    style: { transformOrigin: `${originX}px ${baselineY}px` }, // explicit SVG origin avoids getBBox()
   };
 };
 

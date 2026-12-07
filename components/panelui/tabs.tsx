@@ -90,12 +90,12 @@ const tabsVariants = tv({
   variants: {
     variant: {
       segmented: {
-        list: 'w-fit gap-0.5 rounded-xl border border-border-subtle bg-muted/70 backdrop-blur-md p-1 dark:bg-input/20',
+        list: 'w-fit gap-0.5 rounded-xl border border-border-subtle bg-muted/80 p-1 dark:bg-input/25',
         trigger: 'h-8 rounded-lg px-3',
         indicator: [
           'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) rounded-lg',
-          'bg-card/88 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] ring-1 ring-border dark:bg-input/48 dark:ring-border-strong/70',
-          `transition-[left,top,width,height] duration-300 ${EASE} motion-reduce:transition-none`,
+          'bg-card/95 shadow-[var(--btn-frosted-shadow)] ring-1 ring-border dark:bg-input/60 dark:ring-border-strong/70',
+          `transition-[left,top,width,height] duration-250 ${EASE} motion-reduce:transition-none`,
         ],
       },
       underline: {

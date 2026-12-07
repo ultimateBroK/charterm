@@ -3,8 +3,8 @@
 import React from "react";
 import { motion } from "motion/react";
 
-export const REVEAL_DURATION = 1.0;
-export const REVEAL_EASE = [0.25, 1, 0.5, 1] as const;
+export const REVEAL_DURATION = 0.55;
+export const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 export type RevealAnimationType =
   | "from-left"
