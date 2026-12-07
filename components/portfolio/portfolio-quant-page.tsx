@@ -11,7 +11,7 @@ import { AccountSpine } from "@/components/portfolio/account-spine";
 import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
 const SPINE_COLLAPSED_STORAGE_KEY = "charterm:portfolio-spine-collapsed";
-const PORTFOLIO_TAB_ORDER = ["mt5", "gate", "journal", "shadow"] as const;
+const PORTFOLIO_TAB_ORDER = ["mt5", "journal", "shadow", "gate"] as const;
 
 const Mt5Dashboard = lazy(() =>
   import("@/components/mt5/mt5-dashboard").then((m) => ({

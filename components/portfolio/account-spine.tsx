@@ -117,11 +117,32 @@ export function AccountSpine({
   const isFreeSameAsEquity = Math.abs(freeMargin - equity) < 0.01;
 
   const isMock = source === "demo" || (!isLiveConnected && account.login === 88492015);
-  const accountAge = useMemo(() => calculateAccountAgeFromTrades(history, positions), [history, positions]);
+  const openPositionsCount = positions.length;
+  const accountBaseLogin = account.login;
+  const accountBaseName = account.name;
+  const accountBaseInitial = account.initialBalance;
+  const accountBaseBalance = account.balance;
+  const accountAge = useMemo(() => calculateAccountAgeFromTrades(history, positions), [history, openPositionsCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Recompute closed-trade overview only when closed history, position count, or base capital change —
+  // avoids full recalculation on every 0.5s floating equity/price tick.
   const overview = useMemo(
-    () => calculateTradingOverview(history, positions, account, 3, isMock),
-    [history, positions, account, isMock]
+    () =>
+      calculateTradingOverview(
+        history,
+        positions,
+        {
+          ...account,
+          login: accountBaseLogin,
+          name: accountBaseName,
+          initialBalance: accountBaseInitial,
+          balance: accountBaseBalance,
+        },
+        3,
+        isMock,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [history, openPositionsCount, accountBaseLogin, accountBaseName, accountBaseInitial, accountBaseBalance, isMock],
   );
 
   const propBufferVm = useMemo(() => derivePropBufferViewModel(risk), [risk]);

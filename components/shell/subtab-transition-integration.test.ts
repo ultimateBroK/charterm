@@ -32,9 +32,9 @@ describe("Hub subtab 120fps transitions", () => {
     expect(resolveSubtabDirection(macroOrder, "sessions", "calendar")).toBe("forward");
     expect(resolveSubtabDirection(macroOrder, "correlation", "sessions")).toBe("backward");
 
-    const portfolioOrder = ["mt5", "gate", "journal", "shadow"] as const;
+    const portfolioOrder = ["mt5", "journal", "shadow", "gate"] as const;
     expect(resolveSubtabDirection(portfolioOrder, "mt5", "shadow")).toBe("forward");
-    expect(resolveSubtabDirection(portfolioOrder, "shadow", "gate")).toBe("backward");
+    expect(resolveSubtabDirection(portfolioOrder, "gate", "shadow")).toBe("backward");
 
     const playbookOrder = ["funnel", "pretrade", "live", "backtest"] as const;
     expect(resolveSubtabDirection(playbookOrder, "funnel", "pretrade")).toBe("forward");

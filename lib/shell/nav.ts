@@ -95,9 +95,9 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   ],
   "/portfolio": [
     { id: "mt5", href: "/portfolio", labelVi: "Tài Khoản Live", labelEn: "Live Account", shortLabelVi: "Live", shortLabelEn: "Live" },
-    { id: "gate", href: "/portfolio?tab=gate", labelVi: "Gate Tài Chính", labelEn: "Gate Finance", shortLabelVi: "Gate", shortLabelEn: "Gate" },
     { id: "backtest", href: "/portfolio?tab=backtest", labelVi: "Nhật Ký Giao Dịch", labelEn: "Trade Journal", shortLabelVi: "Nhật Ký", shortLabelEn: "Journal" },
     { id: "shadow", href: "/portfolio?tab=shadow", labelVi: "Shadow & Tâm Lý", labelEn: "Shadow & Biases", shortLabelVi: "Shadow", shortLabelEn: "Shadow" },
+    { id: "gate", href: "/portfolio?tab=gate", labelVi: "Gate Tài Chính", labelEn: "Gate Finance", shortLabelVi: "Gate", shortLabelEn: "Gate" },
   ],
   "/chat": [
     { id: "chat", href: "/chat", labelVi: "AI Copilot", labelEn: "AI Copilot" },
