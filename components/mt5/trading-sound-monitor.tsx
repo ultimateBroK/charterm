@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   DEFAULT_TRADING_SOUND_SETTINGS,
   sanitizeTradingSoundSettings,
@@ -15,11 +15,23 @@ import {
   unlockTradingAudio,
 } from "@/lib/audio/trading-sound";
 import { TRADING_SOUND_EVENT_META } from "@/lib/audio/sound-packs";
-import type { Mt5TradeEvent } from "@/lib/mt5/trade-events";
+import type { Mt5TradeEvent, Mt5TradeEventPayload } from "@/lib/mt5/trade-events";
+import {
+  PROPR_ORDERS_CHANGED_EVENT,
+  type ProprOrdersMutationDetail,
+} from "@/lib/propr/optimistic-sync";
+import {
+  mapProprMutationToTradeEvent,
+  mapProprWsEventToTradeEvent,
+} from "@/lib/propr/trade-sound-events";
+import type { ProprWsEvent } from "@/lib/propr/types";
+import { formatTradeVolume } from "@/lib/propr/volume-unit";
+import { useToast, type ToastType } from "@/components/panelui/toast";
 import { useI18n } from "@/lib/i18n";
 
 const CHANNEL_NAME = "charterm:trading-sound";
 const LAST_SEQ_STORAGE_KEY = "charterm:trading-sound-last-seq";
+const PROPR_CLAIM_TTL_MS = 5_000;
 
 export function shouldSkipClaimedTradeSeq(
   storedRaw: string | null,
@@ -43,9 +55,144 @@ export function shouldSkipClaimedTradeSeq(
   return storedSeq >= seq && storedSeq - seq < 1000;
 }
 
-interface ToastEntry {
-  id: string;
-  event: Mt5TradeEvent;
+function formatToastPrice(price: number): string {
+  const maxFrac = price > 0 && price < 20 ? 4 : 2;
+  return price.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: maxFrac,
+  });
+}
+
+function formatToastSignedUsd(amount: number): string {
+  const abs = Math.abs(amount).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return amount > 0 ? `+$${abs}` : amount < 0 ? `-$${abs}` : `$${abs}`;
+}
+
+export interface TradeToastSpec {
+  type: ToastType;
+  priority: "high" | "low";
+  title: string;
+  venueLabel: string;
+  directionLabel: string;
+  isLong: boolean;
+  sizeText: string;
+  priceText: string | null;
+  profitText: string | null;
+  profitPositive: boolean | null;
+  tpText: string | null;
+  slText: string | null;
+  clearedText: string | null;
+}
+
+/**
+ * Formats a live MT5 / Propr trade event into a structured PanelUI Toast payload
+ * with semantic severity, readable size units, execution price, P&L, and SL/TP levels.
+ */
+export function buildTradeToastSpec(
+  event: Mt5TradeEvent,
+  isVi: boolean,
+): TradeToastSpec {
+  const meta = TRADING_SOUND_EVENT_META.find((m) => m.kind === event.kind);
+  const label = event.actionLabel
+    ? isVi
+      ? event.actionLabel.vi
+      : event.actionLabel.en
+    : meta
+      ? isVi
+        ? meta.vi
+        : meta.en
+      : event.kind;
+
+  let type: ToastType = "info";
+  if (event.kind === "tp_hit" || event.kind === "manual_close_profit") {
+    type = "success";
+  } else if (event.kind === "sl_hit" || event.kind === "manual_close_loss") {
+    type = "destructive";
+  } else if (event.kind === "manual_close_be") {
+    type = "default";
+  }
+
+  const hasProfit = typeof event.profit === "number" && Number.isFinite(event.profit);
+  const profitText = hasProfit ? formatToastSignedUsd(event.profit!) : null;
+  const profitPositive = hasProfit
+    ? event.profit! > 0.005
+      ? true
+      : event.profit! < -0.005
+        ? false
+        : null
+    : null;
+
+  const isPropr = event.venue === "propr";
+  const venueLabel = isPropr ? "PROPR" : "MT5";
+  const isLong = event.direction === "BUY";
+  const directionLabel = isPropr ? (isLong ? "LONG" : "SHORT") : event.direction;
+  const sizeText =
+    event.volumeLabel ??
+    formatTradeVolume(event.volume, event.symbol, isPropr);
+  const priceText =
+    typeof event.price === "number" && event.price > 0
+      ? `@ ${formatToastPrice(event.price)}`
+      : null;
+
+  const tpText =
+    typeof event.tp === "number" && event.tp > 0
+      ? `TP ${formatToastPrice(event.tp)}${event.tpCount && event.tpCount > 1 ? ` (${event.tpCount})` : ""}`
+      : null;
+  const slText =
+    typeof event.sl === "number" && event.sl > 0
+      ? `SL ${formatToastPrice(event.sl)}${event.slCount && event.slCount > 1 ? ` (${event.slCount})` : ""}`
+      : null;
+
+  const clearedText =
+    event.kind === "sl_tp_modify" &&
+    !tpText &&
+    !slText &&
+    (event.slChanged || event.tpChanged)
+      ? event.tpChanged && event.slChanged
+        ? isVi
+          ? "Đã xoá TP/SL"
+          : "TP/SL cleared"
+        : event.tpChanged
+          ? isVi
+            ? "Đã xoá TP"
+            : "TP cleared"
+          : isVi
+            ? "Đã xoá SL"
+            : "SL cleared"
+      : null;
+
+  const isCloseEvent =
+    event.kind === "tp_hit" ||
+    event.kind === "sl_hit" ||
+    event.kind === "manual_close_profit" ||
+    event.kind === "manual_close_loss" ||
+    event.kind === "manual_close_be" ||
+    event.kind === "partial_close";
+
+  const title =
+    isCloseEvent && profitText
+      ? `${label} · ${event.symbol} (${profitText})`
+      : `${label} · ${event.symbol}`;
+
+  return {
+    type,
+    priority:
+      event.kind === "sl_hit" || event.kind === "tp_hit" ? "high" : "low",
+    title,
+    venueLabel,
+    directionLabel,
+    isLong,
+    sizeText,
+    priceText,
+    profitText,
+    profitPositive,
+    tpText,
+    slText,
+    clearedText,
+  };
 }
 
 function getTabId(): string {
@@ -53,14 +200,20 @@ function getTabId(): string {
 }
 
 /**
- * Global MT5 live trade sound monitor.
- * Subscribes to `/api/mt5/events` SSE across every route, deduplicates across open
- * tabs via BroadcastChannel + localStorage, plays the configured platform pack or
- * custom `.wav` clip, and flashes a subtle visual confirmation toast.
+ * Global MT5 & Propr live trade sound & PanelUI Toast monitor.
+ * Subscribes to `/api/mt5/events`, Propr live mutations (`PROPR_ORDERS_CHANGED_EVENT`),
+ * and passive `/api/propr/stream` SSE across every route, deduplicating across open tabs
+ * via BroadcastChannel + localStorage, playing the configured platform pack or custom `.wav`
+ * clip, and raising a structured PanelUI Toast notification.
  */
 export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const isViRef = useRef(isVi);
+  isViRef.current = isVi;
 
   const soundRef = useRef<TradingSoundSettings>(
     sanitizeTradingSoundSettings(settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS),
@@ -69,9 +222,9 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
   );
 
-  const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const tabIdRef = useRef<string>("");
   const claimedSeqsRef = useRef<Set<string>>(new Set());
+  const proprClaimsRef = useRef<Map<string, number>>(new Map());
 
   // Unlock AudioContext on first user interaction + preload IndexedDB custom clips & active pack
   useEffect(() => {
@@ -110,7 +263,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     return () => window.clearTimeout(timer);
   }, [shouldWarmNeuralTts, activeVoiceLang]);
 
-  // Connect to /api/mt5/events SSE and deduplicate across tabs
+  // Connect to /api/mt5/events + Propr events/stream SSE and deduplicate across tabs
   useEffect(() => {
     if (typeof window === "undefined" || typeof EventSource === "undefined") {
       return;
@@ -120,15 +273,39 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       tabIdRef.current = getTabId();
     }
 
+    const markProprKeysClaimed = (keys: readonly string[], now = Date.now()) => {
+      for (const [k, exp] of proprClaimsRef.current.entries()) {
+        if (exp <= now) proprClaimsRef.current.delete(k);
+      }
+      for (const k of keys) {
+        if (k) proprClaimsRef.current.set(k, now + PROPR_CLAIM_TTL_MS);
+      }
+    };
+
+    const hasClaimedProprKey = (keys: readonly string[], now = Date.now()): boolean => {
+      for (const k of keys) {
+        const exp = proprClaimsRef.current.get(k);
+        if (exp && exp > now) return true;
+      }
+      return false;
+    };
+
     let channel: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== "undefined") {
         channel = new BroadcastChannel(CHANNEL_NAME);
         channel.onmessage = (msg) => {
-          const data = msg.data as { type?: string; bootId?: string | null; seq?: number } | null;
+          const data = msg.data as {
+            type?: string;
+            bootId?: string | null;
+            seq?: number;
+            keys?: string[];
+          } | null;
           if (data?.type === "claimed" && typeof data.seq === "number") {
             const key = `${data.bootId ?? "legacy"}:${data.seq}`;
             claimedSeqsRef.current.add(key);
+          } else if (data?.type === "claimed_propr" && Array.isArray(data.keys)) {
+            markProprKeysClaimed(data.keys);
           }
         };
       }
@@ -137,20 +314,103 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     }
 
     let es: EventSource | null = null;
+    let proprEs: EventSource | null = null;
     let reconnectTimer: number | null = null;
+    let proprReconnectTimer: number | null = null;
     let closed = false;
     let currentBootId: string | null = null;
     let lastSeq: number | null = null;
     let backoffMs = 2000;
-    const toastTimers: number[] = [];
+    let proprBackoffMs = 3000;
+    let proprSeq = 0;
 
     const pushToast = (evt: Mt5TradeEvent) => {
-      const id = `${evt.seq}-${evt.timestamp}`;
-      setToasts((prev) => [...prev.slice(-2), { id, event: evt }]);
-      const timer = window.setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4200);
-      toastTimers.push(timer);
+      const spec = buildTradeToastSpec(evt, isViRef.current);
+      toastRef.current.add({
+        type: spec.type,
+        priority: spec.priority,
+        timeout: 4500,
+        title: spec.title,
+        description: (
+          <div className="flex flex-col gap-1 pt-0.5 text-xs">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                <span className="rounded px-1 py-px text-[9.5px] font-semibold tracking-wider uppercase bg-muted text-muted-foreground">
+                  {spec.venueLabel}
+                </span>
+                <span
+                  className={`font-semibold uppercase ${
+                    spec.isLong ? "text-bull" : "text-bear"
+                  }`}
+                >
+                  {spec.directionLabel}
+                </span>
+                {spec.sizeText && (
+                  <span className="font-mono font-medium tabular-nums text-foreground">
+                    {spec.sizeText}
+                  </span>
+                )}
+              </div>
+              {spec.priceText && (
+                <span className="font-mono tabular-nums text-muted-foreground shrink-0">
+                  {spec.priceText}
+                </span>
+              )}
+            </div>
+
+            {(spec.tpText || spec.slText || spec.clearedText || spec.profitText) && (
+              <div className="flex items-center justify-between gap-2 min-w-0 text-[11px] font-mono tabular-nums">
+                <div className="inline-flex items-center gap-2 min-w-0 truncate">
+                  {spec.tpText && <span className="text-bull">{spec.tpText}</span>}
+                  {spec.slText && <span className="text-bear">{spec.slText}</span>}
+                  {spec.clearedText && (
+                    <span className="font-sans text-muted-foreground">
+                      {spec.clearedText}
+                    </span>
+                  )}
+                </div>
+                {spec.profitText && (
+                  <span
+                    className={`font-semibold shrink-0 ${
+                      spec.profitPositive === true
+                        ? "text-bull"
+                        : spec.profitPositive === false
+                          ? "text-bear"
+                          : "text-muted-foreground"
+                    }`}
+                  >
+                    {spec.profitText}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        ),
+      });
+    };
+
+    const dispatchSoundPlayback = (evt: Mt5TradeEventPayload, current: TradingSoundSettings) => {
+      enqueueTradingSound(evt.kind, {
+        volume: current.volume,
+        pack: current.pack,
+        voiceLang: current.voiceLang,
+        ttsEngine: current.ttsEngine,
+        ttsVoice:
+          current.voiceLang === "vi" ? current.ttsVoiceVi : current.ttsVoiceEn,
+        ttsSpeed: current.ttsSpeed,
+        voiceAfterSound: current.voiceAfterSound,
+        voiceIncludePrice: current.voiceIncludePrice,
+        voiceIncludeProfit: current.voiceIncludeProfit,
+        direction: evt.direction,
+        symbol: evt.symbol,
+        price: evt.price,
+        profit: evt.profit,
+        sl: evt.sl,
+        tp: evt.tp,
+        slChanged: evt.slChanged,
+        tpChanged: evt.tpChanged,
+        ticket: evt.ticket,
+      });
     };
 
     const claimKeyFor = (seq: number) => `${currentBootId ?? "legacy"}:${seq}`;
@@ -191,27 +451,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
           // ignore
         }
 
-        enqueueTradingSound(evt.kind, {
-          volume: current.volume,
-          pack: current.pack,
-          voiceLang: current.voiceLang,
-          ttsEngine: current.ttsEngine,
-          ttsVoice:
-            current.voiceLang === "vi" ? current.ttsVoiceVi : current.ttsVoiceEn,
-          ttsSpeed: current.ttsSpeed,
-          voiceAfterSound: current.voiceAfterSound,
-          voiceIncludePrice: current.voiceIncludePrice,
-          voiceIncludeProfit: current.voiceIncludeProfit,
-          direction: evt.direction,
-          symbol: evt.symbol,
-          price: evt.price,
-          profit: evt.profit,
-          sl: evt.sl,
-          tp: evt.tp,
-          slChanged: evt.slChanged,
-          tpChanged: evt.tpChanged,
-          ticket: evt.ticket,
-        });
+        dispatchSoundPlayback(evt, current);
       };
 
       // Visual toast always shows on the active tab so the trader sees what rang
@@ -222,6 +462,98 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
         window.setTimeout(tryClaimAndPlay, 50);
       }
     };
+
+    const playProprEvent = (
+      payload: Mt5TradeEventPayload,
+      dedupeKeys: readonly string[],
+      immediateAction: boolean,
+    ) => {
+      const current = soundRef.current;
+      if (!isTradingSoundEventEnabled(payload.kind, current)) return;
+      const now = Date.now();
+      if (dedupeKeys.length > 0 && hasClaimedProprKey(dedupeKeys, now)) return;
+
+      const claimAndPlay = () => {
+        const innerNow = Date.now();
+        if (dedupeKeys.length > 0 && hasClaimedProprKey(dedupeKeys, innerNow)) return;
+        if (dedupeKeys.length > 0) {
+          markProprKeysClaimed(dedupeKeys, innerNow);
+          try {
+            channel?.postMessage({
+              type: "claimed_propr",
+              keys: [...dedupeKeys],
+              tabId: tabIdRef.current,
+            });
+          } catch {
+            // ignore
+          }
+        }
+        dispatchSoundPlayback(payload, current);
+      };
+
+      const toastEvent: Mt5TradeEvent = { ...payload, seq: --proprSeq };
+      if (immediateAction || typeof document === "undefined" || !document.hidden) {
+        pushToast(toastEvent);
+        claimAndPlay();
+      } else {
+        window.setTimeout(claimAndPlay, 50);
+      }
+    };
+
+    const onProprOrdersChanged = (e: Event) => {
+      const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
+      if (!detail) return;
+      const mapped = mapProprMutationToTradeEvent(detail);
+      if (!mapped) return;
+      playProprEvent(mapped.event, mapped.dedupeKeys, true);
+    };
+    window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
+
+    const connectProprStream = () => {
+      if (closed || proprEs) return;
+      proprEs = new EventSource("/api/propr/stream");
+      proprEs.onmessage = (evt) => {
+        proprBackoffMs = 3000;
+        try {
+          const parsed = JSON.parse(evt.data) as ProprWsEvent;
+          if (!parsed?.type) return;
+          const mapped = mapProprWsEventToTradeEvent(parsed);
+          if (!mapped) return;
+          playProprEvent(mapped.event, mapped.dedupeKeys, false);
+        } catch {
+          // ignore malformed event
+        }
+      };
+      proprEs.onerror = () => {
+        if (closed) return;
+        proprEs?.close();
+        proprEs = null;
+        if (proprReconnectTimer !== null) window.clearTimeout(proprReconnectTimer);
+        proprReconnectTimer = window.setTimeout(() => {
+          proprBackoffMs = Math.min(30_000, Math.round(proprBackoffMs * 1.5));
+          void ensureProprStream();
+        }, proprBackoffMs);
+      };
+    };
+
+    const ensureProprStream = async () => {
+      if (closed || proprEs) return;
+      try {
+        const res = await fetch("/api/propr/config");
+        if (!res.ok) return;
+        const json = (await res.json()) as { configured?: boolean };
+        if (json?.configured && !closed) {
+          connectProprStream();
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    void ensureProprStream();
+    const onSettingsChanged = () => {
+      void ensureProprStream();
+    };
+    window.addEventListener("charterm:settings-changed", onSettingsChanged);
 
     const connect = () => {
       if (closed) return;
@@ -296,72 +628,15 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
 
     return () => {
       closed = true;
+      window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
+      window.removeEventListener("charterm:settings-changed", onSettingsChanged);
       es?.close();
+      proprEs?.close();
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
-      for (const id of toastTimers) window.clearTimeout(id);
+      if (proprReconnectTimer !== null) window.clearTimeout(proprReconnectTimer);
       channel?.close();
     };
   }, []);
 
-  if (toasts.length === 0) return null;
-
-  return (
-    <div
-      aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-1.5 pointer-events-none max-w-xs"
-    >
-      {toasts.map(({ id, event }) => {
-        const meta = TRADING_SOUND_EVENT_META.find((m) => m.kind === event.kind);
-        const label = meta ? (isVi ? meta.vi : meta.en) : event.kind;
-        const isProfit =
-          event.kind === "tp_hit" ||
-          event.kind === "manual_close_profit" ||
-          (typeof event.profit === "number" && event.profit > 0);
-        const isLoss =
-          event.kind === "sl_hit" ||
-          event.kind === "manual_close_loss" ||
-          (typeof event.profit === "number" && event.profit < 0);
-        const dotClass = isProfit
-          ? "bg-bull"
-          : isLoss
-            ? "bg-bear"
-            : "bg-primary";
-
-        return (
-          <div
-            key={id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 shadow-lg text-xs"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <span className={`size-2 rounded-full shrink-0 ${dotClass}`} />
-              <div className="min-w-0">
-                <div className="font-semibold text-foreground truncate">
-                  {event.symbol}{" "}
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {event.direction} {event.volume}
-                  </span>
-                </div>
-                <div className="text-[11px] text-muted-foreground truncate">
-                  {label}
-                </div>
-              </div>
-            </div>
-            {typeof event.profit === "number" && (
-              <span
-                className={`font-mono font-semibold tabular-nums shrink-0 ${
-                  event.profit > 0
-                    ? "text-bull"
-                    : event.profit < 0
-                      ? "text-bear"
-                      : "text-muted-foreground"
-                }`}
-              >
-                {event.profit >= 0 ? "+" : "-"}${Math.abs(event.profit).toFixed(2)}
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+  return null;
 }

@@ -10,6 +10,7 @@ import {
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
+import { formatProprQuantity, isProprAccount } from "@/lib/propr/volume-unit";
 import { formatCurrency } from "@/lib/mt5/format";
 import { TradingRadarCards } from "../trading-radar-cards";
 import { Badge } from "@/components/panelui/badge";
@@ -40,12 +41,14 @@ export interface DetailedAnalyticsSectionProps {
 export function DetailedAnalyticsSection({
   data,
   history,
+  account,
   expectancy,
   payoffRatio,
   recoveryFactor,
   isVi,
   collapsible = true,
 }: DetailedAnalyticsSectionProps) {
+  const isPropr = isProprAccount(account);
   const [expanded, setExpanded] = useState(!collapsible);
   const [directionFilter, setDirectionFilter] = useState<"All" | "Long" | "Short">("All");
 
@@ -264,7 +267,14 @@ export function DetailedAnalyticsSection({
                     <CoinsIcon className="size-3.5" />
                     <span>{isVi ? "Khối lượng & Phí" : "Volume & Fees"}</span>
                   </div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily Vol</span><strong className="font-mono">{data.tradingActivity.avgDailyVolume.toFixed(2)} lot</strong></div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Avg Daily Vol</span>
+                    <strong className="font-mono">
+                      {isPropr
+                        ? `${formatProprQuantity(data.tradingActivity.avgDailyVolume)} units`
+                        : `${data.tradingActivity.avgDailyVolume.toFixed(2)} lot`}
+                    </strong>
+                  </div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Commissions</span><strong className="font-mono text-bear">-${Math.abs(data.costsAndFees.totalCommissions).toFixed(2)}</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Swap</span><strong className="font-mono">${(data.costsAndFees?.totalSwap ?? 0).toFixed(2)}</strong></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">Account Age</span><strong className="font-mono">{accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays}d` : "—"}</strong></div>

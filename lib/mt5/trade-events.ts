@@ -35,6 +35,11 @@ export interface Mt5TradeEvent {
   tp?: number;
   slChanged?: boolean;
   tpChanged?: boolean;
+  venue?: "mt5" | "propr";
+  volumeLabel?: string;
+  actionLabel?: { en: string; vi: string };
+  tpCount?: number;
+  slCount?: number;
   timestamp: number;
 }
 

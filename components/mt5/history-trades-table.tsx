@@ -12,6 +12,7 @@ import {
   XIcon,
 } from "lucide-react";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
+import { getProprBaseUnit, isProprAccount } from "@/lib/propr/volume-unit";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
 import { Badge } from "@/components/panelui/badge";
@@ -63,6 +64,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
+  const isPropr = isProprAccount(account);
 
   const [internalSearchTerm, setInternalSearchTerm] = useState("");
   const effectiveSearchTerm = externalSearchTerm !== undefined ? externalSearchTerm : internalSearchTerm;
@@ -265,10 +267,17 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
     },
     {
       id: "volume",
-      header: "VOL",
+      header: isPropr ? (isVi ? "KHỐI LƯỢNG" : "SIZE") : "VOL",
       accessorKey: "volume",
       sortable: true,
-      cell: (h) => <VolumeDisplay volume={h.volume} unit="L" size="sm" className="font-semibold" />,
+      cell: (h) => (
+        <VolumeDisplay
+          volume={h.volume}
+          unit={isPropr ? getProprBaseUnit(h.symbol) : "L"}
+          size="sm"
+          className="font-semibold"
+        />
+      ),
     },
     {
       id: "priceRange",
@@ -332,7 +341,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         return <PnlDisplay value={netPnl} percent={tradePct} size="sm" />;
       },
     },
-  ], [m, onSelectSymbol, isVi, locale, account, validBase, serverOffsetHours]);
+  ], [m, onSelectSymbol, isVi, locale, account, validBase, serverOffsetHours, isPropr]);
 
   const cardColumns = useMemo<ColumnDef<Mt5HistoryTrade>[]>(() => [
     {
@@ -362,10 +371,17 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
     },
     {
       id: "volume",
-      header: "VOL (LOT)",
+      header: isPropr ? "SIZE" : "VOL (LOT)",
       accessorKey: "volume",
       align: "right",
-      cell: (h) => <VolumeDisplay volume={h.volume} unit="none" size="sm" className="font-mono text-[11px]" />,
+      cell: (h) => (
+        <VolumeDisplay
+          volume={h.volume}
+          unit={isPropr ? getProprBaseUnit(h.symbol) : "none"}
+          size="sm"
+          className="font-mono text-[11px]"
+        />
+      ),
     },
     {
       id: "priceRange",
@@ -489,7 +505,12 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                         <span className="font-bold text-foreground">{h.symbol}</span>
                       )}
                       <DirectionBadge type={h.type} size="sm" />
-                      <VolumeDisplay volume={h.volume} unit="L" size="sm" className="font-semibold text-muted-foreground" />
+                      <VolumeDisplay
+                        volume={h.volume}
+                        unit={isPropr ? getProprBaseUnit(h.symbol) : "L"}
+                        size="sm"
+                        className="font-semibold text-muted-foreground"
+                      />
                     </div>
                     <PnlDisplay value={h.profit + h.swap + h.commission} size="sm" />
                   </div>
@@ -707,7 +728,12 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                               <HashIcon className="size-2.5" />
                               {h.ticket}
                             </span>
-                            <VolumeDisplay volume={h.volume} unit="L" size="sm" className="text-[11px] text-primary" />
+                            <VolumeDisplay
+                              volume={h.volume}
+                              unit={isPropr ? getProprBaseUnit(h.symbol) : "L"}
+                              size="sm"
+                              className="text-[11px] text-primary"
+                            />
                           </div>
                           <PnlDisplay value={netPnl} percent={tradePct} showIcon size="sm" />
                         </div>

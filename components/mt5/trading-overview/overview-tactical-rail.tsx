@@ -12,6 +12,7 @@ import type { BehavioralAuditReport } from "@/lib/desk/behavioral-bias-engine";
 import type { TradingOverviewData } from "@/lib/mt5/analytics-types";
 import { resolveTopHabitInsight } from "@/components/portfolio/account-spine";
 import { formatCurrency } from "@/lib/mt5/format";
+import { summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
@@ -22,6 +23,7 @@ export interface OverviewTacticalRailProps {
   biasReport: BehavioralAuditReport;
   overview: TradingOverviewData;
   isVi: boolean;
+  isPropr?: boolean;
   onNavigateTab?: (tab: "positions" | "history" | "rules") => void;
   onOpenShadow?: () => void;
   className?: string;
@@ -62,6 +64,7 @@ export function OverviewTacticalRail({
   biasReport,
   overview,
   isVi,
+  isPropr = false,
   onNavigateTab,
   onOpenShadow,
   className,
@@ -263,7 +266,7 @@ export function OverviewTacticalRail({
               </Frame.Title>
               <Frame.Description className="text-micro font-mono tabular-nums">
                 {positions.length > 0
-                  ? `${positions.length} ${isVi ? "lệnh mở" : "active"} · ${openLotsTotal.toFixed(2)} lots`
+                  ? `${positions.length} ${isVi ? "lệnh mở" : "active"} · ${summarizeVenueVolume(positions, isPropr, "lots").formatted}`
                   : isVi
                     ? "Không có vị thế mở"
                     : "No open exposure"}

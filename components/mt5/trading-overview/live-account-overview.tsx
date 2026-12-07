@@ -6,6 +6,7 @@ import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import type { BehavioralAuditReport } from "@/lib/desk/behavioral-bias-engine";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { cn } from "@/lib/utils";
+import { isProprAccount } from "@/lib/propr/volume-unit";
 import { AccountPulseBand } from "./account-pulse-band";
 import { OverviewPrimaryStage } from "./overview-primary-stage";
 import { OverviewTacticalRail } from "./overview-tactical-rail";
@@ -78,6 +79,7 @@ export function LiveAccountOverview({
           biasReport={biasReport}
           overview={overview}
           isVi={isVi}
+          isPropr={isProprAccount(account, source)}
           onNavigateTab={onNavigateTab}
           onOpenShadow={onOpenShadow}
           className="xl:col-span-4"

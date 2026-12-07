@@ -3,6 +3,14 @@
 import { useState, useMemo, useEffect, memo } from "react";
 import { SearchIcon, LayersIcon, ArrowRightIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
+import type {
+  ProprAccountSummary,
+  ProprDailyMetrics,
+  ProprOrder,
+  ProprPosition,
+} from "@/lib/propr/types";
+import { hashProprIdToNumber, toChartermDisplaySymbol } from "@/lib/propr/mt5-adapter";
+import { getProprBaseUnit, isProprAccount, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
@@ -17,6 +25,7 @@ import {
 } from "@/components/trading/trading-atoms";
 import { TradeChronometer } from "@/components/trading/trade-chronometer";
 import { PositionRangeCorridor } from "@/components/trading/position-range-corridor";
+import { ProprPositionActions } from "@/components/mt5/propr-position-actions";
 
 export type PositionsViewMode = "deck" | "table";
 
@@ -30,6 +39,13 @@ type OpenPositionsTableProps = {
   onSelectSymbol?: (symbol: string) => void;
   searchTerm?: string;
   hideToolbar?: boolean;
+  proprAccountId?: string | null;
+  proprPositions?: ProprPosition[];
+  proprOpenOrders?: readonly ProprOrder[];
+  proprAccount?: ProprAccountSummary | null;
+  proprDailyMetrics?: ProprDailyMetrics | null;
+  onRefreshPropr?: () => void;
+  locale?: "vi" | "en";
 };
 
 function getPositionDecimals(symbol: string, fallbackPrice: number): number {
@@ -54,10 +70,42 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   onSelectSymbol,
   searchTerm: externalSearchTerm,
   hideToolbar = false,
+  proprAccountId,
+  proprPositions,
+  proprOpenOrders,
+  proprAccount,
+  proprDailyMetrics,
+  onRefreshPropr,
+  locale: externalLocale,
 }: OpenPositionsTableProps) {
-  const { locale, t } = useI18n();
+  const { locale: hookLocale, t } = useI18n();
+  const locale = externalLocale ?? hookLocale;
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
+  const isPropr = isProprAccount(account) || Boolean(proprAccountId && proprPositions);
+  const canManageProprPositions = Boolean(
+    isPropr && proprAccountId && proprPositions && proprPositions.length > 0,
+  );
+
+  const proprMatchByTicket = useMemo(() => {
+    const map = new Map<number, ProprPosition>();
+    if (!proprPositions || proprPositions.length === 0) return map;
+    for (const pos of positions) {
+      const byHash = proprPositions.find((pp) => hashProprIdToNumber(pp.positionId) === pos.ticket);
+      if (byHash) {
+        map.set(pos.ticket, byHash);
+        continue;
+      }
+      const posIsLong = pos.type.toUpperCase() === "BUY";
+      const fallback = proprPositions.find(
+        (pp) =>
+          toChartermDisplaySymbol(pp.asset, pp.base) === pos.symbol &&
+          (pp.positionSide === "long") === posIsLong,
+      );
+      if (fallback) map.set(pos.ticket, fallback);
+    }
+    return map;
+  }, [positions, proprPositions]);
 
   const [internalSearchTerm, setInternalSearchTerm] = useState("");
   const effectiveSearchTerm =
@@ -126,6 +174,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     return { totalVolume: vol, totalProfit: prof };
   }, [positions]);
 
+  const volumeSummary = useMemo(
+    () => summarizeVenueVolume(positions, isPropr, variant === "terminal" ? "L" : "Lot"),
+    [positions, isPropr, variant],
+  );
+
   const equityBase =
     account && Number.isFinite(account.equity) && account.equity > 0
       ? account.equity
@@ -177,13 +230,13 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
       {
         id: "volume",
-        header: m.volume,
+        header: isPropr ? (isVi ? "KHỐI LƯỢNG" : "SIZE") : m.volume,
         accessorKey: "volume",
         sortable: true,
         cell: (pos) => (
           <VolumeDisplay
             volume={pos.volume}
-            unit={isTerminal ? "L" : "Lot"}
+            unit={isPropr ? getProprBaseUnit(pos.symbol) : isTerminal ? "L" : "Lot"}
             size="sm"
             className="font-semibold"
           />
@@ -310,8 +363,54 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
     );
 
+    if (canManageProprPositions && proprAccountId) {
+      baseCols.push({
+        id: "actions",
+        header: isVi ? "Thao tác" : "Actions",
+        align: "right",
+        cell: (pos) => {
+          const proprPos = proprMatchByTicket.get(pos.ticket);
+          if (!proprPos) return null;
+          return (
+            <ProprPositionActions
+              position={pos}
+              proprPosition={proprPos}
+              proprAccountId={proprAccountId}
+              proprOpenOrders={proprOpenOrders}
+              proprAccount={proprAccount}
+              proprDailyMetrics={proprDailyMetrics}
+              allProprPositions={proprPositions}
+              account={account}
+              isVi={isVi}
+              compact
+              onUpdated={onRefreshPropr}
+            />
+          );
+        },
+      });
+    }
+
     return baseCols;
-  }, [m, onSelectSymbol, variant, nowMs, locale, isVi, equityBase, serverOffsetHours]);
+  }, [
+    m,
+    onSelectSymbol,
+    variant,
+    nowMs,
+    locale,
+    isVi,
+    equityBase,
+    serverOffsetHours,
+    isPropr,
+    canManageProprPositions,
+    proprAccountId,
+    proprMatchByTicket,
+    onRefreshPropr,
+    proprOpenOrders,
+    proprAccount,
+    proprDailyMetrics,
+    proprPositions,
+    account,
+  ]);
 
   if (variant === "terminal") {
     return (
@@ -336,10 +435,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               </span>
               <span className="text-border/80">|</span>
               <span>
-                {m.totalLots}:{" "}
+                {isPropr ? (isVi ? "Tổng KL" : "Total Size") : m.totalLots}:{" "}
                 <VolumeDisplay
                   volume={totalVolume}
-                  unit="L"
+                  unit={volumeSummary.unitLabel || "none"}
+                  trimZeros={isPropr}
                   size="sm"
                   animated
                   className="font-semibold text-foreground"
@@ -410,7 +510,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         <DirectionBadge type={pos.type} size="xs" />
                         <VolumeDisplay
                           volume={pos.volume}
-                          unit="L"
+                          unit={isPropr ? getProprBaseUnit(pos.symbol) : "L"}
                           size="xs"
                           className="font-semibold text-muted-foreground"
                         />
@@ -451,6 +551,27 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       compact
                       className="max-w-none w-full"
                     />
+                    {canManageProprPositions && proprAccountId && (() => {
+                      const proprPos = proprMatchByTicket.get(pos.ticket);
+                      if (!proprPos) return null;
+                      return (
+                        <div className="flex items-center justify-end pt-0.5">
+                          <ProprPositionActions
+                            position={pos}
+                            proprPosition={proprPos}
+                            proprAccountId={proprAccountId}
+                            proprOpenOrders={proprOpenOrders}
+                            proprAccount={proprAccount}
+                            proprDailyMetrics={proprDailyMetrics}
+                            allProprPositions={proprPositions}
+                            account={account}
+                            isVi={isVi}
+                            compact
+                            onUpdated={onRefreshPropr}
+                          />
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })
@@ -472,12 +593,22 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               ) : (
                 <>
                   {/* Subtle Machined Column Guide */}
-                  <div className="shrink-0 grid grid-cols-[minmax(150px,1.15fr)_minmax(145px,1.05fr)_minmax(195px,1.75fr)_minmax(168px,1.15fr)_minmax(118px,0.9fr)] items-center gap-3 px-4 py-1.5 border-b border-border/35 bg-background/70 text-[10px] font-mono uppercase tracking-[0.08em] text-muted-foreground/75">
+                  <div
+                    className={cn(
+                      "shrink-0 grid items-center gap-3 px-4 py-1.5 border-b border-border/35 bg-background/70 text-[10px] font-mono uppercase tracking-[0.08em] text-muted-foreground/75",
+                      canManageProprPositions
+                        ? "grid-cols-[minmax(145px,1.05fr)_minmax(140px,1fr)_minmax(185px,1.6fr)_minmax(150px,1fr)_minmax(110px,0.85fr)_minmax(122px,auto)]"
+                        : "grid-cols-[minmax(150px,1.15fr)_minmax(145px,1.05fr)_minmax(195px,1.75fr)_minmax(168px,1.15fr)_minmax(118px,0.9fr)]",
+                    )}
+                  >
                     <span>{m.symbol}</span>
                     <span>{isVi ? "Giá vào → Hiện tại" : "Entry → Mark"}</span>
                     <span>{isVi ? "Hành lang SL ↔ TP" : "SL ↔ TP Corridor"}</span>
                     <span>{m.openTime}</span>
                     <span className="text-right">{m.floatingPnl}</span>
+                    {canManageProprPositions && (
+                      <span className="text-right">{isVi ? "Lệnh" : "Actions"}</span>
+                    )}
                   </div>
 
                   {/* Scrollable Position Strips */}
@@ -494,6 +625,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       const equityPct = equityBase ? (pos.profit / equityBase) * 100 : null;
                       const netFees = (pos.swap || 0) + (pos.commission || 0);
                       const hasFees = Math.abs(netFees) >= 0.01;
+                      const matchedProprPos = proprMatchByTicket.get(pos.ticket);
 
                       return (
                         <div
@@ -502,7 +634,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           onClick={onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                           className={cn(
                             "group relative overflow-hidden rounded-lg border border-border/50 bg-card/45 px-3.5 py-2.5 transition-[background-color,border-color] duration-150",
-                            "grid grid-cols-[minmax(150px,1.15fr)_minmax(145px,1.05fr)_minmax(195px,1.75fr)_minmax(168px,1.15fr)_minmax(118px,0.9fr)] items-center gap-3",
+                            "grid items-center gap-3",
+                            canManageProprPositions
+                              ? "grid-cols-[minmax(145px,1.05fr)_minmax(140px,1fr)_minmax(185px,1.6fr)_minmax(150px,1fr)_minmax(110px,0.85fr)_minmax(122px,auto)]"
+                              : "grid-cols-[minmax(150px,1.15fr)_minmax(145px,1.05fr)_minmax(195px,1.75fr)_minmax(168px,1.15fr)_minmax(118px,0.9fr)]",
                             "hover:bg-card/85 hover:border-border-strong/75",
                             onSelectSymbol && "cursor-pointer",
                           )}
@@ -542,7 +677,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                             <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground/80 tabular-nums">
                               <VolumeDisplay
                                 volume={pos.volume}
-                                unit="L"
+                                unit={isPropr ? getProprBaseUnit(pos.symbol) : "L"}
                                 size="xs"
                                 className="font-semibold text-foreground/85"
                               />
@@ -639,6 +774,27 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                               )}
                             </div>
                           </div>
+
+                          {/* Zone 6: Propr TP/SL Edit & Close Controls */}
+                          {canManageProprPositions && proprAccountId && (
+                            <div className="flex items-center justify-end">
+                              {matchedProprPos ? (
+                                <ProprPositionActions
+                                  position={pos}
+                                  proprPosition={matchedProprPos}
+                                  proprAccountId={proprAccountId}
+                                  proprOpenOrders={proprOpenOrders}
+                                  proprAccount={proprAccount}
+                                  proprDailyMetrics={proprDailyMetrics}
+                                  allProprPositions={proprPositions}
+                                  account={account}
+                                  isVi={isVi}
+                                  compact
+                                  onUpdated={onRefreshPropr}
+                                />
+                              ) : null}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -689,10 +845,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 format={{ maximumFractionDigits: 0 }}
                 duration={240}
               />{" "}
-              {isVi ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
+              {isVi ? "vị thế" : "position(s)"} | {isPropr ? (isVi ? "Tổng KL" : "Total Size") : m.totalLots}:{" "}
               <VolumeDisplay
                 volume={totalVolume}
-                unit="Lot"
+                unit={volumeSummary.unitLabel || "none"}
+                trimZeros={isPropr}
                 size="sm"
                 animated
                 className="font-semibold text-foreground"

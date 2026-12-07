@@ -12,6 +12,7 @@ import {
   PieChartIcon,
 } from "lucide-react";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
+import { formatTradeVolume, isProprAccount } from "@/lib/propr/volume-unit";
 import {
   calculateCalendarMonth,
   calculateCalendarGlobalStats,
@@ -1033,7 +1034,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                         </span>
                         <span className="font-bold text-sm font-mono text-foreground tracking-tight">{trade.symbol}</span>
                         <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-muted/40 text-muted-foreground border border-border-subtle shrink-0">
-                          {trade.volume.toFixed(2)} lots
+                          {formatTradeVolume(trade.volume, trade.symbol, isProprAccount(account), "lots")}
                         </span>
                       </div>
                       <div

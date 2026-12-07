@@ -8,6 +8,7 @@ import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import type { TradingOverviewData } from "@/lib/mt5/analytics-types";
 import { derivePropBufferViewModel } from "@/components/portfolio/prop-buffer-cell";
 import { formatCurrency } from "@/lib/mt5/format";
+import { isProprAccount, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -240,7 +241,8 @@ export function AccountPulseBand({
               <Kpi.Actions>
                 {hasPositions ? (
                   <Badge variant="success" dot="pulse" size="sm" className="font-mono">
-                    {positions.length} {isVi ? "mở" : "open"} · {openLotsTotal.toFixed(2)}L
+                    {positions.length} {isVi ? "mở" : "open"} ·{" "}
+                    {summarizeVenueVolume(positions, isProprAccount(account, source), "L").formatted}
                   </Badge>
                 ) : (
                   <Badge variant="secondary" size="sm">

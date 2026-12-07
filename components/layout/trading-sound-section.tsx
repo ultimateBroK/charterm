@@ -333,7 +333,7 @@ export function TradingSoundSection({
           )}
           <div className="space-y-0.5 min-w-0">
             <Label htmlFor="trading-sound-master" className="text-xs font-semibold block">
-              {isVi ? "Âm thanh Trading Live (MT5)" : "Live Trading Sounds (MT5)"}
+              {isVi ? "Âm thanh Trading Live (MT5 & Propr)" : "Live Trading Sounds (MT5 & Propr)"}
             </Label>
             <p className="text-[11px] text-muted-foreground leading-snug">
               {isVi

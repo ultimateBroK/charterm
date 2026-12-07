@@ -25,6 +25,11 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import {
+  applyProprMutationToSnapshot,
+  PROPR_ORDERS_CHANGED_EVENT,
+  type ProprOrdersMutationDetail,
+} from "@/lib/propr/optimistic-sync";
 import type {
   ProprAccountSummary,
   ProprConfigStatus,
@@ -40,6 +45,10 @@ const LEGACY_TG_STORAGE_KEY = "chat-lab:telegram-config";
 
 const PROPR_MUTATION_EVENTS = new Set([
   "account.updated",
+  "order.created",
+  "order.updated",
+  "order.cancelled",
+  "order.triggered",
   "order.filled",
   "order.partially_filled",
   "position.opened",
@@ -146,11 +155,13 @@ export type PortfolioMt5ContextValue = {
   proprConfigured: boolean;
   proprConfigStatus: ProprConfigStatus | null;
   proprAccounts: ProprAccountSummary[];
+  proprSnapshot: ProprPortfolioSnapshot | null;
   selectedProprAccountId: string | null;
   proprWsConnected: boolean;
   proprConfirmPending: boolean;
   switchToMt5: () => void;
   switchToPropr: (accountId?: string) => Promise<void>;
+  refreshPropr: () => Promise<void>;
   dismissProprPrompt: () => void;
   saveProprConfig: (input: {
     apiKey: string;
@@ -197,6 +208,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   activeProviderRef.current = activeProvider;
   const selectedProprAccountIdRef = useRef<string | null>(null);
   selectedProprAccountIdRef.current = selectedProprAccountId;
+  const proprLiveMarksRef = useRef<Record<string, number>>({});
+  proprLiveMarksRef.current = proprLiveMarks;
+  const proprFetchInFlightRef = useRef<Promise<ProprPortfolioSnapshot | null> | null>(null);
   const pendingMarksRef = useRef<Record<string, number>>({});
   const markFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const proprRefreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -252,33 +266,49 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
 
   const fetchProprData = useCallback(
     async (opts?: { accountId?: string | null; force?: boolean }) => {
-      try {
-        const targetId =
-          opts?.accountId !== undefined ? opts.accountId : selectedProprAccountIdRef.current;
-        const params = new URLSearchParams();
-        if (targetId) params.set("accountId", targetId);
-        if (opts?.force) params.set("force", "1");
-        const query = params.toString();
-
-        const res = await fetch(`/api/propr/account${query ? `?${query}` : ""}`);
-        const json = await res.json();
-        if (!res.ok || !json?.ok) return null;
-
-        const snap = json as ProprPortfolioSnapshot;
-        setProprSnapshot(snap);
-        if (snap.selectedAccountId && snap.selectedAccountId !== selectedProprAccountIdRef.current) {
-          setSelectedProprAccountId(snap.selectedAccountId);
-        }
-        if (snap.marks && Object.keys(snap.marks).length > 0) {
-          setProprLiveMarks((prev) => ({ ...snap.marks, ...prev }));
-        }
-        return snap;
-      } catch {
-        return null;
+      if (proprFetchInFlightRef.current && !opts?.accountId) {
+        return proprFetchInFlightRef.current;
       }
+      let promise: Promise<ProprPortfolioSnapshot | null> | null = null;
+      promise = (async () => {
+        try {
+          const targetId =
+            opts?.accountId !== undefined ? opts.accountId : selectedProprAccountIdRef.current;
+          const params = new URLSearchParams();
+          if (targetId) params.set("accountId", targetId);
+          if (opts?.force) params.set("force", "1");
+          const query = params.toString();
+
+          const res = await fetch(`/api/propr/account${query ? `?${query}` : ""}`);
+          const json = await res.json();
+          if (!res.ok || !json?.ok) return null;
+
+          const snap = json as ProprPortfolioSnapshot;
+          setProprSnapshot(snap);
+          if (snap.selectedAccountId && snap.selectedAccountId !== selectedProprAccountIdRef.current) {
+            setSelectedProprAccountId(snap.selectedAccountId);
+          }
+          if (snap.marks && Object.keys(snap.marks).length > 0) {
+            setProprLiveMarks((prev) => ({ ...snap.marks, ...prev }));
+          }
+          return snap;
+        } catch {
+          return null;
+        } finally {
+          if (proprFetchInFlightRef.current === promise) {
+            proprFetchInFlightRef.current = null;
+          }
+        }
+      })();
+      proprFetchInFlightRef.current = promise;
+      return promise;
     },
     [],
   );
+
+  const refreshPropr = useCallback(async () => {
+    await fetchProprData({ force: true });
+  }, [fetchProprData]);
 
   // ── MT5 Fetcher ────────────────────────────────────────────────────────────────
   const fetchMt5Data = useCallback(async (silent = false) => {
@@ -493,6 +523,25 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
     };
   }, [autoRefreshSec, refreshIntervalMs, refresh]);
 
+  // Instant optimistic UI sync + background reconciliation when any Propr order/TP-SL changes
+  useEffect(() => {
+    const onOrdersChanged = (e: Event) => {
+      const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
+      if (detail) {
+        setProprSnapshot((prev) =>
+          prev ? applyProprMutationToSnapshot(prev, detail, proprLiveMarksRef.current) : prev,
+        );
+      }
+      if (proprRefreshDebounceRef.current) {
+        clearTimeout(proprRefreshDebounceRef.current);
+        proprRefreshDebounceRef.current = null;
+      }
+      void fetchProprData({ force: true });
+    };
+    window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
+    return () => window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
+  }, [fetchProprData]);
+
   // Connect read-only Propr SSE stream only while Propr is the active displayed provider
   useEffect(() => {
     if (activeProvider !== "propr" || !proprSnapshot?.configured) {
@@ -551,7 +600,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
           proprRefreshDebounceRef.current = setTimeout(() => {
             proprRefreshDebounceRef.current = null;
             void fetchProprData({ force: true });
-          }, 400);
+          }, 120);
         }
       } catch {
         // ignore malformed SSE messages
@@ -819,11 +868,13 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       proprConfigured,
       proprConfigStatus,
       proprAccounts,
+      proprSnapshot,
       selectedProprAccountId,
       proprWsConnected,
       proprConfirmPending,
       switchToMt5,
       switchToPropr,
+      refreshPropr,
       dismissProprPrompt,
       saveProprConfig,
     }),
@@ -856,11 +907,13 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       proprConfigured,
       proprConfigStatus,
       proprAccounts,
+      proprSnapshot,
       selectedProprAccountId,
       proprWsConnected,
       proprConfirmPending,
       switchToMt5,
       switchToPropr,
+      refreshPropr,
       dismissProprPrompt,
       saveProprConfig,
     ],

@@ -32,6 +32,7 @@ import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-char
 import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
+import { formatProprQuantity, formatTradeVolume, isProprAccount } from "@/lib/propr/volume-unit";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
@@ -304,6 +305,7 @@ export function TradingOverviewCard({
   const sharpeGradId = `sharpeLineGrad-${svgChartId}`;
 
   const isMock = source === "demo" || (source !== "mt5-mcp" && account.login === 88492015);
+  const isPropr = isProprAccount(account, source);
   const openPositionsCount = positions.length;
   const openPositionsCostSig = useMemo(() => {
     if (history.length > 0 || positions.length === 0) return "0";
@@ -2133,7 +2135,10 @@ export function TradingOverviewCard({
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Khối lượng tb/ngày" : "Avg Daily Volume"}</span>
                   <span className="font-bold font-mono text-xs text-foreground tabular-nums">
-                    {data.tradingActivity.avgDailyVolume.toFixed(2)} <span className="text-[11px] font-normal text-muted-foreground">lots</span>
+                    {isPropr ? formatProprQuantity(data.tradingActivity.avgDailyVolume) : data.tradingActivity.avgDailyVolume.toFixed(2)}{" "}
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {isPropr ? "units" : "lots"}
+                    </span>
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -2340,7 +2345,9 @@ export function TradingOverviewCard({
                       </span>
                       <span className="font-bold text-foreground truncate">{t.symbol}</span>
                       {typeof t.volume === "number" && t.volume > 0 && (
-                        <span className="text-[10px] text-muted-foreground shrink-0">{t.volume.toFixed(2)}L</span>
+                        <span className="text-[10px] text-muted-foreground shrink-0">
+                          {formatTradeVolume(t.volume, t.symbol, isPropr, "L")}
+                        </span>
                       )}
                       {t.duration && t.duration !== "—" && (
                         <span className="text-[10px] text-muted-foreground/80 hidden sm:inline shrink-0">

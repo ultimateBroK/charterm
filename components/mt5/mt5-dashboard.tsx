@@ -920,6 +920,24 @@ export function Mt5Dashboard({
           positions={positions}
           account={account}
           serverOffsetHours={serverOffsetHours}
+          proprAccountId={
+            activeProvider === "propr" ? (shared?.selectedProprAccountId ?? null) : null
+          }
+          proprPositions={
+            activeProvider === "propr" ? (shared?.proprSnapshot?.openPositions ?? []) : undefined
+          }
+          proprOpenOrders={
+            activeProvider === "propr" ? (shared?.proprSnapshot?.openOrders ?? []) : undefined
+          }
+          proprAccount={
+            activeProvider === "propr" ? (shared?.proprSnapshot?.selectedAccount ?? null) : null
+          }
+          proprDailyMetrics={
+            activeProvider === "propr" ? (shared?.proprSnapshot?.dailyMetrics ?? null) : null
+          }
+          onRefreshPropr={
+            activeProvider === "propr" && shared ? () => void shared.refreshPropr() : undefined
+          }
           className="lg:flex-1 lg:min-h-0"
         />
       )}
