@@ -521,6 +521,7 @@ export const AuroraChart = memo(function AuroraChart({
     expectedEndW?: number;
   } | null>(null);
   const pendingDrawAfterGlideRef = useRef(false);
+  const pendingCountdownAfterGlideRef = useRef(false);
   const glideSettleTimerRef = useRef<number | null>(null);
   const initialH = fitContainerHeight ? height : height + panes.length * 96;
   const dimensionsRef = useRef({ width: 800, height: initialH });
@@ -1775,7 +1776,11 @@ export const AuroraChart = memo(function AuroraChart({
   // Dedicated countdown-only redraw: updates only DOM overlay (0 canvas clears) or scales canvas fallback
   const drawCountdownOnly = useCallback(() => {
     if (activeGlideRef.current) {
-      pendingDrawAfterGlideRef.current = true;
+      if (scaleOverlayRef.current) {
+        pendingCountdownAfterGlideRef.current = true;
+      } else {
+        pendingDrawAfterGlideRef.current = true;
+      }
       return;
     }
     const vp = viewportRef.current;
@@ -1846,6 +1851,8 @@ export const AuroraChart = memo(function AuroraChart({
 
     sCtx.restore();
   }, [getCachedTimeTicks, getMainPlotHeight, getPaneLayouts, syncScaleOverlay]);
+  const drawCountdownOnlyRef = useRef(drawCountdownOnly);
+  drawCountdownOnlyRef.current = drawCountdownOnly;
 
   // Redraw countdown timer without recalculating primitives or WebGL
   useEffect(() => {
@@ -2697,6 +2704,8 @@ export const AuroraChart = memo(function AuroraChart({
       activeGlideRef.current = null;
       const hadPendingDraw = pendingDrawAfterGlideRef.current;
       pendingDrawAfterGlideRef.current = false;
+      const hadPendingCountdown = pendingCountdownAfterGlideRef.current;
+      pendingCountdownAfterGlideRef.current = false;
 
       if (chartStageRef.current) {
         chartStageRef.current.style.transition = "";
@@ -2755,6 +2764,10 @@ export const AuroraChart = memo(function AuroraChart({
             },
           };
         }
+        needsFullBackingClearRef.current = false;
+        if (hadPendingCountdown) {
+          drawCountdownOnlyRef.current();
+        }
         kinematicsRef.current?.wakeUp();
         return;
       }
@@ -2769,6 +2782,7 @@ export const AuroraChart = memo(function AuroraChart({
 
         if (kinematicsRef.current) {
           const panesTotalH = Math.max(0, lastH - timeScaleHeight - currentMainPlotH);
+          const heightChangedDuringGlide = Math.abs(lastH - glide.frozenH) > 2;
           kinematicsRef.current.setDimensions(
             lastW,
             lastH,
@@ -2776,7 +2790,11 @@ export const AuroraChart = memo(function AuroraChart({
             activePriceScaleW,
             timeScaleHeight,
             panesTotalH,
-            { silent: true, preserveBarSpacing: true },
+            {
+              silent: true,
+              preserveBarSpacing: true,
+              preservePriceRange: glide.axis === "x" && !heightChangedDuringGlide,
+            },
           );
           if (glide.axis === "y" || glide.axis === "xy") {
             const settledMidPriceRange =
@@ -2794,7 +2812,7 @@ export const AuroraChart = memo(function AuroraChart({
               );
             }
           } else {
-            if (!kinematicsRef.current.isManualScaled()) {
+            if (heightChangedDuringGlide && !kinematicsRef.current.isManualScaled()) {
               const settledVp = kinematicsRef.current.getViewportState(lastDpr);
               kinematicsRef.current.syncPriceRangeForHeight(settledVp.targetPriceRange, false);
             }
@@ -3102,7 +3120,7 @@ export const AuroraChart = memo(function AuroraChart({
                 frozenPriceScaleW,
                 timeScaleHeight,
                 panesTotalH,
-                { silent: true, preserveBarSpacing: true },
+                { silent: true, preserveBarSpacing: true, preservePriceRange: true },
               );
               viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
             } else if (viewportRef.current) {
@@ -3196,14 +3214,9 @@ export const AuroraChart = memo(function AuroraChart({
               frozenPriceScaleW,
               timeScaleHeight,
               panesTotalH,
-              { silent: true, preserveBarSpacing: true },
+              { silent: true, preserveBarSpacing: true, preservePriceRange: true },
             );
-            let nextVp = kinematicsRef.current.getViewportState(lastDpr);
-            if (!kinematicsRef.current.isManualScaled()) {
-              kinematicsRef.current.syncPriceRangeForHeight(nextVp.targetPriceRange, false);
-              nextVp = kinematicsRef.current.getViewportState(lastDpr);
-            }
-            viewportRef.current = nextVp;
+            viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
           } else if (viewportRef.current) {
             viewportRef.current = {
               ...viewportRef.current,
@@ -3219,7 +3232,6 @@ export const AuroraChart = memo(function AuroraChart({
             };
           }
 
-          clearHudForGlide();
           applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
           drawFrameRef.current();
 
@@ -3240,18 +3252,18 @@ export const AuroraChart = memo(function AuroraChart({
           };
         } else {
           // Chart shrinking (e.g., expanding Cockpit): keep current frame frozen and right-anchored at right: 0px on a GPU layer.
-          clearHudForGlide();
+          const frozenW = Math.max(100, Math.round(exactW));
           if (chartStageRef.current) {
             chartStageRef.current.style.willChange = "transform";
             chartStageRef.current.style.left = "auto";
             chartStageRef.current.style.right = "0px";
-            chartStageRef.current.style.width = `${exactW}px`;
+            chartStageRef.current.style.width = `${frozenW}px`;
             chartStageRef.current.style.transform = "translateZ(0)";
           }
           activeGlideRef.current = {
             axis: "x",
             mode: "resize-track",
-            frozenW: exactW,
+            frozenW,
             frozenH: lastH,
             frozenPlotH: lastMainPlotH,
             preRenderedExact: false,
@@ -3309,6 +3321,8 @@ export const AuroraChart = memo(function AuroraChart({
         return;
       }
 
+      const prevMeasuredH = lastH;
+      const heightChanged = hasSized && Math.abs(h - prevMeasuredH) > 2;
       lastW = w;
       lastH = h;
       lastExactW = exactW;
@@ -3316,8 +3330,6 @@ export const AuroraChart = memo(function AuroraChart({
       lastDpr = dpr;
       backingDprRef.current = dpr;
       containerRectRef.current = null;
-      needsFullBackingClearRef.current = true;
-      hudWasEmptyRef.current = false;
 
       const currentMainPlotH = getMainPlotHeight(h);
       const activePriceScaleW = getPriceScaleWidth(w);
@@ -3341,9 +3353,56 @@ export const AuroraChart = memo(function AuroraChart({
         }
         if (
           glide.axis === "x" &&
-          Math.abs(h - glide.frozenH) <= 2 &&
           dpr === backingSizeRef.current.dpr
         ) {
+          if (Math.abs(h - glide.frozenH) <= 2) {
+            return;
+          }
+          // Container height shifted mid-x-glide (e.g. responsive toolbar subHeader crossing a breakpoint):
+          // re-sync height in 1 frame while keeping the horizontal glide active instead of aborting it.
+          const frozenPriceScaleW = getPriceScaleWidth(glide.frozenW);
+          const frozenPlotW = Math.max(10, glide.frozenW - frozenPriceScaleW);
+          glide.frozenH = h;
+          glide.frozenPlotH = currentMainPlotH;
+          dimensionsRef.current = { width: glide.frozenW, height: h };
+          if (kinematicsRef.current) {
+            const panesTotalH = Math.max(0, h - timeScaleHeight - currentMainPlotH);
+            kinematicsRef.current.setDimensions(
+              glide.frozenW,
+              h,
+              dpr,
+              frozenPriceScaleW,
+              timeScaleHeight,
+              panesTotalH,
+              { silent: true, preserveBarSpacing: true },
+            );
+            if (!kinematicsRef.current.isManualScaled()) {
+              const syncedVp = kinematicsRef.current.getViewportState(dpr);
+              kinematicsRef.current.syncPriceRangeForHeight(syncedVp.targetPriceRange, false);
+            }
+            viewportRef.current = kinematicsRef.current.getViewportState(dpr);
+          } else if (viewportRef.current) {
+            viewportRef.current = {
+              ...viewportRef.current,
+              dimensions: {
+                ...viewportRef.current.dimensions,
+                width: glide.frozenW,
+                height: h,
+                dpr,
+                priceScaleWidth: frozenPriceScaleW,
+                plotWidth: frozenPlotW,
+                plotHeight: Math.max(10, currentMainPlotH),
+              },
+            };
+          }
+          needsFullBackingClearRef.current = true;
+          hudWasEmptyRef.current = false;
+          applyCanvasBackingSizes(glide.frozenW, h, frozenPlotW, currentMainPlotH, dpr);
+          const prevPending = pendingDrawAfterGlideRef.current;
+          activeGlideRef.current = null;
+          drawFrameRef.current();
+          activeGlideRef.current = glide;
+          pendingDrawAfterGlideRef.current = prevPending;
           return;
         }
         if (
@@ -3386,6 +3445,8 @@ export const AuroraChart = memo(function AuroraChart({
         settleActiveGlide();
       }
 
+      needsFullBackingClearRef.current = true;
+      hudWasEmptyRef.current = false;
       dimensionsRef.current = { width: w, height: h };
 
       if (kinematicsRef.current) {
@@ -3397,9 +3458,9 @@ export const AuroraChart = memo(function AuroraChart({
           activePriceScaleW,
           timeScaleHeight,
           panesTotalH,
-          { silent: true, preserveBarSpacing: hasSized },
+          { silent: true, preserveBarSpacing: hasSized, preservePriceRange: hasSized && !heightChanged },
         );
-        if (!kinematicsRef.current.isManualScaled()) {
+        if ((!hasSized || heightChanged) && !kinematicsRef.current.isManualScaled()) {
           const syncedVp = kinematicsRef.current.getViewportState(dpr);
           kinematicsRef.current.syncPriceRangeForHeight(syncedVp.targetPriceRange, false);
         }
@@ -3434,7 +3495,7 @@ export const AuroraChart = memo(function AuroraChart({
           window.clearTimeout(resizeSettleTimerRef.current);
           resizeSettleTimerRef.current = null;
         }
-        if (kinematicsRef.current && !kinematicsRef.current.isManualScaled()) {
+        if (heightChanged && kinematicsRef.current && !kinematicsRef.current.isManualScaled()) {
           const nextVp = kinematicsRef.current.getViewportState(dpr);
           kinematicsRef.current.syncPriceRangeForHeight(nextVp.targetPriceRange, false);
           viewportRef.current = kinematicsRef.current.getViewportState(dpr);

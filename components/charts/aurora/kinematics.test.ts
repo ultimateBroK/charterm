@@ -1040,5 +1040,66 @@ describe("GestureKinematicsController", () => {
         (globalThis as unknown as { window: unknown }).window = origWindow;
       }
     });
+
+    it("preserves exact priceRange and round-trips logicalRange when preservePriceRange is set on horizontal resize", () => {
+      const controller = new GestureKinematicsController(
+        { onViewportChange: () => {} },
+        { autoScaleEasing: true },
+      );
+
+      // 40 candles: older 20 have wide spike [50..300], recent 20 stay tightly in [145..155]
+      const count = 40;
+      const data = new Float32Array(count * 8);
+      for (let i = 0; i < count; i++) {
+        const base = i * 8;
+        const isOldSpike = i < 20;
+        data[base] = i;
+        data[base + 1] = 1000 + i * 60;
+        data[base + 2] = isOldSpike ? 100 : 148;
+        data[base + 3] = isOldSpike ? 300 : 155;
+        data[base + 4] = isOldSpike ? 50 : 145;
+        data[base + 5] = isOldSpike ? 200 : 152;
+        data[base + 6] = 1;
+        data[base + 7] = 1;
+      }
+
+      controller.setDimensions(940, 500, 1, 65, 26, 0);
+      controller.setCandleData(data, count, 8);
+      controller.setRange({ from: 25, to: 45 }, true);
+      for (let i = 0; i < 60; i++) {
+        controller.step(1000 + i * 32);
+      }
+
+      const beforePrice = controller.getPriceRange();
+      const beforeTargetPrice = controller.getViewportState(1).targetPriceRange;
+      const beforeLogical = controller.getLogicalRange();
+
+      // Simulate closing Trading Cockpit (+304px wider, exposing old spike bars on the left)
+      controller.setDimensions(1244, 500, 1, 65, 26, 0, {
+        silent: true,
+        preserveBarSpacing: true,
+        preservePriceRange: true,
+      });
+
+      const afterClosePrice = controller.getPriceRange();
+      expect(afterClosePrice.min).toBe(beforePrice.min);
+      expect(afterClosePrice.max).toBe(beforePrice.max);
+      expect(controller.getViewportState(1).targetPriceRange.min).toBe(beforeTargetPrice.min);
+      expect(controller.getViewportState(1).targetPriceRange.max).toBe(beforeTargetPrice.max);
+
+      // Simulate reopening Trading Cockpit (-304px narrower) -> exact round-trip
+      controller.setDimensions(940, 500, 1, 65, 26, 0, {
+        silent: true,
+        preserveBarSpacing: true,
+        preservePriceRange: true,
+      });
+
+      const afterReopenPrice = controller.getPriceRange();
+      const afterReopenLogical = controller.getLogicalRange();
+      expect(afterReopenPrice.min).toBe(beforePrice.min);
+      expect(afterReopenPrice.max).toBe(beforePrice.max);
+      expect(afterReopenLogical.from).toBeCloseTo(beforeLogical.from, 6);
+      expect(afterReopenLogical.to).toBeCloseTo(beforeLogical.to, 6);
+    });
   });
 });

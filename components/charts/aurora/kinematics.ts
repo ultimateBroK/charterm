@@ -191,7 +191,7 @@ export class GestureKinematicsController {
     priceScaleWidth = 65,
     timeScaleHeight = 26,
     panesHeight = 0,
-    options?: { silent?: boolean; preserveBarSpacing?: boolean },
+    options?: { silent?: boolean; preserveBarSpacing?: boolean; preservePriceRange?: boolean },
   ): void {
     const prevPlotWidth = this.getPlotWidth();
     const wasMeasured = this.hasMeasuredDimensions;
@@ -213,21 +213,24 @@ export class GestureKinematicsController {
       nextPlotWidth !== prevPlotWidth
     ) {
       const scale = nextPlotWidth / prevPlotWidth;
-      const maxSpan = Math.max(500, this.candleCount + 200);
       const prevSpan = Math.max(1, this.logicalRange.to - this.logicalRange.from);
+      const prevTargetSpan = Math.max(1, this.targetLogicalRange.to - this.targetLogicalRange.from);
+      const maxSpan = Math.max(500, this.candleCount + 200, prevSpan, prevTargetSpan);
       const nextSpan = Math.min(maxSpan, Math.max(8, prevSpan * scale));
       this.logicalRange = {
         from: this.logicalRange.to - nextSpan,
         to: this.logicalRange.to,
       };
-      const prevTargetSpan = Math.max(1, this.targetLogicalRange.to - this.targetLogicalRange.from);
       const nextTargetSpan = Math.min(maxSpan, Math.max(8, prevTargetSpan * scale));
       this.targetLogicalRange = {
         from: this.targetLogicalRange.to - nextTargetSpan,
         to: this.targetLogicalRange.to,
       };
       this.zoomAnchorRatio = null;
-      this.updateTargetPriceRange();
+      const isUninitializedPrice = this.priceRange.min === 0 && this.priceRange.max === 100;
+      if (!options?.preservePriceRange || isUninitializedPrice) {
+        this.updateTargetPriceRange();
+      }
     }
 
     if (!options?.silent) {
