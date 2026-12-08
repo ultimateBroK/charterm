@@ -1,8 +1,9 @@
 "use client";
 
 import React, { memo, useState } from "react";
-import { ChevronDown, ChevronUp, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -77,29 +78,19 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
                 : "View details"}
           </span>
           <div className="rounded-md p-1 text-muted-foreground hover:text-foreground transition-colors">
-            <ChevronDown
-              className={cn(
-                "h-4 w-4 transition-transform duration-200 ease-in-out",
-                isOpen ? "rotate-0" : "-rotate-90"
-              )}
-            />
+            <ToggleChevron open={isOpen} direction="down" className="h-4 w-4" />
           </div>
         </div>
       </Button>
 
       {/* Accordion Content Body */}
-      <div
-        className={cn(
-          "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out transform-gpu",
-          isOpen
-            ? "grid-rows-[1fr] opacity-100 border-t border-border/40"
-            : "grid-rows-[0fr] opacity-0 border-t-0",
-        )}
+      <CollapsibleContent
+        open={isOpen}
+        className={cn(isOpen ? "border-t border-border/40" : "border-t-0")}
+        innerClassName="bg-background/50 p-3"
       >
-        <div className="overflow-hidden bg-background/50">
-          <div className="p-3">{children}</div>
-        </div>
-      </div>
+        {children}
+      </CollapsibleContent>
     </div>
   );
 });

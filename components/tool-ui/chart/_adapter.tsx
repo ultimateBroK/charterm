@@ -1,16 +1,6 @@
 export { cn } from "@/lib/utils";
-export {
-  ChartContainer,
-  type ChartConfig,
-} from "@/components/evilcharts/ui/recharts-chart";
-export {
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/evilcharts/ui/recharts-tooltip";
-export {
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/evilcharts/ui/recharts-legend";
+export { BarChart, type BarChartColor, type BarChartDatum } from "@/components/panelui/bar-chart";
+export { LineChart, type LineChartColor, type LineChartDatum } from "@/components/panelui/line-chart";
 export {
   Card,
   CardHeader,
