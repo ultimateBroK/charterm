@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { resolveProprLocalizedText } from "./metrics";
 import {
+  adaptProprOpenOrders,
   adaptProprSnapshotToMt5,
   buildProprRiskGuardConfig,
   hashProprIdToNumber,
@@ -317,5 +318,107 @@ describe("Propr -> MT5 unified read-only adapter", () => {
     const adapted = adaptProprSnapshotToMt5(dirtySnap);
     expect(adapted?.account.name).toBe("Free Trial · Phase 1");
     expect(adapted?.riskConfig.presetName).toBe("Propr Free Trial · Phase 1");
+  });
+
+  test("adaptProprOpenOrders maps entry limit orders with grouped SL/TP and omits open-position SL/TP", () => {
+    const snapWithLimit: ProprPortfolioSnapshot = {
+      ...SAMPLE_SNAPSHOT,
+      openOrders: [
+        ...SAMPLE_SNAPSHOT.openOrders,
+        {
+          orderId: "urn:prp-order:lim-buy",
+          intentId: "01LIM1",
+          orderGroupId: "01GRP1",
+          accountId: "urn:prp-account:EVHany1w7hCy",
+          positionId: null,
+          exchange: "hyperliquid",
+          productType: "perp",
+          asset: "xyz:GOLD",
+          base: "GOLD",
+          quote: "USDC",
+          type: "limit",
+          side: "buy",
+          positionSide: "long",
+          timeInForce: "GTX",
+          status: "open",
+          quantity: "1.0",
+          price: "3660",
+          reduceOnly: false,
+          closePosition: false,
+          cumulativeQuantity: "0.25",
+          cumulativeQuote: "915",
+          createdAt: "2026-12-04T14:05:00.000Z",
+          updatedAt: "2026-12-04T14:05:00.000Z",
+        },
+        {
+          orderId: "urn:prp-order:lim-sl",
+          intentId: "01LIMSL",
+          orderGroupId: "01GRP1",
+          accountId: "urn:prp-account:EVHany1w7hCy",
+          positionId: null,
+          exchange: "hyperliquid",
+          productType: "perp",
+          asset: "xyz:GOLD",
+          base: "GOLD",
+          quote: "USDC",
+          type: "stop_market",
+          side: "sell",
+          positionSide: "long",
+          timeInForce: "GTC",
+          status: "pending",
+          quantity: "1.0",
+          triggerPrice: "3640",
+          reduceOnly: true,
+          closePosition: false,
+          cumulativeQuantity: "0",
+          cumulativeQuote: "0",
+          createdAt: "2026-12-04T14:05:00.000Z",
+          updatedAt: "2026-12-04T14:05:00.000Z",
+        },
+        {
+          orderId: "urn:prp-order:lim-tp",
+          intentId: "01LIMTP",
+          orderGroupId: "01GRP1",
+          accountId: "urn:prp-account:EVHany1w7hCy",
+          positionId: null,
+          exchange: "hyperliquid",
+          productType: "perp",
+          asset: "xyz:GOLD",
+          base: "GOLD",
+          quote: "USDC",
+          type: "take_profit_market",
+          side: "sell",
+          positionSide: "long",
+          timeInForce: "GTC",
+          status: "pending",
+          quantity: "1.0",
+          triggerPrice: "3720",
+          reduceOnly: true,
+          closePosition: false,
+          cumulativeQuantity: "0",
+          cumulativeQuote: "0",
+          createdAt: "2026-12-04T14:05:00.000Z",
+          updatedAt: "2026-12-04T14:05:00.000Z",
+        },
+      ],
+    };
+
+    const adapted = adaptProprSnapshotToMt5(snapWithLimit);
+    expect(adapted).not.toBeNull();
+    expect(adapted!.pendingOrders).toHaveLength(1);
+    const lim = adapted!.pendingOrders[0]!;
+    expect(lim.id).toBe("urn:prp-order:lim-buy");
+    expect(lim.symbol).toBe("XAUUSD");
+    expect(lim.side).toBe("BUY");
+    expect(lim.orderType).toBe("limit");
+    expect(lim.price).toBe(3660);
+    expect(lim.volume).toBe(1);
+    expect(lim.filledVolume).toBe(0.25);
+    expect(lim.sl).toBe(3640);
+    expect(lim.tp).toBe(3720);
+    expect(lim.timeInForce).toBe("GTX");
+
+    // Existing open position SL/TP orders are not duplicated in pendingOrders
+    expect(adaptProprOpenOrders(SAMPLE_SNAPSHOT.openOrders, SAMPLE_SNAPSHOT.openPositions)).toEqual([]);
   });
 });

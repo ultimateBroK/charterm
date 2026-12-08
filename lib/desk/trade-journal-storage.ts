@@ -1,4 +1,5 @@
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
+import { formatTradePrice } from "@/lib/common/formatting";
 import { getMigratedLocalStorageItem, safeJsonParse } from "@/lib/common/storage";
 
 export type TradeJournalGrade = "A+" | "A" | "B" | "C" | "D";
@@ -233,7 +234,7 @@ export function exportJournalToMarkdown(
     const grade = entry?.grade || "-";
     const emotion = entry?.emotion || "-";
     const pnl = `${t.profit >= 0 ? "+" : ""}${t.profit.toFixed(2)}`;
-    md += `| #${t.ticket} | ${t.symbol} | ${t.type} | ${t.volume} | ${t.openPrice} | ${t.closePrice} | ${pnl} | ${grade} | ${tags} | ${emotion} |\n`;
+    md += `| #${t.ticket} | ${t.symbol} | ${t.type} | ${t.volume} | ${formatTradePrice(t.openPrice, t.symbol)} | ${formatTradePrice(t.closePrice, t.symbol)} | ${pnl} | ${grade} | ${tags} | ${emotion} |\n`;
   }
 
   md += isVi

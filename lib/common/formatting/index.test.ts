@@ -1,6 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import {
   formatCurrency,
+  formatTradePrice,
   getPipMetrics,
   formatPip,
   formatDuration,
@@ -76,6 +77,23 @@ describe("Formatting Kernel", () => {
       expect(formatPercentage(5.234, { showSign: true })).toBe("+5.23%");
       expect(formatPercentage(-12.5)).toBe("-12.50%");
       expect(formatPercentage(NaN)).toBe("0.00%");
+    });
+  });
+
+  describe("formatTradePrice", () => {
+    it("rounds XAUUSD prices cleanly to 2 decimal places", () => {
+      expect(formatTradePrice(3762.3, "XAUUSD")).toBe("3762.30");
+      expect(formatTradePrice(3780.4999999999995, "XAUUSD")).toBe("3780.50");
+      expect(formatTradePrice(3755.6999999999994, "XAUUSD")).toBe("3755.70");
+      expect(formatTradePrice(3778.313097, "XAUUSD")).toBe("3778.31");
+    });
+
+    it("preserves instrument precision for FX pairs and handles invalid prices", () => {
+      expect(formatTradePrice(1.085, "EURUSD")).toBe("1.08500");
+      expect(formatTradePrice(154.1234, "USDJPY")).toBe("154.123");
+      expect(formatTradePrice(undefined, "XAUUSD")).toBe("—");
+      expect(formatTradePrice(0, "XAUUSD")).toBe("—");
+      expect(formatTradePrice(NaN, "XAUUSD")).toBe("—");
     });
   });
 });

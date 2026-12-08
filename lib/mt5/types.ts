@@ -14,6 +14,24 @@ export type Mt5Position = {
   comment?: string;
 };
 
+export type Mt5PendingOrder = {
+  id: string;
+  symbol: string;
+  side: "BUY" | "SELL";
+  orderType: "limit" | "stop_limit" | "stop_market" | "take_profit_market" | "take_profit_limit";
+  volume: number;
+  filledVolume?: number;
+  price: number;
+  sl?: number;
+  tp?: number;
+  reduceOnly?: boolean;
+  timeInForce?: string;
+  status?: string;
+  createdAt?: string;
+  positionId?: string | null;
+  orderGroupId?: string | null;
+};
+
 export type Mt5HistoryTrade = {
   ticket: number;
   symbol: string;

@@ -4,6 +4,7 @@ import {
   calculatePipDifference,
   FOREX_PAIRS,
   resolveForexSymbol,
+  getInstrumentMeta,
 } from "@/lib/forex/instruments";
 
 export type FormatCurrencyOptions = {
@@ -121,6 +122,17 @@ export function formatSymbolPrice(
   }
 
   return price.toFixed(decimals);
+}
+
+/**
+ * Format trade execution price (open/close/SL/TP) using the instrument's canonical decimals.
+ */
+export function formatTradePrice(
+  price: number | null | undefined,
+  symbol: string,
+): string {
+  if (price == null || !Number.isFinite(price) || price <= 0) return "—";
+  return formatSymbolPrice(price, symbol, getInstrumentMeta(symbol).decimals);
 }
 
 /**

@@ -1,5 +1,10 @@
 import type { RiskGuardConfig, RiskPhaseId, RiskPresetId } from "@/lib/mt5/risk-calc";
-import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
+import type {
+  Mt5AccountSummary,
+  Mt5HistoryTrade,
+  Mt5PendingOrder,
+  Mt5Position,
+} from "@/lib/mt5/types";
 import { deriveProprLiveMetrics, resolveProprLocalizedText, toFiniteNumber } from "./metrics";
 import { resolveProprAsset } from "./symbol-map";
 import type {
@@ -207,9 +212,119 @@ export function buildProprRiskGuardConfig(account: ProprAccountSummary): RiskGua
   };
 }
 
+function isActiveOrderStatus(status?: string | null): boolean {
+  const s = String(status || "").toLowerCase();
+  return s === "open" || s === "pending" || s === "partially_filled";
+}
+
+function normalizePendingOrderType(rawType: string): Mt5PendingOrder["orderType"] {
+  const t = String(rawType || "").toLowerCase();
+  if (t === "stop_limit") return "stop_limit";
+  if (t === "stop_market") return "stop_market";
+  if (t === "take_profit_market") return "take_profit_market";
+  if (t === "take_profit_limit") return "take_profit_limit";
+  return "limit";
+}
+
+/**
+ * Converts active Propr open/pending orders into chart-ready `Mt5PendingOrder` items,
+ * pairing `orderGroupId`-linked pending SL/TP legs with their parent Limit entry order
+ * while omitting conditional SL/TP legs already mapped onto open positions.
+ */
+export function adaptProprOpenOrders(
+  openOrders: readonly ProprOrder[],
+  openPositions: readonly ProprPosition[] = [],
+): Mt5PendingOrder[] {
+  if (!openOrders || openOrders.length === 0) return [];
+
+  const activeOrders = openOrders.filter((o) => isActiveOrderStatus(o.status));
+  if (activeOrders.length === 0) return [];
+
+  const openPosIds = new Set(openPositions.map((p) => p.positionId));
+  const entryByGroup = new Map<string, ProprOrder>();
+  for (const ord of activeOrders) {
+    if (
+      !ord.reduceOnly &&
+      ord.orderGroupId &&
+      (ord.type === "limit" || ord.type === "stop_limit" || ord.type === "stop_market")
+    ) {
+      entryByGroup.set(ord.orderGroupId, ord);
+    }
+  }
+
+  const groupSlTp = new Map<string, { sl: number; tp: number }>();
+  for (const ord of activeOrders) {
+    if (!ord.reduceOnly || ord.positionId || !ord.orderGroupId || !entryByGroup.has(ord.orderGroupId)) {
+      continue;
+    }
+    const trigger = toFiniteNumber(ord.triggerPrice ?? ord.price, 0);
+    if (trigger <= 0) continue;
+    const entry = groupSlTp.get(ord.orderGroupId) ?? { sl: 0, tp: 0 };
+    if (ord.type === "stop_market" || ord.type === "stop_limit") {
+      entry.sl = trigger;
+    } else if (ord.type === "take_profit_market" || ord.type === "take_profit_limit") {
+      entry.tp = trigger;
+    }
+    groupSlTp.set(ord.orderGroupId, entry);
+  }
+
+  const result: Mt5PendingOrder[] = [];
+  for (const ord of activeOrders) {
+    const typeLower = String(ord.type || "").toLowerCase();
+    const isLimitOrStopEntry =
+      !ord.reduceOnly &&
+      (typeLower === "limit" || typeLower === "stop_limit" || typeLower === "stop_market");
+    const isReduceOnlyLimit = ord.reduceOnly && typeLower === "limit";
+    const isUnattachedConditional =
+      ord.reduceOnly &&
+      !ord.positionId &&
+      (!ord.orderGroupId || !entryByGroup.has(ord.orderGroupId)) &&
+      (typeLower === "stop_market" ||
+        typeLower === "stop_limit" ||
+        typeLower === "take_profit_market" ||
+        typeLower === "take_profit_limit") &&
+      openPosIds.size === 0;
+
+    if (!isLimitOrStopEntry && !isReduceOnlyLimit && !isUnattachedConditional) {
+      continue;
+    }
+
+    const price = toFiniteNumber(
+      typeLower === "limit" ? (ord.price ?? ord.triggerPrice) : (ord.triggerPrice ?? ord.price),
+      0,
+    );
+    const volume = Math.abs(toFiniteNumber(ord.quantity, 0));
+    if (price <= 0 || volume <= 0) continue;
+
+    const filledVolume = Math.max(0, toFiniteNumber(ord.cumulativeQuantity, 0));
+    const attached = ord.orderGroupId && isLimitOrStopEntry ? groupSlTp.get(ord.orderGroupId) : undefined;
+
+    result.push({
+      id: ord.orderId,
+      symbol: toChartermDisplaySymbol(ord.asset, ord.base),
+      side: ord.side === "buy" ? "BUY" : "SELL",
+      orderType: normalizePendingOrderType(typeLower),
+      volume,
+      ...(filledVolume > 0 ? { filledVolume } : {}),
+      price,
+      ...(attached?.sl ? { sl: attached.sl } : {}),
+      ...(attached?.tp ? { tp: attached.tp } : {}),
+      ...(ord.reduceOnly ? { reduceOnly: true } : {}),
+      ...(ord.timeInForce ? { timeInForce: ord.timeInForce } : {}),
+      ...(ord.status ? { status: ord.status } : {}),
+      ...(ord.createdAt ? { createdAt: ord.createdAt } : {}),
+      ...(ord.positionId ? { positionId: ord.positionId } : {}),
+      ...(ord.orderGroupId ? { orderGroupId: ord.orderGroupId } : {}),
+    });
+  }
+
+  return result;
+}
+
 export interface AdaptedProprMt5Bundle {
   account: Mt5AccountSummary;
   positions: Mt5Position[];
+  pendingOrders: Mt5PendingOrder[];
   history: Mt5HistoryTrade[];
   riskConfig: RiskGuardConfig;
   proprAccount: ProprAccountSummary;
@@ -255,6 +370,7 @@ export function adaptProprSnapshotToMt5(
     };
   });
 
+  const pendingOrders = adaptProprOpenOrders(snapshot.openOrders, snapshot.openPositions);
   const history = buildProprHistoryTrades(snapshot.closedPositions, snapshot.trades);
   const margin = acc.crossPositionMargin + acc.isolatedPositionMargin;
   const equity = derived.risk.equity;
@@ -289,6 +405,7 @@ export function adaptProprSnapshotToMt5(
   return {
     account,
     positions,
+    pendingOrders,
     history,
     riskConfig: buildProprRiskGuardConfig(acc),
     proprAccount: acc,
