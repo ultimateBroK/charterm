@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { ClockIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc-types";
@@ -117,7 +117,7 @@ function StatusDivider({ className }: { className?: string }) {
 
 type PrimaryTimezone = "h7" | "ny" | "utc";
 
-export function StatusBar({
+export const StatusBar = memo(function StatusBar({
   riskPerTrade,
   maxDailyRisk,
   spreadPip,
@@ -471,4 +471,4 @@ export function StatusBar({
       </div>
     </footer>
   );
-}
+});

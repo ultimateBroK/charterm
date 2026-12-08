@@ -19,6 +19,7 @@ export type SettingsSheetBodyProps = {
   defaultTab?: SettingsTab;
   defaultDeck?: SettingsDeckId;
   mode?: SettingsShellMode;
+  bare?: boolean;
   isDesktop?: boolean;
   isMobile?: boolean;
   onClose?: () => void;
@@ -31,6 +32,7 @@ export function SettingsSheetBody({
   defaultTab = "general",
   defaultDeck,
   mode = "drawer",
+  bare = false,
   isDesktop = true,
   isMobile,
   onClose,
@@ -43,6 +45,7 @@ export function SettingsSheetBody({
       defaultTab={defaultTab}
       defaultDeck={defaultDeck}
       mode={mode}
+      bare={bare}
       isDesktop={isDesktop}
       isMobile={isMobile}
       onClose={onClose}

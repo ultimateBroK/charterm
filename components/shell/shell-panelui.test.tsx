@@ -262,5 +262,8 @@ describe("App Shell PanelUI compliance", () => {
 
     const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
     expect(cssSrc).toContain('main[data-chart-fullscreen="true"]');
+    expect(cssSrc).toContain('[data-shell-middle-row][data-chart-fullscreen="true"]');
+    expect(deskShellSrc).toContain('data-shell-middle-row');
+    expect(terminalCanvasSrc).not.toContain('fixed z-[45] overflow-hidden border border-border/80');
   });
 });

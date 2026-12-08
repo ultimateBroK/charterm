@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -43,7 +44,7 @@ type RailNavProps = {
  * Rests as a minimal edge pill (fixed or embedded inside StatusBar) and glides open smoothly
  * on hover/focus/click, with upward subtab popups for multi-view hubs and an optional Pin toggle.
  */
-export function RailNav({ embedded = false, className }: RailNavProps) {
+export const RailNav = memo(function RailNav({ embedded = false, className }: RailNavProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const navigate = useNavigate();
@@ -706,7 +707,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
       </motion.div>
     </div>
   );
-}
+});
 
 export { RailNav as FloatingNavDock };
 

@@ -33,47 +33,20 @@ export type SettingsSheetProps = {
   defaultDeck?: SettingsDeckId;
 };
 
-function SettingsSkeleton({ mode }: { mode: "drawer" | "sheet" }) {
-  const { t } = useI18n();
-  const skeletonBody = (
-    <div className="flex h-full min-h-0 flex-col bg-transparent p-4 sm:p-6 gap-4 animate-pulse">
-      <div className="h-10 w-56 rounded-xl bg-muted/60" />
-      <div className="h-9 w-full rounded-xl bg-muted/50" />
+function SettingsSkeletonBody() {
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-transparent p-4 sm:p-6 gap-4">
+      <div className="h-10 w-56 rounded-xl bg-muted/50" />
+      <div className="h-9 w-full rounded-xl bg-muted/40" />
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-[200px_1fr] gap-4">
-        <div className="hidden lg:block rounded-xl bg-muted/40" />
+        <div className="hidden lg:block rounded-xl bg-muted/35" />
         <div className="space-y-3">
-          <div className="h-28 rounded-2xl bg-muted/40" />
-          <div className="h-28 rounded-2xl bg-muted/40" />
-          <div className="h-24 rounded-2xl bg-muted/40" />
+          <div className="h-28 rounded-2xl bg-muted/35" />
+          <div className="h-28 rounded-2xl bg-muted/35" />
+          <div className="h-24 rounded-2xl bg-muted/35" />
         </div>
       </div>
     </div>
-  );
-
-  if (mode === "sheet") {
-    return (
-      <Sheet.Content
-        detached={true}
-        showClose={false}
-        className="h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-[28px] p-0 overflow-hidden"
-      >
-        <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
-        {skeletonBody}
-      </Sheet.Content>
-    );
-  }
-
-  return (
-    <Sheet.Content
-      detached={true}
-      showClose={false}
-      showGrabber={false}
-      blur={false}
-      className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
-    >
-      <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
-      {skeletonBody}
-    </Sheet.Content>
   );
 }
 
@@ -138,19 +111,35 @@ export function SettingsSheet({
     <Sheet side="right" open={resolvedOpen} onOpenChange={handleOpenChange}>
       {trigger !== null && <Sheet.Trigger render={resolvedTrigger} />}
       {hasOpened && (
-        <Suspense fallback={<SettingsSkeleton mode="drawer" />}>
-          <LazySettingsSheetBody
-            settings={settings}
-            onChange={onChange}
-            modelId={modelId}
-            defaultTab={defaultTab}
-            defaultDeck={defaultDeck}
-            mode="drawer"
-            isDesktop={isDesktop}
-            isMobile={isMobile}
-            onClose={handleClose}
+        <Sheet.Content
+          detached={true}
+          showClose={false}
+          showGrabber={false}
+          blur={false}
+          data-settings-door="right"
+          className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1.5 top-1/2 z-30 hidden sm:block h-10 w-1 -translate-y-1/2 rounded-full bg-muted-foreground/25"
           />
-        </Suspense>
+          <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
+          <Sheet.Description className="sr-only">{t.settings.description}</Sheet.Description>
+          <Suspense fallback={<SettingsSkeletonBody />}>
+            <LazySettingsSheetBody
+              settings={settings}
+              onChange={onChange}
+              modelId={modelId}
+              defaultTab={defaultTab}
+              defaultDeck={defaultDeck}
+              mode="drawer"
+              bare={true}
+              isDesktop={isDesktop}
+              isMobile={isMobile}
+              onClose={handleClose}
+            />
+          </Suspense>
+        </Sheet.Content>
       )}
     </Sheet>
   );

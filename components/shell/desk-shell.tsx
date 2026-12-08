@@ -40,6 +40,7 @@ const LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collaps
 
 type DeskFullscreenContextValue = {
   setChartFullscreenActive: (active: boolean) => void;
+  setChartFullscreenAnimating: (animating: boolean) => void;
 };
 
 const DeskFullscreenContext = createContext<DeskFullscreenContextValue | null>(null);
@@ -501,19 +502,41 @@ export function DeskShell({
   const setChartFullscreenActive = useCallback((active: boolean) => {
     const mainEl = mainRef.current;
     const rootEl = shellRootRef.current;
+    const rowEl = middleRowRef.current;
     if (active) {
       mainEl?.setAttribute("data-chart-fullscreen", "true");
       rootEl?.setAttribute("data-chart-fullscreen", "true");
+      rowEl?.setAttribute("data-chart-fullscreen", "true");
     } else {
       mainEl?.removeAttribute("data-chart-fullscreen");
       rootEl?.removeAttribute("data-chart-fullscreen");
+      rowEl?.removeAttribute("data-chart-fullscreen");
+    }
+  }, []);
+
+  const setChartFullscreenAnimating = useCallback((animating: boolean) => {
+    const rootEl = shellRootRef.current;
+    const rowEl = middleRowRef.current;
+    if (animating) {
+      rootEl?.setAttribute("data-fullscreen-animating", "true");
+      rowEl?.setAttribute("data-fullscreen-animating", "true");
+    } else {
+      rootEl?.removeAttribute("data-fullscreen-animating");
+      rowEl?.removeAttribute("data-fullscreen-animating");
     }
   }, []);
 
   const fullscreenCtx = useMemo<DeskFullscreenContextValue>(
-    () => ({ setChartFullscreenActive }),
-    [setChartFullscreenActive],
+    () => ({ setChartFullscreenActive, setChartFullscreenAnimating }),
+    [setChartFullscreenActive, setChartFullscreenAnimating],
   );
+
+  const handleOpenCommandPalette = useCallback(() => setCommandPaletteOpen(true), []);
+  const handleCloseCommandPalette = useCallback(() => setCommandPaletteOpen(false), []);
+  const handleOpenMobileCockpit = useCallback(() => setMobileCockpitOpen(true), []);
+  const handleOpenPortfolio = useCallback(() => navigate({ to: "/portfolio" }), [navigate]);
+  const handleOpenMacro = useCallback(() => navigate({ to: "/macro" }), [navigate]);
+  const embeddedRailNav = useMemo(() => <RailNav embedded />, []);
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
@@ -666,8 +689,8 @@ export function DeskShell({
       <RouteProgressBar />
       <CommandBar
         commandPaletteOpen={commandPaletteOpen}
-        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        onOpenMobileCockpit={() => setMobileCockpitOpen(true)}
+        onOpenCommandPalette={handleOpenCommandPalette}
+        onOpenMobileCockpit={handleOpenMobileCockpit}
         showMobileCockpitTrigger={isTerminal}
         settings={settings}
         onSettingsChange={onSettingsChange}
@@ -678,6 +701,7 @@ export function DeskShell({
       {/* 2. Middle Row: Full-Width Canvas Viewport + Right Trading Cockpit */}
       <div
         ref={middleRowRef}
+        data-shell-middle-row=""
         className="relative flex flex-1 min-h-0 w-full gap-0 overflow-hidden [contain:layout_style]"
       >
         {/* Center Canvas Viewport */}
@@ -731,9 +755,9 @@ export function DeskShell({
         activeKillzone={activeKillzone}
         activeSilverBullet={activeSilverBullet}
         reopenCountdown={reopenCountdown}
-        onOpenPortfolio={() => navigate({ to: "/portfolio" })}
-        onOpenMacro={() => navigate({ to: "/macro" })}
-        centerSlot={<RailNav embedded />}
+        onOpenPortfolio={handleOpenPortfolio}
+        onOpenMacro={handleOpenMacro}
+        centerSlot={embeddedRailNav}
         className="hidden sm:flex md:grid"
       />
 
@@ -773,8 +797,8 @@ export function DeskShell({
       {/* Command Palette Modal (kept mounted so PanelUI Command.Dialog starting/ending animations play smoothly) */}
       <CommandPalette
         isOpen={commandPaletteOpen}
-        onOpen={() => setCommandPaletteOpen(true)}
-        onClose={() => setCommandPaletteOpen(false)}
+        onOpen={handleOpenCommandPalette}
+        onClose={handleCloseCommandPalette}
         onSelectSymbol={handleSelectSymbol}
         onSelectTimeframe={handleSelectTimeframe}
       />

@@ -1250,7 +1250,8 @@ pre,
   transition: flex-grow 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-main[data-chart-fullscreen="true"] {
+main[data-chart-fullscreen="true"],
+[data-shell-middle-row][data-chart-fullscreen="true"] {
   contain: style !important;
 }
 
@@ -1261,15 +1262,19 @@ main[data-chart-fullscreen="true"] {
 }
 
 [data-cockpit-animating="true"] .animate-pulse,
-[data-cockpit-animating="true"] .animate-ping {
+[data-cockpit-animating="true"] .animate-ping,
+[data-fullscreen-animating="true"] .animate-pulse,
+[data-fullscreen-animating="true"] .animate-ping {
   animation-play-state: paused !important;
 }
 
-[data-cockpit-animating="true"] [data-slot="dock-body"] {
+[data-cockpit-animating="true"] [data-slot="dock-body"],
+[data-fullscreen-animating="true"] [data-slot="dock-body"] {
   pointer-events: none;
 }
 
-[data-cockpit-animating="true"] [data-slot="table-row"] {
+[data-cockpit-animating="true"] [data-slot="table-row"],
+[data-fullscreen-animating="true"] [data-slot="table-row"] {
   transition: none !important;
 }
 

@@ -35,6 +35,7 @@ export type SettingsShellProps = {
   defaultTab?: SettingsTab;
   defaultDeck?: SettingsDeckId;
   mode?: SettingsShellMode;
+  bare?: boolean;
   isDesktop?: boolean;
   isMobile?: boolean;
   onClose?: () => void;
@@ -49,6 +50,7 @@ export function SettingsShell({
   defaultTab = "general",
   defaultDeck,
   mode = "drawer",
+  bare = false,
   isDesktop = true,
   isMobile,
   onClose,
@@ -243,6 +245,10 @@ export function SettingsShell({
       />
     </div>
   );
+
+  if (bare) {
+    return innerContent;
+  }
 
   if (mode === "inline") {
     return (
