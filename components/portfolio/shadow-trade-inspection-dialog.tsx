@@ -510,7 +510,7 @@ export function ShadowTradeInspectionDialog({
             {/* Candlestick Canvas (SvgReplayViewer) */}
             <div
               className={cn(
-                "w-full shrink-0 lg:shrink transition-all duration-300",
+                "w-full shrink-0 lg:shrink transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                 isFullscreenChart
                   ? "h-[540px] sm:h-[620px] lg:h-auto lg:flex-1 lg:min-h-[520px]"
                   : "h-[340px] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[290px]",

@@ -181,7 +181,7 @@ function CollapsiblePlanStepItem({
   return (
     <div
       className={cn(
-        "group overflow-hidden rounded-lg border transition-all duration-200",
+        "group overflow-hidden rounded-lg border transition-[border-color,background-color,opacity] duration-200",
         step.status === "in_progress"
           ? "border-primary/40 bg-primary/5 shadow-2xs"
           : step.status === "completed"

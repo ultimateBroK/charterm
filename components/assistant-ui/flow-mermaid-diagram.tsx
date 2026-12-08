@@ -158,23 +158,23 @@ const CustomMermaidNode: FC<NodeProps<MermaidFlowNode>> = memo(
     }
 
     let shapeClasses =
-      "rounded-xl border border-border bg-card text-card-foreground p-3.5 shadow-sm transition-all hover:border-primary/50";
+      "rounded-xl border border-border bg-card text-card-foreground p-3.5 shadow-sm transition-colors duration-150 hover:border-primary/50";
     let IconComponent: FC<{ className?: string }> | null = null;
     let iconClass = "text-muted-foreground/70 mb-1 size-3.5";
 
     if (isBullish) {
       shapeClasses =
-        "rounded-xl border border-bull/40 bg-bull/10 dark:bg-bull/20 text-bull dark:text-bull p-3.5 shadow-sm transition-all";
+        "rounded-xl border border-bull/40 bg-bull/10 dark:bg-bull/20 text-bull dark:text-bull p-3.5 shadow-sm transition-colors duration-150";
       IconComponent = TrendingUp;
       iconClass = "text-bull mb-1 size-3.5";
     } else if (isBearish) {
       shapeClasses =
-        "rounded-xl border border-bear/40 bg-bear/10 dark:bg-bear/20 text-bear dark:text-bear p-3.5 shadow-sm transition-all";
+        "rounded-xl border border-bear/40 bg-bear/10 dark:bg-bear/20 text-bear dark:text-bear p-3.5 shadow-sm transition-colors duration-150";
       IconComponent = TrendingDown;
       iconClass = "text-bear mb-1 size-3.5";
     } else if (isRisk) {
       shapeClasses =
-        "rounded-xl border border-warn/40 bg-warn/10 dark:bg-warn/20 text-warn dark:text-warn p-3.5 shadow-sm transition-all";
+        "rounded-xl border border-warn/40 bg-warn/10 dark:bg-warn/20 text-warn dark:text-warn p-3.5 shadow-sm transition-colors duration-150";
       IconComponent = ShieldAlert;
       iconClass = "text-warn mb-1 size-3.5";
     } else if (shape === "circle") {

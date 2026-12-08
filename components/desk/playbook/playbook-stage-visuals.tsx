@@ -72,7 +72,7 @@ export function PlaybookScoreRing({
           strokeLinecap="round"
           strokeDasharray={circ}
           strokeDashoffset={dashOffset}
-          className={cn("transition-all duration-300", strokeClass)}
+          className={cn("transition-[stroke-dashoffset,stroke] duration-300", strokeClass)}
         />
       </svg>
       <span className={cn("absolute font-mono text-[10px] font-bold leading-none tabular-nums", textClass)}>

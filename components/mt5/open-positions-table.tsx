@@ -826,7 +826,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   return (
     <div
       className={cn(
-        "bg-card border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-all duration-300 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
+        "bg-card border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-colors duration-200 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
         className,
       )}
     >

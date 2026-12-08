@@ -703,7 +703,7 @@ export function CorrelationPanel({
                           : undefined
                       }
                       className={cn(
-                        "relative flex flex-col items-center justify-center rounded-xl font-mono tabular-nums transition-all px-1 overflow-hidden",
+                        "relative flex flex-col items-center justify-center rounded-xl font-mono tabular-nums transition-[opacity,background-color,border-color,box-shadow] duration-150 px-1 overflow-hidden",
                         responsiveFit
                           ? "w-full h-full min-h-0 min-w-0"
                           : "aspect-square min-h-[54px] min-w-[54px]",
@@ -1335,7 +1335,7 @@ export function CorrelationPanel({
                         <span className="absolute top-0 bottom-0 left-1/2 w-px bg-muted-foreground/45" />
                         <span
                           className={cn(
-                            "absolute top-0 bottom-0 rounded-full transition-all",
+                            "absolute top-0 bottom-0 rounded-full transition-[left,right,width] duration-200",
                             pos ? "bg-bull/85" : "bg-bear/85",
                           )}
                           style={
@@ -1602,7 +1602,7 @@ export function CorrelationPanel({
                         : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
                     }
                     className={cn(
-                      "flex items-center justify-center rounded-xl font-mono tabular-nums transition-all relative",
+                      "flex items-center justify-center rounded-xl font-mono tabular-nums transition-[transform,background-color,border-color,box-shadow] duration-150 relative",
                       isDesk
                         ? "min-h-[2.25rem] sm:min-h-[2.5rem] text-xs sm:text-sm font-semibold"
                         : "min-h-8 px-1 text-xs font-medium",
@@ -1684,7 +1684,7 @@ export function CorrelationPanel({
                 search={{
                   q: `forex_correlation symbols ${selectedPair.a},${selectedPair.b} timeframe ${timeframe}`,
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/15 px-2 py-1 text-xs font-semibold text-primary transition-all hover:bg-primary/25 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/15 px-2 py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:bg-primary/25 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
               >
                 <MessageSquareIcon className="size-3" />
                 <span>{isVi ? "Phân tích AI" : "AI Analyze"}</span>

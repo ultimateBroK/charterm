@@ -672,7 +672,7 @@ function FlightVectorTrack({
         {signal.isFilled && beamWidth > 0 ? (
           <div
             className={cn(
-              "absolute inset-y-0 transition-all duration-200",
+              "absolute inset-y-0 transition-[left,width,background-color] duration-200",
               movingTowardProfit ? "bg-bull/80" : "bg-bear/80",
             )}
             style={{ left: `${beamLeft}%`, width: `${beamWidth}%` }}
@@ -692,7 +692,7 @@ function FlightVectorTrack({
         />
         <span
           className={cn(
-            "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rotate-45 rounded-[2px] border border-background transition-all duration-200",
+            "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rotate-45 rounded-[2px] border border-background transition-[left,background-color] duration-200",
             cursorColorClass,
           )}
           style={{ left: `${currentPct}%` }}

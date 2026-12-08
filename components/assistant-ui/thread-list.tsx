@@ -85,7 +85,7 @@ export const ThreadListSearch = forwardRef<
         aria-label={t.chat.searchPlaceholder}
         placeholder={t.chat.searchPlaceholder}
         className={cn(
-          "h-8 border-border/30 bg-muted/25 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-all shadow-2xs rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+          "h-8 border-border/30 bg-muted/25 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-[background-color,border-color] duration-150 shadow-2xs rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
           className,
         )}
         {...props}
@@ -384,7 +384,7 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex h-8.5 w-full min-w-0 items-center rounded-lg px-2 transition-all duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
+      className="group relative flex h-8.5 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
     >
       <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3.5 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
       

@@ -514,7 +514,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
               return (
                 <div
                   key={w.weekIndex}
-                  className="relative overflow-hidden bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 pt-2 transition-all duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-0.5 group"
+                  className="relative overflow-hidden bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 pt-2 transition-colors duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-0.5 group"
                 >
                   <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-[2px]", weekAccent)} />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground select-none">
@@ -582,7 +582,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                       }
                     }}
                     className={cn(
-                      "min-h-[54px] lg:min-h-0 p-1.5 rounded-xl border transition-all duration-200 flex flex-col justify-between relative select-none",
+                      "min-h-[54px] lg:min-h-0 p-1.5 rounded-xl border transition-[border-color,background-color] duration-150 flex flex-col justify-between relative select-none",
                       hasTrades ? "cursor-pointer" : "cursor-default",
                       day.isToday && "ring-1 ring-primary/60",
                       isLoss
@@ -1017,7 +1017,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                 return (
                   <div
                     key={trade.ticket}
-                    className="p-3.5 rounded-xl bg-muted/20 border border-border-subtle hover:border-primary/40 transition-all space-y-2.5 text-xs"
+                    className="p-3.5 rounded-xl bg-muted/20 border border-border-subtle hover:border-primary/40 transition-colors duration-150 space-y-2.5 text-xs"
                   >
                     {/* Row 1: Badges + Symbol + Lots & Profit */}
                     <div className="flex items-center justify-between gap-2">

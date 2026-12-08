@@ -230,7 +230,7 @@ const ThreadScrollToBottom: FC = () => {
         tooltip={t.chat.scrollToBottom}
         variant="outline"
         size="icon"
-        className="aui-thread-scroll-to-bottom bg-popover border border-border shadow-md absolute -top-12 z-10 self-center transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40"
+        className="aui-thread-scroll-to-bottom bg-popover border border-border shadow-md absolute -top-12 z-10 self-center transform-gpu transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40 motion-reduce:transition-none"
       >
         <ArrowDownIcon className="size-4" />
       </TooltipIconButton>

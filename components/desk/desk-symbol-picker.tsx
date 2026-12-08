@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -100,6 +101,145 @@ export interface DeskSymbolPickerPanelProps {
   onResetSymbols?: () => void;
   isMultiMode: boolean;
 }
+
+interface SymbolPickerRowProps {
+  item: SourceSymbolItem;
+  flatIdx: number;
+  isHighlighted: boolean;
+  isSelected: boolean;
+  isChecked: boolean;
+  canUncheck: boolean;
+  isMultiMode: boolean;
+  effectiveSource: ForexDataSource;
+  isVi: boolean;
+  setRowRef: (flatIdx: number, el: HTMLDivElement | null) => void;
+  onPointerMove: (flatIdx: number, e: PointerEvent<HTMLDivElement>) => void;
+  onChoose: (sym: string) => void;
+  onToggleSymbol?: (sym: string) => void;
+}
+
+const SymbolPickerRow = memo(function SymbolPickerRow({
+  item,
+  flatIdx,
+  isHighlighted,
+  isSelected,
+  isChecked,
+  canUncheck,
+  isMultiMode,
+  effectiveSource,
+  isVi,
+  setRowRef,
+  onPointerMove,
+  onChoose,
+  onToggleSymbol,
+}: SymbolPickerRowProps) {
+  const displaySymbol = getSourceAssetDisplayName(item);
+  return (
+    <div
+      ref={(el) => setRowRef(flatIdx, el)}
+      role="option"
+      aria-selected={isSelected}
+      data-highlighted={isHighlighted ? "true" : undefined}
+      onPointerMove={(e) => onPointerMove(flatIdx, e)}
+      className={cn(
+        "group/row flex items-center justify-between gap-1 rounded-xl border transition-colors duration-100 min-w-0",
+        isSelected && isHighlighted
+          ? "border-primary/55 bg-primary/18 text-primary"
+          : isSelected
+            ? "border-primary/30 bg-primary/10 text-primary"
+            : isHighlighted
+              ? "border-border-strong/80 bg-foreground/[0.09] text-foreground"
+              : isChecked && isMultiMode
+                ? "border-primary/25 bg-primary/5 text-foreground"
+                : "border-transparent bg-transparent text-foreground",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onChoose(item.symbol)}
+        className="flex h-8.5 flex-1 min-w-0 items-center gap-2 px-2 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+      >
+        <SymbolLogo
+          symbol={item.symbol}
+          iconUrl={item.iconUrl}
+          iconAsset={effectiveSource === "propr" ? item.providerSymbol : undefined}
+          size="md"
+          ringClassName="ring-popover"
+        />
+        <span className="font-mono text-[12px] font-semibold tracking-tight shrink-0">
+          {displaySymbol}
+        </span>
+        {item.providerSymbol && item.providerSymbol !== displaySymbol && effectiveSource === "propr" ? (
+          <span className="inline-flex items-center gap-1 rounded bg-foreground/[0.06] px-1 py-0.5 font-mono text-[9.5px] text-muted-foreground shrink-0">
+            {item.hasLiveWs ? (
+              <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
+            ) : null}
+            {item.providerSymbol}
+          </span>
+        ) : effectiveSource === "propr" && item.hasLiveWs ? (
+          <span className="size-1.5 rounded-full bg-bull shrink-0" aria-hidden="true" />
+        ) : null}
+        <span
+          className={cn(
+            "ml-auto text-right text-[11px] truncate",
+            isSelected
+              ? "text-primary/80"
+              : isHighlighted
+                ? "text-foreground/75"
+                : "text-muted-foreground",
+          )}
+        >
+          {item.label}
+        </span>
+        {!isMultiMode ? (
+          <span className="w-4 shrink-0 flex items-center justify-center">
+            {isSelected ? (
+              <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+            ) : null}
+          </span>
+        ) : null}
+      </button>
+
+      {isMultiMode && onToggleSymbol ? (
+        <button
+          type="button"
+          disabled={!canUncheck}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSymbol(item.symbol);
+          }}
+          aria-pressed={isChecked}
+          aria-label={
+            isChecked
+              ? isVi
+                ? `Bỏ chọn ${item.symbol}`
+                : `Unselect ${item.symbol}`
+              : isVi
+                ? `Thêm ${item.symbol}`
+                : `Add ${item.symbol}`
+          }
+          title={
+            isChecked
+              ? isVi
+                ? "Bỏ khỏi danh sách quét"
+                : "Remove from scan list"
+              : isVi
+                ? "Thêm vào danh sách quét"
+                : "Add to scan list"
+          }
+          className={cn(
+            "mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+            isChecked
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border/80 bg-background/60 text-transparent hover:border-primary/60",
+          )}
+        >
+          <CheckIcon className="size-3" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+});
 
 /**
  * Inner panel body of DeskSymbolPicker, exported for direct SSR/unit verification.
@@ -252,6 +392,10 @@ export function DeskSymbolPickerPanel({
     },
     [flatItems, onChoose, safeHighlightedIndex],
   );
+
+  const setRowRef = useCallback((flatIdx: number, el: HTMLDivElement | null) => {
+    if (flatIdx >= 0) itemRefs.current[flatIdx] = el;
+  }, []);
 
   const handleRowPointerMove = useCallback(
     (flatIdx: number, e: PointerEvent<HTMLDivElement>) => {
@@ -512,115 +656,24 @@ export function DeskSymbolPickerPanel({
                     const isSelected = item.symbol === symbol;
                     const isChecked = multiSet.has(item.symbol.toUpperCase());
                     const canUncheck = !isChecked || (selectedSymbols?.length ?? 1) > 1;
-                    const displaySymbol = getSourceAssetDisplayName(item);
 
                     return (
-                      <div
+                      <SymbolPickerRow
                         key={item.symbol}
-                        ref={(el) => {
-                          if (flatIdx >= 0) itemRefs.current[flatIdx] = el;
-                        }}
-                        role="option"
-                        aria-selected={isSelected}
-                        data-highlighted={isHighlighted ? "true" : undefined}
-                        onPointerMove={(e) => handleRowPointerMove(flatIdx, e)}
-                        className={cn(
-                          "group/row flex items-center justify-between gap-1 rounded-xl border transition-colors duration-100 min-w-0",
-                          isSelected && isHighlighted
-                            ? "border-primary/55 bg-primary/18 text-primary"
-                            : isSelected
-                              ? "border-primary/30 bg-primary/10 text-primary"
-                              : isHighlighted
-                                ? "border-border-strong/80 bg-foreground/[0.09] text-foreground"
-                                : isChecked && isMultiMode
-                                  ? "border-primary/25 bg-primary/5 text-foreground"
-                                  : "border-transparent bg-transparent text-foreground",
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onChoose(item.symbol)}
-                          className="flex h-8.5 flex-1 min-w-0 items-center gap-2 px-2 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
-                        >
-                          <SymbolLogo
-                            symbol={item.symbol}
-                            iconUrl={item.iconUrl}
-                            iconAsset={effectiveSource === "propr" ? item.providerSymbol : undefined}
-                            size="md"
-                            ringClassName="ring-popover"
-                          />
-                          <span className="font-mono text-[12px] font-semibold tracking-tight shrink-0">
-                            {displaySymbol}
-                          </span>
-                          {item.providerSymbol && item.providerSymbol !== displaySymbol && effectiveSource === "propr" ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-foreground/[0.06] px-1 py-0.5 font-mono text-[9.5px] text-muted-foreground shrink-0">
-                              {item.hasLiveWs ? (
-                                <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
-                              ) : null}
-                              {item.providerSymbol}
-                            </span>
-                          ) : effectiveSource === "propr" && item.hasLiveWs ? (
-                            <span className="size-1.5 rounded-full bg-bull shrink-0" aria-hidden="true" />
-                          ) : null}
-                          <span
-                            className={cn(
-                              "ml-auto text-right text-[11px] truncate",
-                              isSelected
-                                ? "text-primary/80"
-                                : isHighlighted
-                                  ? "text-foreground/75"
-                                  : "text-muted-foreground",
-                            )}
-                          >
-                            {item.label}
-                          </span>
-                          {!isMultiMode ? (
-                            <span className="w-4 shrink-0 flex items-center justify-center">
-                              {isSelected ? (
-                                <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
-                              ) : null}
-                            </span>
-                          ) : null}
-                        </button>
-
-                        {isMultiMode && onToggleSymbol ? (
-                          <button
-                            type="button"
-                            disabled={!canUncheck}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onToggleSymbol(item.symbol);
-                            }}
-                            aria-pressed={isChecked}
-                            aria-label={
-                              isChecked
-                                ? isVi
-                                  ? `Bỏ chọn ${item.symbol}`
-                                  : `Unselect ${item.symbol}`
-                                : isVi
-                                  ? `Thêm ${item.symbol}`
-                                  : `Add ${item.symbol}`
-                            }
-                            title={
-                              isChecked
-                                ? isVi
-                                  ? "Bỏ khỏi danh sách quét"
-                                  : "Remove from scan list"
-                                : isVi
-                                  ? "Thêm vào danh sách quét"
-                                  : "Add to scan list"
-                            }
-                            className={cn(
-                              "mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-                              isChecked
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border/80 bg-background/60 text-transparent hover:border-primary/60",
-                            )}
-                          >
-                            <CheckIcon className="size-3" aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </div>
+                        item={item}
+                        flatIdx={flatIdx}
+                        isHighlighted={isHighlighted}
+                        isSelected={isSelected}
+                        isChecked={isChecked}
+                        canUncheck={canUncheck}
+                        isMultiMode={isMultiMode}
+                        effectiveSource={effectiveSource}
+                        isVi={isVi}
+                        setRowRef={setRowRef}
+                        onPointerMove={handleRowPointerMove}
+                        onChoose={onChoose}
+                        onToggleSymbol={onToggleSymbol}
+                      />
                     );
                   })}
                 </div>
