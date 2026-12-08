@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangleIcon,
   ArrowUpDownIcon,
@@ -38,7 +38,7 @@ import {
   resolveProprLocalizedText,
   toFiniteNumber,
 } from "@/lib/propr/metrics";
-import { type ProprUiOrderKind } from "@/lib/propr/order-builder";
+import { type ProprConditionalLegInput, type ProprUiOrderKind } from "@/lib/propr/order-builder";
 import {
   isProprSupportedSymbol,
   resolveMaxLeverage,
@@ -55,6 +55,7 @@ import {
   DottedMetricLabel,
   ProprTpSlEditor,
   useProprTpSlState,
+  type ProprTpSlAssetMeta,
 } from "@/components/trading/propr-tpsl-editor";
 import { ProprMarginDialog } from "./propr-margin-dialog";
 import {
@@ -72,6 +73,7 @@ export type ProprOrderSpaceProps = {
   risk: RiskGuardCalculation | null;
   proprSnapshot?: ProprPortfolioSnapshot | null;
   onRefreshPropr?: () => void;
+  active?: boolean;
 };
 
 type OrderFeedback =
@@ -140,12 +142,332 @@ function makeFallbackAccountSummary(
   };
 }
 
+function areConditionalLegsEqual(
+  a: readonly ProprConditionalLegInput[],
+  b: readonly ProprConditionalLegInput[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]!;
+    const y = b[i]!;
+    if (
+      x.kind !== y.kind ||
+      x.triggerPrice !== y.triggerPrice ||
+      (x.limitPrice ?? null) !== (y.limitPrice ?? null) ||
+      x.quantity !== y.quantity
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const ProprTpSlSection = memo(function ProprTpSlSection({
+  enabled,
+  side,
+  refPrice,
+  quantityBase,
+  assetMeta,
+  isVi,
+  onLegsChange,
+}: {
+  enabled: boolean;
+  side: ProprOrderSide;
+  refPrice: number;
+  quantityBase: number;
+  assetMeta: ProprTpSlAssetMeta;
+  isVi: boolean;
+  onLegsChange: (legs: ProprConditionalLegInput[]) => void;
+}) {
+  const tpSlState = useProprTpSlState({
+    enabled,
+    side,
+    refPrice,
+    quantityBase,
+    priceDecimals: assetMeta.priceDecimals,
+    qtyStep: assetMeta.qtyStep,
+  });
+
+  const prevLegsRef = useRef<ProprConditionalLegInput[]>([]);
+  useEffect(() => {
+    if (areConditionalLegsEqual(prevLegsRef.current, tpSlState.activeConditionalLegs)) {
+      return;
+    }
+    prevLegsRef.current = tpSlState.activeConditionalLegs;
+    onLegsChange(tpSlState.activeConditionalLegs);
+  }, [tpSlState.activeConditionalLegs, onLegsChange]);
+
+  return (
+    <CollapsibleContent
+      open={enabled}
+      keepMountedAfterOpen
+      fast
+      innerClassName="px-2 pb-2 pt-1 flex flex-col gap-1.5"
+    >
+      <ProprTpSlEditor
+        state={tpSlState}
+        variant="order"
+        side={side}
+        refPrice={refPrice}
+        quantityBase={quantityBase}
+        assetMeta={assetMeta}
+        isVi={isVi}
+      />
+    </CollapsibleContent>
+  );
+});
+
+const ProprAccountFooter = memo(function ProprAccountFooter({
+  derivedRisk,
+  isVi,
+}: {
+  derivedRisk: ReturnType<typeof deriveProprLiveMetrics>["risk"];
+  isVi: boolean;
+}) {
+  const todayPnl = derivedRisk.equity - derivedRisk.dailyLossBase;
+  const maxLossVal = derivedRisk.ddLimit;
+  const startVal = derivedRisk.phaseStartingBalance;
+  const targetVal = derivedRisk.profitTargetEquity ?? startVal * 1.1;
+  const rangeSpan = Math.max(1, targetVal - maxLossVal);
+  const equityMarkerPct = Math.min(
+    100,
+    Math.max(0, ((derivedRisk.equity - maxLossVal) / rangeSpan) * 100),
+  );
+  const startMarkerPct = Math.min(
+    100,
+    Math.max(0, ((startVal - maxLossVal) / rangeSpan) * 100),
+  );
+
+  const profitTargetUsd =
+    derivedRisk.profitTargetEquity != null
+      ? Math.max(0, derivedRisk.profitTargetEquity - derivedRisk.phaseStartingBalance)
+      : null;
+  const profitEarnedUsd = derivedRisk.equity - derivedRisk.phaseStartingBalance;
+
+  const dailyMaxLossUsd =
+    derivedRisk.maxDailyLossPercent > 0
+      ? derivedRisk.dailyLossBase - derivedRisk.dailyLimit
+      : 0;
+  const dailyLossUsedUsd =
+    derivedRisk.maxDailyLossPercent > 0
+      ? Math.max(0, derivedRisk.dailyLossBase - derivedRisk.equity)
+      : 0;
+
+  const ddRef =
+    derivedRisk.drawdownType === "trailing"
+      ? derivedRisk.highWaterMark
+      : derivedRisk.phaseStartingBalance;
+  const ddUsedUsd = Math.max(0, ddRef - derivedRisk.equity);
+
+  const dailyLimitMarkerPct =
+    dailyMaxLossUsd > 0 && derivedRisk.dailyLimit > 0
+      ? Math.min(100, Math.max(0, ((derivedRisk.dailyLimit - maxLossVal) / rangeSpan) * 100))
+      : null;
+
+  return (
+    <div
+      data-slot="propr-account-footer"
+      className="shrink-0 mt-auto flex flex-col gap-1 px-2.5 py-1.5 bg-muted/15"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <DottedMetricLabel
+            label="Account Value"
+            className="text-[11px] leading-4 shrink-0"
+            tooltip={
+              isVi
+                ? "Tổng Equity tài khoản Propr hiện tại bao gồm lời/lỗ thả nổi."
+                : "Current Propr account equity including open unrealized PnL."
+            }
+          />
+          <span className="font-sans text-[15px] leading-5 font-bold tabular-nums lining-nums tracking-tight text-foreground truncate">
+            {formatUsd(derivedRisk.equity)}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-1.5 shrink-0">
+          <span className="text-[10px] leading-4 text-muted-foreground">Today</span>
+          <span
+            className={cn(
+              "font-sans text-xs leading-4 font-bold tabular-nums lining-nums",
+              todayPnl > 0 ? "text-bull" : todayPnl < 0 ? "text-bear" : "text-foreground",
+            )}
+          >
+            {formatSignedUsd(todayPnl)}
+          </span>
+        </div>
+      </div>
+
+      {/* Max Loss — Daily Limit — Start — Target gradient bar */}
+      <div className="flex flex-col gap-0.5">
+        <div className="relative h-2 flex items-center">
+          <div
+            className="w-full h-1 rounded-full"
+            style={{
+              background:
+                "linear-gradient(90deg, var(--bear) 0%, var(--warn) 38%, var(--bull) 100%)",
+            }}
+          />
+          {dailyLimitMarkerPct != null && (
+            <span
+              className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 bg-bear rounded-full"
+              style={{ left: `${dailyLimitMarkerPct}%` }}
+              title={`Daily Limit: ${formatUsd(derivedRisk.dailyLimit)}`}
+              aria-hidden="true"
+            />
+          )}
+          <span
+            className="absolute top-0 bottom-0 w-0.5 bg-foreground/40 rounded-full"
+            style={{ left: `${startMarkerPct}%` }}
+            aria-hidden="true"
+          />
+          <span
+            className="absolute -top-1.5 -translate-x-1/2 text-[9px] leading-none text-foreground"
+            style={{ left: `${equityMarkerPct}%` }}
+            aria-hidden="true"
+          >
+            ▼
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 text-[10px] leading-tight">
+          <div className="flex items-center gap-1">
+            <span className="text-muted-foreground">Max Loss</span>
+            <span className="font-sans font-semibold tabular-nums text-foreground">
+              {formatUsd(maxLossVal, 0)}
+            </span>
+          </div>
+          <div className="flex items-center justify-center gap-1">
+            <span className="text-muted-foreground">Start</span>
+            <span className="font-sans font-semibold tabular-nums text-foreground">
+              {formatUsd(startVal, 0)}
+            </span>
+          </div>
+          <div className="flex items-center justify-end gap-1">
+            <span className="text-muted-foreground">
+              {derivedRisk.profitTargetEquity != null ? "Target" : "HWM"}
+            </span>
+            <span className="font-sans font-semibold tabular-nums text-foreground">
+              {formatUsd(
+                derivedRisk.profitTargetEquity != null ? targetVal : derivedRisk.highWaterMark,
+                0,
+              )}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Always-Visible 2-Row Compact Bento Telemetry Grid (Borderless, Zero Collapse) */}
+      <div className="flex flex-col gap-1 pt-0.5">
+        {(profitTargetUsd != null || dailyMaxLossUsd > 0) && (
+          <div className="grid grid-cols-2 gap-1">
+            {profitTargetUsd != null && (
+              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 min-w-0">
+                <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                  Profit Target
+                </span>
+                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
+                  <span className={profitEarnedUsd >= 0 ? "text-bull font-semibold" : "text-bear font-semibold"}>
+                    {profitEarnedUsd < 0 ? `-${formatUsd(profitEarnedUsd)}` : formatUsd(profitEarnedUsd)}
+                  </span>
+                  <span className="text-muted-foreground"> / {formatUsd(profitTargetUsd, 0)}</span>
+                </span>
+              </div>
+            )}
+
+            {dailyMaxLossUsd > 0 && (
+              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 min-w-0">
+                <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                  Daily Loss
+                </span>
+                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      dailyLossUsedUsd >= dailyMaxLossUsd
+                        ? "text-bear"
+                        : dailyLossUsedUsd > 0
+                          ? "text-warn"
+                          : "text-foreground",
+                    )}
+                  >
+                    {formatUsd(dailyLossUsedUsd)}
+                  </span>
+                  <span className="text-muted-foreground"> / {formatUsd(dailyMaxLossUsd, 0)}</span>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 gap-1">
+          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
+            <span className="text-[10px] leading-3 text-muted-foreground truncate">
+              Drawdown Used
+            </span>
+            <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
+              <span
+                className={cn(
+                  "font-semibold",
+                  ddUsedUsd >= derivedRisk.ddAmount
+                    ? "text-bear"
+                    : ddUsedUsd > 0
+                      ? "text-warn"
+                      : "text-foreground",
+                )}
+              >
+                {formatUsd(ddUsedUsd, 0)}
+              </span>
+              <span className="text-muted-foreground"> / {formatUsd(derivedRisk.ddAmount, 0)}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
+            <span className="text-[10px] leading-3 text-muted-foreground truncate">
+              Unrealized PnL
+            </span>
+            <span
+              className={cn(
+                "font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums truncate",
+                derivedRisk.totalUnrealizedPnl > 0
+                  ? "text-bull"
+                  : derivedRisk.totalUnrealizedPnl < 0
+                    ? "text-bear"
+                    : "text-foreground",
+              )}
+            >
+              {formatSignedUsd(derivedRisk.totalUnrealizedPnl)}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
+            <DottedMetricLabel
+              label="Margin Ratio"
+              className="text-[10px] leading-3 truncate"
+              tooltip={
+                isVi
+                  ? "Tỷ lệ ký quỹ sử dụng hiện tại so với vốn ròng."
+                  : "Percentage of available margin currently utilized by open positions."
+              }
+            />
+            <span className="inline-flex items-center gap-1 font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums text-bull truncate">
+              <GaugeIcon className="size-3 shrink-0" />
+              <span>{(derivedRisk.marginRatio * 100).toFixed(2)}%</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 export const ProprOrderSpace = memo(function ProprOrderSpace({
   symbol,
   account,
   risk,
   proprSnapshot,
   onRefreshPropr,
+  active = true,
 }: ProprOrderSpaceProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -167,7 +489,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof EventSource === "undefined") return;
-    if (!proprSnapshot?.configured) return;
+    if (!proprSnapshot?.configured || !active) return;
 
     const es = new EventSource("/api/propr/stream");
     const onMessage = (evt: MessageEvent) => {
@@ -182,7 +504,16 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             if (Number.isFinite(num) && num > 0) batch[k] = num;
           }
           if (Object.keys(batch).length > 0) {
-            setLiveMarks((prev) => ({ ...prev, ...batch }));
+            setLiveMarks((prev) => {
+              let changed = false;
+              for (const [k, v] of Object.entries(batch)) {
+                if (prev[k] !== v) {
+                  changed = true;
+                  break;
+                }
+              }
+              return changed ? { ...prev, ...batch } : prev;
+            });
           }
         }
       } catch {
@@ -195,7 +526,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
       es.removeEventListener("message", onMessage);
       es.close();
     };
-  }, [proprSnapshot?.configured]);
+  }, [proprSnapshot?.configured, active]);
 
   // Margin & Leverage + dynamic asset trading meta state
   const [marginMode, setMarginMode] = useState<ProprMarginMode>("isolated");
@@ -358,10 +689,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
     [rawAmount, denomination, refPrice, derivedRisk.availableBalance, leverage, assetMeta.qtyStep],
   );
 
-  const [sliderPctDraft, setSliderPctDraft] = useState<string>("0");
-  useEffect(() => {
-    setSliderPctDraft(String(Math.round(sizing.utilizationPct)));
-  }, [sizing.utilizationPct]);
+  const [pctFocused, setPctFocused] = useState<boolean>(false);
+  const [pctDraft, setPctDraft] = useState<string>("0");
+  const displayedPct = pctFocused ? pctDraft : String(Math.round(sizing.utilizationPct));
 
   const applyBuyingPowerPct = useCallback(
     (pct: number) => {
@@ -395,15 +725,10 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
     setDenomination(nextDenom);
   }, [denomination, refPrice, rawAmount, assetMeta.qtyStep]);
 
-  const tpSlState = useProprTpSlState({
-    enabled: tpSlEnabled,
-    side,
-    refPrice,
-    quantityBase: sizing.quantityBase,
-    priceDecimals: assetMeta.priceDecimals,
-    qtyStep: assetMeta.qtyStep,
-  });
-  const activeConditionalLegs = tpSlState.activeConditionalLegs;
+  const [activeConditionalLegs, setActiveConditionalLegs] = useState<ProprConditionalLegInput[]>([]);
+  const handleConditionalLegsChange = useCallback((next: ProprConditionalLegInput[]) => {
+    setActiveConditionalLegs((prev) => (areConditionalLegsEqual(prev, next) ? prev : next));
+  }, []);
 
   const estimatedBreachPrice = useMemo(
     () =>
@@ -617,47 +942,6 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
     void executeOrderSubmit();
   };
 
-  // Account footer metrics
-  const todayPnl = derivedRisk.equity - derivedRisk.dailyLossBase;
-  const maxLossVal = derivedRisk.ddLimit;
-  const startVal = derivedRisk.phaseStartingBalance;
-  const targetVal = derivedRisk.profitTargetEquity ?? startVal * 1.1;
-  const rangeSpan = Math.max(1, targetVal - maxLossVal);
-  const equityMarkerPct = Math.min(
-    100,
-    Math.max(0, ((derivedRisk.equity - maxLossVal) / rangeSpan) * 100),
-  );
-  const startMarkerPct = Math.min(
-    100,
-    Math.max(0, ((startVal - maxLossVal) / rangeSpan) * 100),
-  );
-
-  const profitTargetUsd =
-    derivedRisk.profitTargetEquity != null
-      ? Math.max(0, derivedRisk.profitTargetEquity - derivedRisk.phaseStartingBalance)
-      : null;
-  const profitEarnedUsd = derivedRisk.equity - derivedRisk.phaseStartingBalance;
-
-  const dailyMaxLossUsd =
-    derivedRisk.maxDailyLossPercent > 0
-      ? derivedRisk.dailyLossBase - derivedRisk.dailyLimit
-      : 0;
-  const dailyLossUsedUsd =
-    derivedRisk.maxDailyLossPercent > 0
-      ? Math.max(0, derivedRisk.dailyLossBase - derivedRisk.equity)
-      : 0;
-
-  const ddRef =
-    derivedRisk.drawdownType === "trailing"
-      ? derivedRisk.highWaterMark
-      : derivedRisk.phaseStartingBalance;
-  const ddUsedUsd = Math.max(0, ddRef - derivedRisk.equity);
-
-  const dailyLimitMarkerPct =
-    dailyMaxLossUsd > 0 && derivedRisk.dailyLimit > 0
-      ? Math.min(100, Math.max(0, ((derivedRisk.dailyLimit - maxLossVal) / rangeSpan) * 100))
-      : null;
-
   const isBuy = side === "buy";
   const showLimitCrossWarning =
     orderKind === "limit" &&
@@ -755,7 +1039,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 w-auto min-w-[84px] shrink-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold"
+                    className="h-7 w-auto min-w-[84px] shrink-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold backdrop-blur-none"
                   >
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <span className="capitalize">{orderKind}</span>
@@ -801,7 +1085,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               variant="outline"
               size="sm"
               onClick={() => setMarginDialogOpen(true)}
-              className="h-7 flex-1 min-w-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold"
+              className="h-7 flex-1 min-w-0 justify-between gap-1.5 px-2.5 rounded-md text-xs font-semibold backdrop-blur-none"
               title={isVi ? "Cấu hình Margin & Đòn bẩy" : "Margin & Leverage settings"}
             >
               <span className="inline-flex items-center gap-1 min-w-0 truncate">
@@ -826,65 +1110,75 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               size="icon-sm"
               onClick={() => setSettingsOpen(true)}
               aria-label={isVi ? "Cài đặt lệnh Propr" : "Propr order settings"}
-              className="size-7 rounded-md shrink-0 text-muted-foreground hover:text-foreground"
+              className="size-7 rounded-md shrink-0 text-muted-foreground hover:text-foreground backdrop-blur-none"
             >
               <SettingsIcon className="size-3.5" />
             </Button>
           </div>
 
-          {/* 2. Side Segmented Switch via PanelUI ButtonGroup */}
-          <ButtonGroup
+          {/* 2. Side Segmented Switch (GPU-composited gliding pill) */}
+          <div
             role="radiogroup"
             aria-label={isVi ? "Hướng lệnh" : "Order side"}
-            className="w-full p-0.5 rounded-lg bg-muted/40 border border-border-subtle shrink-0"
+            className="relative grid grid-cols-2 w-full p-0.5 rounded-lg bg-muted/35 shrink-0"
           >
-            <Button
+            <span
+              aria-hidden="true"
+              style={{
+                transform: isBuy ? "translate3d(0%, 0, 0)" : "translate3d(100%, 0, 0)",
+              }}
+              className={cn(
+                "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md transition-[transform,background-color] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                isBuy ? "bg-bull/16 ring-1 ring-bull/25" : "bg-bear/16 ring-1 ring-bear/25",
+              )}
+            />
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               role="radio"
               aria-checked={isBuy}
               data-active={isBuy || undefined}
               onClick={() => setSide("buy")}
               className={cn(
-                "flex-1 h-7 min-w-0 rounded-md! text-xs font-semibold",
-                isBuy && "font-bold text-bull! bg-bull/14! inset-ring-bull/30!",
+                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none active:scale-[0.98]",
+                isBuy
+                  ? "font-bold text-bull"
+                  : "font-semibold text-muted-foreground hover:text-foreground",
               )}
             >
               Buy / Long
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               role="radio"
               aria-checked={!isBuy}
               data-active={!isBuy || undefined}
               onClick={() => setSide("sell")}
               className={cn(
-                "flex-1 h-7 min-w-0 rounded-md! text-xs font-semibold",
-                !isBuy && "font-bold text-bear! bg-bear/14! inset-ring-bear/30!",
+                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none active:scale-[0.98]",
+                !isBuy
+                  ? "font-bold text-bear"
+                  : "font-semibold text-muted-foreground hover:text-foreground",
               )}
             >
               Sell / Short
-            </Button>
-          </ButtonGroup>
+            </button>
+          </div>
 
           {/* 2b. Chase Runtime Notice Banner */}
-          {orderKind === "chase" && (
-            <Alert variant="plain" tone="warning" className="text-[11px] rounded-lg px-2.5 py-1.5 shrink-0">
+          <CollapsibleContent open={orderKind === "chase"} keepMountedAfterOpen fast className="shrink-0">
+            <Alert variant="plain" tone="warning" className="text-[11px] rounded-lg px-2.5 py-1.5">
               <Alert.Description className="text-[11px] leading-snug font-medium">
                 {isVi
                   ? "Chase chạy trên trình duyệt — giữ tab này mở ở đúng thị trường và tài khoản, nếu không lệnh sẽ ngừng tự đuổi giá."
                   : "Chase runs in your browser — keep this tab open on this market and account, or your orders will stop being chased."}
               </Alert.Description>
             </Alert>
-          )}
+          </CollapsibleContent>
 
-          {/* 3. Crisp Amount Card + Slider (anti-blur tabular numerals, zero clipping) */}
-          <div className="flex flex-col gap-1.5 rounded-xl border border-border/85 bg-muted/20 px-2.5 py-2 focus-within:border-ring/70 focus-within:bg-muted/30 transition-colors shrink-0">
+          {/* 3. Crisp Amount Card + Slider (borderless tonal surface, anti-blur tabular numerals) */}
+          <div className="flex flex-col gap-1.5 rounded-xl bg-muted/25 px-2.5 py-1.5 focus-within:bg-muted/35 transition-colors shrink-0">
             {orderKind === "chase" ? (
-              <Input.Group size="sm" className="h-8 rounded-lg bg-background/70">
+              <Input.Group size="sm" className="h-8 rounded-lg border-0! shadow-none! bg-background/65">
                 <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
                   Value
                 </Input.Addon>
@@ -959,7 +1253,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                         ? `Switch to ${assetMeta.base}`
                         : `Switch to ${assetMeta.quote}`
                     }
-                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg border border-border/80 bg-background/80 hover:bg-background text-xs font-bold tracking-tight text-foreground transition-colors cursor-pointer select-none shrink-0"
+                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-background/70 hover:bg-background text-xs font-bold tracking-tight text-foreground transition-colors cursor-pointer select-none shrink-0"
                   >
                     <span>{denomination === "quote" ? assetMeta.quote : assetMeta.base}</span>
                     <ArrowUpDownIcon className="size-3 text-muted-foreground" />
@@ -1004,14 +1298,19 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 />
               </div>
 
-              <Input.Group size="sm" className="w-[64px] h-6 shrink-0 rounded-md bg-background/70">
+              <Input.Group size="sm" className="w-[62px] h-6 shrink-0 rounded-md border-0! shadow-none! bg-background/65">
                 <Input
                   type="text"
                   inputMode="numeric"
-                  value={sliderPctDraft}
+                  value={displayedPct}
+                  onFocus={() => {
+                    setPctDraft(String(Math.round(sizing.utilizationPct)));
+                    setPctFocused(true);
+                  }}
+                  onBlur={() => setPctFocused(false)}
                   onChange={(e) => {
                     const clean = sanitizeIntegerInput(e.target.value, 100);
-                    setSliderPctDraft(clean);
+                    setPctDraft(clean);
                     const n = Number(clean);
                     if (clean !== "" && Number.isFinite(n)) {
                       applyBuyingPowerPct(n);
@@ -1032,7 +1331,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 variant="outline"
                 size="xs"
                 onClick={() => applyBuyingPowerPct(100)}
-                className="h-6 px-2 text-[10px] font-bold tracking-wider uppercase shrink-0"
+                className="h-6 px-2 text-[10px] font-bold tracking-wider uppercase shrink-0 backdrop-blur-none"
               >
                 MAX
               </Button>
@@ -1098,51 +1397,58 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           </div>
 
           {/* 4b. Limit Price + Immediate-Fill Warning OR Chase Target Row */}
-          {orderKind === "limit" && (
-            <div className="flex flex-col gap-1 shrink-0">
-              <Input.Group size="sm" className="h-8 rounded-lg bg-muted/25">
-                <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
-                  Price
-                </Input.Addon>
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder={liveMarkPrice > 0 ? liveMarkPrice.toFixed(assetMeta.priceDecimals) : "0"}
-                  value={limitPriceInput}
-                  onChange={(e) =>
-                    setLimitPriceInput(sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2))
-                  }
-                  aria-label={isVi ? "Giá Limit (USDC)" : "Limit price (USDC)"}
-                  className="px-2! text-right font-sans text-[13px] font-bold tabular-nums lining-nums text-foreground"
-                />
-                <Input.Addon align="end" className="ms-0! ps-0! pe-1.5!">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => {
-                      if (liveMarkPrice > 0) {
-                        setLimitPriceInput(liveMarkPrice.toFixed(assetMeta.priceDecimals));
-                      }
-                    }}
-                    className="h-6 px-1.5 text-xs font-semibold text-bull"
-                  >
-                    Mid
-                  </Button>
-                </Input.Addon>
-              </Input.Group>
-              {showLimitCrossWarning && (
-                <p className="text-[11px] leading-snug text-warn px-0.5">
-                  {isVi
-                    ? `Giá đặt đang ${isBuy ? "cao hơn" : "thấp hơn"} giá thị trường, lệnh có thể khớp ngay quanh ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}.`
-                    : `Your target is ${isBuy ? "above" : "below"} the last price, so this fills immediately at about ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}, not at your target.`}
-                </p>
-              )}
-            </div>
-          )}
+          <CollapsibleContent
+            open={orderKind === "limit"}
+            keepMountedAfterOpen
+            fast
+            className="shrink-0"
+            innerClassName="flex flex-col gap-1"
+          >
+            <Input.Group
+              size="sm"
+              className="h-8 rounded-lg bg-muted/25 has-[input:focus-visible]:ring-1! has-[input:focus-visible]:ring-inset! has-[input:focus-visible]:ring-ring/55!"
+            >
+              <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
+                Price
+              </Input.Addon>
+              <Input
+                type="text"
+                inputMode="decimal"
+                placeholder={liveMarkPrice > 0 ? liveMarkPrice.toFixed(assetMeta.priceDecimals) : "0"}
+                value={limitPriceInput}
+                onChange={(e) =>
+                  setLimitPriceInput(sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2))
+                }
+                aria-label={isVi ? "Giá Limit (USDC)" : "Limit price (USDC)"}
+                className="px-2! text-right font-sans text-[13px] font-bold tabular-nums lining-nums text-foreground"
+              />
+              <Input.Addon align="end" className="ms-0! ps-0! pe-1.5!">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    if (liveMarkPrice > 0) {
+                      setLimitPriceInput(liveMarkPrice.toFixed(assetMeta.priceDecimals));
+                    }
+                  }}
+                  className="h-6 px-1.5 text-xs font-semibold text-bull backdrop-blur-none"
+                >
+                  Mid
+                </Button>
+              </Input.Addon>
+            </Input.Group>
+            {showLimitCrossWarning && (
+              <p className="text-[11px] leading-snug text-warn px-0.5">
+                {isVi
+                  ? `Giá đặt đang ${isBuy ? "cao hơn" : "thấp hơn"} giá thị trường, lệnh có thể khớp ngay quanh ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}.`
+                  : `Your target is ${isBuy ? "above" : "below"} the last price, so this fills immediately at about ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}, not at your target.`}
+              </p>
+            )}
+          </CollapsibleContent>
 
-          {orderKind === "chase" && (
-            <div className="flex items-center justify-between px-0.5 text-[11px] leading-4 shrink-0">
+          <CollapsibleContent open={orderKind === "chase"} keepMountedAfterOpen fast className="shrink-0">
+            <div className="flex items-center justify-between px-0.5 text-[11px] leading-4">
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 <ZapIcon className="size-3.5 text-warn" />
                 <span>Chase Price ({isBuy ? "Bid" : "Ask"})</span>
@@ -1151,21 +1457,24 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 {liveMarkPrice > 0 ? formatPrice(liveMarkPrice, assetMeta.priceDecimals) : "Mark"}
               </span>
             </div>
-          )}
+          </CollapsibleContent>
 
           {/* 5. Unified Compact Execution Options (Reduce Only | Take Profit / Stop Loss) */}
           <Frame variant="plain" className="shrink-0">
             <Frame.Panel
               className={cn(
-                "rounded-xl border divide-y-0 transition-colors",
-                tpSlEnabled ? "border-info/45 bg-muted/20" : "border-border bg-muted/20",
+                "rounded-xl border-0! ring-0! shadow-none! divide-y-0 transition-colors duration-150",
+                tpSlEnabled ? "bg-muted/30" : "bg-muted/25",
               )}
             >
-              <div className="grid grid-cols-2 divide-x divide-border/70 h-8">
+              <div className="grid grid-cols-2 h-8">
                 <button
                   type="button"
                   onClick={() => setReduceOnly((prev) => !prev)}
-                  className="flex items-center gap-2 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors cursor-pointer min-w-0"
+                  className={cn(
+                    "flex items-center gap-2 px-2.5 h-full text-left hover:bg-foreground/4 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer min-w-0",
+                    reduceOnly && "bg-foreground/[0.04]",
+                  )}
                 >
                   <Checkbox
                     size="sm"
@@ -1186,7 +1495,10 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   onClick={() => setTpSlEnabled((prev) => !prev)}
                   aria-expanded={tpSlEnabled}
                   aria-label="Take Profit / Stop Loss"
-                  className="flex items-center gap-1.5 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors cursor-pointer min-w-0"
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 h-full text-left hover:bg-foreground/4 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer min-w-0",
+                    tpSlEnabled && "bg-foreground/[0.04]",
+                  )}
                 >
                   <Checkbox
                     size="sm"
@@ -1208,20 +1520,15 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 </button>
               </div>
 
-              <CollapsibleContent
-                open={tpSlEnabled}
-                innerClassName="px-2 pb-2 pt-1.5 border-t border-border/70 flex flex-col gap-1.5"
-              >
-                <ProprTpSlEditor
-                  state={tpSlState}
-                  variant="order"
-                  side={side}
-                  refPrice={refPrice}
-                  quantityBase={sizing.quantityBase}
-                  assetMeta={assetMeta}
-                  isVi={isVi}
-                />
-              </CollapsibleContent>
+              <ProprTpSlSection
+                enabled={tpSlEnabled}
+                side={side}
+                refPrice={refPrice}
+                quantityBase={sizing.quantityBase}
+                assetMeta={assetMeta}
+                isVi={isVi}
+                onLegsChange={handleConditionalLegsChange}
+              />
             </Frame.Panel>
           </Frame>
 
@@ -1234,7 +1541,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             disabled={!symbolSupported}
             onClick={handlePrimarySubmit}
             className={cn(
-              "h-9 text-xs font-bold tracking-tight shrink-0",
+              "h-9 text-xs font-bold tracking-tight shrink-0 backdrop-blur-none transition-[background-color,color,border-color,transform] duration-200",
               isBuy
                 ? "bg-bull border-bull/50 text-black hover:not-disabled:bg-bull/90"
                 : "bg-bear border-bear/50 text-white hover:not-disabled:bg-bear/90",
@@ -1259,7 +1566,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             </Alert>
           )}
 
-          {/* 7. Order Telemetry Summary */}
+          {/* 7. Order Telemetry Summary (Compact 4-row grid) */}
           <div className="flex flex-col gap-0.5 px-0.5 pt-0.5 text-[11px] leading-4 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <DottedMetricLabel
@@ -1277,35 +1584,39 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <DottedMetricLabel
-                label="Order Value"
-                tooltip={
-                  isVi
-                    ? "Tổng giá trị danh nghĩa (Notional) của lệnh theo giá hiện tại hoặc giá Limit."
-                    : "Total notional USD value of this order at mark or limit price."
-                }
-              />
-              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
-                {sizing.orderValueUsd > 0 ? formatUsd(sizing.orderValueUsd) : "—"}
-              </span>
+            <div className="grid grid-cols-2 gap-x-3">
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <DottedMetricLabel
+                  label="Order Value"
+                  className="truncate"
+                  tooltip={
+                    isVi
+                      ? "Tổng giá trị danh nghĩa (Notional) của lệnh theo giá hiện tại hoặc giá Limit."
+                      : "Total notional USD value of this order at mark or limit price."
+                  }
+                />
+                <span className="font-sans font-semibold tabular-nums lining-nums text-foreground shrink-0">
+                  {sizing.orderValueUsd > 0 ? formatUsd(sizing.orderValueUsd) : "—"}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <DottedMetricLabel
+                  label="Margin Required"
+                  className="truncate"
+                  tooltip={
+                    isVi
+                      ? `Số tiền ký quỹ ban đầu cần thiết (= Order Value / ${leverage}x).`
+                      : `Initial margin required for this position (= Order Value / ${leverage}x).`
+                  }
+                />
+                <span className="font-sans font-semibold tabular-nums lining-nums text-foreground shrink-0">
+                  {sizing.marginRequiredUsd > 0 ? formatUsd(sizing.marginRequiredUsd) : "—"}
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <DottedMetricLabel
-                label="Margin Required"
-                tooltip={
-                  isVi
-                    ? `Số tiền ký quỹ ban đầu cần thiết (= Order Value / ${leverage}x).`
-                    : `Initial margin required for this position (= Order Value / ${leverage}x).`
-                }
-              />
-              <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">
-                {sizing.marginRequiredUsd > 0 ? formatUsd(sizing.marginRequiredUsd) : "—"}
-              </span>
-            </div>
-
-            {orderKind === "market" && (
+            <CollapsibleContent open={orderKind === "market"} keepMountedAfterOpen fast>
               <div className="flex items-center justify-between gap-2">
                 <DottedMetricLabel
                   label="Slippage"
@@ -1317,7 +1628,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 />
                 <div className="flex items-center gap-1.5 font-sans font-semibold text-[11px] tabular-nums lining-nums">
                   {editingSlippage ? (
-                    <Input.Group size="sm" className="w-20 h-5.5 rounded-md">
+                    <Input.Group size="sm" className="w-20 h-5.5 rounded-md border-0! shadow-none! bg-muted/40">
                       <Input
                         type="text"
                         inputMode="decimal"
@@ -1356,7 +1667,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                           setEditingSlippage(true);
                         }}
                         aria-label={isVi ? "Sửa Max Slippage" : "Edit max slippage"}
-                        className="size-4.5 text-muted-foreground hover:text-foreground"
+                        className="size-4.5 text-muted-foreground hover:text-foreground backdrop-blur-none"
                       >
                         <PencilIcon className="size-2.5" />
                       </Button>
@@ -1364,7 +1675,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   )}
                 </div>
               </div>
-            )}
+            </CollapsibleContent>
 
             <div className="flex items-center justify-between gap-2">
               <DottedMetricLabel
@@ -1382,193 +1693,8 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           </div>
         </div>
 
-        {/* Bottom: Fixed/Pinned Prop Challenge / Funded Account Telemetry Footer (Always Full, No Collapse) */}
-        <div
-          data-slot="propr-account-footer"
-          className="shrink-0 mt-auto flex flex-col gap-1.5 px-2.5 py-2 border-t border-border bg-card"
-        >
-          <div className="flex items-end justify-between gap-2">
-            <div className="flex flex-col gap-0 min-w-0">
-              <DottedMetricLabel
-                label="Account Value"
-                className="text-[11px] leading-3.5"
-                tooltip={
-                  isVi
-                    ? "Tổng Equity tài khoản Propr hiện tại bao gồm lời/lỗ thả nổi."
-                    : "Current Propr account equity including open unrealized PnL."
-                }
-              />
-              <span className="font-sans text-[15px] leading-5 font-bold tabular-nums lining-nums tracking-tight text-foreground">
-                {formatUsd(derivedRisk.equity)}
-              </span>
-            </div>
-            <div className="flex flex-col items-end gap-0 shrink-0">
-              <span className="text-[10px] leading-3.5 text-muted-foreground">Today</span>
-              <span
-                className={cn(
-                  "font-sans text-xs leading-4 font-bold tabular-nums lining-nums",
-                  todayPnl > 0 ? "text-bull" : todayPnl < 0 ? "text-bear" : "text-foreground",
-                )}
-              >
-                {formatSignedUsd(todayPnl)}
-              </span>
-            </div>
-          </div>
-
-          {/* Max Loss — Daily Limit — Start — Target gradient bar */}
-          <div className="flex flex-col gap-1">
-            <div className="relative h-2 flex items-center">
-              <div
-                className="w-full h-1 rounded-full"
-                style={{
-                  background:
-                    "linear-gradient(90deg, var(--bear) 0%, var(--warn) 38%, var(--bull) 100%)",
-                }}
-              />
-              {dailyLimitMarkerPct != null && (
-                <span
-                  className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 bg-bear rounded-full"
-                  style={{ left: `${dailyLimitMarkerPct}%` }}
-                  title={`Daily Limit: ${formatUsd(derivedRisk.dailyLimit)}`}
-                  aria-hidden="true"
-                />
-              )}
-              <span
-                className="absolute top-0 bottom-0 w-0.5 bg-foreground/40 rounded-full"
-                style={{ left: `${startMarkerPct}%` }}
-                aria-hidden="true"
-              />
-              <span
-                className="absolute -top-1.5 -translate-x-1/2 text-[9px] leading-none text-foreground"
-                style={{ left: `${equityMarkerPct}%` }}
-                aria-hidden="true"
-              >
-                ▼
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 text-[10px] leading-tight">
-              <div className="flex items-center gap-1">
-                <span className="text-muted-foreground">Max Loss</span>
-                <span className="font-sans font-semibold tabular-nums text-foreground">
-                  {formatUsd(maxLossVal, 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-center gap-1">
-                <span className="text-muted-foreground">Start</span>
-                <span className="font-sans font-semibold tabular-nums text-foreground">
-                  {formatUsd(startVal, 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-end gap-1">
-                <span className="text-muted-foreground">
-                  {derivedRisk.profitTargetEquity != null ? "Target" : "HWM"}
-                </span>
-                <span className="font-sans font-semibold tabular-nums text-foreground">
-                  {formatUsd(
-                    derivedRisk.profitTargetEquity != null ? targetVal : derivedRisk.highWaterMark,
-                    0,
-                  )}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Always-Visible Compact Bento Telemetry Grid (Zero Collapse) */}
-          <div className="grid grid-cols-2 gap-1 pt-0.5">
-            {profitTargetUsd != null && (
-              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
-                <span className="text-[10px] leading-3 text-muted-foreground truncate">
-                  Profit Target
-                </span>
-                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
-                  <span className={profitEarnedUsd >= 0 ? "text-bull font-semibold" : "text-bear font-semibold"}>
-                    {profitEarnedUsd < 0 ? `-${formatUsd(profitEarnedUsd)}` : formatUsd(profitEarnedUsd)}
-                  </span>
-                  <span className="text-muted-foreground"> / {formatUsd(profitTargetUsd)}</span>
-                </span>
-              </div>
-            )}
-
-            {dailyMaxLossUsd > 0 && (
-              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
-                <span className="text-[10px] leading-3 text-muted-foreground truncate">
-                  Daily Loss
-                </span>
-                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      dailyLossUsedUsd >= dailyMaxLossUsd
-                        ? "text-bear"
-                        : dailyLossUsedUsd > 0
-                          ? "text-warn"
-                          : "text-foreground",
-                    )}
-                  >
-                    {formatUsd(dailyLossUsedUsd)}
-                  </span>
-                  <span className="text-muted-foreground"> / {formatUsd(dailyMaxLossUsd)}</span>
-                </span>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
-              <span className="text-[10px] leading-3 text-muted-foreground truncate">
-                Drawdown Used
-              </span>
-              <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
-                <span
-                  className={cn(
-                    "font-semibold",
-                    ddUsedUsd >= derivedRisk.ddAmount
-                      ? "text-bear"
-                      : ddUsedUsd > 0
-                        ? "text-warn"
-                        : "text-foreground",
-                  )}
-                >
-                  {formatUsd(ddUsedUsd)}
-                </span>
-                <span className="text-muted-foreground"> / {formatUsd(derivedRisk.ddAmount)}</span>
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 border border-border/60 min-w-0">
-              <span className="text-[10px] leading-3 text-muted-foreground truncate">
-                Unrealized PnL
-              </span>
-              <span
-                className={cn(
-                  "font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums truncate",
-                  derivedRisk.totalUnrealizedPnl > 0
-                    ? "text-bull"
-                    : derivedRisk.totalUnrealizedPnl < 0
-                      ? "text-bear"
-                      : "text-foreground",
-                )}
-              >
-                {formatSignedUsd(derivedRisk.totalUnrealizedPnl)}
-              </span>
-            </div>
-
-            <div className="col-span-2 flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-muted/25 border border-border/60 text-[11px] leading-3.5">
-              <DottedMetricLabel
-                label="Margin Ratio"
-                className="text-[10px]"
-                tooltip={
-                  isVi
-                    ? "Tỷ lệ ký quỹ sử dụng hiện tại so với vốn ròng."
-                    : "Percentage of available margin currently utilized by open positions."
-                }
-              />
-              <span className="inline-flex items-center gap-1 font-sans font-semibold tabular-nums lining-nums text-bull">
-                <GaugeIcon className="size-3" />
-                <span>{(derivedRisk.marginRatio * 100).toFixed(2)}%</span>
-              </span>
-            </div>
-          </div>
-        </div>
+        {/* Bottom: Fixed/Pinned Prop Challenge / Funded Account Telemetry Footer */}
+        <ProprAccountFooter derivedRisk={derivedRisk} isVi={isVi} />
 
         {/* Margin & Leverage Dialog */}
         <ProprMarginDialog
@@ -1608,7 +1734,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                       aria-pressed={timeInForce === tif}
                       data-active={timeInForce === tif || undefined}
                       onClick={() => setTimeInForce(tif)}
-                      className="h-6 px-2 text-[11px] font-mono"
+                      className="h-6 px-2 text-[11px] font-mono backdrop-blur-none"
                     >
                       {tif}
                     </Button>

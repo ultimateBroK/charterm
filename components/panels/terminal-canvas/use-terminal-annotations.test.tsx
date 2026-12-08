@@ -23,12 +23,13 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
 };
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import type { TradingCandle } from "@/lib/charts/types";
-import type { Mt5Position } from "@/lib/mt5/types";
+import type { Mt5PendingOrder, Mt5Position } from "@/lib/mt5/types";
 import type { DeskSeriesResponse } from "@/lib/desk";
 
 function AnnotationsTestConsumer({
   candles,
   positions,
+  pendingOrders,
   symbol,
   timeframe,
   indicators = DEFAULT_INDICATORS,
@@ -36,6 +37,7 @@ function AnnotationsTestConsumer({
 }: {
   candles: TradingCandle[];
   positions: Mt5Position[];
+  pendingOrders?: Mt5PendingOrder[];
   symbol: string;
   timeframe: string;
   indicators?: IndicatorVisibility;
@@ -47,6 +49,7 @@ function AnnotationsTestConsumer({
     seriesData: null,
     smcData: null,
     positions,
+    pendingOrders,
     history: [],
     symbol,
     timeframe,
@@ -338,5 +341,45 @@ describe("useTerminalAnnotations", () => {
     expect(captured!.combinedSegments.some((s) => s.kind === "liquidity")).toBe(true);
     expect(captured!.slWarnings.length).toBe(1);
     expect(captured!.slWarnings[0]?.ticket).toBe(999);
+  });
+
+  it("includes pending limit orders in combinedSegments", () => {
+    const base = Math.floor(Date.now() / 1000) - 7200;
+    const candles: TradingCandle[] = [
+      { time: base, open: 2900, high: 2910, low: 2895, close: 2905 },
+      { time: base + 3600, open: 2905, high: 2925, low: 2902, close: 2920 },
+    ];
+    const pendingOrders: Mt5PendingOrder[] = [
+      {
+        id: "ord-limit-1",
+        symbol: "XAUUSD",
+        side: "BUY",
+        orderType: "limit",
+        volume: 0.5,
+        price: 2890,
+        sl: 2880,
+        tp: 2940,
+        createdAt: new Date((base + 1200) * 1000).toISOString(),
+      },
+    ];
+
+    let captured: ReturnType<typeof useTerminalAnnotations> | null = null;
+    renderToString(
+      <AnnotationsTestConsumer
+        candles={candles}
+        positions={[]}
+        pendingOrders={pendingOrders}
+        symbol="XAUUSD"
+        timeframe="h1"
+        onCapture={(res) => {
+          captured = res;
+        }}
+      />,
+    );
+
+    expect(captured).not.toBeNull();
+    expect(captured!.combinedSegments.some((s) => s.id === "limit-ray-ord-limit-1")).toBe(true);
+    expect(captured!.combinedSegments.some((s) => s.id === "limit-sl-ord-limit-1")).toBe(true);
+    expect(captured!.combinedSegments.some((s) => s.id === "limit-tp-ord-limit-1")).toBe(true);
   });
 });

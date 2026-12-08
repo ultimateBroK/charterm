@@ -15,7 +15,12 @@ import type {
   DeskSmcResponse,
   DeskCalendarResponse,
 } from "@/lib/desk";
-import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
+import type {
+  Mt5Position,
+  Mt5PendingOrder,
+  Mt5AccountSummary,
+  Mt5HistoryTrade,
+} from "@/lib/mt5/types";
 import { AuroraChart } from "@/components/charts/aurora-chart";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import type { TimelineMark } from "@/lib/charts/types";
@@ -141,9 +146,12 @@ type TerminalCanvasProps = {
   className?: string;
 };
 
+const EMPTY_PENDING_ORDERS: Mt5PendingOrder[] = [];
+
 type Mt5AccountResponse = {
   account?: Mt5AccountSummary;
   positions?: Mt5Position[];
+  pendingOrders?: Mt5PendingOrder[];
   history?: Mt5HistoryTrade[];
   connected?: boolean;
   source?: string;
@@ -1060,6 +1068,9 @@ export function TerminalCanvas({
   }, [isTrackingPropr, proprData, proprLiveMarks]);
 
   const positions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
+  const pendingOrders = adaptedPropr
+    ? adaptedPropr.pendingOrders
+    : (mt5Data?.pendingOrders ?? EMPTY_PENDING_ORDERS);
   const history = adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
   const account = adaptedPropr ? adaptedPropr.account : mt5Data?.account;
 
@@ -1254,6 +1265,7 @@ export function TerminalCanvas({
     seriesData,
     smcData,
     positions,
+    pendingOrders,
     history,
     symbol,
     dataSource: effectiveMarketSource,

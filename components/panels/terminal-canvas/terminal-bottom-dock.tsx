@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef, lazy, Suspense, memo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, lazy, Suspense, memo } from "react";
 import {
   HistoryIcon,
   LayersIcon,
@@ -34,10 +34,9 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Input } from "@/components/panelui/input";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Switch } from "@/components/panelui/switch";
-import { Table } from "@/components/panelui/table";
 import { Tabs } from "@/components/panelui/tabs";
+import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { groupByDateAndTime } from "@/lib/time/display";
 import {
@@ -287,7 +286,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     return { openOrdersLimitCount: limitCount, openOrdersConditionalCount: condCount };
   }, [filteredOpenOrders]);
 
-  const handleCancelProprOrder = async (orderId: string) => {
+  const handleCancelProprOrder = useCallback(async (orderId: string) => {
     if (!proprAccountId) return;
     unlockTradingAudio();
     setCancellingOrderId(orderId);
@@ -319,7 +318,122 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     } finally {
       setCancellingOrderId(null);
     }
-  };
+  }, [proprAccountId, openOrders, symbol, onRefreshPropr]);
+
+  const openOrderColumns = useMemo<ColumnDef<ProprOrder>[]>(
+    () => [
+      {
+        id: "symbol",
+        header: "Symbol",
+        accessorKey: "asset",
+        sortable: true,
+        cell: (ord) => {
+          const displaySym = toChartermDisplaySymbol(ord.asset, ord.base);
+          return (
+            <div className="font-mono font-semibold whitespace-nowrap">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectSymbol(displaySym);
+                }}
+                className="hover:text-primary transition-colors cursor-pointer"
+              >
+                {displaySym}
+              </button>
+              <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                {ord.base}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "side",
+        header: "Side / Type",
+        accessorKey: "type",
+        sortable: true,
+        cell: (ord) => {
+          const isBuyOrd = ord.side === "buy";
+          return (
+            <div className="whitespace-nowrap">
+              <Badge
+                variant={isBuyOrd ? "success" : "destructive"}
+                size="sm"
+                className="mr-1.5 h-4 px-1 text-[10px] font-mono font-bold uppercase"
+              >
+                {ord.side}
+              </Badge>
+              <span className="font-mono text-[11px] text-muted-foreground">
+                {ord.type}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        id: "qty",
+        header: "Qty",
+        align: "right",
+        cell: (ord) => (
+          <span className="font-mono whitespace-nowrap tabular-nums">
+            {ord.quantity} {ord.base}
+          </span>
+        ),
+      },
+      {
+        id: "price",
+        header: "Price / Trigger",
+        align: "right",
+        cell: (ord) => {
+          const targetPx = ord.triggerPrice ?? ord.price;
+          return (
+            <span className="font-mono whitespace-nowrap tabular-nums">
+              {targetPx ? `$${targetPx}` : "Market"}
+            </span>
+          );
+        },
+      },
+      {
+        id: "tif",
+        header: "TIF",
+        cell: (ord) => (
+          <div className="whitespace-nowrap">
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {ord.timeInForce}
+            </span>
+            {ord.reduceOnly && (
+              <Badge variant="outline" size="sm" className="ml-1.5 h-4 px-1 text-[9px]">
+                Reduce
+              </Badge>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "action",
+        header: isVi ? "Hành động" : "Action",
+        align: "right",
+        cell: (ord) => (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleCancelProprOrder(ord.orderId);
+            }}
+            className="h-6 px-2 gap-1 text-[11px] text-muted-foreground hover:text-bear"
+          >
+            <Trash2Icon className="size-3" />
+            <span>{isVi ? "Hủy" : "Cancel"}</span>
+          </Button>
+        ),
+      },
+    ],
+    [isVi, cancellingOrderId, proprAccountId, onSelectSymbol, handleCancelProprOrder],
+  );
 
   const groupedNews = useMemo(
     () => groupByDateAndTime(shownNews, (ev) => ev.at),
@@ -640,13 +754,19 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </button>
                 </div>
 
-                {/* Positions Layout Switcher */}
-                {activeTab === "positions" && (
+                {/* Positions & Orders Layout Switcher */}
+                {(activeTab === "positions" || activeTab === "orders") && (
                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
                     <span className="text-[11px] font-semibold text-foreground">
-                      {isVi ? "Chế độ vị thế" : "Positions View"}
+                      {activeTab === "orders"
+                        ? isVi
+                          ? "Chế độ lệnh chờ"
+                          : "Orders View"
+                        : isVi
+                          ? "Chế độ vị thế"
+                          : "Positions View"}
                     </span>
-                    <ButtonGroup aria-label={isVi ? "Chế độ hiển thị vị thế" : "Positions view mode"}>
+                    <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "Dock view mode"}>
                       <Button
                         type="button"
                         variant={positionsViewMode === "deck" ? "secondary" : "outline"}
@@ -802,6 +922,21 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         onTradeOverlayConfigChange({
                           ...tradeOverlayConfig,
                           showPositions: checked,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-foreground">
+                      {isVi ? "Lệnh chờ (Limit)" : "Limit Orders"}
+                    </span>
+                    <Switch
+                      label={isVi ? "Lệnh chờ (Limit)" : "Limit Orders"}
+                      checked={tradeOverlayConfig.showPendingOrders}
+                      onCheckedChange={(checked) =>
+                        onTradeOverlayConfigChange({
+                          ...tradeOverlayConfig,
+                          showPendingOrders: checked,
                         })
                       }
                     />
@@ -1190,108 +1325,242 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           )}
 
           {activeTab === "orders" && (
-            <ScrollArea
+            <div
               data-slot="open-orders-table"
-              className="flex-1 min-h-0"
-              viewportClassName="p-2"
+              className="flex-1 min-h-0 flex flex-col overflow-hidden"
             >
               {orderCancelError && (
-                <Alert variant="plain" tone="destructive" className="mb-2 text-[11px]">
-                  <Alert.Description className="text-[11px]">{orderCancelError}</Alert.Description>
-                </Alert>
+                <div className="shrink-0 px-2.5 pt-2">
+                  <Alert variant="plain" tone="destructive" className="text-[11px]">
+                    <Alert.Description className="text-[11px]">{orderCancelError}</Alert.Description>
+                  </Alert>
+                </div>
               )}
-              {filteredOpenOrders.length === 0 ? (
-                <div className="flex h-full min-h-[116px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
-                  <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
-                    <ListOrderedIcon className="size-4" />
+
+              {/* Mobile Compact Order Cards (< sm) */}
+              <div className="sm:hidden flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain scrollbar-thin p-2 space-y-2">
+                {filteredOpenOrders.length === 0 ? (
+                  <div className="m-auto flex flex-col items-center gap-1.5 max-w-md px-4 py-2.5 text-center shrink-0">
+                    <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
+                      <ListOrderedIcon className="size-3.5" />
+                    </div>
+                    <p className="text-xs font-semibold text-foreground/90 leading-tight">
+                      {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
+                    </p>
                   </div>
-                  <p className="text-xs font-medium text-foreground/85">
-                    {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
-                  </p>
+                ) : (
+                  filteredOpenOrders.map((ord) => {
+                    const displaySym = toChartermDisplaySymbol(ord.asset, ord.base);
+                    const isBuyOrd = ord.side === "buy";
+                    const targetPx = ord.triggerPrice ?? ord.price;
+                    return (
+                      <div
+                        key={`m-ord-${ord.orderId}`}
+                        className="relative overflow-hidden rounded-lg border border-border/60 bg-card/55 px-3 py-2 flex flex-col gap-1.5"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute inset-y-0 left-0 w-[2.5px]",
+                            isBuyOrd ? "bg-bull" : "bg-bear",
+                          )}
+                        />
+                        <div className="flex items-center justify-between gap-2 pl-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => onSelectSymbol(displaySym)}
+                              className="font-mono font-bold text-foreground hover:text-primary transition-colors cursor-pointer truncate"
+                            >
+                              {displaySym}
+                            </button>
+                            <Badge
+                              variant={isBuyOrd ? "success" : "destructive"}
+                              size="sm"
+                              className="h-4 px-1 text-[10px] font-mono font-bold uppercase shrink-0"
+                            >
+                              {ord.side}
+                            </Badge>
+                            <span className="font-mono text-[10.5px] text-muted-foreground truncate">
+                              {ord.type}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs font-semibold text-foreground tabular-nums shrink-0">
+                            {targetPx ? `$${targetPx}` : "Market"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pl-1 text-[11px] font-mono text-muted-foreground">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="tabular-nums text-foreground/85">
+                              {ord.quantity} {ord.base}
+                            </span>
+                            <span className="text-border-strong">·</span>
+                            <span>{ord.timeInForce}</span>
+                            {ord.reduceOnly && (
+                              <Badge variant="outline" size="sm" className="h-4 px-1 text-[9px]">
+                                Reduce
+                              </Badge>
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+                            onClick={() => void handleCancelProprOrder(ord.orderId)}
+                            className="h-6 px-2 gap-1 text-[11px] text-muted-foreground hover:text-bear shrink-0"
+                          >
+                            <Trash2Icon className="size-3" />
+                            <span>{isVi ? "Hủy" : "Cancel"}</span>
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Desktop Execution Deck / Table Mode */}
+              {positionsViewMode === "deck" ? (
+                <div
+                  data-slot="orders-execution-deck"
+                  className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
+                >
+                  {filteredOpenOrders.length === 0 ? (
+                    <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
+                      <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
+                        <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
+                          <ListOrderedIcon className="size-3.5" />
+                        </div>
+                        <p className="text-xs font-semibold text-foreground/90 leading-tight">
+                          {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="shrink-0 grid items-center gap-3 px-4 py-1.5 border-b border-border/35 bg-background/70 text-[10px] font-mono uppercase tracking-[0.08em] text-muted-foreground/75 grid-cols-[minmax(130px,1.1fr)_minmax(150px,1.2fr)_minmax(95px,0.85fr)_minmax(120px,1fr)_minmax(110px,0.9fr)_minmax(84px,auto)]">
+                        <span>Symbol</span>
+                        <span>Side / Type</span>
+                        <span className="text-right">Qty</span>
+                        <span className="text-right">Price / Trigger</span>
+                        <span>TIF</span>
+                        <span className="text-right">{isVi ? "Hành động" : "Action"}</span>
+                      </div>
+
+                      <div
+                        role="region"
+                        aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
+                        tabIndex={0}
+                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin px-2.5 py-2 space-y-1.5"
+                      >
+                        {filteredOpenOrders.map((ord) => {
+                          const displaySym = toChartermDisplaySymbol(ord.asset, ord.base);
+                          const isBuyOrd = ord.side === "buy";
+                          const targetPx = ord.triggerPrice ?? ord.price;
+                          return (
+                            <div
+                              key={ord.orderId}
+                              data-slot="order-deck-row"
+                              onClick={() => onSelectSymbol(displaySym)}
+                              className="group relative overflow-hidden rounded-lg border border-border/50 bg-card/45 px-3.5 py-2 grid items-center gap-3 grid-cols-[minmax(130px,1.1fr)_minmax(150px,1.2fr)_minmax(95px,0.85fr)_minmax(120px,1fr)_minmax(110px,0.9fr)_minmax(84px,auto)] hover:bg-card/85 hover:border-border-strong/75 transition-[background-color,border-color] duration-150 cursor-pointer"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full transition-opacity",
+                                  isBuyOrd
+                                    ? "bg-bull/85 group-hover:bg-bull"
+                                    : "bg-bear/85 group-hover:bg-bear",
+                                )}
+                              />
+
+                              <div className="flex items-center gap-1.5 min-w-0 pl-1 font-mono whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelectSymbol(displaySym);
+                                  }}
+                                  className="text-[12.5px] font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer truncate"
+                                >
+                                  {displaySym}
+                                </button>
+                                <span className="text-[10px] text-muted-foreground shrink-0">
+                                  {ord.base}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                                <Badge
+                                  variant={isBuyOrd ? "success" : "destructive"}
+                                  size="sm"
+                                  className="h-4 px-1 text-[10px] font-mono font-bold uppercase shrink-0"
+                                >
+                                  {ord.side}
+                                </Badge>
+                                <span className="font-mono text-[11px] text-muted-foreground truncate">
+                                  {ord.type}
+                                </span>
+                              </div>
+
+                              <div className="text-right font-mono text-xs text-foreground/90 tabular-nums whitespace-nowrap">
+                                {ord.quantity} {ord.base}
+                              </div>
+
+                              <div className="text-right font-mono text-xs font-semibold text-foreground tabular-nums whitespace-nowrap">
+                                {targetPx ? `$${targetPx}` : "Market"}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                                <span className="font-mono text-[11px] text-muted-foreground">
+                                  {ord.timeInForce}
+                                </span>
+                                {ord.reduceOnly && (
+                                  <Badge variant="outline" size="sm" className="h-4 px-1 text-[9px]">
+                                    Reduce
+                                  </Badge>
+                                )}
+                              </div>
+
+                              <div className="flex items-center justify-end">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void handleCancelProprOrder(ord.orderId);
+                                  }}
+                                  className="h-6 px-2 gap-1 text-[11px] text-muted-foreground hover:text-bear"
+                                >
+                                  <Trash2Icon className="size-3" />
+                                  <span>{isVi ? "Hủy" : "Cancel"}</span>
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
-                <div className="rounded-lg border border-border/60 bg-background/40 overflow-hidden">
-                  <Table density="compact" framed>
-                    <Table.Header>
-                      <Table.Row className="bg-muted/25">
-                        <Table.Head className="h-7 text-[10px] font-semibold uppercase tracking-wider">Symbol</Table.Head>
-                        <Table.Head className="h-7 text-[10px] font-semibold uppercase tracking-wider">Side / Type</Table.Head>
-                        <Table.Head align="end" className="h-7 text-[10px] font-semibold uppercase tracking-wider">Qty</Table.Head>
-                        <Table.Head align="end" className="h-7 text-[10px] font-semibold uppercase tracking-wider">Price / Trigger</Table.Head>
-                        <Table.Head className="h-7 text-[10px] font-semibold uppercase tracking-wider">TIF</Table.Head>
-                        <Table.Head align="end" className="h-7 text-[10px] font-semibold uppercase tracking-wider">
-                          {isVi ? "Hành động" : "Action"}
-                        </Table.Head>
-                      </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                      {filteredOpenOrders.map((ord) => {
-                        const displaySym = toChartermDisplaySymbol(ord.asset, ord.base);
-                        const isBuyOrd = ord.side === "buy";
-                        const targetPx = ord.triggerPrice ?? ord.price;
-                        return (
-                          <Table.Row key={ord.orderId} className="text-xs">
-                            <Table.Cell className="py-1.5 font-mono font-semibold whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => onSelectSymbol(displaySym)}
-                                className="hover:text-primary transition-colors cursor-pointer"
-                              >
-                                {displaySym}
-                              </button>
-                              <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
-                                {ord.base}
-                              </span>
-                            </Table.Cell>
-                            <Table.Cell className="py-1.5 whitespace-nowrap">
-                              <Badge
-                                variant={isBuyOrd ? "success" : "destructive"}
-                                size="sm"
-                                className="mr-1.5 h-4 px-1 text-[10px] font-mono font-bold uppercase"
-                              >
-                                {ord.side}
-                              </Badge>
-                              <span className="font-mono text-[11px] text-muted-foreground">
-                                {ord.type}
-                              </span>
-                            </Table.Cell>
-                            <Table.Cell align="end" className="py-1.5 font-mono whitespace-nowrap">
-                              {ord.quantity} {ord.base}
-                            </Table.Cell>
-                            <Table.Cell align="end" className="py-1.5 font-mono whitespace-nowrap">
-                              {targetPx ? `$${targetPx}` : "Market"}
-                            </Table.Cell>
-                            <Table.Cell className="py-1.5 whitespace-nowrap">
-                              <span className="font-mono text-[11px] text-muted-foreground">
-                                {ord.timeInForce}
-                              </span>
-                              {ord.reduceOnly && (
-                                <Badge variant="outline" size="sm" className="ml-1.5 h-4 px-1 text-[9px]">
-                                  Reduce
-                                </Badge>
-                              )}
-                            </Table.Cell>
-                            <Table.Cell align="end" className="py-1.5 whitespace-nowrap">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                disabled={cancellingOrderId === ord.orderId || !proprAccountId}
-                                onClick={() => void handleCancelProprOrder(ord.orderId)}
-                                className="h-6 px-2 gap-1 text-[11px] text-muted-foreground hover:text-bear"
-                              >
-                                <Trash2Icon className="size-3" />
-                                <span>{isVi ? "Hủy" : "Cancel"}</span>
-                              </Button>
-                            </Table.Cell>
-                          </Table.Row>
-                        );
-                      })}
-                    </Table.Body>
-                  </Table>
-                </div>
+                <TradingTable
+                  variant="terminal"
+                  stickyHeader
+                  maxHeight="100%"
+                  scrollLabel={isVi ? "Lệnh chờ đang mở" : "Open orders"}
+                  data={filteredOpenOrders}
+                  columns={openOrderColumns}
+                  rowKey={(ord) => ord.orderId}
+                  onRowClick={(ord) => onSelectSymbol(toChartermDisplaySymbol(ord.asset, ord.base))}
+                  emptyText={isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
+                  containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                />
               )}
-            </ScrollArea>
+            </div>
           )}
 
           {activeTab === "history" && (
@@ -1318,19 +1587,20 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           )}
 
           {activeTab === "news" && (
-            <ScrollArea className="flex-1 min-h-0" viewportClassName="p-2.5 space-y-1.5">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {shownNews.length === 0 ? (
-            <div className="flex h-full min-h-[116px] flex-col items-center justify-center gap-2.5 px-4 py-5 text-center">
-              <div className="size-8 rounded-lg border border-border/60 bg-card/60 flex items-center justify-center text-muted-foreground/70">
-                <NewspaperIcon className="size-4" />
+            <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
+              <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
+              <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
+                <NewspaperIcon className="size-3.5" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-xs font-medium text-foreground/85">
+                <p className="text-xs font-semibold text-foreground/90 leading-tight">
                   {isVi
                     ? "Không có sự kiện tin tức khớp bộ lọc hiện tại"
                     : "No economic events matching current filter"}
                 </p>
-                <p className="text-[10.5px] text-muted-foreground/75">
+                <p className="text-[11px] text-muted-foreground/85 leading-snug">
                   <span className="font-mono">{symbol} / USD</span> ·{" "}
                   {tradeOverlayConfig.newsPriorityFilter === "high"
                     ? isVi
@@ -1347,7 +1617,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </div>
 
               {/* Actionable Quick Filter Buttons */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
                 {searchTerm.trim().length > 0 && (
                   <Button
                     type="button"
@@ -1392,9 +1662,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </Button>
                 )}
               </div>
+              </div>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div
+              role="region"
+              aria-label={isVi ? "Tin tức kinh tế" : "Economic news"}
+              tabIndex={0}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin px-2.5 py-2 space-y-2.5"
+            >
               {groupedNews.map((group) => (
                 <div key={group.date} className="space-y-1.5">
                   <div className="flex items-center gap-2 px-1 pt-0.5 first:pt-0">
@@ -1498,7 +1774,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               ))}
             </div>
           )}
-            </ScrollArea>
+            </div>
           )}
           </div>
         )}

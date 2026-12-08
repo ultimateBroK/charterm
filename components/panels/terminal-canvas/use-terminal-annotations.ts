@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import type { DeskSeriesResponse, DeskSmcResponse } from "@/lib/desk";
-import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import type { Mt5Position, Mt5HistoryTrade, Mt5PendingOrder } from "@/lib/mt5/types";
+
+const EMPTY_PENDING_ORDERS: Mt5PendingOrder[] = [];
 import type {
   TradingBand,
   TradingBox,
@@ -48,6 +50,7 @@ export interface UseTerminalAnnotationsOptions {
   seriesData?: DeskSeriesResponse | null;
   smcData?: DeskSmcResponse | null;
   positions: Mt5Position[];
+  pendingOrders?: Mt5PendingOrder[];
   history: Mt5HistoryTrade[];
   symbol: string;
   dataSource?: string | null;
@@ -83,6 +86,7 @@ export function useTerminalAnnotations({
   seriesData,
   smcData,
   positions,
+  pendingOrders = EMPTY_PENDING_ORDERS,
   history,
   symbol,
   dataSource,
@@ -284,6 +288,7 @@ export function useTerminalAnnotations({
   const tradeOverlays = useMemo(() => {
     return buildTradeOverlays({
       positions,
+      pendingOrders,
       history,
       symbol,
       candles: indicatorCandles,
@@ -296,6 +301,7 @@ export function useTerminalAnnotations({
     });
   }, [
     positions,
+    pendingOrders,
     history,
     symbol,
     indicatorCandles,

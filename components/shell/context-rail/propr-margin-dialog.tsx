@@ -108,7 +108,7 @@ export function ProprMarginDialog({
                       variant={draftMode === mode ? "secondary" : "ghost"}
                       data-active={draftMode === mode || undefined}
                       onClick={() => setDraftMode(mode)}
-                      className="h-6 px-2.5 text-[11px] capitalize"
+                      className="h-6 px-2.5 text-[11px] capitalize backdrop-blur-none"
                     >
                       {mode === "isolated" ? "Isolated" : "Cross"}
                     </Button>
@@ -237,7 +237,7 @@ export function ProprMarginDialog({
             size="sm"
             onClick={() => onOpenChange(false)}
             disabled={saving}
-            className="flex-1"
+            className="flex-1 backdrop-blur-none"
           >
             {isVi ? "Hủy" : "Cancel"}
           </Button>
@@ -247,7 +247,7 @@ export function ProprMarginDialog({
             size="sm"
             onClick={handleSubmit}
             disabled={saving}
-            className="flex-1 bg-bull text-black hover:bg-bull/90 font-semibold"
+            className="flex-1 bg-bull text-black hover:bg-bull/90 font-semibold backdrop-blur-none"
           >
             {saving ? (isVi ? "Đang lưu..." : "Saving...") : isVi ? "Xác Nhận" : "Confirm"}
           </Button>

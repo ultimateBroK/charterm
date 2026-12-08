@@ -262,6 +262,10 @@ describe("ContextRail Visual & Collapse Verification", () => {
 
     expect(html).toContain('data-slot="cockpit-space-toggle"');
     expect(html).not.toContain('data-slot="cockpit-space-switcher"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain("translate3d(100%, 0, 0)");
     expect(html).toContain('data-slot="propr-order-space"');
     expect(html).toContain('data-slot="propr-account-footer"');
     expect(html).not.toContain("Open Orders");
@@ -276,5 +280,59 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("Drawdown Used");
     expect(html).toContain("Margin Ratio");
     expect(html).not.toMatch(/\b(bg|text|border)-(emerald|rose|amber|sky|indigo)-[0-9]+/);
+  });
+
+  it("renders segmented sliding pill switcher in cockpit overview state with translate3d(0%, 0, 0)", () => {
+    const proprAccount: Mt5AccountSummary = {
+      login: 55112233,
+      name: "Propr $5k Challenge",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      balance: 5000,
+      equity: 5000,
+      margin: 0,
+      freeMargin: 5000,
+      marginLevel: 0,
+      floatingProfit: 0,
+      currency: "USDC",
+      leverage: 8,
+      isLive: true,
+      initialBalance: 5000,
+      totalRealizedProfit: 0,
+      lastUpdated: new Date().toISOString(),
+    };
+    const proprRisk = calculateRiskGuard(proprAccount, [], [], {
+      preset: "custom",
+      firm: "custom",
+      phase: "phase1",
+      presetName: "Propr $5k",
+      initialBalance: 5000,
+      maxDailyLossPercent: 3,
+      maxTotalLossPercent: 6,
+      profitTargetPercent: 10,
+      minTradingDays: 0,
+      oneRAmount: 25,
+      drawdownType: "static",
+      useHighWaterMarkForDaily: false,
+      activeAssetClass: "metals",
+    });
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail
+          risk={proprRisk}
+          account={proprAccount}
+          provider="propr"
+          symbol="XAUUSD"
+          defaultSpace="cockpit"
+        />
+      </QueryClientProvider>,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain('data-slot="cockpit-space-toggle"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain("translate3d(0%, 0, 0)");
+    expect(html).toContain("Tổng quan");
+    expect(html).toContain("Vào lệnh");
   });
 });
