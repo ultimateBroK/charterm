@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  CheckIcon,
   ChevronDownIcon,
   CoinsIcon,
   DownloadIcon,
@@ -19,9 +18,11 @@ import {
 import { toast } from "sonner";
 import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
+import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Menu } from "@/components/panelui/menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Tabs } from "@/components/panelui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   buildGateEarnInterestCsv,
@@ -161,52 +162,38 @@ export function GateFinanceDashboard() {
       {/* Unified Zero-Scroll Cockpit Toolbar */}
       <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
         {/* Left: View Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          <div
-            role="group"
-            aria-label={isVi ? "Chế độ xem tài khoản Gate" : "Gate account views"}
-            className="flex flex-wrap items-center gap-0.5 rounded-xl border border-border/60 bg-muted/50 dark:bg-white/[0.03] p-0.5 w-full md:w-auto"
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <Tabs
+            variant="segmented"
+            value={activeView}
+            onValueChange={(value) => handleSelectView(value as GateViewTab)}
+            className="gap-0 max-w-full"
           >
-            {viewTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeView === tab.id;
-              return (
-                <Button
-                  key={tab.id}
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={isActive}
-                  onClick={() => handleSelectView(tab.id)}
-                  className={cn(
-                    "h-7 gap-1.5 px-2 text-caption select-none shrink-0 rounded-lg border transition-colors touch-manipulation",
-                    isActive
-                      ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                      : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-background/70 dark:hover:not-disabled:bg-white/[0.06]",
-                  )}
-                >
-                  <Icon className="size-3.5 shrink-0" />
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.5 rounded text-micro font-mono leading-none tabular-nums",
-                        isActive
-                          ? "bg-primary/20 text-primary font-semibold"
-                          : "bg-background/60 text-muted-foreground",
-                      )}
-                    >
-                      <RollingNumber
-                        value={tab.count}
-                        format={{ maximumFractionDigits: 0 }}
-                        duration={240}
-                      />
-                    </span>
-                  )}
-                </Button>
-              );
-            })}
-          </div>
+            <Tabs.List aria-label={isVi ? "Chế độ xem tài khoản Gate" : "Gate account views"}>
+              {viewTabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <Tabs.Trigger
+                    key={tab.id}
+                    value={tab.id}
+                    className="h-7 px-2 text-caption gap-1.5"
+                  >
+                    <Icon className="size-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <Tabs.Badge className="font-mono text-micro h-4 min-w-4 px-1">
+                        <RollingNumber
+                          value={tab.count}
+                          format={{ maximumFractionDigits: 0 }}
+                          duration={240}
+                        />
+                      </Tabs.Badge>
+                    )}
+                  </Tabs.Trigger>
+                );
+              })}
+            </Tabs.List>
+          </Tabs>
 
           {snapshot && (
             <span className="hidden xl:inline font-mono text-micro text-muted-foreground tabular-nums">
@@ -255,54 +242,50 @@ export function GateFinanceDashboard() {
               </span>
               <ChevronDownIcon className="size-3 opacity-65" />
             </Menu.Trigger>
-            <Menu.Content align="end" className="w-44 font-mono text-caption">
+            <Menu.Content align="end" className="min-w-44">
               <Menu.Group>
-                <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
+                <Menu.GroupLabel>
                   {isVi ? "Tự động làm mới" : "Auto Refresh"}
                 </Menu.GroupLabel>
-                <Menu.Separator />
-                {([0, 30, 60] as GateRefreshInterval[]).map((sec) => (
-                  <Menu.Item
-                    key={sec}
-                    onClick={() => setRefreshSec(sec)}
-                    className={cn(
-                      "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
-                      refreshSec === sec && "font-bold text-primary bg-primary/10",
-                    )}
-                  >
-                    <span>
-                      {sec === 0
-                        ? isVi
-                          ? "Tắt (Thủ công)"
-                          : "Off (Manual)"
-                        : `${sec}s (${sec} ${isVi ? "giây" : "sec"})`}
-                    </span>
-                    {refreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
-                  </Menu.Item>
-                ))}
+                <Menu.RadioGroup
+                  value={String(refreshSec)}
+                  onValueChange={(value) => setRefreshSec(Number(value) as GateRefreshInterval)}
+                >
+                  {([0, 30, 60] as GateRefreshInterval[]).map((sec) => (
+                    <Menu.RadioItem key={sec} value={String(sec)} closeOnClick>
+                      <span className="tabular-nums">
+                        {sec === 0
+                          ? isVi
+                            ? "Tắt (Thủ công)"
+                            : "Off (Manual)"
+                          : `${sec}s (${sec} ${isVi ? "giây" : "sec"})`}
+                      </span>
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioGroup>
               </Menu.Group>
             </Menu.Content>
           </Menu>
 
           {/* Display Currency */}
-          <div
-            className="inline-flex items-center gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5"
-            role="group"
+          <ButtonGroup
             aria-label={isVi ? "Đơn vị hiển thị" : "Display currency"}
+            className="p-0.5 rounded-lg"
           >
             {(["USDT", "BTC", "VND"] as DisplayCurrency[]).map((c) => (
               <Button
                 key={c}
                 type="button"
                 size="xs"
-                variant={currency === c ? "default" : "ghost"}
+                variant="outline"
+                aria-pressed={currency === c}
                 onClick={() => setCurrency(c)}
                 className="h-6 font-mono text-micro px-1.5"
               >
                 {c}
               </Button>
             ))}
-          </div>
+          </ButtonGroup>
 
           <Button
             type="button"

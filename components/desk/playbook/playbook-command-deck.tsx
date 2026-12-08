@@ -541,7 +541,7 @@ function SignalLifecycleControl({
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 rounded-md active:scale-[0.98] transition-transform touch-manipulation"
+            className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 rounded-md transition-colors touch-manipulation"
             title={isVi ? signal.validitySummaryVi : signal.validitySummaryEn}
           >
             <Badge

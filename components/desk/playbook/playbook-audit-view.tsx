@@ -57,6 +57,7 @@ import { Progress, type ProgressSegment } from "@/components/panelui/progress";
 import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Sheet } from "@/components/panelui/sheet";
+import { Tabs } from "@/components/panelui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
@@ -462,67 +463,71 @@ export function PlaybookAuditView({
 
           {/* Zero-scroll Sub-page Navigation */}
           {sourceMode === "backtest" ? (
-            <div
-              role="tablist"
-              aria-label={isVi ? "Trang con Audit Backtest" : "Backtest Audit sub-pages"}
-              className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5"
+            <Tabs
+              variant="segmented"
+              value={backtestSubPage}
+              onValueChange={(value) => setBacktestSubPage(value as BacktestSubPage)}
+              className="gap-0 max-w-full"
             >
-              <SubPageTabButton
-                active={backtestSubPage === "overview"}
-                onClick={() => setBacktestSubPage("overview")}
-                icon={<LayoutGridIcon className="size-3" aria-hidden="true" />}
-                hotkey="1"
-              >
-                {isVi ? "Tổng quan" : "Overview"}
-              </SubPageTabButton>
-              <SubPageTabButton
-                active={backtestSubPage === "attribution"}
-                onClick={() => setBacktestSubPage("attribution")}
-                icon={<BarChart3Icon className="size-3" aria-hidden="true" />}
-                hotkey="2"
-              >
-                {isVi ? "Phân tích" : "Attribution"}
-              </SubPageTabButton>
-              <SubPageTabButton
-                active={backtestSubPage === "accuracy"}
-                onClick={() => setBacktestSubPage("accuracy")}
-                icon={<ShieldCheckIcon className="size-3" aria-hidden="true" />}
-                hotkey="3"
-              >
-                {isVi ? "Độ chính xác" : "Accuracy"}
-              </SubPageTabButton>
-              <SubPageTabButton
-                active={backtestSubPage === "trades"}
-                onClick={() => setBacktestSubPage("trades")}
-                icon={<ListOrderedIcon className="size-3" aria-hidden="true" />}
-                hotkey="4"
-              >
-                {isVi ? `Sổ lệnh (${report.stage8Audit.totalTrades})` : `Trades (${report.stage8Audit.totalTrades})`}
-              </SubPageTabButton>
-            </div>
+              <Tabs.List aria-label={isVi ? "Trang con Audit Backtest" : "Backtest Audit sub-pages"}>
+                <Tabs.Trigger value="overview" className="h-7 px-2 text-xs gap-1">
+                  <LayoutGridIcon className="size-3" aria-hidden="true" />
+                  <span>{isVi ? "Tổng quan" : "Overview"}</span>
+                  <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+                    1
+                  </kbd>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="attribution" className="h-7 px-2 text-xs gap-1">
+                  <BarChart3Icon className="size-3" aria-hidden="true" />
+                  <span>{isVi ? "Phân tích" : "Attribution"}</span>
+                  <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+                    2
+                  </kbd>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="accuracy" className="h-7 px-2 text-xs gap-1">
+                  <ShieldCheckIcon className="size-3" aria-hidden="true" />
+                  <span>{isVi ? "Độ chính xác" : "Accuracy"}</span>
+                  <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+                    3
+                  </kbd>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="trades" className="h-7 px-2 text-xs gap-1">
+                  <ListOrderedIcon className="size-3" aria-hidden="true" />
+                  <span>
+                    {isVi
+                      ? `Sổ lệnh (${report.stage8Audit.totalTrades})`
+                      : `Trades (${report.stage8Audit.totalTrades})`}
+                  </span>
+                  <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+                    4
+                  </kbd>
+                </Tabs.Trigger>
+              </Tabs.List>
+            </Tabs>
           ) : (
-            <div
-              role="tablist"
-              aria-label={isVi ? "Trang con Sổ lệnh Live" : "Live Tracker sub-pages"}
-              className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5"
+            <Tabs
+              variant="segmented"
+              value={liveSubPage}
+              onValueChange={(value) => setLiveSubPage(value as LiveSubPage)}
+              className="gap-0 max-w-full"
             >
-              <SubPageTabButton
-                active={liveSubPage === "ledger"}
-                onClick={() => setLiveSubPage("ledger")}
-                icon={<ListOrderedIcon className="size-3" aria-hidden="true" />}
-                hotkey="1"
-              >
-                {isVi ? "Sổ lệnh" : "Ledger"}
-              </SubPageTabButton>
-              <SubPageTabButton
-                active={liveSubPage === "analytics"}
-                onClick={() => setLiveSubPage("analytics")}
-                icon={<ActivityIcon className="size-3" aria-hidden="true" />}
-                hotkey="2"
-              >
-                {isVi ? "Phân tích Live" : "Live Analytics"}
-              </SubPageTabButton>
-            </div>
+              <Tabs.List aria-label={isVi ? "Trang con Sổ lệnh Live" : "Live Tracker sub-pages"}>
+                <Tabs.Trigger value="ledger" className="h-7 px-2 text-xs gap-1">
+                  <ListOrderedIcon className="size-3" aria-hidden="true" />
+                  <span>{isVi ? "Sổ lệnh" : "Ledger"}</span>
+                  <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+                    1
+                  </kbd>
+                </Tabs.Trigger>
+                <Tabs.Trigger value="analytics" className="h-7 px-2 text-xs gap-1">
+                  <ActivityIcon className="size-3" aria-hidden="true" />
+                  <span>{isVi ? "Phân tích Live" : "Live Analytics"}</span>
+                  <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
+                    2
+                  </kbd>
+                </Tabs.Trigger>
+              </Tabs.List>
+            </Tabs>
           )}
         </div>
 
@@ -3144,42 +3149,6 @@ function BacktestAuditSection({
         </Card>
       )}
     </div>
-  );
-}
-
-function SubPageTabButton({
-  active,
-  onClick,
-  icon,
-  hotkey,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: ReactNode;
-  hotkey: string;
-  children: ReactNode;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="xs"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        "h-7 gap-1 px-2 text-xs font-medium rounded-md border transition-colors touch-manipulation",
-        active
-          ? "border-primary/40 bg-primary/15 text-primary font-semibold"
-          : "border-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {icon}
-      <span className="whitespace-nowrap">{children}</span>
-      <kbd className="hidden xl:inline-flex items-center justify-center rounded bg-background/70 px-1 text-[9.5px] font-mono text-muted-foreground">
-        {hotkey}
-      </kbd>
-    </Button>
   );
 }
 

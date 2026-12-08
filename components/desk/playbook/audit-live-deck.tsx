@@ -403,7 +403,7 @@ export function LiveSignalMobileCard({
         }
       }}
       className={cn(
-        "relative flex flex-col gap-2 overflow-hidden rounded-xl border border-border/70 bg-background/65 pl-3 pr-2.5 py-2.5 text-xs transition-colors cursor-pointer hover:border-border active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-ring",
+        "relative flex flex-col gap-2 overflow-hidden rounded-xl border border-border/70 bg-background/65 pl-3 pr-2.5 py-2.5 text-xs transition-colors cursor-pointer hover:border-border focus-visible:outline-2 focus-visible:outline-ring",
         isVoidSignal(sig.status) && "opacity-80",
       )}
     >
@@ -612,7 +612,7 @@ export function BacktestTradeMobileCard({
           onSelect(trade);
         }
       }}
-      className="relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-border/70 bg-background/65 pl-3 pr-2.5 py-2 text-xs transition-colors cursor-pointer hover:border-border active:scale-[0.995] focus-visible:outline-2 focus-visible:outline-ring"
+      className="relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-border/70 bg-background/65 pl-3 pr-2.5 py-2 text-xs transition-colors cursor-pointer hover:border-border focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span
         aria-hidden="true"

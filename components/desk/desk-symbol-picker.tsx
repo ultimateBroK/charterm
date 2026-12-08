@@ -40,6 +40,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
+import { Tabs } from "@/components/panelui/tabs";
 import { SymbolLogo } from "@/components/desk/symbol-logo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -424,47 +425,31 @@ export function DeskSymbolPickerPanel({
         )}
       </div>
 
-      {/* Sleek Flat Category Filter Bar */}
-      <div
-        role="tablist"
-        aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
-        className="flex items-center justify-between gap-0.5 overflow-x-auto border-b border-border/55 px-2 py-1.5 [scrollbar-width:none]"
+      {/* Sleek PanelUI Pills Category Filter Bar */}
+      <Tabs
+        variant="pills"
+        value={assetFilter}
+        onValueChange={(value) => handleFilterChange(value as AssetFilter)}
+        className="gap-0 border-b border-border/55 px-2 py-1.5"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={assetFilter === "all"}
-          onClick={() => handleFilterChange("all")}
-          className={cn(
-            "shrink-0 rounded-md px-2 py-1 font-sans text-[11px] font-medium transition-colors duration-150 cursor-pointer",
-            assetFilter === "all"
-              ? "bg-foreground text-background"
-              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-          )}
+        <Tabs.List
+          aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
+          className="w-full justify-between"
         >
-          {isVi ? "Tất cả" : "All"}
-        </button>
-        {availableCategories.map((cat) => {
-          const isActive = assetFilter === cat;
-          return (
-            <button
+          <Tabs.Trigger value="all" className="h-6 px-2 text-[11px]">
+            {isVi ? "Tất cả" : "All"}
+          </Tabs.Trigger>
+          {availableCategories.map((cat) => (
+            <Tabs.Trigger
               key={cat}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => handleFilterChange(cat)}
-              className={cn(
-                "shrink-0 rounded-md px-2 py-1 font-sans text-[11px] font-medium transition-colors duration-150 cursor-pointer",
-                isActive
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-              )}
+              value={cat}
+              className="h-6 px-2 text-[11px]"
             >
               {isVi ? ASSET_LABELS[cat].vi : ASSET_LABELS[cat].en}
-            </button>
-          );
-        })}
-      </div>
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+      </Tabs>
 
       {/* Scrollable Single-Column Instrument List */}
       <ScrollArea className="h-[316px] max-h-[56dvh]" viewportClassName="py-1.5 ps-1.5 pe-2.5">
