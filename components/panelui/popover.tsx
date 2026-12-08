@@ -24,8 +24,8 @@ const popoverVariants = tv({
   slots: {
     positioner: 'z-[100] outline-none',
     popup: [
-      `w-72 max-h-(--available-height) origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-2xl p-4 outline-none ${FROSTED_POPOVER_SURFACE}`,
-      'transition-[opacity,scale] duration-150 ease-out',
+      `w-72 max-h-(--available-height) origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-2xl p-4 outline-none transform-gpu ${FROSTED_POPOVER_SURFACE}`,
+      'transition-[opacity,scale] duration-150 ease-out data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity]',
       'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
       'motion-reduce:transition-none',
     ],

@@ -85,7 +85,7 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 const dialogVariants = tv({
   slots: {
     backdrop:
-      'fixed inset-0 z-50 bg-black/40 dark:bg-black/75 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'fixed inset-0 z-50 bg-black/40 dark:bg-black/75 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
     viewport: 'fixed inset-0 z-50 grid place-items-center overflow-hidden p-4 max-sm:items-end max-sm:p-2',
     shell: [
       'relative flex max-h-[calc(100dvh-2rem)] w-full min-h-0 flex-col text-popover-foreground outline-none max-sm:max-h-[calc(100dvh-1rem)]',
@@ -95,7 +95,7 @@ const dialogVariants = tv({
       "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-black/0 after:transition-colors after:duration-200 after:content-[''] data-nested-dialog-open:after:bg-black/10 dark:data-nested-dialog-open:after:bg-black/30",
     ],
     popup:
-      'transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'transform-gpu transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none',
     panel: 'relative flex min-h-0 flex-1 flex-col',
     header: 'flex shrink-0 flex-col gap-1',
     title: 'text-[19px] font-semibold leading-6 tracking-[-0.01em]',
@@ -130,7 +130,7 @@ const dialogVariants = tv({
     // side, and a heading or a row reaching into it shows through the thumb.
     list: '-mx-2 flex flex-col outline-none',
     listGroup: 'flex flex-col [&+&]:mt-2',
-    listGroupLabel: 'sticky top-0 z-10 bg-card/85 dark:bg-popover/85 backdrop-blur-sm px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
+    listGroupLabel: 'sticky top-0 z-10 bg-card/95 dark:bg-card/95 px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
     listItem: [
       'flex h-10 shrink-0 cursor-pointer select-none items-center gap-3 rounded-xl px-2 text-sm outline-none',
       // Room for the pinned heading above it when the arrow keys scroll it into view.

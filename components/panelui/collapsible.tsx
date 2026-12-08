@@ -34,7 +34,7 @@ function CollapsibleContent({ className, ...props }: CollapsibleContentProps) {
     <BaseCollapsible.Panel
       data-slot="collapsible-content"
       className={cn(
-        'overflow-hidden transition-[height,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]',
+        'overflow-hidden transform-gpu [contain:layout_style_paint] transition-[height,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]',
         'data-starting-style:h-0 data-starting-style:opacity-0 data-ending-style:h-0 data-ending-style:opacity-0',
         'motion-reduce:transition-none',
         className,

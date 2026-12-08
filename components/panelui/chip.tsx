@@ -41,7 +41,7 @@ const chipVariants = tv({
     root: [
       'group/chip inline-flex shrink-0 items-center whitespace-nowrap rounded-full border font-medium outline-none select-none',
       'border-border bg-card/75 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] dark:bg-input/30',
-      'transition-[background-color,border-color,color,padding] duration-200',
+      'transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
       'data-disabled:pointer-events-none data-disabled:opacity-50',
       '[&_svg:not([class*=size-])]:size-3.5 [&_svg]:shrink-0',

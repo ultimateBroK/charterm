@@ -38,7 +38,7 @@ import { tv } from '@/lib/utils';
 export const buttonVariants = tv({
   base: [
     'relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap font-medium outline-none',
-    'transition-[background-color,color,border-color,box-shadow] duration-150',
+    'transition-[background-color,color,border-color] duration-150 motion-reduce:transition-none',
     'focus-visible:ring-[3px] focus-visible:ring-ring/40',
     'disabled:cursor-default disabled:opacity-50 aria-busy:cursor-progress',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
@@ -52,7 +52,7 @@ export const buttonVariants = tv({
       outline:
         'border border-border bg-card/75 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/80 hover:not-disabled:text-accent-foreground hover:not-disabled:border-border-strong dark:bg-input/30 dark:hover:not-disabled:bg-input/48',
       ghost:
-        'text-foreground hover:not-disabled:bg-accent/70 hover:not-disabled:text-accent-foreground hover:not-disabled:backdrop-blur-md dark:hover:not-disabled:bg-input/35',
+        'text-foreground hover:not-disabled:bg-accent/70 hover:not-disabled:text-accent-foreground dark:hover:not-disabled:bg-input/35',
       destructive:
         'border border-destructive/40 bg-destructive/88 text-destructive-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-destructive focus-visible:ring-destructive/40',
       link: 'text-foreground underline-offset-4 hover:underline',

@@ -57,9 +57,9 @@ const menuVariants = tv({
   slots: {
     positioner: 'z-50 outline-none',
     popup: [
-      `min-w-48 origin-(--transform-origin) rounded-xl p-1 outline-none ${FROSTED_POPOVER_SURFACE}`,
+      `min-w-48 origin-(--transform-origin) rounded-xl p-1 outline-none transform-gpu ${FROSTED_POPOVER_SURFACE}`,
       'max-h-(--available-height) overflow-y-auto [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
-      'transition-[opacity,scale] duration-150 ease-out',
+      'transition-[opacity,scale] duration-150 ease-out data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity]',
       'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
       'motion-reduce:transition-none',
     ],

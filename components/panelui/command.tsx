@@ -127,15 +127,15 @@ const commandVariants = tv({
     pane: 'hidden w-[45%] shrink-0 flex-col overflow-y-auto border-s bg-muted/30 @[36rem]:flex',
     gridRow: 'grid gap-1',
     backdrop: [
-      'fixed inset-0 z-50 bg-black/55',
+      'fixed inset-0 z-50 bg-black/55 will-change-[opacity]',
       'transition-opacity duration-[180ms] ease-out data-starting-style:opacity-0 data-ending-style:opacity-0',
       'in-data-instant:transition-none motion-reduce:transition-none',
     ],
     viewport: 'fixed inset-0 z-50 flex items-start justify-center px-3 pt-[12vh]',
     popup: [
-      `@container flex max-h-[min(34rem,78vh)] w-full flex-col overflow-hidden rounded-2xl outline-none ${FROSTED_WINDOW_SURFACE}`,
+      `@container flex max-h-[min(34rem,78vh)] w-full flex-col overflow-hidden rounded-2xl outline-none transform-gpu ${FROSTED_WINDOW_SURFACE}`,
       'data-[variant=spotlight]:rounded-[1.375rem]',
-      'transition-[opacity,transform] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+      'transition-[opacity,transform] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity]',
       'data-starting-style:scale-[0.96] data-starting-style:-translate-y-2 data-starting-style:opacity-0',
       'data-ending-style:scale-[0.97] data-ending-style:-translate-y-1 data-ending-style:opacity-0',
       // Opened from the keyboard: no animation at all.

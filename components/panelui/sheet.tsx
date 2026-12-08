@@ -101,12 +101,12 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
  * where a symmetric ease reads as a slide show.
  */
 const MOVE =
-  '[transition:transform_300ms_cubic-bezier(0.32,0.72,0,1),border-radius_300ms_cubic-bezier(0.32,0.72,0,1)]';
+  '[transition:transform_300ms_cubic-bezier(0.32,0.72,0,1)]';
 
 const sheetVariants = tv({
   slots: {
     backdrop: [
-      'fixed inset-0 z-50 bg-black opacity-[calc(var(--sheet-dim)*(1-var(--drawer-swipe-progress,0)))] data-swiping:will-change-[opacity]',
+      'fixed inset-0 z-50 bg-black opacity-[calc(var(--sheet-dim)*(1-var(--drawer-swipe-progress,0)))] will-change-[opacity]',
       '[--sheet-dim:0.28] dark:[--sheet-dim:0.5]',
       'transition-opacity duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0',
       'data-starting-style:opacity-0 data-ending-style:opacity-0',
@@ -119,7 +119,7 @@ const sheetVariants = tv({
      */
     viewport: 'pointer-events-none fixed inset-0 z-50 flex [--sheet-gap:0.5rem] sm:[--sheet-gap:0.75rem]',
     popup: [
-      'group/sheet pointer-events-auto relative flex min-h-0 flex-col outline-none data-swiping:will-change-transform [contain:layout_style]',
+      'group/sheet pointer-events-auto relative flex min-h-0 flex-col outline-none transform-gpu will-change-transform [contain:layout_style]',
       FROSTED_WINDOW_SURFACE,
       MOVE,
       'data-swiping:select-none data-swiping:duration-0 data-nested-drawer-swiping:duration-0',

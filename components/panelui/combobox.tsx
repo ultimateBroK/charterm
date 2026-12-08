@@ -101,8 +101,8 @@ const comboboxVariants = tv({
     chevron: 'transition-transform duration-200 motion-reduce:transition-none',
     positioner: 'z-[100] outline-none',
     popup: [
-      `max-h-[min(22rem,var(--available-height))] flex flex-col overflow-hidden rounded-xl outline-none ${FROSTED_POPOVER_SURFACE}`,
-      'origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out',
+      `max-h-[min(22rem,var(--available-height))] flex flex-col overflow-hidden rounded-xl outline-none transform-gpu ${FROSTED_POPOVER_SURFACE}`,
+      'origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity]',
       'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
       'motion-reduce:transition-none',
     ],

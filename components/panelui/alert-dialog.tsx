@@ -80,7 +80,7 @@ export type AlertDialogTone = 'neutral' | 'info' | 'success' | 'warning' | 'dest
 const alertDialogVariants = tv({
   slots: {
     backdrop:
-      'fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'fixed inset-0 z-50 bg-black/40 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
     viewport: 'fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4',
     /*
      * The band is the popover surface with black mixed in, so it is the
@@ -90,7 +90,7 @@ const alertDialogVariants = tv({
     shell:
       `relative flex w-full flex-col rounded-[38px] p-2 outline-none ${FROSTED_INSET_SHELL_SURFACE}`,
     popup:
-      'transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'transform-gpu transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none',
     panel: `flex flex-col gap-2 rounded-[30px] p-5 ${FROSTED_INSET_PANEL_SURFACE}`,
     media: [
       'mb-2 flex size-12 shrink-0 items-center justify-center rounded-full',

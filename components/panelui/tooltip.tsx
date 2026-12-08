@@ -58,8 +58,8 @@ const tooltipVariants = tv({
   slots: {
     positioner: 'z-50',
     popup: [
-      'relative origin-(--transform-origin) outline-none',
-      'transition-[opacity,scale] duration-[125ms] ease-[cubic-bezier(0.23,1,0.32,1)]',
+      'relative origin-(--transform-origin) outline-none transform-gpu',
+      'transition-[opacity,scale] duration-[125ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity]',
       'data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0',
       // A second tooltip opened while one is showing appears in place.
       'data-instant:transition-none motion-reduce:transition-none',

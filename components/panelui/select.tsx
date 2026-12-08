@@ -54,7 +54,7 @@ const selectVariants = tv({
   slots: {
     trigger: [
       'group/select-trigger inline-flex min-w-0 cursor-pointer select-none items-center justify-between gap-2 whitespace-nowrap text-foreground outline-none',
-      'transition-[background-color,border-color,box-shadow,color] duration-150',
+      'transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none',
       'focus-visible:ring-[3px] focus-visible:ring-ring/30',
       'data-disabled:cursor-not-allowed data-disabled:opacity-50',
       '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
@@ -63,8 +63,8 @@ const selectVariants = tv({
     value: 'flex min-w-0 flex-1 items-center gap-2 truncate text-start data-placeholder:text-muted-foreground/80',
     positioner: 'z-50 outline-none',
     popup: [
-      `min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden rounded-xl outline-none ${FROSTED_POPOVER_SURFACE}`,
-      'transition-[opacity,scale] duration-150 ease-out',
+      `min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden rounded-xl outline-none transform-gpu ${FROSTED_POPOVER_SURFACE}`,
+      'transition-[opacity,scale] duration-150 ease-out data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity]',
       'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
       // Placed over the trigger, it only fades: growing from a point inside
       // the list would look like it came from nowhere.
@@ -97,7 +97,7 @@ const selectVariants = tv({
       },
       ghost: {
         trigger:
-          'rounded-lg text-muted-foreground hover:bg-accent/70 hover:backdrop-blur-md hover:text-foreground data-popup-open:bg-accent/80 data-popup-open:text-foreground',
+          'rounded-lg text-muted-foreground hover:bg-accent/70 hover:text-foreground data-popup-open:bg-accent/80 data-popup-open:text-foreground',
       },
       pill: {
         trigger:
