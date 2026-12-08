@@ -138,7 +138,7 @@ const sliderVariants = tv({
       },
       line: {
         control: 'h-6 rounded-full',
-        track: 'inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-foreground/15',
+        track: 'inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-foreground/28 dark:bg-foreground/20',
         fill: 'rounded-full bg-(--slider-mark)',
         tick: 'top-1/2 size-[3px] -translate-y-1/2 rounded-full bg-background/70',
         handle: [

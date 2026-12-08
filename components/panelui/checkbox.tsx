@@ -45,7 +45,7 @@ const checkboxVariants = tv({
     },
     color: {
       primary: { root: '[--checkbox-color:var(--primary)] [--checkbox-mark:var(--primary-foreground)]' },
-      success: { root: '[--checkbox-color:var(--success)] [--checkbox-mark:white]' },
+      success: { root: '[--checkbox-color:var(--success)] [--checkbox-mark:var(--success-foreground)]' },
       info: { root: '[--checkbox-color:var(--info)] [--checkbox-mark:white]' },
       destructive: { root: '[--checkbox-color:var(--destructive)] [--checkbox-mark:white]' },
     },

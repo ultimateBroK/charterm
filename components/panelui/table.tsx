@@ -104,6 +104,8 @@ export interface TableProps extends ComponentProps<'table'> {
    * pinned above. Any CSS length.
    */
   maxHeight?: CSSProperties['maxHeight'];
+  /** Pins the header row at the top when its scroll container overflows vertically. */
+  stickyHeader?: boolean;
   /** Classes for the scrolling box around the table, rather than the table. */
   containerClassName?: string;
   /** Optional accessibility attributes for the scroll region wrapper. */
@@ -116,6 +118,7 @@ function TableRoot({
   striped = false,
   framed = false,
   maxHeight,
+  stickyHeader = false,
   containerClassName,
   containerProps,
   className,
@@ -134,7 +137,7 @@ function TableRoot({
       data-density={density}
       data-striped={striped ? '' : undefined}
       data-framed={framed ? '' : undefined}
-      data-sticky={maxHeight != null ? '' : undefined}
+      data-sticky={stickyHeader || maxHeight != null ? '' : undefined}
       {...containerProps}
       className={slots.container({ className: [containerClassName, containerProps?.className] })}
       style={{ ...(maxHeight != null ? { maxHeight } : undefined), ...containerProps?.style }}
