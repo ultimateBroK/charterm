@@ -35,6 +35,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { getProprBaseUnit, isProprAccount } from "@/lib/propr/volume-unit";
+import { formatTradePrice } from "@/lib/common/formatting";
 import { formatTradeDuration } from "@/lib/telegram/formatters";
 import { cn } from "@/lib/utils";
 import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
@@ -547,7 +548,7 @@ export function TradeChartReviewDialog({
                             {isVi ? "Giá Vào (Entry)" : "Entry Price"}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
-                            {trade.openPrice}
+                            {formatTradePrice(trade.openPrice, trade.symbol)}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
@@ -555,7 +556,7 @@ export function TradeChartReviewDialog({
                             {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
-                            {currentOrClosePrice ?? "-"}
+                            {currentOrClosePrice ? formatTradePrice(currentOrClosePrice, trade.symbol) : "-"}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
@@ -563,7 +564,7 @@ export function TradeChartReviewDialog({
                             Stop Loss (SL)
                           </Kpi.Title>
                           <Kpi.Value className={cn("text-base sm:text-lg text-bear", trade.sl && trade.sl > 0 && "font-mono tabular-nums")}>
-                            {trade.sl && trade.sl > 0 ? trade.sl : (isVi ? "Không đặt" : "None")}
+                            {trade.sl && trade.sl > 0 ? formatTradePrice(trade.sl, trade.symbol) : (isVi ? "Không đặt" : "None")}
                           </Kpi.Value>
                         </Kpi>
                       </Kpi.Group>
@@ -576,7 +577,7 @@ export function TradeChartReviewDialog({
                             Take Profit (TP)
                           </Kpi.Title>
                           <Kpi.Value className={cn("text-base sm:text-lg text-bull", trade.tp && trade.tp > 0 && "font-mono tabular-nums")}>
-                            {trade.tp && trade.tp > 0 ? trade.tp : (isVi ? "Không đặt" : "None")}
+                            {trade.tp && trade.tp > 0 ? formatTradePrice(trade.tp, trade.symbol) : (isVi ? "Không đặt" : "None")}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">

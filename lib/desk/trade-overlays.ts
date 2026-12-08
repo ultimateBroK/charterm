@@ -4,9 +4,9 @@ import type {
   TradingMarker,
   TradingSegment,
 } from "@/lib/charts/types";
-import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import type { Mt5Position, Mt5HistoryTrade, Mt5PendingOrder } from "@/lib/mt5/types";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
-import { formatTradeVolume } from "@/lib/propr/volume-unit";
+import { formatProprQuantity, formatTradeVolume } from "@/lib/propr/volume-unit";
 
 export const TRADE_OVERLAY_PREF_KEY = "desk_chart_trade_overlay_prefs_v1";
 
@@ -29,6 +29,8 @@ export type TradeOverlayConfig = {
   showPositionHud: boolean;
   /** Bật/tắt hiển thị các vị thế đang mở (Entry, SL, TP, Marker) */
   showPositions: boolean;
+  /** Bật/tắt hiển thị các lệnh chờ Limit / Stop đang mở */
+  showPendingOrders: boolean;
   /** Bật/tắt hiển thị lịch sử lệnh đã đóng */
   showHistory: boolean;
   /** Giới hạn số lượng lệnh lịch sử hiển thị (0 = không giới hạn) */
@@ -54,6 +56,7 @@ export type TradeOverlayConfig = {
 export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
   showPositionHud: false,
   showPositions: true,
+  showPendingOrders: true,
   showHistory: true,
   historyLimit: 0,
   showHistoryLines: true,
@@ -71,11 +74,13 @@ export type TradeOverlayResult = {
   markers: TradingMarker[];
   segments: TradingSegment[];
   openPositionsCount: number;
+  pendingOrdersCount: number;
   historyTradesCount: number;
 };
 
 export type BuildTradeOverlaysParams = {
   positions?: Mt5Position[];
+  pendingOrders?: Mt5PendingOrder[];
   history?: Mt5HistoryTrade[];
   symbol: string;
   candles?: TradingCandle[];
@@ -137,6 +142,10 @@ export function loadTradeOverlayPrefs(): TradeOverlayConfig {
         typeof parsed.showPositions === "boolean"
           ? parsed.showPositions
           : DEFAULT_TRADE_OVERLAY_CONFIG.showPositions,
+      showPendingOrders:
+        typeof parsed.showPendingOrders === "boolean"
+          ? parsed.showPendingOrders
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showPendingOrders,
       showHistory:
         typeof parsed.showHistory === "boolean"
           ? parsed.showHistory
@@ -612,14 +621,25 @@ export function isMatchingSymbol(
 }
 
 
+function formatPendingOrderTag(ord: Mt5PendingOrder): string {
+  if (ord.orderType === "stop_market" || ord.orderType === "stop_limit") {
+    return `${ord.side} STOP`;
+  }
+  if (ord.orderType === "take_profit_market" || ord.orderType === "take_profit_limit") {
+    return `${ord.side} TP`;
+  }
+  return `${ord.side} LIMIT`;
+}
+
 /**
- * Build all trading levels, markers, and segments for open positions and closed history.
+ * Build all trading levels, markers, and segments for open positions, pending limit orders, and closed history.
  */
 export function buildTradeOverlays(
   params: BuildTradeOverlaysParams
 ): TradeOverlayResult {
   const {
     positions = [],
+    pendingOrders = [],
     history = [],
     symbol,
     candles = [],
@@ -677,9 +697,12 @@ export function buildTradeOverlays(
   const markers: TradingMarker[] = [];
   const segments: TradingSegment[] = [];
 
-  // Filter positions and history for current symbol using robust normalization (handles .x, .m, etc.)
+  // Filter positions, pending orders, and history for current symbol using robust normalization (handles .x, .m, etc.)
   const currentPositions = positions.filter((p) =>
     isMatchingSymbol(p.symbol, symbol)
+  );
+  const currentPendingOrders = pendingOrders.filter((o) =>
+    isMatchingSymbol(o.symbol, symbol)
   );
   const currentHistory = history.filter((h) =>
     isMatchingSymbol(h.symbol, symbol)
@@ -885,6 +908,207 @@ export function buildTradeOverlays(
     }
   }
 
+  // 1.5 Pending / Limit Orders overlay
+  if (config.showPendingOrders) {
+    const ptsPrecision = decimals > 2 ? 1 : 2;
+    for (const ord of currentPendingOrders) {
+      if (!Number.isFinite(ord.price) || ord.price <= 0) continue;
+      const isBuy = ord.side === "BUY";
+      const kindTag = formatPendingOrderTag(ord);
+      const entryColor = isBuy ? buyEntryColor : sellEntryColor;
+      const limitLineColor = isBuy
+        ? (isDark ? "rgba(16, 185, 129, 0.72)" : "rgba(5, 150, 105, 0.82)")
+        : (isDark ? "rgba(244, 63, 94, 0.72)" : "rgba(220, 38, 38, 0.82)");
+      const limitLabelColor = isBuy
+        ? (isDark ? "#34d399" : "#047857")
+        : (isDark ? "#fb7185" : "#b91c1c");
+      const limitBorderColor = isBuy
+        ? (isDark ? "rgba(16, 185, 129, 0.55)" : "rgba(5, 150, 105, 0.45)")
+        : (isDark ? "rgba(244, 63, 94, 0.55)" : "rgba(220, 38, 38, 0.45)");
+      const limitBgColor = isDark
+        ? "rgba(10, 12, 16, 0.82)"
+        : isBuy
+          ? "rgba(240, 253, 244, 0.94)"
+          : "rgba(255, 241, 242, 0.94)";
+
+      const totalVolLabel = formatTradeVolume(ord.volume, ord.symbol, isPropr, "L");
+      const filledQtyStr =
+        ord.filledVolume && ord.filledVolume > 0 && ord.filledVolume < ord.volume
+          ? isPropr
+            ? formatProprQuantity(ord.filledVolume)
+            : ord.filledVolume.toFixed(2)
+          : null;
+      const qtyLabel = filledQtyStr ? `${filledQtyStr}/${totalVolLabel}` : totalVolLabel;
+      const tifSuffix = ord.timeInForce === "GTX" ? " [GTX]" : "";
+      const reduceSuffix = ord.reduceOnly ? " [Reduce]" : "";
+
+      if (config.entryStyle === "full" || !hasCandles || !lastCandle) {
+        levels.push({
+          price: ord.price,
+          title:
+            config.density === "compact"
+              ? kindTag
+              : `${kindTag}${reduceSuffix} ${qtyLabel} @${ord.price.toFixed(decimals)}`,
+          color: entryColor,
+          textColor: limitLabelColor,
+          dashed: true,
+        });
+      }
+
+      if (config.showSlTp && (!hasCandles || !lastCandle)) {
+        if (ord.sl && ord.sl > 0) {
+          const slPts = Math.abs(ord.price - ord.sl).toFixed(ptsPrecision);
+          levels.push({
+            price: ord.sl,
+            title:
+              config.density === "compact"
+                ? "SL (L)"
+                : config.density === "detailed"
+                  ? `LIMIT SL @${ord.sl.toFixed(decimals)} (-${slPts} pts)`
+                  : `LIMIT SL (-${slPts} pts)`,
+            color: slColor,
+            dashed: true,
+          });
+        }
+        if (ord.tp && ord.tp > 0) {
+          const tpPts = Math.abs(ord.tp - ord.price).toFixed(ptsPrecision);
+          levels.push({
+            price: ord.tp,
+            title:
+              config.density === "compact"
+                ? "TP (L)"
+                : config.density === "detailed"
+                  ? `LIMIT TP @${ord.tp.toFixed(decimals)} (+${tpPts} pts)`
+                  : `LIMIT TP (+${tpPts} pts)`,
+            color: tpColor,
+            dashed: true,
+          });
+        }
+      }
+
+      if (hasCandles && lastCandle) {
+        const createdMatch = ord.createdAt
+          ? findMatchingCandle(ord.createdAt, candles, undefined, brokerOffsetHours, symbol)
+          : null;
+        const fallbackAnchorIdx = Math.max(0, candles.length - 12);
+        const anchorT1 = createdMatch
+          ? createdMatch.isBeforeChart
+            ? candles[0].time
+            : createdMatch.candle.time
+          : candles[fallbackAnchorIdx].time;
+        const t2 = lastCandle.time;
+        const extend = createdMatch?.isBeforeChart ? "both" : "right";
+
+        const deltaFromMarket = lastCandle.close > 0 ? ord.price - lastCandle.close : null;
+        const deltaStr =
+          deltaFromMarket !== null
+            ? `${deltaFromMarket >= 0 ? "+" : "-"}${Math.abs(deltaFromMarket).toFixed(ptsPrecision)} pts`
+            : null;
+
+        const rayLabel =
+          config.density === "compact"
+            ? kindTag
+            : config.density === "detailed"
+              ? `${kindTag}${tifSuffix}${reduceSuffix} ${qtyLabel} • @${ord.price.toFixed(decimals)}${deltaStr ? ` (${deltaStr})` : ""}`
+              : `${kindTag}${reduceSuffix} ${qtyLabel} • @${ord.price.toFixed(decimals)}`;
+
+        const hoverParts = [
+          `${kindTag} ${qtyLabel} @ ${ord.price.toFixed(decimals)}`,
+          ...(ord.timeInForce ? [ord.timeInForce] : []),
+          ...(ord.reduceOnly ? ["Reduce-Only"] : []),
+          ...(deltaStr ? [deltaStr] : []),
+          ...(ord.sl && ord.sl > 0 ? [`SL ${ord.sl.toFixed(decimals)}`] : []),
+          ...(ord.tp && ord.tp > 0 ? [`TP ${ord.tp.toFixed(decimals)}`] : []),
+        ];
+
+        segments.push({
+          id: `limit-ray-${ord.id}`,
+          t1: anchorT1,
+          y1: ord.price,
+          t2,
+          y2: ord.price,
+          color: limitLineColor,
+          lineWidth: config.density === "sleek" ? 1.2 : 1.4,
+          lineStyle: "dotted",
+          endpointStart: "hollow_circle",
+          endpoint: "none",
+          extend,
+          label: rayLabel,
+          hoverLabel: hoverParts.join(" · "),
+          labelPosition: "right",
+          labelBgColor: limitBgColor,
+          labelBorderColor: limitBorderColor,
+          glassBorderColor: limitBorderColor,
+          labelColor: limitLabelColor,
+          labelLane: "position",
+          kind: "ray",
+        });
+
+        if (config.showSlTp) {
+          if (ord.sl && ord.sl > 0) {
+            const slPts = Math.abs(ord.price - ord.sl).toFixed(ptsPrecision);
+            const slTitle =
+              config.density === "compact"
+                ? "SL (L)"
+                : config.density === "detailed"
+                  ? `LIMIT SL @${ord.sl.toFixed(decimals)} (-${slPts} pts)`
+                  : `LIMIT SL • -${slPts} pts`;
+
+            segments.push({
+              id: `limit-sl-${ord.id}`,
+              t1: anchorT1,
+              y1: ord.sl,
+              t2,
+              y2: ord.sl,
+              color: slColor,
+              lineWidth: 1,
+              lineStyle: "dotted",
+              opacity: 0.72,
+              extend: "right",
+              label: slTitle,
+              labelPosition: "right",
+              labelColor: isDark ? "#fda4af" : "#b91c1c",
+              labelBgColor: isDark ? "rgba(136, 19, 55, 0.85)" : "rgba(255, 241, 242, 0.95)",
+              glassBorderColor: isDark ? "rgba(244, 63, 94, 0.45)" : "rgba(220, 38, 38, 0.4)",
+              labelLane: "position",
+              kind: "ray",
+            });
+          }
+
+          if (ord.tp && ord.tp > 0) {
+            const tpPts = Math.abs(ord.tp - ord.price).toFixed(ptsPrecision);
+            const tpTitle =
+              config.density === "compact"
+                ? "TP (L)"
+                : config.density === "detailed"
+                  ? `LIMIT TP @${ord.tp.toFixed(decimals)} (+${tpPts} pts)`
+                  : `LIMIT TP • +${tpPts} pts`;
+
+            segments.push({
+              id: `limit-tp-${ord.id}`,
+              t1: anchorT1,
+              y1: ord.tp,
+              t2,
+              y2: ord.tp,
+              color: tpColor,
+              lineWidth: 1,
+              lineStyle: "dotted",
+              opacity: 0.72,
+              extend: "right",
+              label: tpTitle,
+              labelPosition: "right",
+              labelColor: isDark ? "#6ee7b7" : "#047857",
+              labelBgColor: isDark ? "rgba(6, 78, 59, 0.85)" : "rgba(240, 253, 244, 0.95)",
+              glassBorderColor: isDark ? "rgba(16, 185, 129, 0.45)" : "rgba(5, 150, 105, 0.4)",
+              labelLane: "position",
+              kind: "ray",
+            });
+          }
+        }
+      }
+    }
+  }
+
   // 2. Closed history trades overlay
   if (config.showHistory && hasCandles) {
     // Sort trades newest first by closeTime using consistent broker offset
@@ -1017,6 +1241,7 @@ export function buildTradeOverlays(
     markers,
     segments,
     openPositionsCount: currentPositions.length,
+    pendingOrdersCount: currentPendingOrders.length,
     historyTradesCount: currentHistory.length,
   };
 }

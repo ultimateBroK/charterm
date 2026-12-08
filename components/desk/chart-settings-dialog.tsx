@@ -919,6 +919,19 @@ export function ChartSettingsDialog({
                     </div>
                   </div>
 
+                  {/* Pending Limit Orders row */}
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 min-w-0">
+                    <span className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Lệnh chờ (Limit / Stop)" : "Limit / Pending Orders"}
+                    </span>
+                    <Switch
+                      className="shrink-0"
+                      label={isVi ? "Lệnh chờ (Limit / Stop)" : "Limit / Pending Orders"}
+                      checked={tradeOverlayConfig.showPendingOrders}
+                      onCheckedChange={() => handleOverlayToggle("showPendingOrders")}
+                    />
+                  </div>
+
                   {/* Entry Line Style */}
                   <div className="px-3 py-2.5 space-y-1.5">
                     <div className="text-xs font-semibold text-foreground">

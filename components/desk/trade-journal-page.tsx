@@ -25,7 +25,7 @@ import {
 import { calculateCalendarMonth, toDateKey } from "@/lib/mt5/calendar-calc";
 import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
 import { calculatePipDifference } from "@/lib/forex/instruments";
-import { formatCurrency } from "@/lib/mt5/format";
+import { formatCurrency, formatTradePrice } from "@/lib/common/formatting";
 import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
@@ -267,7 +267,12 @@ export function TradeJournalPage() {
           const matchSymbol = trade.symbol.toLowerCase().includes(query);
           const matchNotes = entry?.notes?.toLowerCase().includes(query);
           const matchTags = entry?.tags?.some((t) => t.toLowerCase().includes(query));
-          const matchPrice = String(trade.openPrice).includes(query);
+          const exitPriceForSearch = "closePrice" in trade ? trade.closePrice : trade.currentPrice;
+          const matchPrice =
+            String(trade.openPrice).includes(query) ||
+            formatTradePrice(trade.openPrice, trade.symbol).includes(query) ||
+            (exitPriceForSearch != null &&
+              formatTradePrice(exitPriceForSearch, trade.symbol).includes(query));
           if (!matchTicket && !matchSymbol && !matchNotes && !matchTags && !matchPrice) return false;
         }
 
@@ -1008,7 +1013,7 @@ export function TradeJournalPage() {
 
                     <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
                       <span className="truncate">
-                        {trade.openPrice} → {exitPrice}
+                        {formatTradePrice(trade.openPrice, trade.symbol)} → {formatTradePrice(exitPrice, trade.symbol)}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {entry?.grade && (
@@ -1228,7 +1233,8 @@ function DayGroupRows({
               </TableCell>
             )}
             <TableCell className="py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap">
-              {trade.openPrice} → <span className="text-foreground">{exitPrice}</span>
+              {formatTradePrice(trade.openPrice, trade.symbol)} →{" "}
+              <span className="text-foreground">{formatTradePrice(exitPrice, trade.symbol)}</span>
             </TableCell>
             {hasAnyTagsInView && (
               <TableCell className="py-1.5 px-3 whitespace-nowrap">

@@ -575,7 +575,7 @@ export class ScaleRenderer {
         const y = priceToScreenY(lvl.price, viewport.priceRange, plotHeight);
         if (y >= 0 && y <= plotHeight) {
           const isPosition = lvl.title
-            ? /^(BUY|SELL|SL|TP)/i.test(lvl.title) || !lvl.dashed
+            ? /^(BUY|SELL|SL|TP|LIMIT)/i.test(lvl.title) || !lvl.dashed
             : false;
           const distToLast =
             lastPrice != null ? Math.abs(lvl.price - lastPrice) : 0;

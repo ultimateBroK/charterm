@@ -2494,7 +2494,7 @@ export function renderLevels(
     ctx.restore();
 
     if (lvl.title) {
-      const isPosition = /^(BUY|SELL|SL|TP)/i.test(lvl.title) || !lvl.dashed;
+      const isPosition = /^(BUY|SELL|SL|TP|LIMIT)/i.test(lvl.title) || !lvl.dashed;
       visibleLabels.push({
         title: lvl.title,
         color: lvl.textColor || lvl.color,

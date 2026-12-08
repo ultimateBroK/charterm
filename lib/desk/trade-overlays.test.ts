@@ -1164,4 +1164,91 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
     const histSeg = res.segments.find((s) => s.id === "hist-seg-202");
     expect(histSeg?.color).toBe("rgba(16, 185, 129, 0.32)");
   });
+
+  it("renders pending limit orders with dotted rays, hollow start circle, attached SL/TP, and toggle support", () => {
+    const res = buildTradeOverlays({
+      pendingOrders: [
+        {
+          id: "ord-1",
+          symbol: "XAUUSD",
+          side: "BUY",
+          orderType: "limit",
+          volume: 0.5,
+          filledVolume: 0.1,
+          price: 2890,
+          sl: 2875,
+          tp: 2940,
+          timeInForce: "GTX",
+          createdAt: new Date((baseTime + 350) * 1000).toISOString(),
+        },
+        {
+          id: "ord-other",
+          symbol: "EURUSD",
+          side: "SELL",
+          orderType: "limit",
+          volume: 1,
+          price: 1.09,
+        },
+      ],
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      isPropr: true,
+      config: { density: "detailed" },
+    });
+
+    expect(res.pendingOrdersCount).toBe(1);
+    const ray = res.segments.find((s) => s.id === "limit-ray-ord-1");
+    const slRay = res.segments.find((s) => s.id === "limit-sl-ord-1");
+    const tpRay = res.segments.find((s) => s.id === "limit-tp-ord-1");
+    expect(ray).toBeDefined();
+    expect(ray?.lineStyle).toBe("dotted");
+    expect(ray?.endpointStart).toBe("hollow_circle");
+    expect(ray?.labelLane).toBe("position");
+    expect(ray?.t1).toBe(baseTime + 300);
+    expect(ray?.label).toContain("BUY LIMIT [GTX] 0.1/0.5 GOLD • @2890.00 (-40.00 pts)");
+    expect(slRay?.label).toBe("LIMIT SL @2875.00 (-15.00 pts)");
+    expect(tpRay?.label).toBe("LIMIT TP @2940.00 (+50.00 pts)");
+
+    // entryStyle: "full" adds horizontal level
+    const resFull = buildTradeOverlays({
+      pendingOrders: [
+        {
+          id: "ord-1",
+          symbol: "XAUUSD",
+          side: "SELL",
+          orderType: "limit",
+          volume: 1,
+          price: 2950,
+          reduceOnly: true,
+        },
+      ],
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { entryStyle: "full" },
+    });
+    expect(resFull.levels).toHaveLength(1);
+    expect(resFull.levels[0]?.title).toContain("SELL LIMIT [Reduce]");
+    expect(resFull.levels[0]?.dashed).toBe(true);
+
+    // showPendingOrders: false hides limit overlays
+    const resHidden = buildTradeOverlays({
+      pendingOrders: [
+        {
+          id: "ord-1",
+          symbol: "XAUUSD",
+          side: "BUY",
+          orderType: "limit",
+          volume: 1,
+          price: 2890,
+          sl: 2875,
+          tp: 2940,
+        },
+      ],
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { showPendingOrders: false },
+    });
+    expect(resHidden.segments.some((s) => s.id.startsWith("limit-"))).toBe(false);
+    expect(resHidden.levels).toHaveLength(0);
+  });
 });
