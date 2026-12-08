@@ -24,7 +24,7 @@ describe("PanelUI migration static regression guards", () => {
 
   it("has zero imports of replaced legacy components/ui primitives", () => {
     const banned =
-      /@\/components\/ui\/(card|sheet|label|tabs|switch|tooltip|select|dropdown-menu|input)\b/;
+      /@\/components\/ui\/(card|sheet|label|tabs|switch|tooltip|select|dropdown-menu|input|popover|hover-card|collapsible|collapsible-motion|dot-matrix-loader|stat-band-card)\b/;
     const offenders: string[] = [];
     for (const file of files) {
       const src = readFileSync(file, "utf8");
