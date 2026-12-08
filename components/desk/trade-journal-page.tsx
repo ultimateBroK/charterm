@@ -702,13 +702,13 @@ export function TradeJournalPage() {
               <DownloadIcon className="size-3.5 text-muted-foreground" />
               <ChevronDownIcon className="size-3 text-muted-foreground" />
             </Menu.Trigger>
-            <Menu.Content align="end" className="w-44 text-xs">
-              <Menu.Item onClick={() => exportJournalToCsv(history, journalEntries)} className="gap-2 cursor-pointer">
-                <FileSpreadsheetIcon className="size-3.5 text-bull" />
+            <Menu.Content align="end" className="min-w-44">
+              <Menu.Item onClick={() => exportJournalToCsv(history, journalEntries)}>
+                <FileSpreadsheetIcon className="text-bull" />
                 <span>{isVi ? "Xuất CSV" : "Export CSV"}</span>
               </Menu.Item>
-              <Menu.Item onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)} className="gap-2 cursor-pointer">
-                <FileTextIcon className="size-3.5 text-info" />
+              <Menu.Item onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)}>
+                <FileTextIcon className="text-info" />
                 <span>{isVi ? "Xuất Markdown" : "Export Markdown"}</span>
               </Menu.Item>
             </Menu.Content>

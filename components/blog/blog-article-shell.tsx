@@ -1594,7 +1594,7 @@ export function BlogArticleShell({
                         <button
                           type="button"
                           aria-label="Mở mục lục bài viết"
-                          className="flex-1 min-w-0 h-9 rounded-full px-2.5 inline-flex items-center gap-2 text-left hover:bg-accent/65 dark:hover:bg-input/45 active:scale-[0.99] transition-colors cursor-pointer"
+                          className="flex-1 min-w-0 h-9 rounded-full px-2.5 inline-flex items-center gap-2 text-left hover:bg-accent/65 dark:hover:bg-input/45 transition-colors cursor-pointer"
                         />
                       }
                     >
@@ -1652,7 +1652,7 @@ export function BlogArticleShell({
                   <Menu>
                     <Menu.Trigger
                       aria-label="Tùy chỉnh hiển thị đọc"
-                      className="size-9 rounded-full inline-flex items-center justify-center shrink-0 hover:bg-accent/65 dark:hover:bg-input/45 active:scale-95 text-foreground/85 hover:text-foreground transition-colors cursor-pointer"
+                      className="size-9 rounded-full inline-flex items-center justify-center shrink-0 hover:bg-accent/65 dark:hover:bg-input/45 text-foreground/85 hover:text-foreground transition-colors cursor-pointer"
                     >
                       <span className="font-serif text-[13px] font-semibold leading-none">Aa</span>
                     </Menu.Trigger>

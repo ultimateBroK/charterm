@@ -119,7 +119,7 @@ export function SettingsSheet({
         aria-label={t.settings.ariaLabel}
         aria-expanded={resolvedOpen}
         className={cn(
-          "transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+          "transition-[color,background-color,box-shadow] duration-200",
           resolvedOpen
             ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35 hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
             : "text-muted-foreground",

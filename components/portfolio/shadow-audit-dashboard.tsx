@@ -696,7 +696,7 @@ export function ShadowAuditDashboard({
               aria-pressed={showMethodology}
               aria-expanded={showMethodology}
               onClick={() => setShowMethodology((v) => !v)}
-              className="gap-1 text-[11px] active:scale-95 transition-transform duration-150"
+              className="gap-1 text-[11px] transition-colors duration-150"
             >
               <Info className={cn("h-3 w-3", showMethodology && "text-info")} />
               <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
@@ -1274,7 +1274,7 @@ export function ShadowAuditDashboard({
                   size="sm"
                   aria-expanded={showCoachDetail}
                   onClick={() => setShowCoachDetail((v) => !v)}
-                  className="h-auto px-1.5 py-0.5 gap-0.5 text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground shrink-0 active:scale-95 transition-transform duration-150"
+                  className="h-auto px-1.5 py-0.5 gap-0.5 text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground shrink-0 transition-colors duration-150"
                 >
                   <span>{showCoachDetail ? (isVi ? "Thu gọn" : "Hide") : isVi ? "Chi tiết" : "Details"}</span>
                   <ToggleChevron open={showCoachDetail} className="h-3 w-3" />

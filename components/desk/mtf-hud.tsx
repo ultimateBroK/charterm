@@ -554,7 +554,7 @@ function MtfHudImpl({
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "h-5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color,transform] duration-150 active:scale-[0.97] touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "h-5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                       t.isBull
                         ? "bg-bull/10 text-bull hover:not-disabled:bg-bull/20"
                         : "bg-bear/10 text-bear hover:not-disabled:bg-bear/20",
@@ -641,7 +641,7 @@ function MtfHudImpl({
                     title={posLabel}
                     onClick={() => handleSelectPosition(pos)}
                     className={cn(
-                      "min-h-[20px] rounded-[5px] border flex items-center justify-center transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "min-h-[20px] rounded-[5px] border flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                       active
                         ? "border-primary/50 bg-primary/14 text-primary shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
                         : "border-border/35 bg-background/55 text-muted-foreground hover:bg-background/85 hover:border-border/75 hover:text-foreground",

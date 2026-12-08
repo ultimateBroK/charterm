@@ -2233,7 +2233,7 @@ export function TerminalCanvas({
                               size="icon-xs"
                               aria-expanded={isPositionHudExpanded}
                               onClick={() => setIsPositionHudExpanded((v) => !v)}
-                              className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation active:scale-90 transition-transform duration-150"
+                              className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation transition-colors duration-150"
                               title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
                             >
                               <ToggleChevron

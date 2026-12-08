@@ -46,7 +46,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
         variant="ghost"
         fullWidth
         onClick={toggleOpen}
-        className="h-auto justify-between gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40 active:not-disabled:scale-[0.995]"
+        className="h-auto justify-between gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {status === "running" ? (

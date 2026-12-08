@@ -288,7 +288,7 @@ export function SettingsHeader({
                   : "Quick unmute trading audio"
             }
             className={cn(
-              "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation transition-[color,background-color,border-color,transform] duration-150 active:scale-95",
+              "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation transition-[color,background-color,border-color] duration-150",
               soundOn
                 ? "border-primary/35 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
                 : "border-border bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground",

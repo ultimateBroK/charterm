@@ -182,7 +182,7 @@ function ReasoningTrigger({
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-all duration-150 active:scale-[0.99] cursor-pointer",
+        "aui-reasoning-trigger group/trigger inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-colors duration-150 cursor-pointer",
         className,
       )}
       {...props}

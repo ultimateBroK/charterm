@@ -222,7 +222,7 @@ export function DeskChartFrame({
                     aria-pressed={expanded}
                     onClick={onToggleExpand}
                     className={cn(
-                      "border border-transparent transition-[color,background-color,border-color,transform] duration-200 active:scale-95",
+                      "border border-transparent transition-[color,background-color,border-color] duration-200",
                       expanded &&
                         "border-primary/45 bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary",
                       expandClassName,

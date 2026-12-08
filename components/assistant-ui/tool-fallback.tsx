@@ -27,7 +27,7 @@ import { Button } from "@/components/panelui/button";
 
 const ANIMATION_DURATION = 200;
 
-const pressable = "active:scale-[0.98]";
+const pressable = "";
 
 export type ToolFallbackRootProps = Omit<
   React.ComponentProps<typeof Collapsible>,
@@ -184,7 +184,7 @@ function ToolFallbackTrigger({
     <CollapsibleTrigger
       data-slot="tool-fallback-trigger"
       className={cn(
-        "aui-tool-fallback-trigger group/trigger border border-border/70 bg-card/80 hover:bg-card hover:border-primary/30 rounded-xl px-3.5 py-2 text-sm shadow-2xs transition-all duration-150 flex items-center justify-between w-full gap-3 active:scale-[0.99]",
+        "aui-tool-fallback-trigger group/trigger border border-border/70 bg-card/80 hover:bg-card hover:border-primary/30 rounded-xl px-3.5 py-2 text-sm shadow-2xs transition-colors duration-150 flex items-center justify-between w-full gap-3",
         className,
       )}
       {...props}

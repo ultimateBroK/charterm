@@ -983,7 +983,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               aria-expanded={!isChartMaximized}
               onClick={onToggleMaximizeChart}
               className={cn(
-                `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation active:scale-95 transition-[color,background-color,transform] duration-150`,
+                `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation transition-[color,background-color] duration-150`,
                 isChartMaximized &&
                   "bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
               )}

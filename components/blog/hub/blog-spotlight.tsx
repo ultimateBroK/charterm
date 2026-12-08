@@ -208,7 +208,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               type="button"
               onClick={handlePrev}
               aria-label="Bài tiêu điểm trước"
-              className="group/nav absolute -bottom-12 left-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/nav absolute -bottom-12 left-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronLeftIcon className="size-5 transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
             </button>
@@ -216,7 +216,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               type="button"
               onClick={handleNext}
               aria-label="Bài tiêu điểm tiếp theo"
-              className="group/nav absolute -bottom-12 right-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/nav absolute -bottom-12 right-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRightIcon className="size-5 transition-transform duration-200 group-hover/nav:translate-x-0.5" />
             </button>
@@ -433,7 +433,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             <Link
               to="/blog/$slug"
               params={{ slug: activePost.slug }}
-              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-input/35 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-[13px] sm:text-[13.5px] font-medium text-foreground hover:bg-accent/85 dark:hover:bg-input/52 hover:border-foreground/35 active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-input/35 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-[13px] sm:text-[13.5px] font-medium text-foreground hover:bg-accent/85 dark:hover:bg-input/52 hover:border-foreground/35 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Đọc chuyên đề</span>
               <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
