@@ -1838,28 +1838,31 @@ function LiveTrackerSection({
               })}
             </div>
 
-            <div className="hidden @[920px]/audit:block min-w-0 flex-1 min-h-0 rounded-xl border border-border/65 bg-background/35 overflow-auto">
             <Table
               density="compact"
               striped
-              className="min-w-[58rem] text-[12.5px] [&_th:first-child]:ps-3.5 [&_td:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 [&_td:last-child]:pe-3.5"
+              stickyHeader
+              containerClassName="hidden @[920px]/audit:block min-w-0 flex-1 min-h-0 h-full rounded-xl border border-border/65 bg-background/35"
+              className="min-w-[60rem] table-fixed text-[12.5px] [&_th:first-child]:ps-3.5 [&_td:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 [&_td:last-child]:pe-3.5"
             >
-              <TableHeader>
+              <TableHeader className="bg-card">
                 <TableRow className="hover:bg-transparent">
                   <SortableHead
                     label={isVi ? "Cặp / Hạng" : "Pair / Grade"}
                     active={sortKey === "symbol"}
                     dir={sortDir}
                     onClick={() => toggleSort("symbol")}
+                    className="w-[11%] whitespace-nowrap"
                   />
-                  <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
+                  <TableHead className="h-7 w-[15%] py-1 pr-2 font-medium whitespace-nowrap">{isVi ? "Chiến lược" : "Setup"}</TableHead>
                   <SortableHead
                     label={isVi ? "Hướng & Trạng thái" : "Side & Status"}
                     active={sortKey === "status"}
                     dir={sortDir}
                     onClick={() => toggleSort("status")}
+                    className="w-[14%] whitespace-nowrap"
                   />
-                  <TableHead align="end" className="h-7 py-1 pr-2 font-medium">
+                  <TableHead align="end" className="h-7 w-[22%] py-1 pr-2 font-medium whitespace-nowrap">
                     {isVi ? "Entry · SL / TP1" : "Entry · SL / TP1"}
                   </TableHead>
                   <SortableHead
@@ -1868,6 +1871,7 @@ function LiveTrackerSection({
                     active={sortKey === "mfe"}
                     dir={sortDir}
                     onClick={() => toggleSort("mfe")}
+                    className="w-[13%] whitespace-nowrap"
                   />
                   <SortableHead
                     label={isVi ? "Kết quả" : "Result"}
@@ -1875,6 +1879,7 @@ function LiveTrackerSection({
                     active={sortKey === "r"}
                     dir={sortDir}
                     onClick={() => toggleSort("r")}
+                    className="w-[8%] whitespace-nowrap"
                   />
                   <SortableHead
                     label={isVi ? "Thời gian" : "Timeline"}
@@ -1882,8 +1887,9 @@ function LiveTrackerSection({
                     active={sortKey === "time"}
                     dir={sortDir}
                     onClick={() => toggleSort("time")}
+                    className="w-[13%] whitespace-nowrap"
                   />
-                  <TableHead align="end" className="h-7 py-1 w-8 font-medium">
+                  <TableHead align="end" className="h-7 w-[4%] py-1 font-medium">
                     <span className="sr-only">{isVi ? "Thao tác" : "Action"}</span>
                   </TableHead>
                 </TableRow>
@@ -2175,7 +2181,6 @@ function LiveTrackerSection({
                 })}
               </TableBody>
             </Table>
-            </div>
             </>
           )}
           </div>
@@ -2203,18 +2208,20 @@ function SortableHead({
   active,
   dir,
   onClick,
+  className,
 }: {
   label: string;
   align?: "start" | "end";
   active: boolean;
   dir: "asc" | "desc";
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <TableHead
       align={align}
       aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
-      className="h-7 py-1 pr-2 font-medium"
+      className={cn("h-7 py-1 pr-2 font-medium", className)}
     >
       <button
         type="button"
@@ -2963,31 +2970,34 @@ function BacktestAuditSection({
                     );
                   })}
                 </div>
-                <div className="hidden @[820px]/audit:block min-w-0 flex-1 min-h-0 rounded-xl border border-border/65 bg-background/35 overflow-auto">
                 <Table
                   density="compact"
                   striped
-                  className="min-w-[46rem] text-[12px] [&_th:first-child]:ps-3.5 [&_td:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 [&_td:last-child]:pe-3.5"
+                  stickyHeader
+                  containerClassName="hidden @[820px]/audit:block min-w-0 flex-1 min-h-0 h-full rounded-xl border border-border/65 bg-background/35"
+                  className="min-w-[52rem] table-fixed text-[12px] [&_th:first-child]:ps-3.5 [&_td:first-child]:ps-3.5 [&_th:last-child]:pe-3.5 [&_td:last-child]:pe-3.5"
                 >
-                  <TableHeader>
+                  <TableHeader className="bg-card">
                     <TableRow className="hover:bg-transparent">
                       <SortableHead
                         label="#"
                         active={sortKey === "id"}
                         dir={sortDir}
                         onClick={() => toggleSort("id")}
+                        className="w-[5%] whitespace-nowrap"
                       />
-                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Vào lệnh" : "Entered"}</TableHead>
-                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Chiến lược" : "Setup"}</TableHead>
-                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Hướng" : "Side"}</TableHead>
-                      <TableHead className="h-7 py-1 pr-2 font-medium">{isVi ? "Kết quả" : "Exit"}</TableHead>
-                      <TableHead align="end" className="h-7 py-1 pr-2 font-medium">Entry → Exit</TableHead>
+                      <TableHead className="h-7 w-[12%] py-1 pr-2 font-medium whitespace-nowrap">{isVi ? "Vào lệnh" : "Entered"}</TableHead>
+                      <TableHead className="h-7 w-[15%] py-1 pr-2 font-medium whitespace-nowrap">{isVi ? "Chiến lược" : "Setup"}</TableHead>
+                      <TableHead className="h-7 w-[8%] py-1 pr-2 font-medium whitespace-nowrap">{isVi ? "Hướng" : "Side"}</TableHead>
+                      <TableHead className="h-7 w-[9%] py-1 pr-2 font-medium whitespace-nowrap">{isVi ? "Kết quả" : "Exit"}</TableHead>
+                      <TableHead align="end" className="h-7 w-[21%] py-1 pr-2 font-medium whitespace-nowrap">Entry → Exit</TableHead>
                       <SortableHead
                         label="MFE / MAE (R)"
                         align="end"
                         active={sortKey === "mfe"}
                         dir={sortDir}
                         onClick={() => toggleSort("mfe")}
+                        className="w-[11%] whitespace-nowrap"
                       />
                       <SortableHead
                         label={isVi ? "Giữ" : "Hold"}
@@ -2995,6 +3005,7 @@ function BacktestAuditSection({
                         active={sortKey === "hold"}
                         dir={sortDir}
                         onClick={() => toggleSort("hold")}
+                        className="w-[6%] whitespace-nowrap"
                       />
                       <SortableHead
                         label="R"
@@ -3002,8 +3013,9 @@ function BacktestAuditSection({
                         active={sortKey === "r"}
                         dir={sortDir}
                         onClick={() => toggleSort("r")}
+                        className="w-[6%] whitespace-nowrap"
                       />
-                      <TableHead align="end" className="h-7 py-1 font-medium">USD</TableHead>
+                      <TableHead align="end" className="h-7 w-[7%] py-1 font-medium whitespace-nowrap">USD</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -3119,7 +3131,6 @@ function BacktestAuditSection({
                     })}
                   </TableBody>
                 </Table>
-                </div>
                 </>
               )}
             </div>

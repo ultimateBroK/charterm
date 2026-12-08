@@ -99,39 +99,39 @@ function resolvePlaybookPalette(isDark: boolean): PlaybookOverlayPalette {
   }
 
   return {
-    analysisBg: "rgba(255, 255, 255, 0.95)",
-    analysisBorder: "rgba(148, 163, 184, 0.42)",
-    htfLevel: "#B45309",
-    liqHot: "#D97706",
-    liqHotBorder: "rgba(217, 119, 6, 0.45)",
-    liqBsl: "#E11D48",
-    liqSsl: "#0D9488",
-    structBull: "#059669",
-    structBear: "#dc2626",
+    analysisBg: "rgba(255, 255, 255, 0.96)",
+    analysisBorder: "rgba(100, 116, 139, 0.45)",
+    htfLevel: "#92400e",
+    liqHot: "#92400e",
+    liqHotBorder: "rgba(180, 83, 9, 0.48)",
+    liqBsl: "#be123c",
+    liqSsl: "#0f766e",
+    structBull: "#047857",
+    structBear: "#b91c1c",
     entryLine: "#2563eb",
     entryLabel: "#1d4ed8",
-    entryBg: "rgba(239, 246, 255, 0.95)",
-    entryBorder: "rgba(37, 99, 235, 0.42)",
-    beLine: "#d97706",
-    beLabel: "#b45309",
-    beBg: "rgba(255, 251, 235, 0.95)",
-    beBorder: "rgba(217, 119, 6, 0.45)",
+    entryBg: "rgba(239, 246, 255, 0.96)",
+    entryBorder: "rgba(37, 99, 235, 0.45)",
+    beLine: "#b45309",
+    beLabel: "#92400e",
+    beBg: "rgba(255, 251, 235, 0.96)",
+    beBorder: "rgba(180, 83, 9, 0.48)",
     slLine: "#dc2626",
     slLabel: "#b91c1c",
-    slBg: "rgba(255, 241, 242, 0.95)",
-    slBorder: "rgba(220, 38, 38, 0.42)",
+    slBg: "rgba(255, 241, 242, 0.96)",
+    slBorder: "rgba(220, 38, 38, 0.45)",
     tp1Line: "#059669",
     tp1Label: "#047857",
-    tp1Bg: "rgba(240, 253, 244, 0.95)",
-    tp1Border: "rgba(5, 150, 105, 0.42)",
+    tp1Bg: "rgba(240, 253, 244, 0.96)",
+    tp1Border: "rgba(5, 150, 105, 0.45)",
     tp2Line: "#16a34a",
     tp2Label: "#15803d",
-    tp2Bg: "rgba(240, 253, 244, 0.95)",
-    tp2Border: "rgba(22, 163, 74, 0.42)",
-    mutedLine: "rgba(100, 116, 139, 0.65)",
-    mutedLabel: "#475569",
-    mutedBg: "rgba(248, 250, 252, 0.94)",
-    mutedBorder: "rgba(148, 163, 184, 0.45)",
+    tp2Bg: "rgba(240, 253, 244, 0.96)",
+    tp2Border: "rgba(22, 163, 74, 0.45)",
+    mutedLine: "rgba(71, 85, 105, 0.68)",
+    mutedLabel: "#334155",
+    mutedBg: "rgba(248, 250, 252, 0.96)",
+    mutedBorder: "rgba(100, 116, 139, 0.50)",
   };
 }
 
@@ -234,7 +234,7 @@ export function buildPlaybookChartOverlays(
         {
           ratio: 0.5,
           label: `EQ 50% (${formatPlaybookPrice(structure.equilibrium, decimals)})`,
-          color: isDark ? "rgba(148, 163, 184, 0.72)" : "rgba(71, 85, 105, 0.78)",
+          color: isDark ? "rgba(148, 163, 184, 0.72)" : "#334155",
           dashed: true,
         },
       ];
@@ -243,7 +243,7 @@ export function buildPlaybookChartOverlays(
         internalLevels.push({
           ratio: ratioFor(structure.ote618),
           label: "0.618 OTE",
-          color: isDark ? "rgba(245, 158, 11, 0.75)" : "rgba(217, 119, 6, 0.85)",
+          color: isDark ? "rgba(245, 158, 11, 0.75)" : "#92400e",
           dashed: true,
         });
       }
@@ -251,7 +251,7 @@ export function buildPlaybookChartOverlays(
         internalLevels.push({
           ratio: ratioFor(structure.ote705),
           label: "0.705",
-          color: isDark ? "rgba(245, 158, 11, 0.85)" : "rgba(217, 119, 6, 0.92)",
+          color: isDark ? "rgba(245, 158, 11, 0.85)" : "#78350f",
           dashed: true,
         });
       }
@@ -259,7 +259,7 @@ export function buildPlaybookChartOverlays(
         internalLevels.push({
           ratio: ratioFor(structure.ote79),
           label: "0.79 OTE",
-          color: isDark ? "rgba(245, 158, 11, 0.75)" : "rgba(217, 119, 6, 0.85)",
+          color: isDark ? "rgba(245, 158, 11, 0.75)" : "#92400e",
           dashed: true,
         });
       }
@@ -271,12 +271,12 @@ export function buildPlaybookChartOverlays(
         startTime: rangeStartTime,
         endTime: structureHorizonTime,
         extendRight: false,
-        color: isDark ? "rgba(148, 163, 184, 0.02)" : "rgba(100, 116, 139, 0.03)",
-        borderColor: isDark ? "rgba(148, 163, 184, 0.20)" : "rgba(100, 116, 139, 0.28)",
+        color: isDark ? "rgba(148, 163, 184, 0.02)" : "rgba(100, 116, 139, 0.04)",
+        borderColor: isDark ? "rgba(148, 163, 184, 0.20)" : "rgba(71, 85, 105, 0.45)",
         borderStyle: "dotted",
         label: `Dealing Range (${structure.htfTimeframe.toUpperCase()})`,
         labelAlign: "top-left",
-        labelColor: isDark ? "rgba(148, 163, 184, 0.9)" : "rgba(71, 85, 105, 0.92)",
+        labelColor: isDark ? "rgba(148, 163, 184, 0.9)" : "#1e293b",
         labelBgColor: palette.analysisBg,
         kind: "dealing_range",
         internalLevels,
@@ -304,7 +304,7 @@ export function buildPlaybookChartOverlays(
         borderStyle: "dashed",
         label: "OTE 0.618–0.79",
         labelAlign: "top-right",
-        labelColor: isDark ? "#fbbf24" : "#b45309",
+        labelColor: isDark ? "#fbbf24" : "#92400e",
         labelBgColor: palette.analysisBg,
         kind: "custom",
       });
@@ -482,7 +482,7 @@ export function buildPlaybookChartOverlays(
         label: shortZoneLabel(zone),
         compactLabel: compactZoneLabel(zone),
         labelAlign: isBear ? "top-left" : "bottom-left",
-        labelColor: isBear ? (isDark ? "#fda4af" : "#be123c") : (isDark ? "#6ee7b7" : "#047857"),
+        labelColor: isBear ? (isDark ? "#fda4af" : "#9f123c") : (isDark ? "#6ee7b7" : "#065f46"),
         labelBgColor: isDark ? undefined : "rgba(255, 255, 255, 0.92)",
         midline: true,
         midlineLabel: isFvg ? "CE 50%" : "50% MT",
@@ -889,7 +889,9 @@ export function buildTrackedSignalChartOverlays(
     markers.push({
       time: confirmSec,
       position: isBuy ? "belowBar" : "aboveBar",
-      color: sameBarFill ? "#06b6d4" : "#3b82f6",
+      color: sameBarFill
+        ? (isDark ? "#06b6d4" : "#0e7490")
+        : (isDark ? "#3b82f6" : "#1d4ed8"),
       shape: isBuy ? "arrowUp" : "arrowDown",
       text: sameBarFill
         ? isVi
@@ -906,7 +908,7 @@ export function buildTrackedSignalChartOverlays(
     markers.push({
       time: filledSec,
       position: isBuy ? "belowBar" : "aboveBar",
-      color: "#06b6d4",
+      color: isDark ? "#06b6d4" : "#0e7490",
       shape: "circle",
       text: isVi ? `KHỚP ${fillClock}` : `FILL ${fillClock}`,
       price: tracked.entryFilledPrice ?? tracked.entryPrice,
@@ -918,7 +920,7 @@ export function buildTrackedSignalChartOverlays(
     markers.push({
       time: tp1Sec,
       position: isBuy ? "aboveBar" : "belowBar",
-      color: "#10b981",
+      color: isDark ? "#10b981" : "#047857",
       shape: "circle",
       text: tp1Clock ? `TP1 ${tp1Clock}` : "TP1",
       price: tracked.takeProfit1,
@@ -942,7 +944,11 @@ export function buildTrackedSignalChartOverlays(
     markers.push({
       time: hitSec,
       position: isWin ? (isBuy ? "aboveBar" : "belowBar") : isBuy ? "belowBar" : "aboveBar",
-      color: isWin ? "#22c55e" : isSl ? "#f43f5e" : "#f59e0b",
+      color: isWin
+        ? (isDark ? "#22c55e" : "#15803d")
+        : isSl
+          ? (isDark ? "#f43f5e" : "#be123c")
+          : (isDark ? "#f59e0b" : "#92400e"),
       shape: "square",
       text: hitClock ? `${baseLabel} ${hitClock}` : baseLabel,
       price: tracked.hitPrice ?? tracked.entryPrice,
@@ -1108,7 +1114,7 @@ export function buildBacktestTradeChartOverlays(
     markers.push({
       time: entrySec,
       position: isBuy ? "belowBar" : "aboveBar",
-      color: "#06b6d4",
+      color: isDark ? "#06b6d4" : "#0e7490",
       shape: isBuy ? "arrowUp" : "arrowDown",
       text: isVi ? `VÀO ${entryClock}` : `ENTRY ${entryClock}`,
       price: trade.entryPrice,
@@ -1131,7 +1137,11 @@ export function buildBacktestTradeChartOverlays(
     markers.push({
       time: exitSec,
       position: isWin ? (isBuy ? "aboveBar" : "belowBar") : isBuy ? "belowBar" : "aboveBar",
-      color: isWin ? "#22c55e" : isSl ? "#f43f5e" : "#f59e0b",
+      color: isWin
+        ? (isDark ? "#22c55e" : "#15803d")
+        : isSl
+          ? (isDark ? "#f43f5e" : "#be123c")
+          : (isDark ? "#f59e0b" : "#92400e"),
       shape: "square",
       text: exitClock ? `${exitTag} ${exitClock}` : exitTag,
       price: trade.exitPrice,

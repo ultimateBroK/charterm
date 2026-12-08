@@ -575,6 +575,12 @@ describe("Playbook page SSR", () => {
     expect(lightTrackedBg).toBeDefined();
     expect(lightTrackedBg).not.toBe(darkTrackedBg);
     expect(lightTrackedOverlays.segments.find((s) => s.id === "playbook-exec-entry")?.labelBgColor).toContain("248, 250, 252");
+    expect(lightTrackedOverlays.markers.every((m) => !["#06b6d4", "#3b82f6", "#10b981", "#22c55e", "#f43f5e", "#f59e0b"].includes(m.color))).toBe(true);
+
+    const lightReportOverlays = buildPlaybookChartOverlays(trackedFixture, candles, false, "all", { isDark: false });
+    const drBox = lightReportOverlays.boxes.find((b) => b.id === "playbook-dealing-range");
+    expect(drBox?.labelColor).toBe("#1e293b");
+    expect(drBox?.internalLevels?.some((lvl) => lvl.label === "0.618 OTE" && lvl.color === "#92400e")).toBe(true);
 
     const btOverlays = buildBacktestTradeChartOverlays(
       {
@@ -1447,5 +1453,46 @@ describe("Playbook page SSR", () => {
     expect(enHtml).toContain("Nine questions before the trigger");
     expect(enHtml).toContain("Anti-DCA hazard simulator");
     expect(enHtml).not.toContain("Chín câu hỏi trước khi bóp cò");
+  });
+
+  it("pins Playbook ledger headers with stickyHeader, single scrollport, and table-fixed columns", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } = await import(
+      "@/components/panelui/table"
+    );
+
+    const html = renderToString(
+      <Table stickyHeader containerClassName="flex-1 min-h-0 h-full" className="table-fixed">
+        <TableHeader className="bg-card">
+          <TableRow>
+            <TableHead className="w-[20%] whitespace-nowrap">Pair</TableHead>
+            <TableHead className="w-[80%] whitespace-nowrap">Setup</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>XAUUSD</TableCell>
+            <TableCell>Trend Pullback</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+
+    expect(html).toContain('data-slot="table-container"');
+    expect(html).toContain('data-sticky=""');
+    expect(html).toContain("in-data-[sticky]:sticky");
+    expect(html).toContain("in-data-[sticky]:top-0");
+    expect(html).toContain("bg-card");
+    expect(html).toContain("table-fixed");
+
+    const auditSrc = readFileSync(
+      join(process.cwd(), "components/desk/playbook/playbook-audit-view.tsx"),
+      "utf8",
+    );
+    expect(auditSrc.match(/stickyHeader/g) ?? []).toHaveLength(2);
+    expect(auditSrc.match(/table-fixed/g) ?? []).toHaveLength(2);
+    expect(auditSrc.match(/<TableHeader className="bg-card">/g) ?? []).toHaveLength(2);
+    expect(auditSrc).not.toContain("rounded-xl border border-border/65 bg-background/35 overflow-auto");
   });
 });
