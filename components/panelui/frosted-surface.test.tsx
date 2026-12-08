@@ -37,8 +37,7 @@ const SHARED_OVERLAY_PRIMITIVES = [
   "components/panelui/usage.tsx",
   "components/panelui/avatar.tsx",
   "components/panelui/inspector.tsx",
-  "components/ui/popover.tsx",
-  "components/ui/hover-card.tsx",
+  "components/panelui/popover.tsx",
 ] as const;
 
 const CONSUMER_WINDOW_FILES = [

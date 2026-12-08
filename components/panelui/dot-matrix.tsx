@@ -5,7 +5,7 @@ const GRID = 5;
 const CENTER = (GRID - 1) / 2;
 const DOT_INDEXES = Array.from({ length: GRID * GRID }, (_, i) => i);
 
-/* Deterministic bit-mixing hash so server and client render identical markup; takes a range in milliseconds and returns seconds. A plain (i * prime) % range correlates indexes a grid-stride apart and renders as column-synchronized waves instead of a twinkle. */
+/* Deterministic bit-mixing hash so server and client render identical markup. */
 const hash = (n: number, salt: number, range: number) => {
   let h = (Math.imul(n, 374761393) + Math.imul(salt, 668265263)) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
@@ -80,15 +80,10 @@ const ELLIPSIS = glyph([
 type Blink = { duration: number; delay: number; lo: number };
 
 type StateConfig = {
-  /** Text color class; dots inherit the surrounding color when omitted. */
   color?: string;
-  /** Dots that render at full opacity; all others rest at `dim`. Omit for the full grid. */
   glyph?: Set<number>;
-  /** Resting opacity of on dots. */
   base?: number;
-  /** Resting opacity of off dots when a glyph is set. */
   dim?: number;
-  /** Blink parameters per on dot, keyed by index and grid position. */
   blink?: (i: number, row: number, col: number) => Blink;
 };
 
@@ -196,16 +191,11 @@ export type DotMatrixProps = Omit<ComponentProps<"span">, "children"> & {
   label?: string;
 };
 
-/* The blink animation runs on every dot in every state (static states set hi = lo) and the registered hi/lo custom properties carry a transition, because removing or adding an animation never triggers a CSS transition on the animated property itself; transitioning the amplitude bounds is what makes state changes cross-fade. */
 const DOT_MATRIX_CSS =
   '@property --aui-dot-matrix-hi{syntax:"<number>";inherits:false;initial-value:1}@property --aui-dot-matrix-lo{syntax:"<number>";inherits:false;initial-value:0.15}@keyframes aui-dot-matrix-blink{0%,100%{opacity:var(--aui-dot-matrix-hi,1)}50%{opacity:var(--aui-dot-matrix-lo,0.15)}}';
 
 /**
- * Tiny 5x5 dot-matrix status indicator with 20 built-in states. Dots inherit the text color and animate in state-specific patterns: twinkle, waves, ripples, sweeps, equalizer columns, and check/cross/bang glyphs. State changes cross-fade per dot.
- *
- * ```tsx
- * <DotMatrix state={isRunning ? "loading" : "success"} />
- * ```
+ * Tiny 5x5 dot-matrix status indicator with 20 built-in states.
  */
 function DotMatrix({
   className,
@@ -223,7 +213,6 @@ function DotMatrix({
       {...props}
     >
       <span className="sr-only">{label ?? state}</span>
-      {/* Hoisted and deduplicated across instances by React; must live in HTML scope, inside the SVG it would be an SVG-namespace element React does not hoist. */}
       <style href="aui-dot-matrix" precedence="low">
         {DOT_MATRIX_CSS}
       </style>
@@ -261,6 +250,82 @@ function DotMatrix({
         })}
       </svg>
     </span>
+  );
+}
+
+export type DotMatrixPatternId =
+  | "loading"
+  | "thinking"
+  | "radar"
+  | "scan"
+  | "stream"
+  | "pulse"
+  | "compile"
+  | "verify"
+  | "dock"
+  | "handshake";
+
+const PATTERN_TO_STATE: Record<DotMatrixPatternId, DotMatrixState> = {
+  loading: "loading",
+  thinking: "thinking",
+  stream: "streaming",
+  radar: "searching",
+  scan: "searching",
+  pulse: "connecting",
+  compile: "syncing",
+  verify: "syncing",
+  dock: "downloading",
+  handshake: "connecting",
+};
+
+export type DotMatrixLoaderProps = {
+  pattern?: DotMatrixPatternId;
+  className?: string;
+  label?: string;
+  size?: number;
+};
+
+export function DotMatrixLoader({
+  pattern = "loading",
+  className,
+  label = "Loading",
+  size = 28,
+}: DotMatrixLoaderProps) {
+  return (
+    <DotMatrix
+      state={PATTERN_TO_STATE[pattern] ?? "loading"}
+      label={label}
+      className={cn("text-bull", className)}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function DeskLoadingState({
+  label = "Loading workspace…",
+  pattern = "loading",
+  className,
+  size = 40,
+}: {
+  label?: string;
+  pattern?: DotMatrixPatternId;
+  className?: string;
+  size?: number;
+}) {
+  return (
+    <div
+      className={cn(
+        "border border-border/70 bg-card flex min-h-48 flex-col items-center justify-center gap-3.5 rounded-2xl p-8 shadow-xs transition-all",
+        className,
+      )}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="p-3 rounded-2xl bg-primary/10 border border-primary/15 shadow-inner">
+        <DotMatrixLoader pattern={pattern} size={size} className="text-primary" label={label} />
+      </div>
+      <p className="text-xs font-medium text-muted-foreground tracking-wide">{label}</p>
+    </div>
   );
 }
 

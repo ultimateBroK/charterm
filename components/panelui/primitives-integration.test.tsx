@@ -8,11 +8,13 @@ import { AlertDialog } from "./alert-dialog";
 import { Avatar } from "./avatar";
 import { BarChart } from "./bar-chart";
 import { Checkbox } from "./checkbox";
+import { Collapsible } from "./collapsible";
 import { ChoiceCards } from "./choice-cards";
 import { Command } from "./command";
 import { DayGrid } from "./day-grid";
 import { Input } from "./input";
 import { Menu } from "./menu";
+import { Popover } from "./popover";
 import { Message } from "./message";
 import { Pagination } from "./pagination";
 import { PieChart } from "./pie-chart";
@@ -63,6 +65,16 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
               <Menu.Item>Refresh</Menu.Item>
             </Menu.Content>
           </Menu>
+          <Popover>
+            <Popover.Trigger openOnHover>Filters</Popover.Trigger>
+            <Popover.Content>
+              <Popover.Title>Display</Popover.Title>
+            </Popover.Content>
+          </Popover>
+          <Collapsible defaultOpen>
+            <Collapsible.Trigger>More</Collapsible.Trigger>
+            <Collapsible.Content>Details</Collapsible.Content>
+          </Collapsible>
           <Tooltip>
             <Tooltip.Trigger>Info</Tooltip.Trigger>
             <Tooltip.Content>Details</Tooltip.Content>
@@ -84,6 +96,8 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
     expect(html).toContain('role="switch"');
     expect(html).toContain("Panel A");
     expect(html).toContain("XAUUSD");
+    expect(html).toContain("Filters");
+    expect(html).toContain("Details");
   });
 
   it("maps --color-success to var(--success) and defines all 5 PanelUI role tokens in :root and .dark", () => {
