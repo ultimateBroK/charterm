@@ -25,6 +25,17 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     expect(dashboardSrc).toContain("<LiveAccountOverview");
   });
 
+  it("renders a single unified command header with bar Usage trigger and non-duplicated Usage block", () => {
+    const usageCount = dashboardSrc.match(/<Usage[\s>]/g)?.length ?? 0;
+    expect(usageCount).toBe(1);
+    expect(dashboardSrc).toContain('variant="bar"');
+    expect(dashboardSrc).toContain("compactFeedTag");
+    expect(dashboardSrc).toContain('isSetupTab = tab.id === "integrations"');
+    expect(dashboardSrc).toContain("<Menu.RadioGroup");
+    expect(dashboardSrc).toContain("<Menu.RadioItem");
+    expect(dashboardSrc).not.toContain('Menu.Content align="start" className="w-64 font-mono');
+  });
+
   it("arranges McpConfigPanel (4 cols) and wide TelegramConfigPanel (8 cols) evenly in a 12-col cockpit", () => {
     expect(dashboardSrc).toContain("xl:grid-cols-12");
     expect(dashboardSrc).toContain("items-stretch");

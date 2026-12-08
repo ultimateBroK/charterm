@@ -8,7 +8,6 @@ import {
   Star,
   ArrowDown,
   BarChart2,
-  Check,
   CrosshairIcon,
 } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
@@ -128,24 +127,21 @@ function HighlightMenu({
         <ActiveIcon className={cn("size-3.5", mode !== "none" ? "text-warn" : "text-muted-foreground")} />
         <span>{active.label}</span>
       </Menu.Trigger>
-      <Menu.Content align="end" className="w-36">
-        {options.map((opt) => {
-          const OptIcon = opt.Icon;
-          const selected = mode === opt.id;
-          return (
-            <Menu.Item
-              key={opt.id}
-              onClick={() => onChange(opt.id)}
-              className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <OptIcon className={cn("size-3.5", selected ? "text-warn" : opt.iconClass)} />
-                <span className={cn(selected ? "text-warn font-semibold" : "text-foreground")}>{opt.label}</span>
-              </div>
-              {selected && <Check className="size-3.5 text-warn" />}
-            </Menu.Item>
-          );
-        })}
+      <Menu.Content align="end" className="min-w-40">
+        <Menu.RadioGroup
+          value={mode}
+          onValueChange={(value) => onChange(value as HighlightMode)}
+        >
+          {options.map((opt) => {
+            const OptIcon = opt.Icon;
+            return (
+              <Menu.RadioItem key={opt.id} value={opt.id} closeOnClick>
+                <OptIcon className={opt.iconClass} />
+                <span>{opt.label}</span>
+              </Menu.RadioItem>
+            );
+          })}
+        </Menu.RadioGroup>
       </Menu.Content>
     </Menu>
   );
@@ -279,7 +275,7 @@ function RadarCardPanel({
                 aria-expanded={showStats}
                 onClick={onToggleStats}
                 className={cn(
-                  "text-[11px] font-semibold gap-1 transition-[color,background-color,border-color,transform] duration-150 active:scale-95",
+                  "text-[11px] font-semibold gap-1 transition-[color,background-color,border-color] duration-150",
                   showStats
                     ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                     : "text-muted-foreground",

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Tabs } from "@/components/panelui/tabs";
 import { formatCurrency } from "@/lib/mt5/format";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { motion, useReducedMotion } from "motion/react";
@@ -679,36 +680,28 @@ export function TradingOverviewCard({
             hideLensBarOnDesktop && "xl:hidden"
           )}
         >
-        <div
-          role="group"
-          aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}
-          className="flex flex-wrap items-center gap-1 w-full sm:w-auto"
+        <Tabs
+          variant="segmented"
+          value={overviewLens}
+          onValueChange={(value) => setOverviewLens(value as typeof overviewLens)}
+          className="gap-0 max-w-full"
         >
-          {overviewLenses.map((lens) => {
-            const LensIcon = lens.icon;
-            const active = overviewLens === lens.id;
-            return (
-              <Button
-                key={lens.id}
-                type="button"
-                variant="ghost"
-                size="xs"
-                aria-pressed={active}
-                onClick={() => setOverviewLens(lens.id)}
-                className={cn(
-                  "h-7 pointer-coarse:min-h-9 sm:pointer-coarse:min-h-7 gap-1.5 px-2.5 text-xs rounded-lg border transition-colors shrink-0 touch-manipulation",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-                  active
-                    ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-xs hover:not-disabled:bg-primary/20 hover:not-disabled:text-primary"
-                    : "border-transparent text-muted-foreground font-medium hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
-                )}
-              >
-                <LensIcon className="size-3.5 shrink-0" />
-                <span>{lens.label}</span>
-              </Button>
-            );
-          })}
-        </div>
+          <Tabs.List aria-label={isVi ? "Chế độ xem tổng quan" : "Overview lenses"}>
+            {overviewLenses.map((lens) => {
+              const LensIcon = lens.icon;
+              return (
+                <Tabs.Trigger
+                  key={lens.id}
+                  value={lens.id}
+                  className="h-7 px-2.5 text-xs gap-1.5"
+                >
+                  <LensIcon className="size-3.5 shrink-0" />
+                  <span>{lens.label}</span>
+                </Tabs.Trigger>
+              );
+            })}
+          </Tabs.List>
+        </Tabs>
 
         <div className="flex items-center gap-2 shrink-0 text-xs font-sans tabular-nums">
           {positions.length > 0 && onNavigateTab && (

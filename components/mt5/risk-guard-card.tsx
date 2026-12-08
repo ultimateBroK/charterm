@@ -496,85 +496,76 @@ export function RiskGuardCard({
               </span>
               <ChevronDownIcon className="size-3 opacity-60 ml-0.5" />
             </Menu.Trigger>
-            <Menu.Content align="end" className="w-80 max-h-[460px] overflow-y-auto text-xs font-sans p-1.5">
+            <Menu.Content align="end" className="w-88 max-h-[460px] overflow-y-auto">
               <Menu.Group>
-                <Menu.GroupLabel className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold px-2 py-1 flex items-center justify-between">
+                <Menu.GroupLabel className="flex items-center justify-between">
                   <span>{isVi ? "Chọn Loại Tài Khoản (Model)" : "Select Account Model"}</span>
-                  <span className="text-[11px] opacity-70 font-mono">Playbook 2026</span>
+                  <span className="font-mono opacity-75">Playbook 2026</span>
                 </Menu.GroupLabel>
               </Menu.Group>
               <Menu.Separator />
 
-              {/* Grouped by 5 Prop Firms */}
-              {(["propr", "goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => {
-                const f = FIRM_BRAND_THEMES[firmId];
-                const models = getModelsForFirm(firmId);
-                const isCurrentFirm = config.firm === firmId;
+              <Menu.RadioGroup
+                value={config.modelId ?? risk.selectedModel?.id ?? ""}
+                onValueChange={(value) => handleSelectModel(value)}
+              >
+                {/* Grouped by 5 Prop Firms */}
+                {(["propr", "goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId, idx) => {
+                  const f = FIRM_BRAND_THEMES[firmId];
+                  const models = getModelsForFirm(firmId);
+                  const isCurrentFirm = config.firm === firmId;
 
-                return (
-                  <div key={firmId} className="my-1.5 first:mt-0">
-                    <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-foreground/90 dark:text-white/90 bg-muted/60 dark:bg-white/[0.03] rounded-md mb-1">
-                      <span className="flex items-center gap-1.5">
-                        <span className="size-2 rounded-full" style={{ backgroundColor: isDark ? f.accentColor : (f.accentColorLight || f.accentColor) }} />
-                        {getFirmDisplayName(f, localeKey)}
-                      </span>
-                      {isCurrentFirm && (
-                        <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-muted text-muted-foreground dark:bg-white/10 dark:text-white/70">
-                          {isVi ? "Đang chọn" : "Active"}
+                  return (
+                    <Menu.Group key={firmId}>
+                      {idx > 0 && <Menu.Separator />}
+                      <Menu.GroupLabel className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-foreground/90">
+                          <span
+                            className="size-2 rounded-full shrink-0"
+                            style={{ backgroundColor: isDark ? f.accentColor : (f.accentColorLight || f.accentColor) }}
+                          />
+                          <span>{getFirmDisplayName(f, localeKey)}</span>
                         </span>
-                      )}
-                    </div>
-                    <div className="space-y-0.5 pl-1">
-                      {models.map((model) => {
-                        const isSelectedModel = config.modelId === model.id || (!config.modelId && risk.selectedModel?.id === model.id);
-                        return (
-                          <Button
-                            key={model.id}
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleSelectModel(model.id)}
-                            className={cn(
-                              "h-auto w-full justify-between px-2.5 py-1.5 rounded-md text-left text-xs font-normal whitespace-normal",
-                              isSelectedModel
-                                ? "bg-primary/10 text-foreground border-primary/35 font-bold shadow-2xs hover:not-disabled:bg-primary/15"
-                                : "border-transparent bg-transparent text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/60 dark:text-white/70 dark:hover:not-disabled:text-white dark:hover:not-disabled:bg-white/5 shadow-none"
-                            )}
-                          >
-                            <div className="min-w-0 pr-2">
-                              <div className="flex items-center gap-1.5 font-medium">
-                                <span className="truncate">{isVi ? model.nameVi : model.name}</span>
-                                {model.id === "goat_2step_goat" && (
-                                  <span className="text-[11px] px-1 py-0.2 rounded bg-warn/20 text-warn border border-warn/30 font-mono">
-                                    User
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-[11px] text-muted-foreground dark:text-muted-foreground font-mono truncate">
-                                {isVi ? "Ngày" : "Daily"} {model.maxDailyLossPercent}% · Max {model.maxTotalLossPercent}% · {getModelDrawdownTypeName(model, localeKey)}
-                              </div>
-                            </div>
-                            <span className="shrink-0 text-[11px] font-mono font-semibold opacity-70">
-                              {model.totalSteps === 0 ? "Instant" : isVi ? `${model.totalSteps}-Bước` : `${model.totalSteps}-Step`}
+                        {isCurrentFirm && (
+                          <Menu.Badge>{isVi ? "Đang chọn" : "Active"}</Menu.Badge>
+                        )}
+                      </Menu.GroupLabel>
+                      {models.map((model) => (
+                        <Menu.RadioItem
+                          key={model.id}
+                          value={model.id}
+                          closeOnClick
+                        >
+                          <div className="min-w-0 flex-1 flex flex-col">
+                            <span className="flex items-center gap-1.5 font-medium truncate">
+                              <span className="truncate">{isVi ? model.nameVi : model.name}</span>
+                              {model.id === "goat_2step_goat" && (
+                                <Badge variant="warning" size="sm" className="h-4 px-1 text-[10px] font-mono">
+                                  User
+                                </Badge>
+                              )}
                             </span>
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-
-              <Menu.Separator className="my-1" />
+                            <span className="text-xs text-muted-foreground tabular-nums truncate">
+                              {isVi ? "Ngày" : "Daily"} {model.maxDailyLossPercent}% · Max {model.maxTotalLossPercent}% · {getModelDrawdownTypeName(model, localeKey)}
+                            </span>
+                          </div>
+                          <Menu.Badge className="font-mono">
+                            {model.totalSteps === 0 ? "Instant" : isVi ? `${model.totalSteps}-Bước` : `${model.totalSteps}-Step`}
+                          </Menu.Badge>
+                        </Menu.RadioItem>
+                      ))}
+                    </Menu.Group>
+                  );
+                })}
+              </Menu.RadioGroup>
 
               {/* Reset to Live Propr or Auto-detect option */}
               {(autoDet.isAutoDetected || overridePreview) && (
-                <Menu.Item
-                  onClick={handleResetToAutoDetect}
-                  className="flex items-center justify-between px-2 py-1.5 cursor-pointer rounded-md text-[11px] text-warn hover:bg-warn/10"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <RotateCcwIcon className="size-3 text-warn" />
-                    <span>
+                <>
+                  <Menu.Separator />
+                  <Menu.Item onClick={handleResetToAutoDetect}>
+                    <RotateCcwIcon className="text-warn" />
+                    <span className="text-warn">
                       {overridePreview
                         ? isVi
                           ? "Quay về thông số Propr Live"
@@ -583,11 +574,11 @@ export function RiskGuardCard({
                           ? "Tự động khớp lại từ tài khoản"
                           : "Reset to Auto-detect"}
                     </span>
-                  </span>
-                  <span className="text-[11px] font-mono opacity-70">
-                    {overridePreview ? "Live" : autoDet.suggestedModelId}
-                  </span>
-                </Menu.Item>
+                    <Menu.Badge className="font-mono">
+                      {overridePreview ? "Live" : autoDet.suggestedModelId}
+                    </Menu.Badge>
+                  </Menu.Item>
+                </>
               )}
             </Menu.Content>
           </Menu>

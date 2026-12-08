@@ -8,7 +8,6 @@ import {
   HistoryIcon,
   BarChart3Icon,
   ChevronDownIcon,
-  CheckIcon,
   CompassIcon,
   CpuIcon,
   TrendingUpIcon,
@@ -17,7 +16,6 @@ import {
   TargetIcon,
   PanelTopCloseIcon,
   PanelTopOpenIcon,
-  ArrowLeftRightIcon,
   KeyRoundIcon,
   LineChartIcon,
 } from "lucide-react";
@@ -367,105 +365,130 @@ export function Mt5Dashboard({
     }
   };
 
-  const liveBadgeVariant = isLiveConnected
-    ? "success"
-    : source === "disconnected"
-      ? "destructive"
-      : "secondary";
+  const activeAccountRadioValue =
+    activeProvider === "propr" && selectedProprAccount
+      ? `propr:${selectedProprAccount.accountId}`
+      : "mt5";
 
-  const liveBadgeText =
+  const handleSelectAccountRadio = (value: string) => {
+    if (!shared) return;
+    if (value === "mt5") {
+      shared.switchToMt5();
+      return;
+    }
+    if (value.startsWith("propr:")) {
+      void handleConfirmPropr(value.slice("propr:".length));
+    }
+  };
+
+  const compactFeedTag =
     activeProvider === "propr"
       ? shared?.proprWsConnected
-        ? "PROPR WS"
-        : "PROPR LIVE"
+        ? "WS"
+        : "LIVE"
       : isLiveConnected
         ? "LIVE"
         : source === "disconnected"
-          ? "OFFLINE"
+          ? "OFF"
           : "DEMO";
 
   return (
     <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
-      {/* Unified Command Header: Account context first, PanelUI Underline Tabs, Prop Usage & Refresh */}
-      <div className="flex flex-col gap-1.5 border-b border-border/60 min-w-0 shrink-0 lg:flex-row lg:items-center lg:justify-between">
-        {/* Left: Account Switcher + Live Health Badge */}
-        <div className="flex items-center justify-between gap-2 min-w-0 shrink-0">
-          <div className="flex items-center gap-1 min-w-0 flex-1 lg:flex-initial">
-            {shared && (
-              <Menu>
-                <Menu.Trigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className={cn(
-                        "h-8 min-w-0 max-w-[148px] sm:max-w-44 xl:max-w-48 px-1.5 sm:px-2 text-micro font-mono gap-1 touch-manipulation",
-                        activeProvider === "propr"
-                          ? "text-primary hover:not-disabled:bg-primary/10"
-                          : "text-foreground hover:not-disabled:bg-muted/50",
-                      )}
-                      title={
-                        isVi
-                          ? "Chuyển đổi tài khoản hiển thị"
-                          : "Switch displayed account"
-                      }
-                    />
-                  }
+      {/* Unified Command Header: [1] Account & Feed Context | [2] Workspace & Setup Tabs | [3] Prop DD & Sync */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border/70 min-w-0 shrink-0 lg:flex-nowrap">
+        {/* Left: Unified Account Switcher + Feed Status */}
+        <div className="order-1 flex items-center gap-2 min-w-0 shrink-0 py-1">
+          {shared ? (
+            <Menu>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className={cn(
+                      "h-7 min-w-0 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 bg-muted/25 dark:bg-white/[0.03] shadow-none backdrop-blur-none hover:not-disabled:bg-muted/50 touch-manipulation",
+                      activeProvider === "propr"
+                        ? "border-primary/30 text-foreground"
+                        : "text-foreground",
+                    )}
+                    title={
+                      isVi
+                        ? "Chuyển đổi tài khoản hiển thị"
+                        : "Switch displayed account"
+                    }
+                  />
+                }
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    isLiveConnected
+                      ? "bg-bull animate-pulse"
+                      : source === "disconnected"
+                        ? "bg-destructive"
+                        : "bg-muted-foreground/60",
+                  )}
+                />
+                <span className="truncate font-semibold tracking-tight">
+                  {activeSwitcherLabel}
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold leading-none tracking-wide uppercase",
+                    isLiveConnected
+                      ? "bg-bull/15 text-bull"
+                      : source === "disconnected"
+                        ? "bg-destructive/15 text-destructive"
+                        : "bg-muted text-muted-foreground",
+                  )}
                 >
-                  <ArrowLeftRightIcon className="size-3 shrink-0 opacity-75" />
-                  <span className="truncate font-semibold">{activeSwitcherLabel}</span>
-                  <ChevronDownIcon className="size-3 shrink-0 opacity-60" />
-                </Menu.Trigger>
-                <Menu.Content align="start" className="w-64 font-mono text-caption">
+                  {compactFeedTag}
+                </span>
+                <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground" />
+              </Menu.Trigger>
+              <Menu.Content align="start" className="min-w-76">
+                <Menu.RadioGroup
+                  value={activeAccountRadioValue}
+                  onValueChange={handleSelectAccountRadio}
+                >
                   <Menu.Group>
-                    <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
+                    <Menu.GroupLabel>
                       {isVi ? "MetaTrader 5 (Ưu tiên)" : "MetaTrader 5 (Priority)"}
                     </Menu.GroupLabel>
-                    <Menu.Item
-                      onClick={() => shared.switchToMt5()}
-                      className={cn(
-                        "flex items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
-                        activeProvider === "mt5" && "font-bold text-primary bg-primary/10",
-                      )}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={cn(
-                            "size-1.5 rounded-full shrink-0",
-                            mt5LiveConnected ? "bg-bull" : "bg-muted-foreground/50",
-                          )}
-                        />
-                        <div className="min-w-0">
-                          <div className="truncate">
-                            {mt5LiveConnected
-                              ? `MT5 Live #${shared.mt5Account.login}`
-                              : isVi
-                                ? "MT5 Demo (Chưa kết nối)"
-                                : "MT5 Demo (Offline)"}
-                          </div>
-                          <div className="text-micro text-muted-foreground truncate">
-                            {mt5LiveConnected
-                              ? `$${shared.mt5Account.balance.toFixed(2)} · ${shared.mt5Account.broker}`
-                              : isVi
-                                ? "Tự động ưu tiên khi mở MT5"
-                                : "Auto-prioritized when MT5 connects"}
-                          </div>
-                        </div>
+                    <Menu.RadioItem value="mt5" closeOnClick>
+                      <span
+                        className={cn(
+                          "size-2 rounded-full shrink-0",
+                          mt5LiveConnected ? "bg-bull" : "bg-muted-foreground/50",
+                        )}
+                      />
+                      <div className="min-w-0 flex-1 flex flex-col">
+                        <span className="truncate font-medium">
+                          {mt5LiveConnected
+                            ? `MT5 Live #${shared.mt5Account.login}`
+                            : isVi
+                              ? "MT5 Demo (Chưa kết nối)"
+                              : "MT5 Demo (Offline)"}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground tabular-nums">
+                          {mt5LiveConnected
+                            ? `$${shared.mt5Account.balance.toFixed(2)} · ${shared.mt5Account.broker}`
+                            : isVi
+                              ? "Tự động ưu tiên khi mở MT5"
+                              : "Auto-prioritized when MT5 connects"}
+                        </span>
                       </div>
-                      {activeProvider === "mt5" && (
-                        <CheckIcon className="size-3.5 shrink-0 text-primary" />
-                      )}
-                    </Menu.Item>
+                    </Menu.RadioItem>
                   </Menu.Group>
 
                   <Menu.Separator />
 
                   <Menu.Group>
-                    <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
+                    <Menu.GroupLabel>
                       {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
                     </Menu.GroupLabel>
                     {proprAccounts.length === 0 ? (
-                      <div className="px-2.5 py-1.5 font-sans text-micro text-muted-foreground">
+                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
                         {shared.proprConfigured
                           ? isVi
                             ? "Chưa có tài khoản Propr hoạt động."
@@ -476,206 +499,126 @@ export function Mt5Dashboard({
                       </div>
                     ) : (
                       proprAccounts.map((acc) => {
-                        const isSelected =
-                          activeProvider === "propr" &&
-                          selectedProprAccount?.accountId === acc.accountId;
                         const isFunded = acc.kind !== "challenge";
                         return (
-                          <Menu.Item
+                          <Menu.RadioItem
                             key={acc.accountId}
-                            onClick={() => void handleConfirmPropr(acc.accountId)}
-                            className={cn(
-                              "flex items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
-                              isSelected && "font-bold text-primary bg-primary/10",
-                            )}
+                            value={`propr:${acc.accountId}`}
+                            closeOnClick
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span
-                                className={cn(
-                                  "size-1.5 rounded-full shrink-0",
-                                  isFunded ? "bg-bull" : "bg-primary",
-                                )}
-                              />
-                              <div className="min-w-0">
-                                <div className="truncate">
-                                  {resolveProprLocalizedText(acc.label, "Propr")}
-                                  {resolveProprLocalizedText(acc.phaseName)
-                                    ? ` · ${resolveProprLocalizedText(acc.phaseName)}`
-                                    : ""}
-                                </div>
-                                <div className="text-micro text-muted-foreground truncate">
-                                  {isFunded ? "FUNDED" : "CHALLENGE"} · ${acc.balance.toFixed(2)}{" "}
-                                  {resolveProprLocalizedText(acc.currency, "USDC")}
-                                </div>
-                              </div>
+                            <span
+                              className={cn(
+                                "size-2 rounded-full shrink-0",
+                                isFunded ? "bg-bull" : "bg-primary",
+                              )}
+                            />
+                            <div className="min-w-0 flex-1 flex flex-col">
+                              <span className="truncate font-medium">
+                                {resolveProprLocalizedText(acc.label, "Propr")}
+                                {resolveProprLocalizedText(acc.phaseName)
+                                  ? ` · ${resolveProprLocalizedText(acc.phaseName)}`
+                                  : ""}
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground tabular-nums">
+                                {isFunded ? "Funded" : "Challenge"} · ${acc.balance.toFixed(2)}{" "}
+                                {resolveProprLocalizedText(acc.currency, "USDC")}
+                              </span>
                             </div>
-                            {isSelected && (
-                              <CheckIcon className="size-3.5 shrink-0 text-primary" />
-                            )}
-                          </Menu.Item>
+                          </Menu.RadioItem>
                         );
                       })
                     )}
                   </Menu.Group>
+                </Menu.RadioGroup>
 
-                  <Menu.Separator />
+                <Menu.Separator />
 
-                  <Menu.Item
-                    onClick={() => setProprConfigOpen(true)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 cursor-pointer rounded-md text-caption text-muted-foreground hover:text-foreground"
-                  >
-                    <KeyRoundIcon className="size-3.5 shrink-0" />
-                    <span className="font-sans">
-                      {isVi ? "Cấu hình kết nối Propr…" : "Configure Propr API…"}
-                    </span>
-                  </Menu.Item>
-                </Menu.Content>
-              </Menu>
-            )}
-
-            <Menu>
-              <Menu.Trigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="h-8 px-1 shrink-0 hover:not-disabled:bg-muted/50"
-                    title={
-                      isVi
-                        ? "Chọn chu kỳ làm mới dữ liệu"
-                        : "Select data refresh interval"
-                    }
-                  />
-                }
-              >
-                <Badge
-                  variant={liveBadgeVariant}
-                  dot={isLiveConnected ? "pulse" : undefined}
-                  size="sm"
-                  className="font-mono whitespace-nowrap"
-                >
-                  {liveBadgeText}
-                  {activeProvider !== "propr" && autoRefreshSec > 0
-                    ? ` · ${autoRefreshSec}s`
-                    : ""}
-                </Badge>
-              </Menu.Trigger>
-              <Menu.Content align="start" className="w-44 font-mono text-caption">
-                <Menu.Group>
-                  <Menu.GroupLabel className="font-sans text-micro text-muted-foreground font-semibold px-2 py-1.5">
-                    {m.autoRefresh || (isVi ? "Tự động làm mới" : "Auto Refresh")}
-                  </Menu.GroupLabel>
-                  <Menu.Separator />
-                  {AUTO_REFRESH_OPTIONS.map((sec) => (
-                    <Menu.Item
-                      key={sec}
-                      onClick={() => handleUpdateRefreshSec(sec)}
-                      className={cn(
-                        "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-caption",
-                        autoRefreshSec === sec && "font-bold text-primary bg-primary/10",
-                      )}
-                    >
-                      <span>
-                        {sec === 0
-                          ? isVi
-                            ? "Tắt (Thủ công)"
-                            : "Off (Manual)"
-                          : `${sec}s (${sec} ${isVi ? "giây" : "sec"})`}
-                      </span>
-                      {autoRefreshSec === sec && (
-                        <CheckIcon className="size-3.5 text-primary" />
-                      )}
-                    </Menu.Item>
-                  ))}
-                </Menu.Group>
+                <Menu.Item onClick={() => setProprConfigOpen(true)}>
+                  <KeyRoundIcon />
+                  <span>
+                    {isVi ? "Cấu hình kết nối Propr…" : "Configure Propr API…"}
+                  </span>
+                </Menu.Item>
               </Menu.Content>
             </Menu>
-          </div>
-
-          {/* Mobile utility strip */}
-          <div className="flex items-center gap-1 lg:hidden shrink-0">
-            <Usage
-              limit={100}
-              value={Math.round(bindingUsedPct)}
-              warning={0.6}
-              critical={0.85}
-              label={isVi ? "Hạn mức Prop" : "Prop DD"}
-            >
-              <Usage.Trigger variant="pill" />
-              <Usage.Content side="bottom" align="end" className="w-72">
-                <Usage.Summary
-                  label={getPresetDisplayName(effectiveRisk, isVi ? "vi" : "en")}
-                  unit="%"
-                />
-                <Usage.Section
-                  title={isVi ? "Giới hạn quỹ" : "Prop Limits"}
-                  aside={effectiveRisk.resetInfo.countdownFormatted}
-                >
-                  {propBufferVm.hasDailyLimit && (
-                    <Usage.Meter
-                      label={isVi ? "Giới hạn ngày" : "Daily DD"}
-                      value={Math.round(dailyUsedPct)}
-                      note={`${isVi ? "Còn" : "Left"} ${formatCurrency(effectiveRisk.daily.bufferRemaining, { currencySymbol: "$" })}`}
-                    />
-                  )}
-                  <Usage.Meter
-                    label="Max Drawdown"
-                    value={Math.round(maxDdUsedPct)}
-                    note={`${isVi ? "Sàn" : "Floor"} ${formatCurrency(effectiveRisk.maxDrawdown.breachThresholdLevel, { currencySymbol: "$" })}`}
-                  />
-                </Usage.Section>
-                <Usage.Footer className="flex items-center justify-between gap-2">
-                  <span className="text-micro text-muted-foreground">
-                    {isVi ? "Mức an toàn" : "Safety"} {effectiveRisk.safetyScore}%
-                  </span>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => handleSelectTab("rules")}
-                  >
-                    {isVi ? "Mở Luật quỹ" : "Open Rules"}
-                  </Button>
-                </Usage.Footer>
-              </Usage.Content>
-            </Usage>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={handleRefresh}
-              disabled={loading}
-              aria-label={t.common.refresh}
-            >
-              <RefreshCwIcon
-                className={cn("size-3.5", loading && "animate-spin text-primary")}
+          ) : (
+            <div className="inline-flex items-center h-7 px-2.5 gap-1.5 rounded-lg border border-border/70 bg-muted/25 dark:bg-white/[0.03] font-mono text-micro">
+              <span
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  isLiveConnected
+                    ? "bg-bull animate-pulse"
+                    : source === "disconnected"
+                      ? "bg-destructive"
+                      : "bg-muted-foreground/60",
+                )}
               />
-            </Button>
-          </div>
+              <span className="truncate font-semibold">{activeSwitcherLabel}</span>
+              <span
+                className={cn(
+                  "shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold leading-none uppercase",
+                  isLiveConnected
+                    ? "bg-bull/15 text-bull"
+                    : source === "disconnected"
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-muted text-muted-foreground",
+                )}
+              >
+                {compactFeedTag}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Center: PanelUI Underline Tabs */}
+        <span
+          aria-hidden="true"
+          className="hidden lg:block order-1 h-4 w-px bg-border/60 shrink-0"
+        />
+
+        {/* Center-Left: PanelUI Underline Tabs (Trading Views + Separated Setup) */}
         <Tabs
           variant="underline"
           value={activeTab}
           onValueChange={(value) => handleSelectTab(value as DashboardTab)}
-          className="min-w-0 flex-1 lg:items-center"
+          className="order-3 basis-full min-w-0 gap-0 lg:order-2 lg:basis-auto lg:flex-1"
         >
           <Tabs.List
             aria-label={isVi ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-            className="shadow-none lg:w-auto"
+            className="h-10 shadow-none lg:w-auto"
           >
             {toolbarItems.map((tab) => {
               const Icon = tab.icon;
+              const isSetupTab = tab.id === "integrations";
+              const isPositionsActiveCount =
+                tab.id === "positions" && (tab.count ?? 0) > 0;
               return (
                 <Tabs.Trigger
                   key={tab.id}
                   value={tab.id}
-                  className="h-9 px-2 xl:px-2.5 text-caption gap-1.5"
+                  className={cn(
+                    "h-10 px-2 xl:px-2.5 text-caption gap-1.5",
+                    isSetupTab && "ml-2.5",
+                  )}
                 >
+                  {isSetupTab && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-1.5 top-1/2 -translate-y-1/2 h-3.5 w-px bg-border/70 pointer-events-none"
+                    />
+                  )}
                   <Icon className="size-3.5 shrink-0" />
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
-                    <Tabs.Badge className="font-mono text-micro h-4 min-w-4 px-1">
+                    <Tabs.Badge
+                      className={cn(
+                        "font-mono text-micro h-4 min-w-4 px-1",
+                        isPositionsActiveCount
+                          ? "bg-primary/15 text-primary font-semibold"
+                          : tab.count === 0
+                            ? "opacity-60"
+                            : undefined,
+                      )}
+                    >
                       <RollingNumber
                         value={tab.count}
                         format={{ maximumFractionDigits: 0 }}
@@ -689,8 +632,8 @@ export function Mt5Dashboard({
           </Tabs.List>
         </Tabs>
 
-        {/* Right: Desktop Prop Usage Indicator + Refresh + Spine toggle (non-overview) */}
-        <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+        {/* Right: Single Responsive Utility Cluster (Prop DD Meter + Sync/Refresh + Spine Toggle) */}
+        <div className="order-2 ml-auto flex items-center gap-1.5 shrink-0 py-1 lg:order-3">
           <Usage
             limit={100}
             value={Math.round(bindingUsedPct)}
@@ -698,7 +641,14 @@ export function Mt5Dashboard({
             critical={0.85}
             label={isVi ? "Hạn mức Prop" : "Prop DD"}
           >
-            <Usage.Trigger variant="pill" />
+            <Usage.Trigger
+              variant="bar"
+              className="h-7 rounded-lg border border-border/70 bg-muted/25 dark:bg-white/[0.03] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50"
+            >
+              <span className="text-muted-foreground font-sans font-medium">
+                {isVi ? "DD" : "Prop DD"}
+              </span>
+            </Usage.Trigger>
             <Usage.Content side="bottom" align="end" className="w-72">
               <Usage.Summary
                 label={getPresetDisplayName(effectiveRisk, isVi ? "vi" : "en")}
@@ -737,31 +687,86 @@ export function Mt5Dashboard({
             </Usage.Content>
           </Usage>
 
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="size-7 text-muted-foreground hover:not-disabled:text-foreground"
-            title={t.common.refresh}
-            aria-label={t.common.refresh}
-          >
-            <RefreshCwIcon
-              className={cn("size-3.5", loading && "animate-spin text-primary")}
-            />
-          </Button>
+          <div className="inline-flex items-center h-7 rounded-lg border border-border/70 bg-muted/25 dark:bg-white/[0.03] overflow-hidden">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="h-full w-7 rounded-none text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
+              title={t.common.refresh}
+              aria-label={t.common.refresh}
+            >
+              <RefreshCwIcon
+                className={cn("size-3.5", loading && "animate-spin text-primary")}
+              />
+            </Button>
+            {activeProvider !== "propr" && (
+              <>
+                <span aria-hidden="true" className="h-3.5 w-px bg-border/70" />
+                <Menu>
+                  <Menu.Trigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        className="h-full px-1.5 rounded-none font-mono text-micro text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50 gap-0.5"
+                        title={
+                          isVi
+                            ? "Chọn chu kỳ làm mới dữ liệu"
+                            : "Select data refresh interval"
+                        }
+                      />
+                    }
+                  >
+                    <span>
+                      {autoRefreshSec > 0
+                        ? `${autoRefreshSec}s`
+                        : isVi
+                          ? "Tắt"
+                          : "Off"}
+                    </span>
+                    <ChevronDownIcon className="size-2.5 opacity-65" />
+                  </Menu.Trigger>
+                  <Menu.Content align="end" className="min-w-44">
+                    <Menu.Group>
+                      <Menu.GroupLabel>
+                        {m.autoRefresh || (isVi ? "Tự động làm mới" : "Auto Refresh")}
+                      </Menu.GroupLabel>
+                      <Menu.RadioGroup
+                        value={String(autoRefreshSec)}
+                        onValueChange={(value) => handleUpdateRefreshSec(Number(value))}
+                      >
+                        {AUTO_REFRESH_OPTIONS.map((sec) => (
+                          <Menu.RadioItem key={sec} value={String(sec)} closeOnClick>
+                            <span className="tabular-nums">
+                              {sec === 0
+                                ? isVi
+                                  ? "Tắt (Thủ công)"
+                                  : "Off (Manual)"
+                                : `${sec}s (${sec} ${isVi ? "giây" : "sec"})`}
+                            </span>
+                          </Menu.RadioItem>
+                        ))}
+                      </Menu.RadioGroup>
+                    </Menu.Group>
+                  </Menu.Content>
+                </Menu>
+              </>
+            )}
+          </div>
 
           {onToggleSpine && activeTab !== "overview" && (
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon-xs"
               onClick={onToggleSpine}
               aria-pressed={spineCollapsed}
               className={cn(
-                "size-7 transition-colors",
+                "hidden lg:inline-flex size-7 rounded-lg border-border/70 shadow-none backdrop-blur-none transition-colors",
                 spineCollapsed
-                  ? "text-muted-foreground hover:not-disabled:text-foreground"
-                  : "bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
+                  ? "bg-muted/25 dark:bg-white/[0.03] text-muted-foreground hover:not-disabled:text-foreground"
+                  : "border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
               )}
               title={
                 spineCollapsed
