@@ -8,7 +8,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "@/components/panelui/collapsible";
 import { cn } from "@/lib/utils";
 
 const ANIMATION_DURATION = 200;
@@ -90,7 +90,7 @@ function ToolGroupRoot({
   );
 }
 
-import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
+import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 import { Badge } from "@/components/panelui/badge";
 import { useI18n } from "@/lib/i18n";
 

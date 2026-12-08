@@ -13,7 +13,7 @@ import {
   SearchIcon,
   Trash2Icon,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { IconMorph } from "@/components/ui/icon-morph";
 
 import { Badge } from "@/components/panelui/badge";

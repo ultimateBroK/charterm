@@ -21,7 +21,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "@/components/panelui/collapsible";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 
@@ -129,7 +129,7 @@ function ToolFallbackDuration({
   );
 }
 
-import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/ui/dot-matrix-loader";
+import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/panelui/dot-matrix";
 import { Badge } from "@/components/panelui/badge";
 
 function getToolPattern(toolName: string): DotMatrixPatternId {

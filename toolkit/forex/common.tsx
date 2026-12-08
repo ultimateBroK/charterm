@@ -6,7 +6,7 @@ import { ForexSnapshot } from "./panels/forex-snapshot";
 import { LevelsPanel } from "./panels/levels-panel";
 import { Chart } from "@/components/tool-ui/chart";
 import { safeParseSerializableChart } from "@/components/tool-ui/chart/schema";
-import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
+import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 
 export function LoadingRow({ label }: { label: string }) {
   return (

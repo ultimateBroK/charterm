@@ -18,7 +18,7 @@ import {
   ToolGroupTrigger,
 } from "@/components/assistant-ui/tool-group";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
-import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
+import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { Menu } from "@/components/panelui/menu";
 import { Message } from "@/components/panelui/message";

@@ -6,7 +6,7 @@ import { useAuiState } from "@assistant-ui/react";
 import { TOOLS } from "@/lib/ai/prompts/constants";
 import { PlanView } from "@/components/tool-ui/plan/plan";
 import { safeParseSerializablePlan, type StepStatus } from "@/components/tool-ui/plan/schema";
-import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
+import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 
 function LoadingRow({ label }: { label: string }) {
   return (

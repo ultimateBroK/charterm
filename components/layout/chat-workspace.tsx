@@ -1,6 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type ReactNode,
+} from "react";
 import {
   AssistantRuntimeProvider,
   AuiProvider,
@@ -25,7 +37,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { Sheet } from "@/components/panelui/sheet";
 import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
 import { I18nProvider, isLocale, useI18n, type Locale } from "@/lib/i18n";
@@ -37,7 +49,6 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
-import { useSlidingDoor } from "@/components/ui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
@@ -68,36 +79,176 @@ const LEGACY_CHAT_LIST_WIDTH_KEY = "chat-lab:chat-list-width";
 const DEFAULT_CHAT_LIST_WIDTH = 260;
 const MIN_CHAT_LIST_WIDTH = 210;
 const MAX_CHAT_LIST_WIDTH = 460;
+const RAIL_OPEN_DURATION_MS = 240;
+const RAIL_CLOSE_DURATION_MS = 220;
+const RAIL_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-interface ThreadRailProps {
-  collapsed?: boolean;
-  animateOnChange?: boolean;
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+type PendingRailFlip = {
+  contentCenterX: number | null;
+  railLeft: number | null;
+  railOpacity: number;
+};
+
+function getThreadContentTargets(stageEl: HTMLElement): HTMLElement[] {
+  const selectors = [
+    ".aui-thread-welcome-root",
+    '[data-slot="aui_message-group"]',
+    ".aui-thread-viewport-footer",
+  ];
+  const targets: HTMLElement[] = [];
+  for (const selector of selectors) {
+    const el = stageEl.querySelector<HTMLElement>(selector);
+    if (el) targets.push(el);
+  }
+  return targets;
 }
 
-const ThreadRail: FC<ThreadRailProps> = ({
-  collapsed = false,
-  animateOnChange = false,
-}) => {
+function measureContentCenterX(stageEl: HTMLElement | null): number | null {
+  if (!stageEl) return null;
+  const anchor =
+    stageEl.querySelector<HTMLElement>(".aui-thread-viewport-footer") ??
+    stageEl.querySelector<HTMLElement>('[data-slot="aui_message-group"]') ??
+    stageEl.querySelector<HTMLElement>(".aui-thread-welcome-root");
+  if (!anchor) return null;
+  const rect = anchor.getBoundingClientRect();
+  return rect.left + rect.width / 2;
+}
+
+type ChatRailContextValue = {
+  collapsed: boolean;
+  railSettledClosed: boolean;
+  toggleRail: () => void;
+  railRef: React.RefObject<HTMLElement | null>;
+  stageRef: React.RefObject<HTMLDivElement | null>;
+  pendingFlipRef: React.RefObject<PendingRailFlip | null>;
+  onSettledClosed: (settled: boolean) => void;
+};
+
+const ChatRailContext = createContext<ChatRailContextValue | null>(null);
+
+function ChatRailProvider({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [railSettledClosed, setRailSettledClosed] = useState(false);
+  const railRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const pendingFlipRef = useRef<PendingRailFlip | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    try {
+      if (getMigratedLocalStorageItem(THREAD_RAIL_KEY, LEGACY_THREAD_RAIL_KEY) === "1") {
+        setCollapsed(true);
+        setRailSettledClosed(true);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [enabled]);
+
+  const toggleRail = useCallback(() => {
+    const railEl = railRef.current;
+    const stageEl = stageRef.current;
+    pendingFlipRef.current = {
+      contentCenterX: measureContentCenterX(stageEl),
+      railLeft: railEl ? railEl.getBoundingClientRect().left : null,
+      railOpacity: railEl
+        ? Number.parseFloat(getComputedStyle(railEl).opacity || "1") || 0
+        : 0,
+    };
+
+    setCollapsed((prev) => {
+      const next = !prev;
+      if (!next) {
+        setRailSettledClosed(false);
+      }
+      try {
+        localStorage.setItem(THREAD_RAIL_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const value = useMemo<ChatRailContextValue>(
+    () => ({
+      collapsed,
+      railSettledClosed,
+      toggleRail,
+      railRef,
+      stageRef,
+      pendingFlipRef,
+      onSettledClosed: setRailSettledClosed,
+    }),
+    [collapsed, railSettledClosed, toggleRail],
+  );
+
+  return <ChatRailContext.Provider value={value}>{children}</ChatRailContext.Provider>;
+}
+
+function useChatRail() {
+  const ctx = useContext(ChatRailContext);
+  if (!ctx) {
+    throw new Error("useChatRail must be used within ChatRailProvider");
+  }
+  return ctx;
+}
+
+const MemoThreadList = memo(ThreadList);
+
+const CollapseRailButton: FC = () => {
+  const { t } = useI18n();
+  const { collapsed, toggleRail } = useChatRail();
+
+  return (
+    <TooltipIconButton
+      variant="ghost"
+      size="icon"
+      onClick={toggleRail}
+      aria-expanded={!collapsed}
+      className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
+      title={collapsed ? t.common.expandNav : t.common.collapseNav}
+    >
+      <PanelLeftIcon
+        className={cn(
+          "size-3.5 transition-transform duration-200 ease-out motion-reduce:transition-none",
+          collapsed && "rotate-180 text-primary",
+        )}
+      />
+    </TooltipIconButton>
+  );
+};
+
+const ThreadRail: FC = memo(function ThreadRail() {
   const { locale } = useI18n();
+  const {
+    collapsed,
+    railSettledClosed,
+    railRef,
+    stageRef,
+    pendingFlipRef,
+    onSettledClosed,
+  } = useChatRail();
   const [width, setWidth] = useState<number>(DEFAULT_CHAT_LIST_WIDTH);
   const latestWidthRef = useRef<number>(DEFAULT_CHAT_LIST_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
-  const door = useSlidingDoor(!collapsed, {
-    durationMs: 300,
-    animateOnChange,
-  });
   const [hasMountedRail, setHasMountedRail] = useState(!collapsed);
-  const wasRailMountedRef = useRef(!collapsed);
+  const wasMountedBeforeEffectRef = useRef(hasMountedRail);
+  const railAnimRef = useRef<Animation | null>(null);
+  const contentAnimsRef = useRef<Animation[]>([]);
 
-  if (door.isMounted && !hasMountedRail) {
+  if (!collapsed && !hasMountedRail) {
     setHasMountedRail(true);
   }
-
-  useEffect(() => {
-    wasRailMountedRef.current = hasMountedRail;
-  }, [hasMountedRail]);
-
-  const isRailVisible = wasRailMountedRef.current ? !collapsed : door.slidIn;
 
   useEffect(() => {
     try {
@@ -116,6 +267,155 @@ const ThreadRail: FC<ThreadRailProps> = ({
       /* ignore */
     }
   }, []);
+
+  useEffect(() => {
+    return () => {
+      railAnimRef.current?.cancel();
+      for (const anim of contentAnimsRef.current) {
+        anim.cancel();
+      }
+      contentAnimsRef.current = [];
+    };
+  }, []);
+
+  useIsomorphicLayoutEffect(() => {
+    const flip = pendingFlipRef.current;
+    pendingFlipRef.current = null;
+    const wasMounted = wasMountedBeforeEffectRef.current;
+    wasMountedBeforeEffectRef.current = hasMountedRail;
+
+    if (!flip) {
+      if (collapsed) {
+        onSettledClosed(true);
+      }
+      return;
+    }
+
+    const railEl = railRef.current;
+    const stageEl = stageRef.current;
+
+    railAnimRef.current?.cancel();
+    railAnimRef.current = null;
+    for (const anim of contentAnimsRef.current) {
+      anim.cancel();
+    }
+    contentAnimsRef.current = [];
+
+    const contentTargets = stageEl ? getThreadContentTargets(stageEl) : [];
+    for (const el of contentTargets) {
+      el.style.willChange = "";
+    }
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+    if (
+      reducedMotion ||
+      !railEl ||
+      !stageEl ||
+      typeof railEl.animate !== "function"
+    ) {
+      if (railEl) {
+        railEl.style.willChange = "";
+        railEl.style.visibility = collapsed ? "hidden" : "visible";
+        railEl.style.opacity = collapsed ? "0" : "";
+        railEl.style.transform = collapsed ? "translate3d(-100%, 0, 0)" : "";
+      }
+      onSettledClosed(collapsed);
+      return;
+    }
+
+    const afterRailLeft = railEl.getBoundingClientRect().left;
+    const railWidth = railEl.getBoundingClientRect().width || width;
+    const afterCenterX = measureContentCenterX(stageEl);
+    const contentDeltaX =
+      flip.contentCenterX !== null && afterCenterX !== null
+        ? flip.contentCenterX - afterCenterX
+        : 0;
+
+    const animateContentColumns = (durationMs: number) => {
+      if (Math.abs(contentDeltaX) < 0.5) return;
+      for (const el of contentTargets) {
+        if (typeof el.animate !== "function") continue;
+        el.style.willChange = "transform";
+        const anim = el.animate(
+          [
+            { transform: `translate3d(${contentDeltaX}px, 0, 0)` },
+            { transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration: durationMs, easing: RAIL_EASING },
+        );
+        contentAnimsRef.current.push(anim);
+        anim.onfinish = () => {
+          el.style.willChange = "";
+          contentAnimsRef.current = contentAnimsRef.current.filter((a) => a !== anim);
+        };
+      }
+    };
+
+    if (!collapsed) {
+      railEl.style.visibility = "visible";
+      railEl.style.opacity = "";
+      railEl.style.transform = "";
+      const railStartX =
+        wasMounted && flip.railLeft !== null
+          ? flip.railLeft - afterRailLeft
+          : -railWidth;
+      const startOpacity = wasMounted ? flip.railOpacity : 0;
+
+      railEl.style.willChange = "transform, opacity";
+
+      const rAnim = railEl.animate(
+        [
+          { transform: `translate3d(${railStartX}px, 0, 0)`, opacity: startOpacity },
+          { transform: "translate3d(0, 0, 0)", opacity: 1 },
+        ],
+        { duration: RAIL_OPEN_DURATION_MS, easing: RAIL_EASING },
+      );
+
+      railAnimRef.current = rAnim;
+      rAnim.onfinish = () => {
+        if (railAnimRef.current === rAnim) {
+          railAnimRef.current = null;
+          railEl.style.willChange = "";
+        }
+      };
+
+      animateContentColumns(RAIL_OPEN_DURATION_MS);
+      return;
+    }
+
+    // Closing: rail steps out of flex flow once; rail & centered content glide smoothly on GPU.
+    railEl.style.visibility = "visible";
+    const railStartX =
+      flip.railLeft !== null ? flip.railLeft - afterRailLeft : 0;
+
+    railEl.style.willChange = "transform, opacity";
+
+    const rAnim = railEl.animate(
+      [
+        { transform: `translate3d(${railStartX}px, 0, 0)`, opacity: flip.railOpacity },
+        { transform: `translate3d(${-railWidth}px, 0, 0)`, opacity: 0 },
+      ],
+      { duration: RAIL_CLOSE_DURATION_MS, easing: RAIL_EASING, fill: "forwards" },
+    );
+
+    railAnimRef.current = rAnim;
+    rAnim.onfinish = () => {
+      if (railAnimRef.current === rAnim) {
+        railAnimRef.current = null;
+        railEl.style.visibility = "hidden";
+        railEl.style.opacity = "0";
+        railEl.style.transform = "translate3d(-100%, 0, 0)";
+        rAnim.cancel();
+        railEl.style.willChange = "";
+        onSettledClosed(true);
+      }
+    };
+
+    animateContentColumns(RAIL_CLOSE_DURATION_MS);
+  }, [collapsed, hasMountedRail, onSettledClosed, pendingFlipRef, railRef, stageRef, width]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (collapsed) return;
@@ -152,55 +452,81 @@ const ThreadRail: FC<ThreadRailProps> = ({
 
   if (!hasMountedRail) return null;
 
+  const isClosedAtRest = collapsed && railSettledClosed;
+
   return (
     <aside
-      style={{ width: collapsed ? "0px" : `${width}px` }}
-      aria-hidden={door.phase === "closed" || undefined}
-      inert={door.phase === "closed" ? true : undefined}
+      ref={railRef}
+      style={{
+        width: `${width}px`,
+        ...(isClosedAtRest
+          ? {
+              transform: "translate3d(-100%, 0, 0)",
+              opacity: 0,
+              visibility: "hidden",
+            }
+          : undefined),
+      }}
+      aria-hidden={collapsed || undefined}
+      inert={collapsed ? true : undefined}
       className={cn(
-        "hidden md:flex relative h-full min-h-0 overflow-hidden shrink-0 rounded-l-xl [contain:layout_style]",
-        !isResizing &&
-          animateOnChange &&
-          "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-        isResizing && "select-none",
+        "hidden md:flex flex-col h-full min-h-0 shrink-0 rounded-l-xl bg-card border-r border-border/40 [contain:layout_style_paint]",
+        collapsed ? "absolute inset-y-0 left-0 z-20 pointer-events-none" : "relative",
+        !collapsed && !isResizing && "shadow-xs",
+        isResizing && "select-none shadow-md",
       )}
     >
-      <div
-        style={{ width: `${width}px` }}
-        onTransitionEnd={door.onTransitionEnd}
-        className={cn(
-          "bg-card relative flex flex-col h-full shrink-0 rounded-l-xl border-r border-border/40 [contain:layout_style_paint]",
-          animateOnChange &&
-            "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          door.isOverlay && "will-change-[transform,opacity]",
-          isRailVisible
-            ? "translate-x-0 opacity-100"
-            : "-translate-x-4 opacity-0 pointer-events-none",
-          door.phase === "closed" && "invisible pointer-events-none",
-          !door.isOverlay && "shadow-xs",
-          isResizing && "shadow-md",
-        )}
-      >
-        <ThreadList className="flex-1 min-h-0 w-full min-w-[200px]" />
+      <MemoThreadList className="flex-1 min-h-0 w-full min-w-[200px]" />
 
-        {/* Resizable Drag Handle */}
-        {!collapsed && !door.isOverlay && (
-          <div
-            onMouseDown={handleMouseDown}
-            className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
-            title={
-              locale === "vi"
-                ? "Kéo để điều chỉnh kích thước danh sách chat"
-                : "Drag to resize chat list"
-            }
-          >
-            <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
-          </div>
-        )}
-      </div>
+      {/* Resizable Drag Handle */}
+      {!collapsed && (
+        <div
+          onMouseDown={handleMouseDown}
+          className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
+          title={
+            locale === "vi"
+              ? "Kéo để điều chỉnh kích thước danh sách chat"
+              : "Drag to resize chat list"
+          }
+        >
+          <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
+        </div>
+      )}
     </aside>
   );
+});
+
+const ChatStageShell: FC<{ children: ReactNode }> = ({ children }) => {
+  const { stageRef } = useChatRail();
+  return (
+    <div
+      ref={stageRef}
+      className="flex min-w-0 flex-1 flex-col overflow-hidden"
+    >
+      {children}
+    </div>
+  );
 };
+
+const MemoThreadPane = memo(function MemoThreadPane({
+  prefilledPrompt,
+  onDismissPrefill,
+}: {
+  prefilledPrompt?: string;
+  onDismissPrefill: () => void;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
+      <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
+        <Thread
+          components={{ Welcome: ChatWelcome }}
+          prefilledPrompt={prefilledPrompt}
+          onDismissPrefill={onDismissPrefill}
+        />
+      </main>
+    </div>
+  );
+});
 
 const DrawerThreadPopover: FC = () => {
   const { t } = useI18n();
@@ -226,16 +552,18 @@ const DrawerThreadPopover: FC = () => {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="xs"
-          className="gap-1 px-2 text-muted-foreground"
-        >
-          <HistoryIcon className="size-3.5 text-muted-foreground" />
-          <span>{t.chat.threads}</span>
-        </Button>
-      </PopoverTrigger>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="xs"
+            className="gap-1 px-2 text-muted-foreground"
+          >
+            <HistoryIcon className="size-3.5 text-muted-foreground" />
+            <span>{t.chat.threads}</span>
+          </Button>
+        }
+      />
       <PopoverContent
         align="start"
         side="bottom"
@@ -391,17 +719,6 @@ function ChatInner({
   prefilledPrompt?: string;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
-
-  useEffect(() => {
-    try {
-      if (getMigratedLocalStorageItem(THREAD_RAIL_KEY, LEGACY_THREAD_RAIL_KEY) === "1") {
-        setRailCollapsed(true);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
   const location = useLocation();
   const searchParams = useMemo(
     () => new URLSearchParams(location.searchStr),
@@ -450,21 +767,6 @@ function ChatInner({
       }
     }
   }, [q]);
-  const isCollapsed = railCollapsed;
-  const [hasToggledRail, setHasToggledRail] = useState(false);
-
-  const toggleRail = () => {
-    setHasToggledRail(true);
-    setRailCollapsed((c) => {
-      const next = !c;
-      try {
-        localStorage.setItem(THREAD_RAIL_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  };
 
   const aui = useAui({
     tools: Tools({ toolkit: labToolkit }),
@@ -547,82 +849,67 @@ function ChatInner({
 
   const content = (
     <div className="relative flex h-full min-h-0 flex-1 w-full overflow-hidden">
-      {embedInDesk ? null : (
-        <ThreadRail collapsed={isCollapsed} animateOnChange={hasToggledRail} />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      {embedInDesk ? null : <ThreadRail />}
+      <ChatStageShell>
         {embeddedHeader}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
-          <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
-            <Thread
-              components={{ Welcome: ChatWelcome }}
-              prefilledPrompt={effectivePrompt}
-              onDismissPrefill={handleDismissPrefill}
-            />
-          </main>
-        </div>
-      </div>
+        <MemoThreadPane
+          prefilledPrompt={effectivePrompt}
+          onDismissPrefill={handleDismissPrefill}
+        />
+      </ChatStageShell>
     </div>
   );
 
-  const topbarTrailingContent = (
-    <>
-      <span
-        aria-hidden="true"
-        className="hidden sm:inline text-muted-foreground/45 font-mono text-xs shrink-0 select-none"
-      >
-        /
-      </span>
-      <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <MobileThreadSheet />
-        <TooltipIconButton
-          variant="ghost"
-          size="icon"
-          onClick={toggleRail}
-          className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
-          title={isCollapsed ? t.common.expandNav : t.common.collapseNav}
+  const topbarTrailingContent = useMemo(
+    () => (
+      <>
+        <span
+          aria-hidden="true"
+          className="hidden sm:inline text-muted-foreground/45 font-mono text-xs shrink-0 select-none"
         >
-          <PanelLeftIcon
-            className={cn(
-              "size-3.5 transition-transform duration-300 ease-in-out",
-              isCollapsed && "rotate-180 text-primary"
-            )}
-          />
-        </TooltipIconButton>
-        <ThreadListNew
-          variant="ghost"
-          size="icon-sm"
-          fullWidth={false}
-          aria-label={t.chat.newChat}
-          title={t.chat.newChat}
-          className="hidden size-7 rounded-md md:flex p-0 justify-center"
-        >
-          <PlusIcon className="size-3.5 shrink-0 text-primary" />
-          <span className="sr-only">{t.chat.newChat}</span>
-        </ThreadListNew>
-        <ThreadTitle />
-      </div>
-    </>
+          /
+        </span>
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <MobileThreadSheet />
+          <CollapseRailButton />
+          <ThreadListNew
+            variant="ghost"
+            size="icon-sm"
+            fullWidth={false}
+            aria-label={t.chat.newChat}
+            title={t.chat.newChat}
+            className="hidden size-7 rounded-md md:flex p-0 justify-center"
+          >
+            <PlusIcon className="size-3.5 shrink-0 text-primary" />
+            <span className="sr-only">{t.chat.newChat}</span>
+          </ThreadListNew>
+          <ThreadTitle />
+        </div>
+      </>
+    ),
+    [t.chat.newChat],
   );
 
   return (
     <AuiProvider value={aui}>
-      <ThreadUrlSync initialThreadId={initialThreadId} enabled={!embedInDesk} />
-      {embedInDesk ? null : (
-        <ChatTopbarPortal>
-          {topbarTrailingContent}
-        </ChatTopbarPortal>
-      )}
-      <div
-        className={cn(
-          "relative h-full w-full overflow-hidden flex flex-col",
-          embedInDesk
-            ? "border-0 bg-transparent rounded-none shadow-none"
-            : "rounded-xl border border-border/40 bg-card/20"
+      <ChatRailProvider enabled={!embedInDesk}>
+        <ThreadUrlSync initialThreadId={initialThreadId} enabled={!embedInDesk} />
+        {embedInDesk ? null : (
+          <ChatTopbarPortal>
+            {topbarTrailingContent}
+          </ChatTopbarPortal>
         )}
-      >
-        {content}
-      </div>
+        <div
+          className={cn(
+            "relative h-full w-full overflow-hidden flex flex-col",
+            embedInDesk
+              ? "border-0 bg-transparent rounded-none shadow-none"
+              : "rounded-xl border border-border/40 bg-card/20"
+          )}
+        >
+          {content}
+        </div>
+      </ChatRailProvider>
     </AuiProvider>
   );
 }

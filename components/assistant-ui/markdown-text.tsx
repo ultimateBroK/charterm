@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 
 const LazyMermaidDiagram = lazy(() =>
-  import("@/components/assistant-ui/mermaid-diagram").then((m) => ({ default: m.MermaidDiagram }))
+  import("@/components/assistant-ui/flow-mermaid-diagram").then((m) => ({ default: m.FlowMermaidDiagram }))
 );
 import {
   Table,

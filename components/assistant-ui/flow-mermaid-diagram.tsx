@@ -536,4 +536,4 @@ const MermaidDiagram = memo(MermaidDiagramImpl) as unknown as FC<MermaidDiagramP
 MermaidDiagram.displayName = "MermaidDiagram";
 MermaidDiagram.Zoom = MermaidZoom;
 
-export { MermaidDiagram, MermaidZoom };
+export { MermaidDiagram, MermaidDiagram as FlowMermaidDiagram, MermaidZoom };

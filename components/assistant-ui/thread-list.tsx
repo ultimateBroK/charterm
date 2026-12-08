@@ -33,7 +33,7 @@ import {
   type ComponentPropsWithoutRef,
   type FC,
 } from "react";
-import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
+import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 
 export const ThreadList: FC<{ className?: string }> = ({ className }) => {
   const [search, setSearch] = useState("");
