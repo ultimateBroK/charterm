@@ -40,7 +40,7 @@ describe("Trading Atoms", () => {
     it("supports solid and outline variants", () => {
       const solidHtml = renderToString(<DirectionBadge type="BUY" variant="solid" />);
       expect(solidHtml).toContain("bg-bull");
-      expect(solidHtml).toContain("text-black");
+      expect(solidHtml).toContain("text-bull-foreground");
 
       const outlineHtml = renderToString(<DirectionBadge type="SELL" variant="outline" />);
       expect(outlineHtml).toContain("border-bear/40");

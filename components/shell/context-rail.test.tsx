@@ -270,6 +270,8 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain('data-slot="propr-account-footer"');
     expect(html).not.toContain("Open Orders");
     expect(html).toContain("Buy / Long GOLD");
+    expect(html).toContain("text-bull-foreground");
+    expect(html).not.toMatch(/bg-bull[^"]*text-black/);
     expect(html).toContain("Take Profit / Stop Loss");
     expect(html).toContain("Reduce Only");
     expect(html).toContain("Estimated Breach Price");

@@ -247,7 +247,7 @@ export function ProprMarginDialog({
             size="sm"
             onClick={handleSubmit}
             disabled={saving}
-            className="flex-1 bg-bull text-black hover:bg-bull/90 font-semibold backdrop-blur-none"
+            className="flex-1 bg-bull text-bull-foreground hover:bg-bull/90 font-semibold backdrop-blur-none"
           >
             {saving ? (isVi ? "Đang lưu..." : "Saving...") : isVi ? "Xác Nhận" : "Confirm"}
           </Button>

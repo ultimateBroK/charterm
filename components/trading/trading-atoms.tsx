@@ -36,13 +36,13 @@ export function DirectionBadge({
   const variantClasses = isBull
     ? {
         subtle: "bg-bull/15 text-bull border border-bull/20",
-        solid: "bg-bull text-black font-semibold border border-transparent shadow-xs",
+        solid: "bg-bull text-bull-foreground font-semibold border border-transparent shadow-xs",
         outline: "bg-transparent text-bull border border-bull/40",
       }[variant]
     : isBear
       ? {
           subtle: "bg-bear/15 text-bear border border-bear/20",
-          solid: "bg-bear text-white font-semibold border border-transparent shadow-xs",
+          solid: "bg-bear text-bear-foreground font-semibold border border-transparent shadow-xs",
           outline: "bg-transparent text-bear border border-bear/40",
         }[variant]
       : {

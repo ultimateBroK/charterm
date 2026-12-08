@@ -1122,7 +1122,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                 state.partialDraftComputed.qtyBase <= 0
               }
               onClick={state.savePartialDraft}
-              className="bg-bull text-black border-bull/50 hover:not-disabled:bg-bull/90 font-semibold"
+              className="bg-bull text-bull-foreground border-bull/50 hover:not-disabled:bg-bull/90 font-semibold"
             >
               {isVi ? "Lưu" : "Save"}
             </Button>

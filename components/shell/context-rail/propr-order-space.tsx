@@ -1283,7 +1283,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                           ? isBuy
                             ? "bg-bull/80"
                             : "bg-bear/80"
-                          : "bg-muted-foreground/45",
+                          : "bg-muted-foreground/65",
                       )}
                     />
                   ))}
@@ -1548,8 +1548,8 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             className={cn(
               "h-9 text-xs font-bold tracking-tight shrink-0 backdrop-blur-none transition-[background-color,color,border-color,transform] duration-200",
               isBuy
-                ? "bg-bull border-bull/50 text-black hover:not-disabled:bg-bull/90"
-                : "bg-bear border-bear/50 text-white hover:not-disabled:bg-bear/90",
+                ? "bg-bull border-bull/50 text-bull-foreground hover:not-disabled:bg-bull/90"
+                : "bg-bear border-bear/50 text-bear-foreground hover:not-disabled:bg-bear/90",
             )}
           >
             {submitting
@@ -1820,7 +1820,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 onClick={() => void executeOrderSubmit()}
                 className={cn(
                   "flex-1 font-semibold",
-                  isBuy ? "bg-bull text-black hover:not-disabled:bg-bull/90" : "bg-bear text-white hover:not-disabled:bg-bear/90",
+                  isBuy ? "bg-bull text-bull-foreground hover:not-disabled:bg-bull/90" : "bg-bear text-bear-foreground hover:not-disabled:bg-bear/90",
                 )}
               >
                 {submitting ? "..." : isVi ? "Gửi Lệnh" : "Submit Order"}
