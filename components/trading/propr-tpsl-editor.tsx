@@ -1170,7 +1170,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                 tabIndex={isDraftOpen ? -1 : undefined}
                 disabled={rows.length >= 5}
                 onClick={() => state.openPartialDraft(kind)}
-                className="h-5.5 px-2 gap-1 text-[11px] font-semibold text-foreground backdrop-blur-none hover:bg-muted/60 active:scale-95 transition-transform"
+                className="h-5.5 px-2 gap-1 text-[11px] font-semibold text-foreground backdrop-blur-none hover:bg-muted/60 transition-colors"
               >
                 <PlusIcon className="size-3" />
                 <span>{isTp ? "Add TP" : "Add SL"}</span>
@@ -1432,7 +1432,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
               tabIndex={state.partialDraft?.kind === kind ? -1 : undefined}
               disabled={rows.length >= 5}
               onClick={() => state.openPartialDraft(kind)}
-              className="h-8 border-dashed border-border bg-muted/40 hover:not-disabled:bg-muted/60 active:scale-[0.99] transition-colors duration-150 text-foreground text-xs font-medium"
+              className="h-8 border-dashed border-border bg-muted/40 hover:not-disabled:bg-muted/60 transition-colors duration-150 text-foreground text-xs font-medium"
             >
               <PlusIcon className="size-3.5" />
               <span>{isTp ? "Add take profit" : "Add stop loss"}</span>
@@ -1466,7 +1466,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
         <Tabs.Trigger
           value="entire"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150 active:scale-[0.98]",
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150",
             isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
           )}
         >
@@ -1475,7 +1475,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
         <Tabs.Trigger
           value="risk_reward"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150 active:scale-[0.98]",
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150",
             isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
           )}
         >
@@ -1484,7 +1484,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
         <Tabs.Trigger
           value="partial"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150 active:scale-[0.98]",
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150",
             isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
           )}
         >

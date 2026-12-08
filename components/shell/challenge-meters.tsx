@@ -261,7 +261,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             size="icon-xs"
             onClick={toggleCollapse}
             aria-expanded={!isCollapsed}
-            className="size-5 text-muted-foreground active:scale-90 transition-transform duration-150"
+            className="size-5 text-muted-foreground transition-colors duration-150"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối thách thức quỹ" : "Expand challenge meters") : (isVi ? "Thu gọn khối thách thức quỹ" : "Collapse challenge meters")}
           >
@@ -944,7 +944,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               size="sm"
               aria-expanded={showDcaInfo}
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full h-auto px-2 py-1.5 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-xs text-warn hover:not-disabled:text-warn text-left font-sans active:scale-[0.99] transition-[background-color,transform] duration-150"
+              className="w-full h-auto px-2 py-1.5 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-xs text-warn hover:not-disabled:text-warn text-left font-sans transition-colors duration-150"
             >
               <div className="flex items-center gap-1.5 font-semibold min-w-0">
                 <AlertOctagonIcon className="size-3.5 text-warn shrink-0" />

@@ -674,7 +674,7 @@ export function RailNav({ embedded = false, className }: RailNavProps) {
               }
               className={cn(
                 "inline-flex size-8 items-center justify-center rounded-[14px] cursor-pointer outline-none select-none",
-                "transition-[color,background-color,transform] duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring",
+                "transition-[color,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-ring",
                 pinned
                   ? "bg-primary/15 text-primary hover:bg-primary/20"
                   : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",

@@ -302,7 +302,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             size="icon-xs"
             onClick={toggleCollapse}
             aria-expanded={!isCollapsed}
-            className="size-5 text-muted-foreground active:scale-90 transition-transform duration-150"
+            className="size-5 text-muted-foreground transition-colors duration-150"
             title={
               isCollapsed
                 ? isVi

@@ -313,7 +313,7 @@ export function CommandBar({
           aria-haspopup="dialog"
           className={cn(
             "group hidden sm:inline-flex items-center gap-2 h-7 min-w-7 pointer-fine:h-6 pointer-fine:min-w-0 px-2.5 xl:w-44 justify-between rounded-full border backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground touch-manipulation",
-            "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] motion-reduce:transition-none",
+            "transition-[color,background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             commandPaletteOpen
               ? "border-foreground/30 bg-foreground/[0.12] text-foreground"
               : "border-border/80 bg-card/65 dark:bg-input/28 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground",
@@ -376,7 +376,7 @@ export function CommandBar({
                   });
                 }}
                 className={cn(
-                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color,transform] duration-150 active:scale-95",
+                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-150",
                   soundEnabled
                     ? "text-foreground/85 hover:text-foreground"
                     : "text-muted-foreground/55 hover:text-foreground",
@@ -426,7 +426,7 @@ export function CommandBar({
                 size="icon-xs"
                 aria-expanded={Boolean(settingsOpen)}
                 className={cn(
-                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95",
+                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color,box-shadow] duration-200",
                   settingsOpen
                     ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong"
                     : "text-muted-foreground hover:text-foreground",

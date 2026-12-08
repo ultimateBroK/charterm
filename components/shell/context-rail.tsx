@@ -463,7 +463,7 @@ function ContextRailImpl({
                 title={isVi ? "Tổng quan Telemetry Cockpit" : "Telemetry Cockpit Overview"}
                 className={cn(
                   "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-[10px] leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
-                  "transition-[color,transform] duration-200 active:scale-[0.95] focus-visible:ring-1 focus-visible:ring-ring",
+                  "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
                   !isProprSpace
                     ? "font-semibold text-bull"
                     : "font-medium text-muted-foreground hover:text-foreground",
@@ -481,7 +481,7 @@ function ContextRailImpl({
                 title={isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space"}
                 className={cn(
                   "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-[10px] leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
-                  "transition-[color,transform] duration-200 active:scale-[0.95] focus-visible:ring-1 focus-visible:ring-ring",
+                  "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
                   isProprSpace
                     ? "font-semibold text-primary"
                     : "font-medium text-muted-foreground hover:text-foreground",
@@ -496,7 +496,7 @@ function ContextRailImpl({
               variant="ghost"
               size="icon-xs"
               onClick={onCollapse}
-              className="group size-6 text-muted-foreground backdrop-blur-none active:scale-95 transition-[color,background-color,transform] duration-150"
+              className="group size-6 text-muted-foreground backdrop-blur-none transition-[color,background-color] duration-150"
               title={
                 isVi
                   ? "Thu gọn thanh bên (Ctrl+B)"

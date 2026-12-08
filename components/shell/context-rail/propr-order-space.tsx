@@ -4,7 +4,6 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "
 import {
   AlertTriangleIcon,
   ArrowUpDownIcon,
-  CheckIcon,
   ChevronsUpDownIcon,
   GaugeIcon,
   PencilIcon,
@@ -985,32 +984,36 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   }
                 />
                 <Menu.Content side="bottom" align="end" className="min-w-[210px]">
-                  {proprSnapshot.accounts.map((acc) => {
-                    const accLabel = resolveProprLocalizedText(acc.label, "Propr");
-                    const isActive = acc.accountId === activeAccountId;
-                    return (
-                      <Menu.Item
-                        key={acc.accountId}
-                        onClick={() => {
-                          const current = loadLabSettings();
-                          saveLabSettings({
-                            ...current,
-                            trackingAccount: {
-                              mode: "propr",
-                              proprAccountId: acc.accountId,
-                            },
-                          });
-                          onRefreshPropr?.();
-                        }}
-                        className="flex items-center justify-between gap-2 text-xs"
-                      >
-                        <span className="truncate tabular-nums">
-                          {accLabel} · ${acc.balance.toFixed(0)}
-                        </span>
-                        {isActive && <CheckIcon className="size-3.5 text-primary shrink-0" />}
-                      </Menu.Item>
-                    );
-                  })}
+                  <Menu.RadioGroup
+                    value={activeAccountId ?? ""}
+                    onValueChange={(accountId) => {
+                      const current = loadLabSettings();
+                      saveLabSettings({
+                        ...current,
+                        trackingAccount: {
+                          mode: "propr",
+                          proprAccountId: accountId,
+                        },
+                      });
+                      onRefreshPropr?.();
+                    }}
+                  >
+                    {proprSnapshot.accounts.map((acc) => {
+                      const accLabel = resolveProprLocalizedText(acc.label, "Propr");
+                      return (
+                        <Menu.RadioItem
+                          key={acc.accountId}
+                          value={acc.accountId}
+                          closeOnClick
+                        >
+                          <span className="truncate font-medium">{accLabel}</span>
+                          <Menu.Description className="tabular-nums shrink-0">
+                            ${acc.balance.toFixed(0)}
+                          </Menu.Description>
+                        </Menu.RadioItem>
+                      );
+                    })}
+                  </Menu.RadioGroup>
                 </Menu.Content>
               </Menu>
             </div>
@@ -1053,30 +1056,32 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   </Button>
                 }
               />
-              <Menu.Content side="bottom" align="start" className="min-w-[160px]">
-                {(
-                  [
-                    { id: "market", label: "Market" },
-                    { id: "limit", label: "Limit" },
-                    { id: "chase", label: "Chase", beta: true },
-                  ] as const
-                ).map((item) => (
-                  <Menu.Item
-                    key={item.id}
-                    onClick={() => setOrderKind(item.id)}
-                    className="flex items-center justify-between gap-2 text-xs"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
+              <Menu.Content side="bottom" align="start" className="min-w-[168px]">
+                <Menu.RadioGroup
+                  value={orderKind}
+                  onValueChange={(value) => setOrderKind(value as ProprUiOrderKind)}
+                >
+                  {(
+                    [
+                      { id: "market", label: "Market" },
+                      { id: "limit", label: "Limit" },
+                      { id: "chase", label: "Chase", beta: true },
+                    ] as const
+                  ).map((item) => (
+                    <Menu.RadioItem
+                      key={item.id}
+                      value={item.id}
+                      closeOnClick
+                    >
                       <span>{item.label}</span>
                       {"beta" in item && item.beta && (
-                        <Badge variant="warning" size="sm" className="h-4 px-1 text-[9px] font-bold">
+                        <Menu.Badge className="bg-warning/15 text-warning text-[10px] font-bold">
                           BETA
-                        </Badge>
+                        </Menu.Badge>
                       )}
-                    </span>
-                    {orderKind === item.id && <CheckIcon className="size-3.5 text-primary" />}
-                  </Menu.Item>
-                ))}
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioGroup>
               </Menu.Content>
             </Menu>
 
@@ -1139,7 +1144,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               data-active={isBuy || undefined}
               onClick={() => setSide("buy")}
               className={cn(
-                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none active:scale-[0.98]",
+                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none",
                 isBuy
                   ? "font-bold text-bull"
                   : "font-semibold text-muted-foreground hover:text-foreground",
@@ -1154,7 +1159,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               data-active={!isBuy || undefined}
               onClick={() => setSide("sell")}
               className={cn(
-                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none active:scale-[0.98]",
+                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none",
                 !isBuy
                   ? "font-bold text-bear"
                   : "font-semibold text-muted-foreground hover:text-foreground",
@@ -1472,7 +1477,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   type="button"
                   onClick={() => setReduceOnly((prev) => !prev)}
                   className={cn(
-                    "flex items-center gap-2 px-2.5 h-full text-left hover:bg-foreground/4 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer min-w-0",
+                    "flex items-center gap-2 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors duration-150 cursor-pointer min-w-0",
                     reduceOnly && "bg-foreground/[0.04]",
                   )}
                 >
@@ -1496,7 +1501,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   aria-expanded={tpSlEnabled}
                   aria-label="Take Profit / Stop Loss"
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 h-full text-left hover:bg-foreground/4 transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer min-w-0",
+                    "flex items-center gap-1.5 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors duration-150 cursor-pointer min-w-0",
                     tpSlEnabled && "bg-foreground/[0.04]",
                   )}
                 >
