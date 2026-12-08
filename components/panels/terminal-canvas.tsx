@@ -453,6 +453,7 @@ export function TerminalCanvas({
       }
       isTogglingMaximizeRef.current = false;
       clearFullscreenAnimTimers();
+      deskFullscreen?.setChartFullscreenAnimating(false);
       deskFullscreen?.setChartFullscreenActive(false);
     };
   }, [clearFullscreenAnimTimers, deskFullscreen]);
@@ -469,6 +470,10 @@ export function TerminalCanvas({
       el.style.height = "";
       el.style.borderRadius = "";
       el.style.willChange = "";
+      if (fullscreenBackdropRef.current) {
+        fullscreenBackdropRef.current.style.willChange = "";
+      }
+      deskFullscreen?.setChartFullscreenAnimating(false);
       if (fullscreenPhase === "inline") {
         deskFullscreen?.setChartFullscreenActive(false);
       }
@@ -483,9 +488,10 @@ export function TerminalCanvas({
     if (!anim) return;
 
     clearFullscreenAnimTimers();
+    deskFullscreen?.setChartFullscreenAnimating(true);
 
     el.style.transition = "none";
-    el.style.willChange = "top, left, width, height, border-radius";
+    el.style.willChange = "transform, opacity";
     el.style.top = `${anim.startRect.top}px`;
     el.style.left = `${anim.startRect.left}px`;
     el.style.width = `${anim.startRect.width}px`;
@@ -495,6 +501,7 @@ export function TerminalCanvas({
     const backdropEl = fullscreenBackdropRef.current;
     if (backdropEl) {
       backdropEl.style.transition = "none";
+      backdropEl.style.willChange = "opacity";
       backdropEl.style.opacity = anim.startBackdropOpacity;
     }
 
@@ -533,9 +540,22 @@ export function TerminalCanvas({
         targetBackdropOpacity = "0";
       }
 
-      const onEnd = (e: TransitionEvent) => {
-        if (e.target !== el || (e.propertyName !== "width" && e.propertyName !== "height")) return;
+      const pendingProps = new Set<string>();
+      if (Math.abs(targetTop - anim.startRect.top) >= 0.5) pendingProps.add("top");
+      if (Math.abs(targetLeft - anim.startRect.left) >= 0.5) pendingProps.add("left");
+      if (Math.abs(targetWidth - anim.startRect.width) >= 0.5) pendingProps.add("width");
+      if (Math.abs(targetHeight - anim.startRect.height) >= 0.5) pendingProps.add("height");
+      if (pendingProps.size === 0) {
         finish();
+        return;
+      }
+
+      const onEnd = (e: TransitionEvent) => {
+        if (e.target !== el || !pendingProps.has(e.propertyName)) return;
+        pendingProps.delete(e.propertyName);
+        if (pendingProps.size === 0) {
+          finish();
+        }
       };
       el.addEventListener("transitionend", onEnd);
       fullscreenCleanupRef.current = () => {
@@ -559,6 +579,7 @@ export function TerminalCanvas({
 
     return () => {
       clearFullscreenAnimTimers();
+      deskFullscreen?.setChartFullscreenAnimating(false);
     };
   }, [clearFullscreenAnimTimers, deskFullscreen, fullscreenPhase]);
 
@@ -1714,7 +1735,7 @@ export function TerminalCanvas({
                   ? "h-full w-full"
                   : fullscreenPhase === "fullscreen"
                     ? "fixed inset-0 z-[45] overflow-hidden rounded-none border-0 shadow-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
-                    : "fixed z-[45] overflow-hidden border border-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
+                    : "fixed z-[45] overflow-hidden [contain:layout_style_paint] ring-1 ring-inset ring-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
               )}
             >
               <DeskChartFrame

@@ -1029,7 +1029,7 @@ export const AuroraChart = memo(function AuroraChart({
     const buffer = bufferRef.current;
     const layout = buffer.getLayout();
     const isInteracting = Boolean(kinematicsRef.current?.isInteracting());
-    const isFastPass = isInteracting;
+    const isFastPass = isInteracting || isResizingRef.current;
 
     if (containerRef.current && lastContainerBgRef.current !== theme.background) {
       lastContainerBgRef.current = theme.background;
@@ -2569,6 +2569,8 @@ export const AuroraChart = memo(function AuroraChart({
 
     let lastW = 0;
     let lastH = 0;
+    let lastPriceSyncH = 0;
+    let activeVerticalResize = false;
     let lastExactW = 0;
     let lastExactH = 0;
     let lastDpr = 0;
@@ -2695,6 +2697,34 @@ export const AuroraChart = memo(function AuroraChart({
       }
     };
 
+    const syncSettledPriceRange = () => {
+      if (
+        lastW <= 0 ||
+        lastH <= 0 ||
+        lastH === lastPriceSyncH ||
+        !kinematicsRef.current ||
+        kinematicsRef.current.isManualScaled()
+      ) {
+        return;
+      }
+      const activePriceScaleW = getPriceScaleWidth(lastW);
+      const currentMainPlotH = getMainPlotHeight(lastH);
+      const panesTotalH = Math.max(0, lastH - timeScaleHeight - currentMainPlotH);
+      kinematicsRef.current.setDimensions(
+        lastW,
+        lastH,
+        lastDpr,
+        activePriceScaleW,
+        timeScaleHeight,
+        panesTotalH,
+        { silent: true, preserveBarSpacing: true, preservePriceRange: false },
+      );
+      const settledVp = kinematicsRef.current.getViewportState(lastDpr);
+      kinematicsRef.current.syncPriceRangeForHeight(settledVp.targetPriceRange, false);
+      viewportRef.current = kinematicsRef.current.getViewportState(lastDpr);
+      lastPriceSyncH = lastH;
+    };
+
     const settleActiveGlide = () => {
       if (glideSettleTimerRef.current !== null && typeof window !== "undefined") {
         window.clearTimeout(glideSettleTimerRef.current);
@@ -2724,12 +2754,14 @@ export const AuroraChart = memo(function AuroraChart({
       }
 
       if (!glide) {
+        activeVerticalResize = false;
         if (isResizingRef.current && lastW > 0 && lastH > 0) {
           if (resizeSettleTimerRef.current !== null && typeof window !== "undefined") {
             window.clearTimeout(resizeSettleTimerRef.current);
             resizeSettleTimerRef.current = null;
           }
           isResizingRef.current = false;
+          syncSettledPriceRange();
           const backing = backingSizeRef.current;
           const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
           applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
@@ -3059,6 +3091,10 @@ export const AuroraChart = memo(function AuroraChart({
               ? Math.max(lastH, Math.round(lastH + detail.deltaPx))
               : lastH;
         isResizingRef.current = true;
+        activeVerticalResize =
+          detail.axis === "y" || detail.axis === "xy"
+            ? Math.abs(detail.deltaPx) > 2
+            : false;
         if (
           targetW > backingSizeRef.current.w ||
           targetH > backingSizeRef.current.h
@@ -3322,7 +3358,17 @@ export const AuroraChart = memo(function AuroraChart({
       }
 
       const prevMeasuredH = lastH;
-      const heightChanged = hasSized && Math.abs(h - prevMeasuredH) > 2;
+      const rawDeltaFromSync = Math.abs(h - lastPriceSyncH);
+      if (isResizingRef.current && rawDeltaFromSync > 2) {
+        activeVerticalResize = true;
+      }
+      const heightChanged =
+        hasSized &&
+        (rawDeltaFromSync > 2 ||
+          (isResizingRef.current && activeVerticalResize && h !== prevMeasuredH));
+      if (!hasSized || heightChanged) {
+        lastPriceSyncH = h;
+      }
       lastW = w;
       lastH = h;
       lastExactW = exactW;
@@ -3524,6 +3570,8 @@ export const AuroraChart = memo(function AuroraChart({
             return;
           }
           isResizingRef.current = false;
+          activeVerticalResize = false;
+          syncSettledPriceRange();
           const backing = backingSizeRef.current;
           const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
           applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
