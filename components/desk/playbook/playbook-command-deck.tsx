@@ -21,7 +21,7 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 import { PlaybookScoreRing } from "./playbook-stage-visuals";
 import { PlaybookSymbolPicker } from "./playbook-symbol-picker";
 import { formatPlaybookPrice } from "./format";
@@ -218,23 +218,25 @@ export function PlaybookCommandDeck({
               />
 
               <Popover open={configOpen} onOpenChange={setConfigOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="h-9 @[1180px]/deck:h-8 min-w-0 gap-1.5 px-2 rounded-lg font-mono text-[10.5px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation"
-                    aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
-                  >
-                    <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                    <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
-                    <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
-                    <span className="truncate text-muted-foreground @[620px]/deck:hidden">{shortModel}</span>
-                    <span className="hidden @[620px]/deck:inline truncate text-muted-foreground">
-                      {isVi ? activeModel.vi : activeModel.en}
-                    </span>
-                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                  </Button>
-                </PopoverTrigger>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      className="h-9 @[1180px]/deck:h-8 min-w-0 gap-1.5 px-2 rounded-lg font-mono text-[10.5px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation"
+                      aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
+                    >
+                      <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
+                      <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
+                      <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
+                      <span className="truncate text-muted-foreground @[620px]/deck:hidden">{shortModel}</span>
+                      <span className="hidden @[620px]/deck:inline truncate text-muted-foreground">
+                        {isVi ? activeModel.vi : activeModel.en}
+                      </span>
+                      <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                    </Button>
+                  }
+                />
                 <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <span className="font-semibold text-foreground">
@@ -538,24 +540,26 @@ function SignalLifecycleControl({
       className="flex flex-wrap items-center gap-1.5 min-w-0 text-[10.5px]"
     >
       <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 rounded-md transition-colors touch-manipulation"
-            title={isVi ? signal.validitySummaryVi : signal.validitySummaryEn}
-          >
-            <Badge
-              variant={variant}
-              size="sm"
-              dot={isRunning ? "pulse" : false}
-              className="font-mono cursor-pointer h-6 px-1.5 gap-1"
+        <PopoverTrigger
+          render={
+            <button
+              type="button"
+              className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 rounded-md transition-colors touch-manipulation"
+              title={isVi ? signal.validitySummaryVi : signal.validitySummaryEn}
             >
-              <span aria-hidden="true">{compactLabel}</span>
-              <span className="sr-only">{isVi ? signal.statusLabelVi : signal.statusLabelEn}</span>
-              <ChevronDownIcon className="size-2.5 opacity-60 shrink-0" aria-hidden="true" />
-            </Badge>
-          </button>
-        </PopoverTrigger>
+              <Badge
+                variant={variant}
+                size="sm"
+                dot={isRunning ? "pulse" : false}
+                className="font-mono cursor-pointer h-6 px-1.5 gap-1"
+              >
+                <span aria-hidden="true">{compactLabel}</span>
+                <span className="sr-only">{isVi ? signal.statusLabelVi : signal.statusLabelEn}</span>
+                <ChevronDownIcon className="size-2.5 opacity-60 shrink-0" aria-hidden="true" />
+              </Badge>
+            </button>
+          }
+        />
         <PopoverContent align="center" className="w-72 p-3 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-foreground">

@@ -2,23 +2,13 @@
 
 import React, { memo, useCallback, useMemo } from "react";
 import { ShieldAlertIcon, BarChart3Icon } from "lucide-react";
-import { Area, ReferenceLine, Tooltip } from "recharts";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { AreaChart } from "@/components/panelui/area-chart";
 import type { QuantEdgeMetrics, RDistributionBucket } from "@/lib/mt5/analytics-types";
 import type { EnrichedCumulativePoint } from "@/lib/mt5/cumulative-analytics";
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
 import { cn } from "@/lib/utils";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
-
-const DD_CONFIG = {
-  drawdown: {
-    label: "Drawdown",
-    colors: { light: ["#e11d48"], dark: ["#f43f5e"] },
-  },
-} satisfies ChartConfig;
 
 export interface PnlRiskStripProps {
   cumulativePoints: EnrichedCumulativePoint[];
@@ -33,30 +23,6 @@ export interface PnlRiskStripProps {
   className?: string;
 }
 
-function DrawdownTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload?: EnrichedCumulativePoint }> }) {
-  if (!active || !payload || payload.length === 0) return null;
-  const pt = payload[0]?.payload;
-  if (!pt) return null;
-  const dd = Number(pt.drawdown ?? 0);
-  return (
-    <div className={cn("rounded-xl p-2.5 text-xs font-mono space-y-1 z-50", FROSTED_TOOLTIP_SURFACE)}>
-      <div className="font-bold text-foreground border-b border-border/60 pb-1">{pt.date}</div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-muted-foreground font-sans">Drawdown:</span>
-        <span className={cn("font-bold", dd < -0.01 ? "text-bear" : "text-bull")}>
-          {dd < 0 ? `-$${Math.abs(dd).toFixed(2)}` : "$0.00"}
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-muted-foreground font-sans">Cum. P&amp;L:</span>
-        <span className={cn("font-bold", pt.cumulativePnl >= 0 ? "text-bull" : "text-bear")}>
-          {pt.cumulativePnl >= 0 ? "+" : "-"}${Math.abs(pt.cumulativePnl).toFixed(2)}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export const PnlRiskStrip = memo(function PnlRiskStrip({
   cumulativePoints,
   quantMetrics,
@@ -67,6 +33,11 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
   const formatDrawdownTick = useCallback(
     (val: number) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : "$0"),
     [],
+  );
+
+  const drawdownData = useMemo(
+    () => cumulativePoints.map((pt) => ({ date: pt.date, drawdown: Number(pt.drawdown ?? 0) })),
+    [cumulativePoints],
   );
 
   const maxBucketCount = useMemo(() => {
@@ -103,32 +74,27 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
         </Frame.Header>
 
         <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
-          <div className="h-28 lg:h-auto lg:flex-1 lg:min-h-[90px] w-full">
-            {cumulativePoints.length > 0 ? (
-              <EvilAreaChart
-                data={cumulativePoints}
-                config={DD_CONFIG}
-                className="h-28 lg:h-full w-full aspect-auto"
+          <div className="min-h-28 lg:flex-1 lg:min-h-[96px] w-full">
+            {drawdownData.length > 0 ? (
+              <AreaChart
+                data={drawdownData}
+                xDataKey="date"
+                height={112}
+                className="w-full"
+                label="Underwater Drawdown"
               >
-                <EvilAreaChart.XAxis dataKey="date" />
-                <EvilAreaChart.YAxis
-                  tickFormatter={formatDrawdownTick}
+                <AreaChart.Grid />
+                <AreaChart.XAxis />
+                <AreaChart.YAxis format={formatDrawdownTick} />
+                <AreaChart.ReferenceLine y={0} color="muted-foreground" />
+                <AreaChart.Area dataKey="drawdown" color="destructive" fillOpacity={0.22} />
+                <AreaChart.Tooltip
+                  labels={{ drawdown: "Drawdown" }}
+                  formatValue={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(2)}` : "$0.00")}
                 />
-                <Tooltip content={<DrawdownTooltip />} />
-                <ReferenceLine y={0} stroke="rgba(255,255,255,0.22)" strokeDasharray="3 3" />
-                <Area
-                  type="monotone"
-                  dataKey="drawdown"
-                  stroke="#f43f5e"
-                  fill="#f43f5e"
-                  fillOpacity={0.18}
-                  strokeWidth={1.8}
-                  baseValue={0}
-                  isAnimationActive={false}
-                />
-              </EvilAreaChart>
+              </AreaChart>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+              <div className="h-28 flex items-center justify-center text-xs text-muted-foreground">
                 {isVi ? "Chưa có dữ liệu drawdown" : "No drawdown series yet"}
               </div>
             )}

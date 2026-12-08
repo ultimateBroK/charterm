@@ -2,11 +2,11 @@
 
 import React, { useId, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ToggleChevron } from "@/components/ui/collapsible-motion";
+import { ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/panelui/popover";
 import { Switch } from "@/components/panelui/switch";
 import {
   calculateCumulativeAnalytics,
@@ -252,19 +252,21 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
           </ButtonGroup>
 
           <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="xs"
-                className={cn(
-                  "text-[11px] font-semibold gap-1",
-                  (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary hover:not-disabled:text-primary"
-                )}
-              >
-                <span>Insights{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
-                <ToggleChevron open={cumInsightsOpen} className="size-3" />
-              </Button>
-            </PopoverTrigger>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className={cn(
+                    "text-[11px] font-semibold gap-1",
+                    (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary hover:not-disabled:text-primary"
+                  )}
+                >
+                  <span>Insights{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
+                  <ToggleChevron open={cumInsightsOpen} className="size-3" />
+                </Button>
+              }
+            />
             <PopoverContent
               align="end"
               className="w-72 p-4 rounded-xl space-y-3 text-xs select-none"

@@ -21,7 +21,7 @@ import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { PieChart } from "@/components/panelui/pie-chart";
 import { Stat } from "@/components/panelui/stat";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 
 export interface DetailedAnalyticsSectionProps {
   data: TradingOverviewData;

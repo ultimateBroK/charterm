@@ -50,7 +50,7 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { FunnelChart, type FunnelDatum } from "@/components/panelui/funnel-chart";
-import { CollapsibleContent } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import { Kpi } from "@/components/panelui/kpi";
 import { MirrorAreaChart, type MirrorAreaChartDatum } from "@/components/panelui/mirror-area-chart";
 import { Progress, type ProgressSegment } from "@/components/panelui/progress";
@@ -58,7 +58,7 @@ import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Sheet } from "@/components/panelui/sheet";
 import { Tabs } from "@/components/panelui/tabs";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 import {
   Table,
   TableBody,
@@ -407,7 +407,8 @@ export function PlaybookAuditView({
 
               {onSelectModel && models && models.length > 0 ? (
                 <Popover open={liveModelOpen} onOpenChange={setLiveModelOpen}>
-                  <PopoverTrigger asChild>
+                <PopoverTrigger
+                  render={
                     <Button
                       variant="outline"
                       size="xs"
@@ -422,7 +423,8 @@ export function PlaybookAuditView({
                       </span>
                       <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
                     </Button>
-                  </PopoverTrigger>
+                  }
+                />
                   <PopoverContent align="start" className="w-[min(21rem,calc(100dvw-1rem))] p-3 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between border-b border-border/60 pb-2">
                       <span className="font-semibold text-foreground">
@@ -535,28 +537,30 @@ export function PlaybookAuditView({
           {sourceMode === "live" ? (
             <>
               <Popover open={liveFiltersOpen} onOpenChange={setLiveFiltersOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className={cn(
-                      "h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-mono rounded-lg border transition-colors touch-manipulation",
-                      activeLiveFilterCount > 0
-                        ? "border-primary/45 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
-                        : "border-border/75 bg-background/60 text-foreground hover:not-disabled:bg-muted/40",
-                    )}
-                    aria-label={isVi ? "Bộ lọc dữ liệu Live" : "Live audit filters"}
-                  >
-                    <SlidersHorizontalIcon className="size-3 shrink-0" aria-hidden="true" />
-                    <span>{isVi ? "Bộ lọc" : "Filters"}</span>
-                    {activeLiveFilterCount > 0 ? (
-                      <Badge variant="default" size="sm" className="h-4 px-1 text-[10px] font-mono">
-                        {activeLiveFilterCount}
-                      </Badge>
-                    ) : null}
-                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                  </Button>
-                </PopoverTrigger>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      className={cn(
+                        "h-8 @[1100px]/audit:h-7 gap-1.5 px-2.5 text-xs font-mono rounded-lg border transition-colors touch-manipulation",
+                        activeLiveFilterCount > 0
+                          ? "border-primary/45 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
+                          : "border-border/75 bg-background/60 text-foreground hover:not-disabled:bg-muted/40",
+                      )}
+                      aria-label={isVi ? "Bộ lọc dữ liệu Live" : "Live audit filters"}
+                    >
+                      <SlidersHorizontalIcon className="size-3 shrink-0" aria-hidden="true" />
+                      <span>{isVi ? "Bộ lọc" : "Filters"}</span>
+                      {activeLiveFilterCount > 0 ? (
+                        <Badge variant="default" size="sm" className="h-4 px-1 text-[10px] font-mono">
+                          {activeLiveFilterCount}
+                        </Badge>
+                      ) : null}
+                      <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                    </Button>
+                  }
+                />
                 <PopoverContent align="end" className="w-[min(23rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
                   <div className="flex items-center justify-between border-b border-border/50 pb-2">
                     <span className="font-semibold text-foreground">
@@ -2874,30 +2878,32 @@ function BacktestAuditSection({
                 </MiniPill>
               </div>
               <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
-                    className={cn(
-                      "h-6 gap-1 px-2 text-[11.5px] font-mono rounded-md border",
-                      setupFilter !== "all"
-                        ? "border-primary/45 bg-primary/10 text-primary"
-                        : "border-border bg-background text-foreground",
-                    )}
-                  >
-                    <span className="truncate max-w-[9rem]">
-                      {setupFilter === "all"
-                        ? isVi
-                          ? "Mọi chiến lược"
-                          : "All setups"
-                        : isVi
-                          ? SETUP_METADATA[setupFilter].vi
-                          : SETUP_METADATA[setupFilter].en}
-                    </span>
-                    <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                  </Button>
-                </PopoverTrigger>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      aria-label={isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}
+                      className={cn(
+                        "h-6 gap-1 px-2 text-[11.5px] font-mono rounded-md border",
+                        setupFilter !== "all"
+                          ? "border-primary/45 bg-primary/10 text-primary"
+                          : "border-border bg-background text-foreground",
+                      )}
+                    >
+                      <span className="truncate max-w-[9rem]">
+                        {setupFilter === "all"
+                          ? isVi
+                            ? "Mọi chiến lược"
+                            : "All setups"
+                          : isVi
+                            ? SETUP_METADATA[setupFilter].vi
+                            : SETUP_METADATA[setupFilter].en}
+                      </span>
+                      <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
+                    </Button>
+                  }
+                />
                 <PopoverContent align="end" className="w-64 p-2 space-y-1.5 text-xs">
                   <div className="text-[11px] font-medium text-muted-foreground px-1">
                     {isVi ? "Lọc chiến lược backtest" : "Filter backtest setup"}

@@ -10,14 +10,14 @@ import {
 } from "lucide-react";
 
 import { CorrelationPanel } from "@/components/desk/correlation-panel";
-import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
+import { DeskLoadingState } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCorrelationResponse } from "@/lib/desk/correlation";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
@@ -263,19 +263,21 @@ export function CorrelationPage({
             </select>
 
             <Popover open={pairPickerOpen} onOpenChange={setPairPickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                  className="h-6 gap-1 border-primary/50 px-2 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
-                >
-                  <SlidersHorizontalIcon className="size-3" />
-                  <span>
-                    {isVi ? "Cặp" : "Pairs"} · {picked.length}/6
-                  </span>
-                </Button>
-              </PopoverTrigger>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
+                    className="h-6 gap-1 border-primary/50 px-2 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+                  >
+                    <SlidersHorizontalIcon className="size-3" />
+                    <span>
+                      {isVi ? "Cặp" : "Pairs"} · {picked.length}/6
+                    </span>
+                  </Button>
+                }
+              />
               <PopoverContent
                 align="end"
                 className="w-80 sm:w-96 p-3 space-y-2.5"

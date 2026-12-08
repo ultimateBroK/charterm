@@ -10,7 +10,7 @@ import {
   SettingsIcon,
   ZapIcon,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/panelui/alert";

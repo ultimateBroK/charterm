@@ -3,7 +3,7 @@
 import { Kpi } from "@/components/panelui/kpi";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { StatBandCard } from "@/components/ui/stat-band-card";
+import { StatBandCard } from "@/components/panelui/stat-band-card";
 import { convertUsdtToCurrency, formatMoney } from "@/lib/gate/format";
 import type { DisplayCurrency, GateAccountSnapshot, GateFxRates } from "@/lib/gate/types";
 import { useI18n } from "@/lib/i18n";

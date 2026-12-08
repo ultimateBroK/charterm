@@ -12,7 +12,7 @@ import {
   VolumeXIcon,
   XIcon,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Label } from "@/components/panelui/label";

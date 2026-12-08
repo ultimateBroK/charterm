@@ -5,7 +5,7 @@ import {
   PinIcon,
   ClockIcon,
 } from "lucide-react";
-import { ToggleChevron } from "@/components/ui/collapsible-motion";
+import { ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H, PHONE_CHROME_H_SM, PHONE_CHROME_PAD, PHONE_CHROME_SIZE_SM } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
@@ -13,10 +13,10 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { useI18n } from "@/lib/i18n";
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/panelui/popover";
 import { IconMorph } from "@/components/ui/icon-morph";
 
 export type TimeframeItem = {
@@ -234,14 +234,12 @@ function TimeframeBarImpl({
 
   return (
     <div className={cn("inline-flex items-center gap-0.5 select-none", className)}>
-      <HoverCard
+      <Popover
         open={open}
         onOpenChange={(next) => {
           if (!next && isEditing) return;
           setOpen(next);
         }}
-        openDelay={80}
-        closeDelay={180}
       >
         {/* Pinned pill row + Dropdown trigger */}
         <ButtonGroup
@@ -276,24 +274,28 @@ function TimeframeBarImpl({
             );
           })}
           {/* Menu Trigger Button with Arrow */}
-          <HoverCardTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              data-active={open || undefined}
-              aria-expanded={open}
-              onClick={() => setOpen((prev) => !prev)}
-              className={`size-[22px] min-h-0 min-w-0 touch-manipulation pointer-coarse:size-8 ${PHONE_CHROME_SIZE_SM}`}
-              title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
-              aria-label="Timeframe menu"
-            >
-              <ToggleChevron open={open} className="size-3" />
-            </Button>
-          </HoverCardTrigger>
+          <PopoverTrigger
+            openOnHover
+            delay={80}
+            closeDelay={180}
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                data-active={open || undefined}
+                aria-expanded={open}
+                className={`size-[22px] min-h-0 min-w-0 touch-manipulation pointer-coarse:size-8 ${PHONE_CHROME_SIZE_SM}`}
+                title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
+                aria-label="Timeframe menu"
+              >
+                <ToggleChevron open={open} className="size-3" />
+              </Button>
+            }
+          />
         </ButtonGroup>
 
-        {/* Dropdown Menu HoverCard Content */}
-        <HoverCardContent
+        {/* Dropdown Menu Popover Content */}
+        <PopoverContent
           align="start"
           sideOffset={6}
           className="w-[min(18rem,calc(100vw-1rem))] sm:w-80 p-3 rounded-xl z-50 text-xs pointer-events-auto"
@@ -417,8 +419,8 @@ function TimeframeBarImpl({
               );
             })}
           </div>
-        </HoverCardContent>
-      </HoverCard>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

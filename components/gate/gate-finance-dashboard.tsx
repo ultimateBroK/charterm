@@ -15,7 +15,7 @@ import {
   Settings2Icon,
   WifiOffIcon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { deskToast } from "@/lib/ui/toaster";
 import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -110,9 +110,9 @@ export function GateFinanceDashboard() {
     setSendingTelegram(true);
     try {
       const msg = await sendTelegramReport();
-      toast.success(msg);
+      deskToast.success(msg);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Telegram send failed");
+      deskToast.error(err instanceof Error ? err.message : "Telegram send failed");
     } finally {
       setSendingTelegram(false);
     }
@@ -130,7 +130,7 @@ export function GateFinanceDashboard() {
     } else {
       downloadCsv(`gate-earn-interest-${stamp}.csv`, buildGateEarnInterestCsv(snapshot));
     }
-    toast.success(isVi ? "Đã xuất tệp CSV." : "CSV exported.");
+    deskToast.success(isVi ? "Đã xuất tệp CSV." : "CSV exported.");
   };
 
   const viewTabs = useMemo(

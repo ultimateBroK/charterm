@@ -96,7 +96,7 @@ import {
   ShieldAlertIcon,
   XIcon,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
@@ -109,7 +109,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { cn } from "@/lib/utils";
 import {
   chartPanelMinSize,
@@ -1858,24 +1858,22 @@ export function TerminalCanvas({
                 }
                 overflowSlot={
                   <Popover open={mobileToolsOpen} onOpenChange={setMobileToolsOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="icon-xs"
-                        className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
-                        aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
-                        title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
-                      >
-                        <EllipsisIcon className="size-3.5" />
-                      </Button>
-                    </PopoverTrigger>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          size="icon-xs"
+                          className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
+                          aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
+                          title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
+                        >
+                          <EllipsisIcon className="size-3.5" />
+                        </Button>
+                      }
+                    />
                     <PopoverContent
                       align="end"
-                      tabIndex={-1}
-                      onOpenAutoFocus={(e) => {
-                        e.preventDefault();
-                        (e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
-                      }}
+                      initialFocus={false}
                       className="w-[min(19rem,calc(100dvw-1rem))] p-2.5 flex flex-col gap-2 rounded-2xl"
                     >
                       <ChartTemplateButton

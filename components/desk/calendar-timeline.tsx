@@ -7,7 +7,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -498,37 +498,39 @@ function EventRow({
 
         {/* Col 2: Event (impact dot + ccy + title) — Popover avoids layout shift */}
         <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              title={rowTitle}
-              className="h-auto min-w-0 justify-start gap-1.5 rounded-md pl-1.5 sm:pl-0 pr-1 py-0.5 text-left font-normal hover:not-disabled:bg-accent/40"
-            >
-              <span
-                className={cn("size-2 rounded-full shrink-0", impactDotClass(e.impact))}
-                aria-label={e.impact}
-              />
-              <span className="rounded bg-muted/80 px-1 py-0 font-mono text-[11px] font-bold tracking-wide shrink-0">
-                {e.currency}
-              </span>
-              <span className="truncate text-[12.5px] font-medium tracking-tight text-foreground/95 leading-snug">
-                {e.title}
-              </span>
-              {(e.status === "live" || e.isNext) && (
+          <PopoverTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                title={rowTitle}
+                className="h-auto min-w-0 justify-start gap-1.5 rounded-md pl-1.5 sm:pl-0 pr-1 py-0.5 text-left font-normal hover:not-disabled:bg-accent/40"
+              >
                 <span
-                  className={cn(
-                    "shrink-0 rounded px-1 py-0 text-[10px] font-semibold uppercase",
-                    e.status === "live"
-                      ? "bg-warn/15 text-warn"
-                      : "bg-primary/15 text-primary",
-                  )}
-                >
-                  {statusLabel}
+                  className={cn("size-2 rounded-full shrink-0", impactDotClass(e.impact))}
+                  aria-label={e.impact}
+                />
+                <span className="rounded bg-muted/80 px-1 py-0 font-mono text-[11px] font-bold tracking-wide shrink-0">
+                  {e.currency}
                 </span>
-              )}
-            </Button>
-          </PopoverTrigger>
+                <span className="truncate text-[12.5px] font-medium tracking-tight text-foreground/95 leading-snug">
+                  {e.title}
+                </span>
+                {(e.status === "live" || e.isNext) && (
+                  <span
+                    className={cn(
+                      "shrink-0 rounded px-1 py-0 text-[10px] font-semibold uppercase",
+                      e.status === "live"
+                        ? "bg-warn/15 text-warn"
+                        : "bg-primary/15 text-primary",
+                    )}
+                  >
+                    {statusLabel}
+                  </span>
+                )}
+              </Button>
+            }
+          />
           <PopoverContent align="start" className="w-72 p-2.5 space-y-1.5 text-[11px]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 font-mono">

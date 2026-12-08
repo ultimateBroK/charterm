@@ -3,7 +3,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronsUpDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
-import { CollapsibleContent } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import type { ProprConditionalLegInput, ProprTpSlMode } from "@/lib/propr/order-builder";
 import type { ProprOrder, ProprOrderSide } from "@/lib/propr/types";
 import { toFiniteNumber } from "@/lib/propr/metrics";

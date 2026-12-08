@@ -13,8 +13,8 @@ import {
   WrenchIcon,
   ZapIcon,
 } from "lucide-react";
-import { toast } from "sonner";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { deskToast } from "@/lib/ui/toaster";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -148,7 +148,7 @@ export function DeskDisplayDeck({
     try {
       await persistDataSourceToServer(nextSource);
     } catch (err) {
-      toast.error(
+      deskToast.error(
         err instanceof Error
           ? err.message
           : isVi

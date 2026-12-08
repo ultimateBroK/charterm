@@ -15,8 +15,8 @@ import { Kpi } from "@/components/panelui/kpi";
 import { LineChart } from "@/components/panelui/line-chart";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { StatBandCard } from "@/components/ui/stat-band-card";
-import { AnimatedHeightSwitch } from "@/components/ui/collapsible-motion";
+import { StatBandCard } from "@/components/panelui/stat-band-card";
+import { AnimatedHeightSwitch } from "@/components/panelui/collapsible-motion";
 import { PropBufferCell, derivePropBufferViewModel } from "./prop-buffer-cell";
 
 export interface AccountSpineProps {

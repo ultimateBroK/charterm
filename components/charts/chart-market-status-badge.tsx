@@ -22,7 +22,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import {
   getSymbolProfile,
   getSymbolMarketStatus,
@@ -95,75 +95,77 @@ export function ChartMarketStatusBadge({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="xs"
-          className={cn(
-            `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
-            effectiveStatus === "open"
-              ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
-              : effectiveStatus === "holiday_early_close"
-                ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                : effectiveStatus === "weekend_closed"
-                  ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
-                  : effectiveStatus === "daily_break"
-                    ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                    : effectiveStatus === "holiday_closed"
-                      ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
-                      : "text-muted-foreground",
-            className,
-          )}
-          title={
-            effectiveClosed
-              ? isVi
-                ? `Thị trường đóng cửa: ${status.localeReason.vi}`
-                : `Market closed: ${status.localeReason.en}`
-              : effectiveStatus === "holiday_early_close"
-                ? (isVi ? status.localeReason.vi : status.localeReason.en) ??
-                  (isVi ? "Đang mở cửa ngày lễ (thanh khoản mỏng)" : "Holiday session open (thin liquidity)")
-                : isVi
-                  ? `Thị trường đang mở cửa (${profile.exchange})`
-                  : `Market open (${profile.exchange})`
-          }
-        >
-          {effectiveStatus === "open" ? (
-            <>
-              <span className="size-1.5 rounded-full bg-bull shrink-0" />
-              <span className="hidden min-[440px]:inline">{isVi ? "MỞ" : "OPEN"}</span>
-            </>
-          ) : effectiveStatus === "holiday_early_close" ? (
-            <>
-              <CalendarIcon className="size-3 text-warn shrink-0" />
-              <span className="hidden min-[440px]:inline">
-                {isHolidayLiveOverride
-                  ? (isVi ? "LỄ·MỞ" : "HOL·LIVE")
-                  : (isVi ? "LỄ" : "EARLY")}
-              </span>
-            </>
-          ) : effectiveStatus === "weekend_closed" ? (
-            <>
-              <MoonIcon className="size-3 text-bear shrink-0" />
-              <span className="hidden min-[440px]:inline">{isVi ? "ĐÓNG" : "CLOSED"}</span>
-            </>
-          ) : effectiveStatus === "daily_break" ? (
-            <>
-              <ClockIcon className="size-3 text-warn shrink-0" />
-              <span className="hidden min-[440px]:inline">{isVi ? "NGHỈ" : "BREAK"}</span>
-            </>
-          ) : effectiveStatus === "holiday_closed" ? (
-            <>
-              <CalendarIcon className="size-3 text-info shrink-0" />
-              <span className="hidden min-[440px]:inline">{isVi ? "NGHỈ LỄ" : "HOLIDAY"}</span>
-            </>
-          ) : (
-            <>
-              <ClockIcon className="size-3 text-muted-foreground shrink-0" />
-              <span className="hidden min-[440px]:inline">{isVi ? "NGOÀI GIỜ" : "OFF"}</span>
-            </>
-          )}
-        </Button>
-      </PopoverTrigger>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="outline"
+            size="xs"
+            className={cn(
+              `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
+              effectiveStatus === "open"
+                ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+                : effectiveStatus === "holiday_early_close"
+                  ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                  : effectiveStatus === "weekend_closed"
+                    ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
+                    : effectiveStatus === "daily_break"
+                      ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                      : effectiveStatus === "holiday_closed"
+                        ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
+                        : "text-muted-foreground",
+              className,
+            )}
+            title={
+              effectiveClosed
+                ? isVi
+                  ? `Thị trường đóng cửa: ${status.localeReason.vi}`
+                  : `Market closed: ${status.localeReason.en}`
+                : effectiveStatus === "holiday_early_close"
+                  ? (isVi ? status.localeReason.vi : status.localeReason.en) ??
+                    (isVi ? "Đang mở cửa ngày lễ (thanh khoản mỏng)" : "Holiday session open (thin liquidity)")
+                  : isVi
+                    ? `Thị trường đang mở cửa (${profile.exchange})`
+                    : `Market open (${profile.exchange})`
+            }
+          >
+            {effectiveStatus === "open" ? (
+              <>
+                <span className="size-1.5 rounded-full bg-bull shrink-0" />
+                <span className="hidden min-[440px]:inline">{isVi ? "MỞ" : "OPEN"}</span>
+              </>
+            ) : effectiveStatus === "holiday_early_close" ? (
+              <>
+                <CalendarIcon className="size-3 text-warn shrink-0" />
+                <span className="hidden min-[440px]:inline">
+                  {isHolidayLiveOverride
+                    ? (isVi ? "LỄ·MỞ" : "HOL·LIVE")
+                    : (isVi ? "LỄ" : "EARLY")}
+                </span>
+              </>
+            ) : effectiveStatus === "weekend_closed" ? (
+              <>
+                <MoonIcon className="size-3 text-bear shrink-0" />
+                <span className="hidden min-[440px]:inline">{isVi ? "ĐÓNG" : "CLOSED"}</span>
+              </>
+            ) : effectiveStatus === "daily_break" ? (
+              <>
+                <ClockIcon className="size-3 text-warn shrink-0" />
+                <span className="hidden min-[440px]:inline">{isVi ? "NGHỈ" : "BREAK"}</span>
+              </>
+            ) : effectiveStatus === "holiday_closed" ? (
+              <>
+                <CalendarIcon className="size-3 text-info shrink-0" />
+                <span className="hidden min-[440px]:inline">{isVi ? "NGHỈ LỄ" : "HOLIDAY"}</span>
+              </>
+            ) : (
+              <>
+                <ClockIcon className="size-3 text-muted-foreground shrink-0" />
+                <span className="hidden min-[440px]:inline">{isVi ? "NGOÀI GIỜ" : "OFF"}</span>
+              </>
+            )}
+          </Button>
+        }
+      />
 
       <PopoverContent
         align="start"

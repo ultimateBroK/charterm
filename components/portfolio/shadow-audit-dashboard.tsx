@@ -46,7 +46,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { formatCurrency } from "@/lib/common/formatting";

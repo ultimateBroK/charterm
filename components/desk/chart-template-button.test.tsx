@@ -18,7 +18,7 @@ describe("ChartTemplateButton Component", () => {
     expect(html).toContain("font-mono");
     expect(html).toContain("text-xs");
     expect(html).toContain("S/R · PA");
-    expect(html).toContain("data-slot=\"hover-card-trigger\"");
+    expect(html).toContain("data-slot=\"popover-trigger\"");
   });
 
   it("updates label when preset is sr_pure or clean", () => {

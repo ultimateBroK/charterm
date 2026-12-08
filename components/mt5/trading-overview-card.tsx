@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useCallback, useId, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   InfoIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
   TrendingUpIcon,
   LayoutGrid,
   BarChart2,
@@ -20,16 +19,13 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Tabs } from "@/components/panelui/tabs";
 import { formatCurrency } from "@/lib/mt5/format";
-import { RollingNumber } from "@/components/panelui/rolling-number";
-import { motion, useReducedMotion } from "motion/react";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { Switch } from "@/components/panelui/switch";
-import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Bar } from "recharts";
 import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
@@ -44,15 +40,11 @@ import { cn } from "@/lib/utils";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   calculateCumulativeAnalytics,
-  calculateCumulativeYAxis,
   resolveChartDotLabelProps,
 } from "@/lib/mt5/cumulative-analytics";
+import { calculateDailyPnlAnalytics } from "@/lib/mt5/daily-analytics";
 import {
-  calculateDailyPnlAnalytics,
-  formatShortUtcDate,
-  parseCalendarDateMs,
-} from "@/lib/mt5/daily-analytics";
-import {
+  EquityHeroCard,
   OverviewKpiBento,
   OverviewDistributionMatrix,
   PnlRiskStrip,
@@ -82,111 +74,16 @@ const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] }; // overview-tab accent
 const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] }; // integrations accent
 const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 
-const CUMULATIVE_CONFIG = {
-  cumulativePnl: { label: "Cumulative P&L", colors: EMERALD },
-  pnlPos: { label: "Cumulative Gain", colors: EMERALD },
-  pnlNeg: { label: "Cumulative Loss", colors: ROSE },
-  dayPnlPos: { label: "Daily Profit Bar", colors: EMERALD },
-  dayPnlNeg: { label: "Daily Loss Bar", colors: ROSE },
-} satisfies ChartConfig;
-
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
   "bg-card border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-[border-color,box-shadow] duration-200 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden";
 
-const CUMULATIVE_CHART_MARGIN = { margin: { top: 22, right: 24, left: 4, bottom: 6 } };
-const CUMULATIVE_X_PADDING = { left: 10, right: 16 };
 const DAILY_CHART_MARGIN = { margin: { top: 24, right: 20, left: 4, bottom: 10 } };
 const DAILY_X_PADDING = { left: 8, right: 12 };
 const DAILY_Y_DOMAIN: [(min: number) => number, (max: number) => number] = [
   (min) => Math.min(0, Math.floor(min * 1.18)),
   (max) => Math.max(0, Math.ceil(max * 1.18)),
 ];
-const ROLLING_SHARPE_CONFIG = {
-  rollingSharpe: {
-    label: "Rolling Sharpe",
-    colors: { light: ["#03624c"], dark: ["#00df81"] },
-  },
-} satisfies ChartConfig;
-const CURRENCY_FORMAT_2DP: Intl.NumberFormatOptions = {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-};
-
-function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
-  if (!active || !payload || payload.length === 0) return null;
-
-  const point = payload[0]?.payload;
-  if (!point) return null;
-
-  const fmt = (v: number | undefined) => formatCurrency(v);
-
-  const isPos = (point.cumulativePnl ?? 0) >= 0;
-
-  return (
-    <div className={cn("rounded-xl p-3 min-w-[190px] text-xs font-sans space-y-1.5 z-50", FROSTED_TOOLTIP_SURFACE)}>
-      <div className="font-bold text-foreground pb-1 border-b border-border/75 text-xs">
-        {label || point.date}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-xs shrink-0", isPos ? "bg-bull" : "bg-bear")} />
-          <span className="text-muted-foreground font-medium">Cumulative P&L:</span>
-        </div>
-        <span className={cn("font-mono font-bold", isPos ? "text-bull" : "text-bear")}>
-          {fmt(point.cumulativePnl)}
-        </span>
-      </div>
-
-      {showStdDev && point.stdDevPlus2 !== undefined && (
-        <div className="pt-1.5 border-t border-border/75 space-y-1 text-[11px]">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-primary shrink-0" />
-              <span className="text-muted-foreground">+2σ:</span>
-            </div>
-            <span className="font-mono font-bold text-primary">{fmt(point.stdDevPlus2)}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-primary/80 shrink-0" />
-              <span className="text-muted-foreground">-2σ:</span>
-            </div>
-            <span className="font-mono font-bold text-primary">{fmt(point.stdDevMinus2)}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-primary shrink-0" />
-              <span className="text-muted-foreground">+1σ:</span>
-            </div>
-            <span className="font-mono font-bold text-primary">{fmt(point.stdDevPlus1)}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-primary/80 shrink-0" />
-              <span className="text-muted-foreground">-1σ:</span>
-            </div>
-            <span className="font-mono font-bold text-primary">{fmt(point.stdDevMinus1)}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-muted-foreground/60 shrink-0" />
-              <span className="text-muted-foreground">Mean:</span>
-            </div>
-            <span className="font-mono font-bold text-foreground">{fmt(point.stdDevMean)}</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function CustomDailyPnlTooltip({
   active,
@@ -295,15 +192,6 @@ export function TradingOverviewCard({
 }: TradingOverviewCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const shouldReduceMotion = useReducedMotion();
-  const svgChartId = useId().replace(/:/g, "");
-  const cumClipId = `cumEquityWipeClip-${svgChartId}`;
-  const cumGradId = `cumSignGrad-${svgChartId}`;
-  const cumStemTextureId = `cumStemTexture-${svgChartId}`;
-  const cumStemMaskId = `cumStemMask-${svgChartId}`;
-  const cumStemFillId = `cumStemFill-${svgChartId}`;
-  const sharpeClipId = `sharpeWipeClip-${svgChartId}`;
-  const sharpeGradId = `sharpeLineGrad-${svgChartId}`;
 
   const isMock = source === "demo" || (source !== "mt5-mcp" && account.login === 88492015);
   const isPropr = isProprAccount(account, source);
@@ -371,7 +259,6 @@ export function TradingOverviewCard({
   const [internalLens, setInternalLens] = useState<OverviewLens>("summary");
   const overviewLens = activeLens ?? internalLens;
   const setOverviewLens = onLensChange ?? setInternalLens;
-  const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [directionFilter, setDirectionFilter] = useState<"All" | "Long" | "Short">("All");
 
   const expectancy = React.useMemo(() => {
@@ -394,110 +281,10 @@ export function TradingOverviewCard({
     return data.netPnL / worstL;
   }, [data.netPnL, data.performanceOverview.worstTrade]);
 
-  // Filter cumulative PnL chart data and metrics dynamically based on timeframe
-  const filteredCumulative = React.useMemo(() => {
-    const points = data.cumulativePnl.points || [];
-    if (points.length === 0 || timeframe === "All") {
-      return data.cumulativePnl;
-    }
-
-    const parseTs = (p: typeof points[0]) => {
-      if (typeof p.ts === "number" && p.ts > 0) return p.ts;
-      if (p.fullDate) {
-        const parsed = new Date(p.fullDate).getTime();
-        if (!isNaN(parsed)) return parsed;
-      }
-      const parsed = new Date(p.date).getTime();
-      return isNaN(parsed) ? 0 : parsed;
-    };
-
-    const latestTs = Math.max(...points.map((p) => parseTs(p)));
-
-    let activePoints: typeof points = [];
-    if (timeframe === "1D") {
-      const cutoffTs = latestTs - 24 * 60 * 60 * 1000;
-      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
-      activePoints = filtered.length >= 2 ? filtered : points.slice(-Math.min(points.length, 3));
-    } else if (timeframe === "1W") {
-      const cutoffTs = latestTs - 7 * 24 * 60 * 60 * 1000;
-      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
-      activePoints = filtered.length > 0 ? filtered : points.slice(-3);
-    } else if (timeframe === "1M") {
-      const cutoffTs = latestTs - 30 * 24 * 60 * 60 * 1000;
-      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
-      activePoints = filtered.length > 0 ? filtered : points.slice(-10);
-    } else if (timeframe === "1Y") {
-      const cutoffTs = latestTs - 365 * 24 * 60 * 60 * 1000;
-      const filtered = points.filter((p) => parseTs(p) >= cutoffTs);
-      activePoints = filtered.length > 0 ? filtered : points.slice(-250);
-    } else {
-      activePoints = points;
-    }
-
-    const startCumulative = activePoints[0].cumulativePnl - (activePoints[0].pnl || 0);
-    const currentPnL = activePoints[activePoints.length - 1].cumulativePnl;
-    const periodPnL = currentPnL - startCumulative;
-
-    let peakVal = -Infinity;
-    let troughVal = Infinity;
-    let peakIdx = -1;
-    let troughIdx = -1;
-
-    const markedPoints = activePoints.map((p, idx) => {
-      if (p.cumulativePnl > peakVal) {
-        peakVal = p.cumulativePnl;
-        peakIdx = idx;
-      }
-      if (p.cumulativePnl < troughVal) {
-        troughVal = p.cumulativePnl;
-        troughIdx = idx;
-      }
-      return { ...p, isPeak: false, isTrough: false };
-    });
-
-    if (peakIdx >= 0) markedPoints[peakIdx].isPeak = true;
-    if (troughIdx >= 0) markedPoints[troughIdx].isTrough = true;
-
-    return {
-      points: markedPoints,
-      current: currentPnL,
-      period: periodPnL,
-      peak: peakVal === -Infinity ? 0 : peakVal,
-      trough: troughVal === Infinity ? 0 : troughVal,
-      bestDayDate: data.cumulativePnl.bestDayDate,
-      worstDayDate: data.cumulativePnl.worstDayDate,
-      troughDate: markedPoints[troughIdx]?.date,
-    };
-  }, [data.cumulativePnl, timeframe]);
-
-  // Section 3 (Daily Net Cumulative P&L) Insights Overlay States
-  const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
-  const [cumShowMa7, setCumShowMa7] = useState(false);
-  const [cumShowEma10, setCumShowEma10] = useState(false);
-  const [cumShowEma20, setCumShowEma20] = useState(false);
-  const [cumShowMa30, setCumShowMa30] = useState(false);
-  const [cumShowBollingerBands, setCumShowBollingerBands] = useState(false);
-  const [cumShowLinearReg, setCumShowLinearReg] = useState(false);
-
-  const [cumShowStdDevBands, setCumShowStdDevBands] = useState(false);
-  const [cumShowMarketRegime, setCumShowMarketRegime] = useState(false);
-  const [cumShowRollingSharpe, setCumShowRollingSharpe] = useState(false);
-
-  const [cumShowDailyPnlBars, setCumShowDailyPnlBars] = useState(false);
-  const [cumShowMonthlyDividers, setCumShowMonthlyDividers] = useState(false);
-
-  const [cumViewMode, setCumViewMode] = useState<"equity" | "drawdown" | "both">("equity");
-  const [cumXAxisDays, setCumXAxisDays] = useState<"trading" | "weekdays" | "calendar">("trading");
-
-  // Dynamic calculation for Cumulative P&L insights, indicators, drawdown, and x-axis options
-  const computedCumulativeData = React.useMemo(() => {
-    return calculateCumulativeAnalytics(filteredCumulative.points, cumXAxisDays);
-  }, [filteredCumulative.points, cumXAxisDays]);
-
-  // Dynamic Y-Axis Domain & Gradient Zero Offset calculation for active timeframe points
-  const { cumYDomain, cumYTicks, zeroOffsetPercent } = React.useMemo(() => {
-    return calculateCumulativeYAxis(computedCumulativeData.points);
-  }, [computedCumulativeData.points]);
+  const cumulativeRiskPoints = React.useMemo(
+    () => calculateCumulativeAnalytics(data.cumulativePnl.points, "trading").points,
+    [data.cumulativePnl.points]
+  );
 
   // Overlay dropdown states for Section 5 (Net Daily P&L)
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
@@ -520,10 +307,6 @@ export function TradingOverviewCard({
     [computedDailyPnlData.points]
   );
 
-  const formatCumYAxisTick = useCallback(
-    (val: number) => (val < 0 ? `-$${Math.abs(val).toFixed(2)}` : `$${val.toFixed(2)}`),
-    [],
-  );
   const formatDailyXAxisTick = useCallback(
     (val: string | number) => dailyAxisLabelMap.get(String(val)) ?? String(val),
     [dailyAxisLabelMap],
@@ -532,12 +315,6 @@ export function TradingOverviewCard({
     (val: number) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`),
     [],
   );
-  const formatSharpeTooltip = useCallback(
-    (val: unknown) => [Number(val).toFixed(2), "Rolling Sharpe"] as [string, string],
-    [],
-  );
-
-  const cumAnimKey = `${timeframe}-${cumViewMode}-${cumXAxisDays}`;
 
   const DYNAMIC_DAILY_CONFIG = React.useMemo(() => {
     return {
@@ -739,858 +516,8 @@ export function TradingOverviewCard({
       {overviewLens === "charts" && (
       <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0">
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 items-stretch lg:flex-[1.35] lg:min-h-0">
-      {/* Section 3: Daily net cumulative P&L */}
-      <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden")}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5 relative z-10 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-bull" />
-            <h3 className="text-base font-bold text-foreground">Daily Net Cumulative P&L</h3>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <ButtonGroup aria-label="Timeframe">
-              {(["All", "1Y", "1M", "1W", "1D"] as const).map((tf) => (
-                <Button
-                  key={tf}
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={timeframe === tf}
-                  onClick={() => setTimeframe(tf)}
-                  className="h-7 px-2.5 text-xs font-semibold"
-                >
-                  {tf}
-                </Button>
-              ))}
-            </ButtonGroup>
-
-            {/* Insights Dropdown Popover */}
-            <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={cn(
-                    "px-3 text-xs font-semibold gap-1.5",
-                    cumInsightsOpen && "border-warn/50 bg-warn/10 text-warn hover:not-disabled:bg-warn/15 hover:not-disabled:text-warn"
-                  )}
-                >
-                  <span>Insights</span>
-                  {cumInsightsOpen ? (
-                    <ChevronUpIcon className="size-3.5" />
-                  ) : (
-                    <ChevronDownIcon className="size-3.5" />
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                sideOffset={8}
-                collisionPadding={12}
-                className="w-[min(460px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin p-3 rounded-2xl text-xs select-none"
-              >
-                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                    Cumulative P&amp;L Insights
-                  </span>
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    {[
-                      cumShowMa7,
-                      cumShowEma10,
-                      cumShowEma20,
-                      cumShowMa30,
-                      cumShowBollingerBands,
-                      cumShowLinearReg,
-                      cumShowStdDevBands,
-                      cumShowMarketRegime,
-                      cumShowRollingSharpe,
-                      cumShowDailyPnlBars,
-                      cumShowMonthlyDividers,
-                    ].filter(Boolean).length}{" "}
-                    active
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Left Column: Trend Lines & Bands */}
-                  <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
-                    <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
-                      Trend Lines &amp; Bands
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-[#a855f7]" />
-                        <span className="font-medium text-foreground">MA 7</span>
-                      </div>
-                      <Switch size="sm" label="MA 7" checked={cumShowMa7} onCheckedChange={setCumShowMa7} />
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-[#ec4899]" />
-                        <span className="font-medium text-foreground">EMA 10</span>
-                      </div>
-                      <Switch size="sm" label="EMA 10" checked={cumShowEma10} onCheckedChange={setCumShowEma10} />
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-[#06b6d4]" />
-                        <span className="font-medium text-foreground">EMA 20</span>
-                      </div>
-                      <Switch size="sm" label="EMA 20" checked={cumShowEma20} onCheckedChange={setCumShowEma20} />
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-[#f59e0b]" />
-                        <span className="font-medium text-foreground">MA 30</span>
-                      </div>
-                      <Switch size="sm" label="MA 30" checked={cumShowMa30} onCheckedChange={setCumShowMa30} />
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-primary" />
-                        <span className="font-medium text-foreground">Bollinger Bands</span>
-                      </div>
-                      <Switch
-                        size="sm"
-                        label="Bollinger Bands"
-                        checked={cumShowBollingerBands}
-                        onCheckedChange={setCumShowBollingerBands}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-primary" />
-                        <span className="font-medium text-foreground">Linear Regression</span>
-                      </div>
-                      <Switch
-                        size="sm"
-                        label="Linear Regression"
-                        checked={cumShowLinearReg}
-                        onCheckedChange={setCumShowLinearReg}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between py-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-info" />
-                        <span className="font-medium text-foreground">Std-Dev Bands</span>
-                      </div>
-                      <Switch
-                        size="sm"
-                        label="Std-Dev Bands"
-                        checked={cumShowStdDevBands}
-                        onCheckedChange={setCumShowStdDevBands}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Right Column: Analytics, Visuals, View & Axis */}
-                  <div className="flex flex-col justify-between gap-2.5">
-                    <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
-                      <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
-                        Analytics &amp; Visuals
-                      </div>
-                      <div className="flex items-center justify-between py-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="size-2 rounded-full bg-bull" />
-                          <span className="font-medium text-foreground">Market Regime</span>
-                        </div>
-                        <Switch
-                          size="sm"
-                          label="Market Regime"
-                          checked={cumShowMarketRegime}
-                          onCheckedChange={setCumShowMarketRegime}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between py-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="size-2 rounded-full bg-warn" />
-                          <span className="font-medium text-foreground">Rolling Sharpe</span>
-                        </div>
-                        <Switch
-                          size="sm"
-                          label="Rolling Sharpe"
-                          checked={cumShowRollingSharpe}
-                          onCheckedChange={setCumShowRollingSharpe}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between py-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="size-2 rounded-full bg-bull/80" />
-                          <span className="font-medium text-foreground">Daily P&amp;L Bars</span>
-                        </div>
-                        <Switch
-                          size="sm"
-                          label="Daily P&L Bars"
-                          checked={cumShowDailyPnlBars}
-                          onCheckedChange={setCumShowDailyPnlBars}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between py-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="size-2 rounded-full bg-muted-foreground" />
-                          <span className="font-medium text-foreground">Monthly Dividers</span>
-                        </div>
-                        <Switch
-                          size="sm"
-                          label="Monthly Dividers"
-                          checked={cumShowMonthlyDividers}
-                          onCheckedChange={setCumShowMonthlyDividers}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div>
-                        <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1">
-                          View Mode
-                        </div>
-                        <ButtonGroup aria-label="View Mode" className="w-full *:flex-1">
-                          {(["equity", "drawdown", "both"] as const).map((mode) => (
-                            <Button
-                              key={mode}
-                              variant="ghost"
-                              size="xs"
-                              aria-pressed={cumViewMode === mode}
-                              onClick={() => setCumViewMode(mode)}
-                              className="h-7 text-[11px] capitalize font-semibold"
-                            >
-                              {mode === "equity" ? "Equity" : mode === "drawdown" ? "Drawdown" : "Both"}
-                            </Button>
-                          ))}
-                        </ButtonGroup>
-                      </div>
-
-                      <div>
-                        <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1">
-                          X-Axis Days
-                        </div>
-                        <ButtonGroup aria-label="X-Axis Days" className="w-full *:flex-1">
-                          {(["trading", "weekdays", "calendar"] as const).map((days) => (
-                            <Button
-                              key={days}
-                              variant="ghost"
-                              size="xs"
-                              aria-pressed={cumXAxisDays === days}
-                              onClick={() => setCumXAxisDays(days)}
-                              className="h-7 text-[11px] capitalize font-semibold"
-                            >
-                              {days === "trading"
-                                ? "Trading"
-                                : days === "weekdays"
-                                ? "Weekdays"
-                                : "Calendar"}
-                            </Button>
-                          ))}
-                        </ButtonGroup>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        <div className="h-56 lg:h-auto lg:flex-1 lg:min-h-[150px] w-full relative">
-          <EvilAreaChart
-            data={computedCumulativeData.points}
-            config={CUMULATIVE_CONFIG}
-            className="h-56 lg:h-full w-full aspect-auto"
-            chartProps={CUMULATIVE_CHART_MARGIN}
-          >
-            <EvilAreaChart.XAxis dataKey="date" padding={CUMULATIVE_X_PADDING} />
-            <EvilAreaChart.YAxis
-              domain={cumYDomain}
-              ticks={cumYTicks}
-              tickFormatter={formatCumYAxisTick}
-            />
-            <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
-
-            <defs>
-              <clipPath id={cumClipId} clipPathUnits="objectBoundingBox">
-                {shouldReduceMotion ? (
-                  <rect x="0" y="0" width="1" height="1" />
-                ) : (
-                  <motion.rect
-                    key={cumAnimKey}
-                    x="0"
-                    y="0"
-                    height="1"
-                    initial={{ width: 0 }}
-                    animate={{ width: 1 }}
-                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                )}
-              </clipPath>
-
-              <linearGradient id={cumGradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00df81" />
-                <stop offset={`${zeroOffsetPercent}%`} stopColor="#00df81" />
-                <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
-                <stop offset="100%" stopColor="#f43f5e" />
-              </linearGradient>
-
-              {/* Vertical CRT Stem Fill Pattern */}
-              <pattern
-                id={cumStemTextureId}
-                patternUnits="userSpaceOnUse"
-                width="4"
-                height="4"
-              >
-                <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeWidth="1.2" />
-              </pattern>
-
-              <mask id={cumStemMaskId}>
-                <rect width="100%" height="100%" fill={`url(#${cumStemTextureId})`} fillOpacity="0.35" />
-              </mask>
-
-              <pattern id={cumStemFillId} patternUnits="userSpaceOnUse" width="100%" height="100%">
-                <rect width="100%" height="100%" fill={`url(#${cumGradId})`} mask={`url(#${cumStemMaskId})`} />
-              </pattern>
-            </defs>
-
-            {/* Daily P&L Bars Floating Blocks Overlay matching Image 1 */}
-            {cumShowDailyPnlBars && (
-              <>
-                <Bar
-                  dataKey="dayPnlPos"
-                  fill="rgba(16, 185, 129, 0.45)"
-                  barSize={32}
-                  radius={[4, 4, 4, 4]}
-                />
-                <Bar
-                  dataKey="dayPnlNeg"
-                  fill="rgba(244, 63, 94, 0.45)"
-                  barSize={32}
-                  radius={[4, 4, 4, 4]}
-                />
-              </>
-            )}
-
-            {/* Market Regime Shaded Background Regions & Top Labels */}
-            {cumShowMarketRegime &&
-              computedCumulativeData.regimeSegments.map((seg, idx) => (
-                <ReferenceArea
-                  key={`regime-${idx}-${seg.startDate}-${seg.endDate}`}
-                  x1={seg.startDate}
-                  x2={seg.endDate}
-                  fill={
-                    seg.regime === "Uptrend"
-                      ? "rgba(16, 185, 129, 0.06)"
-                      : seg.regime === "Downtrend"
-                      ? "rgba(244, 63, 94, 0.12)"
-                      : "rgba(245, 158, 11, 0.08)"
-                  }
-                  stroke="none"
-                  label={{
-                    value: seg.regime,
-                    position: "top",
-                    fill:
-                      seg.regime === "Uptrend"
-                        ? "#00df81"
-                        : seg.regime === "Downtrend"
-                        ? "#f43f5e"
-                        : "#eab308",
-                    fontSize: 10,
-                    fontWeight: "bold",
-                    offset: 12,
-                  }}
-                />
-              ))}
-
-            {/* Bollinger Bands */}
-            {cumShowBollingerBands && (
-              <>
-                <Line
-                  type="monotone"
-                  dataKey="bollingerUpper"
-                  stroke="#818cf8"
-                  strokeDasharray="3 3"
-                  strokeWidth={1.2}
-                  dot={false}
-                  isAnimationActive={false}
-                  style={{ clipPath: `url(#${cumClipId})` }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="bollingerLower"
-                  stroke="#818cf8"
-                  strokeDasharray="3 3"
-                  strokeWidth={1.2}
-                  dot={false}
-                  isAnimationActive={false}
-                  style={{ clipPath: `url(#${cumClipId})` }}
-                />
-              </>
-            )}
-
-            {/* Std-Dev Translucent Shaded Bands & Reference Lines matching Image 1 */}
-            {cumShowStdDevBands && computedCumulativeData.stdDevBands && (
-              <>
-                <ReferenceArea
-                  y1={computedCumulativeData.stdDevBands.plus1}
-                  y2={computedCumulativeData.stdDevBands.plus2}
-                  fill="rgba(168, 85, 247, 0.12)"
-                  strokeOpacity={0}
-                />
-                <ReferenceArea
-                  y1={computedCumulativeData.stdDevBands.minus2}
-                  y2={computedCumulativeData.stdDevBands.minus1}
-                  fill="rgba(168, 85, 247, 0.12)"
-                  strokeOpacity={0}
-                />
-                <ReferenceLine
-                  y={computedCumulativeData.stdDevBands.plus2}
-                  stroke="#a855f7"
-                  strokeDasharray="3 3"
-                  strokeWidth={1}
-                  label={{ value: "+2σ", position: "right", fill: "#c084fc", fontSize: 9 }}
-                />
-                <ReferenceLine
-                  y={computedCumulativeData.stdDevBands.plus1}
-                  stroke="#a855f7"
-                  strokeDasharray="3 3"
-                  strokeWidth={1}
-                  label={{ value: "+1σ", position: "right", fill: "#c084fc", fontSize: 9 }}
-                />
-                <ReferenceLine
-                  y={computedCumulativeData.stdDevBands.mean}
-                  stroke="#a855f7"
-                  strokeWidth={1.2}
-                  label={{ value: "Mean μ", position: "right", fill: "#c084fc", fontSize: 9 }}
-                />
-                <ReferenceLine
-                  y={computedCumulativeData.stdDevBands.minus1}
-                  stroke="#a855f7"
-                  strokeDasharray="3 3"
-                  strokeWidth={1}
-                  label={{ value: "-1σ", position: "right", fill: "#c084fc", fontSize: 9 }}
-                />
-                <ReferenceLine
-                  y={computedCumulativeData.stdDevBands.minus2}
-                  stroke="#a855f7"
-                  strokeDasharray="3 3"
-                  strokeWidth={1}
-                  label={{ value: "-2σ", position: "right", fill: "#c084fc", fontSize: 9 }}
-                />
-              </>
-            )}
-
-            {/* Solid Smooth Equity Curve Line & CRT Vertical Stem Area matching Image 1 */}
-            {(cumViewMode === "equity" || cumViewMode === "both") && (
-              <Area
-                type="monotone"
-                dataKey="cumulativePnl"
-                stroke={`url(#${cumGradId})`}
-                strokeWidth={2.5}
-                fill={`url(#${cumStemFillId})`}
-                baseValue={0}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-
-            {/* Drawdown Curve */}
-            {(cumViewMode === "drawdown" || cumViewMode === "both") && (
-              <Area
-                type="monotone"
-                dataKey="drawdown"
-                stroke="#f43f5e"
-                fill="#f43f5e"
-                fillOpacity={0.15}
-                strokeWidth={2}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-
-            {/* Moving Averages & Trendlines */}
-            {cumShowMa7 && (
-              <Line
-                type="monotone"
-                dataKey="ma7"
-                stroke="#a855f7"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-            {cumShowEma10 && (
-              <Line
-                type="monotone"
-                dataKey="ema10"
-                stroke="#ec4899"
-                strokeWidth={1.5}
-                strokeDasharray="3 3"
-                dot={false}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-            {cumShowEma20 && (
-              <Line
-                type="monotone"
-                dataKey="ema20"
-                stroke="#06b6d4"
-                strokeWidth={1.5}
-                strokeDasharray="3 3"
-                dot={false}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-            {cumShowMa30 && (
-              <Line
-                type="monotone"
-                dataKey="ma30"
-                stroke="#f59e0b"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-            {cumShowLinearReg && (
-              <Line
-                type="monotone"
-                dataKey="linReg"
-                stroke="#14b8a6"
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
-              />
-            )}
-
-            {/* Monthly Dividers matching Image 1 */}
-            {cumShowMonthlyDividers &&
-              computedCumulativeData.monthDividers.map((divider) => {
-                const divIdx = computedCumulativeData.points.findIndex(
-                  (p) => p.date === divider.date,
-                );
-                const totalPts = computedCumulativeData.points.length;
-                const divAnchor =
-                  totalPts > 1 && divIdx >= 0
-                    ? divIdx / (totalPts - 1) >= 0.88
-                      ? "end"
-                      : divIdx / (totalPts - 1) <= 0.12
-                        ? "start"
-                        : "middle"
-                    : "middle";
-                return (
-                  <ReferenceLine
-                    key={`month-${divider.date}`}
-                    x={divider.date}
-                    stroke="rgba(255, 255, 255, 0.25)"
-                    strokeDasharray="3 3"
-                    label={{
-                      value: divider.label,
-                      position: "top",
-                      dy: -4,
-                      textAnchor: divAnchor,
-                      fill: "#9ca3af",
-                      fontSize: 10,
-                      fontWeight: "bold",
-                    }}
-                  />
-                );
-              })}
-
-            <ReferenceLine
-              y={0}
-              stroke="rgba(255, 255, 255, 0.25)"
-              strokeDasharray="3 3"
-              label={{ value: "Breakeven", position: "insideTopLeft", dy: -2, fill: "#6b7280", fontSize: 10 }}
-            />
-
-            {(() => {
-              const pts = computedCumulativeData.points;
-              const total = pts.length;
-              if (total === 0) return null;
-              const [yMin, yMax] = cumYDomain;
-
-              const bestIdx = filteredCumulative.bestDayDate
-                ? (() => {
-                    const matched = pts.findIndex((p) => {
-                      if (p.date === filteredCumulative.bestDayDate) return true;
-                      const ms = parseCalendarDateMs(p);
-                      return ms !== null && formatShortUtcDate(ms) === filteredCumulative.bestDayDate;
-                    });
-                    return matched >= 0 ? matched : pts.findIndex((p) => p.isPeak);
-                  })()
-                : -1;
-              const bestDotPoint = bestIdx >= 0 ? pts[bestIdx] : null;
-
-              const worstIdx = filteredCumulative.worstDayDate
-                ? (() => {
-                    const matched = pts.findIndex((p) => {
-                      if (p.date === filteredCumulative.worstDayDate) return true;
-                      const ms = parseCalendarDateMs(p);
-                      return ms !== null && formatShortUtcDate(ms) === filteredCumulative.worstDayDate;
-                    });
-                    return matched >= 0 ? matched : pts.findIndex((p) => p.isTrough);
-                  })()
-                : -1;
-              const worstDotPoint = worstIdx >= 0 ? pts[worstIdx] : null;
-
-              const lastIdx = total - 1;
-              const lastP = pts[lastIdx];
-              const isNearTrough =
-                Boolean(lastP) && Math.abs(lastP.cumulativePnl - filteredCumulative.trough) < 15;
-              const showLowBadge =
-                Boolean(lastP) &&
-                isNearTrough &&
-                lastP.date !== filteredCumulative.worstDayDate &&
-                worstIdx !== lastIdx;
-
-              return (
-                <>
-                  {bestDotPoint && (
-                    <ReferenceDot
-                      x={bestDotPoint.date}
-                      y={bestDotPoint.cumulativePnl}
-                      r={5}
-                      fill="#00df81"
-                      stroke="#03624c"
-                      strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "Best Day",
-                        index: bestIdx,
-                        total,
-                        y: bestDotPoint.cumulativePnl,
-                        yMin,
-                        yMax,
-                        preferredPosition: "top",
-                        fill: "#00df81",
-                      })}
-                    />
-                  )}
-                  {worstDotPoint && (
-                    <ReferenceDot
-                      x={worstDotPoint.date}
-                      y={worstDotPoint.cumulativePnl}
-                      r={5}
-                      fill="#f43f5e"
-                      stroke="#be123c"
-                      strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "Worst Day",
-                        index: worstIdx,
-                        total,
-                        y: worstDotPoint.cumulativePnl,
-                        yMin,
-                        yMax,
-                        preferredPosition: "bottom",
-                        fill: "#f43f5e",
-                      })}
-                    />
-                  )}
-                  {showLowBadge && lastP && (
-                    <ReferenceDot
-                      x={lastP.date}
-                      y={lastP.cumulativePnl}
-                      r={5}
-                      fill="#f43f5e"
-                      stroke="#be123c"
-                      strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "▼ Low",
-                        index: lastIdx,
-                        total,
-                        y: lastP.cumulativePnl,
-                        yMin,
-                        yMax,
-                        preferredPosition: "bottom",
-                        fill: "#f43f5e",
-                      })}
-                    />
-                  )}
-                </>
-              );
-            })()}
-          </EvilAreaChart>
-        </div>
-
-        {/* Bottom Metrics Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-border text-xs relative z-10 shrink-0">
-          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-2.5 py-1 rounded-lg">
-            <span className="text-muted-foreground">Current:</span>
-            <span
-              className={cn(
-                "font-extrabold font-mono",
-                filteredCumulative.current >= 0 ? "text-bull" : "text-bear"
-              )}
-            >
-              <RollingNumber
-                value={filteredCumulative.current}
-                format={CURRENCY_FORMAT_2DP}
-                duration={280}
-              />
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-2.5 py-1 rounded-lg">
-            <span className="text-muted-foreground">Period:</span>
-            <span
-              className={cn(
-                "font-extrabold font-mono",
-                filteredCumulative.period >= 0 ? "text-bull" : "text-bear"
-              )}
-            >
-              <RollingNumber
-                value={filteredCumulative.period}
-                format={CURRENCY_FORMAT_2DP}
-                duration={280}
-              />
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-2.5 py-1 rounded-lg">
-            <span className="size-2 rounded-full bg-bull shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
-            <span className="text-muted-foreground">Peak:</span>
-            <span className="font-extrabold font-mono text-foreground">
-              <RollingNumber
-                value={filteredCumulative.peak}
-                format={CURRENCY_FORMAT_2DP}
-                duration={280}
-              />
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-2.5 py-1 rounded-lg">
-            <span className="size-2 rounded-full bg-bear shadow-[0_0_6px_rgba(244,63,94,0.8)]" />
-            <span className="text-muted-foreground">Trough:</span>
-            <span className="font-extrabold font-mono text-foreground">
-              <RollingNumber
-                value={filteredCumulative.trough}
-                format={CURRENCY_FORMAT_2DP}
-                duration={280}
-              />
-            </span>
-          </div>
-
-          {cumShowMarketRegime && (
-            <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-2.5 py-1 rounded-lg">
-              <span className="text-muted-foreground">Regime:</span>
-              <span
-                className={cn(
-                  "font-extrabold px-1.5 py-0.5 rounded text-[10px]",
-                  computedCumulativeData.regime === "Bullish"
-                    ? "bg-bull/10 text-bull border border-bull/20"
-                    : "bg-bear/10 text-bear border border-bear/20"
-                )}
-              >
-                {computedCumulativeData.regime}
-              </span>
-            </div>
-          )}
-
-          {cumShowRollingSharpe && (
-            <div className="flex items-center gap-1.5 bg-muted/60 border border-border px-2.5 py-1 rounded-lg">
-              <span className="text-muted-foreground">Rolling Sharpe:</span>
-              <span className="font-extrabold font-mono text-warn">
-                {computedCumulativeData.avgSharpe.toFixed(2)}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Ambient Glow (pure radial gradient, zero GPU blur pass) */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-48 rounded-full bg-[radial-gradient(closest-side,rgba(0,223,129,0.08),transparent)] pointer-events-none" />
-
-        {/* Sub-chart Panel: Rolling Sharpe (30d, annualized) matching Image 1 */}
-        {cumShowRollingSharpe && (
-          <div className="mt-4 pt-4 border-t border-border/80">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                Rolling Sharpe (30d, annualized)
-              </span>
-              <span className="text-[10px] font-bold text-bear/80">Bad</span>
-            </div>
-
-            <div className="h-24 w-full relative">
-              <EvilAreaChart
-                data={computedCumulativeData.points}
-                config={ROLLING_SHARPE_CONFIG}
-                className="h-24 w-full"
-              >
-                <EvilAreaChart.XAxis dataKey="date" />
-                <EvilAreaChart.YAxis domain={[-3.5, 3.5]} ticks={[-3, 0, 3]} />
-                <EvilAreaChart.Tooltip
-                  roundness="lg"
-                  formatter={formatSharpeTooltip}
-                />
-                <ReferenceLine
-                  y={0}
-                  stroke="rgba(255, 255, 255, 0.25)"
-                  strokeDasharray="3 3"
-                />
-
-                <defs>
-                  <clipPath id={sharpeClipId} clipPathUnits="objectBoundingBox">
-                    {shouldReduceMotion ? (
-                      <rect x="0" y="0" width="1" height="1" />
-                    ) : (
-                      <motion.rect
-                        key={cumAnimKey}
-                        x="0"
-                        y="0"
-                        height="1"
-                        initial={{ width: 0 }}
-                        animate={{ width: 1 }}
-                        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    )}
-                  </clipPath>
-                  <linearGradient id={sharpeGradId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#00df81" />
-                    <stop offset="50%" stopColor="#00df81" />
-                    <stop offset="50.1%" stopColor="#f43f5e" />
-                    <stop offset="100%" stopColor="#f43f5e" />
-                  </linearGradient>
-                </defs>
-
-                <Line
-                  type="monotone"
-                  dataKey="rollingSharpe"
-                  stroke={`url(#${sharpeGradId})`}
-                  strokeWidth={1.8}
-                  dot={false}
-                  isAnimationActive={false}
-                  style={{ clipPath: `url(#${sharpeClipId})` }}
-                />
-
-                {(() => {
-                  const lastP = computedCumulativeData.points[computedCumulativeData.points.length - 1];
-                  if (!lastP) return null;
-                  const val = lastP.rollingSharpe;
-                  const isNeg = val < 0;
-                  return (
-                    <ReferenceDot
-                      x={lastP.date}
-                      y={val}
-                      r={4}
-                      fill={isNeg ? "#f43f5e" : "#00df81"}
-                      stroke="#ffffff"
-                      strokeWidth={1.5}
-                      label={{
-                        value: val < 0 ? val.toFixed(2) : `+${val.toFixed(2)}`,
-                        position: "right",
-                        fill: isNeg ? "#f43f5e" : "#00df81",
-                        fontSize: 9,
-                        fontWeight: "bold",
-                      }}
-                    />
-                  );
-                })()}
-              </EvilAreaChart>
-            </div>
-          </div>
-        )}
-      </div>
-
+      {/* Section 3: Daily net cumulative P&L (shared EquityHeroCard) */}
+      <EquityHeroCard data={data} expectancy={expectancy} isVi={isVi} />
 
       {/* Section 4: Net daily P&L */}
       <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
@@ -1614,22 +541,24 @@ export function TradingOverviewCard({
 
           {/* Overlay Dropdown Popover (Radix Portal prevents overflow-hidden/bottom clipping) */}
           <Popover open={isOverlayOpen} onOpenChange={setIsOverlayOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className={cn(
-                  "px-3 text-xs font-semibold gap-1.5",
-                  isOverlayOpen && "border-warn/50 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                )}
-              >
-                <span>Overlay</span>
-                <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
-                {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
-                  <span className="size-1.5 rounded-full bg-warn" />
-                )}
-              </Button>
-            </PopoverTrigger>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={cn(
+                    "px-3 text-xs font-semibold gap-1.5",
+                    isOverlayOpen && "border-warn/50 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                  )}
+                >
+                  <span>Overlay</span>
+                  <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
+                  {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
+                    <span className="size-1.5 rounded-full bg-warn" />
+                  )}
+                </Button>
+              }
+            />
 
             <PopoverContent
               align="end"
@@ -1915,7 +844,7 @@ export function TradingOverviewCard({
 
       {/* Bottom Risk & R-Multiple Strip */}
       <PnlRiskStrip
-        cumulativePoints={computedCumulativeData.points}
+        cumulativePoints={cumulativeRiskPoints}
         quantMetrics={data.quantMetrics}
         rDistribution={data.rDistribution}
         isVi={isVi}

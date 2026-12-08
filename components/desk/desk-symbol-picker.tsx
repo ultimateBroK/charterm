@@ -42,7 +42,7 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Tabs } from "@/components/panelui/tabs";
 import { SymbolLogo } from "@/components/desk/symbol-logo";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 
 type AssetFilter = "all" | AssetClass;
 
@@ -723,101 +723,103 @@ export function DeskSymbolPicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="xs"
-          data-testid={triggerTestId}
-          aria-label={
-            variant === "playbook"
-              ? isVi
-                ? "Chọn mã tài sản"
-                : "Select symbol"
-              : isVi
-                ? "Đổi cặp giao dịch"
-                : "Switch symbol"
-          }
-          title={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
-          className={cn(
-            variant === "terminal"
-              ? `h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-lg border-border bg-card font-mono touch-manipulation shrink-0`
-              : "h-9 @[1180px]/deck:h-8 gap-1.5 px-2 rounded-lg font-mono text-[11px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation shrink-0",
-            className,
-          )}
-        >
-          {variant === "terminal" ? (
-            <>
-              <SymbolLogo
-                symbol={symbol}
-                iconUrl={activeCatalogItem?.iconUrl}
-                iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
-                size="sm"
-                ringClassName="ring-card"
-              />
-              <span className="font-bold text-xs tracking-tight text-foreground">{displaySymbol}</span>
-              {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
-                <Badge
-                  variant={
-                    priceTrend === "bull"
-                      ? "success"
-                      : priceTrend === "bear"
-                        ? "destructive"
-                        : "outline"
-                  }
-                  size="sm"
-                  className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
-                >
-                  <RollingNumber
-                    value={livePrice}
-                    format={{
-                      minimumFractionDigits: decimals,
-                      maximumFractionDigits: decimals,
-                      useGrouping: false,
-                    }}
-                    duration={120}
-                  />
-                </Badge>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <span className={cn("w-[3px] h-4 rounded-full shrink-0", spineToneClass)} aria-hidden="true" />
-              <SymbolLogo
-                symbol={symbol}
-                iconUrl={activeCatalogItem?.iconUrl}
-                iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
-                size="sm"
-                ringClassName="ring-card"
-              />
-              <span className="font-bold text-foreground tracking-tight">{displaySymbol}</span>
-              <Badge
-                variant="secondary"
-                size="sm"
-                className="hidden @[400px]/deck:inline-flex h-4 px-1 text-[9px] font-medium"
-              >
-                {activeAssetLabel}
-              </Badge>
-              {extraCount > 0 ? (
-                <Badge
-                  variant="default"
-                  size="sm"
-                  data-testid="playbook-multi-symbol-count"
-                  className="h-4 px-1 font-mono text-[9.5px] font-semibold"
-                >
-                  {`+${extraCount}`}
-                </Badge>
-              ) : null}
-            </>
-          )}
-          <ChevronDownIcon
+      <PopoverTrigger
+        render={
+          <Button
+            variant="outline"
+            size="xs"
+            data-testid={triggerTestId}
+            aria-label={
+              variant === "playbook"
+                ? isVi
+                  ? "Chọn mã tài sản"
+                  : "Select symbol"
+                : isVi
+                  ? "Đổi cặp giao dịch"
+                  : "Switch symbol"
+            }
+            title={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
             className={cn(
-              "size-3 text-muted-foreground shrink-0 transition-transform duration-150",
-              open && "rotate-180",
+              variant === "terminal"
+                ? `h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-lg border-border bg-card font-mono touch-manipulation shrink-0`
+                : "h-9 @[1180px]/deck:h-8 gap-1.5 px-2 rounded-lg font-mono text-[11px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation shrink-0",
+              className,
             )}
-            aria-hidden="true"
-          />
-        </Button>
-      </PopoverTrigger>
+          >
+            {variant === "terminal" ? (
+              <>
+                <SymbolLogo
+                  symbol={symbol}
+                  iconUrl={activeCatalogItem?.iconUrl}
+                  iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
+                  size="sm"
+                  ringClassName="ring-card"
+                />
+                <span className="font-bold text-xs tracking-tight text-foreground">{displaySymbol}</span>
+                {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
+                  <Badge
+                    variant={
+                      priceTrend === "bull"
+                        ? "success"
+                        : priceTrend === "bear"
+                          ? "destructive"
+                          : "outline"
+                    }
+                    size="sm"
+                    className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
+                  >
+                    <RollingNumber
+                      value={livePrice}
+                      format={{
+                        minimumFractionDigits: decimals,
+                        maximumFractionDigits: decimals,
+                        useGrouping: false,
+                      }}
+                      duration={120}
+                    />
+                  </Badge>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <span className={cn("w-[3px] h-4 rounded-full shrink-0", spineToneClass)} aria-hidden="true" />
+                <SymbolLogo
+                  symbol={symbol}
+                  iconUrl={activeCatalogItem?.iconUrl}
+                  iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
+                  size="sm"
+                  ringClassName="ring-card"
+                />
+                <span className="font-bold text-foreground tracking-tight">{displaySymbol}</span>
+                <Badge
+                  variant="secondary"
+                  size="sm"
+                  className="hidden @[400px]/deck:inline-flex h-4 px-1 text-[9px] font-medium"
+                >
+                  {activeAssetLabel}
+                </Badge>
+                {extraCount > 0 ? (
+                  <Badge
+                    variant="default"
+                    size="sm"
+                    data-testid="playbook-multi-symbol-count"
+                    className="h-4 px-1 font-mono text-[9.5px] font-semibold"
+                  >
+                    {`+${extraCount}`}
+                  </Badge>
+                ) : null}
+              </>
+            )}
+            <ChevronDownIcon
+              className={cn(
+                "size-3 text-muted-foreground shrink-0 transition-transform duration-150",
+                open && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
+          </Button>
+        }
+      />
 
       <PopoverContent
         align="start"

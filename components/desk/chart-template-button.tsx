@@ -2,15 +2,10 @@
 
 import React, { useState } from "react";
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { useI18n } from "@/lib/i18n";
@@ -78,8 +73,7 @@ export function ChartTemplateButton({
     <Button
       variant="outline"
       size={placement === "menu" ? "md" : "xs"}
-      onClick={openOnHover ? () => setOpen((prev) => !prev) : undefined}
-      // Prevent HoverCardTrigger from auto-opening the template list on focus (e.g. Tab or Popover auto-focus)
+      // Prevent Popover.Trigger from auto-opening the template list on focus (e.g. Tab or Popover auto-focus)
       onFocus={openOnHover ? (e) => e.preventDefault() : undefined}
       className={cn(
         placement === "menu"
@@ -201,23 +195,17 @@ export function ChartTemplateButton({
   const contentClassName =
     "w-[min(21.25rem,calc(100dvw-1rem))] sm:w-[380px] p-3 rounded-xl z-[110] flex flex-col gap-2.5 pointer-events-auto";
 
-  if (!openOnHover) {
-    return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-        <PopoverContent align="end" sideOffset={6} className={contentClassName}>
-          {panelBody}
-        </PopoverContent>
-      </Popover>
-    );
-  }
-
   return (
-    <HoverCard open={open} onOpenChange={setOpen} openDelay={80} closeDelay={180}>
-      <HoverCardTrigger asChild>{triggerButton}</HoverCardTrigger>
-      <HoverCardContent align="end" sideOffset={6} className={contentClassName}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        openOnHover={openOnHover}
+        delay={80}
+        closeDelay={180}
+        render={triggerButton}
+      />
+      <PopoverContent align="end" sideOffset={6} className={contentClassName}>
         {panelBody}
-      </HoverCardContent>
-    </HoverCard>
+      </PopoverContent>
+    </Popover>
   );
 }

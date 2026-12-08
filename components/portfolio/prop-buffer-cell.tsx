@@ -14,8 +14,8 @@ import { Stat } from "@/components/panelui/stat";
 import { Button } from "@/components/panelui/button";
 import { Kpi } from "@/components/panelui/kpi";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { StatBandCard } from "@/components/ui/stat-band-card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { StatBandCard } from "@/components/panelui/stat-band-card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 
 export type PropBufferBindingSource = "daily" | "max";
 
@@ -289,29 +289,31 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
 
         {/* PanelUI KPI Towards-a-Target Progress (click for full rule breakdown) */}
         <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              fullWidth
-              aria-label={ariaSummary}
-              className="group h-auto flex-col items-stretch justify-start gap-1 rounded-sm p-0 text-left font-normal hover:not-disabled:bg-muted/35"
-            >
-              <Kpi.Progress
-                value={vm.hasTarget ? vm.targetProgressPct : vm.bindingMetric.bufferPercent}
-                maxValue={100}
-                size="xs"
-                color={progressColor}
-                label={
-                  <span className="inline-flex items-center gap-1">
-                    {targetLabel}
-                    <InfoIcon className="size-3 opacity-60 group-hover:opacity-100" />
-                  </span>
-                }
-                showValueLabel
+          <PopoverTrigger
+            render={
+              <Button
+                variant="ghost"
+                fullWidth
                 aria-label={ariaSummary}
-              />
-            </Button>
-          </PopoverTrigger>
+                className="group h-auto flex-col items-stretch justify-start gap-1 rounded-sm p-0 text-left font-normal hover:not-disabled:bg-muted/35"
+              >
+                <Kpi.Progress
+                  value={vm.hasTarget ? vm.targetProgressPct : vm.bindingMetric.bufferPercent}
+                  maxValue={100}
+                  size="xs"
+                  color={progressColor}
+                  label={
+                    <span className="inline-flex items-center gap-1">
+                      {targetLabel}
+                      <InfoIcon className="size-3 opacity-60 group-hover:opacity-100" />
+                    </span>
+                  }
+                  showValueLabel
+                  aria-label={ariaSummary}
+                />
+              </Button>
+            }
+          />
 
           <PopoverContent
             side="bottom"

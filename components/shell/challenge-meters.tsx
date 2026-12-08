@@ -10,7 +10,7 @@ import {
   ShieldCheckIcon,
   TargetIcon,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { getPresetDisplayName, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import {
   Gauge,

@@ -77,7 +77,7 @@ import {
   Popover,
   PopoverTrigger,
   PopoverContent,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { formatCurrency } from "@/lib/mt5/format";
 
 interface RiskGuardCardProps {
@@ -614,17 +614,19 @@ export function RiskGuardCard({
 
           {/* Settings Popover */}
           <Popover open={isConfigOpen} onOpenChange={setIsConfigOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="px-2.5 text-xs font-semibold gap-1.5"
-                title={isVi ? "Cấu hình chi tiết thông số quỹ" : "Custom parameters"}
-              >
-                <SlidersHorizontalIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
-                <span className="hidden sm:inline">{isVi ? "Tùy biến" : "Config"}</span>
-              </Button>
-            </PopoverTrigger>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="px-2.5 text-xs font-semibold gap-1.5"
+                  title={isVi ? "Cấu hình chi tiết thông số quỹ" : "Custom parameters"}
+                >
+                  <SlidersHorizontalIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
+                  <span className="hidden sm:inline">{isVi ? "Tùy biến" : "Config"}</span>
+                </Button>
+              }
+            />
             <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs">
               <div className="flex items-center justify-between pb-2 border-b border-border/40">
                 <span className="font-bold text-sm text-foreground">
@@ -1126,16 +1128,18 @@ export function RiskGuardCard({
 
                 {/* Quick Edit Popover */}
                 <Popover open={isTargetPopoverOpen} onOpenChange={setIsTargetPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon-xs"
-                      className="size-6 text-muted-foreground"
-                      title={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
-                    >
-                      <PencilIcon className="size-3" />
-                    </Button>
-                  </PopoverTrigger>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="icon-xs"
+                        className="size-6 text-muted-foreground"
+                        title={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
+                      >
+                        <PencilIcon className="size-3" />
+                      </Button>
+                    }
+                  />
                   <PopoverContent
                     align="end"
                     className="w-80 p-4 text-xs font-sans rounded-xl space-y-3 z-50"

@@ -11,7 +11,7 @@ import {
   ArrowDownIcon,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
-import { CollapsibleContent, ToggleChevron } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";

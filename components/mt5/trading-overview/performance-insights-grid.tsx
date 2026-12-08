@@ -2,8 +2,7 @@
 
 import React from "react";
 import { ClockIcon, InfoIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
-import { EvilPieChart } from "@/components/evilcharts/charts/recharts-pie-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { PieChart } from "@/components/panelui/pie-chart";
 import type {
   DirectionSideStats,
   DurationBucketStat,
@@ -15,11 +14,6 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";
 import { cn } from "@/lib/utils";
-
-const WIN_LOSS_CONFIG = {
-  Win: { label: "Win", colors: { light: ["#03624c"], dark: ["#00df81"] } },
-  Loss: { label: "Loss", colors: { light: ["#e11d48"], dark: ["#f43f5e"] } },
-} satisfies ChartConfig;
 
 export function QuantEdgeStrip({
   quant,
@@ -242,27 +236,22 @@ export function DirectionAndDurationPanel({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center relative z-10">
           <div className="md:col-span-4 flex flex-col items-center justify-center">
-            <div className="h-36 sm:h-40 w-full relative flex items-center justify-center">
-              <EvilPieChart
+            <div className="h-36 sm:h-40 w-full relative flex items-center justify-center overflow-hidden">
+              <PieChart
                 data={[
-                  { name: "Win", value: computedLongShortStats.win.totalWinners },
-                  { name: "Loss", value: computedLongShortStats.loss.totalLosers },
+                  { label: "Win", value: computedLongShortStats.win.totalWinners, color: "success" },
+                  { label: "Loss", value: computedLongShortStats.loss.totalLosers, color: "destructive" },
                 ]}
-                dataKey="value"
-                nameKey="name"
-                config={WIN_LOSS_CONFIG}
-                className="h-full w-full aspect-auto"
+                size={156}
+                innerRadius={0.62}
+                startAngle={-90}
+                endAngle={90}
+                padAngle={2}
+                label="Win/Loss Split"
+                className="translate-y-7"
               >
-                <EvilPieChart.Pie
-                  startAngle={180}
-                  endAngle={0}
-                  innerRadius="62%"
-                  outerRadius="88%"
-                  paddingAngle={2}
-                  isClickable
-                  pieProps={{ cx: "50%", cy: "82%", isAnimationActive: false }}
-                />
-              </EvilPieChart>
+                <PieChart.Slices />
+              </PieChart>
               <div className="absolute inset-x-0 bottom-2 flex flex-col items-center justify-end pointer-events-none select-none">
                 <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
                   {computedLongShortStats.totalTrades} {isVi ? "lệnh" : "trades"}

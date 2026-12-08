@@ -10,15 +10,7 @@ import {
   SparklesIcon,
   Wand2Icon,
 } from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { AreaChart } from "@/components/panelui/area-chart";
 import { AuroraChart } from "@/components/charts/aurora-chart";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
@@ -230,6 +222,19 @@ export function AlgoBuilderTab({
       split: pt.split ?? "is",
     }));
   }, [backtest, isVi]);
+
+  const equityYDomain = useMemo<[number, number] | undefined>(() => {
+    if (equityData.length === 0) return undefined;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const pt of equityData) {
+      if (pt.balance < min) min = pt.balance;
+      if (pt.balance > max) max = pt.balance;
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return undefined;
+    const pad = Math.max((max - min) * 0.08, 1);
+    return [min - pad, max + pad];
+  }, [equityData]);
 
   const handleAiGenerate = async () => {
     if (!aiPrompt.trim()) return;
@@ -963,40 +968,27 @@ export function AlgoBuilderTab({
                   </Frame.Action>
                 </Frame.Header>
                 <Frame.Panel className="p-3">
-                  <div className="h-[200px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={equityData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.45} />
-                        <XAxis
-                          dataKey="label"
-                          tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                          minTickGap={24}
-                        />
-                        <YAxis
-                          domain={["auto", "auto"]}
-                          tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                          width={58}
-                          tickFormatter={(v) => `$${Math.round(Number(v))}`}
-                        />
-                        <RechartsTooltip
-                          contentStyle={{
-                            background: "var(--popover)",
-                            borderColor: "var(--border)",
-                            borderRadius: "8px",
-                            fontSize: "11px",
-                          }}
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="balance"
-                          stroke={m.returnPct >= 0 ? "var(--success)" : "var(--destructive)"}
-                          fill={m.returnPct >= 0 ? "var(--success)" : "var(--destructive)"}
-                          fillOpacity={0.14}
-                          strokeWidth={1.75}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <AreaChart
+                    data={equityData}
+                    xDataKey="label"
+                    height={200}
+                    yDomain={equityYDomain}
+                    className="w-full"
+                    label={isVi ? "Đường cong vốn" : "Equity Curve"}
+                  >
+                    <AreaChart.Grid />
+                    <AreaChart.XAxis />
+                    <AreaChart.YAxis format={(v) => `$${Math.round(v)}`} />
+                    <AreaChart.Area
+                      dataKey="balance"
+                      color={m.returnPct >= 0 ? "success" : "destructive"}
+                      fillOpacity={0.22}
+                    />
+                    <AreaChart.Tooltip
+                      labels={{ balance: isVi ? "Số dư" : "Balance" }}
+                      formatValue={(v) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                    />
+                  </AreaChart>
                 </Frame.Panel>
               </Frame>
 

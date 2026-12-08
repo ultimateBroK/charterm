@@ -13,7 +13,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { CollapsibleContent, ToggleChevron, useSlidingDoor } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent, ToggleChevron, useSlidingDoor } from "@/components/panelui/collapsible-motion";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import type {
   ProprAccountSummary,
@@ -43,7 +43,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { cn } from "@/lib/utils";
 import {
   PHONE_CHROME_H,
@@ -710,33 +710,35 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
             {/* Unified Display, View Mode & Overlays Popover */}
             <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  data-slot="dock-display-trigger"
-                  variant="ghost"
-                  size="icon-xs"
-                  className={`relative size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
-                  title={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
-                  aria-label={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
-                >
-                  <SlidersHorizontalIcon className="size-3.5" />
-                  {(tradeOverlayConfig.showTimelineNews || historyOutcomeFilter !== "all") && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute top-1 right-1 pointer-fine:top-0.5 pointer-fine:right-0.5 size-1.5 rounded-full",
-                        !tradeOverlayConfig.showTimelineNews
-                          ? "bg-primary"
-                          : tradeOverlayConfig.newsPriorityFilter === "high"
-                            ? "bg-bear"
-                            : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                              ? "bg-warn"
-                              : "bg-info",
-                      )}
-                    />
-                  )}
-                </Button>
-              </PopoverTrigger>
+              <PopoverTrigger
+                render={
+                  <Button
+                    data-slot="dock-display-trigger"
+                    variant="ghost"
+                    size="icon-xs"
+                    className={`relative size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
+                    title={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
+                    aria-label={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
+                  >
+                    <SlidersHorizontalIcon className="size-3.5" />
+                    {(tradeOverlayConfig.showTimelineNews || historyOutcomeFilter !== "all") && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute top-1 right-1 pointer-fine:top-0.5 pointer-fine:right-0.5 size-1.5 rounded-full",
+                          !tradeOverlayConfig.showTimelineNews
+                            ? "bg-primary"
+                            : tradeOverlayConfig.newsPriorityFilter === "high"
+                              ? "bg-bear"
+                              : tradeOverlayConfig.newsPriorityFilter === "medium_high"
+                                ? "bg-warn"
+                                : "bg-info",
+                        )}
+                      />
+                    )}
+                  </Button>
+                }
+              />
               <PopoverContent
                 align="end"
                 className="w-72 p-3 rounded-xl z-50 space-y-3 text-xs"

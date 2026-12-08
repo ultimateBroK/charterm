@@ -21,12 +21,12 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
+import { DeskLoadingState } from "@/components/panelui/dot-matrix";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
 import type { CalendarPreferredSource } from "@/lib/forex/calendar";
 import { classifyCalendarEventSession } from "@/lib/desk/macro-timeline";
@@ -515,19 +515,21 @@ export function MacroCalendarDock({
             ))}
 
             <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  aria-label={t.calendar.currencyFilter}
-                  className="h-6 gap-0.5 px-1.5 font-mono text-[10.5px] font-semibold"
-                >
-                  <PlusIcon className="size-3" />
-                  <span>
-                    {ccySelected.size}/{currencies.length}
-                  </span>
-                </Button>
-              </PopoverTrigger>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    aria-label={t.calendar.currencyFilter}
+                    className="h-6 gap-0.5 px-1.5 font-mono text-[10.5px] font-semibold"
+                  >
+                    <PlusIcon className="size-3" />
+                    <span>
+                      {ccySelected.size}/{currencies.length}
+                    </span>
+                  </Button>
+                }
+              />
               <PopoverContent align="end" className="w-64 p-3 space-y-2.5">
                 <div className="space-y-1.5">
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

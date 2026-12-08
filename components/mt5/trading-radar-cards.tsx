@@ -18,7 +18,7 @@ import { Frame } from "@/components/panelui/frame";
 import { Menu } from "@/components/panelui/menu";
 import { Progress } from "@/components/panelui/progress";
 import { RadarChart, type RadarChartColor, type RadarChartDatum } from "@/components/panelui/radar-chart";
-import { CollapsibleContent } from "@/components/ui/collapsible-motion";
+import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import type { TradingOverviewData } from "@/lib/mt5/analytics-types";
 import { cn } from "@/lib/utils";
 

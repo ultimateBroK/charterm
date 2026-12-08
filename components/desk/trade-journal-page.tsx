@@ -65,7 +65,7 @@ import {
   Popover,
   PopoverTrigger,
   PopoverContent,
-} from "@/components/ui/popover";
+} from "@/components/panelui/popover";
 import { cn } from "@/lib/utils";
 
 type CategoryTab = "all" | "history" | "positions";
@@ -512,24 +512,26 @@ export function TradeJournalPage() {
 
           {/* Control 5: More Filters + Saved Views Popover */}
           <Popover open={moreFiltersOpen} onOpenChange={setMoreFiltersOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className={cn(
-                  "px-2.5 text-xs gap-1.5",
-                  secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10 hover:not-disabled:bg-primary/15"
-                )}
-              >
-                <SlidersHorizontalIcon className="size-3.5" />
-                <span>{isVi ? "Lọc thêm" : "More"}</span>
-                {secondaryFilterCount > 0 && (
-                  <span className="px-1 rounded bg-primary/20 text-primary font-mono text-[11px]">
-                    {secondaryFilterCount}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={cn(
+                    "px-2.5 text-xs gap-1.5",
+                    secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10 hover:not-disabled:bg-primary/15"
+                  )}
+                >
+                  <SlidersHorizontalIcon className="size-3.5" />
+                  <span>{isVi ? "Lọc thêm" : "More"}</span>
+                  {secondaryFilterCount > 0 && (
+                    <span className="px-1 rounded bg-primary/20 text-primary font-mono text-[11px]">
+                      {secondaryFilterCount}
+                    </span>
+                  )}
+                </Button>
+              }
+            />
             <PopoverContent align="end" className="w-72 p-3 space-y-3 text-xs">
               <div className="space-y-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
