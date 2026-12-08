@@ -1239,7 +1239,7 @@ export function renderBoxes(
                 ? "rgba(248, 250, 252, 0.4)"
                 : "rgba(15, 23, 42, 0.42)"
               : isDimZone
-                ? colorToRgba(b.labelColor || borderColor, 0.48)
+                ? colorToRgba(b.labelColor || borderColor, isDark ? 0.48 : 0.84)
                 : b.labelColor || (isDark ? "rgba(248, 250, 252, 0.94)" : "#0f172a"),
             dot: labelDot,
             background:
@@ -1388,7 +1388,7 @@ export function renderBoxes(
 
           ctx.strokeStyle = lvl.color || borderColor;
           ctx.lineWidth = 1;
-          ctx.globalAlpha = 0.4;
+          ctx.globalAlpha = isDark ? 0.4 : 0.68;
           ctx.setLineDash(lvl.dashed !== false ? DASH_DOTTED : []);
           ctx.beginPath();
           ctx.moveTo(xLeft + 1, lvlY);
@@ -1399,7 +1399,7 @@ export function renderBoxes(
           if (lvl.label && boxWidth >= 50) {
             submitFlatLabel(ctx, lvl.label, Math.max(xLeft + 4, 4), lvlY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
               color: lvl.color || borderColor,
-              background: null,
+              background: isDark ? null : "rgba(255, 255, 255, 0.88)",
               font: `400 10.5px ${LABEL_FONT_FAMILY}`,
             });
           }
@@ -1423,8 +1423,8 @@ export function renderBoxes(
 
         if (b.midlineLabel && boxWidth >= 65 && boxHeight >= 16) {
           submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
-            color: b.midlineColor || borderColor,
-            background: null,
+            color: isDark ? (b.midlineColor || borderColor) : (b.labelColor || borderColor),
+            background: isDark ? null : "rgba(255, 255, 255, 0.88)",
             font: `400 10.5px ${LABEL_FONT_FAMILY}`,
           });
         }
@@ -2262,13 +2262,15 @@ export function renderSegments(
             ? Math.round(LABEL_PRIORITY.segment - 8 + segProx * 8 + confluenceBoost)
             : LABEL_PRIORITY.segment;
         const isDimAnalysisLabel = isAnalysisRail && segProx < 0.45;
-        const badgeAlpha = segProx < 0.7 ? 0.35 + 0.65 * (segProx / 0.7) : 1;
+        const badgeAlpha = segProx < 0.7
+          ? (isDark ? 0.35 + 0.65 * (segProx / 0.7) : 0.82 + 0.18 * (segProx / 0.7))
+          : 1;
         submitLabel(ctx, labelRect, labelPriority, (c) => {
           c.save();
           if (badgeAlpha < 0.99) {
             c.globalAlpha = badgeAlpha;
           }
-          if (!isDimAnalysisLabel) {
+          if (!isDimAnalysisLabel || !isDark) {
             c.fillStyle = bg;
             c.beginPath();
             safeRoundRect(c, bx, by, Math.ceil(bw), bh, LABEL_RADIUS);

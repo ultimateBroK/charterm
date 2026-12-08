@@ -465,6 +465,8 @@ export const AuroraChart = memo(function AuroraChart({
   const legendTitleRef = useRef<HTMLSpanElement>(null);
   const legendModeDotRef = useRef<HTMLSpanElement>(null);
   const legendOhlcContainerRef = useRef<HTMLDivElement>(null);
+  const ohlcPillRef = useRef<HTMLDivElement>(null);
+  const cornerScaleRef = useRef<HTMLDivElement>(null);
   const legendTimeRef = useRef<HTMLSpanElement>(null);
   const legendOpenRef = useRef<HTMLSpanElement>(null);
   const legendHighRef = useRef<HTMLSpanElement>(null);
@@ -1034,6 +1036,18 @@ export const AuroraChart = memo(function AuroraChart({
     if (containerRef.current && lastContainerBgRef.current !== theme.background) {
       lastContainerBgRef.current = theme.background;
       containerRef.current.style.backgroundColor = theme.background;
+    }
+    if (ohlcPillRef.current) {
+      ohlcPillRef.current.style.backgroundColor = colorToRgba(
+        theme.background,
+        theme.isDark ? 0.78 : 0.94,
+      );
+      ohlcPillRef.current.style.color = theme.text;
+    }
+    if (cornerScaleRef.current) {
+      cornerScaleRef.current.style.backgroundColor = theme.scaleBackground;
+      cornerScaleRef.current.style.borderColor = theme.border;
+      cornerScaleRef.current.style.color = theme.scaleText;
     }
 
     const candleSpacing = Math.max(0.5, plotWidth / Math.max(1, vp.logicalRange.to - vp.logicalRange.from));
@@ -4655,26 +4669,23 @@ export const AuroraChart = memo(function AuroraChart({
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className="pointer-events-none absolute left-2 top-1 right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none"
-        style={propTheme ? { color: theme.text } : undefined}
+        style={{ color: theme.text }}
       >
         <div
+          ref={ohlcPillRef}
           className={cn(
-            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded px-1.5 py-0.5 backdrop-blur-[2px]",
-            !propTheme && "bg-background/75",
+            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded px-1.5 py-0.5",
+            theme.isDark && "backdrop-blur-[2px]",
           )}
-          style={
-            propTheme
-              ? { backgroundColor: colorToRgba(theme.background, 0.78) }
-              : undefined
-          }
+          style={{
+            backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.78 : 0.94),
+            color: theme.text,
+          }}
         >
           <span
             ref={legendTitleRef}
-            className={cn(
-              "inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider",
-              !propTheme && "text-muted-foreground",
-            )}
-            style={propTheme ? { color: theme.textMuted } : undefined}
+            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider"
+            style={{ color: theme.textMuted }}
           >
             <span
               className="size-1.5 shrink-0 rounded-full"
@@ -4695,32 +4706,35 @@ export const AuroraChart = memo(function AuroraChart({
             />
             <span
               ref={legendTimeRef}
-              className={cn("min-w-0 truncate leading-none tabular-nums", !propTheme && "text-muted-foreground")}
-              style={propTheme ? { color: theme.textMuted } : undefined}
+              className="min-w-0 truncate leading-none tabular-nums"
+              style={{ color: theme.textMuted }}
             />
             <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
-              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>O</span>
+              <span className="mr-1" style={{ color: theme.textMuted }}>O</span>
               <span
                 ref={legendOpenRef}
-                className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
+                className="inline-flex items-center font-medium leading-none tabular-nums"
+                style={{ color: theme.text }}
               />
             </span>
             <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
-              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>H</span>
+              <span className="mr-1" style={{ color: theme.textMuted }}>H</span>
               <span
                 ref={legendHighRef}
-                className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
+                className="inline-flex items-center font-medium leading-none tabular-nums"
+                style={{ color: theme.text }}
               />
             </span>
             <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
-              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>L</span>
+              <span className="mr-1" style={{ color: theme.textMuted }}>L</span>
               <span
                 ref={legendLowRef}
-                className={cn("inline-flex items-center font-medium leading-none tabular-nums", !propTheme && "text-foreground")}
+                className="inline-flex items-center font-medium leading-none tabular-nums"
+                style={{ color: theme.text }}
               />
             </span>
             <span className="inline-flex shrink-0 items-center leading-none">
-              <span className={cn("mr-1", propTheme ? "opacity-65" : "text-muted-foreground/70")}>C</span>
+              <span className="mr-1" style={{ color: theme.textMuted }}>C</span>
               <span
                 ref={legendCloseRef}
                 className="inline-flex items-center font-medium leading-none tabular-nums"
@@ -5474,18 +5488,14 @@ export const AuroraChart = memo(function AuroraChart({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none backdrop-blur-[2px] sm:inline-flex",
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none sm:inline-flex",
+                  theme.isDark && "backdrop-blur-[2px]",
                   floatBottomCls,
-                  !propTheme && "bg-background/75 text-muted-foreground",
                 )}
-                style={
-                  propTheme
-                    ? {
-                      backgroundColor: colorToRgba(theme.background, 0.78),
-                      color: theme.textMuted,
-                    }
-                    : undefined
-                }
+                style={{
+                  backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.78 : 0.94),
+                  color: theme.textMuted,
+                }}
               >
                 {legendLines.map((l) => (
                   <span key={l.key} className="inline-flex shrink-0 items-center gap-1">
@@ -5524,19 +5534,15 @@ export const AuroraChart = memo(function AuroraChart({
                 {hasDynamicChip ? (
                   <div
                     className={cn(
-                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-[10px] leading-none backdrop-blur-md shadow-xs",
+                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-[10px] leading-none shadow-xs",
+                      theme.isDark && "backdrop-blur-md",
                       floatBottomCls,
-                      !propTheme && "border-border/70 bg-background/85 text-muted-foreground",
                     )}
-                    style={
-                      propTheme
-                        ? {
-                          backgroundColor: colorToRgba(theme.background, 0.85),
-                          borderColor: theme.border,
-                          color: theme.textMuted,
-                        }
-                        : undefined
-                    }
+                    style={{
+                      backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.85 : 0.95),
+                      borderColor: theme.border,
+                      color: theme.textMuted,
+                    }}
                   >
                     {effectivePriceScale.invertScale && (
                       <Button
@@ -5582,21 +5588,15 @@ export const AuroraChart = memo(function AuroraChart({
 
                 {/* Corner Scale Controls seated inside the 60/66×22px bottom-right axis intersection */}
                 <div
+                  ref={cornerScaleRef}
                   role="group"
                   aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
-                  className={cn(
-                    "absolute right-0 bottom-0 z-[7] flex h-[22px] w-[60px] sm:w-[66px] items-center justify-center gap-0.5 border-t border-l font-mono text-[10px] leading-none",
-                    !propTheme && "border-border bg-background text-muted-foreground",
-                  )}
-                  style={
-                    propTheme
-                      ? {
-                        backgroundColor: theme.scaleBackground,
-                        borderColor: theme.border,
-                        color: theme.scaleText,
-                      }
-                      : undefined
-                  }
+                  className="absolute right-0 bottom-0 z-[7] flex h-[22px] w-[60px] sm:w-[66px] items-center justify-center gap-0.5 border-t border-l font-mono text-[10px] leading-none"
+                  style={{
+                    backgroundColor: theme.scaleBackground,
+                    borderColor: theme.border,
+                    color: theme.scaleText,
+                  }}
                 >
                   <Button
                     variant="ghost"
@@ -5609,11 +5609,10 @@ export const AuroraChart = memo(function AuroraChart({
                     }
                     title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
                     aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
-                    style={propTheme ? { color: isPct ? theme.text : theme.scaleText } : undefined}
+                    style={{ color: isPct ? theme.text : theme.scaleText }}
                     className={cn(
                       "hidden h-4 min-w-0 px-1 font-mono text-[9.5px] leading-none touch-manipulation sm:inline-flex",
                       isPct && "font-bold text-primary",
-                      !propTheme && isPct && "text-foreground",
                     )}
                   >
                     %
@@ -5629,11 +5628,10 @@ export const AuroraChart = memo(function AuroraChart({
                     }
                     title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
                     aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
-                    style={propTheme ? { color: isLog ? theme.text : theme.scaleText } : undefined}
+                    style={{ color: isLog ? theme.text : theme.scaleText }}
                     className={cn(
                       "hidden h-4 min-w-0 px-1 font-mono text-[9.5px] leading-none touch-manipulation sm:inline-flex",
                       isLog && "font-bold text-primary",
-                      !propTheme && isLog && "text-foreground",
                     )}
                   >
                     Log
@@ -5644,11 +5642,8 @@ export const AuroraChart = memo(function AuroraChart({
                     onClick={handleResetScale}
                     title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
                     aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
-                    style={propTheme ? { color: theme.scaleText } : undefined}
-                    className={cn(
-                      "size-4 min-w-0 p-0 touch-manipulation",
-                      !propTheme && "text-muted-foreground",
-                    )}
+                    style={{ color: theme.scaleText }}
+                    className="size-4 min-w-0 p-0 touch-manipulation"
                   >
                     <RotateCcwIcon className="size-3" />
                   </Button>

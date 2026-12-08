@@ -57,6 +57,9 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
     expect(resolved.isDark).toBe(false);
     expect(resolved.background).toBe("#ffffff");
     expect(resolved.scaleBackground).toBe("#ffffff");
+    expect(resolved.text).toBe("#131722");
+    expect(resolved.textMuted).toBe("#475569");
+    expect(resolved.scaleText).toBe("#131722");
     expect(resolved.bull).toBe("#ffffff");
     expect(resolved.bullBorder).toBe("#111111");
     expect(resolved.bullWick).toBe("#111111");

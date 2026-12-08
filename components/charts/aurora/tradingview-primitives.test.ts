@@ -1740,4 +1740,74 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(r4Label!.x).toBeGreaterThanOrEqual(x2Screen + 6);
     expect(r4Label!.x).toBeLessThan(x2Screen + 40);
   });
+
+  it("keeps distant analysis rail labels and dealing_range internal levels legible with light pill surfaces in light mode", () => {
+    const { ctx, fills, texts } = createMockCtx();
+    const lightTheme = getAuroraTheme(false);
+    const wideMarginViewport: ViewportState = {
+      ...baseViewport,
+      logicalRange: { from: 0, to: 15 },
+      dimensions: { ...baseViewport.dimensions, width: 1000, plotWidth: 935 },
+    };
+    const drBox: TradingBox[] = [
+      {
+        id: "playbook-dealing-range",
+        top: 190,
+        bottom: 110,
+        startBarIndex: 1,
+        endBarIndex: 8,
+        color: "rgba(100, 116, 139, 0.04)",
+        borderColor: "rgba(71, 85, 105, 0.45)",
+        kind: "dealing_range",
+        internalLevels: [{ ratio: 0.618, label: "0.618 OTE", color: "#92400e", dashed: true }],
+      },
+    ];
+    const farRay: TradingSegment = {
+      id: "playbook-liq-bsl",
+      x1: 1,
+      y1: 185,
+      x2: 10,
+      y2: 185,
+      color: "#be123c",
+      lineStyle: "dashed",
+      extend: "right",
+      proximity: 0.2,
+      label: "BSL • 185.00",
+      labelColor: "#be123c",
+      labelBgColor: "rgba(255, 255, 255, 0.96)",
+      labelPosition: "right",
+      labelLane: "analysis",
+      kind: "liquidity",
+    };
+
+    const fvgBox: TradingBox = {
+      id: "playbook-poi-fvg",
+      top: 170,
+      bottom: 140,
+      startBarIndex: 2,
+      endBarIndex: 10,
+      color: "rgba(16, 185, 129, 0.10)",
+      borderColor: "rgba(5, 150, 105, 0.65)",
+      label: "Bull FVG",
+      labelColor: "#065f46",
+      labelBgColor: "rgba(255, 255, 255, 0.92)",
+      midline: true,
+      midlineLabel: "CE 50%",
+      midlineColor: "rgba(5, 150, 105, 0.48)",
+      glassStyle: true,
+      kind: "fvg",
+      direction: "bull",
+    };
+
+    beginLabelFrame();
+    renderBoxes(ctx, [...drBox, fvgBox], wideMarginViewport, times, 474, "overlay", { isDark: false });
+    renderSegments(ctx, [farRay], wideMarginViewport, times, 474, lightTheme);
+    flushLabels(ctx, wideMarginViewport.dimensions.plotWidth, 474);
+
+    expect(texts.some((t) => t.text === "0.618 OTE" && t.color === "#92400e")).toBe(true);
+    expect(texts.some((t) => t.text === "CE 50%" && t.color === "#065f46")).toBe(true);
+    expect(fills.some((f) => f.color === "rgba(255, 255, 255, 0.88)")).toBe(true);
+    expect(fills.some((f) => f.color === "rgba(255, 255, 255, 0.96)")).toBe(true);
+    expect(texts.some((t) => t.text === "BSL")).toBe(true);
+  });
 });

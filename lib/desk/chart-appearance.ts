@@ -146,6 +146,7 @@ export function resolveChartTheme(
           gridCross: "rgba(15, 23, 42, 0.09)",
           border: "rgba(15, 23, 42, 0.12)",
           text: "#131722",
+          textMuted: "#475569",
           scaleText: "#131722",
           crosshair: "rgba(15, 23, 42, 0.35)",
         }
