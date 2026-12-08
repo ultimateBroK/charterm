@@ -38,9 +38,8 @@ import { tv } from '@/lib/utils';
 export const buttonVariants = tv({
   base: [
     'relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap font-medium outline-none',
-    'transition-[background-color,color,border-color,box-shadow,scale] duration-150',
+    'transition-[background-color,color,border-color,box-shadow] duration-150',
     'focus-visible:ring-[3px] focus-visible:ring-ring/40',
-    'active:not-disabled:scale-[0.97] motion-reduce:active:scale-100',
     'disabled:cursor-default disabled:opacity-50 aria-busy:cursor-progress',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
   ],

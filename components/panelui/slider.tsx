@@ -106,7 +106,7 @@ const sliderVariants = tv({
     value: 'shrink-0 tabular-nums text-foreground',
     step: [
       'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none',
-      'transition-[color,background-color,scale] duration-150 hover:bg-foreground/[0.06] hover:text-foreground active:scale-90',
+      'transition-[color,background-color] duration-150 hover:bg-foreground/[0.06] hover:text-foreground',
       'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40',
       '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
     ],

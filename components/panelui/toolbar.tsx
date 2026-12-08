@@ -81,8 +81,8 @@ const toolbarVariants = tv({
     ],
     item: [
       'relative inline-flex h-(--toolbar-item) min-w-(--toolbar-item) shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-(--toolbar-radius) px-[calc((var(--toolbar-item)-var(--toolbar-icon))/2)]',
-      'text-muted-foreground outline-none select-none transition-[color,background-color,scale] duration-150',
-      'hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.94]',
+      'text-muted-foreground outline-none select-none transition-[color,background-color] duration-150',
+      'hover:bg-foreground/[0.06] hover:text-foreground',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       'data-disabled:pointer-events-none data-disabled:opacity-40 disabled:pointer-events-none disabled:opacity-40',
       // Menus opened from the strip keep their button marked while open.
@@ -91,7 +91,7 @@ const toolbarVariants = tv({
       // A button that is only a caret is the options of the tool before it:
       // a slim chevron against that tool, with no fill of its own.
       'has-[>[data-slot=toolbar-caret]:only-child]:w-3.5 has-[>[data-slot=toolbar-caret]:only-child]:min-w-0 has-[>[data-slot=toolbar-caret]:only-child]:px-0',
-      'has-[>[data-slot=toolbar-caret]:only-child]:bg-transparent has-[>[data-slot=toolbar-caret]:only-child]:active:scale-100',
+      'has-[>[data-slot=toolbar-caret]:only-child]:bg-transparent',
       'has-[>[data-slot=toolbar-caret]:only-child]:data-popup-open:bg-transparent',
     ],
     // A chosen tool sits on the marker; the hover fill would hide it.

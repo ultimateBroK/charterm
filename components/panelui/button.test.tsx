@@ -68,5 +68,6 @@ describe("PanelUI Button", () => {
     expect(buttonVariants({ variant: "secondary", size: "sm" })).toContain(
       "bg-secondary"
     );
+    expect(buttonVariants()).not.toMatch(/active:(?:not-disabled:)?scale/);
   });
 });

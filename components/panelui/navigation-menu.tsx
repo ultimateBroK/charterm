@@ -223,7 +223,7 @@ const navigationMenuVariants = tv({
     pills: 'flex flex-wrap gap-2',
     pill: [
       'inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-foreground/[0.07] px-4 text-sm font-medium text-foreground outline-none select-none',
-      'transition-[background-color,scale] duration-150 hover:bg-foreground/[0.11] active:scale-[0.97] motion-reduce:transition-none',
+      'transition-[background-color] duration-150 hover:bg-foreground/[0.11] motion-reduce:transition-none',
       'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
       'data-[icon-only]:w-9 data-[icon-only]:px-0 [&_svg]:size-4 [&_svg]:shrink-0',
     ],

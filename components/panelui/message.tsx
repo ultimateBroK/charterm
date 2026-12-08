@@ -99,7 +99,7 @@ const messageVariants = tv({
     ],
     action: [
       'inline-flex size-8 cursor-pointer items-center justify-center rounded-lg outline-none',
-      'transition-[background-color,color,scale] duration-150 hover:bg-muted hover:text-foreground active:scale-90',
+      'transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground',
       'focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
       'disabled:pointer-events-none disabled:opacity-40',
       'aria-pressed:text-foreground [&_svg]:size-4 [&_svg]:shrink-0',

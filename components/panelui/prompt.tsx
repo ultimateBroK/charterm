@@ -230,7 +230,7 @@ const promptVariants = tv({
     approvalDecline:
       'inline-flex h-7 items-center rounded-full px-3 text-[0.8125rem] font-medium text-foreground outline-none transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring',
     approvalApprove:
-      'inline-flex h-7 items-center rounded-full bg-foreground px-3.5 text-[0.8125rem] font-medium text-background shadow-xs outline-none transition-[opacity,scale] hover:opacity-90 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring',
+      'inline-flex h-7 items-center rounded-full bg-foreground px-3.5 text-[0.8125rem] font-medium text-background shadow-xs outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring',
     taskMark: 'mt-0.5 flex size-4 shrink-0 items-center justify-center',
     // Pops in as the task finishes.
     taskDone:

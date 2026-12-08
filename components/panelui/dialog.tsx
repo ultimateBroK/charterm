@@ -121,8 +121,8 @@ const dialogVariants = tv({
     ],
     close: [
       'absolute end-4 top-4 z-10 inline-flex size-8 cursor-pointer items-center justify-center rounded-full',
-      'bg-muted text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 dark:bg-white/[0.06] dark:ring-1 dark:ring-white/[0.08]',
-      'after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground dark:hover:bg-white/[0.12] active:scale-95',
+      'bg-muted text-muted-foreground outline-none transition-[background-color,color] duration-150 dark:bg-white/[0.06] dark:ring-1 dark:ring-white/[0.08]',
+      'after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground dark:hover:bg-white/[0.12]',
       'focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-4',
     ],
     // Pulled out by the rows' own padding, so a row's text lines up with the

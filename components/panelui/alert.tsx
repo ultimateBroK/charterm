@@ -127,7 +127,7 @@ const alertVariants = tv({
     ],
     close: [
       'relative col-start-3 row-start-1 ms-2 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none',
-      'transition-[background-color,color,scale] duration-150 after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground active:scale-95',
+      'transition-[background-color,color] duration-150 after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground',
       'focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none [&_svg]:size-3.5',
       'group-data-[variant=default]/alert:-me-1 group-data-[variant=default]/alert:mt-0.5',
       'group-data-[variant=plain]/alert:-me-1 group-data-[variant=plain]/alert:-mt-1',

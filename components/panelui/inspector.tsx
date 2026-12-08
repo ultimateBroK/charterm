@@ -66,8 +66,8 @@ const inspectorVariants = tv({
     ],
     tab: [
       'relative z-10 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[14px] outline-none select-none',
-      'text-muted-foreground transition-[color,background-color,scale] duration-150',
-      'hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.94]',
+      'text-muted-foreground transition-[color,background-color] duration-150',
+      'hover:bg-foreground/[0.06] hover:text-foreground',
       'data-active:bg-transparent data-active:text-primary-foreground data-active:hover:bg-transparent',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       'data-disabled:pointer-events-none data-disabled:opacity-40',

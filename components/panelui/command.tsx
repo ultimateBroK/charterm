@@ -82,7 +82,7 @@ const commandVariants = tv({
     ],
     inputAction: [
       'inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg ps-2.5 pe-1 text-sm text-muted-foreground outline-none',
-      'transition-[background-color,color,scale] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.97]',
+      'transition-[background-color,color] duration-150 hover:bg-accent hover:text-foreground',
       'focus-visible:ring-[3px] focus-visible:ring-ring/30',
     ],
     body: 'flex min-h-0 flex-1',
@@ -115,12 +115,12 @@ const commandVariants = tv({
     footerBar: 'flex items-center gap-1',
     footerButton: [
       'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none',
-      'transition-[background-color,color,scale] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.96]',
+      'transition-[background-color,color] duration-150 hover:bg-accent hover:text-foreground',
       'focus-visible:ring-[3px] focus-visible:ring-ring/30 data-popup-open:bg-accent [&_svg]:size-4',
     ],
     footerAction: [
       'inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-lg ps-2.5 pe-1 text-[0.8125rem] font-medium text-foreground outline-none',
-      'transition-[background-color,scale] duration-150 hover:bg-accent active:scale-[0.97] focus-visible:ring-[3px] focus-visible:ring-ring/30',
+      'transition-[background-color] duration-150 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/30',
       'data-popup-open:bg-accent',
     ],
     footerDivider: 'mx-1 h-4 w-px bg-border',

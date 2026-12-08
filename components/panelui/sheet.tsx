@@ -155,8 +155,8 @@ const sheetVariants = tv({
     ],
     close: [
       'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full',
-      'bg-muted text-muted-foreground outline-none transition-[background-color,color,scale] duration-150',
-      'after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground active:scale-95',
+      'bg-muted text-muted-foreground outline-none transition-[background-color,color] duration-150',
+      'after:absolute after:-inset-1.5 hover:bg-foreground/10 hover:text-foreground',
       'focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
     ],
     closeCorner: 'absolute end-4 top-4 z-10',

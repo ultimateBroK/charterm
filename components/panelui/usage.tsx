@@ -96,7 +96,7 @@ const usageVariants = tv({
   slots: {
     trigger: [
       'group/usage relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 text-foreground outline-none',
-      'transition-[background-color,scale,color] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100',
+      'transition-[background-color,color] duration-150 ease-out',
       'focus-visible:ring-[3px] focus-visible:ring-ring/30 data-popup-open:bg-accent',
       'tabular-nums',
     ],

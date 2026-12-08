@@ -93,9 +93,9 @@ const comboboxVariants = tv({
     ],
     action: [
       'inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none',
-      'transition-[background-color,color,scale] duration-150 hover:bg-accent hover:text-foreground active:scale-90',
+      'transition-[background-color,color] duration-150 hover:bg-accent hover:text-foreground',
       'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
-      'motion-reduce:transition-none motion-reduce:active:scale-100',
+      'motion-reduce:transition-none',
       '[&_svg:not([class*=size-])]:size-4',
     ],
     chevron: 'transition-transform duration-200 motion-reduce:transition-none',

@@ -193,8 +193,8 @@ const navRailVariants = tv({
     ],
     trigger: [
       'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none',
-      'transition-[background-color,color,scale] duration-150 hover:bg-foreground/[0.06] hover:text-foreground',
-      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-95 motion-reduce:transition-none',
+      'transition-[background-color,color] duration-150 hover:bg-foreground/[0.06] hover:text-foreground',
+      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none',
     ],
     triggerGlyph: `size-4 transition-transform duration-300 ${EASE} motion-reduce:transition-none`,
     group: 'flex flex-col gap-0.5',
@@ -275,8 +275,8 @@ const navRailVariants = tv({
     branch: 'group/branch relative flex w-full flex-col',
     toggle: [
       'absolute end-1 top-5 z-20 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 outline-none',
-      'transition-[opacity,background-color,color,scale] duration-150 hover:bg-foreground/[0.06] hover:text-foreground',
-      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:scale-95 motion-reduce:transition-none',
+      'transition-[opacity,background-color,color] duration-150 hover:bg-foreground/[0.06] hover:text-foreground',
+      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none',
       'group-data-[solid-active]/branch:text-primary-foreground/80',
     ],
     chevron: `size-3.5 shrink-0 opacity-70 transition-transform duration-200 ${EASE} motion-reduce:transition-none`,
