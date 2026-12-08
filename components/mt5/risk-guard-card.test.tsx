@@ -181,4 +181,20 @@ describe("RiskGuardCard Component", () => {
     expect(html).toContain("Quy định tin tức &amp; cuối tuần (Propr)");
     expect(html).toContain("+8.0% mục tiêu");
   });
+
+  it("renders RangeMeter gauges and full-view Equity Survival & R-Multiple Runway meters without NaN", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <RiskGuardCard account={mockAccount} isFullView={true} />
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain('role="meter"');
+    expect(html).toContain('data-slot="risk-survival-meters"');
+    expect(html).toContain("Equity Corridor &amp; Survival Meter");
+    expect(html).toContain("R-Multiple Runway &amp; Risk Budget");
+    expect(html).toContain("Daily R Runway");
+    expect(html).toContain("Max DD R Runway");
+    expect(html).not.toContain("NaN");
+  });
 });

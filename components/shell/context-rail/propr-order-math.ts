@@ -373,3 +373,30 @@ export function computePositionPassAndBreachPrices(params: {
 
   return { estimatedPassPrice, estimatedBreachPrice };
 }
+
+/**
+ * Computes estimated PnL (USD) and signed distance (%) for a TP/SL trigger price.
+ */
+export function computeTpSlEstimatedPnl(params: {
+  side: ProprOrderSide;
+  entryPrice: number;
+  triggerPrice: number;
+  quantityBase: number;
+}): { estPnl: number; distancePct: number } | null {
+  const { side, entryPrice, triggerPrice, quantityBase } = params;
+  if (
+    !Number.isFinite(entryPrice) ||
+    entryPrice <= 0 ||
+    !Number.isFinite(triggerPrice) ||
+    triggerPrice <= 0 ||
+    !Number.isFinite(quantityBase) ||
+    quantityBase <= 0
+  ) {
+    return null;
+  }
+  const priceMove = side === "buy" ? triggerPrice - entryPrice : entryPrice - triggerPrice;
+  return {
+    estPnl: priceMove * quantityBase,
+    distancePct: (priceMove / entryPrice) * 100,
+  };
+}

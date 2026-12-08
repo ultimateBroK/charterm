@@ -256,6 +256,9 @@ describe("TerminalBottomDock", () => {
 
     expect(html).toContain("Show Med+");
     expect(html).toContain("Show All");
+    expect(html).not.toContain('data-slot="scroll-area"');
+    expect(html).not.toContain("min-h-[116px]");
+    expect(html).toContain("m-auto");
   });
 
   it("orients dock toggle downward when open, upward when collapsed, and avoids orphan dot on empty positions", () => {
@@ -418,6 +421,9 @@ describe("TerminalBottomDock", () => {
 
     expect(html).toContain("Open Orders");
     expect(html).toContain('data-slot="open-orders-table"');
+    expect(html).toContain('data-slot="orders-execution-deck"');
+    expect(html).toContain('data-slot="order-deck-row"');
+    expect(html).not.toContain('data-slot="scroll-area"');
     expect(html).toContain("XAUUSD");
     expect(html).toContain("take_profit_market");
     expect(html).toContain("$3809.39");

@@ -46,6 +46,8 @@ export interface CollapsibleContentProps {
   className?: string;
   innerClassName?: string;
   keepMountedAfterOpen?: boolean;
+  /** Uses a snappier 180ms transition for compact inline controls instead of 240ms. */
+  fast?: boolean;
 }
 
 /**
@@ -58,7 +60,9 @@ export function CollapsibleContent({
   className,
   innerClassName,
   keepMountedAfterOpen = false,
+  fast = false,
 }: CollapsibleContentProps) {
+  const settleDelayMs = fast ? 220 : 300;
   const [rendered, setRendered] = useState(open);
   const [expanded, setExpanded] = useState(open);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -108,7 +112,7 @@ export function CollapsibleContent({
           timerRef.current = window.setTimeout(() => {
             timerRef.current = null;
             setIsTransitioning(false);
-          }, 300);
+          }, settleDelayMs);
           return () => {
             if (timerRef.current !== null) {
               window.clearTimeout(timerRef.current);
@@ -126,7 +130,7 @@ export function CollapsibleContent({
         timerRef.current = window.setTimeout(() => {
           timerRef.current = null;
           setIsTransitioning(false);
-        }, 300);
+        }, settleDelayMs);
         return () => {
           cancelAnimationFrame(raf1);
           cancelAnimationFrame(raf2);
@@ -156,14 +160,14 @@ export function CollapsibleContent({
     }
 
     setIsTransitioning(true);
-    timerRef.current = window.setTimeout(settleClose, 300);
+    timerRef.current = window.setTimeout(settleClose, settleDelayMs);
     return () => {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
         timerRef.current = null;
       }
     };
-  }, [open, rendered, settleClose]);
+  }, [open, rendered, settleClose, settleDelayMs]);
 
   const handleTransitionEnd = useCallback<React.TransitionEventHandler<HTMLDivElement>>(
     (e) => {
@@ -194,7 +198,8 @@ export function CollapsibleContent({
       aria-hidden={isDormant || undefined}
       inert={isDormant ? true : undefined}
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "grid transition-[grid-template-rows,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        fast ? "duration-[180ms]" : "duration-[240ms]",
         isTransitioning && "will-change-[grid-template-rows,opacity]",
         expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         isDormant && "invisible pointer-events-none",
@@ -204,7 +209,8 @@ export function CollapsibleContent({
       <div className="min-h-0 overflow-hidden [contain:layout_style_paint]">
         <div
           className={cn(
-            "transition-transform duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "transition-transform ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            fast ? "duration-[180ms]" : "duration-[240ms]",
             isTransitioning && "will-change-transform",
             expanded ? "translate-y-0" : "-translate-y-1.5",
             innerClassName,

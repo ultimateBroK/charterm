@@ -56,8 +56,15 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
+import { RangeMeter, type RangeMeterColor } from "@/components/panelui/range-meter";
 
 function riskStatusToProgressColor(status: RiskStatusLevel): ProgressColor {
+  if (status === "safe") return "success";
+  if (status === "warning") return "warning";
+  return "destructive";
+}
+
+function riskStatusToMeterColor(status: RiskStatusLevel): RangeMeterColor {
   if (status === "safe") return "success";
   if (status === "warning") return "warning";
   return "destructive";
@@ -373,15 +380,23 @@ export function RiskGuardCard({
   return (
     <div
       className={cn(
-        "bg-card relative overflow-hidden rounded-xl border border-border text-card-foreground p-4 sm:p-5 transition-colors duration-200 hover:border-border-strong",
+        "bg-card relative rounded-xl border border-border text-card-foreground transition-colors duration-200 hover:border-border-strong flex flex-col",
+        isFullView
+          ? "p-3 sm:p-3.5 lg:min-h-full justify-between gap-2"
+          : "p-4 sm:p-5",
         className
       )}
     >
       {/* Top Semantic Hairline */}
-      <div className="absolute inset-x-0 top-0 h-[1.5px] bg-primary/60" />
+      <div className="absolute inset-x-3 top-0 h-[1.5px] rounded-full bg-primary/60 pointer-events-none" />
 
       {/* 1. Header row: firm brand badge, auto-detect status, controls */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/75">
+      <div
+        className={cn(
+          "relative z-10 flex flex-wrap items-center justify-between gap-2.5 border-b border-border/75",
+          isFullView ? "pb-2.5" : "pb-3.5"
+        )}
+      >
         {/* Left: Brand Identity & Auto-detect Pill */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Brand Icon Shield */}
@@ -829,20 +844,30 @@ export function RiskGuardCard({
       </div>
 
       {/* 2. Metrics 4-column bento grid (Risk Buffers First) */}
-      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3">
+      <div
+        className={cn(
+          "relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",
+          isFullView ? "gap-2.5" : "gap-3.5 pt-3"
+        )}
+      >
         {/* Card 1: Khoảng đệm lỗ ngày (Daily Drawdown) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-colors relative overflow-hidden group">
+        <div
+          className={cn(
+            "rounded-xl flex flex-col justify-between gap-1.5 border border-border bg-card/60 hover:border-primary/40 transition-colors relative min-w-0 group",
+            isFullView ? "p-3" : "p-3.5"
+          )}
+        >
           <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-foreground font-semibold flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span className="text-foreground font-semibold flex items-center gap-2 min-w-0">
                 <div className="size-6 rounded-md bg-warn/15 text-warn ring-1 ring-warn/30 flex items-center justify-center shrink-0">
                   <FlameIcon className="size-3.5" />
                 </div>
-                <span>{isVi ? "Đệm lỗ ngày" : "Daily DD Buffer"}</span>
+                <span className="truncate">{isVi ? "Đệm lỗ ngày" : "Daily DD Buffer"}</span>
               </span>
               <span
                 className={cn(
-                  "font-mono tabular-nums font-bold text-xs px-2 py-0.5 rounded border",
+                  "font-mono tabular-nums font-bold text-xs px-2 py-0.5 rounded border shrink-0",
                   risk.daily.status === "safe" && "text-bull bg-bull/15 border-bull/30",
                   risk.daily.status === "warning" && "text-warn bg-warn/15 border-warn/30",
                   (risk.daily.status === "danger" || risk.daily.status === "breached") &&
@@ -858,7 +883,7 @@ export function RiskGuardCard({
               </span>
             </div>
 
-            <div className="mt-2.5 flex items-baseline justify-between">
+            <div className={cn("flex items-baseline justify-between", isFullView ? "mt-1.5" : "mt-2.5")}>
               <div
                 className={cn(
                   "text-xl sm:text-2xl font-bold font-sans tracking-tight tabular-nums",
@@ -876,7 +901,7 @@ export function RiskGuardCard({
             </div>
           </div>
           {/* Live countdown & prop firm formula bar */}
-          <div className="mt-2 flex items-center justify-between px-2 py-1 rounded bg-muted/40 dark:bg-white/[0.04] border border-border/40 text-[11px] font-mono tabular-nums">
+          <div className={cn("flex items-center justify-between px-2 py-1 rounded bg-muted/40 dark:bg-white/[0.04] border border-border/40 text-[11px] font-mono tabular-nums", isFullView ? "mt-1.5" : "mt-2")}>
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <ClockIcon className="size-3 shrink-0 text-warn" />
               <span className="inline-flex items-baseline gap-1">
@@ -938,7 +963,7 @@ export function RiskGuardCard({
               size="sm"
               color={riskStatusToProgressColor(risk.daily.status)}
             />
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono tabular-nums">
               <span>
                 {isVi ? "Đầu ngày:" : "Day start:"}{" "}
                 <strong className="text-foreground font-bold">
@@ -952,7 +977,7 @@ export function RiskGuardCard({
                 </strong>
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono tabular-nums pt-1 border-t border-border/20">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono tabular-nums pt-1 border-t border-border/20">
               <span title={isVi ? "Đã chốt kể từ giờ reset" : "Realized since reset"}>
                 {isVi ? "Chốt:" : "Clsd:"}{" "}
                 <strong className={cn(risk.daily.closedPnlToday >= 0 ? "text-bull" : "text-bear", "font-bold font-mono")}>
@@ -984,18 +1009,23 @@ export function RiskGuardCard({
         </div>
 
         {/* Card 2: Khoảng đệm lỗ tối đa (Max Drawdown) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-colors relative overflow-hidden group">
+        <div
+          className={cn(
+            "rounded-xl flex flex-col justify-between gap-1.5 border border-border bg-card/60 hover:border-primary/40 transition-colors relative min-w-0 group",
+            isFullView ? "p-3" : "p-3.5"
+          )}
+        >
           <div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-foreground font-semibold flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span className="text-foreground font-semibold flex items-center gap-2 min-w-0">
                 <div className="size-6 rounded-md bg-primary/15 text-primary ring-1 ring-primary/30 flex items-center justify-center shrink-0">
                   <ShieldAlertIcon className="size-3.5" />
                 </div>
-                <span>{isVi ? "Đệm lỗ tối đa (Max DD)" : "Max DD Buffer"}</span>
+                <span className="truncate">{isVi ? "Đệm lỗ tối đa (Max DD)" : "Max DD Buffer"}</span>
               </span>
               <span
                 className={cn(
-                  "font-mono tabular-nums font-bold text-xs px-2 py-0.5 rounded border",
+                  "font-mono tabular-nums font-bold text-xs px-2 py-0.5 rounded border shrink-0",
                   risk.maxDrawdown.status === "safe" && "text-bull bg-bull/15 border-bull/30",
                   risk.maxDrawdown.status === "warning" && "text-warn bg-warn/15 border-warn/30",
                   (risk.maxDrawdown.status === "danger" || risk.maxDrawdown.status === "breached") &&
@@ -1011,7 +1041,7 @@ export function RiskGuardCard({
               </span>
             </div>
 
-            <div className="mt-2.5 flex items-baseline justify-between">
+            <div className="mt-2.5 flex items-baseline justify-between gap-2">
               <div
                 className={cn(
                   "text-xl sm:text-2xl font-bold font-sans tracking-tight tabular-nums",
@@ -1023,19 +1053,32 @@ export function RiskGuardCard({
               >
                 <RollingNumber value={risk.maxDrawdown.bufferRemaining} format={{ style: "currency", currency: "USD" }} />
               </div>
-              <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-semibold">
+              <span className="text-[11px] text-muted-foreground font-mono tabular-nums font-semibold shrink-0">
                 {isVi ? "tối đa" : "max"} -{risk.maxDrawdown.limitPercent}%
               </span>
             </div>
           </div>
 
-          <div className="mt-3 space-y-1.5">
+          <div className="my-0.5">
+            <RangeMeter
+              size="compact"
+              ticks={25}
+              min={0}
+              max={100}
+              value={Math.min(100, Math.max(0, risk.maxDrawdown.bufferPercent))}
+              color={riskStatusToMeterColor(risk.maxDrawdown.status)}
+              label={isVi ? "Mức đệm lỗ tối đa" : "Max DD Buffer Meter"}
+              formatValue={(v) => `${v.toFixed(0)}%`}
+            />
+          </div>
+
+          <div className="space-y-1.5">
             <Progress
               value={Math.min(100, Math.max(3, risk.maxDrawdown.bufferPercent))}
               size="sm"
               color={riskStatusToProgressColor(risk.maxDrawdown.status)}
             />
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono tabular-nums">
               <span>
                 {isVi ? "Ngưỡng vi phạm:" : "Hard stop:"}{" "}
                 <strong className="text-foreground font-bold">
@@ -1043,14 +1086,19 @@ export function RiskGuardCard({
                 </strong>
               </span>
               <span className="text-foreground/90 font-semibold font-mono tabular-nums">
-                {risk.maxDrawdown.bufferPercent.toFixed(0)}% {isVi ? "đệm" : "buffer"}
+                {risk.maxDrawdown.remainingInR.toFixed(1)}R · {risk.maxDrawdown.bufferPercent.toFixed(0)}% {isVi ? "đệm" : "buffer"}
               </span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Tiến độ mục tiêu (Profit Target) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-colors relative overflow-hidden group">
+        <div
+          className={cn(
+            "rounded-xl flex flex-col justify-between gap-1.5 border border-border bg-card/60 hover:border-primary/40 transition-colors relative min-w-0 group",
+            isFullView ? "p-3" : "p-3.5"
+          )}
+        >
           <div>
             <div className="flex items-center justify-between text-xs gap-1">
               <div className="flex items-center gap-2 min-w-0">
@@ -1224,13 +1272,36 @@ export function RiskGuardCard({
             </div>
           </div>
 
-          <div className="mt-3 space-y-1.5">
+          <div className="my-0.5">
+            <RangeMeter
+              size="compact"
+              ticks={25}
+              min={0}
+              max={100}
+              value={Math.min(100, Math.max(0, risk.profitTarget.progressPercent))}
+              color={
+                risk.profitTarget.isAchieved
+                  ? "success"
+                  : risk.profitTarget.currentProfit < 0
+                    ? "warning"
+                    : "success"
+              }
+              label={isVi ? "Tiến độ mục tiêu lợi nhuận" : "Profit Target Meter"}
+              formatValue={(v) =>
+                config.profitTargetPercent === 0 && !risk.profitTarget.isCustom
+                  ? "Funded"
+                  : `${v.toFixed(1)}%`
+              }
+            />
+          </div>
+
+          <div className="space-y-1.5">
             <Progress
               value={Math.min(100, Math.max(0, risk.profitTarget.progressPercent))}
               size="sm"
               color="success"
             />
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono tabular-nums">
               <span>
                 {risk.profitTarget.isAchieved ? (
                   <strong className="text-bull font-bold flex items-center gap-1">
@@ -1258,9 +1329,14 @@ export function RiskGuardCard({
         </div>
 
         {/* Card 4: Ngày hợp lệ (Minimum Trading Days / Profitable Days) */}
-        <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border bg-card/60 hover:border-primary/40 transition-colors relative overflow-hidden group">
+        <div
+          className={cn(
+            "rounded-xl flex flex-col justify-between gap-1.5 border border-border bg-card/60 hover:border-primary/40 transition-colors relative min-w-0 group",
+            isFullView ? "p-3" : "p-3.5"
+          )}
+        >
           <div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <span
                 className="text-foreground font-semibold flex items-center gap-2"
                 title={
@@ -1325,7 +1401,32 @@ export function RiskGuardCard({
             </div>
           </div>
 
-          <div className="mt-3 space-y-1.5">
+          <div className="my-0.5">
+            <RangeMeter
+              size="compact"
+              ticks={25}
+              min={0}
+              max={
+                risk.tradingDays.minRequiredDays > 0
+                  ? risk.tradingDays.minRequiredDays
+                  : Math.max(5, risk.tradingDays.currentDays, risk.accountAgeDays)
+              }
+              value={
+                risk.tradingDays.minRequiredDays > 0
+                  ? Math.min(risk.tradingDays.minRequiredDays, risk.tradingDays.currentDays)
+                  : risk.tradingDays.currentDays
+              }
+              color={risk.tradingDays.isRequirementMet ? "success" : "info"}
+              label={isVi ? "Tiến độ ngày giao dịch" : "Trading Days Meter"}
+              formatValue={(v) =>
+                risk.tradingDays.minRequiredDays > 0
+                  ? `${v}/${risk.tradingDays.minRequiredDays}d`
+                  : `${v}d`
+              }
+            />
+          </div>
+
+          <div className="space-y-1.5">
             <Progress
               value={
                 risk.tradingDays.minRequiredDays > 0
@@ -1341,7 +1442,7 @@ export function RiskGuardCard({
               size="sm"
               color={risk.tradingDays.isRequirementMet ? "success" : "info"}
             />
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground font-mono tabular-nums">
               <span>
                 {risk.tradingDays.type === "profitable_days" ? (
                   <span>
@@ -1383,7 +1484,12 @@ export function RiskGuardCard({
 
       {/* 3. Playbook 2026 rules ribbon */}
       {(risk.selectedModel || risk.config.firm === "propr") && (
-        <div className="relative z-10 mt-3 p-2.5 sm:p-3 rounded-xl bg-muted/30 border border-border/80 text-xs font-sans">
+        <div
+          className={cn(
+            "relative z-10 rounded-xl bg-muted/30 border border-border/80 text-xs font-sans",
+            isFullView ? "p-2" : "mt-3 p-2.5 sm:p-3"
+          )}
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
             {/* Drawdown & Daily hard stop */}
             <div className="flex items-start gap-2.5 p-2 rounded-lg bg-card/60 border border-border/80 hover:border-border-strong transition-colors">
@@ -1479,8 +1585,13 @@ export function RiskGuardCard({
         </div>
       )}
 
-      {/* 4. Product-specific config bar */}
-      <div className="relative z-10 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2.5">
+      {/* 3b. Product-specific config bar */}
+      <div
+        className={cn(
+          "relative z-10 flex flex-wrap items-center justify-between gap-2",
+          !isFullView && "pt-3 pb-1"
+        )}
+      >
         {/* Product selector buttons */}
         <ButtonGroup
           aria-label={isVi ? "Nhóm sản phẩm giao dịch" : "Asset class"}
@@ -1506,7 +1617,7 @@ export function RiskGuardCard({
         </ButtonGroup>
 
         {/* Product-specific rule snippet */}
-        <div className="text-xs font-mono tabular-nums px-3 py-1.5 rounded-xl bg-muted/40 dark:bg-card/40 border border-border flex flex-wrap items-center gap-3 text-muted-foreground">
+        <div className="text-xs font-mono tabular-nums px-3 py-1 rounded-xl bg-muted/40 dark:bg-card/40 border border-border flex flex-wrap items-center gap-2.5 text-muted-foreground">
           <span>
             {isVi ? "Đòn bẩy:" : "Lev:"}{" "}
             <strong className="text-foreground font-bold">{risk.activeProductRule.maxLeverage}</strong>
@@ -1524,50 +1635,244 @@ export function RiskGuardCard({
         </div>
       </div>
 
-      {/* 4. Product rules drawer / expanded section */}
-      {isFullView && (
-        <div className="relative z-10 mt-5 pt-4 border-t border-border/75 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="rounded-xl p-3.5 bg-card/60 border border-border space-y-2">
-            <div className="font-bold text-foreground flex items-center gap-2">
-              <div
-                className="size-7 rounded-lg flex items-center justify-center shrink-0"
-                style={{
-                  backgroundColor: isDark ? `${theme.accentColor}18` : `${effectiveAccentColor}15`,
-                  color: effectiveAccentColor,
-                  boxShadow: `inset 0 0 0 1px ${effectiveAccentColor}35`,
-                }}
-              >
-                <ShieldCheckIcon className="size-4" />
-              </div>
-              <span>
-                {isVi ? `Quy định tin tức & cuối tuần (${displayFirmName})` : `News & Weekend Rules (${displayFirmName})`}
-              </span>
-            </div>
-            <div className="space-y-1.5 text-muted-foreground text-[11px] leading-relaxed">
-              <div>
-                • <strong className="text-foreground font-bold">{isVi ? "Tin tức:" : "News:"}</strong> {getProductNewsRule(risk.activeProductRule, isVi ? "vi" : "en")}
-              </div>
-              <div>
-                • <strong className="text-foreground font-bold">{isVi ? "Cuối tuần:" : "Weekend:"}</strong> {getProductWeekendRule(risk.activeProductRule, isVi ? "vi" : "en")}
-              </div>
-            </div>
-          </div>
+      {/* 4. Unified Full-view Bottom Band: Survival Corridor + R-Runway + News & Capital Tip (fits 1 viewport without scroll) */}
+      {isFullView && (() => {
+        const corridorMin = risk.maxDrawdown.breachThresholdLevel;
+        const rawTargetCap =
+          risk.profitTarget.targetAmount > 0
+            ? risk.accountStartingCapital + risk.profitTarget.targetAmount
+            : risk.accountStartingCapital * 1.1;
+        const corridorMax = Math.max(corridorMin + 1, rawTargetCap, risk.currentEquity);
+        const clampedEquity = Math.min(corridorMax, Math.max(corridorMin, risk.currentEquity));
+        const dailyFloorMarker =
+          risk.daily.breachThresholdLevel > corridorMin &&
+          risk.daily.breachThresholdLevel < corridorMax
+            ? risk.daily.breachThresholdLevel
+            : undefined;
+        const oneR = Math.max(1, risk.config.oneRAmount);
+        const targetRRemaining =
+          risk.profitTarget.targetAmount > 0
+            ? risk.profitTarget.remainingAmount / oneR
+            : null;
+        const runwayRows = [
+          {
+            id: "daily-runway",
+            label: isVi ? "Đệm R trong ngày" : "Daily R Runway",
+            valueText: `${risk.daily.remainingInR.toFixed(1)}R`,
+            pct: risk.daily.bufferPercent,
+            barCls:
+              risk.daily.status === "safe"
+                ? "bg-bull"
+                : risk.daily.status === "warning"
+                  ? "bg-warn"
+                  : "bg-bear",
+            toneCls:
+              risk.daily.status === "safe"
+                ? "text-bull"
+                : risk.daily.status === "warning"
+                  ? "text-warn"
+                  : "text-bear",
+          },
+          {
+            id: "max-runway",
+            label: isVi ? "Đệm R toàn tài khoản" : "Max DD R Runway",
+            valueText: `${risk.maxDrawdown.remainingInR.toFixed(1)}R`,
+            pct: risk.maxDrawdown.bufferPercent,
+            barCls:
+              risk.maxDrawdown.status === "safe"
+                ? "bg-bull"
+                : risk.maxDrawdown.status === "warning"
+                  ? "bg-warn"
+                  : "bg-bear",
+            toneCls:
+              risk.maxDrawdown.status === "safe"
+                ? "text-bull"
+                : risk.maxDrawdown.status === "warning"
+                  ? "text-warn"
+                  : "text-bear",
+          },
+          {
+            id: "target-runway",
+            label: isVi ? "Tiến độ đạt Target" : "Target Progress",
+            valueText:
+              targetRRemaining != null
+                ? risk.profitTarget.isAchieved
+                  ? isVi
+                    ? "Đạt 100%"
+                    : "Achieved"
+                  : `${targetRRemaining.toFixed(1)}R ${isVi ? "còn lại" : "to go"}`
+                : isVi
+                  ? "Không áp Target"
+                  : "Funded",
+            pct: risk.profitTarget.progressPercent,
+            barCls: "bg-info",
+            toneCls: risk.profitTarget.isAchieved ? "text-bull" : "text-info",
+          },
+        ];
 
-          <div className="rounded-xl p-3.5 bg-card/60 border border-border space-y-2">
-            <div className="font-bold text-foreground flex items-center gap-2">
-              <div className="size-7 rounded-lg flex items-center justify-center shrink-0 bg-bull/15 text-bull ring-1 ring-bull/30">
-                <TargetIcon className="size-4" />
+        return (
+          <div
+            data-slot="risk-survival-meters"
+            className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-2.5 text-xs"
+          >
+            {/* Col 1: Equity Survival Corridor Meter */}
+            <div className="lg:col-span-5 rounded-xl p-3 bg-card/60 border border-border flex flex-col justify-between gap-2 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="size-6 rounded-md bg-bull/15 text-bull ring-1 ring-bull/30 flex items-center justify-center shrink-0">
+                    <TrendingUpIcon className="size-3.5" />
+                  </div>
+                  <h4 className="text-xs font-bold text-foreground truncate">
+                    {isVi ? "Thước đo sinh tồn & Hành lang Equity" : "Equity Corridor & Survival Meter"}
+                  </h4>
+                </div>
+                <Badge
+                  variant={statusBadge.variant}
+                  size="sm"
+                  className="font-mono tabular-nums font-bold shrink-0"
+                >
+                  {isVi ? "An toàn" : "Safety"} {risk.safetyScore}/100
+                </Badge>
               </div>
-              <span>{isVi ? "Khuyến nghị quản trị vốn cho sản phẩm" : "Capital Allocation Tip"}</span>
+
+              <div className="px-0.5">
+                <RangeMeter
+                  size="compact"
+                  ticks={39}
+                  min={corridorMin}
+                  max={corridorMax}
+                  value={clampedEquity}
+                  marker={dailyFloorMarker}
+                  color={riskStatusToMeterColor(risk.overallStatus)}
+                  label={isVi ? "Vị trí Equity hiện tại trong hành lang rủi ro" : "Current equity position within survival corridor"}
+                  formatValue={(v) => formatCurrency(v)}
+                />
+                <RangeMeter.Scale
+                  className="mt-1 font-mono text-[11px] tabular-nums"
+                  start={`Hard Stop ${formatCurrency(corridorMin, { roundWhole: true })}`}
+                  end={`${
+                    risk.profitTarget.targetAmount > 0
+                      ? isVi
+                        ? "Mục tiêu"
+                        : "Target"
+                      : isVi
+                        ? "Mốc +10%"
+                        : "+10% Ref"
+                  } ${formatCurrency(corridorMax, { roundWhole: true })}`}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-0.5 pt-1.5 border-t border-border/40 text-[11px] font-mono tabular-nums text-muted-foreground">
+                <span>
+                  {isVi ? "Sàn ngày:" : "Daily floor:"}{" "}
+                  <strong className="text-foreground">{formatCurrency(risk.daily.breachThresholdLevel)}</strong>
+                </span>
+                <span>
+                  {isVi ? "Vốn gốc:" : "Initial:"}{" "}
+                  <strong className="text-foreground">{formatCurrency(risk.accountStartingCapital, { roundWhole: true })}</strong>
+                </span>
+                <span>
+                  Equity:{" "}
+                  <strong className="text-bull">{formatCurrency(risk.currentEquity)}</strong>
+                </span>
+              </div>
             </div>
-            <p className="text-muted-foreground text-[11px] leading-relaxed">
-              {isVi
-                ? `Với ${risk.activeProductRule.nameVi}, mức rủi ro tối ưu là ${risk.activeProductRule.recommendedRiskPerTrade}. Đệm ngày hiện còn ${formatCurrency(risk.daily.bufferRemaining)}, khuyến nghị chỉ đi tối đa ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (risk.config.oneRAmount || 500))))} vị thế với khối lượng chuẩn để đảm bảo an toàn.`
-                : `For ${risk.activeProductRule.name}, recommended risk is ${risk.activeProductRule.recommendedRiskPerTrade}. Daily buffer is ${formatCurrency(risk.daily.bufferRemaining)}; recommend at most ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (risk.config.oneRAmount || 500))))} standard position(s).`}
-            </p>
+
+            {/* Col 2: R-Multiple Risk Runway Meter */}
+            <div className="lg:col-span-4 rounded-xl p-3 bg-card/60 border border-border flex flex-col justify-between gap-2 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="size-6 rounded-md bg-primary/15 text-primary ring-1 ring-primary/30 flex items-center justify-center shrink-0">
+                    <SlidersHorizontalIcon className="size-3.5" />
+                  </div>
+                  <h4 className="text-xs font-bold text-foreground truncate">
+                    {isVi ? "Độ bền R-Multiple & Ngân sách rủi ro" : "R-Multiple Runway & Risk Budget"}
+                  </h4>
+                </div>
+                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-muted/50 border border-border/50 text-foreground tabular-nums shrink-0">
+                  1R = ${oneR}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {runwayRows.map((row) => {
+                  const clampedPct = Math.min(100, Math.max(0, row.pct));
+                  const litCount = Math.round((clampedPct / 100) * 20);
+                  return (
+                    <div key={row.id} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                        <span className="text-muted-foreground truncate">{row.label}</span>
+                        <span className={cn("font-bold shrink-0", row.toneCls)}>
+                          {row.valueText} ({clampedPct.toFixed(0)}%)
+                        </span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="flex h-2 w-full items-stretch gap-[2px]"
+                      >
+                        {Array.from({ length: 20 }, (_, idx) => (
+                          <span
+                            key={idx}
+                            className={cn(
+                              "flex-1 rounded-[1.5px] transition-colors",
+                              idx < litCount ? row.barCls : "bg-muted-foreground/20",
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Col 3: News/Weekend Rules & Capital Allocation Tip */}
+            <div className="lg:col-span-3 rounded-xl p-3 bg-card/60 border border-border flex flex-col justify-between gap-2 min-w-0">
+              <div className="space-y-1.5">
+                <div className="font-bold text-foreground flex items-center gap-2 text-xs">
+                  <div
+                    className="size-6 rounded-md flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: isDark ? `${theme.accentColor}18` : `${effectiveAccentColor}15`,
+                      color: effectiveAccentColor,
+                      boxShadow: `inset 0 0 0 1px ${effectiveAccentColor}35`,
+                    }}
+                  >
+                    <ShieldCheckIcon className="size-3.5" />
+                  </div>
+                  <span className="truncate">
+                    {isVi ? `Quy định tin tức & cuối tuần (${displayFirmName})` : `News & Weekend Rules (${displayFirmName})`}
+                  </span>
+                </div>
+                <div className="space-y-0.5 text-muted-foreground text-[11px] leading-snug">
+                  <div>
+                    • <strong className="text-foreground font-semibold">{isVi ? "Tin tức:" : "News:"}</strong>{" "}
+                    {getProductNewsRule(risk.activeProductRule, isVi ? "vi" : "en")}
+                  </div>
+                  <div>
+                    • <strong className="text-foreground font-semibold">{isVi ? "Cuối tuần:" : "Weekend:"}</strong>{" "}
+                    {getProductWeekendRule(risk.activeProductRule, isVi ? "vi" : "en")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-1.5 border-t border-border/40 space-y-1">
+                <div className="font-bold text-foreground flex items-center gap-1.5 text-[11px]">
+                  <TargetIcon className="size-3.5 text-bull shrink-0" />
+                  <span className="truncate">
+                    {isVi ? "Khuyến nghị quản trị vốn cho sản phẩm" : "Capital Allocation Tip"}
+                  </span>
+                </div>
+                <p className="text-muted-foreground text-[11px] leading-snug">
+                  {isVi
+                    ? `Với ${risk.activeProductRule.nameVi}, rủi ro tối ưu ${risk.activeProductRule.recommendedRiskPerTrade}. Đệm ngày ${formatCurrency(risk.daily.bufferRemaining)} → tối đa ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (risk.config.oneRAmount || 500))))} vị thế chuẩn.`
+                    : `For ${risk.activeProductRule.name}, risk ${risk.activeProductRule.recommendedRiskPerTrade}. Daily buffer ${formatCurrency(risk.daily.bufferRemaining)} → max ${Math.max(1, Math.min(3, Math.floor(risk.daily.bufferRemaining / (risk.config.oneRAmount || 500))))} standard position(s).`}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronsUpDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CollapsibleContent } from "@/components/ui/collapsible-motion";
 import type { ProprConditionalLegInput, ProprTpSlMode } from "@/lib/propr/order-builder";
 import type { ProprOrder, ProprOrderSide } from "@/lib/propr/types";
 import { toFiniteNumber } from "@/lib/propr/metrics";
 import {
   computeRiskRewardTriggers,
+  computeTpSlEstimatedPnl,
   offsetToTrigger,
   roundToStep,
   sanitizeDecimalInput,
@@ -80,7 +82,7 @@ function formatUsd(val: number, decimals = 2): string {
 }
 
 /** Shared dotted-underline label with PanelUI tooltip explanation. */
-export function DottedMetricLabel({
+export const DottedMetricLabel = memo(function DottedMetricLabel({
   label,
   tooltip,
   className,
@@ -108,7 +110,7 @@ export function DottedMetricLabel({
       </Tooltip.Content>
     </Tooltip>
   );
-}
+});
 
 /** PanelUI two-row compact well with in-box header (label/hint/action) and bottom input/addon row. */
 export function StackedInputBox({
@@ -143,15 +145,17 @@ export function StackedInputBox({
         size="sm"
         onMouseDown={focusChildInput}
         className={cn(
-          "flex-col items-stretch justify-between h-auto! w-full min-w-0 rounded-lg cursor-text border-border/85 bg-background/60 hover:bg-muted/35 transition-colors",
-          compact ? "min-h-[42px] px-2 py-1 gap-0.5" : "min-h-[54px] px-2.5 py-1.5 gap-1",
+          "flex-col items-stretch justify-between h-auto! w-full min-w-0 rounded-lg cursor-text transition-colors",
+          compact
+            ? "min-h-[42px] px-2.5 py-1 gap-0.5 border-0! shadow-none! bg-background/60 hover:bg-background/80 focus-within:bg-background/95 has-[input:focus-visible]:border-transparent! has-[input:focus-visible]:ring-1! has-[input:focus-visible]:ring-inset! has-[input:focus-visible]:ring-ring/55!"
+            : "min-h-[54px] px-2.5 py-1.5 gap-1 border-border/85 bg-background/60 hover:bg-muted/35 has-[input:focus-visible]:ring-1! has-[input:focus-visible]:ring-inset! has-[input:focus-visible]:ring-ring/55!",
           className,
         )}
       >
         <div className="flex items-center justify-between gap-1.5 w-full min-w-0 leading-3.5">
-          <Field.Label className="w-auto! min-w-0 text-[10px] font-medium text-muted-foreground gap-1 leading-3.5">
-            <Label.Text>{label}</Label.Text>
-            {hint && <Label.Hint className="text-[10px] text-muted-foreground/80">{hint}</Label.Hint>}
+          <Field.Label className="w-auto! min-w-0 overflow-hidden text-[10px] font-medium text-muted-foreground gap-1 leading-3.5">
+            <Label.Text className="shrink-0">{label}</Label.Text>
+            {hint && <Label.Hint className="text-[10px] text-muted-foreground/80 truncate">{hint}</Label.Hint>}
           </Field.Label>
           {headerAction && <div className="shrink-0 flex items-center">{headerAction}</div>}
         </div>
@@ -466,14 +470,18 @@ export function useProprTpSlState(params: {
       partialDraft.sizeUnit === "percent"
         ? roundToStep(quantityBase * (Math.min(100, Math.max(0, rawSz)) / 100), qtyStep)
         : roundToStep(rawSz, qtyStep);
+    const metrics = computeTpSlEstimatedPnl({
+      side,
+      entryPrice: refPrice,
+      triggerPrice: px,
+      quantityBase: qtyBase,
+    });
     const distancePct =
-      refPrice > 0 && px > 0
+      metrics?.distancePct ??
+      (refPrice > 0 && px > 0
         ? (((side === "buy" ? px - refPrice : refPrice - px) / refPrice) * 100)
-        : null;
-    const estPnl =
-      refPrice > 0 && px > 0 && qtyBase > 0
-        ? (side === "buy" ? px - refPrice : refPrice - px) * qtyBase
-        : null;
+        : null);
+    const estPnl = metrics?.estPnl ?? null;
     return { qtyBase, distancePct, estPnl };
   }, [partialDraft, quantityBase, qtyStep, refPrice, side]);
 
@@ -748,7 +756,7 @@ export type ProprTpSlState = ReturnType<typeof useProprTpSlState>;
 /**
  * Shared 3-tab PanelUI TP/SL editor supporting Entire, Risk/Reward, and Partial positions.
  */
-export function ProprTpSlEditor({
+export const ProprTpSlEditor = memo(function ProprTpSlEditor({
   state,
   variant = "order",
   side,
@@ -773,24 +781,57 @@ export function ProprTpSlEditor({
     : "h-5! px-0! font-mono text-xs tabular-nums";
   const shouldReduceMotion = useReducedMotion();
   const smoothEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
-  const collapseReveal = (duration = 0.2) => ({
-    initial: shouldReduceMotion ? false : { opacity: 0, height: 0 },
-    animate: { opacity: 1, height: "auto" },
-    exit: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 },
-    transition: { duration: shouldReduceMotion ? 0 : duration, ease: smoothEase },
-  });
+
+  const entireTpMetrics = useMemo(
+    () =>
+      computeTpSlEstimatedPnl({
+        side,
+        entryPrice: refPrice,
+        triggerPrice: Number(state.tpTriggerInput),
+        quantityBase,
+      }),
+    [side, refPrice, state.tpTriggerInput, quantityBase],
+  );
+
+  const entireSlMetrics = useMemo(
+    () =>
+      computeTpSlEstimatedPnl({
+        side,
+        entryPrice: refPrice,
+        triggerPrice: Number(state.slTriggerInput),
+        quantityBase,
+      }),
+    [side, refPrice, state.slTriggerInput, quantityBase],
+  );
+  const [cachedPartialDrafts, setCachedPartialDrafts] = useState<{
+    tp: PartialDraftState | null;
+    sl: PartialDraftState | null;
+  }>({ tp: null, sl: null });
+
+  useEffect(() => {
+    if (!state.partialDraft) return;
+    const d = state.partialDraft;
+    setCachedPartialDrafts((prev) =>
+      prev[d.kind] === d ? prev : { ...prev, [d.kind]: d },
+    );
+  }, [state.partialDraft]);
 
   const renderPartialEditorCard = (kind: "tp" | "sl") => {
-    const draft = state.partialDraft;
-    if (!draft || draft.kind !== kind) return null;
+    const draft =
+      state.partialDraft?.kind === kind
+        ? state.partialDraft
+        : cachedPartialDrafts[kind];
+    if (!draft) return null;
     const isTp = kind === "tp";
 
     return (
       <Frame variant="plain" className="mt-0">
         <Frame.Panel
           className={cn(
-            "rounded-xl border border-border bg-card/85 flex flex-col divide-y-0",
-            isCompact ? "p-2 gap-1.5" : "p-2.5 gap-2",
+            "rounded-xl flex flex-col divide-y-0",
+            isCompact
+              ? "border-0! shadow-none! bg-background/50 p-1.5 gap-1"
+              : "border border-border bg-card/85 p-2.5 gap-2",
           )}
         >
           <div className={cn("grid grid-cols-2 min-w-0", isCompact ? "gap-1.5" : "gap-2")}>
@@ -838,6 +879,27 @@ export function ProprTpSlEditor({
               compact={isCompact}
               label={isTp ? "Gain" : "Loss"}
               hint="Offset"
+              headerAction={
+                draft.offsetUnit === "percent" && state.partialDraftComputed.estPnl != null ? (
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold tabular-nums leading-none",
+                      state.partialDraftComputed.estPnl >= 0 ? "text-bull" : "text-bear",
+                    )}
+                  >
+                    {formatSignedUsd(state.partialDraftComputed.estPnl)}
+                  </span>
+                ) : draft.offsetUnit === "usd" && state.partialDraftComputed.distancePct != null ? (
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold tabular-nums leading-none",
+                      state.partialDraftComputed.distancePct >= 0 ? "text-bull" : "text-bear",
+                    )}
+                  >
+                    {`${state.partialDraftComputed.distancePct >= 0 ? "+" : ""}${state.partialDraftComputed.distancePct.toFixed(2)}%`}
+                  </span>
+                ) : undefined
+              }
               addonEnd={
                 <Button
                   type="button"
@@ -969,7 +1031,7 @@ export function ProprTpSlEditor({
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder=""
+                placeholder="0.00"
                 value={draft.limitPrice}
                 onChange={(e) => {
                   const val = sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2);
@@ -1080,6 +1142,154 @@ export function ProprTpSlEditor({
     const dataCellClass = "py-1.5 px-2 first:ps-3! last:pe-3! tabular-nums whitespace-nowrap";
 
     const isDraftOpen = state.partialDraft?.kind === kind;
+
+    if (isCompact) {
+      return (
+        <div className="flex flex-col gap-1 w-full min-w-0">
+          {/* Persistent single-row header */}
+          <div className="flex items-center justify-between gap-2 px-2 h-7 rounded-lg bg-background/45">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className={cn("text-[11px] font-semibold", isTp ? "text-bull" : "text-bear")}>
+                {isTp ? "Take Profit" : "Stop Loss"}
+              </span>
+              <span className="text-[10px] font-sans tabular-nums text-muted-foreground">
+                ({rows.length}/5)
+              </span>
+            </div>
+            <div
+              className={cn(
+                "transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                isDraftOpen ? "opacity-0 scale-95 pointer-events-none" : "opacity-100 scale-100",
+              )}
+              aria-hidden={isDraftOpen || undefined}
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                tabIndex={isDraftOpen ? -1 : undefined}
+                disabled={rows.length >= 5}
+                onClick={() => state.openPartialDraft(kind)}
+                className="h-5.5 px-2 gap-1 text-[11px] font-semibold text-foreground backdrop-blur-none hover:bg-muted/60 active:scale-95 transition-transform"
+              >
+                <PlusIcon className="size-3" />
+                <span>{isTp ? "Add TP" : "Add SL"}</span>
+              </Button>
+            </div>
+          </div>
+
+          <CollapsibleContent open={hasRows} keepMountedAfterOpen fast>
+            <Table
+              density="compact"
+              containerClassName={cn(
+                "w-full overflow-x-auto rounded-lg bg-background/40",
+                rows.length > 2 && "max-h-[108px] overflow-y-auto scrollbar-thin",
+              )}
+            >
+                  <Table.Header>
+                    <Table.Row className="bg-muted/35 border-b-0 hover:bg-muted/35">
+                      <Table.Head className={headCellClass}>Trigger</Table.Head>
+                      <Table.Head align="end" className={headCellClass}>
+                        Δ%
+                      </Table.Head>
+                      <Table.Head align="end" className={headCellClass}>
+                        Qty {assetMeta.base}
+                      </Table.Head>
+                      <Table.Head align="end" className={headCellClass}>
+                        Size
+                      </Table.Head>
+                      <Table.Head align="end" className={cn(headCellClass, "pe-1.5!")}>
+                        {isTp ? "Est. PnL" : "Est. Loss"}
+                      </Table.Head>
+                      <Table.Head className="h-7 w-7 ps-0! last:pe-2.5!" aria-label="Actions" />
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    <AnimatePresence initial={false}>
+                      {rows.map((row) => {
+                        const px = Number(row.triggerPrice) || 0;
+                        const qty = Number(row.qtyBase) || 0;
+                        const deltaPct =
+                          refPrice > 0 && px > 0
+                            ? (((isBuy ? px - refPrice : refPrice - px) / refPrice) * 100)
+                            : 0;
+                        const sizeUsd = px * qty;
+                        const estPnl =
+                          refPrice > 0 && px > 0 && qty > 0
+                            ? (isBuy ? px - refPrice : refPrice - px) * qty
+                            : 0;
+                        return (
+                          <Table.Row
+                            key={row.id}
+                            render={
+                              <motion.tr
+                                initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
+                                transition={{
+                                  duration: shouldReduceMotion ? 0 : 0.16,
+                                  ease: smoothEase,
+                                }}
+                              />
+                            }
+                            className="text-[11px] font-sans tabular-nums border-border/40"
+                          >
+                            <Table.Cell className={dataCellClass}>
+                              <div className="flex flex-col leading-tight">
+                                <span>${row.triggerPrice}</span>
+                                {row.limitPrice ? (
+                                  <span className="text-[9px] text-muted-foreground">
+                                    Lim ${row.limitPrice}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </Table.Cell>
+                            <Table.Cell align="end" className={cn(dataCellClass, "text-muted-foreground")}>
+                              {refPrice > 0 ? `${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%` : "—"}
+                            </Table.Cell>
+                            <Table.Cell align="end" className={dataCellClass}>
+                              {row.qtyBase}
+                            </Table.Cell>
+                            <Table.Cell align="end" className={cn(dataCellClass, "text-muted-foreground")}>
+                              ${sizeUsd.toFixed(0)}
+                            </Table.Cell>
+                            <Table.Cell
+                              align="end"
+                              className={cn(
+                                dataCellClass,
+                                "pe-1.5!",
+                                isTp ? "text-bull" : "text-bear",
+                              )}
+                            >
+                              {estPnl !== 0 ? formatSignedUsd(estPnl, 1) : "—"}
+                            </Table.Cell>
+                            <Table.Cell className="py-1 ps-0! last:pe-2! text-end">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
+                                aria-label={isTp ? "Remove take profit level" : "Remove stop loss level"}
+                                className="size-6 text-muted-foreground hover:text-bear"
+                              >
+                                <Trash2Icon className="size-3" />
+                              </Button>
+                            </Table.Cell>
+                          </Table.Row>
+                        );
+                      })}
+                    </AnimatePresence>
+                  </Table.Body>
+                </Table>
+          </CollapsibleContent>
+
+          <CollapsibleContent open={isDraftOpen} keepMountedAfterOpen fast innerClassName="pt-1 pb-0.5">
+            {renderPartialEditorCard(kind)}
+          </CollapsibleContent>
+        </div>
+      );
+    }
+
     const showTable = hasRows || !(isCompact && isDraftOpen);
 
     return (
@@ -1230,27 +1440,20 @@ export function ProprTpSlEditor({
             </Button>
           </motion.div>
 
-          <AnimatePresence initial={false}>
-            {state.partialDraft?.kind === kind && (
-              <motion.div
-                key={`${kind}-editor`}
-                initial={shouldReduceMotion ? false : { height: 32, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { height: 32, opacity: 0 }}
-                transition={{
-                  duration: shouldReduceMotion ? 0 : 0.22,
-                  ease: smoothEase,
-                }}
-                className="relative z-10 overflow-hidden will-change-[height,opacity]"
-              >
-                {renderPartialEditorCard(kind)}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <CollapsibleContent open={state.partialDraft?.kind === kind} keepMountedAfterOpen fast className="relative z-10">
+            {renderPartialEditorCard(kind)}
+          </CollapsibleContent>
         </div>
       </div>
     );
   };
+
+  const tabContentClass = cn(
+    "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
+    "duration-[180ms]! ease-[cubic-bezier(0.22,1,0.36,1)]!",
+    "data-[activation-direction=right]:data-starting-style:translate-x-2! data-[activation-direction=left]:data-starting-style:-translate-x-2!",
+    isCompact ? "gap-1.5" : "gap-2.5",
+  );
 
   return (
     <Tabs
@@ -1259,11 +1462,11 @@ export function ProprTpSlEditor({
       onValueChange={(v) => state.setMode(v as ProprTpSlMode)}
       className={cn("w-full min-w-0", isCompact ? "gap-1.5" : "gap-3")}
     >
-      <Tabs.List className="w-full! grid grid-cols-3 gap-0.5 p-0.5 rounded-lg border-border/80 bg-muted/45 overflow-x-visible! [mask-image:none]! [&_[data-slot=tabs-indicator]]:bg-foreground! [&_[data-slot=tabs-indicator]]:ring-0!">
+      <Tabs.List className="w-full! grid grid-cols-3 gap-0.5 p-0.5 rounded-lg border-0! shadow-none! bg-muted/45 overflow-x-visible! [mask-image:none]! [&_[data-slot=tabs-indicator]]:bg-foreground! [&_[data-slot=tabs-indicator]]:ring-0! [&_[data-slot=tabs-indicator]]:duration-[180ms]! [&_[data-slot=tabs-indicator]]:ease-[cubic-bezier(0.22,1,0.36,1)]!">
         <Tabs.Trigger
           value="entire"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!",
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150 active:scale-[0.98]",
             isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
           )}
         >
@@ -1272,7 +1475,7 @@ export function ProprTpSlEditor({
         <Tabs.Trigger
           value="risk_reward"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!",
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150 active:scale-[0.98]",
             isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
           )}
         >
@@ -1281,7 +1484,7 @@ export function ProprTpSlEditor({
         <Tabs.Trigger
           value="partial"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background!",
+            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150 active:scale-[0.98]",
             isCompact ? "h-6 text-[11px]" : "h-7 text-xs",
           )}
         >
@@ -1291,11 +1494,9 @@ export function ProprTpSlEditor({
 
       {/* Tab 1: Entire / Entire Position */}
       <Tabs.Content
+        keepMounted
         value="entire"
-        className={cn(
-          "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
-          isCompact ? "gap-1.5" : "gap-2.5",
-        )}
+        className={tabContentClass}
       >
         <div className="flex flex-col">
           <div className={cn("flex items-center justify-between gap-2", isCompact ? "mb-1" : "mb-1.5")}>
@@ -1351,6 +1552,21 @@ export function ProprTpSlEditor({
               compact={isCompact}
               label="Gain"
               hint="Offset"
+              headerAction={
+                entireTpMetrics ? (
+                  <span
+                    data-slot="tp-est-pnl"
+                    className={cn(
+                      "text-[10px] font-semibold tabular-nums leading-none",
+                      entireTpMetrics.estPnl >= 0 ? "text-bull" : "text-bear",
+                    )}
+                  >
+                    {state.tpOffsetUnit === "percent"
+                      ? formatSignedUsd(entireTpMetrics.estPnl)
+                      : `${entireTpMetrics.distancePct >= 0 ? "+" : ""}${entireTpMetrics.distancePct.toFixed(2)}%`}
+                  </span>
+                ) : undefined
+              }
               addonEnd={
                 <Button
                   type="button"
@@ -1378,54 +1594,44 @@ export function ProprTpSlEditor({
               />
             </StackedInputBox>
           </div>
-          <AnimatePresence initial={false}>
-            {state.tpAddLimit && (
-              <motion.div
-                key="tp-limit-box"
-                {...collapseReveal(0.2)}
-                className="overflow-hidden"
-              >
-                <div className="pt-1.5">
-                  <StackedInputBox
-                    compact={isCompact}
-                    label="Limit"
-                    hint="(optional)"
-                    headerAction={
-                      <button
-                        type="button"
-                        onClick={() => {
-                          state.setTpAddLimit(false);
-                          state.setTpLimitInput("");
-                        }}
-                        className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                      >
-                        Remove
-                      </button>
-                    }
-                    addonEnd={
-                      <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
-                        {assetMeta.quote}
-                      </span>
-                    }
-                  >
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      placeholder=""
-                      value={state.tpLimitInput}
-                      onChange={(e) =>
-                        state.setTpLimitInput(
-                          sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2),
-                        )
-                      }
-                      aria-label="Take profit limit price"
-                      className={numericInputClass}
-                    />
-                  </StackedInputBox>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <CollapsibleContent open={state.tpAddLimit} keepMountedAfterOpen fast innerClassName="pt-1.5 pb-0.5">
+            <StackedInputBox
+              compact={isCompact}
+              label="Limit"
+              hint="(optional)"
+              headerAction={
+                <button
+                  type="button"
+                  onClick={() => {
+                    state.setTpAddLimit(false);
+                    state.setTpLimitInput("");
+                  }}
+                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                >
+                  Remove
+                </button>
+              }
+              addonEnd={
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
+                  {assetMeta.quote}
+                </span>
+              }
+            >
+              <Input
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={state.tpLimitInput}
+                onChange={(e) =>
+                  state.setTpLimitInput(
+                    sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2),
+                  )
+                }
+                aria-label="Take profit limit price"
+                className={numericInputClass}
+              />
+            </StackedInputBox>
+          </CollapsibleContent>
         </div>
 
         <div className="flex flex-col">
@@ -1482,6 +1688,21 @@ export function ProprTpSlEditor({
               compact={isCompact}
               label="Loss"
               hint="Offset"
+              headerAction={
+                entireSlMetrics ? (
+                  <span
+                    data-slot="sl-est-pnl"
+                    className={cn(
+                      "text-[10px] font-semibold tabular-nums leading-none",
+                      entireSlMetrics.estPnl > 0 ? "text-bull" : "text-bear",
+                    )}
+                  >
+                    {state.slOffsetUnit === "percent"
+                      ? formatSignedUsd(entireSlMetrics.estPnl)
+                      : `${entireSlMetrics.distancePct >= 0 ? "+" : ""}${entireSlMetrics.distancePct.toFixed(2)}%`}
+                  </span>
+                ) : undefined
+              }
               addonEnd={
                 <Button
                   type="button"
@@ -1509,64 +1730,52 @@ export function ProprTpSlEditor({
               />
             </StackedInputBox>
           </div>
-          <AnimatePresence initial={false}>
-            {state.slAddLimit && (
-              <motion.div
-                key="sl-limit-box"
-                {...collapseReveal(0.2)}
-                className="overflow-hidden"
-              >
-                <div className="pt-1.5">
-                  <StackedInputBox
-                    compact={isCompact}
-                    label="Limit"
-                    hint="(optional)"
-                    headerAction={
-                      <button
-                        type="button"
-                        onClick={() => {
-                          state.setSlAddLimit(false);
-                          state.setSlLimitInput("");
-                        }}
-                        className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                      >
-                        Remove
-                      </button>
-                    }
-                    addonEnd={
-                      <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
-                        {assetMeta.quote}
-                      </span>
-                    }
-                  >
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      placeholder=""
-                      value={state.slLimitInput}
-                      onChange={(e) =>
-                        state.setSlLimitInput(
-                          sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2),
-                        )
-                      }
-                      aria-label="Stop loss limit price"
-                      className={numericInputClass}
-                    />
-                  </StackedInputBox>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <CollapsibleContent open={state.slAddLimit} keepMountedAfterOpen fast innerClassName="pt-1.5 pb-0.5">
+            <StackedInputBox
+              compact={isCompact}
+              label="Limit"
+              hint="(optional)"
+              headerAction={
+                <button
+                  type="button"
+                  onClick={() => {
+                    state.setSlAddLimit(false);
+                    state.setSlLimitInput("");
+                  }}
+                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                >
+                  Remove
+                </button>
+              }
+              addonEnd={
+                <span className="shrink-0 text-[10px] font-medium text-muted-foreground select-none">
+                  {assetMeta.quote}
+                </span>
+              }
+            >
+              <Input
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={state.slLimitInput}
+                onChange={(e) =>
+                  state.setSlLimitInput(
+                    sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2),
+                  )
+                }
+                aria-label="Stop loss limit price"
+                className={numericInputClass}
+              />
+            </StackedInputBox>
+          </CollapsibleContent>
         </div>
       </Tabs.Content>
 
       {/* Tab 2: Risk/Reward */}
       <Tabs.Content
+        keepMounted
         value="risk_reward"
-        className={cn(
-          "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
-          isCompact ? "gap-1.5" : "gap-2.5",
-        )}
+        className={tabContentClass}
       >
         {quantityBase <= 0 && (
           <p className="text-[11px] font-medium text-warn">
@@ -1657,15 +1866,13 @@ export function ProprTpSlEditor({
 
       {/* Tab 3: Partial / Partial Position */}
       <Tabs.Content
+        keepMounted
         value="partial"
-        className={cn(
-          "flex flex-col focus-visible:ring-0! focus-visible:ring-offset-0! outline-none!",
-          isCompact ? "gap-1.5" : "gap-2.5",
-        )}
+        className={tabContentClass}
       >
         {renderPartialSection("tp")}
         {renderPartialSection("sl")}
       </Tabs.Content>
     </Tabs>
   );
-}
+});

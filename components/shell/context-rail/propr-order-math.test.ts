@@ -4,6 +4,7 @@ import {
   computeOrderSizing,
   computePositionPassAndBreachPrices,
   computeRiskRewardTriggers,
+  computeTpSlEstimatedPnl,
   offsetToTrigger,
   sanitizeDecimalInput,
   sanitizeIntegerInput,
@@ -257,5 +258,52 @@ describe("Propr Order Math", () => {
       qtyChanged: false,
     });
     expect(focused).toEqual({ triggerInput: "3780.01", offsetInput: "1." });
+  });
+
+  test("computeTpSlEstimatedPnl computes signed USD profit/loss and % distance for long and short", () => {
+    const tpLong = computeTpSlEstimatedPnl({
+      side: "buy",
+      entryPrice: 3788.6,
+      triggerPrice: 3804.51,
+      quantityBase: 1.5,
+    });
+    expect(tpLong).not.toBeNull();
+    expect(tpLong!.estPnl).toBeCloseTo(23.865, 2);
+    expect(tpLong!.distancePct).toBeCloseTo(0.4199, 2);
+
+    const slLong = computeTpSlEstimatedPnl({
+      side: "buy",
+      entryPrice: 3788.6,
+      triggerPrice: 3770,
+      quantityBase: 1.5,
+    });
+    expect(slLong!.estPnl).toBeCloseTo(-27.9, 2);
+    expect(slLong!.distancePct).toBeCloseTo(-0.4909, 2);
+
+    const tpShort = computeTpSlEstimatedPnl({
+      side: "sell",
+      entryPrice: 3788.6,
+      triggerPrice: 3770,
+      quantityBase: 1.5,
+    });
+    expect(tpShort!.estPnl).toBeCloseTo(27.9, 2);
+    expect(tpShort!.distancePct).toBeCloseTo(0.4909, 2);
+
+    expect(
+      computeTpSlEstimatedPnl({
+        side: "buy",
+        entryPrice: 3788.6,
+        triggerPrice: 3804.51,
+        quantityBase: 0,
+      }),
+    ).toBeNull();
+    expect(
+      computeTpSlEstimatedPnl({
+        side: "buy",
+        entryPrice: 3788.6,
+        triggerPrice: 0,
+        quantityBase: 1.5,
+      }),
+    ).toBeNull();
   });
 });

@@ -908,8 +908,8 @@ function TerminalEmptyPositions({
   isVi: boolean;
 }) {
   return (
-    <div className="flex flex-1 min-h-0 overflow-y-auto items-center justify-center px-4 py-3 text-center">
-      <div className="flex flex-col items-center gap-1.5 max-w-md">
+    <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
+      <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
         <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
           <LayersIcon className="size-3.5" />
         </div>
