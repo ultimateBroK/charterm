@@ -550,7 +550,7 @@ export function DeskShell({
       if (typeof detail === "boolean") {
         notifyChartLayoutGlide({
           axis: "y",
-          deltaPx: detail ? -28 : 28,
+          deltaPx: detail ? -12 : 12,
           durationMs: 300,
           mode: "live-resize",
         });

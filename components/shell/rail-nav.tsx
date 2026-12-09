@@ -26,9 +26,9 @@ export const NAV_DOCK_PINNED_EVENT = "charterm:nav-dock-pinned-changed";
 const DOCK_FROSTED_SURFACE =
   "bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[var(--btn-frosted-shadow)]";
 
-const PIN_TRANSITION_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
+const PIN_TRANSITION_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const PIN_FLIP_DURATION_MS = 300;
-const UNPIN_MORPH_DURATION_MS = 220;
+const UNPIN_MORPH_DURATION_MS = 170;
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -70,7 +70,6 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
     kind: "pin" | "unpin";
     fromRect: DOMRect | null;
   } | null>(null);
-  const unpinTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const submenuCloseTimerRef = useRef<number | null>(null);
   const pinnedRef = useRef(false);
@@ -105,11 +104,17 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
       window.clearTimeout(submenuCloseTimerRef.current);
       submenuCloseTimerRef.current = null;
     }
-    if (unpinTimerRef.current !== null) {
-      window.clearTimeout(unpinTimerRef.current);
-      unpinTimerRef.current = null;
-    }
   }, []);
+
+  useEffect(() => {
+    if (!isUnpinning || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => {
+      setIsUnpinning(false);
+    }, UNPIN_MORPH_DURATION_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isUnpinning]);
 
   useEffect(() => {
     return () => {
@@ -276,12 +281,9 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
       setManualOpen(false);
       setHovered(false);
       setFocusWithin(false);
+      blurDockFocus();
       if (!prefersReducedMotion && embedded && typeof window !== "undefined") {
         setIsUnpinning(true);
-        unpinTimerRef.current = window.setTimeout(() => {
-          unpinTimerRef.current = null;
-          setIsUnpinning(false);
-        }, UNPIN_MORPH_DURATION_MS);
       } else {
         setIsUnpinning(false);
       }
@@ -289,10 +291,11 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
       suppressOpenUntilRef.current = 0;
       setIsUnpinning(false);
     }
-  }, [clearCloseTimer, embedded, prefersReducedMotion]);
+  }, [blurDockFocus, clearCloseTimer, embedded, prefersReducedMotion]);
 
   const ActiveIcon = activeHubMeta.hub.icon;
   const isInlinePinned = embedded && pinned;
+  const isDockedVisual = isInlinePinned || isUnpinning;
 
   useIsomorphicLayoutEffect(() => {
     const pending = pinActionRef.current;
@@ -313,19 +316,28 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
       pinFlipAnimRef.current = null;
       if (layerEl && pending.fromRect && typeof layerEl.animate === "function") {
         const toRect = layerEl.getBoundingClientRect();
-        const dx = pending.fromRect.left - toRect.left;
-        const dy = pending.fromRect.top - toRect.top;
+        const dx =
+          pending.fromRect.left +
+          pending.fromRect.width / 2 -
+          (toRect.left + toRect.width / 2);
+        const dy =
+          pending.fromRect.top +
+          pending.fromRect.height / 2 -
+          (toRect.top + toRect.height / 2);
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
           pinFlipAnimRef.current = layerEl.animate(
             [
               {
-                transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(1.015)`,
+                opacity: 0.88,
+                transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(0.88)`,
               },
               {
-                transform: "translate3d(0px, 2px, 0) scale(0.992)",
-                offset: 0.78,
+                opacity: 1,
+                transform: "translate3d(0px, 1.5px, 0) scale(1.012)",
+                offset: 0.74,
               },
               {
+                opacity: 1,
                 transform: "translate3d(0px, 0px, 0) scale(1)",
               },
             ],
@@ -344,44 +356,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
 
     pinFlipAnimRef.current?.cancel();
     pinFlipAnimRef.current = null;
-    if (layerEl && pending.fromRect && typeof layerEl.animate === "function") {
-      const toRect = layerEl.getBoundingClientRect();
-      const dx = pending.fromRect.left - toRect.left;
-      const dy = pending.fromRect.top - toRect.top;
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-        pinFlipAnimRef.current = layerEl.animate(
-          [
-            { transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)` },
-            { transform: "translate3d(0px, 0px, 0)" },
-          ],
-          {
-            duration: UNPIN_MORPH_DURATION_MS - 20,
-            easing: PIN_TRANSITION_EASING,
-          },
-        );
-        pinFlipAnimRef.current.onfinish = () => {
-          pinFlipAnimRef.current = null;
-        };
-      }
-    }
-
-    const handleEl = handleButtonRef.current;
-    if (handleEl && typeof handleEl.animate === "function") {
-      handleRevealAnimRef.current?.cancel();
-      handleRevealAnimRef.current = handleEl.animate(
-        [
-          { opacity: 0, transform: "translate3d(0, -6px, 0) scale(0.76)" },
-          { opacity: 0.96, transform: "translate3d(0, 0, 0) scale(1)" },
-        ],
-        {
-          duration: 240,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        },
-      );
-      handleRevealAnimRef.current.onfinish = () => {
-        handleRevealAnimRef.current = null;
-      };
-    }
+    handleRevealAnimRef.current?.cancel();
+    handleRevealAnimRef.current = null;
   }, [pinned, prefersReducedMotion]);
 
   return (
@@ -424,23 +400,31 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                   y: embedded ? 4 : 8,
                   scale: 0.92,
                 }
-              : {
-                  opacity: 0.96,
-                  y: 0,
-                  scale: 1,
-                }
+              : isUnpinning
+                ? {
+                    opacity: 0,
+                    y: 3,
+                    scale: 0.72,
+                  }
+                : {
+                    opacity: 0.96,
+                    y: 0,
+                    scale: 1,
+                  }
           }
           transition={
             prefersReducedMotion
               ? { duration: 0 }
-              : { type: "spring", stiffness: 500, damping: 36, mass: 0.7 }
+              : isUnpinning
+                ? { duration: 0.08 }
+                : { type: "spring", stiffness: 480, damping: 32, mass: 0.7 }
           }
           className={cn(
             "group relative inline-flex items-center gap-2 rounded-full text-[11px] font-medium text-muted-foreground cursor-pointer select-none",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             "transition-[border-color,background-color,color] duration-150",
             embedded
-              ? "h-5 px-2 border border-transparent bg-transparent shadow-none hover:border-border-subtle/75 hover:bg-foreground/[0.05] hover:text-foreground"
+              ? "h-5 px-2.5 border border-border-subtle/70 bg-foreground/[0.035] shadow-none hover:border-border-strong/80 hover:bg-foreground/[0.06] hover:text-foreground"
               : "mb-1 h-5.5 px-2.5 border border-border/75 bg-card/95 shadow-sm hover:border-primary/60 hover:bg-muted/70 hover:text-foreground",
             isRevealed ? "pointer-events-none" : "pointer-events-auto",
           )}
@@ -491,15 +475,18 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
         animate={
           isUnpinning
             ? {
-                y: 4,
-                scale: 0.84,
+                opacity: 0,
+                y: 2,
+                scale: 0.78,
               }
             : isRevealed
               ? {
+                  opacity: 1,
                   y: 0,
                   scale: 1,
                 }
               : {
+                  opacity: 0,
                   y: embedded ? 10 : 14,
                   scale: 0.96,
                 }
@@ -508,7 +495,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
           prefersReducedMotion
             ? { duration: 0 }
             : isUnpinning
-              ? { duration: 0.2, ease: [0.32, 0.72, 0, 1] }
+              ? { duration: 0.16, ease: [0.32, 0.72, 0, 1] }
               : isRevealed
                 ? { type: "spring", visualDuration: 0.24, bounce: 0.1 }
                 : { type: "spring", visualDuration: 0.18, bounce: 0 }
@@ -517,14 +504,14 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             isInlinePinned
               ? "relative flex items-center justify-center"
               : isUnpinning
-                ? "absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 flex justify-center origin-center"
+                ? "absolute flex items-center justify-center origin-center"
                 : "absolute flex justify-center origin-bottom",
             !isInlinePinned &&
               !isUnpinning &&
               (embedded
                 ? "bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2"
                 : "bottom-1.5"),
-            isRevealed ? "pointer-events-auto" : "pointer-events-none",
+            isRevealed && !isUnpinning ? "pointer-events-auto" : "pointer-events-none",
           )}
         >
           <div ref={pinGlideLayerRef} className="will-change-transform">
@@ -552,19 +539,29 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             aria-label={isVi ? "Chính" : "Primary"}
             className="isolation-auto"
             barClassName={cn(
-              "h-[52px] gap-1 rounded-[24px] p-1.5 transition-[opacity,box-shadow,ring-color] ease-out motion-reduce:transition-none",
-              isUnpinning ? "duration-200" : "duration-150",
-              DOCK_FROSTED_SURFACE,
-              isRevealed ? "opacity-100" : "opacity-0",
+              "transition-[box-shadow,ring-color] duration-150 ease-out motion-reduce:transition-none",
+              isDockedVisual
+                ? "h-[30px] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]"
+                : cn("h-[52px] gap-1 rounded-[24px] p-1.5", DOCK_FROSTED_SURFACE),
               "group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:bg-transparent! dark:group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:bg-transparent! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:shadow-none! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:ring-0! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:backdrop-blur-none! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:backdrop-saturate-100!",
             )}
             positionerClassName="drop-shadow-none"
             popupClassName={cn(
-              "rounded-[24px] bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[inset_0_1px_0_oklch(1_0_0/0.8)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.11)]",
+              "backdrop-blur-md backdrop-saturate-150 ring-inset shadow-[inset_0_1px_0_oklch(1_0_0/0.85)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.12)]",
+              isDockedVisual
+                ? "rounded-t-[18px] rounded-b-[15px] [clip-path:inset(0_round_18px_18px_15px_15px)] bg-card/96 dark:bg-popover/94 ring-1 ring-border-strong/85 dark:ring-white/[0.14]"
+                : "rounded-[24px] bg-card/72 dark:bg-popover/68 ring-1 ring-border-strong/75",
               isRevealed ? "opacity-100" : "opacity-0",
             )}
           >
-            <NavigationMenu.List className="m-0 p-0 gap-0.5 [&_[data-slot=navigation-menu-highlight]]:rounded-[16px]">
+            <NavigationMenu.List
+              className={cn(
+                "m-0 p-0 gap-0.5",
+                isDockedVisual
+                  ? "[&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:bg-foreground/[0.06] [&_[data-slot=navigation-menu-highlight]]:top-0 [&_[data-slot=navigation-menu-highlight]]:h-full"
+                  : "[&_[data-slot=navigation-menu-highlight]]:rounded-[16px]",
+              )}
+            >
               {SHELL_HUBS.map((hub, idx) => {
                 const Icon = hub.icon;
                 const label = isVi ? hub.labelVi : hub.labelEn;
@@ -576,11 +573,24 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 const subtabs = HUB_SUBTABS[hub.href] ?? [];
                 const hasSub = subtabs.length > 1;
 
-                const dockButtonClass = cn(
-                  "h-[40px] min-w-[44px] rounded-[16px] px-3 [&_svg]:size-[18px]",
-                  "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
-                  "data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:after:hidden",
-                );
+                const dockButtonClass = isDockedVisual
+                  ? cn(
+                      "h-[26px] min-w-0 rounded-full px-2.5 gap-1.5 [&_svg]:size-3.5",
+                      "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
+                      "data-active:bg-card data-active:text-foreground data-active:font-semibold data-active:ring-border/80 data-active:shadow-[0_1px_2px_oklch(0.2_0.02_240/0.07),inset_0_1px_0_oklch(1_0_0/0.85)]",
+                      "dark:data-active:bg-white/[0.11] dark:data-active:text-foreground dark:data-active:ring-white/[0.14] dark:data-active:shadow-[0_1px_3px_oklch(0_0_0/0.4),inset_0_1px_0_oklch(1_0_0/0.12)]",
+                      "data-active:[&_svg]:text-primary data-active:after:hidden",
+                      "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100! group-data-open/navigation-menu:[&_[data-slot=navigation-menu-label]]:opacity-100! [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[11.5px] [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:tracking-[-0.01em]",
+                      !isHubMatch &&
+                        "px-2 lg:px-2.5 [&_[data-slot=navigation-menu-label]]:hidden lg:[&_[data-slot=navigation-menu-label]]:inline",
+                    )
+                  : cn(
+                      "h-[40px] min-w-[44px] rounded-[16px] px-3 [&_svg]:size-[18px]",
+                      "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
+                      "data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:after:hidden",
+                    );
+
+                const itemText = isDockedVisual ? label : `${label} · ${shortcutHint}`;
 
               if (hasSub) {
                 return (
@@ -589,6 +599,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       icon={<Icon aria-hidden="true" />}
                       data-active={isHubMatch ? "" : undefined}
                       aria-current={isHubMatch ? "page" : undefined}
+                      title={isDockedVisual ? `${label} (${shortcutHint})` : undefined}
                       onPointerEnter={() => preloadHubRoute(hub.href)}
                       onFocus={() => preloadHubRoute(hub.href)}
                       onClick={(event) => {
@@ -598,7 +609,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       }}
                       className={dockButtonClass}
                     >
-                      {label} · {shortcutHint}
+                      {itemText}
                     </NavigationMenu.Trigger>
 
                     <NavigationMenu.Content className="min-w-[220px] p-1.5 gap-0.5">
@@ -637,20 +648,26 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                     href={hub.href}
                     active={isHubMatch}
                     render={<NavAnchor to={hub.href} />}
+                    title={isDockedVisual ? `${label} (${shortcutHint})` : undefined}
                     onClick={() => {
                       dismissAfterNavigation();
                     }}
                     icon={<Icon aria-hidden="true" />}
                     className={dockButtonClass}
                   >
-                    {label} · {shortcutHint}
+                    {itemText}
                   </NavigationMenu.Link>
                 </NavigationMenu.Item>
               );
             })}
           </NavigationMenu.List>
 
-          <NavigationMenu.Actions className="pl-1 ml-0.5 border-l border-border-subtle">
+          <NavigationMenu.Actions
+            className={cn(
+              "ml-0.5 border-l",
+              isDockedVisual ? "pl-1 border-border/70" : "pl-1 border-border-subtle",
+            )}
+          >
             <button
               type="button"
               onClick={togglePinned}
@@ -674,11 +691,16 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                     : "Pin dock open"
               }
               className={cn(
-                "inline-flex size-8 items-center justify-center rounded-[14px] cursor-pointer outline-none select-none",
+                "group/pin inline-flex items-center justify-center cursor-pointer outline-none select-none",
                 "transition-[color,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-ring",
-                pinned
-                  ? "bg-primary/15 text-primary hover:bg-primary/20"
-                  : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                isDockedVisual
+                  ? "size-[26px] rounded-full text-muted-foreground/80 hover:bg-foreground/[0.07] hover:text-foreground"
+                  : cn(
+                      "size-8 rounded-[14px]",
+                      pinned
+                        ? "bg-primary/15 text-primary hover:bg-primary/20"
+                        : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                    ),
               )}
             >
               <motion.span
@@ -695,9 +717,19 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 className="inline-flex"
               >
                 {pinned ? (
-                  <PinIcon className="size-3.5" aria-hidden="true" />
+                  isDockedVisual ? (
+                    <>
+                      <PinIcon className="size-3 group-hover/pin:hidden" aria-hidden="true" />
+                      <PinOffIcon className="size-3 hidden group-hover/pin:block" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <PinIcon className="size-3.5" aria-hidden="true" />
+                  )
                 ) : (
-                  <PinOffIcon className="size-3.5 opacity-75" aria-hidden="true" />
+                  <PinOffIcon
+                    className={cn(isDockedVisual ? "size-3 opacity-80" : "size-3.5 opacity-75")}
+                    aria-hidden="true"
+                  />
                 )}
               </motion.span>
             </button>

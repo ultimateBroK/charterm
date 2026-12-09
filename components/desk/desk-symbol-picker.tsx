@@ -847,7 +847,7 @@ export function DeskSymbolPicker({
                 <Badge
                   variant="secondary"
                   size="sm"
-                  className="hidden @[400px]/deck:inline-flex h-4 px-1 text-[9px] font-medium"
+                  className="hidden @[560px]/deck:inline-flex h-4 px-1 text-[9px] font-medium"
                 >
                   {activeAssetLabel}
                 </Badge>

@@ -73,7 +73,7 @@ function StatusSegment({
   "aria-live": ariaLive,
 }: StatusSegmentProps) {
   const baseClass = cn(
-    "inline-flex items-center gap-1.5 h-full px-1.5 transition-colors duration-150 shrink-0",
+    "inline-flex items-center gap-1.5 h-7 rounded-md px-1.5 transition-colors duration-150 shrink-0",
     onClick &&
       "cursor-pointer hover:bg-foreground/[0.045] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
     className,
@@ -247,7 +247,7 @@ export const StatusBar = memo(function StatusBar({
         }
       }}
       className={cn(
-        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-[56px] md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:py-0.5 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         className,
       )}
     >
