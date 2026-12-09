@@ -19,15 +19,29 @@ export const LABEL_DOT_SIZE = 3;
 export const DASH_DASHED: number[] = [3, 3];
 export const DASH_DOTTED: number[] = [1, 3];
 
-/** Draw order priority. Higher wins when two labels overlap. */
+/**
+ * Standard 9-tier display hierarchy draw order priority. Higher wins when two labels overlap.
+ * Tier 1 (session: 10) -> Tier 2 (dealingRange/fib: 20) -> Tier 3 (ote/swing: 30) ->
+ * Tier 4 (ghost: 35) -> Tier 5 (poi/box: 45) -> Tier 6 (Candles WebGL2 anchor) ->
+ * Tier 7 (structure/segment: 60, liquidity: 70) -> Tier 8 (execution/position: 85) ->
+ * Tier 9 (riskReward: 90, hud: 95).
+ */
 export const LABEL_PRIORITY = {
   session: 10,
   fib: 20,
+  dealingRange: 20,
   swing: 30,
-  box: 40,
+  ote: 30,
+  ghost: 35,
+  box: 45,
+  poi: 45,
   segment: 60,
-  position: 80,
+  structure: 60,
+  liquidity: 70,
+  position: 85,
+  execution: 85,
   riskReward: 90,
+  hud: 95,
 } as const;
 
 export interface LabelRect {
@@ -42,6 +56,8 @@ export interface LabelPlacementOptions {
   nudge?: boolean;
   /** Maximum vertical shift in pixels when nudging. Defaults to 42. */
   maxNudgePx?: number;
+  /** Minimum collision gap in pixels around this label. Defaults to 2 (4 for rail lanes). */
+  gap?: number;
 }
 
 interface QueuedLabel extends LabelRect {
@@ -49,6 +65,7 @@ interface QueuedLabel extends LabelRect {
   draw: (ctx: CanvasRenderingContext2D) => void;
   nudge?: boolean;
   maxNudgePx?: number;
+  gap?: number;
 }
 
 let frameQueue: QueuedLabel[] | null = null;
@@ -98,6 +115,7 @@ export function submitLabel(
     draw,
     ...(options?.nudge ? { nudge: true } : {}),
     ...(options?.maxNudgePx !== undefined ? { maxNudgePx: options.maxNudgePx } : {}),
+    ...(options?.gap !== undefined ? { gap: options.gap } : {}),
   });
 }
 
@@ -133,8 +151,9 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
   for (const { label } of ordered) {
     let resolvedRect: LabelRect = { x: label.x, y: label.y, w: label.w, h: label.h };
     let appliedDy = 0;
+    const gap = Math.max(2, label.gap ?? 2);
 
-    if (placed.some((p) => overlaps(p, resolvedRect, 2))) {
+    if (placed.some((p) => overlaps(p, resolvedRect, gap))) {
       if (!label.nudge) {
         dropped++;
         continue;
@@ -147,7 +166,7 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
         for (const sign of [1, -1]) {
           const candY = Math.max(minY, Math.min(maxY, label.y + sign * dist));
           const candRect: LabelRect = { x: label.x, y: candY, w: label.w, h: label.h };
-          if (!placed.some((p) => overlaps(p, candRect, 2))) {
+          if (!placed.some((p) => overlaps(p, candRect, gap))) {
             resolvedRect = candRect;
             appliedDy = candY - label.y;
             foundSlot = true;

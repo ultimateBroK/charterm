@@ -1183,7 +1183,13 @@ export const AuroraChart = memo(function AuroraChart({
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         beginLabelFrame();
-        // Protect bottom timeline rail
+        // Tier 9: protect top-left OHLC HUD and bottom timeline rail
+        reserveLabelRect({
+          x: 4,
+          y: 2,
+          w: Math.min(Math.round(plotWidth * 0.56), 340),
+          h: 24,
+        });
         const hasMarksRail = Boolean(marks && marks.length > 0);
         if (hasMarksRail) {
           reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 28), w: plotWidth, h: 28 });
@@ -4706,7 +4712,7 @@ export const AuroraChart = memo(function AuroraChart({
             />
             <span
               ref={legendTimeRef}
-              className="min-w-0 truncate leading-none tabular-nums"
+              className="hidden @[400px]/aurora:inline min-w-0 truncate leading-none tabular-nums"
               style={{ color: theme.textMuted }}
             />
             <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">

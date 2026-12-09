@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { beginLabelFrame, flushLabels, getLastPlacedLabelRects, reserveLabelRect, submitFlatLabel, submitLabel } from "./label-layer";
+import {
+  beginLabelFrame,
+  flushLabels,
+  getLastPlacedLabelRects,
+  LABEL_PRIORITY,
+  reserveLabelRect,
+  submitFlatLabel,
+  submitLabel,
+} from "./label-layer";
 
 function mockCtx() {
   const noop = () => {};
@@ -126,5 +134,37 @@ describe("label-layer path isolation", () => {
     flushLabels(ctx, 400, 300);
 
     expect(getLastPlacedLabelRects()).toEqual([{ x: 220, y: 60, w: 90, h: 18 }]);
+  });
+
+  it("orders the 9-tier LABEL_PRIORITY hierarchy strictly from session up to hud", () => {
+    expect(LABEL_PRIORITY.session).toBeLessThan(LABEL_PRIORITY.dealingRange);
+    expect(LABEL_PRIORITY.dealingRange).toBeLessThan(LABEL_PRIORITY.ote);
+    expect(LABEL_PRIORITY.ote).toBeLessThan(LABEL_PRIORITY.ghost);
+    expect(LABEL_PRIORITY.ghost).toBeLessThan(LABEL_PRIORITY.poi);
+    expect(LABEL_PRIORITY.poi).toBeLessThan(LABEL_PRIORITY.structure);
+    expect(LABEL_PRIORITY.structure).toBeLessThan(LABEL_PRIORITY.liquidity);
+    expect(LABEL_PRIORITY.liquidity).toBeLessThan(LABEL_PRIORITY.execution);
+    expect(LABEL_PRIORITY.execution).toBeLessThan(LABEL_PRIORITY.riskReward);
+    expect(LABEL_PRIORITY.riskReward).toBeLessThan(LABEL_PRIORITY.hud);
+  });
+
+  it("enforces custom collision gap between nudged rail labels", () => {
+    const rects: number[] = [];
+    const ctx = mockCtx();
+    beginLabelFrame();
+    submitLabel(ctx, { x: 240, y: 100, w: 70, h: 16 }, LABEL_PRIORITY.execution, () => rects.push(100), {
+      nudge: true,
+      gap: 4,
+    });
+    submitLabel(ctx, { x: 240, y: 118, w: 70, h: 16 }, LABEL_PRIORITY.liquidity, () => rects.push(118), {
+      nudge: true,
+      maxNudgePx: 24,
+      gap: 4,
+    });
+    flushLabels(ctx, 400, 300);
+    const placed = getLastPlacedLabelRects();
+    expect(placed).toHaveLength(2);
+    const [first, second] = placed.sort((a, b) => a.y - b.y);
+    expect(second!.y - (first!.y + first!.h)).toBeGreaterThanOrEqual(4);
   });
 });

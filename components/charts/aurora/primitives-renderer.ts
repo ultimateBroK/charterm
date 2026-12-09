@@ -1397,11 +1397,30 @@ export function renderBoxes(
           ctx.globalAlpha = 1;
 
           if (lvl.label && boxWidth >= 50) {
-            submitFlatLabel(ctx, lvl.label, Math.max(xLeft + 4, 4), lvlY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
+            const lvlFont = `400 10.5px ${LABEL_FONT_FAMILY}`;
+            const lvlStyle = {
               color: lvl.color || borderColor,
               background: isDark ? null : "rgba(255, 255, 255, 0.88)",
-              font: `400 10.5px ${LABEL_FONT_FAMILY}`,
-            });
+              font: lvlFont,
+            };
+            const { w: lvlW } = measureFlatLabel(ctx, lvl.label, lvlStyle);
+            const lvlX =
+              b.kind === "dealing_range"
+                ? Math.max(xLeft + 8, Math.min(xRight, plotWidth) - lvlW - 6)
+                : Math.max(xLeft + 4, 4);
+            const lvlBadgeY = Math.max(
+              4,
+              Math.min(Math.max(4, mainPlotHeight - LABEL_HEIGHT - 14), lvlY - LABEL_HEIGHT - 1),
+            );
+            submitFlatLabel(
+              ctx,
+              lvl.label,
+              lvlX,
+              lvlBadgeY,
+              b.kind === "dealing_range" ? LABEL_PRIORITY.dealingRange : LABEL_PRIORITY.fib,
+              lvlStyle,
+              { nudge: true, maxNudgePx: 18, gap: 4 },
+            );
           }
         }
         ctx.restore();
@@ -1421,8 +1440,18 @@ export function renderBoxes(
         ctx.stroke();
         ctx.globalAlpha = 1;
 
-        if (b.midlineLabel && boxWidth >= 65 && boxHeight >= 16) {
-          submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
+        if (
+          b.midlineLabel &&
+          boxWidth >= 65 &&
+          boxHeight >= 28 &&
+          midY >= 14 &&
+          midY <= mainPlotHeight - 14
+        ) {
+          const midLabelY = Math.max(
+            4,
+            Math.min(Math.max(4, mainPlotHeight - LABEL_HEIGHT - 14), midY - LABEL_HEIGHT - 1),
+          );
+          submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midLabelY, LABEL_PRIORITY.fib, {
             color: isDark ? (b.midlineColor || borderColor) : (b.labelColor || borderColor),
             background: isDark ? null : "rgba(255, 255, 255, 0.88)",
             font: `400 10.5px ${LABEL_FONT_FAMILY}`,
@@ -1434,16 +1463,27 @@ export function renderBoxes(
       // 4. Box label (suppressed on narrow boxes; mitigated zones are dimmed)
       if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
         const { w: labelW } = measureFlatLabel(ctx, b.label, {});
-        const badgeX = Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4);
+        const visibleRight = Math.min(xRight, plotWidth);
+        const badgeX =
+          b.labelAlign === "top-right"
+            ? Math.max(xLeft + 4, visibleRight - labelW - 6)
+            : Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4);
         const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
-        const badgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
+        const rawBadgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
+        const badgeY = Math.max(4, Math.min(Math.max(4, mainPlotHeight - LABEL_HEIGHT - 14), rawBadgeY));
+        const boxPriority =
+          b.kind === "dealing_range"
+            ? LABEL_PRIORITY.dealingRange
+            : b.kind === "custom"
+              ? LABEL_PRIORITY.ote
+              : LABEL_PRIORITY.poi;
         if (badgeX + labelW <= xRight) {
           submitFlatLabel(
             ctx,
             b.label,
             badgeX,
             badgeY,
-            LABEL_PRIORITY.box,
+            boxPriority,
             {
               color: isMitigated
                 ? isDark
@@ -1461,7 +1501,7 @@ export function renderBoxes(
                   : "rgba(148, 163, 184, 0.36)"
                 : undefined,
             },
-            { nudge: true, maxNudgePx: 36 },
+            { nudge: true, maxNudgePx: 36, gap: 4 },
           );
         }
       }
@@ -2207,29 +2247,29 @@ export function renderSegments(
 
       if (shouldDrawLabel) {
         let bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2)));
-        let placementOpts: { nudge?: boolean; maxNudgePx?: number } | undefined;
+        let placementOpts: { nudge?: boolean; maxNudgePx?: number; gap?: number } | undefined;
         if (isInlineRightTip) {
           bx =
             x2 + 6 + bw <= plotWidth - 4
               ? Math.round(Math.max(4, x2 + 6))
               : Math.round(Math.max(4, Math.min(plotWidth - bw - 4, x2 - bw - 4)));
-          placementOpts = { nudge: true, maxNudgePx: 14 };
+          placementOpts = { nudge: true, maxNudgePx: 14, gap: 4 };
         } else if (useTwoColRail && isAnalysisRail) {
           if (hasPosLane && rightMarginPx >= 215) {
             bx = Math.round(Math.max(marginLeftX, plotWidth - POS_LANE_RESERVE_PX - bw));
           } else {
             bx = Math.round(Math.max(marginLeftX, plotWidth - bw - 6));
           }
-          placementOpts = { nudge: true, maxNudgePx: 18 };
+          placementOpts = { nudge: true, maxNudgePx: 18, gap: 4 };
         } else if (
           useTwoColRail &&
           isPosSeg &&
           (seg.extend === "right" || seg.extend === "both" || x2 >= marginLeftX)
         ) {
           bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(marginLeftX, lx - bw / 2)));
-          placementOpts = { nudge: true, maxNudgePx: 44 };
+          placementOpts = { nudge: true, maxNudgePx: 44, gap: 4 };
         } else if (isPosSeg && seg.labelPosition === "right") {
-          placementOpts = { nudge: true, maxNudgePx: 36 };
+          placementOpts = { nudge: true, maxNudgePx: 36, gap: 4 };
         }
         const by = Math.round(Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2)));
         const isDark = theme ? theme.isDark !== false : true;
@@ -2256,11 +2296,13 @@ export function renderSegments(
             ? "#64748b"
             : mutedColor;
         const confluenceBoost = (seg.confluenceCount ?? 1) > 1 ? 4 : 0;
+        const baseSegPriority =
+          seg.kind === "liquidity" ? LABEL_PRIORITY.liquidity : LABEL_PRIORITY.structure;
         const labelPriority = isPosSeg
-          ? LABEL_PRIORITY.position
+          ? LABEL_PRIORITY.execution
           : isAnalysisRail
-            ? Math.round(LABEL_PRIORITY.segment - 8 + segProx * 8 + confluenceBoost)
-            : LABEL_PRIORITY.segment;
+            ? Math.round(baseSegPriority - 8 + segProx * 8 + confluenceBoost)
+            : baseSegPriority;
         const isDimAnalysisLabel = isAnalysisRail && segProx < 0.45;
         const badgeAlpha = segProx < 0.7
           ? (isDark ? 0.35 + 0.65 * (segProx / 0.7) : 0.82 + 0.18 * (segProx / 0.7))
