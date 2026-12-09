@@ -58,7 +58,7 @@
 | `/macro` | **Macro & Intelligence** | Live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, UTC/UTC+7 dual timeline scrubber, Economic Calendar (`?tab=calendar`), and Pearson Log-Returns Correlation observatory (`?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | Shared Account Spine, MT5 Live + Prop Firm Reset Guard (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) + 20W `HeatmapChart` / `DayGrid` calendar (`/portfolio`), **Gate.io Finance** multi-wallet NAV, Gate Stocks/ETF, Dividends & Simple Earn (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + counterfactual equity). |
 | `/playbook` | **Price Action Playbook** | Consolidated 4-tab `Inspector` workspace (`H1 → M5`) — Live 8-Step PA Funnel (`/playbook`), unified 3-column **Pre-Trade Gate** (9-pt A+ Scorecard + Live Position Sizing + SOP Checklist + on-demand Anti-DCA Sheet at `?tab=pretrade`; legacy aliases `?tab=scorecard`, `?tab=sizing`), **Live Signals** multi-pair tracker (`?tab=live`), and **100-Trade Backtest** MAE/MFE audit (`?tab=backtest`; legacy alias `?tab=audit`). |
-| `/chat` | **AI Copilot** | Solo or Swarm committee modes (`@assistant-ui/react`, AI SDK v7), DeepSeek / LM Studio, slash commands (`/pn`, `/plan`, `/news`, `/session`), PanelUI `Message` + reasoning-token `Usage` ring, 17 grounded server tools, and persistent `trade_memory`. |
+| `/chat` | **AI Copilot** | Solo or Swarm committee modes (`@assistant-ui/react`, AI SDK v7), DeepSeek / LM Studio, 12 unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, 12 unified server tools, and persistent `trade_memory`. |
 
 > [!NOTE]
 > Legacy routes (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`) cleanly `308`-redirect via [`src/routes/$.tsx`](./src/routes/$.tsx).
@@ -201,37 +201,32 @@ pixi run fetch-news                  # Scrape 20 forex news sources
 
 ---
 
-## 17 Grounded AI Tools (`lib/tools/`)
+## 12 Grounded AI Tools (`lib/tools/`)
 
-AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 10`), backed by the programmatic claim-auditing module `GroundingGate` (`lib/ai/grounding-gate.ts`).
+AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 8`), using unified `<domain>_<action>` tools across Market, Account, Propr Prop-Firm, and Trade Memory.
 
 <details>
-<summary><b>View all 17 AI tools grouped by workflow</b></summary>
+<summary><b>View all 12 AI tools grouped by workflow</b></summary>
 
-#### Market Structure, Sessions & Macro
+#### Market Structure, Sessions & Macro (7 Tools)
 | # | Tool | Capability |
 | ---: | :--- | :--- |
-| 1 | `analyze_forex` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, optional live position check |
-| 2 | `compare_forex` | Base-100 normalized comparison across 2–4 symbols on aligned timestamps |
-| 3 | `economic_calendar` | Forex Factory / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) |
-| 4 | `forex_session` | FX sessions, 5 DST-aware ICT Killzones (`America/New_York`), 3 Silver Bullet windows |
-| 5 | `forex_smc` | Swings, FVG, OB, BOS/CHoCH, Liquidity (BSL/SSL), Premium/Discount & OTE |
-| 6 | `forex_full` | Parallel one-shot bundle: `SMC` + `Session` + `Calendar` |
-| 7 | `forex_correlation` | Pearson log-returns correlation matrix (2–6 symbols) |
-| 8 | `forex_interpret` | Desk Score (`0–100`), market regime, and confluence alignment |
-| 9 | `forex_web_analysis` | Scrapes 20 curated news feeds (13 analysis portals + 7 hot news feeds) |
+| 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, and live Buy/Sell TP/SL position evaluation |
+| 2 | `market_smc` | Unified SMC/Price Action: `structure` (FVG/OB/BOS/Liquidity/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score & 9-pt A+ Scorecard) |
+| 3 | `market_compare` | Base-100 normalized performance chart and/or Pearson log-return correlation matrix (2–6 symbols) |
+| 4 | `market_scan` | Concurrent multi-pair/multi-TF SMC & Killzone scanner with structural entry/SL/TP levels |
+| 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones (`America/New_York`), 3 Silver Bullet windows |
+| 6 | `market_calendar` | TradingView / Biquote / FXEmpire economic events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) |
+| 7 | `market_news` | Aggregates 20 curated news portals (13 analysis portals + 7 hot news feeds incl. Telegram) |
 
-#### Execution Planning, MT5 Risk & Workflow
+#### Account Risk, Propr Prop-Firm & Trade Memory (5 Tools)
 | # | Tool | Capability |
 | ---: | :--- | :--- |
-| 10 | `show_plan` | Renders a structured step-by-step plan card before multi-tool chains |
-| 11 | `evaluate_plan` | Grades a buy/sell entry, SL, and TP against live price action & structure |
-| 12 | `calculate_position_size` | Exact lot size from balance, risk `%` or USD, and stop-loss distance |
-| 13 | `get_risk_exposure` | Aggregates open lots, margin level, and floating drawdown across MT5 positions |
-| 14 | `get_trade_analytics` | Realized win rate, profit factor, and R:R from MT5 closed history |
-| 15 | `export_trade_journal` | Exports MT5 closed trades into clean Markdown journals |
-| 16 | `trade_memory` | Persistent SQLite memory for setups, pattern probabilities, and post-trade lessons |
-| 17 | `batch_scan_workflow` | Concurrent scan of 1–10 targets via `PtcRunner`, filtered by confluence & Killzone |
+| 8 | `account_size` | Exact lot size from balance, risk `%` or USD, and SL distance (auto-pulls live Equity from MT5 or Propr) |
+| 9 | `account_risk` | Aggregates open lots, margin level, floating drawdown, and Prop Guard warnings across MT5 or Propr |
+| 10 | `account_journal` | Realized win rate, profit factor, R:R analytics, and optional clean Markdown journal (`includeJournal`) |
+| 11 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded accounts, Daily Loss & Max DD buffers, Profit Target, open positions with `dailyBreachPrice`/`drawdownBreachPrice`, and leverage limits |
+| 12 | `trade_memory` | Persistent SQLite memory for setups, pattern probabilities, asset profiles, and post-trade lessons |
 
 </details>
 

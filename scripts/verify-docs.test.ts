@@ -184,9 +184,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("all 17 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
+  test("all 12 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
     const liveTools = extractServerToolNamesFromCode();
-    expect(liveTools.length).toBe(17);
+    expect(liveTools.length).toBe(12);
 
     for (const targetDoc of [
       "README.md",
@@ -286,7 +286,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(dbDoc).not.toContain("PRAGMA cache_size = -16000;");
   });
 
-  test("tools-api.md matches live REST handler methods, payloads, and GroundingGate role", () => {
+  test("tools-api.md matches live REST handler methods and payloads", () => {
     const toolsApi = readRepoFile("docs/2-architecture/tools-api.md");
     const readme = readRepoFile("README.md");
 
@@ -304,8 +304,6 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(toolsApi).toContain("m30");
     // price-action-signal / backtest POST reads htfTimeframe
     expect(toolsApi).toContain("htfTimeframe");
-    // GroundingGate is described accurately as programmatic claim-auditing module, not live /api/chat middleware
-    expect(toolsApi).toContain("auditFinancialClaims");
     expect(toolsApi).not.toContain("M->>G: Validate figures");
     expect(readme).not.toContain("verified against live server tool output through `GroundingGate`");
   });

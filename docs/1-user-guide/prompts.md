@@ -23,62 +23,59 @@
 **Example high-signal prompt:**
 > `"Analyze XAUUSD M15, last 7 days, SMC (FVG, OB, OTE, NY Silver Bullet), top-down [H1] [M15] [M5] with next_24h news check."`
 
-*(You can also type `/` in the composer for quick slash commands like `/pn XAUUSD`, `/plan XAUUSD`, `/news today`, and `/session`, toggle **Swarm** mode in the top bar for multi-persona committee review, and monitor both input/output and DeepSeek reasoning tokens via the PanelUI `Usage` ring in the header.)*
+*(You can also type `/` in the composer for quick unified slash commands like `/plan XAUUSD`, `/smc XAUUSD`, `/scan`, `/cal today`, `/news XAUUSD`, and `/propr`, toggle **Swarm** mode in the top bar for multi-persona committee review, and monitor both input/output and DeepSeek reasoning tokens via the PanelUI `Usage` ring in the header.)*
 
 ---
 
-## 2. Copy-Paste Recipes by Scenario (All 17 Tools)
+## 2. Copy-Paste Recipes by Scenario (All 12 Unified Tools)
 
 <details open>
-<summary><b>A. Pre-Session Prep — Structure, Sessions, Calendar &amp; Macro (9 Tools)</b></summary>
+<summary><b>A. Pre-Session Prep — Structure, Sessions, Calendar &amp; Macro (6 Tools)</b></summary>
 
-#### `analyze_forex` — Candles, ATR14, MTF Fib Pivots & Pattern S/R
+#### `market_analyze` — Candles, ATR14, MTF Fib Pivots, S/R &amp; Position Eval
 - `Overview XAUUSD H1 last 7 days: trend, ATR14, Fib pivots, S/R levels.`
-- `Analyze GBPUSD H1 last 14 days with modules atr, pivot_fib, sr and candle chart.`
+- `Use market_analyze: buy XAUUSD M15 at 3560, SL 3550, TP 3585. Check TP/SL status and structure.`
 
-#### `forex_smc` · `forex_session` · `forex_full` — ICT / Smart Money & Killzones
-- `Full ICT XAUUSD M15 via forex_full: run SMC, NY Killzones, and next_24h calendar.`
-- `Run forex_smc on XAUUSD M5: unmitigated FVG, Order Blocks, BSL/SSL, and OTE.`
-- `Run forex_session for today: when do London Open, NY AM Killzone, and NY PM Silver Bullet start in UTC+7?`
+#### `market_smc` &amp; `market_session` — ICT / Smart Money, Full Top-Down &amp; Score
+- `Full ICT XAUUSD M15 via market_smc mode="full": run 5-TF SMC, NY Killzones, and next_24h calendar.`
+- `Run market_smc mode="structure" on XAUUSD M5: unmitigated FVG, Order Blocks, BSL/SSL, and OTE.`
+- `Run market_smc mode="score" on XAUUSD M15 for Desk Score (0–100) and 9-pt A+ Scorecard.`
+- `Run market_session for today: when do London Open, NY AM Killzone, and NY PM Silver Bullet start in UTC+7?`
 
-#### `forex_interpret` — Desk Score & Regime Readout
-- `Run forex_interpret on XAUUSD M15 to score confluence (0–100) and classify the current regime.`
+#### `market_calendar` &amp; `market_news` — Catalysts &amp; Curated Feeds
+- `Check market_calendar upcoming_high for USD and EUR.`
+- `Scrape market_news for XAUUSD technical and macro catalysts.`
 
-#### `economic_calendar` & `forex_web_analysis` — Catalysts & Curated Feeds
-- `Check economic_calendar upcoming_high for USD and EUR.`
-- `Scrape forex_web_analysis for XAUUSD technical and macro catalysts.`
-
-#### `forex_correlation` & `compare_forex` — Cross-Pair Alignment
-- `Compute forex_correlation Pearson matrix for XAUUSD, EURUSD, GBPUSD, USDJPY on H1.`
-- `Use compare_forex normalized base-100 chart for EURUSD and GBPUSD over the last 14 days.`
+#### `market_compare` — Cross-Pair Performance &amp; Correlation
+- `Compute market_compare mode="correlation" Pearson matrix for XAUUSD, EURUSD, GBPUSD, USDJPY on H1.`
+- `Use market_compare mode="performance" base-100 chart for EURUSD and GBPUSD over the last 14 days.`
 
 </details>
 
 <details open>
-<summary><b>B. Execution Planning, Risk Sizing &amp; Multi-Pair Scanning (4 Tools)</b></summary>
+<summary><b>B. Multi-Pair Scan &amp; Prop-Safe Position Sizing (2 Tools)</b></summary>
 
-#### `show_plan` & `evaluate_plan` — Structured Chain & Plan Grading
-- `Call show_plan first, then run a top-down XAUUSD H4 -> M15 -> M5 analysis.`
-- `Use evaluate_plan: buy XAUUSD M15 at 3560, SL 3550, TP 3585. Grade structure and R:R.`
+#### `account_size` — Exact Prop-Safe Lot Sizing (MT5 &amp; Propr)
+- `Use account_size for XAUUSD: balance 10000 USD, risk 0.5%, entry 3572.19, SL 3589.92.`
+- `Sell EURUSD at 1.0850, SL 1.0880, source="propr", 0.5% risk. Exact lot size and remaining buffer?`
 
-#### `calculate_position_size` — Exact Prop-Safe Lot Sizing
-- `Use calculate_position_size for XAUUSD: balance 10000 USD, risk 0.5%, entry 3572.19, SL 3589.92.`
-- `Sell EURUSD at 1.0850, SL 1.0880, 50000 USD FTMO account, 0.5% risk. Exact lot size and pip risk?`
-
-#### `batch_scan_workflow` — Concurrent Multi-Symbol Scanner (`PtcRunner`)
-- `Run batch_scan_workflow on XAUUSD, EURUSD, GBPUSD, USDJPY (M15), minConfluence 65, sessionCheck true.`
+#### `market_scan` — Concurrent Multi-Symbol Scanner
+- `Run market_scan on XAUUSD, EURUSD, GBPUSD, USDJPY (M15), minConfluence 65, sessionCheck true.`
 
 </details>
 
 <details>
-<summary><b>C. Live MT5 Risk, Analytics, Journal &amp; Persistent Memory (4 Tools)</b></summary>
+<summary><b>C. Live Propr Prop-Firm, MT5 Risk, Journal &amp; Persistent Memory (4 Tools)</b></summary>
 
-#### `get_risk_exposure` & `get_trade_analytics`
-- `Run get_risk_exposure across all open MT5 positions (and check total floating DD).`
-- `Run get_trade_analytics for this_month: win rate, profit factor, realized R:R.`
+#### `propr_account` — Propr Challenge / Funded Inspector
+- `Run propr_account action="overview" to inspect Challenge/Funded balance, Daily Loss & Max DD buffers, Profit Target, and breach prices.`
+- `Run propr_account action="positions" or action="trades" or action="leverage" to inspect live Propr positions, closed trades, and leverage caps.`
 
-#### `export_trade_journal` & `trade_memory`
-- `Use export_trade_journal for this_week in clean Markdown.`
+#### `account_risk` &amp; `account_journal`
+- `Run account_risk across open MT5 or Propr positions (check margin level and floating DD).`
+- `Run account_journal for this_month (includeJournal=true for Markdown journal + win rate, profit factor, realized R:R).`
+
+#### `trade_memory`
 - `Record in trade_memory: SELL XAUUSD M5 at 3572.19, SL 3589.92, TP 3536.73, pattern NY_SILVER_BULLET, session NY_PM.`
 - `Lookup past trade_memory lessons, pattern_probabilities, and asset_profile for XAUUSD.`
 
