@@ -54,6 +54,7 @@ export interface PlaybookPreTradeViewProps {
   isVi: boolean;
   initialAntiDcaOpen?: boolean;
   onOpenFunnel?: () => void;
+  onOpenBacktest?: () => void;
 }
 
 export function PlaybookPreTradeView({
@@ -61,6 +62,7 @@ export function PlaybookPreTradeView({
   isVi,
   initialAntiDcaOpen = false,
   onOpenFunnel,
+  onOpenBacktest,
 }: PlaybookPreTradeViewProps) {
   const items = report.stage6Scorecard.scorecard.items;
   const sizing = report.stage7Sizing;
@@ -315,9 +317,25 @@ export function PlaybookPreTradeView({
                     ? `Đang chặn (${blockers.length}): ${blockers.map((b) => b.nameVi).slice(0, 2).join(", ")}`
                     : `Blocking (${blockers.length}): ${blockers.map((b) => b.name).slice(0, 2).join(", ")}`}
               </span>
-              <span className="font-mono text-muted-foreground shrink-0 tabular-nums">
-                100T: A {gradeDist.gradeA} · B {gradeDist.gradeB} · Skip {gradeDist.skippedTrades}
-              </span>
+              {gradeDist.gradeA + gradeDist.gradeB + gradeDist.skippedTrades > 0 ? (
+                <span className="font-mono text-muted-foreground shrink-0 tabular-nums">
+                  100T: A {gradeDist.gradeA} · B {gradeDist.gradeB} · Skip {gradeDist.skippedTrades}
+                </span>
+              ) : report.liveStats && report.liveStats.closedTradesCount > 0 ? (
+                <span className="font-mono text-muted-foreground shrink-0 tabular-nums">
+                  {isVi
+                    ? `Live: ${report.liveStats.closedTradesCount} lệnh · WR ${report.liveStats.winRatePct.toFixed(0)}%`
+                    : `Live: ${report.liveStats.closedTradesCount} trades · WR ${report.liveStats.winRatePct.toFixed(0)}%`}
+                </span>
+              ) : onOpenBacktest ? (
+                <button
+                  type="button"
+                  onClick={onOpenBacktest}
+                  className="font-mono text-primary hover:underline shrink-0 cursor-pointer"
+                >
+                  {isVi ? "Kiểm chứng 100T →" : "100T Backtest →"}
+                </button>
+              ) : null}
             </div>
             {stage6Report ? (
               <p className="text-muted-foreground leading-snug">

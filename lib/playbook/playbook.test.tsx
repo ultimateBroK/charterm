@@ -1529,4 +1529,35 @@ describe("Playbook page SSR", () => {
     expect(htmlEn).not.toContain("08 · Audit");
     expect(htmlEn).toContain("Pre-Trade Gate");
   });
+
+  it("renders PlaybookPreTradeView cleanly on includeBacktest=false without zeroed 100T placeholder (Review Focus #4)", async () => {
+    const ltfBars = barsEndingNear(4000, 4200, 4060);
+    const htfBars = ltfBars.filter((_, index) => index % 4 === 0);
+    const compactFixture = runPlaybookPipeline({
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h4",
+      ltfBars,
+      htfBars,
+      includeBacktest: false,
+      executionModel: "limit_ce",
+      accountBalance: 10_000,
+      riskPercent: 0.5,
+      now: ltfBars[ltfBars.length - 1]!.timestamp,
+    });
+    expect(compactFixture.stage8Audit.totalTrades).toBe(0);
+
+    const { PlaybookPreTradeView } = await import("@/components/desk/playbook/playbook-pretrade-view");
+    const viHtml = renderToString(
+      <PlaybookPreTradeView report={compactFixture} isVi={true} onOpenBacktest={() => {}} />,
+    ).replace(/<!--.*?-->/g, "");
+    const enHtml = renderToString(
+      <PlaybookPreTradeView report={compactFixture} isVi={false} onOpenBacktest={() => {}} />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(viHtml).not.toContain("100T: A 0 · B 0 · Skip 0");
+    expect(viHtml).toContain("Kiểm chứng 100T");
+    expect(enHtml).not.toContain("100T: A 0 · B 0 · Skip 0");
+    expect(enHtml).toContain("100T Backtest");
+  });
 });
