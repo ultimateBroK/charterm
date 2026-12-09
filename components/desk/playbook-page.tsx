@@ -790,9 +790,6 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         <PlaybookCommandDeck
           symbol={symbol}
           onSelectSymbol={handleSelectSymbol}
-          selectedSymbols={playbookSymbols}
-          onToggleSymbol={handleTogglePlaybookSymbol}
-          onResetSymbols={handleResetPlaybookSymbols}
           timeframeLabel={FIXED_TIMEFRAME_LABEL}
           executionModel={executionModel}
           models={MODELS}

@@ -1085,6 +1085,36 @@ describe("Playbook page SSR", () => {
       .replace(/<[^>]+>/g, " ");
     expect(visibleText.match(/\+0\.87R/g) ?? []).toHaveLength(1);
     expect(headerSlice).not.toMatch(/aria-hidden="true">[^<]*\+0\.87R/);
+    expect(headerSlice).toContain("@[1180px]/deck:flex-row");
+
+    // Pending signal stays streamlined: no idle FlightVectorTrack or multi-pair badge on single-pair CommandDeck
+    const pendingFixture: PlaybookTelemetryReport = {
+      ...fixture,
+      trackedSignal: decorateTrackedSignal({
+        ...activeRecord,
+        status: "PENDING",
+        entryFilledAt: null,
+        entryFilledPrice: null,
+      }),
+    };
+    const pendingRoot = createRootRoute({
+      component: () => (
+        <I18nProvider locale="en">
+          <PlaybookPage initialReport={pendingFixture} />
+        </I18nProvider>
+      ),
+    });
+    const pendingRouter = createRouter({
+      routeTree: pendingRoot,
+      history: createMemoryHistory({ initialEntries: ["/playbook"] }),
+    });
+    await pendingRouter.load();
+    const pendingHtml = renderToString(<RouterProvider router={pendingRouter} />).replace(/<!--.*?-->/g, "");
+    const pendingHeader = pendingHtml.slice(0, pendingHtml.indexOf('data-testid="playbook-tab"'));
+    expect(pendingHeader).toContain("CE 50%");
+    expect(pendingHeader).not.toContain('data-testid="playbook-live-r"');
+    expect(pendingHeader).not.toContain('data-testid="playbook-multi-symbol-count"');
+    expect(pendingHeader).not.toContain("rotate-45");
   });
 
   it("renders the Forensic Audit UI with @container/audit, semantic tokens, and bilingual Live cards", async () => {

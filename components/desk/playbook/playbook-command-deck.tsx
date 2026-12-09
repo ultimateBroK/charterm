@@ -18,7 +18,6 @@ import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
@@ -124,9 +123,9 @@ function getCompactLifecycleLabel(signal: TrackedSignalView, isVi: boolean): str
 }
 
 /**
- * Avionics Telemetry Command Deck replacing the legacy single-row ribbon.
- * Uses `@container/deck` container queries so layout reflows smoothly across
- * mobile, tablet/split-pane, desktop, and ultrawide viewports with one DOM tree.
+ * Sleek flat avionics telemetry strip for Playbook live execution tabs.
+ * Uses `@container/deck` so mobile/split-pane stacks cleanly while desktop stays
+ * a unified single-baseline hairline strip without nested pill clutter.
  */
 export function PlaybookCommandDeck({
   symbol,
@@ -177,15 +176,15 @@ export function PlaybookCommandDeck({
 
   const topRailClass =
     tracked?.status === "SL_HIT" || tracked?.status === "INVALIDATED"
-      ? "bg-bear"
+      ? "bg-bear/85"
       : tracked?.status === "TP1_HIT" || tracked?.status === "TP2_HIT" || tracked?.status === "BE_HIT"
-        ? "bg-bull"
+        ? "bg-bull/85"
         : directionalTone === "buy"
-          ? "bg-bull"
+          ? "bg-bull/85"
           : directionalTone === "sell"
-            ? "bg-bear"
+            ? "bg-bear/85"
             : directionalTone === "wait"
-              ? "bg-warn"
+              ? "bg-warn/85"
               : "bg-border/60";
 
   const rrTone =
@@ -199,96 +198,96 @@ export function PlaybookCommandDeck({
     <div className="@container/deck shrink-0 min-w-0">
       <header
         aria-label={`${isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"} · ${activeSubPageLabel}`}
-        className="relative min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card"
+        className="relative min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card"
       >
-          <div className={cn("h-0.5 w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
+        <div className={cn("h-[1.5px] w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
 
-          <div className="grid min-w-0 items-center gap-x-2 gap-y-0 grid-cols-[minmax(0,1fr)_auto] @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1.5">
-            {/* Bay 1: Instrument & Execution Model Identity */}
-            <div className="order-1 flex items-center gap-1.5 min-w-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
-              <PlaybookSymbolPicker
-                symbol={symbol}
-                isVi={isVi}
-                stanceTone={directionalTone}
-                onSelect={onSelectSymbol}
-                selectedSymbols={selectedSymbols}
-                onToggleSymbol={onToggleSymbol}
-                onResetSymbols={onResetSymbols}
-                className="shrink-0"
+        <div className="grid min-w-0 items-center gap-x-2 gap-y-0 grid-cols-[minmax(0,1fr)_auto] @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1">
+          {/* Bay 1: Instrument & Execution Model (unified hairline group) */}
+          <div className="order-1 flex items-center gap-1 min-w-0 px-2 py-1 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
+            <PlaybookSymbolPicker
+              symbol={symbol}
+              isVi={isVi}
+              stanceTone={directionalTone}
+              onSelect={onSelectSymbol}
+              selectedSymbols={selectedSymbols}
+              onToggleSymbol={onToggleSymbol}
+              onResetSymbols={onResetSymbols}
+              className="shrink-0 h-8 @[1180px]/deck:h-7 border-transparent bg-transparent hover:not-disabled:bg-muted/45 hover:not-disabled:border-border/60 shadow-none backdrop-blur-none"
+            />
+
+            <span aria-hidden="true" className="h-3.5 w-px bg-border/60 shrink-0" />
+
+            <Popover open={configOpen} onOpenChange={setConfigOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="h-8 @[1180px]/deck:h-7 min-w-0 gap-1 px-2 rounded-lg font-mono text-[11px] hover:not-disabled:bg-muted/45 touch-manipulation"
+                    aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
+                    title={`${timeframeLabel} · ${isVi ? activeModel.vi : activeModel.en}`}
+                  >
+                    <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
+                    <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
+                    <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
+                    <span className="truncate text-muted-foreground">{shortModel}</span>
+                    <ChevronDownIcon className="size-3 text-muted-foreground/70 shrink-0" aria-hidden="true" />
+                  </Button>
+                }
               />
+              <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
+                <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                  <span className="font-semibold text-foreground">
+                    {isVi ? "Thiết lập Playbook" : "Playbook Setup"}
+                  </span>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {symbol} · {timeframeLabel}
+                  </span>
+                </div>
 
-              <Popover open={configOpen} onOpenChange={setConfigOpen}>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className="h-9 @[1180px]/deck:h-8 min-w-0 gap-1.5 px-2 rounded-lg font-mono text-[10.5px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation"
-                      aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
-                    >
-                      <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                      <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
-                      <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
-                      <span className="truncate text-muted-foreground @[620px]/deck:hidden">{shortModel}</span>
-                      <span className="hidden @[620px]/deck:inline truncate text-muted-foreground">
-                        {isVi ? activeModel.vi : activeModel.en}
-                      </span>
-                      <ChevronDownIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                    </Button>
-                  }
-                />
-                <PopoverContent align="start" className="w-[min(22rem,calc(100dvw-1rem))] p-3 space-y-3 text-xs">
-                  <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                    <span className="font-semibold text-foreground">
-                      {isVi ? "Thiết lập Playbook" : "Playbook Setup"}
-                    </span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
-                      {symbol} · {timeframeLabel}
-                    </span>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-medium text-muted-foreground">
+                    {isVi ? "Mô hình vào lệnh" : "Entry model"}
                   </div>
+                  <RadioGroup
+                    value={executionModel}
+                    onValueChange={(next) => {
+                      onSelectModel(String(next) as ExecutionModel);
+                      setConfigOpen(false);
+                    }}
+                    aria-label={isVi ? "Mô hình vào lệnh" : "Entry model"}
+                    className="gap-1.5"
+                  >
+                    {models.map((model) => (
+                      <RadioGroup.Card
+                        key={model.id}
+                        value={model.id}
+                        appearance="filled"
+                        color="primary"
+                        className="p-2 rounded-lg items-center"
+                      >
+                        <RadioGroup.CardBody>
+                          <RadioGroup.CardTitle className="font-mono text-xs font-medium">
+                            {isVi ? model.vi : model.en}
+                          </RadioGroup.CardTitle>
+                        </RadioGroup.CardBody>
+                      </RadioGroup.Card>
+                    ))}
+                  </RadioGroup>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
 
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-medium text-muted-foreground">
-                      {isVi ? "Mô hình vào lệnh" : "Entry model"}
-                    </div>
-                    <RadioGroup
-                      value={executionModel}
-                      onValueChange={(next) => {
-                        onSelectModel(String(next) as ExecutionModel);
-                        setConfigOpen(false);
-                      }}
-                      aria-label={isVi ? "Mô hình vào lệnh" : "Entry model"}
-                      className="gap-1.5"
-                    >
-                      {models.map((model) => (
-                        <RadioGroup.Card
-                          key={model.id}
-                          value={model.id}
-                          appearance="filled"
-                          color="primary"
-                          className="p-2 rounded-lg items-center"
-                        >
-                          <RadioGroup.CardBody>
-                            <RadioGroup.CardTitle className="font-mono text-xs font-medium">
-                              {isVi ? model.vi : model.en}
-                            </RadioGroup.CardTitle>
-                          </RadioGroup.CardBody>
-                        </RadioGroup.Card>
-                      ))}
-                    </RadioGroup>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-          {/* Bay 2: Live Signal Telemetry & 5-Level Price Ladder */}
+          {/* Bay 2: Live Signal Telemetry & Single-Line Desktop Price Ladder */}
           {verdict && displayReport ? (
             <div
               data-testid="playbook-verdict"
-              className="col-span-2 order-3 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 min-w-0 border-t border-border/55 bg-background/40 px-2 py-2 @[1180px]/deck:border-t-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0"
+              className="col-span-2 order-3 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 min-w-0 border-t border-border/55 bg-background/40 px-2 py-1.5 @[1180px]/deck:border-t-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0"
             >
-              <div className="flex flex-col gap-2 @[620px]/deck:grid @[620px]/deck:grid-cols-[minmax(0,1fr)_auto] @[620px]/deck:items-center @[620px]/deck:gap-x-3 @[620px]/deck:gap-y-1.5 @[1180px]/deck:flex @[1180px]/deck:flex-row @[1180px]/deck:items-center @[1180px]/deck:justify-center @[1180px]/deck:gap-2 @[1380px]/deck:gap-2.5 min-w-0">
-                {/* Item 1: Stance + Lifecycle Pill */}
+              <div className="flex flex-col gap-1.5 @[620px]/deck:grid @[620px]/deck:grid-cols-[minmax(0,1fr)_auto] @[620px]/deck:items-center @[620px]/deck:gap-x-3 @[620px]/deck:gap-y-1.5 @[1180px]/deck:flex @[1180px]/deck:flex-row @[1180px]/deck:items-center @[1180px]/deck:justify-center @[1180px]/deck:gap-2 @[1380px]/deck:gap-3 min-w-0">
+                {/* Stance + Lifecycle Pill */}
                 <div className="order-1 flex flex-wrap items-center justify-between gap-1.5 @[620px]/deck:justify-start min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                     {stanceBadge ? (
@@ -328,7 +327,7 @@ export function PlaybookCommandDeck({
                     )}
                   </div>
 
-                  {/* Mobile-only compact Win Rate link when Bay 3 hides it below 480px */}
+                  {/* Mobile-only compact Win Rate link */}
                   {quickStats ? (
                     <button
                       type="button"
@@ -343,32 +342,32 @@ export function PlaybookCommandDeck({
                   ) : null}
                 </div>
 
-                {/* Item 2: Recessed 5-Level Tabular Price Ladder (always visible across devices) */}
-                <div className="order-3 @[620px]/deck:col-span-2 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 grid grid-cols-3 @[430px]/deck:grid-cols-5 items-stretch rounded-xl border border-border/60 bg-background/65 divide-x divide-y @[430px]/deck:divide-y-0 divide-border/45 overflow-hidden shrink-0">
-                  <StackedLevelCell
+                {/* 5-Level Price Strip: 1-line inline telemetry on desktop, responsive grid below 1180px */}
+                <div className="order-3 @[620px]/deck:col-span-2 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 grid grid-cols-3 @[430px]/deck:grid-cols-5 @[1180px]/deck:flex @[1180px]/deck:items-center items-stretch rounded-lg border border-border/55 bg-background/55 @[1180px]/deck:h-7 @[1180px]/deck:bg-muted/25 divide-x divide-y @[430px]/deck:divide-y-0 divide-border/45 overflow-hidden shrink-0">
+                  <LevelCell
                     label="E"
                     value={shownEntry}
                     decimals={displayReport.decimals}
                   />
-                  <StackedLevelCell
+                  <LevelCell
                     label={shownSlLabel}
                     value={shownSl}
                     decimals={displayReport.decimals}
                     toneClass={tracked?.status === "TP1_HIT" ? "text-warn" : "text-bear"}
                   />
-                  <StackedLevelCell
+                  <LevelCell
                     label="TP1"
                     value={shownTp1}
                     decimals={displayReport.decimals}
                     toneClass="text-bull"
                   />
-                  <StackedLevelCell
+                  <LevelCell
                     label="TP2"
                     value={shownTp2}
                     decimals={displayReport.decimals}
                     toneClass="text-bull"
                   />
-                  <StackedLevelCell
+                  <LevelCell
                     label="LOT"
                     value={shownLot}
                     decimals={2}
@@ -376,132 +375,128 @@ export function PlaybookCommandDeck({
                   />
                 </div>
 
-                {/* Item 3: Flight Vector Track + Single Hero Live R */}
-                {tracked ? (
-                  <div className="order-2 @[1180px]/deck:order-3 flex items-center justify-between gap-2.5 rounded-xl border border-border/60 bg-background/60 px-2.5 py-1.5 @[620px]/deck:justify-end @[1180px]/deck:border-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0 shrink-0">
+                {/* Flight Vector Track + Live R: shown ONLY when position is filled (no unlabelled idle bar when PENDING) */}
+                {tracked && tracked.isFilled ? (
+                  <div className="order-2 @[1180px]/deck:order-3 flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/60 px-2 py-1 @[620px]/deck:justify-end @[1180px]/deck:border-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0 shrink-0">
                     <FlightVectorTrack
                       signal={tracked}
                       isVi={isVi}
-                      className="flex-1 min-w-[7rem] @[620px]/deck:flex-none @[620px]/deck:w-28 @[860px]/deck:w-36 @[1180px]/deck:w-24 @[1380px]/deck:w-32"
+                      className="flex-1 min-w-[6.5rem] @[620px]/deck:flex-none @[620px]/deck:w-24 @[1180px]/deck:w-20 @[1380px]/deck:w-28"
                     />
-                    {tracked.isFilled ? (
-                      <span
-                        data-testid="playbook-live-r"
-                        className={cn(
-                          "font-mono text-xs @[1180px]/deck:text-[11.5px] font-bold tabular-nums whitespace-nowrap shrink-0",
-                          rrTone,
-                        )}
-                      >
-                        {formatSignedR(tracked.floatingRr)}
-                      </span>
-                    ) : null}
+                    <span
+                      data-testid="playbook-live-r"
+                      className={cn(
+                        "font-mono text-xs @[1180px]/deck:text-[11.5px] font-bold tabular-nums whitespace-nowrap shrink-0",
+                        rrTone,
+                      )}
+                    >
+                      {formatSignedR(tracked.floatingRr)}
+                    </span>
                   </div>
                 ) : null}
               </div>
             </div>
           ) : null}
 
-            {/* Bay 3: Score Pod + Sound + Reload */}
-            <div className="order-2 @[1180px]/deck:order-3 flex items-center gap-1.5 shrink-0 px-2 py-1.5 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
-              {verdict || quickStats ? (
-                <ButtonGroup aria-label={isVi ? "Điểm A+ và Thống kê" : "A+ Score and Audit stats"}>
-                  {verdict ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={onOpenScorecard}
-                      title={
-                        isVi
-                          ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để mở Cổng Vào Lệnh`
-                          : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Pre-Trade Gate`
-                      }
-                      className="h-8 @[1180px]/deck:h-7 gap-1 px-1.5"
-                    >
-                      <PlaybookScoreRing
-                        score={verdict.totalScore}
-                        maxScore={9}
-                        grade={verdict.grade}
-                        className="size-5.5"
-                      />
-                      <span className="font-mono text-[10.5px] font-bold text-foreground hidden @[400px]/deck:inline">
-                        {verdict.grade}
-                      </span>
-                    </Button>
-                  ) : null}
+          {/* Bay 3: Unified Flat Utility Cluster (Score · Quick WR · Sound · Reload) */}
+          <div className="order-2 @[1180px]/deck:order-3 flex items-center gap-0.5 shrink-0 px-2 py-1 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
+            {verdict ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onOpenScorecard}
+                title={
+                  isVi
+                    ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để mở Cổng Vào Lệnh`
+                    : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Pre-Trade Gate`
+                }
+                className="h-8 @[1180px]/deck:h-7 gap-1 px-1.5 rounded-lg"
+              >
+                <PlaybookScoreRing
+                  score={verdict.totalScore}
+                  maxScore={9}
+                  grade={verdict.grade}
+                  className="size-5"
+                />
+                <span className="font-mono text-[11px] font-bold text-foreground hidden @[400px]/deck:inline">
+                  {verdict.grade}
+                </span>
+              </Button>
+            ) : null}
 
-                  {quickStats ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={onOpenAudit}
-                      title={
-                        isVi
-                          ? `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} lệnh)`
-                          : `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} trades)`
-                      }
-                      className="hidden @[480px]/deck:inline-flex h-8 @[1180px]/deck:h-7 gap-1 px-2 font-mono text-[10.5px] text-muted-foreground hover:not-disabled:text-foreground"
-                    >
-                      <BarChart3Icon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {quickStats.wr.toFixed(0)}%
-                      </span>
-                    </Button>
-                  ) : null}
-                </ButtonGroup>
-              ) : null}
+            {quickStats ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onOpenAudit}
+                title={
+                  isVi
+                    ? `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} lệnh)`
+                    : `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} trades)`
+                }
+                className="hidden @[480px]/deck:inline-flex h-8 @[1180px]/deck:h-7 gap-1 px-1.5 rounded-lg font-mono text-[11px] text-muted-foreground hover:not-disabled:text-foreground"
+              >
+                <BarChart3Icon className="size-3 text-primary shrink-0" aria-hidden="true" />
+                <span className="font-semibold text-foreground tabular-nums">
+                  {quickStats.wr.toFixed(0)}%
+                </span>
+              </Button>
+            ) : null}
 
-              <ButtonGroup aria-label={isVi ? "Âm thanh và tải lại" : "Sound and reload"}>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={onToggleSound}
-                  aria-label={
-                    soundEnabled
-                      ? isVi
-                        ? "Tắt âm thanh thông báo Playbook"
-                        : "Mute Playbook alert sounds"
-                      : isVi
-                        ? "Bật âm thanh thông báo Playbook"
-                        : "Unmute Playbook alert sounds"
-                  }
-                  aria-pressed={soundEnabled}
-                  title={
-                    soundEnabled
-                      ? isVi
-                        ? "Âm thanh Playbook: Đang bật"
-                        : "Playbook alerts: ON"
-                      : isVi
-                        ? "Âm thanh Playbook: Đang tắt"
-                        : "Playbook alerts: MUTED"
-                  }
-                  className={cn(
-                    "size-8 @[1180px]/deck:size-7 touch-manipulation",
-                    soundEnabled && "text-primary",
-                  )}
-                >
-                  {soundEnabled ? (
-                    <Volume2Icon className="size-3.5" aria-hidden="true" />
-                  ) : (
-                    <VolumeXIcon className="size-3.5" aria-hidden="true" />
-                  )}
-                </Button>
+            {verdict || quickStats ? (
+              <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border/60 shrink-0" />
+            ) : null}
 
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={onReload}
-                  disabled={loading}
-                  aria-label={isVi ? "Tải lại nến" : "Reload bars"}
-                  title={isVi ? "Tải lại nến" : "Reload bars"}
-                  className="size-8 @[1180px]/deck:size-7 touch-manipulation"
-                >
-                  <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
-                </Button>
-              </ButtonGroup>
-            </div>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={onToggleSound}
+              aria-label={
+                soundEnabled
+                  ? isVi
+                    ? "Tắt âm thanh thông báo Playbook"
+                    : "Mute Playbook alert sounds"
+                  : isVi
+                    ? "Bật âm thanh thông báo Playbook"
+                    : "Unmute Playbook alert sounds"
+              }
+              aria-pressed={soundEnabled}
+              title={
+                soundEnabled
+                  ? isVi
+                    ? "Âm thanh Playbook: Đang bật"
+                    : "Playbook alerts: ON"
+                  : isVi
+                    ? "Âm thanh Playbook: Đang tắt"
+                    : "Playbook alerts: MUTED"
+              }
+              className={cn(
+                "size-8 @[1180px]/deck:size-7 rounded-lg touch-manipulation",
+                soundEnabled ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              {soundEnabled ? (
+                <Volume2Icon className="size-3.5" aria-hidden="true" />
+              ) : (
+                <VolumeXIcon className="size-3.5" aria-hidden="true" />
+              )}
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={onReload}
+              disabled={loading}
+              aria-label={isVi ? "Tải lại nến" : "Reload bars"}
+              title={isVi ? "Tải lại nến" : "Reload bars"}
+              className="size-8 @[1180px]/deck:size-7 rounded-lg text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
+            >
+              <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
+            </Button>
           </div>
+        </div>
       </header>
     </div>
   );
@@ -528,9 +523,9 @@ function SignalLifecycleControl({
   const isRunning = signal.status === "ACTIVE" || signal.status === "TP1_HIT";
   const compactLabel = getCompactLifecycleLabel(signal, isVi);
 
-  const entryTimeStr = signal.entryFilledAt
-    ? formatSignalTimestamp(signal.entryFilledAt)
-    : formatSignalTimestamp(signal.confirmedBarTime);
+  const entryTimeMs = signal.entryFilledAt ?? signal.confirmedBarTime;
+  const fullEntryTimeStr = formatSignalTimestamp(entryTimeMs);
+  const shortClockStr = formatSignalClock(entryTimeMs);
   const tp1ClockStr = signal.tp1HitAt ? formatSignalClock(signal.tp1HitAt) : "";
   const closedClockStr = signal.isTerminal && signal.hitTime ? formatSignalClock(signal.hitTime) : "";
 
@@ -579,7 +574,7 @@ function SignalLifecycleControl({
             {isVi ? signal.validitySummaryVi : signal.validitySummaryEn}
           </p>
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted-foreground pt-1 border-t border-border/50">
-            <span>{entryTimeStr}</span>
+            <span>{fullEntryTimeStr}</span>
             {tp1ClockStr ? <span className="text-bull">· TP1 {tp1ClockStr}</span> : null}
             {closedClockStr ? <span>· {isVi ? "Đóng" : "Closed"} {closedClockStr}</span> : null}
           </div>
@@ -600,17 +595,16 @@ function SignalLifecycleControl({
 
       <span
         data-testid="playbook-entry-timestamp"
-        className="inline-flex @[1180px]/deck:hidden @[1420px]/deck:inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground shrink-0"
+        title={fullEntryTimeStr}
+        className="inline-flex @[1180px]/deck:hidden @[1380px]/deck:inline-flex items-center gap-1 font-mono text-[10.5px] text-muted-foreground shrink-0 tabular-nums"
       >
-        <ClockIcon className="size-2.5 shrink-0" aria-hidden="true" />
+        <ClockIcon className="size-2.5 shrink-0 opacity-75" aria-hidden="true" />
         <span>
           {signal.entryFilledAt
             ? isVi
-              ? `Vào lệnh ${entryTimeStr}`
-              : `In ${entryTimeStr}`
-            : isVi
-              ? `Phát kèo ${entryTimeStr}`
-              : `Sig ${entryTimeStr}`}
+              ? `Vào lệnh ${shortClockStr}`
+              : `In ${shortClockStr}`
+            : shortClockStr}
         </span>
       </span>
 
@@ -659,7 +653,7 @@ function FlightVectorTrack({
       className={cn("flex flex-col gap-1", className)}
       title={`SL → ${signal.progress.beActive ? "BE" : "E"} → TP1 → TP2 (${formatSignedR(signal.floatingRr)})`}
     >
-      <div className="relative h-2 w-full rounded-full bg-muted/90 overflow-visible">
+      <div className="relative h-1.5 w-full rounded-full bg-muted/90 overflow-visible">
         <div
           className="absolute inset-y-0 left-0 rounded-l-full bg-bear/25"
           style={{ width: `${entryPct}%` }}
@@ -681,18 +675,18 @@ function FlightVectorTrack({
 
         <span
           className={cn(
-            "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3 w-[2px] rounded-full",
+            "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2.5 w-[2px] rounded-full",
             signal.progress.beActive ? "bg-warn" : "bg-foreground/75",
           )}
           style={{ left: `${entryPct}%` }}
         />
         <span
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2.5 w-[2px] rounded-full bg-bull"
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2 w-[2px] rounded-full bg-bull"
           style={{ left: `${tp1Pct}%` }}
         />
         <span
           className={cn(
-            "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rotate-45 rounded-[2px] border border-background transition-[left,background-color] duration-200",
+            "absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2 rotate-45 rounded-[1px] border border-background transition-[left,background-color] duration-200",
             cursorColorClass,
           )}
           style={{ left: `${currentPct}%` }}
@@ -711,7 +705,7 @@ function FlightVectorTrack({
   );
 }
 
-function StackedLevelCell({
+function LevelCell({
   label,
   value,
   decimals,
@@ -728,16 +722,16 @@ function StackedLevelCell({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center px-2 py-1 min-w-0 text-center",
+        "flex flex-col @[1180px]/deck:flex-row items-center justify-center @[1180px]/deck:gap-1 px-2 py-1 @[1180px]/deck:py-0 min-w-0 text-center",
         className,
       )}
     >
-      <span className="font-mono text-[9px] uppercase tracking-wider leading-none text-muted-foreground">
+      <span className="font-mono text-[9px] @[1180px]/deck:text-[10px] uppercase tracking-wider leading-none text-muted-foreground">
         {label}
       </span>
       <span
         className={cn(
-          "font-mono text-[11px] font-semibold tabular-nums leading-tight mt-0.5 whitespace-nowrap",
+          "font-mono text-[11px] font-semibold tabular-nums leading-tight mt-0.5 @[1180px]/deck:mt-0 whitespace-nowrap",
           toneClass ?? "text-foreground",
         )}
       >
