@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { supportedPairsHelp } from "@/lib/forex/instruments";
 
 export const TimeframeSchema = z.enum([
   "m5",
@@ -15,4 +14,4 @@ export type Timeframe = z.infer<typeof TimeframeSchema>;
 
 export const ForexSymbolSchema = z
   .string()
-  .describe(`Forex symbol. Supported: ${supportedPairsHelp()}`);
+  .describe("Symbol (e.g. XAUUSD, EURUSD, GBPUSD, USDJPY, BTCUSD).");

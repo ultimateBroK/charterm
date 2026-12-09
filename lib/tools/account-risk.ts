@@ -1,26 +1,33 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
-import { getMt5DataForTools } from "@/lib/mt5/service";
-import type { Mt5Position } from "@/lib/mt5/types";
+import {
+  AccountSourceSchema,
+  formatToolModelOutput,
+  loadAccountDataForTools,
+} from "./shared";
 
-export const GetRiskExposureInputSchema = z.object({
+export const AccountRiskInputSchema = z.object({
   symbolFilter: z
     .string()
     .optional()
-    .describe("Lọc theo sản phẩm giao dịch cụ thể (vd: XAUUSD), bỏ trống để kiểm tra toàn bộ tài khoản."),
+    .describe("Lọc theo sản phẩm (vd: XAUUSD, BTC), bỏ trống để kiểm tra toàn bộ."),
+  source: AccountSourceSchema.optional()
+    .default("auto")
+    .describe("Nguồn tài khoản: auto | mt5 | propr."),
+  accountId: z.string().optional().describe("ID tài khoản Propr nếu source='propr'."),
 });
 
-export type GetRiskExposureInput = z.infer<typeof GetRiskExposureInputSchema>;
+export type AccountRiskInput = z.infer<typeof AccountRiskInputSchema>;
 
-export const getRiskExposureTool = tool({
+export const accountRiskTool = tool({
   description:
-    "Đánh giá rủi ro hiện tại của tài khoản và các vị thế đang mở trên MT5 (Total Lots, Margin Level, Floating Drawdown %, cảnh báo nguy cơ margin call/dồn vị thế).",
-  inputSchema: zodSchema(GetRiskExposureInputSchema),
-  execute: async ({ symbolFilter }: GetRiskExposureInput) => {
+    "Đánh giá rủi ro tài khoản & vị thế đang mở (MT5 hoặc Propr): tổng Lot, Margin Level, Floating Drawdown %, tập trung vị thế và cảnh báo cháy ngưỡng.",
+  inputSchema: zodSchema(AccountRiskInputSchema),
+  execute: async ({ symbolFilter, source = "auto", accountId }: AccountRiskInput) => {
     try {
-      const mt5Res = await getMt5DataForTools();
-      const { account, positions = [] } = mt5Res;
+      const accData = await loadAccountDataForTools({ source, accountId });
+      const { account, positions = [], provider, proprSnapshot } = accData;
 
       let targetPositions = positions;
       if (symbolFilter) {
@@ -30,7 +37,6 @@ export const getRiskExposureTool = tool({
         );
       }
 
-      // Group exposure by symbol
       const symbolMap: Record<
         string,
         {
@@ -80,16 +86,15 @@ export const getRiskExposureTool = tool({
           ? parseFloat(((Math.min(0, totalFloatingProfit) / account.equity) * 100).toFixed(2))
           : 0;
 
-      // Assess Risk Level Status
       let riskLevel: "CRITICAL" | "WARNING" | "HEALTHY" = "HEALTHY";
       const warnings: string[] = [];
 
       if (account.marginLevel > 0 && account.marginLevel < 150) {
         riskLevel = "CRITICAL";
-        warnings.push(`🔴 Margin Level quá thấp (${account.marginLevel}%) — Rất gần ngưỡng Margin Call!`);
+        warnings.push(`🔴 Margin Level quá thấp (${account.marginLevel.toFixed(1)}%) — Rất gần ngưỡng Margin Call!`);
       } else if (account.marginLevel > 0 && account.marginLevel < 300) {
         riskLevel = "WARNING";
-        warnings.push(`🟡 Margin Level khá thấp (${account.marginLevel}%) — Cần hạn chế nhồi thêm vị thế.`);
+        warnings.push(`🟡 Margin Level khá thấp (${account.marginLevel.toFixed(1)}%) — Cần hạn chế nhồi thêm vị thế.`);
       }
 
       if (Math.abs(floatingDdPercent) >= 15) {
@@ -100,7 +105,21 @@ export const getRiskExposureTool = tool({
         warnings.push(`🟡 Floating Drawdown đang ở mức ${floatingDdPercent}%.`);
       }
 
-      // Check symbol concentration
+      if (provider === "propr" && proprSnapshot?.derivedRisk) {
+        const pr = proprSnapshot.derivedRisk;
+        if (pr.statusTone === "danger") {
+          riskLevel = "CRITICAL";
+          warnings.push(
+            `🔴 Propr Prop Guard NGUY HIỂM: Còn $${pr.bindingBufferUsd.toFixed(2)} trước ngưỡng ${pr.bindingLimit === "daily" ? "Daily Loss" : "Max Drawdown"}.`,
+          );
+        } else if (pr.statusTone === "warn") {
+          if (riskLevel !== "CRITICAL") riskLevel = "WARNING";
+          warnings.push(
+            `🟡 Propr Prop Guard CẢNH BÁO: Buffer ${pr.bindingLimit} còn $${pr.bindingBufferUsd.toFixed(2)}.`,
+          );
+        }
+      }
+
       const symbolBreakdown = Object.entries(symbolMap).map(([sym, data]) => ({
         symbol: sym,
         totalLots: parseFloat((data.buyLots + data.sellLots).toFixed(2)),
@@ -111,8 +130,8 @@ export const getRiskExposureTool = tool({
       }));
 
       for (const item of symbolBreakdown) {
-        if (item.totalLots >= 2.0) {
-          warnings.push(`⚠️ Mức độ tập trung vị thế cao trên ${item.symbol}: ${item.totalLots} Lot.`);
+        if (provider === "mt5" && item.totalLots >= 2.0) {
+          warnings.push(`⚠️ Tập trung vị thế cao trên ${item.symbol}: ${item.totalLots} Lot.`);
         }
       }
 
@@ -120,17 +139,19 @@ export const getRiskExposureTool = tool({
         warnings.push("🟢 Tài khoản ở trạng thái an toàn: Margin dư dả, khối lượng nằm trong hạn mức.");
       }
 
+      const headerTag = provider === "propr" ? "PROPR RISK EXPOSURE" : "MT5 RISK EXPOSURE";
       const summaryVi =
-        `**ĐÁNH GIÁ RỦI RO TÀI KHOẢN (RISK EXPOSURE REPORT)**\n` +
+        `**ĐÁNH GIÁ RỦI RO TÀI KHOẢN (${headerTag})**\n` +
         `• Số dư (Balance): $${account.balance.toLocaleString()} | Vốn thực (Equity): $${account.equity.toLocaleString()}\n` +
         `• Trạng thái Rủi ro: **${riskLevel}**\n` +
-        `• Ký quỹ (Margin): $${account.margin.toLocaleString()} | Margin Level: **${account.marginLevel}%**\n` +
+        `• Ký quỹ (Margin): $${account.margin.toLocaleString()} | Margin Level: **${account.marginLevel.toFixed(1)}%**\n` +
         `• Lợi nhuận tạm tính: $${totalFloatingProfit.toFixed(2)} (Drawdown: ${floatingDdPercent}% Equity)\n` +
         `• Tổng số vị thế đang mở: ${targetPositions.length} lệnh (${totalOpenLots.toFixed(2)} Lot)\n\n` +
         `**Cảnh báo & Khuyến nghị:**\n` +
         warnings.map((w) => `• ${w}`).join("\n");
 
       return {
+        provider,
         accountSummary: {
           balance: account.balance,
           equity: account.equity,
@@ -154,28 +175,15 @@ export const getRiskExposureTool = tool({
       return { error: `Lỗi khi đánh giá Risk Exposure: ${msg}` };
     }
   },
-  toModelOutput: ({ output }: { output: unknown }) => {
-    if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output ?? "No data") };
-    }
-    const rec = output as Record<string, unknown>;
-    if (typeof rec.error === "string") {
-      return {
-        type: "text",
-        value: `Lỗi đánh giá Risk Exposure: ${rec.error}`,
-      };
-    }
-    if (typeof rec.summaryVi === "string") {
-      return {
-        type: "text",
-        value: rec.summaryVi,
-      };
-    }
-    const riskLevel = typeof rec.riskLevel === "string" ? rec.riskLevel : "UNKNOWN";
-    const totalLots = typeof rec.totalOpenLots === "number" ? rec.totalOpenLots : 0;
-    return {
-      type: "text",
-      value: `Trạng thái rủi ro: ${riskLevel}, tổng khối lượng mở: ${totalLots} Lot.`,
-    };
-  },
+  toModelOutput: ({ output }) =>
+    formatToolModelOutput(
+      output,
+      (rec) => {
+        if (typeof rec.summaryVi === "string") return rec.summaryVi;
+        const riskLevel = typeof rec.riskLevel === "string" ? rec.riskLevel : "UNKNOWN";
+        const totalLots = typeof rec.totalOpenLots === "number" ? rec.totalOpenLots : 0;
+        return `Trạng thái rủi ro: ${riskLevel}, tổng khối lượng mở: ${totalLots} Lot.`;
+      },
+      { errorPrefix: "Lỗi đánh giá Risk Exposure" },
+    ),
 });

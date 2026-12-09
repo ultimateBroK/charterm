@@ -8,6 +8,7 @@ import {
 import { getPatternAnalytics } from "@/lib/memory/pattern-engine";
 import { getAssetProfile } from "@/lib/memory/asset-profiles";
 import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { formatToolModelOutput } from "./shared";
 
 export const TradeMemoryInputSchema = z.object({
   action: z
@@ -129,52 +130,36 @@ export const tradeMemoryTool = tool({
       profile,
     };
   },
-  toModelOutput: ({ output }: { output: unknown }) => {
-    if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output ?? "No data") };
-    }
-    const rec = output as Record<string, unknown>;
-    if (typeof rec.error === "string") {
-      return {
-        type: "text",
-        value: `Lỗi bộ nhớ giao dịch: ${rec.error}`,
-      };
-    }
-    const kind = typeof rec.kind === "string" ? rec.kind : "";
-    const symbol = typeof rec.symbol === "string" ? rec.symbol : "";
+  toModelOutput: ({ output }: { output: unknown }) =>
+    formatToolModelOutput(
+      output,
+      (rec) => {
+        const kind = typeof rec.kind === "string" ? rec.kind : "";
+        const symbol = typeof rec.symbol === "string" ? rec.symbol : "";
 
-    if (kind === "trade_memory_recorded" || kind === "trade_memory_saved") {
-      const msg = typeof rec.message === "string" ? rec.message : `Đã lưu bài học cho ${symbol}.`;
-      return { type: "text", value: msg };
-    }
-    if (kind === "pattern_probabilities" && Array.isArray(rec.patterns)) {
-      const top = rec.patterns
-        .slice(0, 3)
-        .map((p) => {
-          if (p && typeof p === "object" && "pattern" in p && "winRate" in p) {
-            return `${String((p as Record<string, unknown>).pattern)}: ${String((p as Record<string, unknown>).winRate)}%`;
-          }
-          return "";
-        })
-        .filter(Boolean)
-        .join(", ");
-      return {
-        type: "text",
-        value: `Xác suất mẫu hình ${symbol}: ${top || "Chưa có đủ mẫu dữ liệu"}.`,
-      };
-    }
-    if (kind === "trade_memory_evaluated") {
-      const count = typeof rec.evaluatedCount === "number" ? rec.evaluatedCount : 0;
-      return {
-        type: "text",
-        value: `Đã đối soát ${count} bài học giao dịch cho ${symbol}.`,
-      };
-    }
-    const total = typeof rec.totalMemories === "number" ? rec.totalMemories : 0;
-    const wr = typeof rec.winRate === "number" ? `Winrate ${rec.winRate}%` : "Chưa có winrate";
-    return {
-      type: "text",
-      value: `Bộ nhớ ${symbol}: ${total} bài học (${wr}). Chi tiết thẻ bài học hiển thị bên dưới.`,
-    };
-  },
+        if (kind === "trade_memory_recorded" || kind === "trade_memory_saved") {
+          return typeof rec.message === "string" ? rec.message : `Đã lưu bài học cho ${symbol}.`;
+        }
+        if (kind === "pattern_probabilities" && Array.isArray(rec.patterns)) {
+          const top = rec.patterns
+            .slice(0, 3)
+            .map((p) =>
+              p && typeof p === "object" && "pattern" in p && "winRate" in p
+                ? `${String((p as Record<string, unknown>).pattern)}: ${String((p as Record<string, unknown>).winRate)}%`
+                : "",
+            )
+            .filter(Boolean)
+            .join(", ");
+          return `Xác suất mẫu hình ${symbol}: ${top || "Chưa có đủ mẫu dữ liệu"}.`;
+        }
+        if (kind === "trade_memory_evaluated") {
+          const count = typeof rec.evaluatedCount === "number" ? rec.evaluatedCount : 0;
+          return `Đã đối soát ${count} bài học giao dịch cho ${symbol}.`;
+        }
+        const total = typeof rec.totalMemories === "number" ? rec.totalMemories : 0;
+        const wr = typeof rec.winRate === "number" ? `Winrate ${rec.winRate}%` : "Chưa có winrate";
+        return `Bộ nhớ ${symbol}: ${total} bài học (${wr}). Chi tiết thẻ bài học hiển thị bên dưới.`;
+      },
+      { errorPrefix: "Lỗi bộ nhớ giao dịch" },
+    ),
 });

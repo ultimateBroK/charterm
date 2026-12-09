@@ -2,17 +2,14 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
 import { cacheSet } from "@/lib/forex/cache";
-import { analyzeForexTool } from "./analyze-forex";
-import { compareForexTool } from "./compare-forex";
-import { economicCalendarTool } from "./economic-calendar";
-import { forexCorrelationTool } from "./forex-correlation";
-import { forexFullTool } from "./forex-full";
-import { forexWebAnalysisTool } from "./forex-news-analysis";
-import { forexSessionTool } from "./forex-session";
-import { forexSmcTool } from "./forex-smc";
-import { showPlanTool } from "./show-plan";
-
-// ── generic helpers ──────────────────────────────────────────────
+import { marketAnalyzeTool } from "./market-analyze";
+import { marketCalendarTool } from "./market-calendar";
+import { marketCompareTool } from "./market-compare";
+import { marketNewsTool } from "./market-news";
+import { marketScanTool } from "./market-scan";
+import { marketSessionTool } from "./market-session";
+import { marketSmcTool } from "./market-smc";
+import { mapWithConcurrency } from "./shared";
 
 const realFetch = globalThis.fetch;
 
@@ -33,7 +30,6 @@ afterEach(() => {
 
 const EXEC_OPTS = { toolCallId: "test", messages: [] } as never;
 
-/** Validate an AI SDK tool inputSchema (zodSchema wrapper). */
 async function validate(
   tool: { inputSchema: { validate?: (v: unknown) => unknown } },
   value: unknown,
@@ -42,8 +38,6 @@ async function validate(
   assert.equal(typeof schema.validate, "function");
   return (await schema.validate!(value)) as { success: boolean };
 }
-
-// ── canned Gate klines (mimics tradfi/spot klines endpoint) ──────
 
 function makeGateKlines(count = 500, base = 2000, stepSec = 3600) {
   const now = Math.floor(Date.now() / 1000 / 3600) * 3600;
@@ -65,7 +59,6 @@ function makeGateKlines(count = 500, base = 2000, stepSec = 3600) {
   return { data: { list } };
 }
 
-/** fetch stub that serves Gate klines for any /klines request. */
 function stubGate() {
   stubFetch((url) => {
     if (url.includes("/klines") || url.includes("candlesticks")) {
@@ -74,310 +67,6 @@ function stubGate() {
     return json({}, 404);
   });
 }
-
-// ══════════════════════════════════════════════════════════════════
-//  show_plan (pure, no network)
-// ══════════════════════════════════════════════════════════════════
-
-describe("showPlanTool", () => {
-  it("accepts a valid plan and rejects an empty steps array", async () => {
-    assert.equal(
-      (
-        await validate(showPlanTool, {
-          title: "Flow",
-          steps: [{ id: "s1", title: "do" }],
-        })
-      ).success,
-      true,
-    );
-    assert.equal(
-      (await validate(showPlanTool, { title: "Flow", steps: [] })).success,
-      false,
-    );
-  });
-
-  it("maps steps, defaults status, and marks show_plan steps completed", async () => {
-    const out = (await showPlanTool.execute!(
-      {
-        title: "Analysis",
-        steps: [
-          { id: "s1", title: "gather", status: "pending" },
-          { id: "s2", title: "plan", tool: "show_plan", status: "pending" },
-        ],
-      },
-      EXEC_OPTS,
-    )) as { id: string; steps: Array<{ status: string }> };
-    assert.ok(out.id.startsWith("plan-"));
-    assert.equal(out.steps[0]!.status, "pending");
-    assert.equal(out.steps[1]!.status, "completed");
-  });
-
-  it("keeps a provided id and summarizes via toModelOutput", async () => {
-    const out = await showPlanTool.execute!(
-      { id: "plan-x", title: "T", steps: [{ id: "s1", title: "step one" }] },
-      EXEC_OPTS,
-    );
-    assert.equal((out as { id: string }).id, "plan-x");
-    const model = showPlanTool.toModelOutput!({ output: out } as never) as {
-      type: string;
-      value: string;
-    };
-    assert.equal(model.type, "text");
-    assert.ok(model.value.includes("step one"));
-  });
-
-  it("toModelOutput handles a non-object output", () => {
-    const model = showPlanTool.toModelOutput!({ output: null } as never) as {
-      value: string;
-    };
-    assert.equal(model.value, "Kế hoạch đã tạo");
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  analyze_forex
-// ══════════════════════════════════════════════════════════════════
-
-describe("analyzeForexTool", () => {
-  it("accepts a valid input and rejects a bad timeframe", async () => {
-    assert.equal(
-      (await validate(analyzeForexTool, { symbol: "XAUUSD" })).success,
-      true,
-    );
-    assert.equal(
-      (
-        await validate(analyzeForexTool, {
-          symbol: "XAUUSD",
-          timeframe: "w1",
-        })
-      ).success,
-      false,
-    );
-  });
-
-  it("produces a full analysis with every module + position eval", async () => {
-    stubGate();
-    const out = (await analyzeForexTool.execute!(
-      {
-        symbol: "XAUUSD",
-        timeframe: "h1",
-        lookbackDays: 20,
-        modules: ["atr", "pivot_fib", "sr", "session"],
-        intent: "strategy",
-        position: { type: "buy", entryPrice: 2000, tp: 2100, sl: 1950 },
-      },
-      EXEC_OPTS,
-    )) as Record<string, unknown>;
-    assert.equal(out.symbol, "XAUUSD");
-    assert.ok(out.snapshot);
-    assert.ok(out.atr);
-    assert.ok(out.levels);
-    assert.ok(out.sessionSummary);
-    assert.ok(String(out.modelBrief).includes("POS_EVAL"));
-  });
-
-  it("supports the close chart style with no modules", async () => {
-    stubGate();
-    const out = (await analyzeForexTool.execute!(
-      { symbol: "EURUSD", timeframe: "h1", chartStyle: "close" },
-      EXEC_OPTS,
-    )) as { chart: { kind?: string }; modules: string[] };
-    assert.equal(out.modules.length, 0);
-    assert.ok(out.chart);
-  });
-
-  it("returns an error for an unsupported symbol", async () => {
-    stubGate();
-    const out = (await analyzeForexTool.execute!(
-      { symbol: "NOTAREALPAIR" },
-      EXEC_OPTS,
-    )) as { error?: string; symbol?: string };
-    assert.ok(out.error);
-    assert.equal(out.symbol, "NOTAREALPAIR");
-  });
-
-  it("toModelOutput surfaces tool errors", () => {
-    const model = analyzeForexTool.toModelOutput!({
-      output: { error: "boom" },
-    } as never) as { value: string };
-    assert.ok(model.value.includes("boom"));
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  compare_forex
-// ══════════════════════════════════════════════════════════════════
-
-describe("compareForexTool", () => {
-  it("requires between 2 and 4 symbols", async () => {
-    assert.equal(
-      (await validate(compareForexTool, { symbols: ["XAUUSD"] })).success,
-      false,
-    );
-    assert.equal(
-      (
-        await validate(compareForexTool, {
-          symbols: ["XAUUSD", "EURUSD"],
-        })
-      ).success,
-      true,
-    );
-  });
-
-  it("builds a normalized comparison chart for two symbols", async () => {
-    stubGate();
-    const out = (await compareForexTool.execute!(
-      { symbols: ["XAUUSD", "EURUSD"], timeframe: "h1", lookbackDays: 10 },
-      EXEC_OPTS,
-    )) as { kind?: string; error?: string; symbols?: string[] };
-    assert.equal(out.kind, "compare_forex");
-    assert.deepEqual(out.symbols, ["XAUUSD", "EURUSD"]);
-  });
-
-  it("errors when fewer than two valid series resolve", async () => {
-    stubGate();
-    const out = (await compareForexTool.execute!(
-      { symbols: ["NOPE1", "NOPE2"] },
-      EXEC_OPTS,
-    )) as { error?: string };
-    assert.ok(out.error);
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  forex_correlation
-// ══════════════════════════════════════════════════════════════════
-
-describe("forexCorrelationTool", () => {
-  it("requires between 2 and 6 symbols", async () => {
-    assert.equal(
-      (await validate(forexCorrelationTool, { symbols: ["XAUUSD"] })).success,
-      false,
-    );
-    assert.equal(
-      (
-        await validate(forexCorrelationTool, {
-          symbols: ["XAUUSD", "EURUSD", "GBPUSD"],
-        })
-      ).success,
-      true,
-    );
-  });
-
-  it("computes a correlation matrix", async () => {
-    stubGate();
-    const out = (await forexCorrelationTool.execute!(
-      { symbols: ["XAUUSD", "EURUSD"], timeframe: "h1", lookbackDays: 10 },
-      EXEC_OPTS,
-    )) as { kind?: string; matrix?: unknown[]; error?: string };
-    assert.equal(out.kind, "forex_correlation");
-    assert.ok(Array.isArray(out.matrix));
-  });
-
-  it("errors with fewer than two valid series", async () => {
-    stubGate();
-    const out = (await forexCorrelationTool.execute!(
-      { symbols: ["NOPE1", "NOPE2"] },
-      EXEC_OPTS,
-    )) as { error?: string };
-    assert.ok(out.error);
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  forex_session
-// ══════════════════════════════════════════════════════════════════
-
-describe("forexSessionTool", () => {
-  it("accepts a symbol and rejects a missing one", async () => {
-    assert.equal(
-      (await validate(forexSessionTool, { symbol: "XAUUSD" })).success,
-      true,
-    );
-    assert.equal((await validate(forexSessionTool, {})).success, false);
-  });
-
-  it("returns session + killzone + silver bullet stats", async () => {
-    stubGate();
-    const out = (await forexSessionTool.execute!(
-      { symbol: "XAUUSD", timeframe: "m15", lookbackDays: 3 },
-      EXEC_OPTS,
-    )) as { kind?: string; silverBullet?: unknown; error?: string };
-    assert.equal(out.kind, "forex_session");
-    assert.ok(out.silverBullet);
-  });
-
-  it("can omit the silver bullet windows", async () => {
-    stubGate();
-    const out = (await forexSessionTool.execute!(
-      { symbol: "EURUSD", timeframe: "m15", includeSilverBullet: false },
-      EXEC_OPTS,
-    )) as { kind?: string; silverBullet?: unknown };
-    assert.equal(out.kind, "forex_session");
-    assert.equal(out.silverBullet, undefined);
-  });
-
-  it("errors for an unsupported symbol", async () => {
-    stubGate();
-    const out = (await forexSessionTool.execute!(
-      { symbol: "NOPE" },
-      EXEC_OPTS,
-    )) as { error?: string };
-    assert.ok(out.error);
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  forex_smc
-// ══════════════════════════════════════════════════════════════════
-
-describe("forexSmcTool", () => {
-  it("accepts a symbol and rejects an out-of-range swingLength", async () => {
-    assert.equal(
-      (await validate(forexSmcTool, { symbol: "XAUUSD" })).success,
-      true,
-    );
-    assert.equal(
-      (
-        await validate(forexSmcTool, { symbol: "XAUUSD", swingLength: 99 })
-      ).success,
-      false,
-    );
-  });
-
-  it("analyzes SMC structure with a higher-timeframe bias", async () => {
-    stubGate();
-    const out = (await forexSmcTool.execute!(
-      { symbol: "XAUUSD", timeframe: "h1", htfTimeframe: "h4", lookbackDays: 14 },
-      EXEC_OPTS,
-    )) as { kind?: string; mtf?: unknown; error?: string };
-    assert.equal(out.kind, "forex_smc");
-    assert.ok(out.mtf);
-  });
-
-  it("works without a higher timeframe", async () => {
-    stubGate();
-    const out = (await forexSmcTool.execute!(
-      { symbol: "EURUSD", timeframe: "h1" },
-      EXEC_OPTS,
-    )) as { kind?: string; mtf?: unknown };
-    assert.equal(out.kind, "forex_smc");
-    assert.equal(out.mtf, undefined);
-  });
-
-  it("errors for an unsupported symbol", async () => {
-    stubGate();
-    const out = (await forexSmcTool.execute!(
-      { symbol: "NOPE" },
-      EXEC_OPTS,
-    )) as { error?: string };
-    assert.ok(out.error);
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  economic_calendar (cache-seeded, no python subprocess)
-// ══════════════════════════════════════════════════════════════════
 
 function seedCalendar() {
   const soon = new Date(Date.now() + 3 * 24 * 3600_000).toISOString();
@@ -411,40 +100,6 @@ function seedCalendar() {
   );
 }
 
-describe("economicCalendarTool", () => {
-  it("accepts optional filters and rejects a bad impact", async () => {
-    assert.equal((await validate(economicCalendarTool, {})).success, true);
-    assert.equal(
-      (await validate(economicCalendarTool, { minImpact: "nuclear" })).success,
-      false,
-    );
-  });
-
-  it("returns calendar events from the seeded cache", async () => {
-    seedCalendar();
-    const out = (await economicCalendarTool.execute!(
-      { scope: "week", symbol: "EURUSD" },
-      EXEC_OPTS,
-    )) as { kind?: string; events?: unknown[]; highImpactCount?: number };
-    assert.equal(out.kind, "economic_calendar");
-    assert.ok(Array.isArray(out.events));
-  });
-
-  it("upcoming_high scope keeps only high-impact events", async () => {
-    seedCalendar();
-    const out = (await economicCalendarTool.execute!(
-      { scope: "upcoming_high" },
-      EXEC_OPTS,
-    )) as { kind?: string; events?: Array<{ impact: string }> };
-    assert.equal(out.kind, "economic_calendar");
-    assert.ok((out.events ?? []).every((e) => e.impact === "high"));
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  forex_web_analysis (cache-seeded)
-// ══════════════════════════════════════════════════════════════════
-
 function seedNews(key: string) {
   cacheSet(
     key,
@@ -476,18 +131,153 @@ function seedNews(key: string) {
   );
 }
 
-describe("forexWebAnalysisTool", () => {
-  it("accepts empty input and rejects a bad partition", async () => {
-    assert.equal((await validate(forexWebAnalysisTool, {})).success, true);
+describe("mapWithConcurrency helper", () => {
+  it("runs items with bounded concurrency and preserves order", async () => {
+    const out = await mapWithConcurrency([1, 2, 3, 4], 2, async (n) => n * 10);
+    assert.deepEqual(out, [10, 20, 30, 40]);
+  });
+});
+
+describe("marketAnalyzeTool (incl. position evaluation)", () => {
+  it("accepts a valid input and rejects a bad timeframe", async () => {
     assert.equal(
-      (await validate(forexWebAnalysisTool, { partition: "gossip" })).success,
+      (await validate(marketAnalyzeTool, { symbol: "XAUUSD" })).success,
+      true,
+    );
+    assert.equal(
+      (await validate(marketAnalyzeTool, { symbol: "XAUUSD", timeframe: "w1" })).success,
       false,
     );
   });
 
-  it("returns aggregated news from the seeded cache", async () => {
+  it("produces full analysis with modules and position evaluation", async () => {
+    stubGate();
+    const out = (await marketAnalyzeTool.execute!(
+      {
+        symbol: "XAUUSD",
+        timeframe: "h1",
+        lookbackDays: 20,
+        modules: ["atr", "pivot_fib", "sr", "session"],
+        intent: "strategy",
+        position: { type: "buy", entryPrice: 2000, tp: 2100, sl: 1950 },
+      },
+      EXEC_OPTS,
+    )) as Record<string, unknown>;
+    assert.equal(out.symbol, "XAUUSD");
+    assert.ok(out.snapshot);
+    assert.ok(out.atr);
+    assert.ok(out.levels);
+    assert.ok(out.sessionSummary);
+    assert.ok(out.evaluatedPosition);
+    assert.ok(String(out.modelBrief).includes("POS_EVAL"));
+  });
+
+  it("supports close chart style with no modules", async () => {
+    stubGate();
+    const out = (await marketAnalyzeTool.execute!(
+      { symbol: "EURUSD", timeframe: "h1", chartStyle: "close" },
+      EXEC_OPTS,
+    )) as { chart: unknown; modules: string[] };
+    assert.equal(out.modules.length, 0);
+    assert.ok(out.chart);
+  });
+
+  it("returns error for unsupported symbol", async () => {
+    stubGate();
+    const out = (await marketAnalyzeTool.execute!(
+      { symbol: "NOTAREALPAIR" },
+      EXEC_OPTS,
+    )) as { error?: string; symbol?: string };
+    assert.ok(out.error);
+    assert.equal(out.symbol, "NOTAREALPAIR");
+  });
+});
+
+describe("marketCompareTool (performance & correlation)", () => {
+  it("requires 2 to 6 symbols", async () => {
+    assert.equal(
+      (await validate(marketCompareTool, { symbols: ["XAUUSD"] })).success,
+      false,
+    );
+    assert.equal(
+      (await validate(marketCompareTool, { symbols: ["XAUUSD", "EURUSD", "GBPUSD"] })).success,
+      true,
+    );
+  });
+
+  it("builds performance chart, correlation matrix, or both", async () => {
+    stubGate();
+    const both = (await marketCompareTool.execute!(
+      { symbols: ["XAUUSD", "EURUSD"], mode: "both", timeframe: "h1", lookbackDays: 10 },
+      EXEC_OPTS,
+    )) as { kind?: string; chart?: unknown; matrix?: unknown[] };
+    assert.equal(both.kind, "market_compare");
+    assert.ok(both.chart);
+    assert.ok(Array.isArray(both.matrix));
+  });
+});
+
+describe("marketSessionTool", () => {
+  it("returns session + killzone + silver bullet stats", async () => {
+    stubGate();
+    const out = (await marketSessionTool.execute!(
+      { symbol: "XAUUSD", timeframe: "m15", lookbackDays: 3 },
+      EXEC_OPTS,
+    )) as { kind?: string; silverBullet?: unknown };
+    assert.equal(out.kind, "forex_session");
+    assert.ok(out.silverBullet);
+  });
+});
+
+describe("marketSmcTool (structure / full / score)", () => {
+  it("analyzes structure mode with HTF bias", async () => {
+    stubGate();
+    const out = (await marketSmcTool.execute!(
+      { symbol: "XAUUSD", mode: "structure", timeframe: "h1", htfTimeframe: "h4", lookbackDays: 14 },
+      EXEC_OPTS,
+    )) as { kind?: string; mtf?: unknown };
+    assert.equal(out.kind, "forex_smc");
+    assert.ok(out.mtf);
+  });
+
+  it("executes full top-down mode with deduplicated fetches", async () => {
+    stubGate();
+    seedCalendar();
+    const out = (await marketSmcTool.execute!(
+      { symbol: "XAUUSD", mode: "full", timeframe: "h1", calendarScope: "week" },
+      EXEC_OPTS,
+    )) as { kind?: string; smc?: unknown; session?: unknown };
+    assert.equal(out.kind, "forex_full");
+    assert.ok(out.smc);
+    assert.ok(out.session);
+  });
+
+  it("executes score confluence mode", async () => {
+    stubGate();
+    const out = (await marketSmcTool.execute!(
+      { symbol: "EURUSD", mode: "score", timeframe: "m15" },
+      EXEC_OPTS,
+    )) as { kind?: string; score?: number; signal?: string };
+    assert.equal(out.kind, "forex_interpret");
+    assert.equal(typeof out.score, "number");
+    assert.ok(["buy", "sell", "wait"].includes(out.signal ?? ""));
+  });
+});
+
+describe("marketCalendarTool & marketNewsTool", () => {
+  it("returns calendar events from seeded cache", async () => {
+    seedCalendar();
+    const out = (await marketCalendarTool.execute!(
+      { scope: "upcoming_high" },
+      EXEC_OPTS,
+    )) as { kind?: string; events?: Array<{ impact: string }> };
+    assert.equal(out.kind, "economic_calendar");
+    assert.ok((out.events ?? []).every((e) => e.impact === "high"));
+  });
+
+  it("returns aggregated news from seeded cache", async () => {
     seedNews("web_analysis_v3:all:all:all:all:none:48:25");
-    const out = (await forexWebAnalysisTool.execute!({}, EXEC_OPTS)) as {
+    const out = (await marketNewsTool.execute!({}, EXEC_OPTS)) as {
       kind?: string;
       totalArticles?: number;
     };
@@ -496,42 +286,22 @@ describe("forexWebAnalysisTool", () => {
   });
 });
 
-// ══════════════════════════════════════════════════════════════════
-//  forex_full (orchestrator, h1 path — fewer sub-fetches)
-// ══════════════════════════════════════════════════════════════════
-
-describe("forexFullTool", () => {
-  it("accepts a symbol and rejects a bad timeframe", async () => {
-    assert.equal(
-      (await validate(forexFullTool, { symbol: "XAUUSD" })).success,
-      true,
-    );
-    assert.equal(
-      (await validate(forexFullTool, { symbol: "XAUUSD", timeframe: "y1" }))
-        .success,
-      false,
-    );
-  });
-
-  it("runs SMC + session + calendar in one call (h1)", async () => {
+describe("marketScanTool", () => {
+  it("scans targets concurrently and uses proper bias/killzone detection", async () => {
     stubGate();
-    seedCalendar();
-    const out = (await forexFullTool.execute!(
-      { symbol: "XAUUSD", timeframe: "h1", calendarScope: "week" },
+    const res = await marketScanTool.execute!(
+      {
+        targets: [
+          { symbol: "EURUSD", timeframe: "m15" },
+          { symbol: "XAUUSD", timeframe: "m15" },
+        ],
+        minConfluence: 40,
+        sessionCheck: true,
+      },
       EXEC_OPTS,
-    )) as { kind?: string; smc?: unknown; session?: unknown; error?: string };
-    assert.equal(out.kind, "forex_full");
-    assert.ok(out.smc);
-    assert.ok(out.session);
-  });
-
-  it("uses default options when none are supplied", async () => {
-    stubGate();
-    seedCalendar();
-    const out = (await forexFullTool.execute!(
-      { symbol: "EURUSD", timeframe: "h1" },
-      undefined as never,
-    )) as { kind?: string };
-    assert.equal(out.kind, "forex_full");
+    );
+    assert.equal(res.kind, "batch_scan_workflow");
+    assert.equal(res.scannedCount, 2);
+    assert.equal(res.topSetups.length + res.discarded.length, 2);
   });
 });

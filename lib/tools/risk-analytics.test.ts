@@ -1,64 +1,68 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import { calculateLossPerLot, calculatePositionSizeTool } from "./calculate-position-size";
-import { getRiskExposureTool } from "./get-risk-exposure";
-import { getTradeAnalyticsTool } from "./get-trade-analytics";
-import { exportTradeJournalTool } from "./export-trade-journal";
+import { clearProprSnapshotCache } from "@/lib/propr/account-service";
+import { clearProprCredentialsCache } from "@/lib/propr/runtime-config";
+import { accountJournalTool } from "./account-journal";
+import { accountRiskTool } from "./account-risk";
+import { accountSizeTool, calculateLossPerLot } from "./account-size";
+import { proprAccountTool } from "./propr-account";
 
 const EXEC_OPTS = { toolCallId: "test-id", messages: [] } as never;
 
-describe("Risk & Analytics Tools (MT5 MCP Integration)", () => {
+describe("Risk, Journal & Propr Tools", () => {
   describe("calculateLossPerLot", () => {
     it("calculates Gold (XAUUSD) loss per lot correctly", () => {
-      // Entry = 2350, SL = 2340 -> Diff = 10 USD. 1 Lot Gold = 100 oz -> Loss = $1000 per lot.
       const res = calculateLossPerLot("XAUUSD", 2350, 2340);
       assert.equal(res.lossPerLot, 1000);
       assert.equal(res.distancePips, 100);
     });
 
     it("calculates Forex (EURUSD) loss per lot correctly", () => {
-      // Entry = 1.0850, SL = 1.0820 -> Diff = 0.0030 (30 pips). 1 Lot = 100,000 EUR -> Loss = $300 per lot.
-      const res = calculateLossPerLot("EURUSD", 1.0850, 1.0820);
+      const res = calculateLossPerLot("EURUSD", 1.085, 1.082);
       assert.equal(res.lossPerLot, 300);
       assert.equal(res.distancePips, 30);
     });
 
     it("calculates BTCUSD loss per lot correctly", () => {
-      // Entry = 60000, SL = 59000 -> Diff = 1000 USD. 1 Lot = 1 BTC -> Loss = $1000 per lot.
       const res = calculateLossPerLot("BTCUSD", 60000, 59000);
       assert.equal(res.lossPerLot, 1000);
       assert.equal(res.distancePips, 1000);
     });
   });
 
-  describe("calculatePositionSizeTool", () => {
+  describe("accountSizeTool", () => {
     it("has valid schema and handles custom balance calculation", async () => {
-      const res = (await calculatePositionSizeTool.execute!(
+      const res = (await accountSizeTool.execute!(
         {
           symbol: "XAUUSD",
           entryPrice: 2350,
           slPrice: 2340,
           riskPercent: 1.0,
           accountBalance: 10000,
+          source: "auto",
         },
         EXEC_OPTS,
       )) as any;
 
       assert.equal(res.symbol, "XAUUSD");
-      assert.equal(res.targetRiskDollars, 100); // 1% of $10,000 = $100
-      assert.equal(res.recommendedLot, 0.10); // $100 / $1000 per lot = 0.10 Lot
+      assert.equal(res.targetRiskDollars, 100);
+      assert.equal(res.recommendedLot, 0.1);
       assert.equal(res.actualRiskUsd, 100);
       assert.ok(res.summaryVi.includes("0.10 Lot"));
     });
 
     it("returns error if Entry and SL are equal", async () => {
-      const res = (await calculatePositionSizeTool.execute!(
+      const res = (await accountSizeTool.execute!(
         {
           symbol: "EURUSD",
-          entryPrice: 1.0850,
-          slPrice: 1.0850,
+          entryPrice: 1.085,
+          slPrice: 1.085,
           riskPercent: 1.0,
+          source: "auto",
         },
         EXEC_OPTS,
       )) as any;
@@ -67,21 +71,150 @@ describe("Risk & Analytics Tools (MT5 MCP Integration)", () => {
     });
   });
 
-  describe("getRiskExposureTool", () => {
+  describe("accountRiskTool", () => {
     it("has valid schema", () => {
-      assert.ok(getRiskExposureTool.inputSchema);
+      assert.ok(accountRiskTool.inputSchema);
     });
   });
 
-  describe("getTradeAnalyticsTool", () => {
+  describe("accountJournalTool", () => {
     it("has valid schema", () => {
-      assert.ok(getTradeAnalyticsTool.inputSchema);
+      assert.ok(accountJournalTool.inputSchema);
     });
   });
 
-  describe("exportTradeJournalTool", () => {
-    it("has valid schema", () => {
-      assert.ok(exportTradeJournalTool.inputSchema);
+  describe("proprAccountTool", () => {
+    const realFetch = globalThis.fetch;
+    const origEnv = { ...process.env };
+    let tmpDir = "";
+
+    beforeEach(() => {
+      tmpDir = mkdtempSync(path.join(os.tmpdir(), "charterm-propr-tool-"));
+      process.env.PROPR_CONFIG_PATH = path.join(tmpDir, "propr.json");
+      delete process.env.PROPR_API_KEY;
+      clearProprCredentialsCache();
+      clearProprSnapshotCache();
+    });
+
+    afterEach(() => {
+      globalThis.fetch = realFetch;
+      clearProprCredentialsCache();
+      clearProprSnapshotCache();
+      for (const k of ["PROPR_CONFIG_PATH", "PROPR_API_KEY"]) {
+        if (origEnv[k] === undefined) delete process.env[k];
+        else process.env[k] = origEnv[k];
+      }
+      if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it("gracefully reports unconfigured Propr credentials", async () => {
+      assert.ok(proprAccountTool.inputSchema);
+      const res = (await proprAccountTool.execute!(
+        { action: "overview", forceRefresh: false },
+        EXEC_OPTS,
+      )) as { kind?: string; configured?: boolean; error?: string };
+      assert.equal(res.kind, "propr_account");
+      assert.equal(res.configured, false);
+      assert.ok(res.error?.includes("Propr"));
+    });
+
+    it("inspects live Propr challenge account, risk buffers, and position breach prices", async () => {
+      process.env.PROPR_API_KEY = "test-propr-key";
+      clearProprCredentialsCache();
+
+      globalThis.fetch = (async (input: unknown) => {
+        const url = String(input);
+        const okJson = (data: unknown) =>
+          new Response(JSON.stringify(data), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+
+        if (url.includes("/health/services")) return okJson({ gateway: "ok" });
+        if (url.includes("/users/me")) return okJson({ userId: "u1" });
+        if (url.includes("leverage")) {
+          return okJson({ defaults: { crypto: 2, fx: 25 }, overrides: { BTC: 10 } });
+        }
+        if (url.includes("issuances")) return okJson({ data: [] });
+        if (url.includes("challenge-attempts")) {
+          return okJson({
+            data: [
+              {
+                accountId: "acc-1",
+                status: "active",
+                currentPhaseId: "ph-1",
+                phases: [{ attemptPhaseId: "ph-1", phaseId: "cfg-1", order: 1, startingBalance: "10000" }],
+                challenge: {
+                  name: "Propr 10K",
+                  initialBalance: "10000",
+                  phases: [
+                    {
+                      phaseId: "cfg-1",
+                      name: "Phase 1",
+                      drawdownType: "static",
+                      maxDrawdownPercent: "6",
+                      maxDailyLossPercent: "3",
+                      profitTargetPercent: "10",
+                    },
+                  ],
+                },
+                account: {
+                  accountId: "acc-1",
+                  balance: "10200",
+                  highWaterMark: "10300",
+                  crossPositionMargin: "500",
+                  crossOrderMargin: "0",
+                  isolatedPositionMargin: "0",
+                  isolatedOrderMargin: "0",
+                  label: "10K Evaluation",
+                },
+              },
+            ],
+          });
+        }
+        if (url.includes("daily-metrics")) {
+          return okJson({ startingBalance: "10200", startingIsolatedPositionMargin: "0" });
+        }
+        if (url.includes("/positions")) {
+          return okJson({
+            data: [
+              {
+                positionId: "pos-1",
+                asset: "BTC",
+                base: "BTC",
+                quote: "USDC",
+                exchange: "hyperliquid",
+                positionSide: "long",
+                marginMode: "cross",
+                leverage: "10",
+                quantity: "0.1",
+                entryPrice: "90000",
+                markPrice: "91000",
+                marginUsed: "900",
+                status: "open",
+              },
+            ],
+          });
+        }
+        if (url.includes("/orders")) return okJson({ data: [] });
+        if (url.includes("/trades")) return okJson({ data: [] });
+        return okJson({});
+      }) as typeof fetch;
+
+      const res = (await proprAccountTool.execute!(
+        { action: "overview", forceRefresh: true },
+        EXEC_OPTS,
+      )) as any;
+
+      assert.equal(res.kind, "propr_account");
+      assert.equal(res.configured, true);
+      assert.equal(res.selectedAccount.accountId, "acc-1");
+      assert.equal(res.positions.length, 1);
+      assert.equal(res.positions[0].asset, "BTC");
+      assert.equal(typeof res.positions[0].dailyBreachPrice, "number");
+      assert.equal(typeof res.positions[0].drawdownBreachPrice, "number");
+      assert.ok(res.summaryVi.includes("PROPR"));
+      assert.ok(res.summaryVi.includes("Daily Loss"));
     });
   });
 });
