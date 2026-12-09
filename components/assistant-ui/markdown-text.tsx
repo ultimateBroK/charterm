@@ -24,6 +24,9 @@ import {
 const LazyMermaidDiagram = lazy(() =>
   import("@/components/assistant-ui/flow-mermaid-diagram").then((m) => ({ default: m.FlowMermaidDiagram }))
 );
+const LazyInlineCandleChart = lazy(() =>
+  import("@/components/assistant-ui/inline-candle-chart").then((m) => ({ default: m.InlineCandleChart }))
+);
 import {
   Table,
   TableBody,
@@ -43,6 +46,18 @@ const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
     }
   >
     <LazyMermaidDiagram {...props} />
+  </Suspense>
+);
+
+const InlineCandleChartWrapper: FC<SyntaxHighlighterProps> = (props) => (
+  <Suspense
+    fallback={
+      <div className="my-2 h-[260px] rounded-xl border border-border/50 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+        Đang tải biểu đồ...
+      </div>
+    }
+  >
+    <LazyInlineCandleChart {...props} />
   </Suspense>
 );
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
@@ -128,9 +143,11 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
   const label = resolveLanguageLabel(language);
 
-  // Hide the header bar entirely for mermaid & markdown blocks
+  // Hide the header bar entirely for mermaid, chart & markdown blocks
   if (
     language === "mermaid" ||
+    language === "chart" ||
+    language === "pricechart" ||
     language === "markdown" ||
     language === "md"
   ) return null;
@@ -339,6 +356,8 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
 
 const STREAMDOWN_COMPONENTS_BY_LANGUAGE = {
   mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
+  chart: { SyntaxHighlighter: InlineCandleChartWrapper },
+  pricechart: { SyntaxHighlighter: InlineCandleChartWrapper },
   markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
   md: { SyntaxHighlighter: MarkdownBlockRenderer },
 };
