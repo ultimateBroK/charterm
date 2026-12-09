@@ -573,7 +573,10 @@ export function AuditTradeChart({
         riskDist > 0 ? Math.abs(backtestTrade.takeProfit1 - backtestTrade.entryPrice) / riskDist : 1;
       const rrTp2 =
         riskDist > 0 ? Math.abs(backtestTrade.takeProfit2 - backtestTrade.entryPrice) / riskDist : 2;
-      const beActive = Boolean(backtestTrade.tp1Hit) || backtestTrade.exitReason === "be_after_tp1";
+      const beActive =
+        Boolean(backtestTrade.tp1Hit) ||
+        backtestTrade.exitReason === "be_after_tp1" ||
+        backtestTrade.exitReason === "be_early";
 
       levels.push(
         {
@@ -630,7 +633,7 @@ export function AuditTradeChart({
         const exitLabel =
           backtestTrade.exitReason === "tp2_hit"
             ? "TP2"
-            : backtestTrade.exitReason === "be_after_tp1"
+            : backtestTrade.exitReason === "be_after_tp1" || backtestTrade.exitReason === "be_early"
               ? "BE"
               : backtestTrade.exitReason === "stop_loss"
                 ? "SL"

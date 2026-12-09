@@ -27,7 +27,7 @@ import {
   type PriceActionScorecardResult,
   type ZoneFreshness,
 } from "@/lib/forex/price-action-scorecard";
-import { FOREX_PAIRS, getPipSize } from "@/lib/forex/instruments";
+import { calculateLossPerLot, FOREX_PAIRS, getPipSize } from "@/lib/forex/instruments";
 import { getPipMetrics } from "@/lib/common/formatting";
 import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 import { ICT_KILLZONES, isInSessionWindow } from "@/lib/forex/sessions";
@@ -231,6 +231,35 @@ export function computeAdaptiveAPlusLevels(params: {
 export function computeFixedLotForBalance(accountBalance: number): number {
   const safeBalance = Number.isFinite(accountBalance) && accountBalance > 0 ? accountBalance : 10_000;
   return Number(Math.max(0.01, Math.round((safeBalance / 10_000) * FIXED_LOT_PER_10K * 1000) / 1000).toFixed(3));
+}
+
+/**
+ * Section 8.5 risk-based lot sizing: derives position size from exact stop distance
+ * and floors down to MT5 0.01 lot increments so actual risk never exceeds `riskUsd`.
+ * Returns 0 when the stop is too wide for a 0.01 lot within the risk budget.
+ */
+export function computeRiskBasedLotSize(
+  symbol: string,
+  entryPrice: number,
+  stopLoss: number,
+  riskUsd: number,
+): number {
+  if (
+    !Number.isFinite(entryPrice) ||
+    !Number.isFinite(stopLoss) ||
+    !Number.isFinite(riskUsd) ||
+    entryPrice <= 0 ||
+    stopLoss <= 0 ||
+    riskUsd <= 0 ||
+    entryPrice === stopLoss
+  ) {
+    return 0;
+  }
+  const { lossPerLot } = calculateLossPerLot(symbol, entryPrice, stopLoss);
+  if (!Number.isFinite(lossPerLot) || lossPerLot <= 0) return 0;
+  const rawLot = riskUsd / lossPerLot;
+  const floored = Math.floor((rawLot + 1e-9) * 100) / 100;
+  return floored >= 0.01 ? Number(floored.toFixed(2)) : 0;
 }
 
 export type ExecutionStatus =
@@ -864,7 +893,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const actualRr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
 
   const riskUsd = (accountBalance * riskPercent) / 100;
-  const lotSize = computeFixedLotForBalance(accountBalance);
+  const lotSize = computeRiskBasedLotSize(symbol, entryPrice, stopLoss, riskUsd);
 
   // 8. Gatekeeper & real-time execution status evaluation (Section 7.1, 8.2, 9.2)
   // Blocks strictly counter-trend signals (htfScore === 0) and sub-8/9 setups from becoming executable

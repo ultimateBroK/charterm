@@ -4,6 +4,7 @@ import {
   computeAdaptiveAPlusLevels,
   computeFixedAPlusLevels,
   computeFixedLotForBalance,
+  computeRiskBasedLotSize,
   generatePriceActionSignal,
 } from "./price-action-engine";
 import type { OhlcBar } from "@/lib/forex/analyze";
@@ -757,4 +758,13 @@ test("Price Action Engine: Revives breakout_retest & false_breakout, tightens ba
   assert.equal(score7Sig.scorecard.totalScore, 7);
   assert.equal(score7Sig.executable, false);
   assert.equal(score7Sig.stance, "wait");
+});
+
+test("Price Action Engine: computeRiskBasedLotSize floors to 0.01 step from stop distance", () => {
+  // $10,000 * 0.5% = $50 risk. $10 stop on XAUUSD ($100/pt/lot) -> 0.05 lot
+  assert.equal(computeRiskBasedLotSize("XAUUSD", 4000, 3990, 50), 0.05);
+  // $12 stop -> $50 / $1200 = 0.0416 -> floored to 0.04 (never rounds up past risk cap)
+  assert.equal(computeRiskBasedLotSize("XAUUSD", 4000, 3988, 50), 0.04);
+  // $60 stop -> 0.0083 < 0.01 -> 0 (cannot fit 0.01 lot inside $50 risk)
+  assert.equal(computeRiskBasedLotSize("XAUUSD", 4000, 3940, 50), 0);
 });

@@ -35,7 +35,7 @@ import {
 } from "@/lib/signals/news-window";
 import {
   computeFixedAPlusLevels,
-  computeFixedLotForBalance,
+  computeRiskBasedLotSize,
   generatePriceActionSignal,
   SETUP_METADATA,
   type ExecutionModel,
@@ -943,7 +943,7 @@ function metric(
 export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelemetryReport {
   const symbol = (input.symbol || "XAUUSD").toUpperCase();
   const timeframe = (input.timeframe || "m5").toLowerCase();
-  const htfTimeframe = (input.htfTimeframe || "h1").toLowerCase();
+  const htfTimeframe = (input.htfTimeframe || "h4").toLowerCase();
   const executionModel: ExecutionModel = input.executionModel ?? "limit_ce";
   const accountBalance = input.accountBalance && input.accountBalance > 0 ? input.accountBalance : 10_000;
   const riskPercent = input.riskPercent && input.riskPercent > 0 ? input.riskPercent : 0.5;
@@ -994,6 +994,8 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
           riskPercent,
           executionModel,
           calendarEvents,
+          requireKillzone: true,
+          earlyBeR: 1.2,
           maxTrades: 100,
           decimals,
         })
@@ -1357,7 +1359,7 @@ export function runPlaybookPipeline(input: PlaybookPipelineInput): PlaybookTelem
   const breakeven = rr > 0 ? (1 / (1 + rr)) * 100 : 100;
   const riskUsd = (accountBalance * riskPercent) / 100;
   const lossInfo = calculateLossPerLot(symbol, entry, structuralStop);
-  const lot = computeFixedLotForBalance(accountBalance);
+  const lot = computeRiskBasedLotSize(symbol, entry, structuralStop, riskUsd);
   const balances = [10_000, 25_000, 50_000, 100_000];
   const stopLadder = quickLotStops(symbol);
   const dca = buildDcaHazardTable({

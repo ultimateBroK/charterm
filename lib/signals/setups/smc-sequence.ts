@@ -41,7 +41,7 @@ function pickQualifiedPoi(
   const minFvgWidth = Math.max(atr * 0.25, tickSize * 3);
   const minObWidth = Math.max(atr * 0.2, tickSize * 3);
 
-  const qualifiedFvg = fvgs.find((z) => {
+  const qualifiedFvg = fvgs.findLast((z) => {
     const age = lastIdx - z.index;
     const width = z.top - z.bottom;
     if (age < 0 || age > MAX_SMC_POI_AGE_BARS || width < minFvgWidth) return false;
@@ -51,7 +51,7 @@ function pickQualifiedPoi(
     return midRange >= atr * 0.75;
   });
 
-  const qualifiedOb = obs.find((z) => {
+  const qualifiedOb = obs.findLast((z) => {
     const age = lastIdx - z.index;
     const width = z.top - z.bottom;
     return age >= 0 && age <= MAX_SMC_POI_AGE_BARS && width >= minObWidth;

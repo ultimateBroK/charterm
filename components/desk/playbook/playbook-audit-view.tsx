@@ -155,7 +155,7 @@ export function PlaybookAuditView({
   onSelectSymbol,
   onToggleSymbol,
   onResetSymbols,
-  timeframeLabel = "H1 → M5",
+  timeframeLabel = "H4 → M5",
   executionModel,
   models,
   onSelectModel,
@@ -2317,7 +2317,7 @@ function BacktestAuditSection({
       if (setupFilter !== "all" && trade.setup !== setupFilter) return false;
       if (directionFilter !== "all" && trade.direction !== directionFilter) return false;
       if (exitFilter === "tp2") return trade.exitReason === "tp2_hit" || trade.exitReason === "take_profit";
-      if (exitFilter === "be") return trade.exitReason === "be_after_tp1";
+      if (exitFilter === "be") return trade.exitReason === "be_after_tp1" || trade.exitReason === "be_early";
       if (exitFilter === "sl") return trade.exitReason === "stop_loss";
       return true;
     });

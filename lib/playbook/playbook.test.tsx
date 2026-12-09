@@ -156,7 +156,7 @@ describe("Price Action Playbook engine", () => {
 });
 
 describe("GET /api/desk/playbook", () => {
-  it("returns eight stages with fixed H1->M5 and 10k/0.5% defaults for XAUUSD and EURUSD", async () => {
+  it("returns eight stages with fixed H4->M5 and 10k/0.5% defaults for XAUUSD and EURUSD", async () => {
     for (const symbol of ["XAUUSD", "EURUSD"]) {
       const res = await GET(new Request(`http://localhost:3000/api/desk/playbook?symbol=${symbol}&bypassCache=true`));
       expect(res.status).toBe(200);
@@ -164,7 +164,7 @@ describe("GET /api/desk/playbook", () => {
       expect(json.success).toBe(true);
       expect(json.data.symbol).toBe(symbol);
       expect(json.data.timeframe).toBe("m5");
-      expect(json.data.htfTimeframe).toBe("h1");
+      expect(json.data.htfTimeframe).toBe("h4");
       expect(json.data.accountBalance).toBe(10_000);
       expect(json.data.riskPercent).toBe(0.5);
       expect(json.data.stages).toHaveLength(8);
@@ -180,7 +180,7 @@ describe("Playbook page SSR", () => {
   const fixture: PlaybookTelemetryReport = runPlaybookPipeline({
     symbol: "XAUUSD",
     timeframe: "m5",
-    htfTimeframe: "h1",
+    htfTimeframe: "h4",
     ltfBars: barsEndingNear(4000, 4200, 4050),
     executionModel: "limit_ce",
     accountBalance: 10_000,
@@ -234,8 +234,8 @@ describe("Playbook page SSR", () => {
     expect(funnelVi).not.toContain("sm:absolute");
     expect(funnelVi).toContain("Mở rộng biểu đồ");
     expect(funnelEn).toContain("Expand chart");
-    expect(funnelVi).toContain("H1 → M5");
-    expect(funnelEn).toContain("H1 → M5");
+    expect(funnelVi).toContain("H4 → M5");
+    expect(funnelEn).toContain("H4 → M5");
     expect(funnelVi).not.toContain("D1 → H1");
     expect(funnelVi).not.toContain("H4 → M15");
     expect(funnelVi).not.toContain("Account balance");

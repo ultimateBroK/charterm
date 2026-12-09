@@ -1129,11 +1129,13 @@ export function buildBacktestTradeChartOverlays(
         ? "TP2"
         : trade.exitReason === "be_after_tp1"
           ? "TP1+BE"
-          : trade.exitReason === "stop_loss"
-            ? "SL"
-            : isVi
-              ? "ĐÓNG"
-              : "EXIT";
+          : trade.exitReason === "be_early"
+            ? "BE"
+            : trade.exitReason === "stop_loss"
+              ? "SL"
+              : isVi
+                ? "ĐÓNG"
+                : "EXIT";
     markers.push({
       time: exitSec,
       position: isWin ? (isBuy ? "aboveBar" : "belowBar") : isBuy ? "belowBar" : "aboveBar",

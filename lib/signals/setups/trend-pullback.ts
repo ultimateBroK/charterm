@@ -4,6 +4,37 @@ import type {
   PriceActionSetupStrategy,
 } from "./types";
 
+const MAX_PULLBACK_POI_AGE_BARS = 20;
+
+/**
+ * Picks the most recent FVG or OB near current price so limit_ce entries never
+ * anchor to stale zones from >20 bars ago on the opposite side of the dealing range.
+ */
+function pickRecentPullbackPoi(
+  fvgs: Array<{ top: number; bottom: number; index: number }>,
+  obs: Array<{ top: number; bottom: number; index: number }>,
+  lastIdx: number,
+  close: number,
+  atr: number,
+  fallbackHigh: number,
+  fallbackLow: number,
+): { poiTop: number; poiBottom: number; hasFreshFvg: boolean } {
+  const maxDist = Math.max(atr * 4, Math.abs(fallbackHigh - fallbackLow) * 2);
+  const isRecentAndNear = (z: { top: number; bottom: number; index: number }) =>
+    lastIdx - z.index >= 0 &&
+    lastIdx - z.index <= MAX_PULLBACK_POI_AGE_BARS &&
+    Math.abs(close - (z.top + z.bottom) / 2) <= maxDist;
+
+  const fvg = fvgs.findLast(isRecentAndNear);
+  const ob = fvg ? undefined : obs.findLast(isRecentAndNear);
+  const poi = fvg ?? ob;
+  return {
+    poiTop: poi ? poi.top : fallbackHigh,
+    poiBottom: poi ? poi.bottom : fallbackLow,
+    hasFreshFvg: Boolean(fvg),
+  };
+}
+
 export class TrendPullbackStrategy implements PriceActionSetupStrategy {
   public readonly setupType = "trend_pullback" as const;
   public readonly priority = 4;
@@ -15,6 +46,7 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
       ltfPa,
       signalCandle,
       prevBar,
+      confirmedBars,
       recentHigh,
       recentLow,
       activeBullFvgs,
@@ -22,11 +54,13 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
       activeBearFvgs,
       activeBearObs,
       executionModel,
+      atr,
       atrBuffer,
       decimals,
     } = context;
 
     const candidates: CandidateSetup[] = [];
+    const lastIdx = confirmedBars.length - 1;
 
     const isDiscount = ltfSmc.premiumDiscount
       ? ltfSmc.premiumDiscount.zone === "discount"
@@ -51,13 +85,18 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
       isDiscount &&
       (isBullCandle || isPinbarBull)
     ) {
-      const sl = Number(
-        (Math.min(signalCandle.low, prevBar.low) - atrBuffer).toFixed(decimals),
+      const { poiTop, poiBottom, hasFreshFvg } = pickRecentPullbackPoi(
+        activeBullFvgs,
+        activeBullObs,
+        lastIdx,
+        signalCandle.close,
+        atr,
+        signalCandle.high,
+        signalCandle.low,
       );
-      const fvg = activeBullFvgs[0];
-      const ob = activeBullObs[0];
-      const poiTop = fvg ? fvg.top : ob ? ob.top : signalCandle.high;
-      const poiBottom = fvg ? fvg.bottom : ob ? ob.bottom : signalCandle.low;
+      const sl = Number(
+        (Math.min(signalCandle.low, prevBar.low, poiBottom) - atrBuffer).toFixed(decimals),
+      );
       let entry = signalCandle.close;
       if (executionModel === "limit_ce") entry = (poiTop + poiBottom) / 2;
       else if (executionModel === "retest") entry = poiTop;
@@ -81,7 +120,7 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
-        zoneFreshness: activeBullFvgs.length > 0 ? "untested" : "tested_once",
+        zoneFreshness: hasFreshFvg ? "untested" : "tested_once",
         hasLiquiditySweepOrDol: true,
         invalidationEn: `Price breaks below pullback low ${sl.toFixed(decimals)}`,
         invalidationVi: `Giá phá vỡ đáy nhịp hồi ${sl.toFixed(decimals)}`,
@@ -104,13 +143,18 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
       isPremium &&
       (isBearCandle || isPinbarBear)
     ) {
-      const sl = Number(
-        (Math.max(signalCandle.high, prevBar.high) + atrBuffer).toFixed(decimals),
+      const { poiTop, poiBottom, hasFreshFvg } = pickRecentPullbackPoi(
+        activeBearFvgs,
+        activeBearObs,
+        lastIdx,
+        signalCandle.close,
+        atr,
+        signalCandle.high,
+        signalCandle.low,
       );
-      const fvg = activeBearFvgs[0];
-      const ob = activeBearObs[0];
-      const poiTop = fvg ? fvg.top : ob ? ob.top : signalCandle.high;
-      const poiBottom = fvg ? fvg.bottom : ob ? ob.bottom : signalCandle.low;
+      const sl = Number(
+        (Math.max(signalCandle.high, prevBar.high, poiTop) + atrBuffer).toFixed(decimals),
+      );
       let entry = signalCandle.close;
       if (executionModel === "limit_ce") entry = (poiTop + poiBottom) / 2;
       else if (executionModel === "retest") entry = poiBottom;
@@ -134,7 +178,7 @@ export class TrendPullbackStrategy implements PriceActionSetupStrategy {
         stopLoss: sl,
         takeProfit1: tp1,
         takeProfit2: tp2,
-        zoneFreshness: activeBearFvgs.length > 0 ? "untested" : "tested_once",
+        zoneFreshness: hasFreshFvg ? "untested" : "tested_once",
         hasLiquiditySweepOrDol: true,
         invalidationEn: `Price breaks above pullback high ${sl.toFixed(decimals)}`,
         invalidationVi: `Giá phá vỡ đỉnh nhịp hồi ${sl.toFixed(decimals)}`,

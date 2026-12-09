@@ -53,7 +53,7 @@ export type BacktestTrade = {
   exitIndex: number;
   exitTimestamp: number;
   exitPrice: number;
-  exitReason: "tp2_hit" | "be_after_tp1" | "take_profit" | "stop_loss" | "end_of_data";
+  exitReason: "tp2_hit" | "be_after_tp1" | "be_early" | "take_profit" | "stop_loss" | "end_of_data";
   tp1Hit?: boolean;
   pnlR: number;
   pnlUsd: number;
@@ -157,6 +157,8 @@ export type PriceActionBacktestOptions = {
   spreadPoints?: number;
   slippagePoints?: number;
   maxPendingBars?: number;
+  /** Arm breakeven stop at entry once MFE reaches this R multiple before TP1 (default 1.2R; pass null to disable). */
+  earlyBeR?: number | null;
 };
 
 function getPointInTimeHtfBars(
@@ -193,6 +195,8 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   const maxTrades = typeof options.maxTrades === "number" && options.maxTrades > 0 ? options.maxTrades : Infinity;
   const ltfBars = options.ltfBars;
   const maxPendingBars = typeof options.maxPendingBars === "number" ? options.maxPendingBars : 10;
+  const earlyBeR =
+    options.earlyBeR === undefined ? 1.2 : options.earlyBeR;
 
   // Friction & Spread setup
   const assetSpec = getAssetContractSpec(symbol);
@@ -265,6 +269,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     tp1Hit: boolean;
     tp1HitBarIndex: number;
     tp1LockedPnlR: number;
+    beEarlyMoved: boolean;
   };
 
   let activePosition: ActivePosition | null = null;
@@ -380,6 +385,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             tp1Hit: false,
             tp1HitBarIndex: -1,
             tp1LockedPnlR: 0,
+            beEarlyMoved: false,
           };
           pendingOrder = null;
         }
@@ -424,6 +430,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             tp1Hit: false,
             tp1HitBarIndex: -1,
             tp1LockedPnlR: 0,
+            beEarlyMoved: false,
           };
           pendingOrder = null;
         }
@@ -440,15 +447,27 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
       const isFillBar = i === pos.entryIndex;
       if (pos.direction === "buy") {
         if (!pos.tp1Hit) {
-          // Check SL hit first (worst-case intrabar assumption, symmetric round-trip spread)
-          if (currBar.low <= pos.stopLoss) {
-            const exitPrice = pos.stopLoss - halfSpread - slippage;
-            const lossDist = pos.entryPrice - exitPrice;
-            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, lossDist));
-            finalizeTrade(pos, i, currBar.timestamp, exitPrice, "stop_loss", -(lossDist / pos.initialRiskDist));
+          // Check SL/early-BE hit first (worst-case intrabar assumption)
+          if (currBar.low <= pos.activeStopLoss) {
+            if (pos.beEarlyMoved) {
+              finalizeTrade(pos, i, currBar.timestamp, pos.activeStopLoss, "be_early", 0);
+            } else {
+              const exitPrice = pos.stopLoss - halfSpread - slippage;
+              const lossDist = pos.entryPrice - exitPrice;
+              pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, lossDist));
+              finalizeTrade(pos, i, currBar.timestamp, exitPrice, "stop_loss", -(lossDist / pos.initialRiskDist));
+            }
             activePosition = null;
           } else {
             pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, pos.entryPrice - currBar.low));
+            if (earlyBeR != null && earlyBeR > 0 && !pos.beEarlyMoved) {
+              const beTrigger = pos.entryPrice + pos.initialRiskDist * earlyBeR;
+              const beHit = isFillBar ? currBar.close >= beTrigger : currBar.high >= beTrigger;
+              if (beHit) {
+                pos.beEarlyMoved = true;
+                pos.activeStopLoss = pos.entryPrice;
+              }
+            }
             const tp1Triggered = isFillBar
               ? currBar.close >= pos.takeProfit1
               : currBar.high >= pos.takeProfit1;
@@ -496,14 +515,26 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
       } else {
         // SELL position
         if (!pos.tp1Hit) {
-          if (currBar.high >= pos.stopLoss) {
-            const exitPrice = pos.stopLoss + halfSpread + slippage;
-            const lossDist = exitPrice - pos.entryPrice;
-            pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, lossDist));
-            finalizeTrade(pos, i, currBar.timestamp, exitPrice, "stop_loss", -(lossDist / pos.initialRiskDist));
+          if (currBar.high >= pos.activeStopLoss) {
+            if (pos.beEarlyMoved) {
+              finalizeTrade(pos, i, currBar.timestamp, pos.activeStopLoss, "be_early", 0);
+            } else {
+              const exitPrice = pos.stopLoss + halfSpread + slippage;
+              const lossDist = exitPrice - pos.entryPrice;
+              pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, lossDist));
+              finalizeTrade(pos, i, currBar.timestamp, exitPrice, "stop_loss", -(lossDist / pos.initialRiskDist));
+            }
             activePosition = null;
           } else {
             pos.maxAdverse = Math.max(pos.maxAdverse, Math.max(0, currBar.high - pos.entryPrice));
+            if (earlyBeR != null && earlyBeR > 0 && !pos.beEarlyMoved) {
+              const beTrigger = pos.entryPrice - pos.initialRiskDist * earlyBeR;
+              const beHit = isFillBar ? currBar.close <= beTrigger : currBar.low <= beTrigger;
+              if (beHit) {
+                pos.beEarlyMoved = true;
+                pos.activeStopLoss = pos.entryPrice;
+              }
+            }
             const tp1Triggered = isFillBar
               ? currBar.close <= pos.takeProfit1
               : currBar.low <= pos.takeProfit1;
@@ -613,6 +644,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             tp1Hit: false,
             tp1HitBarIndex: -1,
             tp1LockedPnlR: 0,
+            beEarlyMoved: false,
           };
         } else {
           pendingOrdersCount++;
@@ -651,7 +683,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   // 3. Compute Aggregate Statistics (Playbook Section 12.2 — exact realized R math)
   const totalTrades = trades.length;
   const winTradesList = trades.filter((t) => t.pnlR > 0);
-  const lossTradesList = trades.filter((t) => t.pnlR <= 0);
+  const lossTradesList = trades.filter((t) => t.pnlR < 0);
   const winTrades = winTradesList.length;
   const lossTrades = lossTradesList.length;
   const winRate = totalTrades > 0 ? Number(((winTrades / totalTrades) * 100).toFixed(2)) : 0;
@@ -729,7 +761,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     const sTrades = trades.filter((t) => t.setup === st);
     const count = sTrades.length;
     const wins = sTrades.filter((t) => t.pnlR > 0).length;
-    const losses = sTrades.filter((t) => t.pnlR <= 0).length;
+    const losses = sTrades.filter((t) => t.pnlR < 0).length;
     const wr = count > 0 ? Number(((wins / count) * 100).toFixed(2)) : 0;
     const rawSetupPnlR = sTrades.reduce((acc, t) => acc + t.pnlR, 0);
     const pnlR = Number(rawSetupPnlR.toFixed(2));
@@ -764,7 +796,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   });
 
   const tp2HitCount = trades.filter((t) => t.exitReason === "tp2_hit" || t.exitReason === "take_profit").length;
-  const beHitCount = trades.filter((t) => t.exitReason === "be_after_tp1").length;
+  const beHitCount = trades.filter((t) => t.exitReason === "be_after_tp1" || t.exitReason === "be_early").length;
   const slHitCount = trades.filter((t) => t.exitReason === "stop_loss").length;
   const endOfDataCount = trades.filter((t) => t.exitReason === "end_of_data").length;
   const tp1ReachedCount = trades.filter((t) => t.tp1Hit).length;

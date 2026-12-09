@@ -426,7 +426,12 @@ describe("usePriceActionStrategy Hook", () => {
 
     expect(captured).toBeDefined();
     const closedTrades = captured?.historicalTrades.filter(
-      (t) => t.exitReason === "tp2_hit" || t.exitReason === "take_profit" || t.exitReason === "be_after_tp1" || t.exitReason === "stop_loss"
+      (t) =>
+        t.exitReason === "tp2_hit" ||
+        t.exitReason === "take_profit" ||
+        t.exitReason === "be_after_tp1" ||
+        t.exitReason === "be_early" ||
+        t.exitReason === "stop_loss"
     );
     if (captured && closedTrades && closedTrades.length > 0) {
       const entryMarkers = captured.markers.filter((m) => m.text?.startsWith("PA "));

@@ -2006,8 +2006,8 @@ export function TerminalCanvas({
                     <Toolbar.Button
                       label={
                         isVi
-                          ? "Tín hiệu Playbook H1 → M5: Bật/tắt lớp chiếu Entry, SL, TP, POI lên biểu đồ"
-                          : "Playbook H1 → M5 Signal: Toggle Entry, SL, TP, and POI chart overlay"
+                          ? "Tín hiệu Playbook H4 → M5: Bật/tắt lớp chiếu Entry, SL, TP, POI lên biểu đồ"
+                          : "Playbook H4 → M5 Signal: Toggle Entry, SL, TP, and POI chart overlay"
                       }
                       aria-pressed={playbookOverlayEnabled}
                       onClick={togglePlaybookOverlay}

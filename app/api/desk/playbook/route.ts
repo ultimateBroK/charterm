@@ -84,7 +84,7 @@ export async function GET(req: Request) {
       defaultSymbol: "XAUUSD",
       defaultTf: "m5",
     });
-    const htf = (url.searchParams.get("htf") || url.searchParams.get("htfTimeframe") || "h1").toLowerCase() as ForexTimeframe;
+    const htf = (url.searchParams.get("htf") || url.searchParams.get("htfTimeframe") || "h4").toLowerCase() as ForexTimeframe;
     const execRaw = url.searchParams.get("executionModel") || url.searchParams.get("model") || "limit_ce";
     const executionModel: ExecutionModel =
       execRaw === "confirmation" || execRaw === "retest" || execRaw === "limit_ce" ? execRaw : "limit_ce";

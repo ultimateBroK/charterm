@@ -401,4 +401,30 @@ describe("signal-lifecycle state machine", () => {
     expect(nextTickSameBar.status).toBe("ACTIVE");
     expect(nextTickSameBar.tp1HitAt).toBeNull();
   });
+
+  it("arms early BE at +1.2R and closes as 0R BE_HIT without inflating win/TP1 counts", () => {
+    const rec = makeRecord({
+      entryPrice: 2000,
+      stopLoss: 1990, // 1R = 10
+      activeStopLoss: 1990,
+      takeProfit1: 2020, // +2R
+      takeProfit2: 2030, // +3R
+    });
+    const bars: OhlcBar[] = [
+      bar(1, 2002, 2003, 1999.5, 2001), // fills limit at 2000
+      bar(2, 2001, 2013, 2000.5, 2011), // reaches +1.3R (>= +1.2R) without touching TP1 (2020)
+      bar(3, 2011, 2012, 1999, 2000),   // pulls back to entry -> early BE_HIT (0R), NOT SL_HIT (-1R)
+    ];
+
+    const res = advanceSignalLifecycle(rec, bars);
+    expect(res.status).toBe("BE_HIT");
+    expect(res.realizedRr).toBe(0);
+    expect(res.tp1HitAt).toBeNull();
+
+    const stats = computeSignalStats([res]);
+    expect(stats.beHitCount).toBe(1);
+    expect(stats.slHitCount).toBe(0);
+    expect(stats.winTrades).toBe(0);
+    expect(stats.tp1ReachedCount).toBe(0);
+  });
 });

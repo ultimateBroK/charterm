@@ -180,6 +180,7 @@ const CORE_SETUPS: Array<Exclude<PriceActionSetupType, "none">> = [
 
 export const DEFAULT_MAX_PENDING_BARS = 10;
 export const CHASE_THRESHOLD_RATIO = 0.65;
+export const EARLY_BE_R = 1.2;
 export const TERMINAL_DISPLAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function normalizeTimestampMs(ts: number): number {
@@ -655,7 +656,18 @@ export function advanceSignalLifecycle(
       const tpProbeHigh = isFillBar ? bar.close : bar.high;
 
       if (isBuy) {
-        if (bar.low <= record.stopLoss) {
+        if (bar.low <= activeStopLoss) {
+          const isEarlyBe =
+            riskDist > 0 && Math.abs(activeStopLoss - refEntry) < Math.max(1e-8, riskDist * 0.05);
+          if (isEarlyBe) {
+            status = "BE_HIT";
+            hitPrice = activeStopLoss;
+            hitTime = new Date(eventTs).toISOString();
+            realizedRr = 0;
+            pnlPips = 0;
+            invalidationReason = "Đã đạt +1.2R, dời SL hòa vốn — đóng tại Entry (0R)";
+            break;
+          }
           status = "SL_HIT";
           hitPrice = record.stopLoss;
           hitTime = new Date(eventTs).toISOString();
@@ -663,6 +675,12 @@ export function advanceSignalLifecycle(
           pnlPips = round1((record.stopLoss - refEntry) * pipMultiplier);
           invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
           break;
+        }
+        if (riskDist > 0 && Math.abs(activeStopLoss - refEntry) >= Math.max(1e-8, riskDist * 0.05)) {
+          const earlyBeTrigger = refEntry + riskDist * EARLY_BE_R;
+          if (tpProbeHigh >= earlyBeTrigger) {
+            activeStopLoss = refEntry;
+          }
         }
         if (tpProbeHigh >= record.takeProfit1) {
           tp1HitAt = eventTs;
@@ -681,7 +699,18 @@ export function advanceSignalLifecycle(
           status = "TP1_HIT";
         }
       } else {
-        if (bar.high >= record.stopLoss) {
+        if (bar.high >= activeStopLoss) {
+          const isEarlyBe =
+            riskDist > 0 && Math.abs(activeStopLoss - refEntry) < Math.max(1e-8, riskDist * 0.05);
+          if (isEarlyBe) {
+            status = "BE_HIT";
+            hitPrice = activeStopLoss;
+            hitTime = new Date(eventTs).toISOString();
+            realizedRr = 0;
+            pnlPips = 0;
+            invalidationReason = "Đã đạt +1.2R, dời SL hòa vốn — đóng tại Entry (0R)";
+            break;
+          }
           status = "SL_HIT";
           hitPrice = record.stopLoss;
           hitTime = new Date(eventTs).toISOString();
@@ -689,6 +718,12 @@ export function advanceSignalLifecycle(
           pnlPips = round1((refEntry - record.stopLoss) * pipMultiplier);
           invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
           break;
+        }
+        if (riskDist > 0 && Math.abs(activeStopLoss - refEntry) >= Math.max(1e-8, riskDist * 0.05)) {
+          const earlyBeTrigger = refEntry - riskDist * EARLY_BE_R;
+          if (tpProbeLow <= earlyBeTrigger) {
+            activeStopLoss = refEntry;
+          }
         }
         if (tpProbeLow <= record.takeProfit1) {
           tp1HitAt = eventTs;
@@ -865,7 +900,13 @@ export function decorateTrackedSignal(
       currentPct: posFor(markerPrice),
       entryPct: posFor(record.entryPrice),
       tp1Pct: posFor(record.takeProfit1),
-      beActive: record.status === "TP1_HIT" || record.status === "BE_HIT",
+      beActive:
+        record.status === "TP1_HIT" ||
+        record.status === "BE_HIT" ||
+        (record.status === "ACTIVE" &&
+          riskDist > 0 &&
+          Math.abs((Number.isFinite(record.activeStopLoss) ? record.activeStopLoss : record.stopLoss) - refEntry) <
+            Math.max(1e-8, riskDist * 0.05)),
     },
     statusLabelVi: labels.labelVi,
     statusLabelEn: labels.labelEn,
@@ -909,12 +950,19 @@ function describeSignalStatus(
         summaryEn: "Full target completed: TP1 (50%) + TP2 (50%). Awaiting next setup.",
       };
     case "BE_HIT":
-      return {
-        labelVi: `TP1 + HÒA VỐN BE · ĐÃ ĐÓNG (${rrText})`,
-        labelEn: `TP1 + BE · CLOSED (${rrText})`,
-        summaryVi: "Đã chốt lãi 50% tại TP1, phần còn lại đóng hòa vốn tại Entry.",
-        summaryEn: "Booked 50% profit at TP1; remaining 50% closed at breakeven.",
-      };
+      return rr <= 0
+        ? {
+            labelVi: `HÒA VỐN BE (+1.2R) · ĐÃ ĐÓNG (0.00R)`,
+            labelEn: `EARLY BE (+1.2R) · CLOSED (0.00R)`,
+            summaryVi: "Giá đã chạy >= +1.2R nên SL được dời về Entry và đóng hòa vốn 0R.",
+            summaryEn: "Price reached +1.2R, SL moved to Entry and closed at breakeven (0R).",
+          }
+        : {
+            labelVi: `TP1 + HÒA VỐN BE · ĐÃ ĐÓNG (${rrText})`,
+            labelEn: `TP1 + BE · CLOSED (${rrText})`,
+            summaryVi: "Đã chốt lãi 50% tại TP1, phần còn lại đóng hòa vốn tại Entry.",
+            summaryEn: "Booked 50% profit at TP1; remaining 50% closed at breakeven.",
+          };
     case "SL_HIT":
       return {
         labelVi: `DÍNH SL · HẾT HIỆU LỰC (-1.00R)`,
@@ -1019,6 +1067,9 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
     }
   >();
 
+  let winTrades = 0;
+  let tp1ReachedCount = 0;
+
   for (const r of records) {
     const st = r.status;
     if (st === "PENDING") pendingCount++;
@@ -1065,7 +1116,12 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       if (setupAgg) setupAgg.runningTp2Count++;
       symAgg.runningTp2Count++;
     }
-    if (st === "TP1_HIT" || st === "TP2_HIT" || st === "BE_HIT") {
+    const reachedTp1 =
+      st === "TP1_HIT" ||
+      st === "TP2_HIT" ||
+      (st === "BE_HIT" && (r.tp1HitAt != null || (r.realizedRr ?? 0) > 0));
+    if (reachedTp1) {
+      tp1ReachedCount++;
       if (setupAgg) setupAgg.tp1Reached++;
       symAgg.tp1Reached++;
     }
@@ -1080,7 +1136,8 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
       symAgg.closedCount++;
       symAgg.totalPnlR += pnlR;
 
-      if (isWinningTradeStatus(st)) {
+      if (st === "TP2_HIT" || (st === "BE_HIT" && pnlR > 0)) {
+        winTrades++;
         grossWinR += Math.max(0, pnlR);
         if (setupAgg) {
           setupAgg.winCount++;
@@ -1088,7 +1145,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
           if (st === "BE_HIT") setupAgg.beCount++;
         }
         symAgg.winCount++;
-      } else {
+      } else if (st === "SL_HIT" || pnlR < 0) {
         grossLossR += Math.abs(pnlR);
         if (setupAgg) setupAgg.slCount++;
         symAgg.slCount++;
@@ -1099,9 +1156,7 @@ export function computeSignalStats(records: TrackedSignalRecord[]): SignalStatsS
   const openCount = pendingCount + activeCount + runningTp2Count;
   const filledCount = activeCount + runningTp2Count + tp2HitCount + beHitCount + slHitCount;
   const closedTradesCount = tp2HitCount + beHitCount + slHitCount;
-  const winTrades = tp2HitCount + beHitCount;
   const lossTrades = slHitCount;
-  const tp1ReachedCount = runningTp2Count + tp2HitCount + beHitCount;
   const resolvedOutcomesForTp1 = closedTradesCount + runningTp2Count;
 
   const fillDenominator = filledCount + invalidatedCount + chasedCount + expiredCount;

@@ -42,7 +42,7 @@ import {
 } from "@/components/desk/playbook/format";
 
 const COCKPIT_PLAYBOOK_MODEL_KEY = "charterm:cockpit-playbook-model";
-const FIXED_HTF = "h1";
+const FIXED_HTF = "h4";
 const FIXED_TIMEFRAME = "m5";
 
 export interface UsePlaybookSignalOptions {

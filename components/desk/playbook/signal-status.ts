@@ -208,7 +208,7 @@ export function formatSignedR(r: number | null | undefined): string {
 }
 
 export function formatBacktestExitBadge(
-  exitReason: "tp2_hit" | "be_after_tp1" | "take_profit" | "stop_loss" | "end_of_data",
+  exitReason: "tp2_hit" | "be_after_tp1" | "be_early" | "take_profit" | "stop_loss" | "end_of_data",
   isVi: boolean,
 ): { label: string; variant: SignalBadgeVariant } {
   switch (exitReason) {
@@ -218,6 +218,8 @@ export function formatBacktestExitBadge(
       return { label: "TP1", variant: "success" };
     case "be_after_tp1":
       return { label: "TP1+BE", variant: "success" };
+    case "be_early":
+      return { label: "BE", variant: "outline" };
     case "stop_loss":
       return { label: "SL", variant: "destructive" };
     case "end_of_data":

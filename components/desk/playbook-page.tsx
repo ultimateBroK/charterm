@@ -58,9 +58,9 @@ import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
 import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
-const FIXED_HTF = "h1";
+const FIXED_HTF = "h4";
 const FIXED_TIMEFRAME = "m5";
-const FIXED_TIMEFRAME_LABEL = "H1 → M5";
+const FIXED_TIMEFRAME_LABEL = "H4 → M5";
 const DEFAULT_ACCOUNT_BALANCE = 10_000;
 const DEFAULT_RISK_PERCENT = 0.5;
 const MODELS: Array<{ id: ExecutionModel; vi: string; en: string }> = [
