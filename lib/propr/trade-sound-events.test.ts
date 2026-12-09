@@ -374,5 +374,183 @@ describe("Propr Trade Sound Event Mappers", () => {
     );
     expect(jpySpec.priceValueText).toBe("152.345");
     expect(jpySpec.sizeText).toBe("0.20L");
+    expect(jpySpec.orderTypeBadge).toBeNull();
+  });
+
+  test("differentiates market, resting limit, marketable limit, chase, and cancelled order notifications without suppressing delayed WS limit fills", () => {
+    const market = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      orderKind: "market",
+      symbol: "XAUUSD",
+      createdOrders: [makeOrder({ orderId: "ord-mkt-1", type: "market", status: "filled" })],
+    });
+    expect(market?.event).toMatchObject({
+      kind: "order_open",
+      orderType: "market",
+      orderStatus: "filled",
+      actionLabel: { en: "Market Order Filled", vi: "Khớp lệnh Market" },
+    });
+    const marketSpecEn = buildTradeToastSpec({ ...market!.event, seq: -10 }, false);
+    const marketSpecVi = buildTradeToastSpec({ ...market!.event, seq: -11 }, true);
+    expect(marketSpecEn.type).toBe("info");
+    expect(marketSpecEn.orderTypeBadge).toBe("MARKET");
+    expect(marketSpecEn.actionLabel).toBe("Market Order Filled");
+    expect(marketSpecVi.actionLabel).toBe("Khớp lệnh Market");
+
+    // Resting Limit order (open or pending) with averageFillPrice="0" must still show limit price and not block WS order.filled
+    const restingLimit = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      orderKind: "limit",
+      symbol: "XAUUSD",
+      createdOrders: [
+        makeOrder({
+          orderId: "ord-lim-1",
+          positionId: null,
+          type: "limit",
+          timeInForce: "GTX",
+          status: "pending",
+          price: "3715.5",
+          averageFillPrice: "0",
+        }),
+      ],
+    });
+    expect(restingLimit?.event).toMatchObject({
+      kind: "order_open",
+      orderType: "limit",
+      orderStatus: "open",
+      price: 3715.5,
+      actionLabel: { en: "Limit Order Placed", vi: "Đặt lệnh chờ Limit" },
+    });
+    expect(restingLimit?.dedupeKeys).toContain("placed:ord-lim-1");
+    expect(restingLimit?.dedupeKeys).not.toContain("ord:ord-lim-1");
+
+    const limitPlacedSpecVi = buildTradeToastSpec({ ...restingLimit!.event, seq: -12 }, true);
+    expect(limitPlacedSpecVi.type).toBe("default");
+    expect(limitPlacedSpecVi.orderTypeBadge).toBe("LIMIT");
+    expect(limitPlacedSpecVi.actionLabel).toBe("Đặt lệnh chờ Limit");
+    expect(limitPlacedSpecVi.priceValueText).toBe("3,715.50");
+
+    // Later background WS fill for the same limit order is NOT suppressed by resting placement
+    const wsLimitFill = mapProprWsEventToTradeEvent({
+      type: "order.filled",
+      data: {
+        orderId: "ord-lim-1",
+        positionId: "pos-lim-1",
+        asset: "xyz:GOLD",
+        type: "limit",
+        timeInForce: "GTC",
+        positionSide: "long",
+        quantity: "1",
+        averageFillPrice: "3715.5",
+        reduceOnly: false,
+      },
+    });
+    expect(wsLimitFill?.event).toMatchObject({
+      kind: "order_open",
+      orderType: "limit",
+      orderStatus: "filled",
+      actionLabel: { en: "Limit Order Filled", vi: "Khớp lệnh Limit" },
+    });
+    const placedKeySet = new Set(restingLimit!.dedupeKeys);
+    expect(wsLimitFill!.dedupeKeys.some((k) => placedKeySet.has(k))).toBe(false);
+
+    // Marketable Limit that fills immediately on submit
+    const filledLimit = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      orderKind: "limit",
+      symbol: "XAUUSD",
+      createdOrders: [
+        makeOrder({
+          orderId: "ord-lim-2",
+          type: "limit",
+          status: "filled",
+          price: "3755",
+          averageFillPrice: "3754.2",
+        }),
+      ],
+    });
+    expect(filledLimit?.event).toMatchObject({
+      orderType: "limit",
+      orderStatus: "filled",
+      price: 3754.2,
+      actionLabel: { en: "Limit Order Filled", vi: "Khớp lệnh Limit" },
+    });
+
+    // Chase GTX order
+    const chase = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      orderKind: "chase",
+      symbol: "XAUUSD",
+      createdOrders: [
+        makeOrder({
+          orderId: "ord-chase-1",
+          positionId: null,
+          type: "limit",
+          timeInForce: "GTX",
+          status: "open",
+          price: "3758",
+          averageFillPrice: null,
+        }),
+      ],
+    });
+    expect(chase?.event).toMatchObject({
+      orderType: "chase",
+      orderStatus: "open",
+      actionLabel: { en: "Chase Order Placed", vi: "Đặt lệnh Chase (GTX)" },
+    });
+    const chaseSpec = buildTradeToastSpec({ ...chase!.event, seq: -13 }, false);
+    expect(chaseSpec.orderTypeBadge).toBe("CHASE");
+    expect(renderToString(createElement(TradeToastHeader, { spec: chaseSpec }))).toContain("CHASE");
+
+    // Resting reduceOnly Limit order should NOT report as already partially closed
+    const reduceLimit = mapProprMutationToTradeEvent({
+      kind: "orders_created",
+      accountId: "acc1",
+      orderKind: "limit",
+      reduceOnly: true,
+      positionId: "pos1",
+      symbol: "XAUUSD",
+      createdOrders: [
+        makeOrder({
+          orderId: "ord-red-lim",
+          type: "limit",
+          status: "open",
+          reduceOnly: true,
+          side: "sell",
+          price: "3810",
+          averageFillPrice: null,
+        }),
+      ],
+    });
+    expect(reduceLimit?.event).toMatchObject({
+      kind: "partial_close",
+      orderType: "limit",
+      orderStatus: "open",
+      price: 3810,
+      actionLabel: { en: "Reduce-Only Limit Placed", vi: "Đặt lệnh Limit giảm vị thế" },
+    });
+
+    // Cancelled Limit order carries orderType & cancelled status
+    const cancelledLimit = mapProprMutationToTradeEvent({
+      kind: "order_cancelled",
+      accountId: "acc1",
+      orderId: "ord-lim-1",
+      cancelledOrder: makeOrder({
+        orderId: "ord-lim-1",
+        type: "limit",
+        status: "cancelled",
+        price: "3715.5",
+      }),
+    });
+    expect(cancelledLimit?.event).toMatchObject({
+      kind: "sl_tp_modify",
+      orderType: "limit",
+      orderStatus: "cancelled",
+      actionLabel: { en: "Limit Order Cancelled", vi: "Đã huỷ lệnh Limit" },
+    });
   });
 });

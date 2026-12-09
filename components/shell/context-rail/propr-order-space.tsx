@@ -912,6 +912,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
       emitProprOrdersChanged({
         kind: "orders_created",
         accountId: activeAccountId,
+        orderKind,
         createdOrders: Array.isArray(json.orders) ? json.orders : [],
         reduceOnly,
         closePosition: shouldClosePosition,

@@ -4,7 +4,11 @@ import type {
   TradingSoundVoiceLang,
   TradingTtsEngine,
 } from "@/lib/lab-settings";
-import type { TradingSoundEventKind } from "@/lib/mt5/trade-events";
+import type {
+  TradeOrderStatus,
+  TradeOrderType,
+  TradingSoundEventKind,
+} from "@/lib/mt5/trade-events";
 import {
   computeMasterGain,
   decodeMasterArrayBuffer,
@@ -287,6 +291,8 @@ export interface VoicePhraseOptions {
   voiceLang?: TradingSoundVoiceLang;
   symbol?: string;
   direction?: "BUY" | "SELL";
+  orderType?: TradeOrderType;
+  orderStatus?: TradeOrderStatus;
   price?: number;
   profit?: number;
   sl?: number;
@@ -295,6 +301,98 @@ export interface VoicePhraseOptions {
   tpChanged?: boolean;
   includePrice?: boolean;
   includeProfit?: boolean;
+}
+
+function buildOrderOpenVoiceBase(
+  lang: TradingSoundVoiceLang,
+  direction?: "BUY" | "SELL",
+  orderType?: TradeOrderType,
+  orderStatus?: TradeOrderStatus,
+): string | null {
+  if (!orderType) {
+    if (!direction) return null;
+    if (lang === "vi") {
+      return direction === "BUY" ? "Đã khớp lệnh Mua" : "Đã khớp lệnh Bán";
+    }
+    return direction === "BUY" ? "Buy order filled" : "Sell order filled";
+  }
+
+  const sideEn = direction === "BUY" ? "Buy " : direction === "SELL" ? "Sell " : "";
+  const sideVi = direction === "BUY" ? " Mua" : direction === "SELL" ? " Bán" : "";
+  const status: TradeOrderStatus =
+    orderStatus ?? (orderType === "market" ? "filled" : "open");
+
+  const typeLabelEn: Record<TradeOrderType, string> = {
+    market: "market",
+    limit: "limit",
+    chase: "chase",
+    stop_market: "stop",
+    stop_limit: "stop limit",
+    take_profit_market: "take profit",
+    take_profit_limit: "take profit limit",
+  };
+  const typeLabelVi: Record<TradeOrderType, string> = {
+    market: "Market",
+    limit: "Limit",
+    chase: "Chase",
+    stop_market: "Stop",
+    stop_limit: "Stop Limit",
+    take_profit_market: "chốt lời",
+    take_profit_limit: "chốt lời Limit",
+  };
+
+  const tEn = typeLabelEn[orderType];
+  const tVi = typeLabelVi[orderType];
+
+  if (status === "partially_filled") {
+    if (lang === "vi") return `Khớp một phần lệnh ${tVi}${sideVi}`;
+    return `${sideEn}${tEn} partially filled`.replace(/^./, (c) => c.toUpperCase());
+  }
+  if (status === "open") {
+    if (lang === "vi") {
+      const waitPrefix = orderType === "limit" || orderType === "stop_market" || orderType === "stop_limit"
+        ? "Đã đặt lệnh chờ "
+        : "Đã đặt lệnh ";
+      return `${waitPrefix}${tVi}${sideVi}`;
+    }
+    return `${sideEn}${tEn} order placed`.replace(/^./, (c) => c.toUpperCase());
+  }
+  if (lang === "vi") {
+    return `Đã khớp lệnh ${tVi}${sideVi}`;
+  }
+  return `${sideEn}${tEn} order filled`.replace(/^./, (c) => c.toUpperCase());
+}
+
+function buildCancelledOrderVoiceBase(
+  lang: TradingSoundVoiceLang,
+  orderType?: TradeOrderType,
+): string {
+  if (lang === "vi") {
+    switch (orderType) {
+      case "limit":
+        return "Đã huỷ lệnh Limit";
+      case "chase":
+        return "Đã huỷ lệnh Chase";
+      case "stop_market":
+        return "Đã huỷ lệnh Stop";
+      case "stop_limit":
+        return "Đã huỷ lệnh Stop Limit";
+      default:
+        return "Đã huỷ lệnh";
+    }
+  }
+  switch (orderType) {
+    case "limit":
+      return "Limit order cancelled";
+    case "chase":
+      return "Chase order cancelled";
+    case "stop_market":
+      return "Stop order cancelled";
+    case "stop_limit":
+      return "Stop limit order cancelled";
+    default:
+      return "Order cancelled";
+  }
 }
 
 const CLOSE_EVENT_KINDS = new Set<TradingSoundEventKind>([
@@ -321,19 +419,43 @@ export function buildTradingVoicePhrase(
   const slLabel = lang === "vi" ? "cắt lỗ tại" : "SL at";
 
   let basePhrase = lang === "vi" ? meta.voiceVi : meta.voiceEn;
-  if (kind === "order_open" && options?.direction) {
+  if (kind === "order_open") {
+    const orderOpenBase = buildOrderOpenVoiceBase(
+      lang,
+      options?.direction,
+      options?.orderType,
+      options?.orderStatus,
+    );
+    if (orderOpenBase) {
+      basePhrase = orderOpenBase;
+    }
+  } else if (kind === "partial_close" && options?.orderStatus === "open") {
     if (lang === "vi") {
-      basePhrase = options.direction === "BUY" ? "Đã khớp lệnh Mua" : "Đã khớp lệnh Bán";
+      basePhrase =
+        options.orderType === "chase"
+          ? "Đã đặt lệnh Chase giảm vị thế"
+          : options.orderType === "limit"
+            ? "Đã đặt lệnh Limit giảm vị thế"
+            : "Đã đặt lệnh chờ giảm vị thế";
     } else {
-      basePhrase = options.direction === "BUY" ? "Buy order filled" : "Sell order filled";
+      basePhrase =
+        options.orderType === "chase"
+          ? "Reduce only chase order placed"
+          : options.orderType === "limit"
+            ? "Reduce only limit order placed"
+            : "Reduce only order placed";
     }
   } else if (kind === "sl_tp_modify") {
-    const onlyTp = options?.tpChanged === true && options?.slChanged === false;
-    const onlySl = options?.slChanged === true && options?.tpChanged === false;
-    if (onlyTp) {
-      basePhrase = lang === "vi" ? "Đã cập nhật chốt lời" : "Take profit updated";
-    } else if (onlySl) {
-      basePhrase = lang === "vi" ? "Đã cập nhật cắt lỗ" : "Stop loss updated";
+    if (options?.orderStatus === "cancelled") {
+      basePhrase = buildCancelledOrderVoiceBase(lang, options.orderType);
+    } else {
+      const onlyTp = options?.tpChanged === true && options?.slChanged === false;
+      const onlySl = options?.slChanged === true && options?.tpChanged === false;
+      if (onlyTp) {
+        basePhrase = lang === "vi" ? "Đã cập nhật chốt lời" : "Take profit updated";
+      } else if (onlySl) {
+        basePhrase = lang === "vi" ? "Đã cập nhật cắt lỗ" : "Stop loss updated";
+      }
     }
   }
 
@@ -342,7 +464,7 @@ export function buildTradingVoicePhrase(
   if (spokenSymbol) parts.push(spokenSymbol);
 
   if (shouldSpeakPrice) {
-    if (kind === "sl_tp_modify") {
+    if (kind === "sl_tp_modify" && options?.orderStatus !== "cancelled") {
       const includeTp =
         Boolean(spokenTp) &&
         (options?.tpChanged !== false || options?.slChanged === undefined);

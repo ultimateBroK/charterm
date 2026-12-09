@@ -13,6 +13,21 @@ export const TRADING_SOUND_EVENT_KINDS = [
 
 export type TradingSoundEventKind = (typeof TRADING_SOUND_EVENT_KINDS)[number];
 
+export type TradeOrderType =
+  | "market"
+  | "limit"
+  | "chase"
+  | "stop_market"
+  | "stop_limit"
+  | "take_profit_market"
+  | "take_profit_limit";
+
+export type TradeOrderStatus =
+  | "open"
+  | "partially_filled"
+  | "filled"
+  | "cancelled";
+
 export type Mt5CloseReason = "TP" | "SL" | "MANUAL";
 
 export interface Mt5CloseClassification {
@@ -37,6 +52,8 @@ export interface Mt5TradeEvent {
   tpChanged?: boolean;
   venue?: "mt5" | "propr";
   volumeLabel?: string;
+  orderType?: TradeOrderType;
+  orderStatus?: TradeOrderStatus;
   actionLabel?: { en: string; vi: string };
   tpCount?: number;
   slCount?: number;

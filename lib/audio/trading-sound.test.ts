@@ -236,6 +236,92 @@ describe("Trading Sound Packs & Settings", () => {
       }),
     ).toBe("Stop loss updated, Gold, SL at 2650.5");
 
+    // Order-type aware voice callouts (Market filled vs Limit placed/filled vs Chase vs Cancelled)
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "market",
+        orderStatus: "filled",
+        price: 2650.5,
+        includePrice: true,
+      }),
+    ).toBe("Buy market order filled, Gold, at 2650.5");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "market",
+        orderStatus: "filled",
+        price: 2650.5,
+        includePrice: true,
+      }),
+    ).toBe("Đã khớp lệnh Market Mua, Vàng, tại giá 2650 phẩy 5");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "limit",
+        orderStatus: "open",
+        price: 2640,
+        tp: 2670,
+        sl: 2630,
+        includePrice: true,
+      }),
+    ).toBe("Buy limit order placed, Gold, at 2640, TP at 2670, SL at 2630");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        direction: "SELL",
+        orderType: "limit",
+        orderStatus: "open",
+        price: 2660,
+        includePrice: true,
+      }),
+    ).toBe("Đã đặt lệnh chờ Limit Bán, Vàng, tại giá 2660");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "limit",
+        orderStatus: "filled",
+        price: 2640,
+        includePrice: true,
+      }),
+    ).toBe("Buy limit order filled, Gold, at 2640");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "chase",
+        orderStatus: "open",
+        price: 2650,
+        includePrice: true,
+      }),
+    ).toBe("Đã đặt lệnh Chase Mua, Vàng, tại giá 2650");
+
+    expect(
+      buildTradingVoicePhrase("sl_tp_modify", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        orderType: "limit",
+        orderStatus: "cancelled",
+        price: 2640,
+        includePrice: true,
+      }),
+    ).toBe("Limit order cancelled, Gold, at 2640");
+
     // Verify voice pack durations match true chime lengths (< 1s)
     expect(TRADING_SOUND_DURATIONS.voice.order_open).toBeLessThan(1);
     expect(TRADING_SOUND_DURATIONS.voice.tp_hit).toBeLessThan(1);

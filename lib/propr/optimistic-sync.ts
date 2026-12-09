@@ -1,4 +1,5 @@
 import { deriveProprLiveMetrics } from "./metrics";
+import type { ProprUiOrderKind } from "./order-builder";
 import type { ProprOrder, ProprPortfolioSnapshot } from "./types";
 
 export const PROPR_ORDERS_CHANGED_EVENT = "charterm:propr-orders-changed";
@@ -18,6 +19,7 @@ export type ProprOrdersMutationDetail =
   | {
       kind: "orders_created";
       accountId: string;
+      orderKind?: ProprUiOrderKind;
       createdOrders: readonly ProprOrder[];
       reduceOnly?: boolean;
       closePosition?: boolean;

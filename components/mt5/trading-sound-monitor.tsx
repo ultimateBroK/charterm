@@ -15,7 +15,12 @@ import {
   unlockTradingAudio,
 } from "@/lib/audio/trading-sound";
 import { TRADING_SOUND_EVENT_META } from "@/lib/audio/sound-packs";
-import type { Mt5TradeEvent, Mt5TradeEventPayload } from "@/lib/mt5/trade-events";
+import type {
+  Mt5TradeEvent,
+  Mt5TradeEventPayload,
+  TradeOrderStatus,
+  TradeOrderType,
+} from "@/lib/mt5/trade-events";
 import {
   PROPR_ORDERS_CHANGED_EVENT,
   type ProprOrdersMutationDetail,
@@ -93,6 +98,8 @@ export interface TradeToastSpec {
   isVi: boolean;
   venueLabel: string;
   directionLabel: string;
+  orderTypeBadge: string | null;
+  orderStatus?: TradeOrderStatus;
   isLong: boolean;
   sizeText: string;
   priceText: string | null;
@@ -105,6 +112,26 @@ export interface TradeToastSpec {
   slValueText: string | null;
   clearedText: string | null;
   showClearedFooter: boolean;
+}
+
+function formatOrderTypeBadge(orderType?: TradeOrderType): string | null {
+  switch (orderType) {
+    case "market":
+      return "MARKET";
+    case "limit":
+      return "LIMIT";
+    case "chase":
+      return "CHASE";
+    case "stop_market":
+      return "STOP";
+    case "stop_limit":
+      return "STOP LIMIT";
+    case "take_profit_market":
+    case "take_profit_limit":
+      return "TP";
+    default:
+      return null;
+  }
 }
 
 /**
@@ -131,7 +158,11 @@ export function buildTradeToastSpec(
     type = "success";
   } else if (event.kind === "sl_hit" || event.kind === "manual_close_loss") {
     type = "destructive";
-  } else if (event.kind === "manual_close_be") {
+  } else if (
+    event.kind === "manual_close_be" ||
+    event.orderStatus === "open" ||
+    event.orderStatus === "cancelled"
+  ) {
     type = "default";
   }
 
@@ -231,6 +262,8 @@ export function buildTradeToastSpec(
     isVi,
     venueLabel,
     directionLabel,
+    orderTypeBadge: formatOrderTypeBadge(event.orderType),
+    orderStatus: event.orderStatus,
     isLong,
     sizeText,
     priceText,
@@ -282,6 +315,11 @@ export function TradeToastHeader({ spec }: { spec: TradeToastSpec }) {
         >
           {spec.directionLabel}
         </span>
+        {spec.orderTypeBadge ? (
+          <span className="rounded px-1 py-0.5 text-[9.5px] font-semibold tracking-wider uppercase bg-muted/65 text-muted-foreground">
+            {spec.orderTypeBadge}
+          </span>
+        ) : null}
         {spec.sizeText ? (
           <span className="font-mono text-xs font-medium tabular-nums text-foreground/85">
             {spec.sizeText}
@@ -522,6 +560,8 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
         voiceIncludePrice: current.voiceIncludePrice,
         voiceIncludeProfit: current.voiceIncludeProfit,
         direction: evt.direction,
+        orderType: evt.orderType,
+        orderStatus: evt.orderStatus,
         symbol: evt.symbol,
         price: evt.price,
         profit: evt.profit,
@@ -589,33 +629,38 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       immediateAction: boolean,
     ) => {
       const current = soundRef.current;
-      if (!isTradingSoundEventEnabled(payload.kind, current)) return;
       const now = Date.now();
       if (dedupeKeys.length > 0 && hasClaimedProprKey(dedupeKeys, now)) return;
 
+      const claimKeys = (ts: number) => {
+        if (dedupeKeys.length === 0) return;
+        markProprKeysClaimed(dedupeKeys, ts);
+        try {
+          channel?.postMessage({
+            type: "claimed_propr",
+            keys: [...dedupeKeys],
+            tabId: tabIdRef.current,
+          });
+        } catch {
+          // ignore
+        }
+      };
+
+      const soundEnabled = isTradingSoundEventEnabled(payload.kind, current);
       const claimAndPlay = () => {
         const innerNow = Date.now();
         if (dedupeKeys.length > 0 && hasClaimedProprKey(dedupeKeys, innerNow)) return;
-        if (dedupeKeys.length > 0) {
-          markProprKeysClaimed(dedupeKeys, innerNow);
-          try {
-            channel?.postMessage({
-              type: "claimed_propr",
-              keys: [...dedupeKeys],
-              tabId: tabIdRef.current,
-            });
-          } catch {
-            // ignore
-          }
+        claimKeys(innerNow);
+        if (soundEnabled) {
+          dispatchSoundPlayback(payload, current);
         }
-        dispatchSoundPlayback(payload, current);
       };
 
       const toastEvent: Mt5TradeEvent = { ...payload, seq: --proprSeq };
       if (immediateAction || typeof document === "undefined" || !document.hidden) {
         pushToast(toastEvent);
         claimAndPlay();
-      } else {
+      } else if (soundEnabled) {
         window.setTimeout(claimAndPlay, 50);
       }
     };

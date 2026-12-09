@@ -8,6 +8,8 @@ import {
 } from "@/lib/lab-settings";
 import {
   TRADING_SOUND_EVENT_KINDS,
+  type TradeOrderStatus,
+  type TradeOrderType,
   type TradingSoundEventKind,
 } from "@/lib/mt5/trade-events";
 import {
@@ -258,6 +260,8 @@ export interface PlayTradingSoundOptions {
   voiceIncludePrice?: boolean;
   voiceIncludeProfit?: boolean;
   direction?: "BUY" | "SELL";
+  orderType?: TradeOrderType;
+  orderStatus?: TradeOrderStatus;
   symbol?: string;
   price?: number;
   profit?: number;
@@ -627,7 +631,7 @@ export function enqueueTradingSound(
   options?: PlayTradingSoundOptions,
 ): void {
   if (typeof window === "undefined") return;
-  const dedupKey = `${kind}:${options?.ticket ?? ""}:${options?.symbol ?? ""}`;
+  const dedupKey = `${kind}:${options?.orderStatus ?? ""}:${options?.ticket ?? ""}:${options?.symbol ?? ""}`;
   if (playbackQueue.some((item) => item.dedupKey === dedupKey)) {
     return;
   }
