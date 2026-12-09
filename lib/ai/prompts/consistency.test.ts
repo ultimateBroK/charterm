@@ -70,7 +70,6 @@ describe("TOOLS registry (single source of truth)", () => {
 describe("client toolkit render keys", () => {
   const toolkitFiles = [
     "toolkit/forex.tsx",
-    "toolkit/plan.tsx",
   ];
 
   it("every tool in TOOLS registry has a registered client UI renderer (2-way consistency)", () => {

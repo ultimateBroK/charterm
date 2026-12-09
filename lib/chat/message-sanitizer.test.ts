@@ -19,7 +19,7 @@ describe("sanitizeMessagesForTextProviders", () => {
           {
             type: "tool-call",
             toolCallId: "call-123",
-            toolName: "forex_full",
+            toolName: "market_smc",
             args: { symbol: "XAUUSD" },
           },
         ],
@@ -31,7 +31,7 @@ describe("sanitizeMessagesForTextProviders", () => {
           {
             type: "tool-result",
             toolCallId: "call-123",
-            toolName: "forex_full",
+            toolName: "market_smc",
             result: { modelBrief: "H4 Bullish BOS, M15 FVG tại 2650" },
           },
         ],
@@ -147,7 +147,7 @@ describe("sanitizeMessagesForTextProviders", () => {
           {
             type: "tool-call",
             toolCallId: "call-999",
-            toolName: "forex_smc",
+            toolName: "market_smc",
             args: {},
           },
         ],

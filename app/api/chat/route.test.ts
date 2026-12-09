@@ -63,4 +63,28 @@ describe("POST /api/chat localized errors", () => {
     assert.equal(json.code, "API_KEY_REQUIRED");
     assert.ok(json.error.includes("Truy cập"));
   });
+
+  it("handles /help and standalone arg-required slash commands with zero-token instant stream", async () => {
+    const req = new Request("http://localhost:3000/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        host: "localhost:3000",
+        "x-locale": "vi",
+      },
+      body: JSON.stringify({
+        messages: [{ id: "1", role: "user", parts: [{ type: "text", text: "/help" }] }],
+        locale: "vi",
+      }),
+    });
+
+    const res = await POST(req);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("x-slash-instant"), "1");
+    const bodyText = await res.text();
+    assert.ok(bodyText.includes("/propr"));
+    assert.ok(bodyText.includes("/compare"));
+    assert.ok(bodyText.includes("/scan"));
+    assert.ok(bodyText.includes("/account"));
+  });
 });

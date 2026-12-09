@@ -4,8 +4,8 @@ import { extractSymbolFromText, buildChatAnalysisContext } from "./chat-analysis
 
 describe("extractSymbolFromText", () => {
   it("resolves direct symbols and aliases", () => {
-    assert.equal(extractSymbolFromText("/plan-forecast XAUUSD"), "XAUUSD");
-    assert.equal(extractSymbolFromText("/pf EURUSD H1"), "EURUSD");
+    assert.equal(extractSymbolFromText("/plan XAUUSD"), "XAUUSD");
+    assert.equal(extractSymbolFromText("/smc EURUSD H1"), "EURUSD");
     assert.equal(extractSymbolFromText("Phân tích giá vàng hôm nay"), "XAUUSD");
     assert.equal(extractSymbolFromText("Cho xin nhận định BTC"), "BTCUSD");
   });
@@ -19,7 +19,7 @@ describe("extractSymbolFromText", () => {
 describe("buildChatAnalysisContext", () => {
   it("returns empty string for standalone slash command requesting usage help", async () => {
     const res = await buildChatAnalysisContext({
-      userText: "/plan-forecast",
+      userText: "/plan",
       supportsTools: false,
     });
     assert.equal(res, "");
@@ -44,7 +44,7 @@ describe("buildChatAnalysisContext", () => {
     assert.ok(duration < 50, `Expected instant return (<50ms), got ${duration}ms`);
 
     const resNews = await buildChatAnalysisContext({
-      userText: "/plan-news EURUSD",
+      userText: "/plan EURUSD news",
       supportsTools: true,
     });
     assert.equal(resNews, "");

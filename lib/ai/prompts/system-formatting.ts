@@ -8,9 +8,8 @@ export const SYSTEM_FORMATTING = `## 10. Định Dạng Ngày Giờ & Múi Giờ
 - Killzones NY:
 ${killzoneLines}
 
-## 11. Quy Chuẩn Trình Bày (Trực Quan & Tinh Gọn)
+## 11. Quy Chuẩn Trình Bày
 - **Badges**: 🟢 BUY, 🔴 SELL, ⚪ WAIT, 📈 TĂNG, 📉 GIẢM, 🧱 CẢN/OB/FVG.
-- **Thẻ HTML**: \`<kbd>mốc_giá</kbd>\` cho giá & entry/SL/TP, \`<mark>trạng_thái</mark>\`, \`<small>[TF]</small>\`.
-- **Khối mã (Code block)**: Phải có nhãn ngôn ngữ (\`text\`, \`json\`, \`bash\`, \`mermaid\`). TUYỆT ĐỐI KHÔNG bọc toàn bộ bài phân tích trong code block \`\`\`markdown.
-- **Mật độ thông tin**: Câu cộc, dòng ngắn (≤ 1 dòng mỗi ý). Không lặp số liệu giữa các phần. Không nói thừa một chữ.
-- **Cảnh báo**: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."*`;
+- **HTML gọn**: \`<kbd>mốc_giá</kbd>\`, \`<mark>trạng_thái</mark>\`, \`<small>[TF]</small>\`.
+- **Code block**: Luôn gắn ngôn ngữ (\`text\`, \`json\`, \`bash\`, \`mermaid\`). Cấm bọc cả bài trong \`\`\`markdown.
+- **Mật độ**: Câu cộc ≤ 1 dòng/ý, không lặp số giữa các phần. Kết bằng: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."*`;

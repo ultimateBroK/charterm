@@ -1,5 +1,4 @@
 import { TOOLS } from "@/lib/ai/prompts/constants";
-import { safeParseSerializablePlan } from "@/lib/tool-ui/plan/schema";
 import type { Locale } from "@/lib/i18n";
 
 export type AgentTaskStatus = "pending" | "active" | "done" | "error";
@@ -35,46 +34,27 @@ export type ThreadMessageLike = {
 };
 
 const TOOL_LABELS: Record<string, { en: string; vi: string }> = {
-  [TOOLS.analyzeForex]: { en: "Price & Technical Analysis", vi: "Phân tích giá & kỹ thuật" },
-  [TOOLS.compareForex]: { en: "Performance Comparison", vi: "So sánh hiệu suất" },
-  [TOOLS.economicCalendar]: { en: "Economic Calendar", vi: "Lịch kinh tế" },
-  [TOOLS.forexSession]: { en: "Trading Sessions & Killzones", vi: "Phiên giao dịch & Killzones" },
-  [TOOLS.forexSmc]: { en: "SMC Structure Scan", vi: "Quét cấu trúc SMC" },
-  [TOOLS.forexFull]: { en: "Full Multi-Factor Scan", vi: "Quét đa yếu tố tổng hợp" },
-  [TOOLS.forexCorrelation]: { en: "Correlation Matrix", vi: "Ma trận tương quan" },
-  [TOOLS.forexInterpret]: { en: "Confluence Scoring", vi: "Chấm điểm hợp lưu" },
-  [TOOLS.forexWebAnalysis]: { en: "Web & Macro News Scan", vi: "Quét tin tức Web & Vĩ mô" },
-  [TOOLS.showPlan]: { en: "Workflow Plan", vi: "Lập kế hoạch xử lý" },
-  [TOOLS.evaluatePlan]: { en: "Trade Plan Evaluation", vi: "Thẩm định kế hoạch lệnh" },
-  [TOOLS.calculatePositionSize]: { en: "Position Sizing", vi: "Tính khối lượng lệnh" },
-  [TOOLS.getRiskExposure]: { en: "MT5 Risk Exposure", vi: "Kiểm tra rủi ro MT5" },
-  [TOOLS.getTradeAnalytics]: { en: "Trade Performance Analytics", vi: "Thống kê hiệu suất giao dịch" },
-  [TOOLS.exportTradeJournal]: { en: "Export Trade Journal", vi: "Xuất nhật ký giao dịch" },
+  [TOOLS.marketAnalyze]: { en: "Price & Technical Analysis", vi: "Phân tích giá & kỹ thuật" },
+  [TOOLS.marketSmc]: { en: "SMC & Confluence Scan", vi: "Quét SMC & Hợp lưu" },
+  [TOOLS.marketCompare]: { en: "Compare & Correlation", vi: "So sánh & Tương quan" },
+  [TOOLS.marketScan]: { en: "Multi-Pair Market Scan", vi: "Quét đồng loạt đa cặp" },
+  [TOOLS.marketSession]: { en: "Sessions & Killzones", vi: "Phiên giao dịch & Killzones" },
+  [TOOLS.marketCalendar]: { en: "Economic Calendar", vi: "Lịch kinh tế" },
+  [TOOLS.marketNews]: { en: "Web & Macro News Scan", vi: "Quét tin tức Web & Vĩ mô" },
+  [TOOLS.accountSize]: { en: "Position Sizing", vi: "Tính khối lượng lệnh" },
+  [TOOLS.accountRisk]: { en: "Account Risk Exposure", vi: "Kiểm tra rủi ro tài khoản" },
+  [TOOLS.accountJournal]: { en: "Analytics & Trade Journal", vi: "Thống kê & Nhật ký giao dịch" },
+  [TOOLS.proprAccount]: { en: "Propr Prop-Firm Inspector", vi: "Soi tài khoản quỹ Propr" },
   [TOOLS.tradeMemory]: { en: "Trade Memory Lookup", vi: "Tra cứu bộ nhớ giao dịch" },
-  [TOOLS.batchScanWorkflow]: { en: "Multi-Pair Batch Scan", vi: "Quét đồng loạt đa cặp" },
 };
-
-const FOREX_FULL_SUBTOOLS = new Set<string>([
-  TOOLS.forexSmc,
-  TOOLS.forexSession,
-  TOOLS.economicCalendar,
-  TOOLS.analyzeForex,
-]);
 
 function normalizeToolName(raw?: string): string {
   if (!raw) return "";
   const cleaned = raw.trim().replace(/^.*[:.]/, "");
-  const snake = cleaned
+  return cleaned
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .replace(/[-\s]+/g, "_")
     .toLowerCase();
-
-  if (snake === "forexfull" || snake === "full" || snake === "forex_full_ict") return TOOLS.forexFull;
-  if (snake === "analyzeforex" || snake === "analyze" || snake === "forex_analyze") return TOOLS.analyzeForex;
-  if (snake === "compareforex" || snake === "compare") return TOOLS.compareForex;
-  if (snake === "forexcorrelation" || snake === "correlation") return TOOLS.forexCorrelation;
-  if (snake === "showplan" || snake === "plan") return TOOLS.showPlan;
-  return snake;
 }
 
 function parseToolArgs(part: MessagePartLike): Record<string, unknown> | null {
@@ -161,8 +141,7 @@ function hasMessageError(msg: ThreadMessageLike | undefined): boolean {
 
 /**
  * Derives live Prompt.Tasks items for the current/latest assistant turn from
- * @assistant-ui/react thread messages (either `show_plan` steps or live
- * reasoning / tool-call / synthesis parts).
+ * @assistant-ui/react thread messages (live reasoning / tool-call / synthesis parts).
  */
 export function deriveAgentTasks(
   messages: readonly ThreadMessageLike[],
@@ -192,66 +171,6 @@ export function deriveAgentTasks(
   const msgErrored = hasMessageError(latestAssistant);
   const toolCalls = content.filter((p) => p.type === "tool-call");
 
-  // Case A: show_plan workflow exists with parseable plan payload
-  const planPart = toolCalls.find((p) => normalizeToolName(p.toolName) === TOOLS.showPlan);
-  const parsedPlan = planPart ? safeParseSerializablePlan(planPart.result) : null;
-
-  if (parsedPlan) {
-    const items: AgentTaskItem[] = parsedPlan.steps.map((step, idx) => {
-      const normStepTool = normalizeToolName(step.tool);
-
-      if (normStepTool === TOOLS.showPlan) {
-        return { id: step.id || `plan-step-${idx}`, label: step.title, status: "done" };
-      }
-
-      if (normStepTool) {
-        const isSubOfFull = FOREX_FULL_SUBTOOLS.has(normStepTool);
-        const matching = toolCalls.filter((p) => {
-          const norm = normalizeToolName(p.toolName);
-          return norm === normStepTool || (isSubOfFull && norm === TOOLS.forexFull);
-        });
-
-        if (matching.length > 0) {
-          const outcomes = matching.map((p) => resolveToolCallOutcome(p, isRunning));
-          let status: AgentTaskStatus = "pending";
-          if (outcomes.includes("active")) status = "active";
-          else if (outcomes.includes("done")) status = "done";
-          else if (outcomes.every((s) => s === "error")) status = "error";
-          return { id: step.id || `plan-step-${idx}`, label: step.title, status };
-        }
-      }
-
-      // Steps without an invoked matching tool (e.g. final synthesis step)
-      let status: AgentTaskStatus = "pending";
-      if (step.status === "completed") status = "done";
-      else if (step.status === "failed") status = "error";
-      else if (step.status === "in_progress" && isRunning) status = "active";
-
-      return { id: step.id || `plan-step-${idx}`, label: step.title, status };
-    });
-
-    // Finalize/activate un-tooled steps coherently
-    const hasText = content.some((p) => p.type === "text");
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]!;
-      const step = parsedPlan.steps[i]!;
-      if (item.status !== "pending") continue;
-      const priorAllDone = items.slice(0, i).every((prev) => prev.status === "done" || prev.status === "error");
-      if (!isRunning) {
-        item.status = msgErrored ? "error" : "done";
-      } else if (!step.tool && priorAllDone && hasText) {
-        item.status = "active";
-      }
-    }
-
-    return {
-      title: parsedPlan.title,
-      items,
-      hasErrors: msgErrored || items.some((it) => it.status === "error"),
-    };
-  }
-
-  // Case B: Derive from live reasoning / tool-call / text parts
   if (isRunning && content.length === 0) {
     const label = isVi ? "Đang kết nối mô hình" : "Connecting to model";
     return {
@@ -275,15 +194,6 @@ export function deriveAgentTasks(
 
   let toolIdx = 0;
   for (const part of toolCalls) {
-    const norm = normalizeToolName(part.toolName);
-    if (norm === TOOLS.showPlan) {
-      items.push({
-        id: part.toolCallId || `tool-${toolIdx++}`,
-        label: TOOL_LABELS[TOOLS.showPlan]![locale],
-        status: resolveToolCallOutcome(part, isRunning),
-      });
-      continue;
-    }
     items.push({
       id: part.toolCallId || `tool-${toolIdx++}`,
       label: formatToolLabel(part, locale),

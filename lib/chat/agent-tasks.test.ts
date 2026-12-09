@@ -15,7 +15,7 @@ describe("deriveAgentTasks", () => {
 
   it("shows a connecting task while waiting for the first assistant token", () => {
     const waitingTurn: ThreadMessageLike[] = [
-      { role: "user", content: [{ type: "text", text: "/pn XAUUSD" }] },
+      { role: "user", content: [{ type: "text", text: "/plan XAUUSD" }] },
     ];
     const summaryEn = deriveAgentTasks(waitingTurn, true, "en");
     assert.ok(summaryEn);
@@ -27,9 +27,9 @@ describe("deriveAgentTasks", () => {
     assert.equal(summaryVi?.items[0]?.label, "Đang kết nối mô hình");
   });
 
-  it("derives live reasoning, tool-call, and synthesis tasks with symbol context", () => {
+  it("derives live reasoning, unified tool-call, and synthesis tasks with symbol context", () => {
     const runningToolsTurn: ThreadMessageLike[] = [
-      { role: "user", content: [{ type: "text", text: "/pn XAUUSD" }] },
+      { role: "user", content: [{ type: "text", text: "/plan XAUUSD news" }] },
       {
         role: "assistant",
         content: [
@@ -37,14 +37,14 @@ describe("deriveAgentTasks", () => {
           {
             type: "tool-call",
             toolCallId: "t1",
-            toolName: "economic_calendar",
+            toolName: "market_calendar",
             status: { type: "complete" },
             result: { events: [] },
           },
           {
             type: "tool-call",
             toolCallId: "t2",
-            toolName: "forex_smc",
+            toolName: "market_smc",
             args: { symbol: "XAUUSD", timeframe: "h1" },
             status: { type: "running" },
           },
@@ -59,75 +59,43 @@ describe("deriveAgentTasks", () => {
       summary.items.map((i) => i.status),
       ["done", "done", "active", "pending"],
     );
-    assert.equal(summary.items[2]?.label, "SMC Structure Scan · XAUUSD H1");
-    assert.equal(summary.title, "SMC Structure Scan · XAUUSD H1");
+    assert.equal(summary.items[2]?.label, "SMC & Confluence Scan · XAUUSD H1");
+    assert.equal(summary.title, "SMC & Confluence Scan · XAUUSD H1");
   });
 
-  it("maps show_plan workflow steps and updates statuses dynamically (including forex_full subtools)", () => {
-    const planTurn: ThreadMessageLike[] = [
-      { role: "user", content: [{ type: "text", text: "/plan-news XAUUSD" }] },
+  it("supports propr_account and market_smc cleanly", () => {
+    const proprTurn: ThreadMessageLike[] = [
+      { role: "user", content: [{ type: "text", text: "/propr" }] },
       {
         role: "assistant",
         content: [
           {
             type: "tool-call",
             toolCallId: "p1",
-            toolName: "show_plan",
+            toolName: "propr_account",
             status: { type: "complete" },
-            result: {
-              id: "plan-1",
-              title: "XAUUSD 360° Analysis",
-              steps: [
-                { id: "s1", title: "Create workflow", status: "completed", tool: "show_plan" },
-                { id: "s2", title: "Scan SMC & Sessions", status: "pending", tool: "forex_smc" },
-                { id: "s3", title: "Fetch Web & Macro", status: "pending", tool: "forex_web_analysis" },
-                { id: "s4", title: "Deliver final plan", status: "pending" },
-              ],
-            },
+            result: { kind: "propr_account", configured: true },
           },
           {
             type: "tool-call",
-            toolCallId: "t1",
-            toolName: "forex_full",
+            toolCallId: "p2",
+            toolName: "market_smc",
+            args: { symbol: "BTCUSD" },
             status: { type: "complete" },
-            result: { ok: true },
+            result: { kind: "forex_smc" },
           },
-          {
-            type: "tool-call",
-            toolCallId: "t2",
-            toolName: "forex_web_analysis",
-            status: { type: "running" },
-          },
+          { type: "text", text: "Done." },
         ],
       },
     ];
 
-    const runningSummary = deriveAgentTasks(planTurn, true, "en");
-    assert.ok(runningSummary);
-    assert.equal(runningSummary.title, "XAUUSD 360° Analysis");
-    assert.deepEqual(
-      runningSummary.items.map((i) => i.status),
-      ["done", "done", "active", "pending"],
-    );
-
-    // Finish web analysis and response
-    planTurn[1]!.content = [
-      planTurn[1]!.content[0]!,
-      planTurn[1]!.content[1]!,
-      {
-        type: "tool-call",
-        toolCallId: "t2",
-        toolName: "forex_web_analysis",
-        status: { type: "complete" },
-        result: { kind: "forex_web_analysis", totalArticles: 5 },
-      },
-      { type: "text", text: "Final plan ready." },
-    ];
-    const doneSummary = deriveAgentTasks(planTurn, false, "en");
+    const doneSummary = deriveAgentTasks(proprTurn, false, "vi");
     assert.ok(doneSummary);
+    assert.equal(doneSummary.items[0]?.label, "Soi tài khoản quỹ Propr");
+    assert.equal(doneSummary.items[1]?.label, "Quét SMC & Hợp lưu · BTCUSD");
     assert.deepEqual(
       doneSummary.items.map((i) => i.status),
-      ["done", "done", "done", "done"],
+      ["done", "done", "done"],
     );
   });
 });

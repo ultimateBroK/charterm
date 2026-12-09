@@ -1,4 +1,4 @@
-import { supportedPairsHelp } from "@/lib/forex/instruments";
+export type DeskSlashCategory = "plan" | "analysis" | "market" | "account" | "system";
 
 export type DeskSlashCommand = {
   id: string;
@@ -9,184 +9,159 @@ export type DeskSlashCommand = {
   example: string;
   defaultSymbol?: string;
   defaultTimeframe?: string;
-  category: "plan" | "analysis" | "market" | "system";
-  guidanceText: string;
+  category: DeskSlashCategory;
+  /** Whether bare `/cmd` without arguments should show usage syntax instead of running AI. */
+  requiresArgs?: boolean;
+  /** Target tool expression used to auto-generate prompt routing & help output. */
+  toolHint?: string;
 };
 
+/**
+ * 12 Unified 1-word Slash Commands aligned 1-to-1 with the 12 unified server tools.
+ */
 export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
-  {
-    id: "plan-news",
-    command: "/plan-news",
-    aliases: ["/pn", "/macro"],
-    label: "Kế hoạch 360° (Kỹ thuật + Web + Telegram Vĩ mô)",
-    description: "Tự động chạy SMC H1+M15, Lịch tin tức VÀ bóc tách bài báo Web & Telegram Realtime.",
-    example: "/plan-news XAUUSD",
-    defaultSymbol: "XAUUSD",
-    defaultTimeframe: "h1",
-    category: "plan",
-    guidanceText: `📰 **Cú Pháp Kế Hoạch 360° (/plan-news)**:
-- **Cú pháp**: \`/plan-news <symbol> [timeframe]\` (hoặc \`/pn <symbol>\`, \`/macro <symbol>\`)
-- **Ví dụ**: \`/plan-news XAUUSD\`, \`/pn EURUSD H1\`
-- **Tính năng**: Tổng hợp Kỹ thuật SMC H1/M15, Đèn phiên, Lịch tin tức VÀ Bài báo phân tích Web + Tin vĩ mô Telegram trong 1 câu trả lời master.
-
-*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
-  },
   {
     id: "plan",
     command: "/plan",
     aliases: ["/p"],
-    label: "Kế hoạch Kỹ thuật 1-Shot",
-    description: "Phân tích SMC H1+M15, Sessions, Killzones, Lịch tin, M5 trigger và Thẩm định quyết định Julia 1.",
+    label: "Kế hoạch Giao dịch (1-Shot / +news 360°)",
+    description: "SMC Top-Down H4→M5, Killzones, lịch tin; thêm `news` để gộp tin Web & Telegram.",
     example: "/plan XAUUSD h1",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
     category: "plan",
-    guidanceText: `🎯 **Cú Pháp Kế Hoạch Giao Dịch Kỹ Thuật (/plan)**:
-- **Cú pháp**: \`/plan <symbol> [timeframe]\` (hoặc \`/p <symbol> [tf]\`)
-- **Ví dụ**: \`/plan XAUUSD h1\`, \`/p EURUSD m15\`
-- **Tính năng**: 1-shot full ICT setup bao gồm SMC H1+M15, Đèn phiên Killzone, Lịch tin, Trigger M5 và Thẩm định quyết định Julia 1 Local.
-
-*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
+    requiresArgs: true,
+    toolHint: "`market_smc`(symbol, mode=\"full\"); thêm `news` → song song + `market_news`(symbol)",
   },
   {
     id: "smc",
     command: "/smc",
-    aliases: ["/ict"],
-    label: "Phân tích Cấu trúc SMC/ICT",
-    description: "Xác định FVG, Order Block, BOS/ChoCH, Liquidity Sweeps và Khung P/D OTE.",
+    aliases: ["/ict", "/score"],
+    label: "Phân tích SMC & Điểm A+",
+    description: "FVG, Order Block, BOS/CHoCH, Liquidity Sweeps, P/D OTE hoặc chấm điểm A+ (0–100).",
     example: "/smc XAUUSD m15",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "m15",
     category: "analysis",
-    guidanceText: `📐 **Cú Pháp Phân Tích Cấu Trúc SMC/ICT (/smc)**:
-- **Cú pháp**: \`/smc <symbol> [timeframe]\` (hoặc \`/ict <symbol> [tf]\`)
-- **Ví dụ**: \`/smc XAUUSD m15\`, \`/ict GBPUSD h1\`
-- **Tính năng**: Bóc tách FVG/Gap, Order Block/Breaker, BOS/ChoCH, BSL/SSL và vùng Premium/Discount.
-
-*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
+    requiresArgs: true,
+    toolHint: "`market_smc`(symbol, mode=\"structure\" | \"score\")",
   },
   {
-    id: "news",
-    command: "/news",
-    aliases: ["/cal"],
-    label: "Lịch kinh tế & tin tức tác động",
-    description: "Tra cứu sự kiện kinh tế (TradingView, Biquote & FXEmpire) theo scope và mức tác động.",
-    example: "/news today high",
-    category: "market",
-    guidanceText: `📰 **Cú Pháp Lịch Kinh Tế & Tin Tức (/news)**:
-- **Cú pháp**: \`/news [scope] [impact]\` (hoặc \`/cal [scope]\`)
-- **Tham số**: scope (\`today\`, \`next_24h\`, \`week\`), impact (\`high\`, \`all\`)
-- **Ví dụ**: \`/news today high\`, \`/cal week\`, \`/news\`
-
-*Hiển thị chuẩn*: Giờ UTC+7, Actual vs Forecast vs Previous.`,
-  },
-  {
-    id: "session",
-    command: "/session",
-    aliases: ["/kz", "/sb"],
-    label: "Đèn phiên, Killzone & ICT Silver Bullet",
-    description: "Kiểm tra trạng thái phiên Sydney, Tokyo, London, NY AM/PM và cửa sổ Silver Bullet.",
-    example: "/session",
-    category: "market",
-    guidanceText: `🕐 **Cú Pháp Kiểm Tra Phiên & Killzone (/session)**:
-- **Cú pháp**: \`/session\`, \`/kz\`, hoặc \`/sb\`
-- **Ví dụ**: \`/session\`, \`/kz\`, \`/sb\`
-- **Tính năng**: Đồng hồ 24h quy đổi UTC+7, đếm ngược killzone kế tiếp và đánh giá Silver Bullet active.`,
-  },
-  {
-    id: "web",
-    command: "/web",
-    aliases: ["/feed"],
-    label: "Bóc tách tin web & Telegram macro news",
-    description: "Thu thập bài báo phân tích Kỹ thuật & Tin vĩ mô từ Kitco, DailyForex, Telegram @vnwallstreet.",
-    example: "/web XAUUSD",
-    category: "market",
-    guidanceText: `🌐 **Cú Pháp Bóc Tách Tin Web & Telegram (/web)**:
-- **Cú pháp**: \`/web <symbol/keyword>\` (hoặc \`/feed <keyword>\`)
-- **Ví dụ**: \`/web XAUUSD\`, \`/feed Fed Warsh\`
-- **Tính năng**: Bảng 5 cột bóc tách trích đoạn bài báo thực tế, nguồn xuất bản & nhận định tác động.`,
-  },
-  {
-    id: "corr",
-    command: "/corr",
-    aliases: ["/matrix"],
-    label: "Ma trận tương quan Pearson Log-Return",
-    description: "Tính toán tương quan Pearson log-returns từ 2 đến 6 cặp giao dịch.",
-    example: "/corr XAUUSD EURUSD GBPUSD",
+    id: "scan",
+    command: "/scan",
+    aliases: ["/radar"],
+    label: "Quét đồng loạt đa cặp",
+    description: "Quét song song SMC & Killzone trên nhiều cặp tiền, lọc các setup đạt ngưỡng hội tụ.",
+    example: "/scan XAUUSD EURUSD GBPUSD",
     category: "analysis",
-    guidanceText: `📊 **Cú Pháp Ma Trận Tương Quan (/corr)**:
-- **Cú pháp**: \`/corr <symbol1> <symbol2> [symbol3...]\` (hoặc \`/matrix ...\`)
-- **Ví dụ**: \`/corr XAUUSD EURUSD GBPUSD\`
-- **Tính năng**: Bảng tương quan Pearson log-returns căn chỉnh timestamp 30 ngày.`,
+    requiresArgs: false,
+    toolHint: "`market_scan`(targets)",
   },
   {
     id: "compare",
     command: "/compare",
     aliases: ["/comp"],
-    label: "So sánh biểu đồ hiệu suất Base 100",
-    description: "So sánh relative strength biểu đồ 2–4 cặp giao dịch.",
-    example: "/compare XAUUSD EURUSD",
+    label: "So sánh & Tương quan (2–6 cặp)",
+    description: "Biểu đồ Base-100 và ma trận tương quan Pearson log-returns.",
+    example: "/compare XAUUSD EURUSD GBPUSD",
     category: "analysis",
-    guidanceText: `📈 **Cú Pháp So Sánh Biểu Đồ Hiệu Suất (/compare)**:
-- **Cú pháp**: \`/compare <symbol1> <symbol2> [symbol3...]\` (hoặc \`/comp ...\`)
-- **Ví dụ**: \`/compare XAUUSD EURUSD\`
-- **Tính năng**: Biểu đồ đường chuẩn hóa 100 theo thời điểm đầu.`,
+    requiresArgs: true,
+    toolHint: "`market_compare`(symbols, mode=\"performance\" | \"correlation\" | \"both\")",
   },
   {
     id: "price",
     command: "/price",
     aliases: ["/q"],
-    label: "Quick Quote & H1 Extremes",
-    description: "Kiểm tra nhanh giá live hiện tại, phần trăm biến động và biên độ High/Low.",
+    label: "Giá Live, Cản & Check TP/SL",
+    description: "Giá live, ATR/Pivot/S-R và kiểm tra lệnh đã cắn Entry/TP/SL chưa.",
     example: "/price XAUUSD",
     defaultSymbol: "XAUUSD",
     category: "market",
-    guidanceText: `💵 **Cú Pháp Quick Price Check (/price)**:
-- **Cú pháp**: \`/price <symbol>\` (hoặc \`/q <symbol>\`)
-- **Ví dụ**: \`/price XAUUSD\`, \`/q EURUSD\`
-- **Tính năng**: Bảng giá live 1 dòng, phần trăm thay đổi và biên độ High/Low H1.`,
+    requiresArgs: true,
+    toolHint: "`market_analyze`(symbol, intent=\"overview\" | \"levels\" | \"position_eval\")",
+  },
+  {
+    id: "session",
+    command: "/session",
+    aliases: ["/kz", "/sb"],
+    label: "Đèn phiên, Killzone & Silver Bullet",
+    description: "Trạng thái phiên Á/Âu/Mỹ, Killzone và cửa sổ Silver Bullet UTC+7.",
+    example: "/session XAUUSD",
+    category: "market",
+    requiresArgs: false,
+    toolHint: "`market_session`(symbol)",
+  },
+  {
+    id: "cal",
+    command: "/cal",
+    aliases: [],
+    label: "Lịch kinh tế & Tin tác động mạnh",
+    description: "Tra cứu sự kiện kinh tế (today, next_24h, week) & mức tác động.",
+    example: "/cal today high",
+    category: "market",
+    requiresArgs: false,
+    toolHint: "`market_calendar`(scope=\"today\")",
+  },
+  {
+    id: "news",
+    command: "/news",
+    aliases: [],
+    label: "Tin tức Web & Telegram Macro",
+    description: "Bóc tách tin nóng & nhận định từ 20 nguồn (Kitco, DailyForex, Telegram).",
+    example: "/news XAUUSD",
+    category: "market",
+    requiresArgs: true,
+    toolHint: "`market_news`(keyword / symbol)",
   },
   {
     id: "lot",
     command: "/lot",
-    aliases: ["/risk", "/size", "/volume"],
-    label: "Tính toán Khối lượng Lệnh & Quản trị Rủi ro",
-    description: "Tính Lot size tối ưu theo % rủi ro tài khoản MT5, khoảng cách SL và loại tài sản.",
+    aliases: ["/size", "/risk"],
+    label: "Tính Khối lượng Lệnh (Lot Size)",
+    description: "Tính Lot tối ưu theo % rủi ro / USD từ Equity MT5 hoặc Propr.",
     example: "/lot XAUUSD 2340 2335 1%",
     defaultSymbol: "XAUUSD",
-    category: "analysis",
-    guidanceText: `🧮 **Cú Pháp Tính Khối Lượng Lệnh (/lot)**:
-- **Cú pháp**: \`/lot <symbol> <entry> <sl> [risk% hoặc $risk] [balance]\` (hoặc \`/risk\`, \`/size\`, \`/volume\`)
-- **Ví dụ**: \`/lot XAUUSD 2340 2335 1%\`, \`/risk EURUSD 1.0850 1.0820 $50\`
-- **Tính năng**: Tự động kết nối số dư MT5 live, tính khoảng cách Stop Loss và quy đổi Lot size chuẩn xác theo quy tắc quản trị vốn.
-
-*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
+    category: "account",
+    requiresArgs: true,
+    toolHint: "`account_size`(symbol, entryPrice, slPrice, riskPercent)",
+  },
+  {
+    id: "propr",
+    command: "/propr",
+    aliases: [],
+    label: "Soi Tài khoản Quỹ Propr",
+    description: "Challenge/Funded, Daily Loss, Max DD buffer, giá breach & đòn bẩy.",
+    example: "/propr",
+    category: "account",
+    requiresArgs: false,
+    toolHint: "`propr_account`(action=\"overview\")",
+  },
+  {
+    id: "account",
+    command: "/account",
+    aliases: ["/journal", "/mem"],
+    label: "Rủi ro MT5, Nhật ký & Ký ức",
+    description: "Soi rủi ro mở, xuất nhật ký giao dịch hoặc tra cứu Ký ức thực chiến.",
+    example: "/account journal this_week",
+    category: "account",
+    requiresArgs: false,
+    toolHint: "`account_risk` / `account_journal` / `trade_memory`",
   },
   {
     id: "help",
     command: "/help",
     aliases: ["/?"],
-    label: "Xem Bảng Hướng Dẫn Slash Commands",
-    description: "Hiển thị danh sách tất cả câu lệnh slash command khả dụng (0 API Call).",
+    label: "Bảng hướng dẫn Slash Commands",
+    description: "Hiển thị nhanh toàn bộ lệnh slash (0ms, không tốn token).",
     example: "/help",
     category: "system",
-    guidanceText: `❓ **Tất Cả Slash Commands Khả Dụng**:
-- \`/plan-news <symbol>\` (\`/pn\`) — Kế hoạch 360° (Kỹ thuật + Web + Telegram News)
-- \`/plan <symbol> [tf]\` (\`/p\`) — Kế hoạch Kỹ thuật 1-Shot
-- \`/smc <symbol> [tf]\` (\`/ict\`) — Phân tích cấu trúc SMC/ICT
-- \`/lot <symbol> <entry> <sl>\` (\`/risk\`, \`/volume\`) — Tính khối lượng vào lệnh chuẩn
-- \`/news [scope] [impact]\` (\`/cal\`) — Lịch kinh tế & tin tức
-- \`/session\` (\`/kz\`, \`/sb\`) — Đèn phiên, Killzone & Silver Bullet
-- \`/web <symbol/keyword>\` (\`/feed\`) — Tìm bài báo web & Telegram
-- \`/corr <symbols...>\` (\`/matrix\`) — Ma trận tương quan 2-6 cặp
-- \`/compare <symbols...>\` (\`/comp\`) — So sánh biểu đồ Base 100
-- \`/price <symbol>\` (\`/q\`) — Quick price check`,
+    requiresArgs: false,
   },
 ];
 
 /**
- * Render \`/command\` + aliases thành chuỗi inline backtick (vd: \`/plan-news\`, \`/pn\`, \`/macro\`).
- * NGUỒN DUY NHẤT cho cú pháp slash command trong system prompt — cấm hardcode lại danh sách trong prompt.
+ * Render `/command` + aliases thành chuỗi inline backtick (vd: `/plan`, `/p`, `/pn`).
+ * NGUỒN DUY NHẤT cho cú pháp slash command trong system prompt.
  */
 export function slashCommandSyntax(id: string): string {
   const cmd = DESK_SLASH_COMMANDS.find((c) => c.id === id);
@@ -199,7 +174,20 @@ export function slashCommandPrimaryLine(): string {
   return DESK_SLASH_COMMANDS.map((c) => `\`${c.command}\``).join(", ");
 }
 
-/** Resolve input text to matched DeskSlashCommand or null */
+/** Auto-generate routing lines for SYSTEM_CORE directly from DESK_SLASH_COMMANDS. */
+export function slashCommandRoutingLines(): string {
+  const argCmds = DESK_SLASH_COMMANDS.filter((c) => c.requiresArgs).map((c) => `\`${c.command}\``);
+  const routes = DESK_SLASH_COMMANDS.filter((c) => c.toolHint).map(
+    (c) => `  - ${slashCommandSyntax(c.id)}: ${c.toolHint}.`,
+  );
+  return [
+    `- Slash commands (${slashCommandPrimaryLine()}):`,
+    `  - Rỗng không tham số (${argCmds.join(", ")}, \`/help\`): Trả về cú pháp mẫu ngay (không gọi tool).`,
+    ...routes,
+  ].join("\n");
+}
+
+/** Resolve input text to matched DeskSlashCommand or null. */
 export function matchSlashCommand(input: string): DeskSlashCommand | null {
   const trimmed = input.trim().toLowerCase();
   if (!trimmed.startsWith("/")) return null;
@@ -214,21 +202,57 @@ export function matchSlashCommand(input: string): DeskSlashCommand | null {
   );
 }
 
-/** Check if input is a standalone slash command without symbol or args */
+/**
+ * Check if input is a standalone slash command requesting usage guidance
+ * (e.g. `/help`, `/cmd help`, or bare `/cmd` for commands that require arguments).
+ */
 export function isStandaloneSlashCommand(input: string): boolean {
   const trimmed = input.trim().toLowerCase();
   if (!trimmed.startsWith("/")) return false;
 
   const parts = trimmed.split(/\s+/);
-  if (parts.length === 1) return true;
-
   const matched = matchSlashCommand(trimmed);
-  if (!matched) return false;
 
-  // If user only typed command + help / ? / h
-  if (parts.length === 2 && ["help", "?", "h"].includes(parts[1]!)) {
-    return true;
+  if (parts.length === 1) {
+    return matched ? Boolean(matched.requiresArgs || matched.id === "help") : true;
   }
 
-  return false;
+  if (!matched) return false;
+  return parts.length === 2 && ["help", "?", "h"].includes(parts[1]!);
+}
+
+/**
+ * Builds a zero-token instant Markdown reply for `/help` or standalone arg-required commands.
+ * Returns `null` when the message should continue to AI / tool execution.
+ */
+export function resolveInstantSlashReply(input: string, locale: "en" | "vi" = "vi"): string | null {
+  const trimmed = input.trim();
+  if (!trimmed.startsWith("/")) return null;
+
+  const matched = matchSlashCommand(trimmed);
+  if (!matched) return null;
+
+  if (matched.id === "help") {
+    const header =
+      locale === "vi"
+        ? "### ❓ Danh Sách 12 Slash Commands Thống Nhất (0-Token)\n\n| Lệnh | Bí danh | Mô tả | Ví dụ |\n|---|---|---|---|"
+        : "### ❓ 12 Unified Slash Commands Reference (0-Token)\n\n| Command | Aliases | Description | Example |\n|---|---|---|---|";
+    const rows = DESK_SLASH_COMMANDS.filter((c) => c.id !== "help").map(
+      (c) =>
+        `| \`${c.command}\` | ${c.aliases.length > 0 ? c.aliases.map((a) => `\`${a}\``).join(", ") : "—"} | ${c.label} | \`${c.example}\` |`,
+    );
+    return [header, ...rows].join("\n");
+  }
+
+  if (!isStandaloneSlashCommand(trimmed)) {
+    return null;
+  }
+
+  const aliasPart =
+    matched.aliases.length > 0
+      ? ` (${matched.aliases.map((a) => `\`${a}\``).join(", ")})`
+      : "";
+  return locale === "vi"
+    ? `**${matched.command}**${aliasPart} — ${matched.label}\n- ${matched.description}\n- **Ví dụ**: \`${matched.example}\``
+    : `**${matched.command}**${aliasPart} — ${matched.label}\n- ${matched.description}\n- **Example**: \`${matched.example}\``;
 }

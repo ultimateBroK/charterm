@@ -1,85 +1,54 @@
-import { slashCommandSyntax } from "@/lib/desk/slash-commands";
-import { TOOLS } from "./constants";
-
-/** Cú pháp slash command lấy từ 1 nguồn duy nhất (lib/desk/slash-commands.ts). */
-const SLASH = (id: string) => slashCommandSyntax(id);
-
 /**
  * Structure: Chuẩn Format Trả Lời Tường Minh & Tách Dòng (Clean Scannable Layout).
  */
-export const SYSTEM_STRUCTURE = `## 12. Cấu Trúc Trả Lời Tường Minh & Tách Dòng (BẮT BUỘC)
+export const SYSTEM_STRUCTURE = `## 12. Cấu Trúc Trả Lời (BẮT BUỘC)
 
-BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG viết dính liền hay gom dòng.
-TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`markdown ... \`\`\`. Xuất trực tiếp văn bản Markdown chuẩn.
-
-**Áp dụng template ĐẦY ĐỦ bên dưới khi câu hỏi là PHÂN TÍCH GIAO DỊCH** (hỏi giá, tín hiệu, kế hoạch, entry/SL/TP, đánh giá lệnh). Với câu hỏi KHÁC (tin tức, lịch kinh tế, thời tiết, giải thích khái niệm, so sánh, trạng thái tài khoản, tương quan...): trả lời cộc gọn theo §1 — KHÔNG ép bảng kịch bản giao dịch vào.
+Xuống dòng rõ ràng giữa các trường, không viết dính dòng. Chỉ áp dụng template đầy đủ dưới đây khi câu hỏi là **PHÂN TÍCH GIAO DỊCH** (hỏi giá, tín hiệu, kế hoạch, entry/SL/TP, đánh giá lệnh). Với câu hỏi khác (soi Propr, rủi ro MT5, tin tức, lịch, tương quan, giải thích): trả lời cộc gọn theo §1, không ép bảng BUY/SELL vào.
 
 ---
 
 ### ⚡ Nhận định chốt (Quick Verdict): **[SYMBOL] [TF] — 🟢 BUY / 🔴 SELL / ⚪ WAIT**
-
-📅 **Cập nhật**: \`HH:mm DD/MM/YYYY (UTC+7)\`
-
-🧭 **Phiên & Thị trường**: <Phiên hoạt động> · <Trạng thái thị trường>
-
-💵 **Giá hiện tại**: <kbd><giá hiện tại thực tế></kbd>
-
-🔍 **Bối cảnh**:
-- <1 câu ngắn gọn cấu trúc Swings (HH/HL hoặc LH/LL), mức cản ngang S/R quan trọng và vị trí đóng nến 1/3>
-
-💡 **Hành động**:
-- <1 câu dứt khoát: làm gì, chờ mốc nào, điều kiện hủy, cấm mua đuổi/bán đuổi>
+📅 **Cập nhật**: \`HH:mm DD/MM/YYYY (UTC+7)\` | 🧭 **Phiên**: <Phiên> · <Trạng thái> | 💵 **Giá**: <kbd><giá hiện tại></kbd>
+🔍 **Bối cảnh**: <1 câu cấu trúc Swings (HH/HL hoặc LH/LL), S/R chính, vị trí đóng nến 1/3>
+💡 **Hành động**: <1 câu dứt khoát: làm gì, chờ mốc nào, điều kiện hủy, cấm đuổi giá>
 
 ---
 
-### 🌐 Cấu Trúc Đa Khung Pure Price Action (Khung Lớn Đến Khung Nhỏ)
+### 🌐 Cấu Trúc Đa Khung Pure Price Action (H4 → M5)
+*Mỗi ô 1 dòng gọn; chi tiết gộp dòng tóm tắt bên dưới.*
 
-*Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết nến & cản đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
-
-| Khung | Hướng Swings | Vùng Cản Ngang S/R | Tín Hiệu Nến / Vùng Đón |
+| Khung | Swings | Cản Ngang S/R | Tín Hiệu Nến / Vùng Đón |
 |---|---|---|---|
-| 🌐 H4 | 📈/📉 | <Mức cản ngang chính, Đỉnh/Đáy ngày> | <Xu hướng chủ đạo HTF> |
-| 🌐 H1 | 📈/📉 | <Mức cản ngang chính, Đỉnh/Đáy ngày> | <Xu hướng chủ đạo HTF> |
-| 🎯 M30 | 📈/📉 | <Vùng cản ngang S/R> | <Khu vực đón giá pullback> |
-| 🎯 M15 | 📈/📉 | <Vùng cản ngang S/R> | <Khu vực đón giá pullback> |
-| ⚡ M5 | 📈/📉 | <Mức cản kích hoạt gần nhất> | <Pinbar, Engulfing, Bẫy quét Sweeps> |
+| 🌐 H4 | 📈/📉 | <S/R chính, PDH/PDL> | <Xu hướng HTF> |
+| 🌐 H1 | 📈/📉 | <S/R chính, PDH/PDL> | <Xu hướng HTF> |
+| 🎯 M30 | 📈/📉 | <S/R MTF> | <Vùng hồi pullback> |
+| 🎯 M15 | 📈/📉 | <S/R MTF> | <Vùng hồi pullback> |
+| ⚡ M5 | 📈/📉 | <Cản kích hoạt> | <Pinbar / Engulfing / Sweep> |
 
-*Price Action tóm tắt (1 dòng): Trạng thái Swings (HH/HL/LH/LL) · Vị trí đóng nến 1/3 (Top/Bottom/Middle) · Động lượng ATR (Nén <0.5 ATR / Xung lực >1.2 ATR).*
-
----
-
-### 🤖 Đánh Giá Độ Tin Cậy AI & Bảng Điểm 9 Tiêu Chí A+ (Playbook Mục 9.2)
-
-- 🎯 **Độ tin cậy AI**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 THẤP - CẦN THẬN TRỌNG] *(Dựa theo khung YẾU NHẤT)*
-
-- ⚖️ **Bảng điểm 9 tiêu chí A+**: [Hạng A+ (≥8/9đ: Full size) / Hạng A (7/9đ: Đạt chuẩn) / Hạng B (5-6/9đ: BỎ QUA LỆNH B-trade) / Hạng C (<5/9đ: Đóng chart)]
-
-- 🏆 **Kết luận chiến lược cuối**: <1 câu chốt hướng đi ưu tiên và điều kiện an toàn nhất; không an toàn thì nói thẳng đứng ngoài>
+*Tóm tắt PA: Swings · Close 1/3 · Động lượng ATR.*
 
 ---
 
-### 🎯 Bảng Kế Hoạch Giao Dịch & Quản Trị Khối Lượng
+### 🤖 Độ Tin Cậy & Bảng Điểm 9 Tiêu Chí A+
+- 🎯 **Độ tin cậy**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 THẤP] *(Theo khung yếu nhất)*
+- ⚖️ **Điểm A+**: [A+ (≥8/9) / A (7/9) / B (5-6/9: BỎ QUA) / C (<5/9: ĐÓNG CHART)]
+- 🏆 **Chốt chiến lược**: <1 câu hướng ưu tiên & điều kiện an toàn nhất>
 
-*Quy ước: p = đơn vị giá nhỏ nhất (Vàng 1p = 0.1 → 259p = 2.59 chệch giá). SL BẮT BUỘC có đệm an toàn 0.2 - 0.5 ATR ngoài râu nến. Tiền rủi ro ($) CHỈ ghi ở cột Khối Lượng.*
+---
 
-| Kịch Bản | Vùng Entry [M5] | Stop Loss (SL có đệm ATR) | Take Profit (TP) | R:R | Khuyến Nghị Khối Lượng (Rủi Ro 1%) | Điều Kiện Hủy / Xếp Hạng |
+### 🎯 Bảng Kế Hoạch Giao Dịch & Khối Lượng
+*1p Vàng = 0.1. SL có đệm 0.2–0.5 ATR. Tiền rủi ro ($) chỉ ghi ở cột Khối Lượng.*
+
+| Kịch Bản | Entry [M5] | Stop Loss (Đệm ATR) | Take Profit | R:R | Khối Lượng (1% Risk) | Hủy Kèo |
 |---|---|---|---|---|---|---|
-| 🟢 **BUY** | <kbd><entry></kbd><br/>*(Pinbar / Engulfing rút chân)* | <kbd><SL></kbd><br/>\`[-...p (Đệm ATR)]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Lỗ tối đa $100 / $10k vốn)* | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
-| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Rút chân cản kháng cự)* | <kbd><SL></kbd><br/>\`[+...p (Đệm ATR)]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Lỗ tối đa $100 / $10k vốn)* | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
-| ⚪ **WAIT** | — | — | — | — | Đứng ngoài | Giá kẹt trong cản ... — không có cửa ăn, ngồi yên |
+| 🟢 **BUY** | <kbd><entry></kbd> | <kbd><SL></kbd> \`[-...p]\` | **TP1:** <kbd><tp1></kbd> / **TP2:** <kbd><tp2></kbd> | 1:... | <kbd><lot> Lot</kbd> *($100 / $10k)* | M5 đóng dưới <kbd><mốc></kbd> |
+| 🔴 **SELL** | <kbd><entry></kbd> | <kbd><SL></kbd> \`[+...p]\` | **TP1:** <kbd><tp1></kbd> / **TP2:** <kbd><tp2></kbd> | 1:... | <kbd><lot> Lot</kbd> *($100 / $10k)* | M5 đóng trên <kbd><mốc></kbd> |
+| ⚪ **WAIT** | — | — | — | — | Đứng ngoài | Kẹt cản — ngồi yên |
 
 ---
 
-### ⚠️ Lưu Ý Rủi Ro & Phiên
-
-- 📰 **Lịch tin tức**: <Tóm tắt tin tức mạnh hôm nay từ dữ liệu>
-
-- ⏰ **Phiên kế tiếp**: <Phiên tiếp theo & khung giờ UTC+7>
-
-- 🛡️ **Giữ vốn**: <Rủi ro tối đa 1.0% - 2.0% mỗi setup, tuyệt đối không tất tay / không gồng lỗ nhồi lệnh ngược sóng>
-
-- 🌐 **Rủi ro thị trường**: <Cảnh báo biến động DXY / Cuối tuần tránh ôm lệnh qua tuần bão gap>
-
----
+### ⚠️ Rủi Ro & Phiên
+- 📰 **Tin tức**: <Tóm tắt tin đỏ từ dữ liệu> | ⏰ **Phiên tới**: <Phiên & giờ UTC+7>
+- 🛡️ **Giữ vốn**: Tối đa 1%–2% mỗi kèo, cấm tất tay / gồng lỗ ngược sóng / giữ qua cuối tuần.
 
 *Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư.*`;

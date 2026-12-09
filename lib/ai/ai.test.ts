@@ -345,9 +345,9 @@ describe("api key storage helpers", () => {
 
 describe("prompt constants", () => {
   it("exposes the tool id registry and step limit", () => {
-    assert.equal(TOOLS.analyzeForex, "analyze_forex");
-    assert.equal(TOOLS.showPlan, "show_plan");
-    assert.equal(MAX_TOOL_STEPS, 10);
+    assert.equal(TOOLS.marketAnalyze, "market_analyze");
+    assert.equal(TOOLS.proprAccount, "propr_account");
+    assert.equal(MAX_TOOL_STEPS, 8);
   });
 
   it("renders killzone lines for every killzone", () => {

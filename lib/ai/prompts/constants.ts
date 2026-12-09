@@ -3,29 +3,24 @@
  * Đổi tên tool / thêm killzone ở đây → prompt và route tự đồng bộ, không lệch.
  */
 
-/** Tool IDs — key đăng ký trong streamText phải trùng tên trong routing matrix của prompt. */
+/** Unified Tool IDs (<domain>_<action>) — single source of truth. */
 export const TOOLS = {
-  analyzeForex: "analyze_forex",
-  compareForex: "compare_forex",
-  economicCalendar: "economic_calendar",
-  forexSession: "forex_session",
-  forexSmc: "forex_smc",
-  forexFull: "forex_full",
-  forexCorrelation: "forex_correlation",
-  forexInterpret: "forex_interpret",
-  forexWebAnalysis: "forex_web_analysis",
-  showPlan: "show_plan",
-  evaluatePlan: "evaluate_plan",
-  calculatePositionSize: "calculate_position_size",
-  getRiskExposure: "get_risk_exposure",
-  getTradeAnalytics: "get_trade_analytics",
-  exportTradeJournal: "export_trade_journal",
+  marketAnalyze: "market_analyze",
+  marketSmc: "market_smc",
+  marketCompare: "market_compare",
+  marketScan: "market_scan",
+  marketSession: "market_session",
+  marketCalendar: "market_calendar",
+  marketNews: "market_news",
+  accountSize: "account_size",
+  accountRisk: "account_risk",
+  accountJournal: "account_journal",
+  proprAccount: "propr_account",
   tradeMemory: "trade_memory",
-  batchScanWorkflow: "batch_scan_workflow",
 } as const;
 
 /** Giới hạn multi-step — dùng cho cả stopWhen(stepCountIs) và câu chữ trong prompt. */
-export const MAX_TOOL_STEPS = 10;
+export const MAX_TOOL_STEPS = 8;
 
 /** Killzone / Silver Bullet theo giờ America/New_York, kèm quy đổi UTC+7. */
 export const KILLZONES = [

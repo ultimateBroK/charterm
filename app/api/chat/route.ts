@@ -4,6 +4,7 @@ import {
   convertToModelMessages,
   type UIMessage,
   stepCountIs,
+  createUIMessageStream,
   createUIMessageStreamResponse,
   toUIMessageStream,
 } from "ai";
@@ -17,6 +18,7 @@ import { getProvider, PROVIDERS, type ProviderId } from "@/lib/ai/providers";
 import { MAX_TOOL_STEPS, TOOLS } from "@/lib/ai/prompts";
 import { unwrapMarkdownStream } from "@/lib/ai/stream-unwrapper";
 import { verifyLanAccess } from "@/lib/auth/api-guard";
+import { resolveInstantSlashReply } from "@/lib/desk/slash-commands";
 import {
   getImmutableSystemPrompt,
   assembleDynamicRequestContext,
@@ -24,42 +26,32 @@ import {
 } from "@/lib/chat/chat-context-builder";
 import { sanitizeMessagesForTextProviders } from "@/lib/chat/message-sanitizer";
 
-import { analyzeForexTool } from "@/lib/tools/analyze-forex";
-import { compareForexTool } from "@/lib/tools/compare-forex";
-import { economicCalendarTool } from "@/lib/tools/economic-calendar";
-import { forexCorrelationTool } from "@/lib/tools/forex-correlation";
-import { forexInterpretTool } from "@/lib/tools/forex-interpret";
-import { forexSessionTool } from "@/lib/tools/forex-session";
-import { forexFullTool } from "@/lib/tools/forex-full";
-import { forexSmcTool } from "@/lib/tools/forex-smc";
-import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
-import { showPlanTool } from "@/lib/tools/show-plan";
-import { evaluatePlanTool } from "@/lib/tools/evaluate-plan";
-import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
-import { getRiskExposureTool } from "@/lib/tools/get-risk-exposure";
-import { getTradeAnalyticsTool } from "@/lib/tools/get-trade-analytics";
-import { exportTradeJournalTool } from "@/lib/tools/export-trade-journal";
+import { accountJournalTool } from "@/lib/tools/account-journal";
+import { accountRiskTool } from "@/lib/tools/account-risk";
+import { accountSizeTool } from "@/lib/tools/account-size";
+import { marketAnalyzeTool } from "@/lib/tools/market-analyze";
+import { marketCalendarTool } from "@/lib/tools/market-calendar";
+import { marketCompareTool } from "@/lib/tools/market-compare";
+import { marketNewsTool } from "@/lib/tools/market-news";
+import { marketScanTool } from "@/lib/tools/market-scan";
+import { marketSessionTool } from "@/lib/tools/market-session";
+import { marketSmcTool } from "@/lib/tools/market-smc";
+import { proprAccountTool } from "@/lib/tools/propr-account";
 import { tradeMemoryTool } from "@/lib/tools/trade-memory";
-import { batchScanWorkflowTool } from "@/lib/tools/batch-scan-workflow";
 
 const SERVER_CHAT_TOOLS = {
-  [TOOLS.analyzeForex]: analyzeForexTool,
-  [TOOLS.compareForex]: compareForexTool,
-  [TOOLS.economicCalendar]: economicCalendarTool,
-  [TOOLS.forexSession]: forexSessionTool,
-  [TOOLS.forexSmc]: forexSmcTool,
-  [TOOLS.forexFull]: forexFullTool,
-  [TOOLS.forexCorrelation]: forexCorrelationTool,
-  [TOOLS.forexInterpret]: forexInterpretTool,
-  [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
-  [TOOLS.showPlan]: showPlanTool,
-  [TOOLS.evaluatePlan]: evaluatePlanTool,
-  [TOOLS.calculatePositionSize]: calculatePositionSizeTool,
-  [TOOLS.getRiskExposure]: getRiskExposureTool,
-  [TOOLS.getTradeAnalytics]: getTradeAnalyticsTool,
-  [TOOLS.exportTradeJournal]: exportTradeJournalTool,
+  [TOOLS.marketAnalyze]: marketAnalyzeTool,
+  [TOOLS.marketSmc]: marketSmcTool,
+  [TOOLS.marketCompare]: marketCompareTool,
+  [TOOLS.marketScan]: marketScanTool,
+  [TOOLS.marketSession]: marketSessionTool,
+  [TOOLS.marketCalendar]: marketCalendarTool,
+  [TOOLS.marketNews]: marketNewsTool,
+  [TOOLS.accountSize]: accountSizeTool,
+  [TOOLS.accountRisk]: accountRiskTool,
+  [TOOLS.accountJournal]: accountJournalTool,
+  [TOOLS.proprAccount]: proprAccountTool,
   [TOOLS.tradeMemory]: tradeMemoryTool,
-  [TOOLS.batchScanWorkflow]: batchScanWorkflowTool,
 };
 
 const CLIENT_KEY_AUTH_TTL_MS = 5 * 60_000;
@@ -251,6 +243,25 @@ export async function POST(req: Request) {
     } else if (typeof (lastUserMsg as any).content === "string") {
       lastUserText = (lastUserMsg as any).content;
     }
+  }
+
+  // Zero-token fast-path for `/help` and standalone arg-required slash commands
+  const instantSlashReply = resolveInstantSlashReply(lastUserText, locale);
+  if (instantSlashReply) {
+    const stream = createUIMessageStream({
+      execute: ({ writer }) => {
+        const id = "instant-slash";
+        writer.write({ type: "start" });
+        writer.write({ type: "text-start", id });
+        writer.write({ type: "text-delta", id, delta: instantSlashReply });
+        writer.write({ type: "text-end", id });
+        writer.write({ type: "finish" });
+      },
+    });
+    return createUIMessageStreamResponse({
+      headers: { "x-slash-instant": "1" },
+      stream,
+    });
   }
 
   // LM Studio local models generally do not support OpenAI tool calling schemas

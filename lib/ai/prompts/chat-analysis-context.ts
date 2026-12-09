@@ -11,12 +11,19 @@ import {
   matchSlashCommand,
 } from "@/lib/desk/slash-commands";
 import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
-import { forexFullTool } from "@/lib/tools/forex-full";
-import { forexSmcTool } from "@/lib/tools/forex-smc";
-import { economicCalendarTool } from "@/lib/tools/economic-calendar";
-import { forexSessionTool } from "@/lib/tools/forex-session";
-import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
-import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
+import { accountJournalTool } from "@/lib/tools/account-journal";
+import { accountRiskTool } from "@/lib/tools/account-risk";
+import { accountSizeTool } from "@/lib/tools/account-size";
+import { marketAnalyzeTool } from "@/lib/tools/market-analyze";
+import { marketCalendarTool } from "@/lib/tools/market-calendar";
+import { marketCompareTool } from "@/lib/tools/market-compare";
+import { marketNewsTool } from "@/lib/tools/market-news";
+import { marketScanTool } from "@/lib/tools/market-scan";
+import { marketSessionTool } from "@/lib/tools/market-session";
+import { marketSmcTool } from "@/lib/tools/market-smc";
+import { proprAccountTool } from "@/lib/tools/propr-account";
+import { tradeMemoryTool } from "@/lib/tools/trade-memory";
+import { withTimeout } from "@/lib/tools/shared";
 import {
   getCachedJuliaDecision,
   triggerJuliaEvaluationBackground,
@@ -29,15 +36,6 @@ type ToolOutputWithBrief = {
   modelBrief?: string;
   [key: string]: any;
 };
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
-    ),
-  ]);
-}
 
 function formatJuliaBrief(juliaRes: JevDecisionResult): string {
   const decisionTag = juliaRes.decision
@@ -154,22 +152,33 @@ export async function buildChatAnalysisContext({
   const slash = matchSlashCommand(trimmed);
   const detectedSymbol = extractSymbolFromText(trimmed) ?? "XAUUSD";
 
-  const isPlanNews = slash?.id === "plan-news";
-  const isPlan = slash?.id === "plan";
+  const isPlanWithNews =
+    slash?.id === "plan" && /\bnews\b|\btin\b/i.test(trimmed);
+  const isPlan = slash?.id === "plan" && !isPlanWithNews;
   const isSmc = slash?.id === "smc";
+  const isScan = slash?.id === "scan";
+  const isCompare = slash?.id === "compare";
+  const isPrice = slash?.id === "price";
   const isLot = slash?.id === "lot";
-  const isNews = slash?.id === "news";
+  const isCal = slash?.id === "cal";
   const isSession = slash?.id === "session";
-  const isWeb = slash?.id === "web";
+  const isNews = slash?.id === "news";
+  const isPropr = slash?.id === "propr";
+  const isAccount = slash?.id === "account";
 
   const shouldPrefetch =
-    isPlanNews ||
+    isPlanWithNews ||
     isPlan ||
     isSmc ||
+    isScan ||
+    isCompare ||
+    isPrice ||
     isLot ||
-    isNews ||
+    isCal ||
     isSession ||
-    isWeb ||
+    isNews ||
+    isPropr ||
+    isAccount ||
     Boolean(detectedSymbol);
 
   if (!shouldPrefetch) return "";
@@ -180,9 +189,9 @@ export async function buildChatAnalysisContext({
 
     if (isPlan || (!supportsTools && /kế hoạch|plan/i.test(trimmed))) {
       const fullRes = (await withTimeout(
-        (forexFullTool.execute as any)({ symbol }),
+        (marketSmcTool.execute as any)({ symbol, mode: "full" }),
         PREFETCH_TIMEOUT_MS,
-        "forex_full",
+        "market_smc:full",
       ).catch(() => null)) as ToolOutputWithBrief | null;
 
       if (fullRes?.modelBrief) {
@@ -192,17 +201,17 @@ export async function buildChatAnalysisContext({
           parts.push(juliaBrief);
         }
       }
-    } else if (isPlanNews) {
+    } else if (isPlanWithNews) {
       const [fullRes, webRes] = await Promise.allSettled([
         withTimeout(
-          (forexFullTool.execute as any)({ symbol }),
+          (marketSmcTool.execute as any)({ symbol, mode: "full" }),
           PREFETCH_TIMEOUT_MS,
-          "forex_full",
+          "market_smc:full",
         ),
         withTimeout(
-          (forexWebAnalysisTool.execute as any)({ symbol, partition: "all" }),
+          (marketNewsTool.execute as any)({ symbol, partition: "all" }),
           PREFETCH_TIMEOUT_MS,
-          "forex_web_analysis",
+          "market_news",
         ),
       ]);
 
@@ -220,13 +229,30 @@ export async function buildChatAnalysisContext({
         parts.push(`- Bóc Tách Tin Web & Vĩ Mô Telegram:\n  ${webOutput.modelBrief}`);
       }
     } else if (isSmc) {
+      const mode = /\bscore\b|chấm điểm/i.test(trimmed) || /^\/score\b/i.test(trimmed) ? "score" : "structure";
       const res = (await withTimeout(
-        (forexSmcTool.execute as any)({ symbol }),
+        (marketSmcTool.execute as any)({ symbol, mode }),
         PREFETCH_TIMEOUT_MS,
-        "forex_smc",
+        "market_smc",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
         parts.push(`- Cấu Trúc SMC/ICT:\n  ${res.modelBrief}`);
+      }
+    } else if (isScan) {
+      const tokens = trimmed
+        .split(/[\s,;]+/)
+        .map((t) => resolveForexSymbol(t))
+        .filter((s): s is ForexSymbol => Boolean(s));
+      const syms = tokens.length > 0 ? [...new Set(tokens)] : (["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"] as ForexSymbol[]);
+      const res = (await withTimeout(
+        (marketScanTool.execute as any)({
+          targets: syms.slice(0, 6).map((s) => ({ symbol: s, timeframe: "m15" })),
+        }),
+        PREFETCH_TIMEOUT_MS,
+        "market_scan",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Quét Thị Trường Đa Cặp:\n  ${res.modelBrief}`);
       }
     } else if (isLot) {
       const numbers = trimmed.match(/\b\d+(?:\.\d+)?\b/g)?.map(Number) ?? [];
@@ -236,51 +262,110 @@ export async function buildChatAnalysisContext({
         const riskPctMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*%/);
         const riskPercent = riskPctMatch ? Number(riskPctMatch[1]) : 1.0;
         const res = (await withTimeout(
-          (calculatePositionSizeTool.execute as any)({
+          (accountSizeTool.execute as any)({
             symbol,
             entryPrice,
             slPrice,
             riskPercent,
           }),
           PREFETCH_TIMEOUT_MS,
-          "calculate_position_size",
+          "account_size",
         ).catch(() => null)) as ToolOutputWithBrief | null;
         if (res && "summaryVi" in res) {
           parts.push(`- Khuyến Nghị Khối Lượng (Position Sizing):\n  ${(res as any).summaryVi}`);
         }
       }
-    } else if (isNews) {
+    } else if (isCal) {
       const res = (await withTimeout(
-        (economicCalendarTool.execute as any)({ scope: "today" }),
+        (marketCalendarTool.execute as any)({ scope: "today" }),
         PREFETCH_TIMEOUT_MS,
-        "economic_calendar",
+        "market_calendar",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
         parts.push(`- Lịch Kinh Tế Hôm Nay:\n  ${res.modelBrief}`);
       }
     } else if (isSession) {
       const res = (await withTimeout(
-        (forexSessionTool.execute as any)({ symbol }),
+        (marketSessionTool.execute as any)({ symbol }),
         PREFETCH_TIMEOUT_MS,
-        "forex_session",
+        "market_session",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
         parts.push(`- Trạng Thái Phiên & Killzone:\n  ${res.modelBrief}`);
       }
-    } else if (isWeb) {
+    } else if (isNews) {
       const res = (await withTimeout(
-        (forexWebAnalysisTool.execute as any)({ query: trimmed }),
+        (marketNewsTool.execute as any)({ keyword: trimmed }),
         PREFETCH_TIMEOUT_MS,
-        "forex_web_analysis",
+        "market_news",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
         parts.push(`- Tin Tức Web & Telegram:\n  ${res.modelBrief}`);
       }
+    } else if (isPrice) {
+      const res = (await withTimeout(
+        (marketAnalyzeTool.execute as any)({ symbol, intent: "overview" }),
+        PREFETCH_TIMEOUT_MS,
+        "market_analyze",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Báo Giá & Biên Độ:\n  ${res.modelBrief}`);
+      }
+    } else if (isCompare) {
+      const tokens = trimmed
+        .split(/[\s,;]+/)
+        .map((t) => resolveForexSymbol(t))
+        .filter((s): s is ForexSymbol => Boolean(s));
+      const uniqueSyms = [...new Set(tokens)];
+      if (uniqueSyms.length >= 2) {
+        const res = (await withTimeout(
+          (marketCompareTool.execute as any)({ symbols: uniqueSyms.slice(0, 6), mode: "both" }),
+          PREFETCH_TIMEOUT_MS,
+          "market_compare",
+        ).catch(() => null)) as ToolOutputWithBrief | null;
+        if (res?.modelBrief) {
+          parts.push(`- So Sánh & Tương Quan:\n  ${res.modelBrief}`);
+        }
+      }
+    } else if (isPropr) {
+      const res = (await withTimeout(
+        (proprAccountTool.execute as any)({ action: "overview" }),
+        PREFETCH_TIMEOUT_MS,
+        "propr_account",
+      ).catch(() => null)) as { summaryVi?: string } | null;
+      if (res?.summaryVi) {
+        parts.push(`- Tài Khoản Quỹ Propr:\n  ${res.summaryVi}`);
+      }
+    } else if (isAccount) {
+      if (/\bjournal\b|nhật ký/i.test(trimmed) || /^\/journal\b/i.test(trimmed)) {
+        const res = (await withTimeout(
+          (accountJournalTool.execute as any)({ period: "this_week", includeJournal: true }),
+          PREFETCH_TIMEOUT_MS,
+          "account_journal",
+        ).catch(() => null)) as { summaryVi?: string } | null;
+        if (res?.summaryVi) parts.push(`- Nhật Ký Giao Dịch:\n  ${res.summaryVi}`);
+      } else if (/\bmem\b|ký ức/i.test(trimmed) || /^\/mem\b/i.test(trimmed)) {
+        const res = (await withTimeout(
+          (tradeMemoryTool.execute as any)({ action: "lookup", symbol }),
+          PREFETCH_TIMEOUT_MS,
+          "trade_memory",
+        ).catch(() => null)) as { totalMemories?: number; winRate?: number | null } | null;
+        if (res) {
+          parts.push(`- Ký Ức Thực Chiến ${symbol}: ${res.totalMemories ?? 0} bài học (Winrate ${res.winRate ?? "N/A"}%)`);
+        }
+      } else {
+        const res = (await withTimeout(
+          (accountRiskTool.execute as any)({}),
+          PREFETCH_TIMEOUT_MS,
+          "account_risk",
+        ).catch(() => null)) as { summaryVi?: string } | null;
+        if (res?.summaryVi) parts.push(`- Rủi Ro Tài Khoản:\n  ${res.summaryVi}`);
+      }
     } else if (!supportsTools && detectedSymbol) {
       const res = (await withTimeout(
-        (forexFullTool.execute as any)({ symbol }),
+        (marketSmcTool.execute as any)({ symbol, mode: "full" }),
         PREFETCH_TIMEOUT_MS,
-        "forex_full",
+        "market_smc:full",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
         parts.push(`- Cấu Trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${res.modelBrief}`);

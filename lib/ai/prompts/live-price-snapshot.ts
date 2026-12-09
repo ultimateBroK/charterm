@@ -7,7 +7,7 @@
  * chat route stays thin and the string shaping is unit-testable via
  * formatLivePriceSnapshot.
  */
-import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { FOREX_PAIRS, resolveForexSymbol } from "@/lib/forex/instruments";
 import { fetchForexSeries } from "@/lib/forex/series-fetcher";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
@@ -86,8 +86,8 @@ export async function buildLivePriceSnapshot(
     const livePrice = mt5Tick && mt5Tick.price > 0 ? mt5Tick.price : lastBar.close;
     const highestHigh = Math.max(...bars.map((b) => b.high), livePrice);
     const lowestLow = Math.min(...bars.map((b) => b.low), livePrice);
-    const decimals =
-      resolvedSymbol.includes("JPY") || resolvedSymbol.includes("XAU") ? 2 : 5;
+    const resolved = resolveForexSymbol(resolvedSymbol);
+    const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
 
     const pa = analyzePriceAction(bars, decimals);
     const stTrend = evaluateShortTermTrend(bars, "m15", decimals);

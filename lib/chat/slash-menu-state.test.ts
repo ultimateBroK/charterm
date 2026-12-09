@@ -65,7 +65,10 @@ describe("shouldShowSlashMenu", () => {
 describe("filterSlashCommands", () => {
   it("lists every command for a bare slash", () => {
     assert.equal(ids("/").length, DESK_SLASH_COMMANDS.length);
-    assert.ok(ids("/").includes("plan-news"));
+    assert.ok(ids("/").includes("plan"));
+    assert.ok(ids("/").includes("propr"));
+    assert.ok(ids("/").includes("scan"));
+    assert.ok(ids("/").includes("account"));
   });
 
   it("matches command names", () => {
@@ -74,14 +77,19 @@ describe("filterSlashCommands", () => {
   });
 
   it("matches aliases", () => {
-    assert.ok(ids("/pn").includes("plan-news"));
-    assert.ok(ids("/matrix").includes("corr"));
+    assert.ok(ids("/p").includes("plan"));
+    assert.ok(ids("/ict").includes("smc"));
+    assert.ok(ids("/score").includes("smc"));
+    assert.ok(ids("/comp").includes("compare"));
     assert.ok(ids("/risk").includes("lot"));
+    assert.ok(ids("/radar").includes("scan"));
+    assert.ok(ids("/journal").includes("account"));
   });
 
   it("matches labels", () => {
-    assert.ok(ids("/quote").includes("price"));
-    assert.ok(ids("/quan").includes("corr"));
+    assert.ok(ids("/propr").includes("propr"));
+    assert.ok(ids("/quan").includes("compare"));
+    assert.ok(ids("/kinh").includes("cal"));
   });
 
   it("is empty when the input carries arguments or is not a command", () => {
