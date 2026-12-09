@@ -238,13 +238,15 @@ const promptVariants = tv({
     taskPending: 'size-3.5 rounded-full border-[1.5px] border-dashed border-muted-foreground/50',
     taskError:
       'flex size-4 items-center justify-center rounded-full bg-destructive text-[0.625rem] font-bold leading-none text-white',
-    commandsLabel: 'px-4 pb-1 pt-2.5 text-xs font-medium',
+    commandsLabel: 'px-4 pb-1 pt-2.5 text-xs font-medium text-muted-foreground',
     commandsList:
-      'flex flex-col overflow-y-auto overscroll-contain px-2 pb-1 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
+      'flex flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-1.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
     command:
-      'flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-foreground aria-selected:bg-card aria-selected:shadow-xs [&_svg]:text-muted-foreground',
-    commandName: 'shrink-0 font-medium',
-    commandDescription: 'min-w-0 truncate text-muted-foreground',
+      'group/cmd flex cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-sm text-foreground/80 transition-colors hover:bg-foreground/[0.04] aria-selected:border-primary/45 aria-selected:bg-primary/15 aria-selected:text-foreground aria-selected:shadow-xs [&_svg]:text-muted-foreground aria-selected:[&_svg]:text-primary',
+    commandName: 'shrink-0 font-mono text-[0.8125rem] font-semibold group-aria-selected/cmd:text-primary',
+    commandDescription: 'min-w-0 flex-1 truncate text-muted-foreground group-aria-selected/cmd:text-foreground/95',
+    commandKeyHint:
+      'ms-auto shrink-0 rounded border border-primary/35 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary opacity-0 transition-opacity group-aria-selected/cmd:opacity-100',
     recorder: 'flex flex-col',
     recorderTranscript: 'min-h-[3.25rem] px-4 pb-1 pt-3.5 text-[0.9375rem] leading-6 text-foreground',
     recorderListening:
@@ -2255,6 +2257,9 @@ function PromptCommands({
             {item.icon}
             <span className={slots.commandName()}>{item.label ?? `${trigger}${item.value}`}</span>
             {item.description ? <span className={slots.commandDescription()}>{item.description}</span> : null}
+            <kbd className={slots.commandKeyHint()} aria-hidden="true">
+              ↵
+            </kbd>
           </div>
         ))}
       </div>

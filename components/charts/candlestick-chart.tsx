@@ -37,6 +37,13 @@ export type ChartBand = {
   label?: string;
 };
 
+export type ChartMarker = {
+  index: number;
+  label?: string;
+  color?: string;
+  dashed?: boolean;
+};
+
 export type CandlestickChartProps = {
   id: string;
   title?: string;
@@ -55,6 +62,12 @@ export type CandlestickChartProps = {
   levels?: ChartLevel[];
   /** Filled price zones (FVG, order blocks, dealing range) */
   bands?: ChartBand[];
+  /** Vertical reaction markers placed on specific bars */
+  markers?: ChartMarker[];
+  /** Override Y-axis domain for zoomed/focused scaling */
+  yDomain?: [number, number];
+  /** Override decimal precision for price readout and axis ticks */
+  decimals?: number;
   /** Expand Y domain to include level/band extremes */
   fitOverlays?: boolean;
   /** Show last OHLC read-out and direction legend */
@@ -63,14 +76,17 @@ export type CandlestickChartProps = {
   maxDisplayBars?: number;
 };
 
-function tickDecimals(v: number) {
+function tickDecimals(v: number, explicitDecimals?: number) {
+  if (typeof explicitDecimals === "number" && Number.isFinite(explicitDecimals)) {
+    return explicitDecimals;
+  }
   if (Math.abs(v) >= 1000) return 0;
   if (Math.abs(v) >= 100) return 2;
   return 4;
 }
 
-function formatTick(v: number) {
-  return v.toFixed(tickDecimals(v));
+function formatTick(v: number, explicitDecimals?: number) {
+  return v.toFixed(tickDecimals(v, explicitDecimals));
 }
 
 /**
@@ -89,6 +105,9 @@ export const CandlestickChart = memo(function CandlestickChart({
   variant = "card",
   levels,
   bands,
+  markers,
+  yDomain,
+  decimals,
   fitOverlays = true,
   showLegend = true,
   maxDisplayBars = 90,
@@ -123,8 +142,8 @@ export const CandlestickChart = memo(function CandlestickChart({
   const activePct =
     activeOpen !== null && activeOpen !== 0 ? (activeChange / activeOpen) * 100 : 0;
 
-  const formatPrice = useCallback((value: number) => formatTick(value), []);
-  const formatTooltipPrice = useCallback((value: number) => formatTick(value), []);
+  const formatPrice = useCallback((value: number) => formatTick(value, decimals), [decimals]);
+  const formatTooltipPrice = useCallback((value: number) => formatTick(value, decimals), [decimals]);
   const formatTooltipX = useCallback((datum: CandlestickChartDatum) => String(datum.t ?? ""), []);
 
   const plot = (
@@ -132,6 +151,7 @@ export const CandlestickChart = memo(function CandlestickChart({
       data={displayData}
       xDataKey="t"
       height={height}
+      yDomain={yDomain}
       fitOverlays={fitOverlays}
       onActiveIndexChange={handleActiveIndexChange}
       label={title ?? "Candlestick chart"}
@@ -146,8 +166,8 @@ export const CandlestickChart = memo(function CandlestickChart({
                 <RollingNumber
                   value={activeClose}
                   format={{
-                    minimumFractionDigits: tickDecimals(activeClose),
-                    maximumFractionDigits: tickDecimals(activeClose),
+                    minimumFractionDigits: tickDecimals(activeClose, decimals),
+                    maximumFractionDigits: tickDecimals(activeClose, decimals),
                     useGrouping: false,
                   }}
                   duration={180}
@@ -167,10 +187,10 @@ export const CandlestickChart = memo(function CandlestickChart({
           caption={
             activeOpen !== null && activeHigh !== null && activeLow !== null && activeClose !== null ? (
               <span className="inline-flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] tabular-nums">
-                <span>O {formatTick(activeOpen)}</span>
-                <span>H {formatTick(activeHigh)}</span>
-                <span>L {formatTick(activeLow)}</span>
-                <span>C {formatTick(activeClose)}</span>
+                <span>O {formatTick(activeOpen, decimals)}</span>
+                <span>H {formatTick(activeHigh, decimals)}</span>
+                <span>L {formatTick(activeLow, decimals)}</span>
+                <span>C {formatTick(activeClose, decimals)}</span>
               </span>
             ) : undefined
           }
@@ -204,7 +224,17 @@ export const CandlestickChart = memo(function CandlestickChart({
           y={lvl.price}
           color={lvl.color ?? "var(--muted-foreground)"}
           dashArray={lvl.dashed === false ? undefined : "4 3"}
-          label={lvl.showLabel === false ? undefined : (lvl.label ?? formatTick(lvl.price))}
+          label={lvl.showLabel === false ? undefined : (lvl.label ?? formatTick(lvl.price, decimals))}
+        />
+      ))}
+
+      {(markers ?? []).map((m, index) => (
+        <PanelCandlestickChart.Marker
+          key={`marker-${index}-${m.index}`}
+          index={m.index}
+          color={m.color ?? "warning"}
+          dashArray={m.dashed === false ? undefined : "3 3"}
+          label={m.label}
         />
       ))}
 
