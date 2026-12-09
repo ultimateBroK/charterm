@@ -5,6 +5,7 @@ import {
   isProprSupportedSymbol,
   resolveHyperliquidCoinForChartermSymbol,
 } from "./symbol-map";
+import { proprFetch } from "./transport";
 import { getProprWsHub } from "./ws-hub";
 
 const HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info";
@@ -200,10 +201,10 @@ export async function fetchProprAssetTradingMeta(
 
   if (!universeMetaCache || universeMetaCache.expiresAt <= Date.now()) {
     try {
-      const fetchFn = opts?.fetchImpl ?? fetch;
-      const res = await fetchFn("https://www.propr.xyz/api/universe/config", {
+      const res = await proprFetch("https://www.propr.xyz/api/universe/config", {
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(opts?.timeoutMs ?? 5_000),
+        timeoutMs: opts?.timeoutMs ?? 5_000,
+        fetchImpl: opts?.fetchImpl,
       });
       if (res.ok) {
         const json = (await res.json()) as {

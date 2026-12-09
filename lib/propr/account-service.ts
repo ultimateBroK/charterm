@@ -6,6 +6,7 @@ import {
   toFiniteNumber,
 } from "./metrics";
 import { loadProprCredentials } from "./runtime-config";
+import { resetProprTransportCache } from "./transport";
 import type {
   ProprAccountKind,
   ProprAccountSummary,
@@ -43,6 +44,7 @@ let metadataCache: CachedMetadataEntry | null = null;
 export function clearProprSnapshotCache(): void {
   snapshotCache.clear();
   metadataCache = null;
+  resetProprTransportCache();
 }
 
 export { resolveProprLocalizedText };

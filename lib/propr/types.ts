@@ -7,6 +7,7 @@ export interface ProprCredentials {
   env: ProprEnvironment;
   baseUrl?: string;
   wsUrl?: string;
+  appUrl?: string;
   updatedAt?: string;
 }
 
@@ -16,9 +17,14 @@ export interface ProprConfigStatus {
   env: ProprEnvironment;
   baseUrl: string;
   wsUrl: string;
+  appUrl?: string;
   apiKeyPreview: string | null;
   builderCodePreview: string | null;
   hasBuilderCode: boolean;
+  availableEnvs?: {
+    live: boolean;
+    beta: boolean;
+  };
   updatedAt: string | null;
 }
 
@@ -103,6 +109,18 @@ export interface ProprAccountRecord {
   closedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ProprChallengeSummary {
+  challengeId: string;
+  productId?: string;
+  name?: ProprLocalizedText;
+  slug?: string;
+  exchange?: string;
+  currency?: string;
+  initialBalance?: string | number;
+  phases?: ProprChallengePhaseConfig[];
+  [key: string]: unknown;
 }
 
 export interface ProprChallengePhaseConfig {

@@ -3,7 +3,9 @@ import {
   ProprApiError,
   type ProprRequestOptions,
 } from "./client";
+import { generateUlid } from "./order-builder";
 import { resolveProprUrls } from "./runtime-config";
+import { proprFetch } from "./transport";
 import type {
   ProprCreateOrderInput,
   ProprCredentials,
@@ -68,18 +70,18 @@ async function proprWriteRequest<T>(
   const normalizedPath = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
   const url = `${baseUrl}${normalizedPath}`;
   const timeoutMs = options?.timeoutMs ?? DEFAULT_WRITE_TIMEOUT_MS;
-  const fetchFn = options?.fetchImpl ?? fetch;
 
   const headers: Record<string, string> = {
     ...buildProprHeaders(creds),
     ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
   };
 
-  const res = await fetchFn(url, {
+  const res = await proprFetch(url, {
     method,
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(timeoutMs),
+    timeoutMs,
+    fetchImpl: options?.fetchImpl,
   });
   return parseWriteResponse<T>(res);
 }
@@ -93,6 +95,25 @@ export function createProprTradingClient(
   defaultOptions?: ProprRequestOptions,
 ) {
   return {
+    createOrder: (accountId: string, order: ProprCreateOrderInput) =>
+      proprWriteRequest<{ data: ProprOrder[] }>(
+        "POST",
+        `/accounts/${encodeURIComponent(accountId)}/orders`,
+        creds,
+        {
+          orders: [
+            {
+              ...order,
+              accountId: order.accountId || accountId,
+              intentId: order.intentId || generateUlid(),
+              exchange: order.exchange ?? "hyperliquid",
+              productType: order.productType ?? "perp",
+            },
+          ],
+        },
+        defaultOptions,
+      ),
+
     createOrders: (
       accountId: string,
       payload: {
@@ -116,6 +137,37 @@ export function createProprTradingClient(
         undefined,
         defaultOptions,
       ),
+
+    cancelAllOrders: async (accountId: string, base?: string): Promise<ProprOrder[]> => {
+      const qs = new URLSearchParams({ status: "open", limit: "100" });
+      if (base?.trim()) qs.set("base", base.trim());
+      const openRes = await proprWriteRequest<{ data: ProprOrder[] }>(
+        "GET",
+        `/accounts/${encodeURIComponent(accountId)}/orders?${qs.toString()}`,
+        creds,
+        undefined,
+        defaultOptions,
+      );
+      const cancelled: ProprOrder[] = [];
+      for (const order of openRes.data ?? []) {
+        try {
+          const result = await proprWriteRequest<ProprOrder>(
+            "POST",
+            `/accounts/${encodeURIComponent(accountId)}/orders/${encodeURIComponent(order.orderId)}/cancel`,
+            creds,
+            undefined,
+            defaultOptions,
+          );
+          if (result) cancelled.push(result);
+        } catch (err) {
+          if (err instanceof ProprApiError && err.status === 400) {
+            continue;
+          }
+          throw err;
+        }
+      }
+      return cancelled;
+    },
 
     getMarginConfig: (accountId: string, asset: string) =>
       proprWriteRequest<ProprMarginConfig>(
@@ -148,5 +200,32 @@ export function createProprTradingClient(
         },
         defaultOptions,
       ),
+
+    setLeverage: async (
+      accountId: string,
+      asset: string,
+      leverage: number,
+      marginMode: ProprMarginMode = "cross",
+    ): Promise<ProprMarginConfig> => {
+      const current = await proprWriteRequest<ProprMarginConfig>(
+        "GET",
+        `/accounts/${encodeURIComponent(accountId)}/margin-config/${encodeURIComponent(asset)}`,
+        creds,
+        undefined,
+        defaultOptions,
+      );
+      return proprWriteRequest<ProprMarginConfig>(
+        "PUT",
+        `/accounts/${encodeURIComponent(accountId)}/margin-config/${encodeURIComponent(current.configId)}`,
+        creds,
+        {
+          exchange: "hyperliquid",
+          asset,
+          marginMode,
+          leverage,
+        },
+        defaultOptions,
+      );
+    },
   };
 }

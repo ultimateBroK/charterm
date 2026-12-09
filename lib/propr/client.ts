@@ -1,7 +1,9 @@
 import { resolveProprUrls } from "./runtime-config";
+import { proprFetch } from "./transport";
 import type {
   ProprBookAccountIssuance,
   ProprChallengeAttempt,
+  ProprChallengeSummary,
   ProprCredentials,
   ProprDailyMetrics,
   ProprHealthServices,
@@ -166,13 +168,13 @@ export async function proprReadGet<T>(
   const queryStr = buildQueryString(options?.query);
   const url = `${baseUrl}${normalizedPath}${queryStr}`;
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const fetchFn = options?.fetchImpl ?? fetch;
 
   return withProprSlot(async () => {
-    const res = await fetchFn(url, {
+    const res = await proprFetch(url, {
       method: "GET",
       headers: buildProprHeaders(creds),
-      signal: AbortSignal.timeout(timeoutMs),
+      timeoutMs,
+      fetchImpl: options?.fetchImpl,
     });
     return parseProprResponse<T>(res);
   });
@@ -180,13 +182,43 @@ export async function proprReadGet<T>(
 
 export interface ProprListOrdersParams {
   orderId?: string;
+  tradeId?: string;
   positionId?: string;
+  asset?: string;
   base?: string;
   quote?: string;
   side?: ProprOrderSide;
   positionSide?: ProprPositionSide;
   type?: ProprOrderType;
   status?: ProprOrderStatus;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ProprListPositionsParams {
+  positionId?: string;
+  asset?: string;
+  base?: string;
+  quote?: string;
+  positionSide?: ProprPositionSide;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ProprListChallengesParams {
+  challengeId?: string;
+  productId?: string;
+  currency?: string;
+  exchange?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ProprListChallengeAttemptsParams {
+  attemptId?: string;
+  challengeId?: string;
+  status?: string;
   limit?: number;
   offset?: number;
 }
@@ -241,29 +273,63 @@ export function createProprClient(
         { query: params },
       ),
 
-    listChallengeAttempts: (params?: {
-      status?: string;
-      limit?: number;
-      offset?: number;
-    }) =>
+    listChallenges: (params?: ProprListChallengesParams) =>
+      get<{ data: ProprChallengeSummary[]; total?: number; offset?: number }>(
+        "/challenges",
+        { query: params as Record<string, string | number | undefined> },
+      ),
+
+    listChallengeAttempts: (params?: ProprListChallengeAttemptsParams) =>
       get<{ data: ProprChallengeAttempt[]; total?: number; offset?: number }>(
         "/challenge-attempts",
-        { query: params },
+        { query: params as Record<string, string | number | undefined> },
       ),
+
+    getChallengeAttempt: (attemptId: string) =>
+      get<ProprChallengeAttempt>(
+        `/challenge-attempts/${encodeURIComponent(attemptId)}`,
+      ),
+
+    resolveActiveAccountId: async (preferredAccountId?: string): Promise<string | null> => {
+      if (preferredAccountId?.trim()) return preferredAccountId.trim();
+      const [issuances, attempts] = await Promise.all([
+        get<{ data: ProprBookAccountIssuance[] }>("/book-account-issuances", {
+          query: { status: "active" },
+        }).catch(() => ({ data: [] as ProprBookAccountIssuance[] })),
+        get<{ data: ProprChallengeAttempt[] }>("/challenge-attempts", {
+          query: { status: "active" },
+        }).catch(() => ({ data: [] as ProprChallengeAttempt[] })),
+      ]);
+      const fundedId = issuances.data?.[0]?.accountId || issuances.data?.[0]?.account?.accountId;
+      if (fundedId) return fundedId;
+      const attemptId = attempts.data?.[0]?.accountId || attempts.data?.[0]?.account?.accountId;
+      return attemptId ?? null;
+    },
 
     getDailyMetrics: (accountId: string) =>
       get<ProprDailyMetrics>(
         `/accounts/${encodeURIComponent(accountId)}/daily-metrics`,
       ),
 
-    getPositions: (
-      accountId: string,
-      params?: { status?: string; limit?: number; offset?: number },
-    ) =>
+    getPositions: (accountId: string, params?: ProprListPositionsParams) =>
       get<{ data: ProprPosition[]; total?: number; offset?: number }>(
         `/accounts/${encodeURIComponent(accountId)}/positions`,
-        { query: params },
+        { query: params as Record<string, string | number | undefined> },
       ),
+
+    getOpenPositions: async (accountId: string, base?: string): Promise<ProprPosition[]> => {
+      const res = await get<{ data: ProprPosition[] }>(
+        `/accounts/${encodeURIComponent(accountId)}/positions`,
+        {
+          query: {
+            status: "open",
+            limit: 100,
+            ...(base ? { base } : {}),
+          },
+        },
+      );
+      return (res.data ?? []).filter((p) => Number.parseFloat(p.quantity) > 0);
+    },
 
     getOrders: (accountId: string, params?: ProprListOrdersParams) =>
       get<{ data: ProprOrder[]; total?: number; offset?: number }>(
