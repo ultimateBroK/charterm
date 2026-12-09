@@ -1287,7 +1287,11 @@ describe("Playbook page SSR", () => {
     const btVi = await renderAt("/playbook?tab=backtest", "vi");
     expect(btVi).not.toContain("Quét XAUUSD Live");
     expect(btVi).toContain("Backtest 100 Lệnh");
-    expect(btVi).toContain('data-testid="playbook-verdict"');
+    expect(btVi).toContain('data-testid="audit-command-bar"');
+    expect(btVi).not.toContain('data-testid="playbook-verdict"');
+
+    const funnelCheck = await renderAt("/playbook", "vi");
+    expect(funnelCheck).toContain('data-testid="playbook-verdict"');
   });
 
   it("renders unified multi-pair pills in PlaybookLiveView and localizes CHASED mobile card without 51/10 bars", async () => {

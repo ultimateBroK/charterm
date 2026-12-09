@@ -42,6 +42,7 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { isCryptoSymbol } from "@/lib/forex/instruments";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
+import { createPlaybookBacktestFetcher } from "@/lib/playbook/backtest-fetcher";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useI18n } from "@/lib/i18n";
 import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
@@ -78,10 +79,10 @@ const SUB_PAGES: Array<{
   vi: string;
   en: string;
 }> = [
-  { id: "funnel", vi: "8 Bước Thực Chiến", en: "8-Step Funnel" },
+  { id: "funnel", vi: "Đọc Thị Trường", en: "Market Read" },
   { id: "pretrade", vi: "Cổng Vào Lệnh", en: "Pre-Trade Gate" },
   { id: "live", vi: "Tín Hiệu Live", en: "Live Signals" },
-  { id: "backtest", vi: "Backtest 100 Lệnh", en: "100-Trade Backtest" },
+  { id: "backtest", vi: "Kiểm Chứng 100T", en: "100T Backtest" },
 ];
 
 export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTelemetryReport }) {
@@ -109,6 +110,12 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const [report, setReport] = useState<PlaybookTelemetryReport | null>(initialReport ?? null);
   const [loading, setLoading] = useState(!initialReport);
   const [error, setError] = useState<string | null>(null);
+  const initialHasBacktest = Boolean(initialReport && initialReport.stage8Audit.totalTrades > 0);
+  const [backtestReport, setBacktestReport] = useState<PlaybookTelemetryReport | null>(
+    initialHasBacktest ? initialReport! : null,
+  );
+  const [backtestLoading, setBacktestLoading] = useState(false);
+  const [backtestError, setBacktestError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [playbookSymbols, setPlaybookSymbols] = useState<string[]>(() => [...DEFAULT_PLAYBOOK_SYMBOLS]);
   const [soundSettings, setSoundSettings] = useState<PlaybookSoundSettings>(DEFAULT_PLAYBOOK_SOUND_SETTINGS);
@@ -132,6 +139,10 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const lastGapReloadAtRef = useRef<number>(0);
   const reportCacheRef = useRef<Map<string, PlaybookTelemetryReport>>(new Map());
   const activeRequestKeyRef = useRef<string>("");
+  const backtestFetcherRef = useRef<ReturnType<typeof createPlaybookBacktestFetcher> | null>(null);
+  if (!backtestFetcherRef.current) {
+    backtestFetcherRef.current = createPlaybookBacktestFetcher();
+  }
 
   const load = useCallback(async (opts?: { silent?: boolean; bypassCache?: boolean }) => {
     const reqKey = `${symbol}:${executionModel}`;
@@ -155,6 +166,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         executionModel,
         accountBalance: String(accountBalance),
         riskPercent: String(riskPercent),
+        includeBacktest: "false",
       });
       if (opts?.bypassCache) {
         params.set("bypassCache", "true");
@@ -179,10 +191,62 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
     }
   }, [accountBalance, executionModel, htf, riskPercent, symbol, timeframe]);
 
+  const loadBacktest = useCallback(
+    async (opts?: { bypassCache?: boolean }) => {
+      const cached = !opts?.bypassCache
+        ? backtestFetcherRef.current!.getCached(symbol, executionModel)
+        : undefined;
+      if (cached) {
+        setBacktestReport(cached);
+        setBacktestLoading(false);
+        setBacktestError(null);
+        return;
+      }
+      setBacktestLoading(true);
+      setBacktestError(null);
+      try {
+        const next = await backtestFetcherRef.current!.load({
+          symbol,
+          executionModel,
+          accountBalance,
+          riskPercent,
+          bypassCache: opts?.bypassCache,
+        });
+        if (!next) return;
+        setBacktestReport(next);
+      } catch (err: unknown) {
+        setBacktestError(err instanceof Error ? err.message : "Playbook backtest failed");
+      } finally {
+        setBacktestLoading(false);
+      }
+    },
+    [accountBalance, executionModel, riskPercent, symbol],
+  );
+
   useEffect(() => {
     if (initialReport) return;
     void load();
   }, [initialReport, load]);
+
+  useEffect(() => {
+    if (tab !== "backtest") {
+      backtestFetcherRef.current?.abort();
+      return;
+    }
+    if (
+      initialReport &&
+      initialReport.stage8Audit.totalTrades > 0 &&
+      initialReport.symbol.toUpperCase() === symbol &&
+      initialReport.executionModel === executionModel
+    ) {
+      setBacktestReport(initialReport);
+      return;
+    }
+    void loadBacktest();
+    return () => {
+      backtestFetcherRef.current?.abort();
+    };
+  }, [executionModel, initialReport, loadBacktest, symbol, tab]);
 
   // Sync Playbook audio & pair selection settings from Settings / localStorage
   useEffect(() => {
@@ -704,8 +768,8 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
       <h1 className="sr-only">
         {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}
       </h1>
-      {/* Avionics Telemetry Command Deck (hidden on Live tab once report is loaded — Live uses its own compact unified bar) */}
-      {tab !== "live" || !displayReport ? (
+      {/* Avionics Telemetry Command Deck: shown strictly on single-pair Live Execution tabs (Market Read & Pre-Trade Gate) */}
+      {(tab === "funnel" || tab === "pretrade") || (!displayReport && tab !== "backtest") ? (
         <PlaybookCommandDeck
           symbol={symbol}
           onSelectSymbol={handleSelectSymbol}
@@ -741,7 +805,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         />
       ) : null}
 
-      {loading && !displayReport ? (
+      {tab !== "backtest" && loading && !displayReport ? (
         <Frame variant="band" className="shrink-0">
           <Frame.Header>
             <Frame.Title>{isVi ? "Đang đọc nến và chấm điểm..." : "Reading bars and scoring the setup..."}</Frame.Title>
@@ -762,7 +826,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         </Frame>
       ) : null}
 
-      {error ? (
+      {tab !== "backtest" && error ? (
         <Frame role="alert" className="shrink-0 border-bear/40">
           <Frame.Panel>
             <Frame.Row>
@@ -783,14 +847,14 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         </Frame>
       ) : null}
 
-      {!loading && !error && !displayReport ? (
+      {tab !== "backtest" && !loading && !error && !displayReport ? (
         <EmptyState
           icon={BookOpenCheckIcon}
           title={isVi ? "Chưa có báo cáo Playbook" : "No Playbook report yet"}
           description={
             isVi
-              ? "Tải lại nến để đánh giá 8 tầng cấu trúc, vùng giá và điểm A+."
-              : "Reload closed bars to evaluate the 8-stage structure, POI, and A+ score."
+              ? "Tải lại nến để đánh giá 5 tầng đọc thị trường, vùng giá và điểm A+."
+              : "Reload closed bars to evaluate the 5 market-read gates, POI, and A+ score."
           }
           action={
             <Button variant="default" size="sm" onClick={() => void load()}>
@@ -801,7 +865,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         />
       ) : null}
 
-      {displayReport ? (
+      {tab === "backtest" || displayReport ? (
         <div
           data-testid="playbook-tab"
           data-tab={tab}
@@ -812,14 +876,15 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             order={PLAYBOOK_TAB_ORDER}
             className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
           >
-            {tab === "pretrade" ? (
+            {tab === "pretrade" && displayReport ? (
               <PlaybookPreTradeView
                 report={displayReport}
                 isVi={isVi}
                 onOpenFunnel={() => handleTabChange("funnel")}
+                onOpenBacktest={() => handleTabChange("backtest")}
               />
             ) : null}
-            {tab === "live" ? (
+            {tab === "live" && displayReport ? (
               <PlaybookLiveView
                 report={displayReport}
                 isVi={isVi}
@@ -841,12 +906,29 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             ) : null}
             {tab === "backtest" ? (
               <PlaybookBacktestView
-                report={displayReport}
+                report={
+                  backtestReport ??
+                  (displayReport && displayReport.stage8Audit.totalTrades > 0
+                    ? displayReport
+                    : null)
+                }
                 isVi={isVi}
+                symbol={symbol}
+                selectedSymbols={playbookSymbols}
+                onSelectSymbol={handleSelectSymbol}
+                onToggleSymbol={handleTogglePlaybookSymbol}
+                onResetSymbols={handleResetPlaybookSymbols}
+                timeframeLabel={FIXED_TIMEFRAME_LABEL}
+                executionModel={executionModel}
+                models={MODELS}
+                onSelectModel={(model) => pushSearch({ model })}
+                loading={backtestLoading}
+                error={backtestError}
+                onReload={() => void loadBacktest({ bypassCache: true })}
                 onOpenLive={() => handleTabChange("live")}
               />
             ) : null}
-            {tab === "funnel" ? (
+            {tab === "funnel" && displayReport ? (
               <PlaybookFunnelView
                 report={displayReport}
                 isVi={isVi}
