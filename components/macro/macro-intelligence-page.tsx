@@ -101,9 +101,9 @@ export function MacroIntelligencePage() {
   }, [sessionQuery, todayCalendarQuery]);
 
   const chatQuery = useMemo(() => {
-    if (activeTab === "calendar") return "economic_calendar scope=today";
-    if (activeTab === "correlation") return "forex_correlation";
-    return "XAUUSD m15: forex_session includeSilverBullet";
+    if (activeTab === "calendar") return "market_calendar scope=today";
+    if (activeTab === "correlation") return "market_compare mode=correlation";
+    return "XAUUSD m15: market_session includeSilverBullet";
   }, [activeTab]);
 
   return (

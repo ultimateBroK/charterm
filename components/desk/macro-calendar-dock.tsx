@@ -200,7 +200,7 @@ export function MacroCatalystSidebarSection({
               <Link
                 to="/chat"
                 search={{
-                  q: `/plan-news ${briefing.spotlight.currency} ${briefing.spotlight.title}`,
+                  q: `/plan ${briefing.spotlight.currency} news ${briefing.spotlight.title}`,
                 }}
                 className="inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-primary hover:bg-primary/15 shrink-0"
               >

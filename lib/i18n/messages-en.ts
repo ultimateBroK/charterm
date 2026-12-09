@@ -636,7 +636,7 @@ export const en: Messages = {
     fromDeskHint: "Use the “From desk” suggestion below, or paste into the composer.",
     threads: "Chats",
     welcome: "How can I help you today?",
-    tagline: "Forex ICT/SMC · calendar · sessions · Gate TradFi",
+    tagline: "Pure Price Action · SMC · Propr & MT5 · Macro",
     suggestionXauMtf: "Analyze SMC XAUUSD",
     suggestionSilverBullet: "Check Silver Bullet M5",
     suggestionNews: "USD High-Impact News",

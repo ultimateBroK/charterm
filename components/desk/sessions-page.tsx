@@ -398,7 +398,7 @@ export function SessionsPage({
                   <Link
                     to="/chat"
                     search={{
-                      q: `${focusSymbol} m15: forex_session includeSilverBullet`,
+                      q: `${focusSymbol} m15: market_session includeSilverBullet`,
                     }}
                   />
                 }

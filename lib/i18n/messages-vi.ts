@@ -637,7 +637,7 @@ export const vi: Messages = {
       "Dùng gợi ý “Từ desk” bên dưới, hoặc dán vào ô soạn thảo.",
     threads: "Danh sách chat",
     welcome: "Hôm nay bạn cần phân tích gì?",
-    tagline: "Forex ICT/SMC · lịch kinh tế · phiên giao dịch · Gate TradFi",
+    tagline: "Pure Price Action · SMC · Quỹ Propr & MT5 · Vĩ mô",
     suggestionXauMtf: "Phân tích SMC XAUUSD",
     suggestionSilverBullet: "Kiểm tra Silver Bullet M5",
     suggestionNews: "Tin High Impact USD",

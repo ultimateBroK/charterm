@@ -80,7 +80,7 @@ export function CalendarPage({
                   render={
                     <Link
                       to="/chat"
-                      search={{ q: `economic_calendar scope=${cal.scope}` }}
+                      search={{ q: `market_calendar scope=${cal.scope}` }}
                     />
                   }
                 >

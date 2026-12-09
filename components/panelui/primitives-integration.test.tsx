@@ -312,7 +312,7 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
           <Prompt.Task status="active">Economic Calendar</Prompt.Task>
         </Prompt.Tasks>
         <Prompt.Commands
-          items={[{ value: "plan-news", label: "/plan-news", keywords: ["/pn"] }]}
+          items={[{ value: "plan", label: "/plan", keywords: ["/p"] }]}
         />
         <Prompt.Field>
           <Prompt.Attachments />

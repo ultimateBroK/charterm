@@ -3,9 +3,10 @@
 import { useCallback } from "react";
 import { useAui } from "@assistant-ui/react";
 import {
+  CalendarIcon,
   ChartLineIcon,
-  CloudSunIcon,
-  CoinsIcon,
+  LayersIcon,
+  ShieldCheckIcon,
   TerminalIcon,
 } from "lucide-react";
 
@@ -14,10 +15,11 @@ import { Button } from "@/components/panelui/button";
 import { useI18n } from "@/lib/i18n";
 
 const QUICK_COMMANDS = [
-  { prompt: "/pn XAUUSD", icon: ChartLineIcon },
-  { prompt: "/plan XAUUSD", icon: CoinsIcon },
-  { prompt: "/news today", icon: CloudSunIcon },
+  { prompt: "/plan XAUUSD", icon: ChartLineIcon },
+  { prompt: "/smc XAUUSD", icon: LayersIcon },
+  { prompt: "/cal today", icon: CalendarIcon },
   { prompt: "/session", icon: TerminalIcon },
+  { prompt: "/propr", icon: ShieldCheckIcon },
 ] as const;
 
 export function ChatWelcome() {

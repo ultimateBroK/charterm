@@ -74,7 +74,7 @@ describe("Charterm Settings Command Deck", () => {
     expect(html).toContain("Telegram Bot");
   });
 
-  it("renders DeskDisplayDeck with Obsidian & Paper swatches and all 17 AI tools count", () => {
+  it("renders DeskDisplayDeck with Obsidian & Paper swatches and all 12 AI tools count", () => {
     const html = renderToString(
       <ThemeProvider defaultTheme="dark">
         <I18nProvider locale="en">
@@ -88,7 +88,7 @@ describe("Charterm Settings Command Deck", () => {
     );
     expect(html).toContain("AMOLED Obsidian");
     expect(html).toContain("Bone Paper Light");
-    expect(html).toContain("Registered AI Copilot Tools (17)");
+    expect(html).toContain("Registered AI Copilot Tools (12)");
   });
 
   it("renders AiCopilotDeck and AudioStudioDeck cleanly without raw range inputs", () => {

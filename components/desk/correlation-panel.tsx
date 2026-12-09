@@ -1060,7 +1060,7 @@ export function CorrelationPanel({
                   <Link
                     to="/chat"
                     search={{
-                      q: `forex_correlation symbols ${effectiveSelected.a},${effectiveSelected.b} timeframe ${timeframe}`,
+                      q: `market_compare mode correlation symbols ${effectiveSelected.a},${effectiveSelected.b} timeframe ${timeframe}`,
                     }}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 shrink-0"
                     title={isVi ? "Phân tích AI" : "AI Analyze"}
@@ -1682,7 +1682,7 @@ export function CorrelationPanel({
               <Link
                 to="/chat"
                 search={{
-                  q: `forex_correlation symbols ${selectedPair.a},${selectedPair.b} timeframe ${timeframe}`,
+                  q: `market_compare mode correlation symbols ${selectedPair.a},${selectedPair.b} timeframe ${timeframe}`,
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/15 px-2 py-1 text-xs font-semibold text-primary transition-colors duration-150 hover:bg-primary/25 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
               >

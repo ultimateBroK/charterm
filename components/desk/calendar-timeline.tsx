@@ -659,7 +659,7 @@ function EventRow({
         <div className="flex items-center justify-end">
           <Link
             to="/chat"
-            search={{ q: `/plan-news ${e.currency} ${e.title}` }}
+            search={{ q: `/plan ${e.currency} news ${e.title}` }}
             className="inline-flex size-6 items-center justify-center rounded-md border border-border/40 bg-muted/20 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/15 hover:text-primary"
             title={isVi ? `Hỏi AI ${e.currency} ${e.title}` : `Plan AI ${e.currency} ${e.title}`}
           >

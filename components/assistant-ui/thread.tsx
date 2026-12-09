@@ -251,23 +251,24 @@ const ThreadWelcome: FC = () => {
 
 function getCommandIcon(cmd: DeskSlashCommand) {
   switch (cmd.id) {
-    case "plan-news":
-      return <SparklesIcon className="text-warning" />;
     case "plan":
       return <BookOpenIcon className="text-bull" />;
     case "smc":
       return <LayersIcon className="text-info" />;
-    case "news":
+    case "scan":
+      return <SparklesIcon className="text-warning" />;
+    case "cal":
       return <CalendarIcon className="text-info" />;
     case "session":
       return <ClockIcon className="text-warning" />;
-    case "web":
+    case "news":
       return <GlobeIcon className="text-info" />;
-    case "corr":
     case "compare":
       return <LineChartIcon className="text-info" />;
     case "price":
     case "lot":
+    case "propr":
+    case "account":
       return <DollarSignIcon className="text-bull" />;
     default:
       return <HelpCircleIcon className="text-muted-foreground" />;

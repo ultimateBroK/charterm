@@ -133,7 +133,7 @@ export function CorrelationPage({
     });
   }, [allSymbols, assetCategory, symbolQuery]);
 
-  const chatQ = `forex_correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
+  const chatQ = `market_compare mode correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
 
   return (
     <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
