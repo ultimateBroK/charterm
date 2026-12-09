@@ -34,10 +34,16 @@ const CreateOrderBodySchema = z.object({
   conditionalLegs: z.array(ConditionalLegSchema).max(10).optional(),
 });
 
-const CancelOrderQuerySchema = z.object({
-  accountId: z.string().trim().min(1),
-  orderId: z.string().trim().min(1),
-});
+const CancelOrderQuerySchema = z
+  .object({
+    accountId: z.string().trim().min(1),
+    orderId: z.string().trim().optional(),
+    all: z.enum(["0", "1", "true", "false"]).optional(),
+    symbol: z.string().trim().optional(),
+  })
+  .refine((v) => Boolean(v.orderId) || v.all === "1" || v.all === "true", {
+    message: "Cần orderId hoặc all=1 để hủy lệnh Propr.",
+  });
 
 const UpdatePositionTpSlSchema = z.object({
   accountId: z.string().trim().min(1, "Thiếu accountId Propr."),
@@ -128,7 +134,13 @@ export const DELETE = createApiHandler({
 
     try {
       const client = createProprTradingClient(creds);
-      const cancelled = await client.cancelOrder(query.accountId, query.orderId);
+      if (query.all === "1" || query.all === "true") {
+        const base = query.symbol ? resolveProprAsset(query.symbol).base : undefined;
+        const orders = await client.cancelAllOrders(query.accountId, base);
+        clearProprSnapshotCache();
+        return { orders, cancelledCount: orders.length };
+      }
+      const cancelled = await client.cancelOrder(query.accountId, query.orderId!);
       clearProprSnapshotCache();
       return { order: cancelled };
     } catch (err) {

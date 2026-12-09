@@ -61,8 +61,8 @@ export function ProprConfigDialog({
       });
       setFormSuccess(
         isVi
-          ? "Xác thực Propr Live API thành công và đã lưu an toàn trên server."
-          : "Propr API verified and saved securely on server.",
+          ? `Xác thực Propr ${env.toUpperCase()} API thành công và đã lưu an toàn trên server.`
+          : `Propr ${env.toUpperCase()} API verified and saved securely on server.`,
       );
       setApiKey("");
       setBuilderCode("");
@@ -78,7 +78,7 @@ export function ProprConfigDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <Dialog.Content size="md" variant="plain">
         <Dialog.Header
-          title={isVi ? "Kết Nối Cổng Propr.xyz Live" : "Propr.xyz Live Gateway"}
+          title={isVi ? "Kết Nối Cổng Propr.xyz (Live / Beta)" : "Propr.xyz API Gateway (Live / Beta)"}
           description={
             isVi
               ? "API Key và Builder Code chỉ lưu trên server (data/propr/, quyền 0600) và không bao giờ gửi xuống trình duyệt."
@@ -151,6 +151,9 @@ export function ProprConfigDialog({
                     <div className="text-[11px] opacity-70 truncate">
                       {item === "live" ? "api.propr.xyz/v1" : "api.beta.propr.xyz/v1"}
                     </div>
+                    <div className="text-[10px] opacity-60 truncate">
+                      {item === "live" ? "app.propr.xyz · Production" : "app.beta.propr.xyz · Testing"}
+                    </div>
                   </button>
                 ))}
               </div>
@@ -164,7 +167,7 @@ export function ProprConfigDialog({
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="pk_live_..."
+                placeholder={env === "beta" ? "pk_beta_..." : "pk_live_..."}
                 autoComplete="off"
                 className="font-mono text-xs"
               />
