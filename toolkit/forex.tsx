@@ -3,105 +3,81 @@
 import type { Toolkit } from "@assistant-ui/react";
 import { TOOLS } from "@/lib/ai/prompts/constants";
 import {
-  EconomicCalendarRender,
-  ForexAnalyzeRender,
-  ForexCompareRender,
-  ForexCorrelationRender,
-  ForexFullRender,
-  ForexInterpretRender,
-  ForexSessionRender,
-  ForexSmcRender,
-  ForexWebAnalysisRender,
   BatchScanWorkflowRender,
+  EconomicCalendarRender,
+  ForexSessionRender,
+  ForexWebAnalysisRender,
+  MarketAnalyzeRender,
+  MarketCompareRender,
+  MarketSmcRender,
 } from "./forex/renders";
 import {
-  RiskExposureRender,
+  AccountJournalRender,
   CalculatePositionSizeRender,
-  TradeAnalyticsRender,
-  ExportTradeJournalRender,
-  EvaluatePlanRender,
+  RiskExposureRender,
 } from "./forex/trading-tool-renders";
+import { ProprAccountRender } from "./forex/propr-render";
 import { TradeMemoryRender } from "./forex/memory-render";
 
 export const forexToolkit: Toolkit = {
-  [TOOLS.analyzeForex]: {
+  [TOOLS.marketAnalyze]: {
     type: "backend",
     display: "standalone",
-    render: ForexAnalyzeRender,
+    render: MarketAnalyzeRender,
   },
-  [TOOLS.compareForex]: {
+  [TOOLS.marketSmc]: {
     type: "backend",
     display: "standalone",
-    render: ForexCompareRender,
+    render: MarketSmcRender,
   },
-  [TOOLS.economicCalendar]: {
+  [TOOLS.marketCompare]: {
     type: "backend",
     display: "standalone",
-    render: EconomicCalendarRender,
+    render: MarketCompareRender,
   },
-  [TOOLS.forexSession]: {
+  [TOOLS.marketScan]: {
+    type: "backend",
+    display: "standalone",
+    render: BatchScanWorkflowRender,
+  },
+  [TOOLS.marketSession]: {
     type: "backend",
     display: "standalone",
     render: ForexSessionRender,
   },
-  [TOOLS.forexSmc]: {
+  [TOOLS.marketCalendar]: {
     type: "backend",
     display: "standalone",
-    render: ForexSmcRender,
+    render: EconomicCalendarRender,
   },
-  [TOOLS.forexFull]: {
-    type: "backend",
-    display: "standalone",
-    render: ForexFullRender,
-  },
-  [TOOLS.forexCorrelation]: {
-    type: "backend",
-    display: "standalone",
-    render: ForexCorrelationRender,
-  },
-  [TOOLS.forexInterpret]: {
-    type: "backend",
-    display: "standalone",
-    render: ForexInterpretRender,
-  },
-  [TOOLS.forexWebAnalysis]: {
+  [TOOLS.marketNews]: {
     type: "backend",
     display: "standalone",
     render: ForexWebAnalysisRender,
   },
-  [TOOLS.getRiskExposure]: {
-    type: "backend",
-    display: "standalone",
-    render: RiskExposureRender,
-  },
-  [TOOLS.calculatePositionSize]: {
+  [TOOLS.accountSize]: {
     type: "backend",
     display: "standalone",
     render: CalculatePositionSizeRender,
   },
-  [TOOLS.getTradeAnalytics]: {
+  [TOOLS.accountRisk]: {
     type: "backend",
     display: "standalone",
-    render: TradeAnalyticsRender,
+    render: RiskExposureRender,
   },
-  [TOOLS.exportTradeJournal]: {
+  [TOOLS.accountJournal]: {
     type: "backend",
     display: "standalone",
-    render: ExportTradeJournalRender,
+    render: AccountJournalRender,
   },
-  [TOOLS.evaluatePlan]: {
+  [TOOLS.proprAccount]: {
     type: "backend",
     display: "standalone",
-    render: EvaluatePlanRender,
+    render: ProprAccountRender,
   },
   [TOOLS.tradeMemory]: {
     type: "backend",
     display: "standalone",
     render: TradeMemoryRender,
-  },
-  [TOOLS.batchScanWorkflow]: {
-    type: "backend",
-    display: "standalone",
-    render: BatchScanWorkflowRender,
   },
 };

@@ -587,6 +587,28 @@ export const ExportTradeJournalRender = createToolRenderer<
 });
 
 /**
+ * Render 6: Unified Account Journal & Analytics Card (account_journal)
+ */
+export const AccountJournalRender = React.memo(function AccountJournalRender(props: {
+  result?: unknown;
+  status?: { type: string };
+  args?: { period?: string; symbolFilter?: string; includeJournal?: boolean };
+}) {
+  const res = props.result as { journalMarkdown?: string; includeJournal?: boolean } | undefined;
+  const showJournal = Boolean(res?.journalMarkdown || res?.includeJournal || props.args?.includeJournal);
+
+  if (showJournal && res?.journalMarkdown) {
+    return (
+      <div className="space-y-2">
+        <TradeAnalyticsRender {...(props as any)} />
+        <ExportTradeJournalRender {...(props as any)} />
+      </div>
+    );
+  }
+  return <TradeAnalyticsRender {...(props as any)} />;
+});
+
+/**
  * Render 5: Evaluate Plan Card UI (evaluate_plan)
  */
 export const EvaluatePlanRender = createToolRenderer<

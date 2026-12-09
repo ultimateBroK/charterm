@@ -13,6 +13,28 @@ import { cn } from "@/lib/utils";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 
+import { EvaluatePlanRender } from "./trading-tool-renders";
+
+export const MarketAnalyzeRender = memo(function MarketAnalyzeRender(props: {
+  result?: unknown;
+  status?: { type: string };
+  args?: { symbol?: string; timeframe?: string; fromDate?: string; position?: unknown };
+}) {
+  const res = props.result as { chart?: unknown; evaluatedPosition?: unknown } | undefined;
+  if (res?.evaluatedPosition && !res?.chart) {
+    return <EvaluatePlanRender {...(props as any)} />;
+  }
+  if (res?.evaluatedPosition && res?.chart) {
+    return (
+      <div className="space-y-2">
+        <EvaluatePlanRender {...(props as any)} />
+        <ForexAnalyzeRender {...(props as any)} />
+      </div>
+    );
+  }
+  return <ForexAnalyzeRender {...(props as any)} />;
+});
+
 export const ForexAnalyzeRender = createToolRenderer<
   { symbol?: string; timeframe?: string },
   { symbol?: string; timeframe?: string; fromDate?: string }
@@ -691,4 +713,44 @@ export const BatchScanWorkflowRender = createToolRenderer<
       </div>
     );
   },
+});
+
+export const MarketSmcRender = memo(function MarketSmcRender(props: {
+  result?: unknown;
+  status?: { type: string };
+  args?: { symbol?: string; timeframe?: string; mode?: "structure" | "full" | "score"; lookbackDays?: number };
+}) {
+  const res = props.result as { kind?: string } | undefined;
+  const mode = props.args?.mode;
+
+  if (res?.kind === "forex_full" || (!res?.kind && mode === "full")) {
+    return <ForexFullRender {...(props as any)} />;
+  }
+  if (res?.kind === "forex_interpret" || (!res?.kind && mode === "score")) {
+    return <ForexInterpretRender {...(props as any)} />;
+  }
+  return <ForexSmcRender {...(props as any)} />;
+});
+
+export const MarketCompareRender = memo(function MarketCompareRender(props: {
+  result?: unknown;
+  status?: { type: string };
+  args?: { symbols?: string[]; timeframe?: string; mode?: "performance" | "correlation" | "both" };
+}) {
+  const res = props.result as { chart?: unknown; matrix?: unknown } | undefined;
+  const hasChart = Boolean(res?.chart);
+  const hasMatrix = Boolean(res?.matrix);
+
+  if (hasChart && hasMatrix) {
+    return (
+      <div className="space-y-2">
+        <ForexCompareRender {...(props as any)} />
+        <ForexCorrelationRender {...(props as any)} />
+      </div>
+    );
+  }
+  if (hasMatrix || (!res && props.args?.mode === "correlation")) {
+    return <ForexCorrelationRender {...(props as any)} />;
+  }
+  return <ForexCompareRender {...(props as any)} />;
 });
