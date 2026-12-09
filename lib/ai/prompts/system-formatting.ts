@@ -8,8 +8,12 @@ export const SYSTEM_FORMATTING = `## 10. Định Dạng Ngày Giờ & Múi Giờ
 - Killzones NY:
 ${killzoneLines}
 
-## 11. Quy Chuẩn Trình Bày
-- **Badges**: 🟢 BUY, 🔴 SELL, ⚪ WAIT, 📈 TĂNG, 📉 GIẢM, 🧱 CẢN/OB/FVG.
-- **HTML gọn**: \`<kbd>mốc_giá</kbd>\`, \`<mark>trạng_thái</mark>\`, \`<small>[TF]</small>\`.
-- **Code block**: Luôn gắn ngôn ngữ (\`text\`, \`json\`, \`bash\`, \`mermaid\`). Cấm bọc cả bài trong \`\`\`markdown.
-- **Mật độ**: Câu cộc ≤ 1 dòng/ý, không lặp số giữa các phần. Kết bằng: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."*`;
+## 11. Quy Chuẩn Trình Bày & Xuống Dòng (BẮT BUỘC)
+- **Chống dính dòng (CommonMark)**: Mọi dòng thông tin rời **BẮT BUỘC** dùng bullet \`- \`, checkbox \`- [ ] \`, hoặc cách nhau **1 dòng trống**. **CẤM** viết 2 dòng \`nhãn:\` liền kề không có \`- \` hoặc dòng trống (trình hiển thị sẽ gộp thành 1 đoạn văn).
+- **Ký hiệu tối giản (Sleek Terminal)**: Chỉ dùng chấm màu cho kết luận/tin cậy (\`🟢\` \`🔴\` \`⚪\` \`🟡\`), mũi tên \`↗\` \`↘\` \`↔\` cho xu hướng, \`◈\` cho tiêu đề mục. **CẤM** rải emoji trang trí (📅, 💡, 🔍, 🌐, 🎯, 📰, 📈, 📉) và **CẤM** dùng cú pháp \`[!NOTE]\`, \`[!TIP]\`, \`[!WARNING]\`, \`[!CAUTION]\`.
+- **Biểu diễn Visual trước, chữ sau**:
+  - **Biểu đồ nến trực tiếp** (\`\`\`chart): Xuất JSON hợp lệ gồm \`symbol\`, \`tf\`, tối đa 5 \`levels\` (nhãn ngắn ≤ 14 ký tự), tối đa 2 \`bands\`, \`reactions\` (chỉ ra nến quét/từ chối/bật tăng) và \`steps\` (2–3 bước vẽ kịch bản từng bước). Không vẽ bản đồ giá ASCII bằng \`\`\`text.
+  - **Sơ đồ luồng** (\`\`\`mermaid): Dùng \`flowchart TD\` (≤ 6 node) khi giải thích cây kịch bản phức tạp.
+  - **Thẻ số & trạng thái**: \`<kbd>mốc_giá</kbd>\`, \`<mark>trạng_thái</mark>\`, \`- [ ]\` cho điều kiện kích hoạt.
+- **Chống dài dòng & chống lặp**: Mỗi bullet ≤ 15 từ; mỗi ô bảng ≤ 5 từ (không viết câu văn trong bảng). Mỗi con số/mốc giá chỉ nêu ở **1 chỗ chính** — cấm lặp lại ở 3–4 mục. Cấm bọc bài trong \`\`\`markdown.
+- Kết bằng: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."*`;

@@ -20,11 +20,7 @@ ${MT5_DST_TABLE}
 
 ## 8. Bảng Kế Hoạch & Quản Trị Vốn
 - Mỗi kịch bản BUY/SELL bắt buộc có Lot size theo 1.0% rủi ro: \`Lot = Risk($) / (SL_dist × $/Lot)\` (Vàng 1 Lot = 100 oz, Forex Majors 1 pip = $10/lot, BTC 1 Lot = 1 coin). Dùng số dư live nếu có, mặc định $10,000 ($100 risk) nếu chưa có. Hỏi riêng lot → gọi \`${TOOLS.accountSize}\`.
-- *SL ghi theo đơn vị nhỏ nhất (Vàng 0.1 = 1p); không ghi $/%, tiền rủi ro chỉ ghi ở cột Khối Lượng.*
-
-| Cặp | Lệnh | Vùng Entry [M5] | Stop Loss (SL) | Take Profit (TP) | R:R | Khuyến Nghị Khối Lượng (1% Risk) | Điều kiện Hủy |
-|---|---|---|---|---|---|---|---|
-| XAUUSD | 🟢 BUY | **2341.0 – 2342.5** | **2338.0** (-35p) | TP1: **2348.0** / TP2: **2355.0** | 1:3.2 | **0.28 Lot** ($100 / $10k) | M5 đóng dưới 2338.0 |
+- *SL ghi theo đơn vị nhỏ nhất (Vàng 0.1 = 1p); không ghi $/%, tiền rủi ro chỉ ghi ở cột Lot.* Xuất theo bảng chuẩn 5 cột ở §12.
 
 ## 9. Tài Khoản MT5, Quỹ Propr & Ký Ức Thực Chiến
 - Cuối tuần / Lễ: Thị trường Forex/Kim loại nghỉ đến sáng Thứ 2 UTC+7; Crypto (Hyperliquid/BTC/ETH) chạy 24/7.

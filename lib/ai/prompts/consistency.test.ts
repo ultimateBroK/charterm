@@ -8,7 +8,7 @@ import {
   slashCommandPrimaryLine,
   slashCommandSyntax,
 } from "@/lib/desk/slash-commands";
-import { SYSTEM_PROMPT, TOOLS } from "./index";
+import { SYSTEM_PROMPT, SYSTEM_STRUCTURE, TOOLS } from "./index";
 
 /**
  * Consistency tests: biến mọi drift giữa các lớp tool (registry → route → toolkit render
@@ -123,5 +123,25 @@ describe("slash command single source", () => {
 
   it("rejects unknown slash command ids", () => {
     assert.throws(() => slashCommandSyntax("nope"), /Unknown slash command id: nope/);
+  });
+});
+
+describe("visual & line-break structure invariants", () => {
+  it("uses sleek terminal glyphs, live chart block, compact tables, and checklist without GitHub alert tags", () => {
+    assert.ok(!/\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i.test(SYSTEM_STRUCTURE));
+    assert.ok(SYSTEM_STRUCTURE.includes("### ◈ Biểu Đồ Giá"));
+    assert.ok(SYSTEM_STRUCTURE.includes("```chart"));
+    assert.ok(!SYSTEM_STRUCTURE.includes("### ◈ Bản Đồ Giá"));
+    assert.ok(SYSTEM_STRUCTURE.includes("- [ ]"));
+    assert.ok(SYSTEM_STRUCTURE.includes("| Khung | Xu hướng | S / R Chính | Tín Hiệu PA |"));
+    assert.ok(SYSTEM_STRUCTURE.includes("| Kèo | Entry → SL | Take Profit (R:R) | Lot (1% Risk) | Hủy Kèo |"));
+  });
+
+  it("uses bullet lists for metadata lines so CommonMark never collapses them into one paragraph", () => {
+    assert.ok(SYSTEM_STRUCTURE.includes("- **Trạng thái**:"));
+    assert.ok(SYSTEM_STRUCTURE.includes("- **Cấu trúc**:"));
+    assert.ok(SYSTEM_STRUCTURE.includes("- **Hành động**:"));
+    assert.ok(SYSTEM_STRUCTURE.includes("- **Tin tức**:"));
+    assert.ok(SYSTEM_STRUCTURE.includes("- **Phiên tới**:"));
   });
 });
