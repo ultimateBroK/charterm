@@ -46,7 +46,8 @@ import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useI18n } from "@/lib/i18n";
 import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
 import { PlaybookPreTradeView } from "./playbook/playbook-pretrade-view";
-import { PlaybookBacktestView, PlaybookLiveView } from "./playbook/playbook-audit-view";
+import { PlaybookLiveView } from "./playbook/playbook-live-view";
+import { PlaybookBacktestView } from "./playbook/playbook-backtest-view";
 import { PlaybookCommandDeck } from "./playbook/playbook-command-deck";
 import {
   applyLivePlaybookState,

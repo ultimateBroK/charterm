@@ -1090,12 +1090,12 @@ describe("Playbook page SSR", () => {
   it("renders the Forensic Audit UI with @container/audit, semantic tokens, and bilingual Live cards", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
-    const { PlaybookAuditView } = await import("@/components/desk/playbook/playbook-audit-view");
+    const { PlaybookBacktestView } = await import("@/components/desk/playbook/playbook-backtest-view");
     const { AuditLiveHeroTelemetry, LiveSignalMobileCard } = await import(
       "@/components/desk/playbook/audit-live-deck"
     );
 
-    const auditViewEn = renderToString(<PlaybookAuditView report={fixture} isVi={false} />).replace(
+    const auditViewEn = renderToString(<PlaybookBacktestView report={fixture} isVi={false} />).replace(
       /<!--.*?-->/g,
       "",
     );
@@ -1104,7 +1104,7 @@ describe("Playbook page SSR", () => {
     expect(auditViewEn).toContain('data-testid="audit-subpage-overview"');
     expect(auditViewEn).toContain("Losing-streak probability in 100 trades");
 
-    const auditViewVi = renderToString(<PlaybookAuditView report={fixture} isVi={true} />).replace(
+    const auditViewVi = renderToString(<PlaybookBacktestView report={fixture} isVi={true} />).replace(
       /<!--.*?-->/g,
       "",
     );
@@ -1231,7 +1231,8 @@ describe("Playbook page SSR", () => {
     expect(cardVi).toContain("giữ 1h13m");
 
     for (const rel of [
-      "components/desk/playbook/playbook-audit-view.tsx",
+      "components/desk/playbook/playbook-live-view.tsx",
+      "components/desk/playbook/playbook-backtest-view.tsx",
       "components/desk/playbook/audit-live-deck.tsx",
     ]) {
       const src = readFileSync(join(process.cwd(), rel), "utf8");
@@ -1290,7 +1291,7 @@ describe("Playbook page SSR", () => {
   });
 
   it("renders unified multi-pair pills in PlaybookLiveView and localizes CHASED mobile card without 51/10 bars", async () => {
-    const { PlaybookLiveView } = await import("@/components/desk/playbook/playbook-audit-view");
+    const { PlaybookLiveView } = await import("@/components/desk/playbook/playbook-live-view");
     const { LiveSignalMobileCard } = await import("@/components/desk/playbook/audit-live-deck");
 
     const multiLiveHtml = renderToString(
@@ -1486,14 +1487,24 @@ describe("Playbook page SSR", () => {
     expect(html).toContain("bg-card");
     expect(html).toContain("table-fixed");
 
-    const auditSrc = readFileSync(
-      join(process.cwd(), "components/desk/playbook/playbook-audit-view.tsx"),
+    const liveSrc = readFileSync(
+      join(process.cwd(), "components/desk/playbook/playbook-live-view.tsx"),
       "utf8",
     );
-    expect(auditSrc.match(/stickyHeader/g) ?? []).toHaveLength(2);
-    expect(auditSrc.match(/table-fixed/g) ?? []).toHaveLength(2);
-    expect(auditSrc.match(/<TableHeader className="bg-card">/g) ?? []).toHaveLength(2);
-    expect(auditSrc).not.toContain("rounded-xl border border-border/65 bg-background/35 overflow-auto");
+    const backtestSrc = readFileSync(
+      join(process.cwd(), "components/desk/playbook/playbook-backtest-view.tsx"),
+      "utf8",
+    );
+    expect(liveSrc.match(/stickyHeader/g) ?? []).toHaveLength(1);
+    expect(backtestSrc.match(/stickyHeader/g) ?? []).toHaveLength(1);
+    expect(liveSrc.match(/table-fixed/g) ?? []).toHaveLength(1);
+    expect(backtestSrc.match(/table-fixed/g) ?? []).toHaveLength(1);
+    expect(liveSrc.match(/<TableHeader className="bg-card">/g) ?? []).toHaveLength(1);
+    expect(backtestSrc.match(/<TableHeader className="bg-card">/g) ?? []).toHaveLength(1);
+    expect(liveSrc).not.toContain("BacktestAuditSection");
+    expect(backtestSrc).not.toContain("LiveTrackerSection");
+    expect(liveSrc).not.toContain("rounded-xl border border-border/65 bg-background/35 overflow-auto");
+    expect(backtestSrc).not.toContain("rounded-xl border border-border/65 bg-background/35 overflow-auto");
   });
 
   it("scopes PlaybookFunnelView strictly to 5 live market gates (01-05) with Pre-Trade Gate handoff (Review Focus #3)", () => {
@@ -1559,5 +1570,33 @@ describe("Playbook page SSR", () => {
     expect(viHtml).toContain("Kiểm chứng 100T");
     expect(enHtml).not.toContain("100T: A 0 · B 0 · Skip 0");
     expect(enHtml).toContain("100T Backtest");
+  });
+
+  it("renders PlaybookBacktestView loading and error retry states cleanly before lazy backtest resolves (Review Focus #5)", async () => {
+    const { PlaybookBacktestView } = await import("@/components/desk/playbook/playbook-backtest-view");
+    const loadingEn = renderToString(
+      <PlaybookBacktestView
+        report={null}
+        symbol="XAUUSD"
+        executionModel="limit_ce"
+        loading={true}
+        isVi={false}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(loadingEn).toContain("100-Trade Backtest");
+    expect(loadingEn).toContain("XAUUSD");
+
+    const errorVi = renderToString(
+      <PlaybookBacktestView
+        report={null}
+        symbol="EURUSD"
+        executionModel="retest"
+        error="Timeout"
+        onReload={() => {}}
+        isVi={true}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(errorVi).toContain("Timeout");
+    expect(errorVi).toContain("Thử lại");
   });
 });
