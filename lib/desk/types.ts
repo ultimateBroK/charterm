@@ -197,6 +197,12 @@ export type DeskSeriesIndicators = {
       zoneLow?: number;
       index?: number;
       pattern?: "r1" | "r2" | "s1" | "s2";
+      isFlip?: boolean;
+      isMajorSwing?: boolean;
+      hasStrongWick?: boolean;
+      departureAtr?: number;
+      sliceThroughCount?: number;
+      chopped?: boolean;
     }>;
   };
   /** Indicator Suite results from indicator.pine */

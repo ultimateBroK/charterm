@@ -132,4 +132,83 @@ describe("zone-scoring (Reachability & Reaction Probability)", () => {
     assert.equal(weakSr.shouldRender, false);
     assert.ok(strongSr.score > weakSr.score);
   });
+
+  it("prioritizes measured S/R flip + wick/impulse reactions and prunes untested or chopped zones", () => {
+    const corridor = computeReachableCorridor(2160, sampleCandles, 10);
+
+    const focalFlip = scoreSrZoneReaction(
+      {
+        bottom: 2142,
+        top: 2147,
+        reactionCount: 2,
+        isFlip: true,
+        hasStrongWick: true,
+        departureAtr: 2.6,
+        isMajorSwing: true,
+        hasAioOrigin: false,
+      },
+      {
+        corridor,
+        confluenceLevels: [2145],
+      },
+    );
+
+    const untestedAio = scoreSrZoneReaction(
+      {
+        bottom: 2150,
+        top: 2154,
+        reactionCount: 0,
+        hasAioOrigin: true,
+      },
+      {
+        corridor,
+        confluenceLevels: [],
+      },
+    );
+
+    const choppedZone = scoreSrZoneReaction(
+      {
+        bottom: 2155,
+        top: 2159,
+        reactionCount: 2,
+        sliceThroughCount: 4,
+        chopped: true,
+        hasAioOrigin: true,
+      },
+      {
+        corridor,
+        confluenceLevels: [],
+      },
+    );
+
+    assert.equal(focalFlip.tier, "A+");
+    assert.equal(focalFlip.shouldRender, true);
+    assert.ok(
+      typeof focalFlip.reactionProbability === "number" &&
+        focalFlip.reactionProbability >= 80 &&
+        focalFlip.reactionProbability <= 95,
+    );
+    assert.ok(focalFlip.reasonsEn.includes("S/R Flip"));
+    assert.ok(focalFlip.reasonsEn.includes("Wick Reject"));
+    assert.equal(untestedAio.tier, "C");
+    assert.equal(untestedAio.shouldRender, false);
+    assert.ok((untestedAio.reactionProbability ?? 0) < 48);
+    assert.equal(choppedZone.tier, "C");
+    assert.equal(choppedZone.shouldRender, false);
+
+    const colorOnly = formatZoneQualityLabels({
+      title: "",
+      shortTag: "",
+      grade: focalFlip,
+      isEn: true,
+      omitTitle: true,
+      asProbabilityPercent: true,
+    });
+    assert.equal(colorOnly.label.includes("Support"), false);
+    assert.equal(colorOnly.label.includes("Resistance"), false);
+    assert.ok(colorOnly.label.startsWith("★ A+ · "));
+    assert.ok(colorOnly.label.endsWith("%"));
+    assert.ok(colorOnly.compactLabel.startsWith("★ "));
+    assert.ok(colorOnly.hoverLabel.includes("P(React)"));
+  });
 });

@@ -26,7 +26,12 @@ import type {
   LiquidityPoolSource,
   LiquiditySweepResult,
 } from "@/lib/forex/indicators/suite-engine";
-import { computeSupportResistance, defaultSwingLength } from "@/lib/forex/indicators/support-resistance";
+import {
+  computeSupportResistance,
+  defaultSwingLength,
+  evaluateSrZoneReactions,
+} from "@/lib/forex/indicators/support-resistance";
+import { fitSrReactionModel } from "@/lib/forex/indicators/sr-reaction-ml";
 import { detectSwings } from "@/lib/forex/smc/swing";
 import { detectBosChoch } from "@/lib/forex/smc/bos-choch";
 import { computePremiumDiscount } from "@/lib/forex/smc/premium-discount";
@@ -729,7 +734,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     }
   }
 
-  // 1. Support & Resistance ATR Zones (indicators.sr) — unlimited reachable zones ranked by reaction probability
+  // 1. Support & Resistance Focal Zones (indicators.sr) — key high-reaction zones ranked by reaction probability
   if (indicators.sr) {
     const refPrice =
       typeof options.currentPrice === "number" && Number.isFinite(options.currentPrice) && options.currentPrice > 0
@@ -742,28 +747,63 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           ? refPrice * 0.0025
           : 1;
     const minBandHalf = Math.max(safeAtr * 0.18, refPrice * 0.0005);
+    const maxBandWidth = safeAtr * 1.15;
+
+    const srConfluenceLevels = [...confluenceLevels];
+    if (options.pivot) {
+      for (const lv of [
+        options.pivot.pivot,
+        options.pivot.r1,
+        options.pivot.s1,
+        options.pivot.r2,
+        options.pivot.s2,
+      ]) {
+        if (typeof lv === "number" && Number.isFinite(lv)) srConfluenceLevels.push(lv);
+      }
+    }
+    if (suite?.orderFlow?.vpocs) {
+      for (const vpoc of suite.orderFlow.vpocs) {
+        if (!vpoc.mitigated && Number.isFinite(vpoc.price)) {
+          srConfluenceLevels.push(vpoc.price);
+        }
+      }
+    }
+
+    const ohlcForSr =
+      candles && candles.length >= 15
+        ? candles.map((c) => ({
+            timestamp: toUnixMillis(c.time),
+            open: c.open,
+            high: c.high,
+            low: c.low,
+            close: c.close,
+            volume: c.volume,
+          }))
+        : null;
+
+    const swingLen = defaultSwingLength(options.timeframe ?? "h1");
+    const srMlModel =
+      ohlcForSr && ohlcForSr.length >= 28
+        ? fitSrReactionModel(ohlcForSr, {
+            atrRef: safeAtr,
+            swingLength: swingLen,
+            confluenceLevels: srConfluenceLevels,
+            confluenceBands: smcConfluenceBands,
+          })
+        : null;
 
     const combinedRawLevels = [...(options.srData?.levels ?? [])];
-    if (candles && candles.length >= 15) {
-      const ohlc = candles.map((c) => ({
-        timestamp: toUnixMillis(c.time),
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-        volume: c.volume,
-      }));
-      const swingLen = defaultSwingLength(options.timeframe ?? "h1");
+    if (ohlcForSr) {
       if (combinedRawLevels.length === 0) {
-        const aioSr = computeSupportResistance(ohlc, {
+        const aioSr = computeSupportResistance(ohlcForSr, {
           swingLength: swingLen,
           decimals: options.decimals ?? 5,
           maxLevels: 20,
         });
         combinedRawLevels.push(...aioSr.levels);
       }
-      // Supplement with swing-cluster S/R so multi-touch levels on either side are never missed
-      const swingSr = computeSupportResistance(ohlc, {
+      // Supplement with focal swing-cluster + polarity-flip S/R
+      const swingSr = computeSupportResistance(ohlcForSr, {
         swingLength: swingLen,
         decimals: options.decimals ?? 5,
         maxLevels: 20,
@@ -780,6 +820,27 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       startTime: number;
       touches: number;
       hasAioOrigin: boolean;
+      isMajorSwing: boolean;
+    };
+
+    const clampFocalBand = (
+      kind: "support" | "resistance",
+      rawLo: number,
+      rawHi: number,
+    ): { bottom: number; top: number } => {
+      const lo = Math.min(rawLo, rawHi);
+      const hi = Math.max(rawLo, rawHi);
+      const span = hi - lo;
+      if (span < minBandHalf * 2) {
+        const mid = (lo + hi) / 2;
+        return { bottom: mid - minBandHalf, top: mid + minBandHalf };
+      }
+      if (span > maxBandWidth) {
+        return kind === "resistance"
+          ? { bottom: hi - maxBandWidth, top: hi }
+          : { bottom: lo, top: lo + maxBandWidth };
+      }
+      return { bottom: lo, top: hi };
     };
 
     const rawZones: NormalizedSrZone[] = combinedRawLevels
@@ -787,11 +848,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       .map((lv) => {
         const rawHi = typeof lv.zoneHigh === "number" && Number.isFinite(lv.zoneHigh) ? lv.zoneHigh : lv.price + minBandHalf;
         const rawLo = typeof lv.zoneLow === "number" && Number.isFinite(lv.zoneLow) ? lv.zoneLow : lv.price - minBandHalf;
-        const lo = Math.min(rawLo, rawHi);
-        const hi = Math.max(rawLo, rawHi);
-        const span = hi - lo;
-        const top = span < minBandHalf ? (lo + hi) / 2 + minBandHalf : hi;
-        const bottom = span < minBandHalf ? (lo + hi) / 2 - minBandHalf : lo;
+        const { bottom, top } = clampFocalBand(lv.kind, rawLo, rawHi);
         const idx = typeof lv.index === "number" && candles && lv.index >= 0 && lv.index < candles.length
           ? lv.index
           : Math.max(0, (candles?.length ?? 1) - 48);
@@ -807,26 +864,34 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           startTime,
           touches: lv.touches ?? 1,
           hasAioOrigin: Boolean(lv.pattern),
+          isMajorSwing: Boolean(lv.isMajorSwing),
         };
       });
+
+    const MAX_FOCAL_SR_PER_SIDE = 4;
 
     const mergeAndRankSrSide = (kind: "support" | "resistance") => {
       const dir = kind === "support" ? "bull" : "bear";
       const reachable = rawZones.filter(
         (z) => z.kind === kind && isZoneReachable(z.bottom, z.top, corridor, dir),
       );
-      // Merge overlapping zones on same side (0.75 ATR) while accumulating touches & AIO origin
+      // Merge overlapping / flush detections on same side without inflating fake touches
       reachable.sort((a, b) => a.center - b.center);
       const merged: NormalizedSrZone[] = [];
       for (const z of reachable) {
         const existing = merged.find(
-          (ex) => Math.abs(ex.center - z.center) <= safeAtr * 0.75 || (z.bottom <= ex.top && z.top >= ex.bottom),
+          (ex) =>
+            Math.abs(ex.center - z.center) <= safeAtr * 0.75 ||
+            (z.bottom <= ex.top + safeAtr * 0.15 && z.top >= ex.bottom - safeAtr * 0.15),
         );
         if (existing) {
-          existing.touches = Math.max(existing.touches, z.touches) + 1;
+          const hadAio = existing.hasAioOrigin;
+          const hadMajor = existing.isMajorSwing;
+          existing.touches = Math.max(existing.touches, z.touches);
           existing.hasAioOrigin = existing.hasAioOrigin || z.hasAioOrigin;
+          existing.isMajorSwing = existing.isMajorSwing || z.isMajorSwing;
           existing.startTime = Math.min(existing.startTime, z.startTime);
-          if (z.hasAioOrigin && !existing.hasAioOrigin) {
+          if ((z.hasAioOrigin && !hadAio) || (z.isMajorSwing && !hadMajor)) {
             existing.bottom = z.bottom;
             existing.top = z.top;
             existing.center = z.center;
@@ -836,28 +901,101 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         }
       }
 
-      return merged
-        .map((z) => ({
-          zone: z,
-          grade: scoreSrZoneReaction(
-            { bottom: z.bottom, top: z.top, touches: z.touches, hasAioOrigin: z.hasAioOrigin },
-            { corridor, confluenceLevels, confluenceBands: smcConfluenceBands },
-          ),
-        }))
+      const scored = merged
+        .map((z) => {
+          const metrics = ohlcForSr
+            ? evaluateSrZoneReactions(ohlcForSr, z.bottom, z.top, kind, safeAtr)
+            : null;
+          const startTime =
+            metrics &&
+            candles &&
+            metrics.firstReactionIndex >= 0 &&
+            metrics.firstReactionIndex < candles.length
+              ? Math.min(z.startTime, toUnixSeconds(candles[metrics.firstReactionIndex]!.time))
+              : z.startTime;
+          const zone = { ...z, startTime };
+          const grade = scoreSrZoneReaction(
+            {
+              bottom: zone.bottom,
+              top: zone.top,
+              touches: zone.touches,
+              hasAioOrigin: zone.hasAioOrigin,
+              isMajorSwing: zone.isMajorSwing,
+              ...(metrics
+                ? {
+                    reactionCount: metrics.reactionCount,
+                    isFlip: metrics.isFlip,
+                    hasStrongWick: metrics.hasStrongWick,
+                    maxWickRatio: metrics.maxWickRatio,
+                    departureAtr: metrics.departureAtr,
+                    sliceThroughCount: metrics.sliceThroughCount,
+                    chopped: metrics.chopped,
+                  }
+                : {}),
+            },
+            {
+              corridor,
+              confluenceLevels: srConfluenceLevels,
+              confluenceBands: smcConfluenceBands,
+              srMlModel,
+            },
+          );
+          const priceInside =
+            refPrice > 0 && refPrice >= zone.bottom && refPrice <= zone.top;
+          return { zone, grade, priceInside };
+        })
         .filter(({ grade }) => grade.shouldRender)
-        .sort((a, b) => b.grade.score - a.grade.score);
+        .sort((a, b) => {
+          if (b.grade.score !== a.grade.score) return b.grade.score - a.grade.score;
+          const distA = refPrice > 0 ? Math.abs(a.zone.center - refPrice) : 0;
+          const distB = refPrice > 0 ? Math.abs(b.zone.center - refPrice) : 0;
+          return distA - distB;
+        });
+
+      // Spatial Non-Maximum Suppression: ensure well-spaced focal zones and suppress weak B-tier clutter
+      const minEdgeGap = safeAtr * 0.65;
+      const minCenterGap = safeAtr * 1.1;
+      const selected: typeof scored = [];
+      let highReactionCount = 0;
+
+      for (const candidate of scored) {
+        if (selected.length >= MAX_FOCAL_SR_PER_SIDE) break;
+        if (
+          highReactionCount >= 2 &&
+          candidate.grade.tier === "B" &&
+          candidate.grade.score < 60 &&
+          !candidate.priceInside
+        ) {
+          continue;
+        }
+        const tooClose = selected.some((kept) => {
+          const centerDist = Math.abs(kept.zone.center - candidate.zone.center);
+          const edgeGap =
+            Math.max(kept.zone.bottom, candidate.zone.bottom) -
+            Math.min(kept.zone.top, candidate.zone.top);
+          return centerDist < minCenterGap || edgeGap < minEdgeGap;
+        });
+        if (tooClose) continue;
+        selected.push(candidate);
+        if (candidate.grade.isHighReaction) highReactionCount += 1;
+      }
+
+      return selected;
     };
 
     const supports = mergeAndRankSrSide("support");
     const resistances = mergeAndRankSrSide("resistance");
     const srEndTime = currentChartTime + barStepSec * 10;
 
-    supports.forEach(({ zone: z, grade }, idx) => {
+    supports.forEach(({ zone: z, grade, priceInside }, idx) => {
       const textMeta = formatZoneQualityLabels({
-        title: isEn ? "Support" : "Hỗ Trợ",
-        shortTag: "SUP",
+        title: "",
+        shortTag: "",
         grade,
         isEn,
+        priceInside,
+        omitTitle: true,
+        asProbabilityPercent: true,
       });
       boxes.push({
         id: `sr-sup-${idx}`,
@@ -908,12 +1046,15 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       });
     });
 
-    resistances.forEach(({ zone: z, grade }, idx) => {
+    resistances.forEach(({ zone: z, grade, priceInside }, idx) => {
       const textMeta = formatZoneQualityLabels({
-        title: isEn ? "Resistance" : "Kháng Cự",
-        shortTag: "RES",
+        title: "",
+        shortTag: "",
         grade,
         isEn,
+        priceInside,
+        omitTitle: true,
+        asProbabilityPercent: true,
       });
       boxes.push({
         id: `sr-res-${idx}`,

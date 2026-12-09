@@ -9,8 +9,14 @@ import {
 import {
   computeSupportResistance,
   detectAioSrZones,
+  evaluateSrZoneReactions,
   findSwingPoints,
 } from "./support-resistance";
+import {
+  extractWalkForwardSrSamples,
+  fitSrReactionModel,
+  predictSrZoneProbability,
+} from "./sr-reaction-ml";
 
 describe("resolvePivotAnchor (Pine Auto)", () => {
   it("maps ≤15m → daily, other intraday → weekly, d1 → monthly", () => {
@@ -241,5 +247,140 @@ describe("support-resistance", () => {
       zones.some((z) => z.pattern === "r1" && z.kind === "resistance"),
       `zones=${JSON.stringify(zones)}`,
     );
+  });
+
+  it("audits cooldown-separated reactions, polarity flips, and chopped mid-range zones", () => {
+    const bars: OhlcBar[] = [];
+    const pushBar = (o: number, h: number, l: number, c: number, i: number) => {
+      bars.push({
+        timestamp: Date.UTC(2026, 6, 1, 0, i * 5),
+        open: o,
+        high: h,
+        low: l,
+        close: c,
+      });
+    };
+
+    // Build a series where 105.0 acts as resistance (2 rejections), breaks up to 108, then flips to support
+    const seq: Array<[number, number, number, number]> = [
+      [100, 101, 99.5, 100.5],
+      [100.5, 102, 100, 101.8],
+      [101.8, 105.2, 101.5, 104.2], // Reject #1 (upper wick at 105)
+      [104.2, 104.4, 102.0, 102.3],
+      [102.3, 103.0, 101.5, 102.0],
+      [102.0, 103.2, 101.8, 103.0],
+      [103.0, 104.5, 102.8, 104.0],
+      [104.0, 105.3, 103.5, 104.1], // Reject #2 (upper wick at 105)
+      [104.1, 104.3, 101.2, 101.5],
+      [101.5, 103.5, 101.3, 103.2],
+      [103.2, 106.2, 103.0, 106.0], // Clean breakout above 105
+      [106.0, 107.5, 105.8, 107.2],
+      [107.2, 107.4, 106.0, 106.2],
+      [106.2, 106.5, 104.7, 105.4], // Retest flip as support (lower wick at 105)
+      [105.4, 107.8, 105.2, 107.5],
+      [107.5, 109.0, 107.2, 108.6],
+    ];
+    seq.forEach(([o, h, l, c], i) => pushBar(o, h, l, c, i));
+
+    const flipMetrics = evaluateSrZoneReactions(bars, 104.7, 105.3, "support", 1.2);
+    assert.ok(flipMetrics.reactionCount >= 1);
+    assert.ok(flipMetrics.oppositeCount >= 2);
+    assert.equal(flipMetrics.isFlip, true);
+    assert.equal(flipMetrics.chopped, false);
+    assert.ok(flipMetrics.departureAtr >= 1.5);
+
+    // Build a chopped mid-range series slicing back & forth through 100
+    const chopBars: OhlcBar[] = [];
+    for (let i = 0; i < 20; i++) {
+      const up = i % 2 === 0;
+      chopBars.push({
+        timestamp: Date.UTC(2026, 6, 2, 0, i * 5),
+        open: up ? 98 : 102,
+        high: 102.5,
+        low: 97.5,
+        close: up ? 102.2 : 97.8,
+      });
+    }
+    const chopMetrics = evaluateSrZoneReactions(chopBars, 99.6, 100.4, "resistance", 1.5);
+    assert.equal(chopMetrics.chopped, true);
+    assert.ok(chopMetrics.sliceThroughCount >= 3);
+  });
+
+  it("produces focal rejection bands and flipped S/R levels in swing_cluster", () => {
+    const bars: OhlcBar[] = [];
+    const prices = [
+      100, 101, 102, 105, 103, 101, 100, 102, 105.2, 103, 101, 102, 104, 107, 108, 106, 105.1, 107, 109, 110,
+    ];
+    for (let i = 0; i < prices.length; i++) {
+      const p = prices[i]!;
+      bars.push({
+        timestamp: Date.UTC(2026, 6, 3, 0, i * 5),
+        open: p - 0.3,
+        high: p + 0.5,
+        low: p - 0.5,
+        close: p,
+      });
+    }
+    const sr = computeSupportResistance(bars, {
+      swingLength: 2,
+      decimals: 2,
+      maxLevels: 5,
+      method: "swing_cluster",
+    });
+    assert.equal(sr.method, "swing_cluster");
+    assert.ok(sr.levels.some((lv) => lv.zoneLow !== undefined && lv.zoneHigh !== undefined));
+    // Broken resistance around 105 should appear as flipped support below 110
+    assert.ok(
+      sr.levels.some((lv) => lv.kind === "support" && lv.price >= 104.5 && lv.price <= 106),
+      `levels=${JSON.stringify(sr.levels)}`,
+    );
+  });
+
+  it("extracts walk-forward samples, trains monotonic logistic ML model, and calibrates probabilities", () => {
+    const bars: OhlcBar[] = [];
+    for (let i = 0; i < 160; i++) {
+      const cycle = i % 20;
+      const base =
+        cycle < 10 ? 100 + cycle * 1.1 : 111 - (cycle - 10) * 1.1;
+      bars.push({
+        timestamp: Date.UTC(2026, 6, 4, 0, i * 5),
+        open: base - 0.3,
+        high: base + 0.9,
+        low: base - 0.9,
+        close: base + (cycle < 10 ? 0.3 : -0.3),
+      });
+    }
+
+    const samples = extractWalkForwardSrSamples(bars, { atrRef: 1.5, swingLength: 3 });
+    assert.ok(samples.length >= 8, `expected >= 8 walk-forward samples, got ${samples.length}`);
+
+    const model = fitSrReactionModel(bars, { atrRef: 1.5, swingLength: 3 });
+    assert.ok(model.weights.every((w) => w > 0), "monotonic constraint keeps all weights > 0");
+
+    const highProb = predictSrZoneProbability(model, {
+      reactionCount: 3,
+      isFlip: true,
+      departureAtr: 2.8,
+      maxWickRatio: 0.55,
+      isMajorSwing: true,
+      hasAioOrigin: true,
+      hasConfluence: true,
+      sliceThroughCount: 0,
+    });
+    const lowProb = predictSrZoneProbability(model, {
+      reactionCount: 0,
+      isFlip: false,
+      departureAtr: 0.2,
+      maxWickRatio: 0.1,
+      isMajorSwing: false,
+      hasAioOrigin: false,
+      hasConfluence: false,
+      sliceThroughCount: 3,
+      chopped: true,
+    });
+
+    assert.ok(highProb.probability >= 75 && highProb.probability <= 95);
+    assert.ok(lowProb.probability <= 40);
+    assert.ok(highProb.probability > lowProb.probability + 35);
   });
 });

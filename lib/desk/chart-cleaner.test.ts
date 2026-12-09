@@ -1598,11 +1598,102 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(ress.some((b) => b.bottom <= 2214 && b.top >= 2214), false);
       const expandedSup = sups.find((b) => b.bottom < 2140 && b.top > 2140);
       assert.ok(expandedSup);
-      // High-reaction S/R zones display grade + score badge & reason breakdown in hoverLabel
-      assert.ok(sups[0]!.compactLabel?.startsWith("SUP ★"));
-      assert.ok(sups[0]!.hoverLabel?.includes("/100"));
-      assert.ok(ress[0]!.compactLabel?.startsWith("RES ★"));
-      assert.ok(ress[0]!.hoverLabel?.includes("/100"));
+      // Color-coded S/R zones omit Support/Resistance names and show tier + probability %
+      assert.equal(sups[0]!.label?.includes("Support"), false);
+      assert.equal(sups[0]!.label?.includes("Hỗ Trợ"), false);
+      assert.equal(ress[0]!.label?.includes("Resistance"), false);
+      assert.equal(ress[0]!.label?.includes("Kháng Cự"), false);
+      assert.ok(sups[0]!.compactLabel?.startsWith("★ "));
+      assert.ok(sups[0]!.compactLabel?.endsWith("%"));
+      assert.ok(sups[0]!.hoverLabel?.includes("P(React)"));
+      assert.ok(ress[0]!.compactLabel?.startsWith("★ "));
+      assert.ok(ress[0]!.compactLabel?.endsWith("%"));
+      assert.ok(ress[0]!.hoverLabel?.includes("P(React)"));
+    });
+
+    it("fits walk-forward ML probability on multi-bar OHLC series without saturating at 100%", () => {
+      const longCandles: TradingCandle[] = [];
+      const baseTime = 1710000000;
+      for (let i = 0; i < 160; i++) {
+        // Oscillating range between 3750 and 3780 with clear rejections and occasional chop
+        const phase = i % 24;
+        const mid =
+          phase < 6
+            ? 3752 + phase * 4.5
+            : phase < 12
+              ? 3779 - (phase - 6) * 4.2
+              : phase < 18
+                ? 3754 + (phase - 12) * 3.8
+                : 3776 - (phase - 18) * 4.0;
+        longCandles.push({
+          time: baseTime + i * 300,
+          open: mid - 0.8,
+          high: mid + 2.2,
+          low: mid - 2.1,
+          close: mid + 0.5,
+        });
+      }
+      const lastPrice = longCandles[longCandles.length - 1]!.close;
+      const srBoxes = buildCleanBoxes({
+        indicators: PRESETS.pa_sr,
+        candles: longCandles,
+        currentPrice: lastPrice,
+        atrValue: 3.0,
+        timeframe: "m5",
+        locale: "en",
+      });
+      const zones = srBoxes.filter((b) => b.id.startsWith("sr-"));
+      assert.ok(zones.length >= 1, "expected at least 1 focal ML-scored S/R zone");
+      for (const z of zones) {
+        assert.equal(z.label?.includes("Support"), false);
+        assert.equal(z.label?.includes("Resistance"), false);
+        assert.ok(z.label?.includes("%"), `expected % probability in label: ${z.label}`);
+        assert.equal(z.label?.includes("100%"), false, `probability must be calibrated < 100%: ${z.label}`);
+        assert.ok(z.hoverLabel?.includes("P(React)"), `expected P(React) in hoverLabel: ${z.hoverLabel}`);
+      }
+    });
+
+    it("suppresses overlapping/crowded weak Tier B S/R boxes near focal A+ zones and caps per side", () => {
+      const srBoxes = buildCleanBoxes({
+        indicators: PRESETS.pa_sr,
+        suite: mockSuiteData,
+        srData: {
+          supports: [2154, 2151, 2140, 2125, 2110, 2095],
+          resistances: [2185, 2189, 2205, 2225, 2245, 2265],
+          method: "aio_pattern",
+          swingLength: 5,
+          levels: [
+            // Clustered resistances: A+ at 2185 + weak B crowding right above at 2189 (0.4 ATR gap -> suppressed)
+            { price: 2185, kind: "resistance", touches: 3, zoneLow: 2183, zoneHigh: 2186, index: 2, pattern: "r1" },
+            { price: 2189, kind: "resistance", touches: 2, zoneLow: 2188, zoneHigh: 2191, index: 3 },
+            { price: 2205, kind: "resistance", touches: 3, zoneLow: 2203, zoneHigh: 2206, index: 1, pattern: "r2" },
+            { price: 2225, kind: "resistance", touches: 3, zoneLow: 2223, zoneHigh: 2226, index: 0, pattern: "r1" },
+            { price: 2245, kind: "resistance", touches: 3, zoneLow: 2243, zoneHigh: 2246, index: 0 },
+            { price: 2265, kind: "resistance", touches: 3, zoneLow: 2263, zoneHigh: 2266, index: 0 },
+            // Supports: A+ at 2154 + weak overlapping B at 2151 (suppressed)
+            { price: 2154, kind: "support", touches: 3, zoneLow: 2152, zoneHigh: 2156, index: 0, pattern: "s1" },
+            { price: 2151, kind: "support", touches: 2, zoneLow: 2149, zoneHigh: 2152, index: 1 },
+            { price: 2140, kind: "support", touches: 3, zoneLow: 2138, zoneHigh: 2142, index: 1, pattern: "s2" },
+            { price: 2120, kind: "support", touches: 2, zoneLow: 2118, zoneHigh: 2122, index: 0 },
+          ],
+        },
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 10,
+      });
+
+      const sups = srBoxes.filter((b) => b.id.startsWith("sr-sup-"));
+      const ress = srBoxes.filter((b) => b.id.startsWith("sr-res-"));
+      assert.ok(ress.length <= 4, `expected max 4 resistances, got ${ress.length}`);
+      assert.ok(sups.length <= 4, `expected max 4 supports, got ${sups.length}`);
+      // Crowding weak zone at 2189 (next to A+ 2185) and 2151 (next to A+ 2154) must be suppressed
+      assert.equal(ress.some((b) => b.bottom === 2188 && b.top === 2191), false);
+      assert.equal(sups.some((b) => b.bottom === 2149 && b.top === 2152), false);
+      // Every pair of kept same-side zones maintains clean >= 0.65 ATR edge separation
+      const sortedRes = [...ress].sort((a, b) => a.bottom - b.bottom);
+      for (let i = 1; i < sortedRes.length; i++) {
+        assert.ok(sortedRes[i]!.bottom - sortedRes[i - 1]!.top >= 6.5);
+      }
     });
 
     it("renders BOS/CHoCH/MSS structure breaks and EQ 50% ray in smc_core focus mode", () => {

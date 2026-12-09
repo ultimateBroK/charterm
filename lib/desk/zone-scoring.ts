@@ -1,4 +1,8 @@
 import type { TradingCandle } from "@/lib/charts/types";
+import {
+  predictSrZoneProbability,
+  type SrReactionMlModel,
+} from "@/lib/forex/indicators/sr-reaction-ml";
 
 export type ReachableCorridor = {
   currentPrice: number;
@@ -19,6 +23,10 @@ export type ZoneReactionGrade = {
   visualProximity: number;
   reasonsEn: string[];
   reasonsVi: string[];
+  reactionProbability?: number;
+  mlMode?: "walk_forward_ml" | "prior_calibrated";
+  mlSamplesCount?: number;
+  mlBaseRatePct?: number;
 };
 
 /**
@@ -104,6 +112,7 @@ export type ZoneScoringContext = {
   corridor: ReachableCorridor | null;
   confluenceLevels?: number[];
   confluenceBands?: Array<{ bottom: number; top: number }>;
+  srMlModel?: SrReactionMlModel | null;
 };
 
 function inspectExternalConfluence(
@@ -192,29 +201,80 @@ export function formatZoneQualityLabels(params: {
   isEn: boolean;
   priceInside?: boolean;
   midlineSummary?: string;
+  omitTitle?: boolean;
+  asProbabilityPercent?: boolean;
 }): {
   label: string;
   compactLabel: string;
   hoverLabel: string;
 } {
-  const { title, shortTag, grade, isEn, priceInside, midlineSummary } = params;
+  const {
+    title,
+    shortTag,
+    grade,
+    isEn,
+    priceInside,
+    midlineSummary,
+    omitTitle,
+    asProbabilityPercent,
+  } = params;
   const reasons = isEn ? grade.reasonsEn : grade.reasonsVi;
   const reasonText = reasons.length > 0 ? reasons.join(" + ") : isEn ? "Active" : "Hoạt động";
+
+  const pctValue = grade.reactionProbability ?? Math.min(95, grade.score);
+  const scoreDisplay = asProbabilityPercent ? `${pctValue}%` : `(${grade.score})`;
+
+  if (omitTitle) {
+    let label: string;
+    let compactLabel: string;
+    if (grade.tier === "A+" || grade.tier === "A") {
+      label = `★ ${grade.tier} · ${pctValue}%`;
+      compactLabel = `★ ${pctValue}%`;
+    } else if (grade.tier === "B") {
+      label = `B · ${pctValue}%`;
+      compactLabel = `${pctValue}%`;
+    } else if (priceInside) {
+      label = `${isEn ? "Retest" : "Đang test"} · ${pctValue}%`;
+      compactLabel = `${pctValue}%`;
+    } else {
+      label = `${pctValue}%`;
+      compactLabel = `${pctValue}%`;
+    }
+
+    const mlTag =
+      grade.mlMode === "walk_forward_ml" && grade.mlSamplesCount
+        ? `ML (n=${grade.mlSamplesCount}, base ${grade.mlBaseRatePct ?? 50}%)`
+        : isEn
+          ? "Calibrated P(React)"
+          : "Xác suất P(Phản ứng)";
+    const hoverParts = [
+      `${grade.tier} · ${pctValue}% P(React)`,
+      mlTag,
+      reasonText,
+    ];
+    if (midlineSummary) hoverParts.push(midlineSummary);
+
+    return {
+      label,
+      compactLabel,
+      hoverLabel: hoverParts.join(" · "),
+    };
+  }
 
   let label: string;
   let compactLabel: string;
   if (grade.tier === "A+" || grade.tier === "A") {
-    label = `${title} ★ ${grade.tier} (${grade.score})`;
-    compactLabel = `${shortTag} ★${grade.score}`;
+    label = `${title} ★ ${grade.tier} ${scoreDisplay}`;
+    compactLabel = `${shortTag} ★${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   } else if (grade.tier === "B") {
-    label = `${title} · B (${grade.score})`;
-    compactLabel = `${shortTag} B${grade.score}`;
+    label = `${title} · B ${scoreDisplay}`;
+    compactLabel = `${shortTag} B${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   } else if (priceInside) {
     label = `${title} · ${isEn ? "Retest" : "Đang test"}`;
-    compactLabel = `${shortTag} ${grade.score}`;
+    compactLabel = `${shortTag} ${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   } else {
-    label = `${title} (${grade.score})`;
-    compactLabel = `${shortTag} ${grade.score}`;
+    label = `${title} ${scoreDisplay}`;
+    compactLabel = `${shortTag} ${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   }
 
   const hoverParts = [`${title} · ${grade.tier} ${grade.score}/100`, reasonText];
@@ -325,8 +385,9 @@ export function scoreSmcZoneReaction(
 }
 
 /**
- * Scores Support / Resistance zones by reaction probability:
- * multi-touch count, AIO institutional breakout origin, cross-school confluence, and touch proximity.
+ * Scores Support / Resistance zones by empirical ML reaction probability:
+ * walk-forward Logistic Regression + Beta-Binomial posterior over real OHLC rejections,
+ * S/R polarity flips, wick absorption, departure impulse (ATR), major swings, and confluence.
  */
 export function scoreSrZoneReaction(
   zone: {
@@ -334,10 +395,17 @@ export function scoreSrZoneReaction(
     top: number;
     touches?: number;
     hasAioOrigin?: boolean;
+    reactionCount?: number;
+    isFlip?: boolean;
+    hasStrongWick?: boolean;
+    maxWickRatio?: number;
+    departureAtr?: number;
+    sliceThroughCount?: number;
+    chopped?: boolean;
+    isMajorSwing?: boolean;
   },
   ctx: ZoneScoringContext,
 ): ZoneReactionGrade {
-  let score = 0;
   const reasonsEn: string[] = [];
   const reasonsVi: string[] = [];
   const priceInside =
@@ -345,6 +413,108 @@ export function scoreSrZoneReaction(
     ctx.corridor.currentPrice >= Math.min(zone.bottom, zone.top) &&
     ctx.corridor.currentPrice <= Math.max(zone.bottom, zone.top);
 
+  const conf = inspectExternalConfluence(zone.bottom, zone.top, ctx);
+  const hasConfluence = conf.hasLevel || conf.hasBand;
+  const hasMeasuredReactions = typeof zone.reactionCount === "number";
+
+  if (hasMeasuredReactions) {
+    const reactions = zone.reactionCount ?? 0;
+    if (reactions >= 3) {
+      reasonsEn.push(`${reactions} Reactions`);
+      reasonsVi.push(`${reactions} phản ứng`);
+    } else if (reactions === 2) {
+      reasonsEn.push("2 Reactions");
+      reasonsVi.push("2 phản ứng");
+    } else if (reactions === 1) {
+      reasonsEn.push("1 Reaction");
+      reasonsVi.push("1 phản ứng");
+    }
+    if (zone.isFlip) {
+      reasonsEn.push("S/R Flip");
+      reasonsVi.push("Đảo vai trò");
+    }
+    if (zone.hasStrongWick) {
+      reasonsEn.push("Wick Reject");
+      reasonsVi.push("Rút râu mạnh");
+    }
+    if (typeof zone.departureAtr === "number") {
+      if (zone.departureAtr >= 3.5) {
+        reasonsEn.push("Explosive Impulse");
+        reasonsVi.push("Xung lực cực mạnh");
+      } else if (zone.departureAtr >= 2.2) {
+        reasonsEn.push("Strong Impulse");
+        reasonsVi.push("Đẩy giá mạnh");
+      } else if (zone.departureAtr >= 1.15) {
+        reasonsEn.push("Impulse");
+        reasonsVi.push("Phản ứng tốt");
+      }
+    }
+    if (zone.isMajorSwing) {
+      reasonsEn.push("Major Swing");
+      reasonsVi.push("Đỉnh/Đáy chính");
+    }
+    if (zone.hasAioOrigin) {
+      reasonsEn.push("AIO Break");
+      reasonsVi.push("Phá AIO");
+    }
+    if (hasConfluence) {
+      if (conf.hasLevel && conf.hasBand) {
+        reasonsEn.push("HTF + SMC");
+        reasonsVi.push("Hợp lưu HTF+SMC");
+      } else if (conf.hasLevel) {
+        reasonsEn.push("HTF");
+        reasonsVi.push("Hợp lưu HTF");
+      } else {
+        reasonsEn.push("SMC POI");
+        reasonsVi.push("Trùng OB/FVG");
+      }
+    }
+    if (ctx.corridor) {
+      const distAtr =
+        distanceToPriceRange(zone.bottom, zone.top, ctx.corridor.currentPrice) /
+        ctx.corridor.atrRef;
+      if (distAtr <= 3) {
+        reasonsEn.push("Near");
+        reasonsVi.push("Sát giá");
+      }
+    }
+
+    const prediction = predictSrZoneProbability(ctx.srMlModel, {
+      reactionCount: reactions,
+      isFlip: Boolean(zone.isFlip),
+      departureAtr: zone.departureAtr ?? 0,
+      maxWickRatio:
+        typeof zone.maxWickRatio === "number"
+          ? zone.maxWickRatio
+          : zone.hasStrongWick
+            ? 0.55
+            : 0.15,
+      isMajorSwing: Boolean(zone.isMajorSwing),
+      hasAioOrigin: Boolean(zone.hasAioOrigin),
+      hasConfluence,
+      sliceThroughCount: zone.sliceThroughCount ?? 0,
+      chopped: zone.chopped,
+    });
+
+    const baseGrade = gradeFromScore(
+      prediction.probability,
+      zone.bottom,
+      zone.top,
+      ctx.corridor,
+      priceInside,
+      reasonsEn,
+      reasonsVi,
+    );
+    return {
+      ...baseGrade,
+      reactionProbability: prediction.probability,
+      mlMode: prediction.mode,
+      mlSamplesCount: prediction.samplesCount,
+      mlBaseRatePct: prediction.baseRatePct,
+    };
+  }
+
+  let score = 0;
   const touches = zone.touches ?? 1;
   if (touches >= 3) {
     score += 44;
@@ -365,9 +535,13 @@ export function scoreSrZoneReaction(
     reasonsEn.push("AIO Break");
     reasonsVi.push("Phá AIO");
   }
+  if (zone.isMajorSwing) {
+    score += 8;
+    reasonsEn.push("Major Swing");
+    reasonsVi.push("Đỉnh/Đáy chính");
+  }
 
-  const conf = inspectExternalConfluence(zone.bottom, zone.top, ctx);
-  if (conf.hasLevel || conf.hasBand) {
+  if (hasConfluence) {
     score += 27;
     if (conf.hasLevel && conf.hasBand) {
       reasonsEn.push("HTF + SMC");
@@ -398,7 +572,13 @@ export function scoreSrZoneReaction(
     score += 10;
   }
 
-  return gradeFromScore(
+  if (zone.chopped) {
+    score -= 45;
+  } else if (typeof zone.sliceThroughCount === "number" && zone.sliceThroughCount > 1) {
+    score -= (zone.sliceThroughCount - 1) * 10;
+  }
+
+  const baseGrade = gradeFromScore(
     score,
     zone.bottom,
     zone.top,
@@ -407,4 +587,9 @@ export function scoreSrZoneReaction(
     reasonsEn,
     reasonsVi,
   );
+  return {
+    ...baseGrade,
+    reactionProbability: Math.max(5, Math.min(95, baseGrade.score)),
+    mlMode: "prior_calibrated",
+  };
 }
