@@ -47,6 +47,7 @@ export interface PlaybookStageReport {
     | "sizing_sl_anti_dca"
     | "backtest_mae_mfe";
   playbookSection: string;
+  playbookSectionEn?: string;
   titleVi: string;
   titleEn: string;
   questionVi: string;

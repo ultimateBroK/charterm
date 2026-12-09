@@ -1641,10 +1641,12 @@ function stageReport(
     : status === "warn"
       ? { vi: "CHỜ XÁC NHẬN", en: "WAIT FOR CONFIRMATION" }
       : { vi: "VI PHẠM LUẬT", en: "RULE BREACH" };
+  const playbookSectionEn = playbookSection.replace(/^Mục\s*/i, "Sec ");
   return {
     stageNumber,
     id,
     playbookSection,
+    playbookSectionEn,
     titleVi,
     titleEn,
     questionVi,

@@ -168,7 +168,7 @@ export function buildPlaybookChartOverlays(
   candles: TradingCandle[],
   isVi: boolean,
   layer: PlaybookChartLayer = "all",
-  options?: { isDark?: boolean },
+  options?: { isDark?: boolean; showTerminalHistory?: boolean },
 ): PlaybookChartOverlays {
   const boxes: TradingBox[] = [];
   const bands: TradingBand[] = [];
@@ -577,13 +577,56 @@ export function buildPlaybookChartOverlays(
 
   if (showExecution) {
     if (tracked && tracked.entryPrice > 0 && tracked.stopLoss > 0) {
-      const trackedOverlays = buildTrackedSignalChartOverlays(tracked, candles, decimals, isVi, {
-        filterPrice: inChartContext,
-        isDark,
-      });
-      boxes.push(...trackedOverlays.boxes);
-      segments.push(...trackedOverlays.segments);
-      markers.push(...trackedOverlays.markers);
+      const showFullTerminal = options?.showTerminalHistory !== false || layer === "execution";
+      if (tracked.isTerminal && !showFullTerminal) {
+        const hitSec = snapToCandleTimeSec(candles, tracked.hitTime);
+        if (hitSec) {
+          const isBuy = tracked.stance === "buy";
+          const isWin = tracked.status === "TP2_HIT" || tracked.status === "BE_HIT";
+          const isSl = tracked.status === "SL_HIT" || tracked.status === "INVALIDATED";
+          const hitClock = formatClockShort(tracked.hitTime);
+          const outcomeTag =
+            tracked.status === "TP2_HIT"
+              ? "TP2"
+              : tracked.status === "BE_HIT"
+                ? "BE"
+                : tracked.status === "SL_HIT"
+                  ? "SL"
+                  : isVi
+                    ? "HỦY"
+                    : "VOID";
+          const rStr =
+            typeof tracked.realizedRr === "number" && Number.isFinite(tracked.realizedRr)
+              ? ` ${tracked.realizedRr >= 0 ? "+" : ""}${tracked.realizedRr.toFixed(1)}R`
+              : "";
+          markers.push({
+            time: hitSec,
+            position: isWin ? (isBuy ? "aboveBar" : "belowBar") : isBuy ? "belowBar" : "aboveBar",
+            color: isWin
+              ? isDark
+                ? "#22c55e"
+                : "#15803d"
+              : isSl
+                ? isDark
+                  ? "#f43f5e"
+                  : "#be123c"
+                : isDark
+                  ? "#f59e0b"
+                  : "#92400e",
+            shape: "square",
+            text: `${outcomeTag}${rStr}${hitClock ? ` ${hitClock}` : ""}`,
+            price: tracked.hitPrice ?? tracked.entryPrice,
+          });
+        }
+      } else {
+        const trackedOverlays = buildTrackedSignalChartOverlays(tracked, candles, decimals, isVi, {
+          filterPrice: inChartContext,
+          isDark,
+        });
+        boxes.push(...trackedOverlays.boxes);
+        segments.push(...trackedOverlays.segments);
+        markers.push(...trackedOverlays.markers);
+      }
     } else if (sizing.entryPrice > 0 && sizing.stopLoss > 0) {
       const isExecutable = report.topVerdict.executable;
       const showPlannedLevels = isExecutable || layer === "execution";

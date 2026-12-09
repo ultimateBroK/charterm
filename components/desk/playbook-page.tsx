@@ -780,7 +780,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   return (
     <div
       data-testid="playbook-page"
-      className="flex flex-col min-w-0 w-full lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden p-1.5 sm:p-2 gap-1.5"
+      className="flex flex-col min-w-0 w-full lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden p-1.5 sm:p-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-2 gap-1.5"
     >
       <h1 className="sr-only">
         {isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"}

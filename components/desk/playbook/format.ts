@@ -183,8 +183,8 @@ function formatClockHhMm(ts: number, timeZone: string): string {
 }
 
 function statusLabels(status: PlaybookStageStatus): { vi: string; en: string } {
-  if (status === "pass") return { vi: "Đạt chuẩn", en: "Qualified" };
-  if (status === "warn") return { vi: "Chờ xác nhận", en: "Wait for confirmation" };
+  if (status === "pass") return { vi: "Đạt cổng", en: "Gate Pass" };
+  if (status === "warn") return { vi: "Chờ xác nhận", en: "Wait" };
   return { vi: "Chặn", en: "Blocked" };
 }
 

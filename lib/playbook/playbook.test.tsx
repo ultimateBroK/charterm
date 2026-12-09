@@ -803,13 +803,13 @@ describe("Playbook page SSR", () => {
     expect(html).toContain("SWEEP LOW");
     expect(html).toContain("NOW");
 
-    // Verify all 4 POI backdrop rects have distinct Y positions spaced >= 24px apart (19px height + 5px gap)
-    const ys = Array.from(html.matchAll(/<rect x="10" y="([\d.]+)" width="150" height="19"/g))
+    // Verify all 4 POI backdrop rects have distinct Y positions spaced >= 23px apart (18px height + 5px gap)
+    const ys = Array.from(html.matchAll(/<rect x="6" y="([\d.]+)" width="194" height="18"/g))
       .map((m) => Number(m[1]))
       .filter((v, idx, arr) => arr.indexOf(v) === idx);
     expect(ys).toHaveLength(4);
     for (let i = 1; i < ys.length; i++) {
-      expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(24 - 1e-6);
+      expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(23 - 1e-6);
     }
   });
 
@@ -1279,8 +1279,8 @@ describe("Playbook page SSR", () => {
     expect(funnelHtml).toContain('data-testid="playbook-funnel-dock"');
     expect(funnelHtml).toContain("@container/inspector");
     expect(funnelHtml).toContain('data-slot="inspector-fit"');
-    expect(funnelHtml).toContain("max-lg:flex-row");
-    expect(funnelHtml).toContain("lg:flex-col");
+    expect(funnelHtml).toContain("w-full flex-col items-stretch");
+    expect(funnelHtml).toContain("w-full flex-row justify-between");
     expect(funnelHtml).not.toContain("h-[216px]");
 
     for (let stage = 1; stage <= 8; stage++) {
@@ -1684,5 +1684,110 @@ describe("Playbook page SSR", () => {
     );
     expect(btSrc).toContain("setSelectedTrade(null)");
     expect(btSrc).toContain("setTradePage(1)");
+  });
+
+  it("applies 9-tier ghost collapsing, antislop copy, and mobile safe-area layout on /playbook", async () => {
+    const lastBar = fixture.recentCandles![fixture.recentCandles!.length - 1]!;
+    const prevBar = fixture.recentCandles![fixture.recentCandles!.length - 2]!;
+    const slHitSignal = decorateTrackedSignal({
+      id: "sig-sl-hit-9tier",
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      htfTimeframe: "h4",
+      executionModel: "limit_ce",
+      setup: "smc_a_sequence",
+      setupNameVi: "Chuỗi A SMC",
+      setupNameEn: "SMC Sequence A",
+      stance: "sell",
+      confirmedBarTime: prevBar.timestamp,
+      entryPrice: 4065,
+      entryMin: 4064,
+      entryMax: 4066,
+      stopLoss: 4082,
+      activeStopLoss: 4082,
+      takeProfit1: 4031,
+      takeProfit2: 4014,
+      rrRatio: 2.0,
+      lotSize: 0.03,
+      riskUsd: 50,
+      riskPercent: 0.5,
+      accountBalance: 10_000,
+      scoreTotal: 6,
+      scoreGrade: "B",
+      scorecardJson: "{}",
+      status: "SL_HIT",
+      entryFilledAt: prevBar.timestamp,
+      entryFilledPrice: 4065,
+      tp1HitAt: null,
+      invalidationReason: "SL hit",
+      barsElapsed: 2,
+      maxPendingBars: 10,
+      currentPrice: 4085,
+      hitPrice: 4082,
+      hitTime: new Date(lastBar.timestamp).toISOString(),
+      pnlPips: -170,
+      realizedRr: -1.0,
+      maxFavorablePips: 20,
+      maxAdversePips: 170,
+      dispatchedToTelegram: false,
+      dispatchedToMt5: false,
+      mt5Ticket: null,
+      notesVi: [],
+      createdAt: new Date(prevBar.timestamp).toISOString(),
+      evaluatedAt: new Date(lastBar.timestamp).toISOString(),
+    });
+    const slReport: PlaybookTelemetryReport = { ...fixture, trackedSignal: slHitSignal };
+    const candles = toPlaybookTradingCandles(slReport.recentCandles);
+
+    // Tier 4 ghost mode hides stale rays by default while preserving a single outcome marker
+    const ghostOverlays = buildPlaybookChartOverlays(slReport, candles, true, "all", {
+      showTerminalHistory: false,
+    });
+    expect(ghostOverlays.segments.some((s) => s.id.startsWith("playbook-exec-"))).toBe(false);
+    expect(ghostOverlays.markers.some((m) => m.text?.includes("SL -1.0R"))).toBe(true);
+
+    // Toggling history reveals full dimmed terminal rays
+    const fullHistOverlays = buildPlaybookChartOverlays(slReport, candles, true, "all", {
+      showTerminalHistory: true,
+    });
+    expect(fullHistOverlays.segments.some((s) => s.id === "playbook-exec-sl")).toBe(true);
+
+    const root = createRootRoute({
+      component: () => (
+        <I18nProvider locale="en">
+          <PlaybookPage initialReport={slReport} />
+        </I18nProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/playbook"] }),
+    });
+    await router.load();
+    const htmlEn = renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+
+    // Collapsed terminal Command Deck + antislop copy + clear Gate vs Pass separation + mobile safe bottom padding
+    expect(htmlEn).not.toContain('data-testid="playbook-live-r"');
+    expect(htmlEn).toContain("Last");
+    expect(htmlEn).toContain("Range Map");
+    expect(htmlEn).toContain("Key Levels");
+    expect(htmlEn).toContain("Rule Checks");
+    expect(htmlEn).toContain("Common Miss");
+    expect(htmlEn).toContain("01");
+    expect(htmlEn).toContain("Struct");
+    expect(htmlEn).toContain("Pass ");
+    expect(htmlEn).toContain("Sec 3");
+    expect(htmlEn).not.toContain("Mục 3");
+    const inspectorFitSlice = htmlEn.slice(htmlEn.indexOf('data-slot="inspector-fit"'));
+    expect(inspectorFitSlice).toContain("lg:overflow-y-auto");
+    expect(inspectorFitSlice.slice(0, 260)).not.toContain("lg:overflow-hidden");
+    expect(htmlEn).not.toContain("CLOSED BAR");
+    expect(htmlEn).not.toContain("Visual Schematic");
+    expect(htmlEn).not.toContain("Gate Telemetry");
+    expect(htmlEn).not.toContain("Sec 13");
+    expect(htmlEn).toContain("pb-[calc(4.5rem+env(safe-area-inset-bottom))]");
+    expect(htmlEn).toContain('viewBox="0 0 320 156"');
+    expect(htmlEn).toContain("w-full h-auto block");
+    expect(htmlEn).not.toContain("aspect-[3/2] max-h-");
   });
 });

@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangleIcon,
   CandlestickChartIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   ClockIcon,
   CrosshairIcon,
   GitBranchIcon,
@@ -56,13 +54,13 @@ export const MARKET_READ_MAX_STAGE = 5;
 
 const GATE_META: Record<
   number,
-  { vi: string; en: string; Icon: typeof GitBranchIcon }
+  { vi: string; en: string; visualVi: string; visualEn: string; Icon: typeof GitBranchIcon }
 > = {
-  1: { vi: "Cấu trúc", en: "Struct", Icon: GitBranchIcon },
-  2: { vi: "Vùng POI", en: "POI", Icon: LayersIcon },
-  3: { vi: "Nến", en: "Candle", Icon: CandlestickChartIcon },
-  4: { vi: "Phiên", en: "Timing", Icon: ClockIcon },
-  5: { vi: "Setup", en: "Setups", Icon: CrosshairIcon },
+  1: { vi: "Cấu trúc", en: "Struct", visualVi: "Bản đồ biên độ", visualEn: "Range Map", Icon: GitBranchIcon },
+  2: { vi: "Vùng POI", en: "POI", visualVi: "Bản đồ vùng giá", visualEn: "Zone Map", Icon: LayersIcon },
+  3: { vi: "Nến", en: "Candle", visualVi: "Cấu trúc nến", visualEn: "Candle Shape", Icon: CandlestickChartIcon },
+  4: { vi: "Phiên", en: "Timing", visualVi: "Đồng hồ phiên", visualEn: "Session Clock", Icon: ClockIcon },
+  5: { vi: "Setup", en: "Setups", visualVi: "Ma trận setup", visualEn: "Setup Matrix", Icon: CrosshairIcon },
 };
 
 function computePlaybookChartViewport(
@@ -111,6 +109,7 @@ export function PlaybookFunnelView({
   const isDark = resolvedTheme !== "light";
   const [selectedStageNumber, setSelectedStageNumber] = useState<number>(1);
   const [layer, setLayer] = useState<PlaybookChartLayer>("all");
+  const [showHistory, setShowHistory] = useState(false);
   const [chartExpanded, setChartExpanded] = useState(false);
   const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
   const [chartActiveDrawingTool, setChartActiveDrawingTool] = useState<ChartDrawingTool>("cursor");
@@ -141,8 +140,12 @@ export function PlaybookFunnelView({
   const tradingCandles = useMemo(() => toPlaybookTradingCandles(report.recentCandles), [report.recentCandles]);
   const latestCandle = tradingCandles.length > 0 ? tradingCandles[tradingCandles.length - 1] : null;
   const overlays = useMemo(
-    () => buildPlaybookChartOverlays(report, tradingCandles, isVi, layer, { isDark }),
-    [isDark, isVi, layer, report, tradingCandles],
+    () =>
+      buildPlaybookChartOverlays(report, tradingCandles, isVi, layer, {
+        isDark,
+        showTerminalHistory: showHistory,
+      }),
+    [isDark, isVi, layer, report, showHistory, tradingCandles],
   );
 
   const marketStages = useMemo(
@@ -170,16 +173,6 @@ export function PlaybookFunnelView({
     [isLive, report.symbol, report.timeframe],
   );
 
-  const stepStage = (delta: -1 | 1) => {
-    const count = marketStages.length || MARKET_READ_MAX_STAGE;
-    setSelectedStageNumber((prev) => {
-      const next = prev + delta;
-      if (next < 1) return count;
-      if (next > count) return 1;
-      return next;
-    });
-  };
-
   return (
     <div
       className={cn(
@@ -195,7 +188,7 @@ export function PlaybookFunnelView({
         panelTestId="playbook-chart-panel"
         toolbarTestId="playbook-chart-toolbar"
         className="lg:h-full"
-        panelClassName="min-h-[280px] sm:min-h-[380px] lg:min-h-0"
+        panelClassName="min-h-[300px] sm:min-h-[380px] lg:min-h-0"
         measureActive={chartActiveDrawingTool === "measure"}
         onToggleMeasure={() =>
           setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
@@ -251,7 +244,7 @@ export function PlaybookFunnelView({
                 {structure.lastBreakType}
               </Badge>
             ) : null}
-            {report.trackedSignal ? (
+            {report.trackedSignal && !report.trackedSignal.isTerminal ? (
               <Badge
                 variant={signalStatusBadgeVariant(report.trackedSignal.status)}
                 size="sm"
@@ -264,10 +257,10 @@ export function PlaybookFunnelView({
           </>
         }
         controlsSlot={
-          <>
+          <div className="flex items-center gap-1 min-w-0 max-w-full overflow-x-auto">
             <ButtonGroup
               aria-label={isVi ? "Lớp biểu đồ Playbook" : "Playbook chart overlays"}
-              className="h-7 rounded-lg border-border/75 bg-background/60 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:gap-0.5 [&>*]:rounded-md shrink-0"
+              className="h-9 sm:h-7 rounded-lg border-border/75 bg-background/60 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:gap-0.5 [&>*]:rounded-md shrink-0"
             >
               {LAYER_OPTIONS.map((option) => (
                 <Button
@@ -278,7 +271,7 @@ export function PlaybookFunnelView({
                   aria-pressed={layer === option.id}
                   onClick={() => setLayer(option.id)}
                   className={cn(
-                    "h-[22px] min-h-0 px-2 text-xs font-medium touch-manipulation",
+                    "h-8 sm:h-[22px] min-h-0 px-2.5 sm:px-2 text-xs font-medium touch-manipulation",
                     layer === option.id && "text-primary font-semibold",
                   )}
                 >
@@ -286,7 +279,28 @@ export function PlaybookFunnelView({
                 </Button>
               ))}
             </ButtonGroup>
-          </>
+
+            {report.trackedSignal?.isTerminal ? (
+              <Button
+                type="button"
+                variant={showHistory ? "secondary" : "ghost"}
+                size="xs"
+                aria-pressed={showHistory}
+                onClick={() => setShowHistory((v) => !v)}
+                title={
+                  isVi
+                    ? "Bật hoặc tắt đường lệnh đã đóng (Tầng 4)"
+                    : "Show or hide closed trade rays (Tier 4)"
+                }
+                className={cn(
+                  "h-9 sm:h-7 px-2 rounded-lg border border-border/70 text-[11px] font-medium shrink-0 touch-manipulation",
+                  showHistory ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {isVi ? "Lịch sử" : "Hist"}
+              </Button>
+            ) : null}
+          </div>
         }
         footerSlot={
           <footer className="shrink-0 flex items-center justify-between gap-2 border-t border-border/60 bg-card/75 px-2.5 py-1 min-h-8">
@@ -330,7 +344,7 @@ export function PlaybookFunnelView({
           </footer>
         }
       >
-        <div className="relative h-[280px] sm:h-[380px] lg:flex-1 lg:min-h-0">
+        <div className="relative h-[clamp(300px,44dvh,380px)] sm:h-[380px] lg:flex-1 lg:min-h-0">
           {tradingCandles.length > 0 ? (
             <AuroraChart
               candles={tradingCandles}
@@ -380,62 +394,42 @@ export function PlaybookFunnelView({
                 setSelectedStageNumber(num);
               }
             }}
-            className="flex-1 min-h-0 w-full max-lg:flex-col lg:flex-row items-stretch gap-1.5"
+            className="flex-1 min-h-0 w-full flex-col items-stretch gap-1.5"
           >
-            <Inspector.Rail
-              aria-label={isVi ? "5 tầng đọc thị trường Price Action" : "5 Price Action market read gates"}
-              className="rounded-2xl border border-border/80 bg-card shadow-none ring-0 max-lg:w-full max-lg:flex-row max-lg:justify-between max-lg:px-1.5 max-lg:py-1 max-lg:gap-0.5 lg:w-auto lg:flex-col lg:p-1 lg:gap-0.5"
-            >
-              {marketStages.map((stage) => {
-                const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
-                const GateIcon = meta.Icon;
-                const dotTone =
-                  stage.status === "pass"
-                    ? "bg-bull"
-                    : stage.status === "warn"
-                      ? "bg-warn"
-                      : "bg-bear";
-                return (
-                  <Inspector.Tab
-                    key={stage.id}
-                    value={String(stage.stageNumber)}
-                    label={`0${stage.stageNumber} · ${isVi ? meta.vi : meta.en} (${isVi ? stage.statusLabelVi : stage.statusLabelEn})`}
-                    className="max-lg:flex-1 max-lg:h-8 max-lg:w-auto lg:size-8 xl:size-9 rounded-xl relative"
-                  >
-                    <GateIcon className="size-4" aria-hidden="true" />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute bottom-1 right-1 size-1.5 rounded-full ring-1 ring-background",
-                        dotTone,
-                      )}
-                    />
-                  </Inspector.Tab>
-                );
-              })}
-            </Inspector.Rail>
-
-            <div className="@container/inspector flex-1 min-w-0 min-h-0 h-full flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
-              <Inspector.Panel className="flex-1 min-h-0 min-w-0 w-auto rounded-none border-0 bg-transparent shadow-none ring-0">
+            <div className="@container/inspector flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
+              <Inspector.Panel className="flex-1 min-h-0 min-w-0 w-auto flex flex-col rounded-none border-0 bg-transparent shadow-none ring-0">
                 {marketStages.map((stage) => {
                   const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
                   const GateIcon = meta.Icon;
+                  const sectionLabel = isVi
+                    ? stage.playbookSection
+                    : (stage.playbookSectionEn ?? stage.playbookSection.replace(/^Mục\s*/i, "Sec "));
                   return (
                     <Inspector.Page
                       key={stage.id}
                       value={String(stage.stageNumber)}
                       scrollable={false}
-                      contentClassName="flex-1 min-h-0 flex flex-col justify-between gap-0 px-3.5 py-[clamp(8px,1.2dvh,14px)] max-lg:overflow-visible lg:overflow-hidden [@media(max-height:600px)]:overflow-y-auto"
+                      className="min-h-0 flex-1 flex flex-col"
+                      contentClassName="flex-1 min-h-0 flex flex-col justify-start gap-[clamp(4px,0.7dvh,8px)] px-3.5 py-[clamp(8px,1.1dvh,12px)] max-lg:overflow-visible lg:overflow-y-auto overscroll-contain"
                     >
                       {/* Active Gate Header */}
-                      <div className="shrink-0 space-y-1 pb-[clamp(4px,0.75dvh,8px)]">
+                      <div className="shrink-0 space-y-1 pb-[clamp(2px,0.5dvh,6px)]">
                         <div className="flex items-center justify-between gap-2 min-w-0">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <GateIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                             <span className="font-mono text-xs font-bold text-primary shrink-0">
                               0{stage.stageNumber}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground shrink-0">
+                            <span
+                              title={
+                                isLive
+                                  ? isVi
+                                    ? "Đang cập nhật theo dữ liệu giá trực tiếp"
+                                    : "Live stream connected"
+                                  : undefined
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground shrink-0"
+                            >
                               <span
                                 className={cn(
                                   "size-1.5 rounded-full",
@@ -443,7 +437,7 @@ export function PlaybookFunnelView({
                                 )}
                                 aria-hidden="true"
                               />
-                              {isLive ? "LIVE" : stage.playbookSection}
+                              {sectionLabel}
                             </span>
                           </div>
 
@@ -464,14 +458,14 @@ export function PlaybookFunnelView({
                         </p>
                       </div>
 
-                      <Inspector.Separator className="my-[clamp(4px,0.85dvh,10px)]" />
+                      <Inspector.Separator className="my-[clamp(2px,0.5dvh,6px)]" />
 
-                      {/* Live Schematic */}
-                      <Inspector.Section className="shrink-0 py-[clamp(2px,0.45dvh,6px)]">
-                        <Inspector.SectionTitle className="min-h-6 text-[13px] font-medium text-foreground">
-                          {isVi ? "Mô phỏng cấu trúc" : "Visual Schematic"}
+                      {/* Gate Visual */}
+                      <Inspector.Section className="shrink-0 py-[clamp(2px,0.35dvh,4px)]">
+                        <Inspector.SectionTitle className="min-h-5 text-[13px] font-medium text-foreground">
+                          {isVi ? meta.visualVi : meta.visualEn}
                         </Inspector.SectionTitle>
-                        <Inspector.SectionContent className="gap-1.5 pt-[clamp(4px,0.7dvh,8px)]">
+                        <Inspector.SectionContent className="gap-1.5 pt-[clamp(3px,0.5dvh,6px)]">
                           <PlaybookStageVisual
                             report={report}
                             stageNumber={stage.stageNumber}
@@ -481,15 +475,15 @@ export function PlaybookFunnelView({
                         </Inspector.SectionContent>
                       </Inspector.Section>
 
-                      <Inspector.Separator className="my-[clamp(4px,0.85dvh,10px)]" />
+                      <Inspector.Separator className="my-[clamp(2px,0.5dvh,6px)]" />
 
-                      {/* Key-Value Telemetry */}
-                      <Inspector.Section className="shrink-0 py-[clamp(2px,0.45dvh,6px)]">
-                        <Inspector.SectionTitle className="min-h-6 text-[13px] font-medium text-foreground">
-                          {isVi ? "Thông số tầng" : "Gate Telemetry"}
+                      {/* Key Levels */}
+                      <Inspector.Section className="shrink-0 py-[clamp(2px,0.35dvh,4px)]">
+                        <Inspector.SectionTitle className="min-h-5 text-[13px] font-medium text-foreground">
+                          {isVi ? "Thông số chính" : "Key Levels"}
                         </Inspector.SectionTitle>
-                        <Inspector.SectionContent className="gap-1.5 pt-[clamp(4px,0.7dvh,8px)]">
-                          <dl className="grid grid-cols-2 gap-x-3 gap-y-[clamp(4px,0.8dvh,10px)]">
+                        <Inspector.SectionContent className="gap-1.5 pt-[clamp(3px,0.5dvh,6px)]">
+                          <dl className="grid grid-cols-2 gap-x-3 gap-y-[clamp(4px,0.65dvh,8px)]">
                             {stage.metrics.slice(0, 4).map((item, idx, arr) => (
                               <div
                                 key={item.id}
@@ -516,14 +510,14 @@ export function PlaybookFunnelView({
                         </Inspector.SectionContent>
                       </Inspector.Section>
 
-                      <Inspector.Separator className="my-[clamp(4px,0.85dvh,10px)]" />
+                      <Inspector.Separator className="my-[clamp(2px,0.5dvh,6px)]" />
 
-                      {/* Stage Breakdown Rows */}
-                      <Inspector.Section className="flex-1 min-h-0 flex flex-col items-stretch py-[clamp(2px,0.45dvh,6px)]">
-                        <Inspector.SectionTitle className="shrink-0 min-h-6 text-[13px] font-medium text-foreground">
-                          {isVi ? "Chi tiết kiểm tra" : "Breakdown"}
+                      {/* Rule Checks */}
+                      <Inspector.Section className="shrink-0 flex flex-col items-stretch py-[clamp(2px,0.35dvh,4px)]">
+                        <Inspector.SectionTitle className="shrink-0 min-h-5 text-[13px] font-medium text-foreground">
+                          {isVi ? "Kiểm tra chi tiết" : "Rule Checks"}
                         </Inspector.SectionTitle>
-                        <Inspector.SectionContent className="flex-1 min-h-0 flex flex-col pt-[clamp(4px,0.7dvh,8px)]">
+                        <Inspector.SectionContent className="flex flex-col pt-[clamp(3px,0.5dvh,6px)]">
                           <PlaybookStageQuickStrip
                             report={report}
                             stageNumber={stage.stageNumber}
@@ -536,40 +530,24 @@ export function PlaybookFunnelView({
                 })}
               </Inspector.Panel>
 
-              {/* Slim Sticky Footer pinned flush inside the inspector card */}
-              <footer className="shrink-0 border-t border-border/65 bg-muted/25 px-2.5 py-[clamp(5px,0.8dvh,8px)] flex items-center justify-between gap-2 min-w-0">
-                <ButtonGroup aria-label={isVi ? "Điều hướng 5 tầng đọc thị trường" : "Market read gate navigation"}>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => stepStage(-1)}
-                    aria-label={isVi ? "Tầng trước" : "Previous gate"}
-                    className="size-6 text-muted-foreground hover:not-disabled:text-foreground"
-                  >
-                    <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                  <ButtonGroup.Text size="xs" className="px-2 font-mono font-semibold text-foreground tabular-nums">
-                    {passCount}/{marketStages.length}
-                  </ButtonGroup.Text>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => stepStage(1)}
-                    aria-label={isVi ? "Tầng tiếp theo" : "Next gate"}
-                    className="size-6 text-muted-foreground hover:not-disabled:text-foreground"
-                  >
-                    <ChevronRightIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                </ButtonGroup>
+              {/* Compact Action Footer inside the inspector card */}
+              <footer className="shrink-0 border-t border-border/65 bg-muted/25 px-2.5 py-[clamp(5px,0.7dvh,7px)] flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                <Badge
+                  variant={passCount === marketStages.length ? "success" : "outline"}
+                  size="sm"
+                  className="font-mono text-[10.5px] tabular-nums shrink-0"
+                >
+                  {isVi ? `Đạt ${passCount}/${marketStages.length}` : `Pass ${passCount}/${marketStages.length}`}
+                </Badge>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                   {onOpenPreTrade ? (
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
                       onClick={onOpenPreTrade}
-                      className="h-7 px-2 gap-1 text-[11px] font-medium shrink-0"
+                      className="h-9 lg:h-7 px-2.5 lg:px-2 gap-1 text-[11px] font-medium shrink-0 touch-manipulation"
                     >
                       <span>{isVi ? "Cổng Vào Lệnh" : "Pre-Trade Gate"}</span>
                       <span className="font-mono text-[10px] text-primary">
@@ -585,10 +563,10 @@ export function PlaybookFunnelView({
                           type="button"
                           variant="outline"
                           size="xs"
-                          className="h-7 gap-1.5 rounded-lg border-warn/35 bg-warn/10 px-2 text-[11px] font-sans font-semibold text-warn hover:not-disabled:bg-warn/18 shrink-0"
+                          className="h-9 lg:h-7 gap-1.5 rounded-lg border-warn/35 bg-warn/10 px-2.5 lg:px-2 text-[11px] font-sans font-semibold text-warn hover:not-disabled:bg-warn/18 shrink-0 touch-manipulation"
                         >
                           <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
-                          <span>{isVi ? "Mục 13 · Lỗi" : "Sec 13 · Tip"}</span>
+                          <span>{isVi ? "Lỗi hay gặp" : "Common Miss"}</span>
                         </Button>
                       }
                     />
@@ -607,7 +585,7 @@ export function PlaybookFunnelView({
                       <Alert tone="warning" variant="plain">
                         <Alert.Icon />
                         <Alert.Title className="text-xs">
-                          {isVi ? "Lỗi thường gặp (Mục 13)" : "Common Miss (Sec 13)"}
+                          {isVi ? "Lỗi hay gặp ở tầng này" : "Common miss on this gate"}
                         </Alert.Title>
                         <Alert.Description className="text-xs leading-snug">
                           {isVi
@@ -620,6 +598,52 @@ export function PlaybookFunnelView({
                 </div>
               </footer>
             </div>
+
+            {/* Bottom Sidebar Navigation Dock: 5 Market-Read Gates */}
+            <Inspector.Rail
+              aria-label={isVi ? "5 tầng đọc thị trường Price Action" : "5 Price Action market read gates"}
+              className="w-full flex-row justify-between rounded-2xl border border-border/80 bg-card shadow-none ring-0 px-1.5 py-1.5 gap-1"
+            >
+              {marketStages.map((stage) => {
+                const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
+                const GateIcon = meta.Icon;
+                const isSelected = stage.stageNumber === activeStage.stageNumber;
+                const dotTone =
+                  stage.status === "pass"
+                    ? "bg-bull"
+                    : stage.status === "warn"
+                      ? "bg-warn"
+                      : "bg-bear";
+                return (
+                  <Inspector.Tab
+                    key={stage.id}
+                    value={String(stage.stageNumber)}
+                    label={`0${stage.stageNumber} · ${isVi ? meta.vi : meta.en} (${isVi ? stage.statusLabelVi : stage.statusLabelEn})`}
+                    className={cn(
+                      "min-h-11 lg:min-h-9 h-auto w-auto px-2 rounded-xl relative gap-1.5 touch-manipulation",
+                      isSelected ? "flex-[1.6]" : "flex-1",
+                    )}
+                  >
+                    <GateIcon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="font-mono text-[11px] font-semibold leading-none">
+                      0{stage.stageNumber}
+                    </span>
+                    {isSelected ? (
+                      <span className="text-[11px] font-medium truncate">
+                        {isVi ? meta.vi : meta.en}
+                      </span>
+                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute bottom-1 right-1 size-1.5 rounded-full ring-1 ring-background",
+                        dotTone,
+                      )}
+                    />
+                  </Inspector.Tab>
+                );
+              })}
+            </Inspector.Rail>
           </Inspector>
         </aside>
       ) : null}

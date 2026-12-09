@@ -194,6 +194,16 @@ export function PlaybookCommandDeck({
         ? "text-bear"
         : "text-muted-foreground";
 
+  const isTerminalSignal = Boolean(tracked?.isTerminal);
+  const isRunningSignal = Boolean(tracked && tracked.isFilled && !tracked.isTerminal);
+  const showInlineLevels =
+    Boolean(tracked && !tracked.isTerminal) || Boolean(!tracked && verdict?.executable);
+  const hasAnyLevels =
+    Number.isFinite(shownEntry) &&
+    shownEntry > 0 &&
+    Number.isFinite(shownSl) &&
+    shownSl > 0;
+
   return (
     <div className="@container/deck shrink-0 min-w-0">
       <header
@@ -202,9 +212,9 @@ export function PlaybookCommandDeck({
       >
         <div className={cn("h-[1.5px] w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
 
-        <div className="grid min-w-0 items-center gap-x-2 gap-y-0 grid-cols-[minmax(0,1fr)_auto] @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1">
-          {/* Bay 1: Instrument & Execution Model (unified hairline group) */}
-          <div className="order-1 flex items-center gap-1 min-w-0 px-2 py-1 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
+        <div className="flex flex-wrap min-w-0 items-center justify-between gap-x-2 gap-y-0 @[1180px]/deck:grid @[1180px]/deck:grid-cols-[auto_minmax(0,1fr)_auto] @[1180px]/deck:px-2 @[1180px]/deck:py-1">
+          {/* Bay 1: Instrument & Execution Model (reflows cleanly on mobile without overlapping Bay 3) */}
+          <div className="order-1 flex flex-wrap @[480px]/deck:flex-nowrap items-center gap-1 min-w-0 flex-1 @[1180px]/deck:flex-none px-2 py-1 @[1180px]/deck:px-0 @[1180px]/deck:py-0">
             <PlaybookSymbolPicker
               symbol={symbol}
               isVi={isVi}
@@ -213,7 +223,7 @@ export function PlaybookCommandDeck({
               selectedSymbols={selectedSymbols}
               onToggleSymbol={onToggleSymbol}
               onResetSymbols={onResetSymbols}
-              className="shrink-0 h-8 @[1180px]/deck:h-7 border-transparent bg-transparent hover:not-disabled:bg-muted/45 hover:not-disabled:border-border/60 shadow-none backdrop-blur-none"
+              className="shrink-0 h-9 @[640px]/deck:h-8 @[1180px]/deck:h-7 border-transparent bg-transparent hover:not-disabled:bg-muted/45 hover:not-disabled:border-border/60 shadow-none backdrop-blur-none"
             />
 
             <span aria-hidden="true" className="h-3.5 w-px bg-border/60 shrink-0" />
@@ -224,12 +234,17 @@ export function PlaybookCommandDeck({
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="h-8 @[1180px]/deck:h-7 min-w-0 gap-1 px-2 rounded-lg font-mono text-[11px] hover:not-disabled:bg-muted/45 touch-manipulation"
+                    className="h-9 @[640px]/deck:h-8 @[1180px]/deck:h-7 min-w-0 max-w-full gap-1 px-1.5 @[480px]/deck:px-2 rounded-lg font-mono text-[11px] hover:not-disabled:bg-muted/45 touch-manipulation"
                     aria-label={isVi ? "Cấu hình mô hình vào lệnh" : "Configure entry model"}
                     title={`${timeframeLabel} · ${isVi ? activeModel.vi : activeModel.en}`}
                   >
                     <SlidersHorizontalIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
-                    <span className="font-semibold text-foreground shrink-0">{timeframeLabel}</span>
+                    <span className="font-semibold text-foreground shrink-0 hidden @[430px]/deck:inline">
+                      {timeframeLabel}
+                    </span>
+                    <span className="font-semibold text-foreground shrink-0 @[430px]/deck:hidden">
+                      M5
+                    </span>
                     <span className="text-muted-foreground/50 shrink-0" aria-hidden="true">·</span>
                     <span className="truncate text-muted-foreground">{shortModel}</span>
                     <ChevronDownIcon className="size-3 text-muted-foreground/70 shrink-0" aria-hidden="true" />
@@ -280,11 +295,11 @@ export function PlaybookCommandDeck({
             </Popover>
           </div>
 
-          {/* Bay 2: Live Signal Telemetry & Single-Line Desktop Price Ladder */}
+          {/* Bay 2: Live Signal Telemetry & State-Driven Price Strip */}
           {verdict && displayReport ? (
             <div
               data-testid="playbook-verdict"
-              className="col-span-2 order-3 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 min-w-0 border-t border-border/55 bg-background/40 px-2 py-1.5 @[1180px]/deck:border-t-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0"
+              className="w-full order-3 @[1180px]/deck:w-auto @[1180px]/deck:order-2 min-w-0 border-t border-border/55 bg-background/40 px-2 py-1.5 @[1180px]/deck:border-t-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0"
             >
               <div className="flex flex-col gap-1.5 @[620px]/deck:grid @[620px]/deck:grid-cols-[minmax(0,1fr)_auto] @[620px]/deck:items-center @[620px]/deck:gap-x-3 @[620px]/deck:gap-y-1.5 @[1180px]/deck:flex @[1180px]/deck:flex-row @[1180px]/deck:items-center @[1180px]/deck:justify-center @[1180px]/deck:gap-2 @[1380px]/deck:gap-3 min-w-0">
                 {/* Stance + Lifecycle Pill */}
@@ -294,7 +309,7 @@ export function PlaybookCommandDeck({
                       <Badge
                         variant={stanceBadge.variant}
                         size="sm"
-                        dot={verdict.executable || tracked?.isValid}
+                        dot={verdict.executable || Boolean(tracked?.isValid)}
                         className="shrink-0 font-mono font-bold px-2 h-6"
                         title={
                           tracked
@@ -332,9 +347,10 @@ export function PlaybookCommandDeck({
                     <button
                       type="button"
                       onClick={onOpenAudit}
-                      className="@[480px]/deck:hidden inline-flex items-center gap-1 rounded-md border border-border/60 bg-background/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:text-foreground shrink-0"
+                      className="@[480px]/deck:hidden inline-flex items-center gap-1 rounded-md border border-border/60 bg-background/70 px-2 min-h-7 font-mono text-[10px] text-muted-foreground hover:text-foreground shrink-0 touch-manipulation"
                     >
                       <BarChart3Icon className="size-3 text-primary" aria-hidden="true" />
+                      <span>WR</span>
                       <span className="font-semibold text-foreground tabular-nums">
                         {quickStats.wr.toFixed(0)}%
                       </span>
@@ -342,41 +358,119 @@ export function PlaybookCommandDeck({
                   ) : null}
                 </div>
 
-                {/* 5-Level Price Strip: 1-line inline telemetry on desktop, responsive grid below 1180px */}
-                <div className="order-3 @[620px]/deck:col-span-2 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 grid grid-cols-3 @[430px]/deck:grid-cols-5 @[1180px]/deck:flex @[1180px]/deck:items-center items-stretch rounded-lg border border-border/55 bg-background/55 @[1180px]/deck:h-7 @[1180px]/deck:bg-muted/25 divide-x divide-y @[430px]/deck:divide-y-0 divide-border/45 overflow-hidden shrink-0">
-                  <LevelCell
-                    label="E"
-                    value={shownEntry}
-                    decimals={displayReport.decimals}
-                  />
-                  <LevelCell
-                    label={shownSlLabel}
-                    value={shownSl}
-                    decimals={displayReport.decimals}
-                    toneClass={tracked?.status === "TP1_HIT" ? "text-warn" : "text-bear"}
-                  />
-                  <LevelCell
-                    label="TP1"
-                    value={shownTp1}
-                    decimals={displayReport.decimals}
-                    toneClass="text-bull"
-                  />
-                  <LevelCell
-                    label="TP2"
-                    value={shownTp2}
-                    decimals={displayReport.decimals}
-                    toneClass="text-bull"
-                  />
-                  <LevelCell
-                    label="LOT"
-                    value={shownLot}
-                    decimals={2}
-                    className="col-span-2 @[430px]/deck:col-span-1"
-                  />
-                </div>
+                {/* 5-Level Price Strip: inline when PENDING / ACTIVE / Executable; collapsed into Popover when WAIT or Terminal */}
+                {showInlineLevels ? (
+                  <div className="order-3 @[620px]/deck:col-span-2 @[1180px]/deck:col-span-1 @[1180px]/deck:order-2 grid grid-cols-3 @[430px]/deck:grid-cols-5 @[1180px]/deck:flex @[1180px]/deck:items-center items-stretch rounded-lg border border-border/55 bg-background/55 @[1180px]/deck:h-7 @[1180px]/deck:bg-muted/25 divide-x divide-y @[430px]/deck:divide-y-0 divide-border/45 overflow-hidden shrink-0">
+                    <LevelCell
+                      label="E"
+                      value={shownEntry}
+                      decimals={displayReport.decimals}
+                    />
+                    <LevelCell
+                      label={shownSlLabel}
+                      value={shownSl}
+                      decimals={displayReport.decimals}
+                      toneClass={tracked?.status === "TP1_HIT" ? "text-warn" : "text-bear"}
+                    />
+                    <LevelCell
+                      label="TP1"
+                      value={shownTp1}
+                      decimals={displayReport.decimals}
+                      toneClass="text-bull"
+                    />
+                    <LevelCell
+                      label="TP2"
+                      value={shownTp2}
+                      decimals={displayReport.decimals}
+                      toneClass="text-bull"
+                    />
+                    <LevelCell
+                      label="LOT"
+                      value={shownLot}
+                      decimals={2}
+                      className="col-span-2 @[430px]/deck:col-span-1"
+                    />
+                  </div>
+                ) : hasAnyLevels ? (
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          className="order-2 @[1180px]/deck:order-2 h-8 @[640px]/deck:h-7 gap-1.5 px-2.5 rounded-lg font-mono text-[11px] border-border/65 bg-background/60 hover:not-disabled:bg-muted/45 shrink-0 self-start @[620px]/deck:self-auto touch-manipulation"
+                        >
+                          <span className="text-muted-foreground">
+                            {isTerminalSignal
+                              ? isVi
+                                ? "Lệnh trước"
+                                : "Last"
+                              : isVi
+                                ? "Mức dự kiến"
+                                : "Plan"}
+                          </span>
+                          {tracked ? (
+                            <span className={cn("font-bold tabular-nums", rrTone)}>
+                              {formatSignedR(tracked.realizedRr ?? tracked.floatingRr)}
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-foreground tabular-nums">
+                              {formatPlaybookPrice(shownEntry, displayReport.decimals)}
+                            </span>
+                          )}
+                          <ChevronDownIcon className="size-3 text-muted-foreground/70" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <PopoverContent align="center" className="w-[min(22rem,calc(100vw-1.5rem))] p-3 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1.5">
+                        <span className="font-semibold text-foreground">
+                          {isTerminalSignal
+                            ? isVi
+                              ? "Chi tiết lệnh vừa đóng"
+                              : "Last closed trade levels"
+                            : isVi
+                              ? "Mức giá tham chiếu (chưa đủ chuẩn)"
+                              : "Reference levels (not executable)"}
+                        </span>
+                        {tracked ? (
+                          <span className={cn("font-mono font-bold tabular-nums", rrTone)}>
+                            {formatSignedR(tracked.realizedRr ?? tracked.floatingRr)}
+                          </span>
+                        ) : null}
+                      </div>
+                      {tracked && tracked.isFilled ? (
+                        <FlightVectorTrack signal={tracked} isVi={isVi} className="w-full" />
+                      ) : null}
+                      <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-border/55 bg-muted/25 p-1.5">
+                        <LevelCell label="E" value={shownEntry} decimals={displayReport.decimals} />
+                        <LevelCell
+                          label={shownSlLabel}
+                          value={shownSl}
+                          decimals={displayReport.decimals}
+                          toneClass="text-bear"
+                        />
+                        <LevelCell
+                          label="TP1"
+                          value={shownTp1}
+                          decimals={displayReport.decimals}
+                          toneClass="text-bull"
+                        />
+                        <LevelCell
+                          label="TP2"
+                          value={shownTp2}
+                          decimals={displayReport.decimals}
+                          toneClass="text-bull"
+                        />
+                        <LevelCell label="LOT" value={shownLot} decimals={2} />
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                ) : null}
 
-                {/* Flight Vector Track + Live R: shown ONLY when position is filled (no unlabelled idle bar when PENDING) */}
-                {tracked && tracked.isFilled ? (
+                {/* Flight Vector Track + Live R: shown ONLY when position is actively running */}
+                {isRunningSignal && tracked ? (
                   <div className="order-2 @[1180px]/deck:order-3 flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/60 px-2 py-1 @[620px]/deck:justify-end @[1180px]/deck:border-0 @[1180px]/deck:bg-transparent @[1180px]/deck:px-0 @[1180px]/deck:py-0 shrink-0">
                     <FlightVectorTrack
                       signal={tracked}
@@ -408,10 +502,10 @@ export function PlaybookCommandDeck({
                 onClick={onOpenScorecard}
                 title={
                   isVi
-                    ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}) — bấm để mở Cổng Vào Lệnh`
-                    : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}) — open Pre-Trade Gate`
+                    ? `Điểm A+ ${verdict.totalScore}/9 (Hạng ${verdict.grade}): bấm để mở Cổng Vào Lệnh`
+                    : `A+ Score ${verdict.totalScore}/9 (Grade ${verdict.grade}): open Pre-Trade Gate`
                 }
-                className="h-8 @[1180px]/deck:h-7 gap-1 px-1.5 rounded-lg"
+                className="h-9 @[640px]/deck:h-8 @[1180px]/deck:h-7 gap-1 px-1.5 rounded-lg touch-manipulation"
               >
                 <PlaybookScoreRing
                   score={verdict.totalScore}
@@ -420,6 +514,9 @@ export function PlaybookCommandDeck({
                   className="size-5"
                 />
                 <span className="font-mono text-[11px] font-bold text-foreground hidden @[400px]/deck:inline">
+                  <span className="hidden @[640px]/deck:inline text-muted-foreground font-medium mr-1">
+                    {isVi ? "Điểm" : "Score"}
+                  </span>
                   {verdict.grade}
                 </span>
               </Button>
@@ -436,9 +533,10 @@ export function PlaybookCommandDeck({
                     ? `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} lệnh)`
                     : `${quickStats.label}: WR ${quickStats.wr.toFixed(0)}% · TP1 ${quickStats.tp1.toFixed(0)}% · SL ${quickStats.sl.toFixed(0)}% (${quickStats.n} trades)`
                 }
-                className="hidden @[480px]/deck:inline-flex h-8 @[1180px]/deck:h-7 gap-1 px-1.5 rounded-lg font-mono text-[11px] text-muted-foreground hover:not-disabled:text-foreground"
+                className="hidden @[480px]/deck:inline-flex h-9 @[640px]/deck:h-8 @[1180px]/deck:h-7 gap-1 px-1.5 rounded-lg font-mono text-[11px] text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
               >
                 <BarChart3Icon className="size-3 text-primary shrink-0" aria-hidden="true" />
+                <span className="text-[10px]">WR</span>
                 <span className="font-semibold text-foreground tabular-nums">
                   {quickStats.wr.toFixed(0)}%
                 </span>
@@ -473,7 +571,7 @@ export function PlaybookCommandDeck({
                     : "Playbook alerts: MUTED"
               }
               className={cn(
-                "size-8 @[1180px]/deck:size-7 rounded-lg touch-manipulation",
+                "size-9 @[640px]/deck:size-8 @[1180px]/deck:size-7 rounded-lg touch-manipulation",
                 soundEnabled ? "text-primary" : "text-muted-foreground",
               )}
             >
@@ -491,7 +589,7 @@ export function PlaybookCommandDeck({
               disabled={loading}
               aria-label={isVi ? "Tải lại nến" : "Reload bars"}
               title={isVi ? "Tải lại nến" : "Reload bars"}
-              className="size-8 @[1180px]/deck:size-7 rounded-lg text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
+              className="size-9 @[640px]/deck:size-8 @[1180px]/deck:size-7 rounded-lg text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
             >
               <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} aria-hidden="true" />
             </Button>

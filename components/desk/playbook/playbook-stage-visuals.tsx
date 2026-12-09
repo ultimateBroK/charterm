@@ -257,10 +257,10 @@ function Stage1StructureVisual({
   const uid = useId().replace(/:/g, "");
   const s = report.stage1Structure;
   const dec = report.decimals;
-  const topY = 26;
-  const botY = 150;
-  const spanY = botY - topY; // 124
-  const eqY = topY + spanY / 2; // 88
+  const topY = 22;
+  const botY = 132;
+  const spanY = botY - topY; // 110
+  const eqY = topY + spanY / 2; // 77
   const priceY = clamp(botY - (clamp(s.positionInRangePct, 0, 100) / 100) * spanY, topY + 2, botY - 2);
   const oteTopPct = Math.max(
     pctOfRange(s.ote618, s.dealingRangeLow, s.dealingRangeHigh),
@@ -311,8 +311,8 @@ function Stage1StructureVisual({
 
   return (
     <div className="flex flex-col gap-1.5 min-h-0">
-      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
-        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="Dealing range and OTE schematic">
+      <div className="w-full rounded-xl border border-border/60 bg-background/80 p-1.5 overflow-hidden">
+        <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid meet" className="w-full h-auto block" role="img" aria-label="Dealing range and OTE schematic">
           <defs>
             <linearGradient id={`${uid}-prem`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.16" />
@@ -325,41 +325,41 @@ function Stage1StructureVisual({
           </defs>
 
           {/* HI / LO boundary pills */}
-          <rect x="12" y="5" width="24" height="15" rx="3.5" className="fill-bear/16 stroke-bear/45" strokeWidth="0.75" />
-          <text x="24" y="15.5" textAnchor="middle" className="fill-bear font-sans text-[9px] font-bold">HI</text>
-          <text x="41" y="16" className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
+          <rect x="8" y="3" width="24" height="15" rx="3.5" className="fill-bear/16 stroke-bear/45" strokeWidth="0.75" />
+          <text x="20" y="13.5" textAnchor="middle" className="fill-bear font-sans text-[9px] font-bold">HI</text>
+          <text x="37" y="14" className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
             {formatPlaybookPrice(s.dealingRangeHigh, dec)}
           </text>
 
-          <rect x="12" y="155" width="24" height="15" rx="3.5" className="fill-bull/16 stroke-bull/45" strokeWidth="0.75" />
-          <text x="24" y="165.5" textAnchor="middle" className="fill-bull font-sans text-[9px] font-bold">LO</text>
-          <text x="41" y="166" className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
+          <rect x="8" y="137" width="24" height="15" rx="3.5" className="fill-bull/16 stroke-bull/45" strokeWidth="0.75" />
+          <text x="20" y="147.5" textAnchor="middle" className="fill-bull font-sans text-[9px] font-bold">LO</text>
+          <text x="37" y="148" className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
             {formatPlaybookPrice(s.dealingRangeLow, dec)}
           </text>
 
           {/* Premium & Discount dealing range container */}
-          <rect x="12" y={topY} width="128" height={spanY / 2} rx="4" fill={`url(#${uid}-prem)`} className="stroke-bear/30" strokeWidth="0.9" />
-          <rect x="12" y={eqY} width="128" height={spanY / 2} rx="4" fill={`url(#${uid}-disc)`} className="stroke-bull/30" strokeWidth="0.9" />
+          <rect x="8" y={topY} width="174" height={spanY / 2} rx="4" fill={`url(#${uid}-prem)`} className="stroke-bear/30" strokeWidth="0.9" />
+          <rect x="8" y={eqY} width="174" height={spanY / 2} rx="4" fill={`url(#${uid}-disc)`} className="stroke-bull/30" strokeWidth="0.9" />
 
-          <text x="18" y={topY + 13} className="fill-bear/85 font-sans text-[9px] font-semibold uppercase tracking-wider">
+          <text x="15" y={topY + 13} className="fill-bear/85 font-sans text-[9px] font-semibold uppercase tracking-wider">
             PREMIUM
           </text>
-          <text x="18" y={botY - 6} className="fill-bull/85 font-sans text-[9px] font-semibold uppercase tracking-wider">
+          <text x="15" y={botY - 6} className="fill-bull/85 font-sans text-[9px] font-semibold uppercase tracking-wider">
             DISCOUNT
           </text>
 
           {/* OTE Highlight Band */}
           <rect
-            x="14"
+            x="10"
             y={oteY}
-            width="124"
+            width="170"
             height={oteH}
             rx="3.5"
             className={s.inOteZone ? "fill-bull/26 stroke-bull/85" : "fill-warn/18 stroke-warn/65"}
             strokeWidth="1"
           />
           <text
-            x="20"
+            x="17"
             y={oteY + oteH / 2 + 3.5}
             className={cn("font-mono text-[9px] font-bold", s.inOteZone ? "fill-bull" : "fill-warn")}
           >
@@ -367,9 +367,9 @@ function Stage1StructureVisual({
           </text>
 
           {/* Equilibrium 50% line + non-overlapping EQ tag inside range */}
-          <line x1="10" y1={eqY} x2="144" y2={eqY} className="stroke-foreground/50" strokeWidth="1" strokeDasharray="3 2.5" />
+          <line x1="6" y1={eqY} x2="184" y2={eqY} className="stroke-foreground/50" strokeWidth="1" strokeDasharray="3 2.5" />
           <text
-            x="136"
+            x="174"
             y={priceY < eqY ? eqY + 11 : eqY - 4}
             textAnchor="end"
             className="fill-muted-foreground font-mono text-[8.5px] font-medium tabular-nums"
@@ -378,19 +378,19 @@ function Stage1StructureVisual({
           </text>
 
           {/* Live price rail + NOW % pill (clears EQ label completely) */}
-          <line x1="10" y1={priceY} x2="144" y2={priceY} className="stroke-foreground/85" strokeWidth="1.2" />
+          <line x1="6" y1={priceY} x2="184" y2={priceY} className="stroke-foreground/85" strokeWidth="1.2" />
           {isLive ? (
-            <circle cx="140" cy={priceY} r="6.5" className="fill-foreground/20" />
+            <circle cx="178" cy={priceY} r="6.5" className="fill-foreground/20" />
           ) : null}
-          <circle cx="140" cy={priceY} r="3.4" className="fill-foreground stroke-background" strokeWidth="1.2" />
-          <rect x="147" y={priceY - 8} width="38" height="16" rx="4" className="fill-foreground stroke-background" strokeWidth="0.8" />
-          <text x="166" y={priceY + 3.2} textAnchor="middle" className="fill-background font-mono text-[9px] font-bold tabular-nums">
+          <circle cx="178" cy={priceY} r="3.4" className="fill-foreground stroke-background" strokeWidth="1.2" />
+          <rect x="186" y={priceY - 8} width="40" height="16" rx="4" className="fill-foreground stroke-background" strokeWidth="0.8" />
+          <text x="206" y={priceY + 3.2} textAnchor="middle" className="fill-background font-mono text-[9px] font-bold tabular-nums">
             {s.positionInRangePct.toFixed(0)}%
           </text>
 
-          {/* HTF Direction Vector Card on right (x: 192..254) */}
-          <g transform="translate(224, 58)">
-            <rect x="-32" y="-34" width="64" height="76" rx="8" className="fill-muted/25 stroke-border/70" strokeWidth="1" />
+          {/* HTF Direction Vector Card on right (x: 236..312) */}
+          <g transform="translate(274, 48)">
+            <rect x="-38" y="-34" width="76" height="72" rx="8" className="fill-muted/25 stroke-border/70" strokeWidth="1" />
             <text x="0" y="-17" textAnchor="middle" className="fill-muted-foreground font-sans text-[8.5px] font-semibold uppercase tracking-wider">
               {s.htfTimeframe} BIAS
             </text>
@@ -401,22 +401,22 @@ function Stage1StructureVisual({
             ) : (
               <path d="M-12 4 L12 4" fill="none" strokeWidth="2.2" strokeLinecap="round" className={biasStroke} />
             )}
-            <text x="0" y="32" textAnchor="middle" className={cn("font-mono text-[9.5px] font-bold uppercase", biasFill)}>
+            <text x="0" y="30" textAnchor="middle" className={cn("font-mono text-[9.5px] font-bold uppercase", biasFill)}>
               {s.lastBreakType}
             </text>
           </g>
 
           {/* 5-dot break checklist summary inside right bottom */}
-          <g transform="translate(192, 114)">
-            <text x="32" y="10" textAnchor="middle" className="fill-muted-foreground font-sans text-[8.5px] font-semibold uppercase tracking-wide">
+          <g transform="translate(236, 98)">
+            <text x="38" y="10" textAnchor="middle" className="fill-muted-foreground font-sans text-[8.5px] font-semibold uppercase tracking-wide">
               {isVi ? "PHÁ CẤU TRÚC" : "BREAK CHECKS"}
             </text>
             {s.structureChecklist.map((item, idx) => (
               <circle
                 key={item.id}
-                cx={10 + idx * 11}
+                cx={12 + idx * 13}
                 cy="25"
-                r="3.6"
+                r="3.8"
                 className={item.passed ? "fill-bull" : "fill-muted stroke-border"}
                 strokeWidth={item.passed ? 0 : 1}
               >
@@ -549,11 +549,11 @@ function Stage2PoiVisual({
   const dec = report.decimals;
   const topZones = poi.activeZones.slice(0, 4);
 
-  const BSL_Y = 26;
-  const SSL_Y = 150;
-  const BOX_H = 19;
-  const TRACK_TOP = 35;
-  const TRACK_BOT = 141;
+  const BSL_Y = 24;
+  const SSL_Y = 132;
+  const BOX_H = 18;
+  const TRACK_TOP = 32;
+  const TRACK_BOT = 124;
 
   const allPrices = [
     poi.bslTarget,
@@ -579,20 +579,20 @@ function Stage2PoiVisual({
         ? "sweep_high"
         : "sweep_low";
 
-  // Dedicated Sweep Lane (x: 204..252) so the sweep curve & arrowhead are never clipped or obscured
+  // Dedicated Sweep Lane (x: 248..314) so the sweep curve & arrowhead are never clipped or obscured
   const sweepCurve =
     effectiveSweepType === "sweep_high"
-      ? "M 208 52 C 214 28, 218 12, 225 12 C 232 12, 238 32, 246 56"
-      : "M 208 124 C 214 148, 218 164, 225 164 C 232 164, 238 144, 246 120";
+      ? "M 254 46 C 261 24, 266 11, 275 11 C 284 11, 291 28, 300 50"
+      : "M 254 110 C 261 132, 266 145, 275 145 C 284 145, 291 128, 300 106";
   const sweepHead =
     effectiveSweepType === "sweep_high"
-      ? arrowHeadPath(246, 56, 238, 32, 6.5)
-      : arrowHeadPath(246, 120, 238, 144, 6.5);
+      ? arrowHeadPath(300, 50, 291, 28, 6.5)
+      : arrowHeadPath(300, 106, 291, 128, 6.5);
 
   return (
     <div className="flex flex-col gap-1.5 min-h-0">
-      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
-        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="POI and liquidity stack">
+      <div className="w-full rounded-xl border border-border/60 bg-background/80 p-1.5 overflow-hidden">
+        <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid meet" className="w-full h-auto block" role="img" aria-label="POI and liquidity stack">
           <defs>
             <linearGradient id={`${uid}-bsl`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--bear)" stopOpacity="0.16" />
@@ -605,39 +605,39 @@ function Stage2PoiVisual({
           </defs>
 
           {/* Subtle liquidity zone bands above BSL / below SSL */}
-          <rect x="10" y="6" width="244" height="20" rx="4" fill={`url(#${uid}-bsl)`} />
-          <rect x="10" y="150" width="244" height="20" rx="4" fill={`url(#${uid}-ssl)`} />
+          <rect x="6" y="4" width="308" height="18" rx="4" fill={`url(#${uid}-bsl)`} />
+          <rect x="6" y="134" width="308" height="18" rx="4" fill={`url(#${uid}-ssl)`} />
 
           {/* Vertical price spine separating POI stack (left) from NOW & Sweep lanes (right) */}
-          <line x1="166" y1={BSL_Y} x2="166" y2={SSL_Y} className="stroke-border/55" strokeWidth="1" />
+          <line x1="208" y1={BSL_Y} x2="208" y2={SSL_Y} className="stroke-border/55" strokeWidth="1" />
 
           {/* BSL / PDH top liquidity rail + header pill */}
-          <line x1="10" y1={BSL_Y} x2="166" y2={BSL_Y} className="stroke-bear/80" strokeWidth="1.1" strokeDasharray="3 2.5" />
-          <line x1="166" y1={BSL_Y} x2="252" y2={BSL_Y} className="stroke-bear/35" strokeWidth="1" strokeDasharray="2.5 2.5" />
-          <rect x="10" y="8" width="24" height="13" rx="3" className="fill-bear/18 stroke-bear/50" strokeWidth="0.75" />
-          <text x="22" y="17" textAnchor="middle" className="fill-bear font-mono text-[7.5px] font-bold">
+          <line x1="6" y1={BSL_Y} x2="208" y2={BSL_Y} className="stroke-bear/80" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <line x1="208" y1={BSL_Y} x2="312" y2={BSL_Y} className="stroke-bear/35" strokeWidth="1" strokeDasharray="2.5 2.5" />
+          <rect x="6" y="6" width="24" height="13" rx="3" className="fill-bear/18 stroke-bear/50" strokeWidth="0.75" />
+          <text x="18" y="15" textAnchor="middle" className="fill-bear font-mono text-[7.5px] font-bold">
             BSL
           </text>
-          <text x="39" y="17.5" className="fill-bear font-mono text-[8.5px] font-semibold tabular-nums">
+          <text x="35" y="15.5" className="fill-bear font-mono text-[8.5px] font-semibold tabular-nums">
             {formatPlaybookPrice(poi.bslTarget, dec)}
           </text>
 
           {/* SSL / PDL bottom liquidity rail + footer pill */}
-          <line x1="10" y1={SSL_Y} x2="166" y2={SSL_Y} className="stroke-bull/80" strokeWidth="1.1" strokeDasharray="3 2.5" />
-          <line x1="166" y1={SSL_Y} x2="252" y2={SSL_Y} className="stroke-bull/35" strokeWidth="1" strokeDasharray="2.5 2.5" />
-          <rect x="10" y="155" width="24" height="13" rx="3" className="fill-bull/18 stroke-bull/50" strokeWidth="0.75" />
-          <text x="22" y="164" textAnchor="middle" className="fill-bull font-mono text-[7.5px] font-bold">
+          <line x1="6" y1={SSL_Y} x2="208" y2={SSL_Y} className="stroke-bull/80" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <line x1="208" y1={SSL_Y} x2="312" y2={SSL_Y} className="stroke-bull/35" strokeWidth="1" strokeDasharray="2.5 2.5" />
+          <rect x="6" y="137" width="24" height="13" rx="3" className="fill-bull/18 stroke-bull/50" strokeWidth="0.75" />
+          <text x="18" y="146" textAnchor="middle" className="fill-bull font-mono text-[7.5px] font-bold">
             SSL
           </text>
-          <text x="39" y="164.5" className="fill-bull font-mono text-[8.5px] font-semibold tabular-nums">
+          <text x="35" y="146.5" className="fill-bull font-mono text-[8.5px] font-semibold tabular-nums">
             {formatPlaybookPrice(poi.sslTarget, dec)}
           </text>
 
           {/* Current price reference line (drawn behind POI cards so card labels stay crisp) */}
           <line
-            x1="10"
+            x1="6"
             y1={curY}
-            x2="166"
+            x2="208"
             y2={curY}
             className="stroke-foreground/55"
             strokeWidth="1"
@@ -676,15 +676,15 @@ function Stage2PoiVisual({
                 <g key={z.id}>
                   <title>{`${isVi ? z.labelVi : z.labelEn} · ${formatPlaybookPrice(z.midpoint, dec)} (${isVi ? z.freshnessLabelVi : z.freshnessLabelEn})`}</title>
                   {/* Connector tick to right price spine */}
-                  <line x1="160" y1={y + BOX_H / 2} x2="166" y2={y + BOX_H / 2} className={toneStroke} strokeWidth="0.9" />
-                  <circle cx="166" cy={y + BOX_H / 2} r="1.6" className={toneAccent} />
+                  <line x1="200" y1={y + BOX_H / 2} x2="208" y2={y + BOX_H / 2} className={toneStroke} strokeWidth="0.9" />
+                  <circle cx="208" cy={y + BOX_H / 2} r="1.6" className={toneAccent} />
 
                   {/* Solid backdrop prevents dashed NOW line from bleeding through card text */}
-                  <rect x="10" y={y} width="150" height={BOX_H} rx="4" className="fill-background/95" />
+                  <rect x="6" y={y} width="194" height={BOX_H} rx="4" className="fill-background/95" />
                   <rect
-                    x="10"
+                    x="6"
                     y={y}
-                    width="150"
+                    width="194"
                     height={BOX_H}
                     rx="4"
                     className={cn(toneFill, toneStroke)}
@@ -692,21 +692,21 @@ function Stage2PoiVisual({
                     strokeDasharray={fresh ? undefined : "2.5 2"}
                   />
                   {/* Left 2.5px direction accent bar */}
-                  <rect x="10" y={y} width="3" height={BOX_H} rx="1.5" className={toneAccent} />
+                  <rect x="6" y={y} width="3" height={BOX_H} rx="1.5" className={toneAccent} />
                   {/* Freshness indicator dot */}
                   <circle
-                    cx="20"
+                    cx="16"
                     cy={y + BOX_H / 2}
                     r="2"
                     className={fresh ? toneAccent : cn("fill-background", toneStroke)}
                     strokeWidth={fresh ? 0 : 1}
                   />
-                  <text x="26" y={y + 12.5} className={cn("font-mono text-[8px] font-semibold tracking-tight", toneText)}>
+                  <text x="22" y={y + 12} className={cn("font-mono text-[8px] font-semibold tracking-tight", toneText)}>
                     {shortKind}
                   </text>
                   <text
-                    x="154"
-                    y={y + 12.5}
+                    x="194"
+                    y={y + 12}
                     textAnchor="end"
                     className="fill-foreground/90 font-mono text-[8px] font-medium tabular-nums"
                   >
@@ -716,28 +716,28 @@ function Stage2PoiVisual({
               );
             })
           ) : (
-            <text x="85" y="91" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px]">
+            <text x="106" y="81" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px]">
               {isVi ? "Chưa có POI gần giá" : "No active POI zones"}
             </text>
           )}
 
-          {/* Current price NOW marker & pill in its own clear column (x: 166..199) */}
+          {/* Current price NOW marker & pill in its own clear column (x: 208..244) */}
           {isLive ? (
-            <circle cx="166" cy={curY} r="5.5" className="fill-foreground/25" />
+            <circle cx="208" cy={curY} r="5.5" className="fill-foreground/25" />
           ) : null}
-          <circle cx="166" cy={curY} r="2.6" className="fill-foreground stroke-background" strokeWidth="1" />
-          <line x1="166" y1={curY} x2="171" y2={curY} className="stroke-foreground" strokeWidth="1.2" />
+          <circle cx="208" cy={curY} r="2.6" className="fill-foreground stroke-background" strokeWidth="1" />
+          <line x1="208" y1={curY} x2="214" y2={curY} className="stroke-foreground" strokeWidth="1.2" />
           <rect
-            x="171"
+            x="214"
             y={curY - 6.5}
-            width="28"
+            width="30"
             height="13"
             rx="3.5"
             className="fill-foreground stroke-background"
             strokeWidth="0.8"
           />
           <text
-            x="185"
+            x="229"
             y={curY + 2.7}
             textAnchor="middle"
             className="fill-background font-mono text-[7.5px] font-bold tracking-tight"
@@ -745,13 +745,13 @@ function Stage2PoiVisual({
             NOW
           </text>
 
-          {/* Dedicated Sweep Lane (x: 204..254) — completely unobstructed, haloed arrow */}
+          {/* Dedicated Sweep Lane (x: 248..314) — completely unobstructed, haloed arrow */}
           {effectiveSweepType !== "none" ? (
             <g>
               {/* Soft glow at the liquidity pierce extreme */}
               <circle
-                cx="225"
-                cy={effectiveSweepType === "sweep_high" ? 12 : 164}
+                cx="275"
+                cy={effectiveSweepType === "sweep_high" ? 11 : 145}
                 r="7"
                 className="fill-warn/18"
               />
@@ -790,22 +790,22 @@ function Stage2PoiVisual({
               {/* Sweep turning point dot */}
               {isLive ? (
                 <circle
-                  cx="225"
-                  cy={effectiveSweepType === "sweep_high" ? 12 : 164}
+                  cx="275"
+                  cy={effectiveSweepType === "sweep_high" ? 11 : 145}
                   r="5"
                   className="fill-warn/30"
                 />
               ) : null}
               <circle
-                cx="225"
-                cy={effectiveSweepType === "sweep_high" ? 12 : 164}
+                cx="275"
+                cy={effectiveSweepType === "sweep_high" ? 11 : 145}
                 r="2.4"
                 className="fill-warn stroke-background"
                 strokeWidth="0.9"
               />
               <text
-                x="228"
-                y={effectiveSweepType === "sweep_high" ? 70 : 109}
+                x="278"
+                y={effectiveSweepType === "sweep_high" ? 63 : 97}
                 textAnchor="middle"
                 className="fill-warn font-mono text-[7px] font-bold tracking-wider"
               >
@@ -814,11 +814,11 @@ function Stage2PoiVisual({
             </g>
           ) : (
             <g opacity="0.55">
-              <line x1="228" y1={BSL_Y + 6} x2="228" y2={SSL_Y - 6} className="stroke-border" strokeWidth="1" strokeDasharray="2 2.5" />
-              <circle cx="228" cy={BSL_Y} r="2.2" className="fill-background stroke-bear/70" strokeWidth="1" />
-              <circle cx="228" cy={SSL_Y} r="2.2" className="fill-background stroke-bull/70" strokeWidth="1" />
-              <rect x="210" y="81" width="36" height="14" rx="3" className="fill-muted/50 stroke-border/60" strokeWidth="0.75" />
-              <text x="228" y="90.5" textAnchor="middle" className="fill-muted-foreground font-mono text-[7px] font-medium">
+              <line x1="278" y1={BSL_Y + 6} x2="278" y2={SSL_Y - 6} className="stroke-border" strokeWidth="1" strokeDasharray="2 2.5" />
+              <circle cx="278" cy={BSL_Y} r="2.2" className="fill-background stroke-bear/70" strokeWidth="1" />
+              <circle cx="278" cy={SSL_Y} r="2.2" className="fill-background stroke-bull/70" strokeWidth="1" />
+              <rect x="260" y="71" width="36" height="14" rx="3" className="fill-muted/50 stroke-border/60" strokeWidth="0.75" />
+              <text x="278" y="80.5" textAnchor="middle" className="fill-muted-foreground font-mono text-[7px] font-medium">
                 {isVi ? "CHỜ" : "WAIT"}
               </text>
             </g>
@@ -870,8 +870,8 @@ function Stage3CandleVisual({
   const uid = useId().replace(/:/g, "");
   const c = report.stage3Candle;
   const isBull = c.close >= c.open;
-  const totalH = 126;
-  const topY = 24;
+  const totalH = 114;
+  const topY = 22;
   const range = Math.max(c.high - c.low, 1e-9);
   const bodyTopVal = Math.max(c.open, c.close);
   const bodyBotVal = Math.min(c.open, c.close);
@@ -881,7 +881,7 @@ function Stage3CandleVisual({
   const closeY = clamp(topY + ((c.high - c.close) / range) * totalH, topY + 2, topY + totalH - 2);
   const openY = clamp(topY + ((c.high - c.open) / range) * totalH, topY + 2, topY + totalH - 2);
   const atrFill = clamp((c.rangeToAtr / 2.2) * 100, 6, 100);
-  const atrThresholdX = 136 + (1.2 / 2.2) * 114; // 1.2x displacement gate tick
+  const atrThresholdX = 154 + (1.2 / 2.2) * 158; // 1.2x displacement gate tick
 
   const closeShort =
     c.closeThird === "top_third"
@@ -925,8 +925,8 @@ function Stage3CandleVisual({
 
   return (
     <div className="flex flex-col gap-1.5 min-h-0">
-      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
-        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="Candle anatomy schematic">
+      <div className="w-full rounded-xl border border-border/60 bg-background/80 p-1.5 overflow-hidden">
+        <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid meet" className="w-full h-auto block" role="img" aria-label="Candle anatomy schematic">
           <defs>
             <linearGradient id={`${uid}-body`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={isBull ? "var(--bull)" : "var(--bear)"} stopOpacity="0.92" />
@@ -935,23 +935,23 @@ function Stage3CandleVisual({
           </defs>
 
           {/* Outer candle chamber + thirds bands */}
-          <rect x="12" y="24" width="108" height="42" rx="3" className={c.closeThird === "top_third" ? "fill-bull/14" : "fill-muted/10"} />
-          <rect x="12" y="66" width="108" height="42" className={c.closeThird === "middle_third" ? "fill-warn/12" : "fill-muted/5"} />
-          <rect x="12" y="108" width="108" height="42" rx="3" className={c.closeThird === "bottom_third" ? "fill-bear/14" : "fill-muted/10"} />
-          <rect x="12" y="24" width="108" height="126" rx="6" fill="none" className="stroke-border/55" strokeWidth="0.9" />
-          <line x1="12" y1="66" x2="120" y2="66" className="stroke-border/50" strokeDasharray="2.5 2" />
-          <line x1="12" y1="108" x2="120" y2="108" className="stroke-border/50" strokeDasharray="2.5 2" />
+          <rect x="8" y="22" width="132" height="38" rx="3" className={c.closeThird === "top_third" ? "fill-bull/14" : "fill-muted/10"} />
+          <rect x="8" y="60" width="132" height="38" className={c.closeThird === "middle_third" ? "fill-warn/12" : "fill-muted/5"} />
+          <rect x="8" y="98" width="132" height="38" rx="3" className={c.closeThird === "bottom_third" ? "fill-bear/14" : "fill-muted/10"} />
+          <rect x="8" y="22" width="132" height="114" rx="6" fill="none" className="stroke-border/55" strokeWidth="0.9" />
+          <line x1="8" y1="60" x2="140" y2="60" className="stroke-border/50" strokeDasharray="2.5 2" />
+          <line x1="8" y1="98" x2="140" y2="98" className="stroke-border/50" strokeDasharray="2.5 2" />
 
           {/* Thirds micro-labels */}
-          <text x="17" y="34" className="fill-muted-foreground/80 font-mono text-[7px]">1/3</text>
-          <text x="17" y="76" className="fill-muted-foreground/80 font-mono text-[7px]">2/3</text>
-          <text x="17" y="118" className="fill-muted-foreground/80 font-mono text-[7px]">3/3</text>
+          <text x="13" y="32" className="fill-muted-foreground/80 font-mono text-[7px]">1/3</text>
+          <text x="13" y="70" className="fill-muted-foreground/80 font-mono text-[7px]">2/3</text>
+          <text x="13" y="108" className="fill-muted-foreground/80 font-mono text-[7px]">3/3</text>
 
           {/* Magnified Wick */}
           <line
-            x1="68"
+            x1="74"
             y1={topY + 2}
-            x2="68"
+            x2="74"
             y2={topY + totalH - 2}
             strokeWidth="2.4"
             strokeLinecap="round"
@@ -959,9 +959,9 @@ function Stage3CandleVisual({
           />
           {/* Magnified Body */}
           <rect
-            x="51"
+            x="54"
             y={bodyTopY}
-            width="34"
+            width="40"
             height={bodyH}
             rx="3.5"
             fill={`url(#${uid}-body)`}
@@ -970,44 +970,44 @@ function Stage3CandleVisual({
           />
 
           {/* Open tick on left + live Close pointer on right */}
-          <line x1="41" y1={openY} x2="51" y2={openY} className="stroke-muted-foreground" strokeWidth="1" />
-          <text x="38" y={openY + 2.5} textAnchor="end" className="fill-muted-foreground font-mono text-[7px]">O</text>
+          <line x1="42" y1={openY} x2="54" y2={openY} className="stroke-muted-foreground" strokeWidth="1" />
+          <text x="39" y={openY + 2.5} textAnchor="end" className="fill-muted-foreground font-mono text-[7px]">O</text>
 
-          <line x1="85" y1={closeY} x2="118" y2={closeY} className="stroke-foreground/80" strokeWidth="1.1" />
+          <line x1="94" y1={closeY} x2="136" y2={closeY} className="stroke-foreground/80" strokeWidth="1.1" />
           {isLive ? (
-            <circle cx="98" cy={closeY} r="5.5" className="fill-foreground/25" />
+            <circle cx="112" cy={closeY} r="5.5" className="fill-foreground/25" />
           ) : null}
-          <circle cx="98" cy={closeY} r="2.8" className="fill-foreground stroke-background" strokeWidth="1" />
-          <text x="115" y={closeY - 4} textAnchor="end" className="fill-foreground font-mono text-[7px] font-bold">C</text>
+          <circle cx="112" cy={closeY} r="2.8" className="fill-foreground stroke-background" strokeWidth="1" />
+          <text x="134" y={closeY - 4} textAnchor="end" className="fill-foreground font-mono text-[7px] font-bold">C</text>
 
           {/* Top status caption */}
-          <text x="12" y="15" className="fill-muted-foreground font-mono text-[8px] uppercase tracking-wider">
+          <text x="8" y="14" className="fill-muted-foreground font-mono text-[8px] uppercase tracking-wider">
             {isBull ? (isVi ? "NẾN TĂNG" : "BULL CANDLE") : isVi ? "NẾN GIẢM" : "BEAR CANDLE"}
           </text>
 
-          {/* Right side telemetry callouts (x: 136..252) */}
-          <text x="136" y="34" className="fill-muted-foreground font-mono text-[8px]">
+          {/* Right side telemetry callouts (x: 154..312) */}
+          <text x="154" y="30" className="fill-muted-foreground font-mono text-[8px]">
             {isVi ? "Râu trên" : "Upper wick"}
           </text>
-          <text x="250" y="34" textAnchor="end" className="fill-foreground font-mono text-[10px] font-bold tabular-nums">
+          <text x="312" y="30" textAnchor="end" className="fill-foreground font-mono text-[10px] font-bold tabular-nums">
             {c.upperWickPct.toFixed(0)}%
           </text>
-          <rect x="136" y="40" width="114" height="4.5" rx="2.25" className="fill-muted/60" />
+          <rect x="154" y="36" width="158" height="4.5" rx="2.25" className="fill-muted/60" />
           <rect
-            x="136"
-            y="40"
-            width={(clamp(c.upperWickPct, 0, 100) / 100) * 114}
+            x="154"
+            y="36"
+            width={(clamp(c.upperWickPct, 0, 100) / 100) * 158}
             height="4.5"
             rx="2.25"
             className={c.upperWickPct >= 66.7 ? "fill-warn" : "fill-foreground/75"}
           />
 
-          <text x="136" y="76" className="fill-muted-foreground font-mono text-[8px]">
+          <text x="154" y="68" className="fill-muted-foreground font-mono text-[8px]">
             Range / ATR
           </text>
           <text
-            x="250"
-            y="76"
+            x="312"
+            y="68"
             textAnchor="end"
             className={cn(
               "font-mono text-[10.5px] font-bold tabular-nums",
@@ -1016,32 +1016,32 @@ function Stage3CandleVisual({
           >
             {c.rangeToAtr.toFixed(2)}×
           </text>
-          <rect x="136" y="83" width="114" height="6" rx="3" className="fill-muted/65" />
+          <rect x="154" y="75" width="158" height="6" rx="3" className="fill-muted/65" />
           <rect
-            x="136"
-            y="83"
-            width={(atrFill / 100) * 114}
+            x="154"
+            y="75"
+            width={(atrFill / 100) * 158}
             height="6"
             rx="3"
             className={c.regime === "displacement" ? "fill-bull" : c.regime === "compression" ? "fill-warn" : "fill-primary"}
           />
           {/* 1.2x Displacement threshold tick */}
-          <line x1={atrThresholdX} y1="80" x2={atrThresholdX} y2="92" className="stroke-bull/85" strokeWidth="1.2" />
-          <text x={atrThresholdX} y="101" textAnchor="middle" className="fill-muted-foreground font-mono text-[7px]">
+          <line x1={atrThresholdX} y1="72" x2={atrThresholdX} y2="84" className="stroke-bull/85" strokeWidth="1.2" />
+          <text x={atrThresholdX} y="93" textAnchor="middle" className="fill-muted-foreground font-mono text-[7px]">
             1.2×
           </text>
 
-          <text x="136" y="128" className="fill-muted-foreground font-mono text-[8px]">
+          <text x="154" y="114" className="fill-muted-foreground font-mono text-[8px]">
             {isVi ? "Râu dưới" : "Lower wick"}
           </text>
-          <text x="250" y="128" textAnchor="end" className="fill-foreground font-mono text-[10px] font-bold tabular-nums">
+          <text x="312" y="114" textAnchor="end" className="fill-foreground font-mono text-[10px] font-bold tabular-nums">
             {c.lowerWickPct.toFixed(0)}%
           </text>
-          <rect x="136" y="134" width="114" height="4.5" rx="2.25" className="fill-muted/60" />
+          <rect x="154" y="120" width="158" height="4.5" rx="2.25" className="fill-muted/60" />
           <rect
-            x="136"
-            y="134"
-            width={(clamp(c.lowerWickPct, 0, 100) / 100) * 114}
+            x="154"
+            y="120"
+            width={(clamp(c.lowerWickPct, 0, 100) / 100) * 158}
             height="4.5"
             rx="2.25"
             className={c.lowerWickPct >= 66.7 ? "fill-warn" : "fill-foreground/75"}
@@ -1071,9 +1071,9 @@ function Stage4KillzoneVisual({
   const vnHours = match ? Number(match[1]) + Number(match[2]) / 60 : 12;
   const handAngle = ((vnHours / 24) * 360 - 90) * (Math.PI / 180);
   const cx = 78;
-  const cy = 88;
-  const handX = cx + Math.cos(handAngle) * 44;
-  const handY = cy + Math.sin(handAngle) * 44;
+  const cy = 78;
+  const handX = cx + Math.cos(handAngle) * 42;
+  const handY = cy + Math.sin(handAngle) * 42;
 
   const arcPath = (startH: number, endH: number, r: number) => {
     const a1 = ((startH / 24) * 360 - 90) * (Math.PI / 180);
@@ -1132,15 +1132,15 @@ function Stage4KillzoneVisual({
 
   return (
     <div className="flex flex-col gap-1.5 min-h-0">
-      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
-        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="24-hour killzone clock">
+      <div className="w-full rounded-xl border border-border/60 bg-background/80 p-1.5 overflow-hidden">
+        <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid meet" className="w-full h-auto block" role="img" aria-label="24-hour killzone clock">
           {/* Outer clock ring + subtle inner dial */}
-          <circle cx={cx} cy={cy} r="56" fill="none" strokeWidth="6.5" className="stroke-muted/35" />
-          <circle cx={cx} cy={cy} r="44" fill="none" strokeWidth="0.75" className="stroke-border/40" strokeDasharray="2 3" />
+          <circle cx={cx} cy={cy} r="52" fill="none" strokeWidth="6.5" className="stroke-muted/35" />
+          <circle cx={cx} cy={cy} r="41" fill="none" strokeWidth="0.75" className="stroke-border/40" strokeDasharray="2 3" />
 
           {/* Asia (DST-aware VN) */}
           <path
-            d={arcPath(asiaArc.startH, asiaArc.endH, 56)}
+            d={arcPath(asiaArc.startH, asiaArc.endH, 52)}
             fill="none"
             strokeWidth={asiaArc.active ? "7.5" : "6.5"}
             strokeLinecap="round"
@@ -1148,7 +1148,7 @@ function Stage4KillzoneVisual({
           />
           {/* London Open (DST-aware VN) */}
           <path
-            d={arcPath(londonArc.startH, londonArc.endH, 56)}
+            d={arcPath(londonArc.startH, londonArc.endH, 52)}
             fill="none"
             strokeWidth={londonArc.active ? "7.5" : "6.5"}
             strokeLinecap="round"
@@ -1156,7 +1156,7 @@ function Stage4KillzoneVisual({
           />
           {/* NY AM (DST-aware VN) */}
           <path
-            d={arcPath(nyAmArc.startH, nyAmArc.endH, 56)}
+            d={arcPath(nyAmArc.startH, nyAmArc.endH, 52)}
             fill="none"
             strokeWidth={nyAmArc.active ? "7.5" : "6.5"}
             strokeLinecap="round"
@@ -1164,7 +1164,7 @@ function Stage4KillzoneVisual({
           />
           {/* NY PM (DST-aware VN) */}
           <path
-            d={arcPath(nyPmArc.startH, nyPmArc.endH, 56)}
+            d={arcPath(nyPmArc.startH, nyPmArc.endH, 52)}
             fill="none"
             strokeWidth={nyPmArc.active ? "7.5" : "6.5"}
             strokeLinecap="round"
@@ -1172,10 +1172,10 @@ function Stage4KillzoneVisual({
           />
 
           {/* Cardinal 24h ticks */}
-          <text x={cx} y="20" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">00</text>
-          <text x={cx + 68} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">06</text>
-          <text x={cx} y="160" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">12</text>
-          <text x={cx - 68} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">18</text>
+          <text x={cx} y="16" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">00</text>
+          <text x={cx + 64} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">06</text>
+          <text x={cx} y="147" textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">12</text>
+          <text x={cx - 64} y={cy + 3} textAnchor="middle" className="fill-muted-foreground font-mono text-[8px]">18</text>
 
           {/* Live time hand */}
           <line x1={cx} y1={cy} x2={handX} y2={handY} strokeWidth="2" strokeLinecap="round" className="stroke-foreground" />
@@ -1185,37 +1185,37 @@ function Stage4KillzoneVisual({
           <circle cx={handX} cy={handY} r="2.4" className={t.isInKillzone ? "fill-bull" : "fill-foreground"} />
           <circle cx={cx} cy={cy} r="3.5" className={t.isInKillzone ? "fill-bull" : "fill-foreground"} />
 
-          {/* Right side Live Clocks + Session Gate + News Shield (x: 158..254) */}
-          <g transform="translate(158, 18)">
+          {/* Right side Live Clocks + Session Gate + News Shield (x: 162..312) */}
+          <g transform="translate(162, 10)">
             <text x="0" y="9" className="fill-muted-foreground font-sans text-[8px] font-medium uppercase tracking-wider">
               {isVi ? "GIỜ VN / NY" : "VN / NY TIME"}
             </text>
-            <text x="96" y="9" textAnchor="end" className="fill-primary font-mono text-[7.5px] font-bold">
+            <text x="150" y="9" textAnchor="end" className="fill-primary font-mono text-[7.5px] font-bold">
               {`${dstAbbr} +${dstInfo.offsetHoursFromVn}h`}
             </text>
             <text x="0" y="25" className="fill-foreground font-mono text-[13px] font-bold tabular-nums">
               {t.vnTimeFormatted}
             </text>
-            <text x="50" y="24" className="fill-muted-foreground font-mono text-[9.5px] tabular-nums">
+            <text x="54" y="24" className="fill-muted-foreground font-mono text-[9.5px] tabular-nums">
               NY {t.nyTimeFormatted}
             </text>
 
             {/* Killzone status card */}
             <rect
               x="0"
-              y="36"
-              width="96"
-              height="40"
+              y="35"
+              width="150"
+              height="38"
               rx="7"
               className={t.isInKillzone ? "fill-bull/12 stroke-bull/55" : "fill-muted/25 stroke-border/70"}
               strokeWidth="0.9"
             />
-            <text x="48" y="52" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase">
+            <text x="75" y="50" textAnchor="middle" className="fill-muted-foreground font-mono text-[7.5px] uppercase">
               KILLZONE
             </text>
             <text
-              x="48"
-              y="66"
+              x="75"
+              y="64"
               textAnchor="middle"
               className={cn("font-mono text-[9.5px] font-bold", t.isInKillzone ? "fill-bull" : "fill-warn")}
             >
@@ -1225,9 +1225,9 @@ function Stage4KillzoneVisual({
             {/* News Shield card */}
             <rect
               x="0"
-              y="84"
-              width="96"
-              height="48"
+              y="81"
+              width="150"
+              height="44"
               rx="7"
               className={
                 t.hasHighImpactNewsSoon
@@ -1237,14 +1237,14 @@ function Stage4KillzoneVisual({
               strokeWidth="0.9"
             />
             <text
-              x="48"
-              y="104"
+              x="75"
+              y="100"
               textAnchor="middle"
               className={cn("font-mono text-[9.5px] font-bold", t.hasHighImpactNewsSoon ? "fill-bear" : "fill-bull")}
             >
               {t.hasHighImpactNewsSoon ? (isVi ? "TIN MẠNH" : "NEWS RISK") : isVi ? "TIN SẠCH" : "NEWS CLEAR"}
             </text>
-            <text x="48" y="120" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px] tabular-nums">
+            <text x="75" y="115" textAnchor="middle" className="fill-muted-foreground font-mono text-[8.5px] tabular-nums">
               {t.minutesToNews != null ? `T-${t.minutesToNews}m` : "±30m OK"}
             </text>
           </g>
@@ -1588,14 +1588,14 @@ function Stage7SizingVisual({
   const rrOk = stopDistance > 0 && rrRatio >= 1.95;
 
   // Proper SELL vs BUY ladder geometry: BUY has Reward on top; SELL has Risk on top and Reward below
-  const rewardY = isBuy ? 22 : 74;
-  const rewardH = 84;
-  const riskY = isBuy ? 106 : 22;
-  const riskH = 52;
-  const entryY = isBuy ? 106 : 74;
-  const tp1Y = isBuy ? 64 : 116;
-  const tp2Y = isBuy ? 24 : 156;
-  const slY = isBuy ? 156 : 24;
+  const rewardY = isBuy ? 20 : 68;
+  const rewardH = 74;
+  const riskY = isBuy ? 94 : 20;
+  const riskH = 46;
+  const entryY = isBuy ? 94 : 68;
+  const tp1Y = isBuy ? 57 : 105;
+  const tp2Y = isBuy ? 22 : 140;
+  const slY = isBuy ? 140 : 22;
 
   // Map live currentPrice onto ladder Y between SL and TP2
   let nowY: number | null = null;
@@ -1637,8 +1637,8 @@ function Stage7SizingVisual({
 
   return (
     <div className="flex flex-col gap-1.5 min-h-0">
-      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
-        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="Risk reward ladder">
+      <div className="w-full rounded-xl border border-border/60 bg-background/80 p-1.5 overflow-hidden">
+        <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid meet" className="w-full h-auto block" role="img" aria-label="Risk reward ladder">
           <defs>
             <linearGradient id={`${uid}-rew`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--bull)" stopOpacity="0.24" />
@@ -1652,8 +1652,8 @@ function Stage7SizingVisual({
 
           {/* Direction pill top-left */}
           <rect
-            x="16"
-            y="4"
+            x="8"
+            y="3"
             width="42"
             height="13"
             rx="3"
@@ -1661,15 +1661,15 @@ function Stage7SizingVisual({
             strokeWidth="0.75"
           />
           <text
-            x="37"
-            y="13"
+            x="29"
+            y="12"
             textAnchor="middle"
             className={cn("font-mono text-[7.5px] font-bold uppercase", isBuy ? "fill-bull" : "fill-bear")}
           >
             {direction}
           </text>
           {useTracked ? (
-            <text x="64" y="13" className="fill-muted-foreground font-mono text-[7.5px] tabular-nums">
+            <text x="56" y="12" className="fill-muted-foreground font-mono text-[7.5px] tabular-nums">
               {tracked!.floatingRr >= 0 ? "+" : ""}
               {tracked!.floatingRr.toFixed(2)}R
             </text>
@@ -1677,9 +1677,9 @@ function Stage7SizingVisual({
 
           {/* Reward block */}
           <rect
-            x="16"
+            x="8"
             y={rewardY}
-            width="108"
+            width="144"
             height={rewardH}
             rx="5"
             fill={`url(#${uid}-rew)`}
@@ -1688,9 +1688,9 @@ function Stage7SizingVisual({
           />
           {/* Risk block */}
           <rect
-            x="16"
+            x="8"
             y={riskY}
-            width="108"
+            width="144"
             height={riskH}
             rx="5"
             fill={`url(#${uid}-rsk)`}
@@ -1699,14 +1699,14 @@ function Stage7SizingVisual({
           />
 
           {/* TP1 dashed midpoint */}
-          <line x1="18" y1={tp1Y} x2="122" y2={tp1Y} className="stroke-bull/55" strokeWidth="1" strokeDasharray="2.5 2" />
+          <line x1="10" y1={tp1Y} x2="150" y2={tp1Y} className="stroke-bull/55" strokeWidth="1" strokeDasharray="2.5 2" />
           {/* Entry rail */}
-          <line x1="12" y1={entryY} x2="128" y2={entryY} className="stroke-primary" strokeWidth="2" />
-          <circle cx="124" cy={entryY} r="2.6" className="fill-primary stroke-background" strokeWidth="1" />
+          <line x1="6" y1={entryY} x2="156" y2={entryY} className="stroke-primary" strokeWidth="2" />
+          <circle cx="152" cy={entryY} r="2.6" className="fill-primary stroke-background" strokeWidth="1" />
 
           {/* Direction arrow inside reward block */}
           <path
-            d={isBuy ? `M 30 ${entryY - 12} L 30 ${tp2Y + 6}` : `M 30 ${entryY + 12} L 30 ${tp2Y - 6}`}
+            d={isBuy ? `M 24 ${entryY - 10} L 24 ${tp2Y + 6}` : `M 24 ${entryY + 10} L 24 ${tp2Y - 6}`}
             fill="none"
             strokeWidth="1.6"
             strokeLinecap="round"
@@ -1715,8 +1715,8 @@ function Stage7SizingVisual({
           <path
             d={
               isBuy
-                ? arrowHeadPath(30, tp2Y + 6, 30, entryY - 12, 5)
-                : arrowHeadPath(30, tp2Y - 6, 30, entryY + 12, 5)
+                ? arrowHeadPath(24, tp2Y + 6, 24, entryY - 10, 5)
+                : arrowHeadPath(24, tp2Y - 6, 24, entryY + 10, 5)
             }
             fill="none"
             strokeWidth="1.6"
@@ -1728,24 +1728,24 @@ function Stage7SizingVisual({
           {/* Live current price tick on ladder */}
           {nowY != null ? (
             <g>
-              <line x1="14" y1={nowY} x2="126" y2={nowY} className="stroke-foreground/85" strokeWidth="1" strokeDasharray="2 1.5" />
-              {isLive ? <circle cx="124" cy={nowY} r="4.5" className="fill-foreground/25" /> : null}
-              <circle cx="124" cy={nowY} r="2.2" className="fill-foreground stroke-background" strokeWidth="0.9" />
+              <line x1="8" y1={nowY} x2="154" y2={nowY} className="stroke-foreground/85" strokeWidth="1" strokeDasharray="2 1.5" />
+              {isLive ? <circle cx="152" cy={nowY} r="4.5" className="fill-foreground/25" /> : null}
+              <circle cx="152" cy={nowY} r="2.2" className="fill-foreground stroke-background" strokeWidth="0.9" />
             </g>
           ) : null}
 
           {/* Center R:R badges */}
           <text
-            x="76"
-            y={isBuy ? tp1Y - 14 : tp1Y + 24}
+            x="84"
+            y={isBuy ? tp1Y - 12 : tp1Y + 20}
             textAnchor="middle"
             className="fill-bull font-mono text-[12.5px] font-bold tabular-nums"
           >
             +{tp2R.toFixed(1)}R
           </text>
           <text
-            x="76"
-            y={isBuy ? entryY + 30 : entryY - 22}
+            x="84"
+            y={isBuy ? entryY + 26 : entryY - 18}
             textAnchor="middle"
             className="fill-bear font-mono text-[11px] font-bold tabular-nums"
           >
@@ -1755,31 +1755,31 @@ function Stage7SizingVisual({
           {/* Right side price labels ordered top-to-bottom naturally */}
           {isBuy ? (
             <>
-              <text x="136" y={tp2Y + 3} className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
+              <text x="166" y={tp2Y + 3} className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
                 TP2 {formatPlaybookPrice(takeProfit2, dec)}
               </text>
-              <text x="136" y={tp1Y + 3} className="fill-bull/85 font-mono text-[9px] tabular-nums">
+              <text x="166" y={tp1Y + 3} className="fill-bull/85 font-mono text-[9px] tabular-nums">
                 TP1 {formatPlaybookPrice(takeProfit1, dec)}
               </text>
-              <text x="136" y={entryY + 3} className="fill-primary font-mono text-[9.5px] font-bold tabular-nums">
+              <text x="166" y={entryY + 3} className="fill-primary font-mono text-[9.5px] font-bold tabular-nums">
                 E {formatPlaybookPrice(entryPrice, dec)}
               </text>
-              <text x="136" y={slY + 3} className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
+              <text x="166" y={slY + 3} className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
                 SL {formatPlaybookPrice(stopLoss, dec)}
               </text>
             </>
           ) : (
             <>
-              <text x="136" y={slY + 3} className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
+              <text x="166" y={slY + 3} className="fill-bear font-mono text-[9.5px] font-semibold tabular-nums">
                 SL {formatPlaybookPrice(stopLoss, dec)}
               </text>
-              <text x="136" y={entryY + 3} className="fill-primary font-mono text-[9.5px] font-bold tabular-nums">
+              <text x="166" y={entryY + 3} className="fill-primary font-mono text-[9.5px] font-bold tabular-nums">
                 E {formatPlaybookPrice(entryPrice, dec)}
               </text>
-              <text x="136" y={tp1Y + 3} className="fill-bull/85 font-mono text-[9px] tabular-nums">
+              <text x="166" y={tp1Y + 3} className="fill-bull/85 font-mono text-[9px] tabular-nums">
                 TP1 {formatPlaybookPrice(takeProfit1, dec)}
               </text>
-              <text x="136" y={tp2Y + 3} className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
+              <text x="166" y={tp2Y + 3} className="fill-bull font-mono text-[9.5px] font-semibold tabular-nums">
                 TP2 {formatPlaybookPrice(takeProfit2, dec)}
               </text>
             </>
@@ -1821,20 +1821,20 @@ function Stage8AuditVisual({ report, isVi }: { report: PlaybookTelemetryReport; 
 
   return (
     <div className="flex flex-col gap-1.5 min-h-0">
-      <div className="w-full aspect-[3/2] max-h-[clamp(118px,24dvh,248px)] max-lg:max-h-[220px] rounded-xl border border-border/60 bg-background/80 p-1.5 flex items-center justify-center overflow-hidden">
-        <svg viewBox="0 0 264 176" preserveAspectRatio="xMidYMid meet" className="w-full h-full" role="img" aria-label="MAE MFE and outcome breakdown">
+      <div className="w-full rounded-xl border border-border/60 bg-background/80 p-1.5 overflow-hidden">
+        <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid meet" className="w-full h-auto block" role="img" aria-label="MAE MFE and outcome breakdown">
           {/* Top KPI cards */}
-          <rect x="12" y="12" width="114" height="44" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
-          <text x="20" y="26" className="fill-muted-foreground font-mono text-[8px]">WINRATE ({a.totalTrades})</text>
-          <text x="20" y="47" className="fill-bull font-mono text-[17px] font-bold tabular-nums">
+          <rect x="8" y="8" width="148" height="42" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
+          <text x="16" y="21" className="fill-muted-foreground font-mono text-[8px]">WINRATE ({a.totalTrades})</text>
+          <text x="16" y="42" className="fill-bull font-mono text-[17px] font-bold tabular-nums">
             {a.winRatePct.toFixed(0)}%
           </text>
 
-          <rect x="138" y="12" width="114" height="44" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
-          <text x="146" y="26" className="fill-muted-foreground font-mono text-[8px]">EXPECTANCY</text>
+          <rect x="164" y="8" width="148" height="42" rx="6" className="fill-muted/20 stroke-border/55" strokeWidth="0.8" />
+          <text x="172" y="21" className="fill-muted-foreground font-mono text-[8px]">EXPECTANCY</text>
           <text
-            x="146"
-            y="47"
+            x="172"
+            y="42"
             className={cn("font-mono text-[17px] font-bold tabular-nums", a.expectancyR >= 0 ? "fill-bull" : "fill-bear")}
           >
             {a.expectancyR >= 0 ? "+" : ""}
@@ -1842,44 +1842,44 @@ function Stage8AuditVisual({ report, isVi }: { report: PlaybookTelemetryReport; 
           </text>
 
           {/* Butterfly MAE vs MFE */}
-          <text x="12" y="78" className="fill-bear font-mono text-[8.5px] font-medium tabular-nums">
+          <text x="8" y="70" className="fill-bear font-mono text-[8.5px] font-medium tabular-nums">
             MAE {(a.maeToStopRatio * 100).toFixed(0)}% SL
           </text>
-          <text x="252" y="78" textAnchor="end" className="fill-bull font-mono text-[8.5px] font-medium tabular-nums">
+          <text x="312" y="70" textAnchor="end" className="fill-bull font-mono text-[8.5px] font-medium tabular-nums">
             MFE {(a.mfeToTpRatio * 100).toFixed(0)}% TP
           </text>
 
-          <rect x="12" y="84" width="116" height="11" rx="3" className="fill-muted/40" />
-          <rect x={128 - (maePct / 100) * 116} y="84" width={(maePct / 100) * 116} height="11" rx="3" className="fill-bear/80" />
+          <rect x="8" y="76" width="148" height="11" rx="3" className="fill-muted/40" />
+          <rect x={156 - (maePct / 100) * 148} y="76" width={(maePct / 100) * 148} height="11" rx="3" className="fill-bear/80" />
 
-          <rect x="136" y="84" width="116" height="11" rx="3" className="fill-muted/40" />
-          <rect x="136" y="84" width={(mfePct / 100) * 116} height="11" rx="3" className="fill-bull/80" />
-          <line x1="132" y1="81" x2="132" y2="98" className="stroke-border" strokeWidth="1" />
+          <rect x="164" y="76" width="148" height="11" rx="3" className="fill-muted/40" />
+          <rect x="164" y="76" width={(mfePct / 100) * 148} height="11" rx="3" className="fill-bull/80" />
+          <line x1="160" y1="73" x2="160" y2="90" className="stroke-border" strokeWidth="1" />
 
           {/* Outcome stacked bar TP2 / BE / SL */}
-          <text x="12" y="122" className="fill-muted-foreground font-sans text-[8.5px] font-medium uppercase tracking-wider">
+          <text x="8" y="112" className="fill-muted-foreground font-sans text-[8.5px] font-medium uppercase tracking-wider">
             {isVi ? "PHÂN BỔ KẾT QUẢ" : "OUTCOME MIX"}
           </text>
-          <rect x="12" y="128" width="240" height="11" rx="5.5" className="fill-muted/40" />
-          <rect x="12" y="128" width={(clamp(ob.tp2HitRatePct, 0, 100) / 100) * 240} height="11" rx="5.5" className="fill-bull" />
+          <rect x="8" y="118" width="304" height="11" rx="5.5" className="fill-muted/40" />
+          <rect x="8" y="118" width={(clamp(ob.tp2HitRatePct, 0, 100) / 100) * 304} height="11" rx="5.5" className="fill-bull" />
           <rect
-            x={12 + (clamp(ob.tp2HitRatePct, 0, 100) / 100) * 240}
-            y="128"
-            width={(clamp(ob.beHitRatePct, 0, 100) / 100) * 240}
+            x={8 + (clamp(ob.tp2HitRatePct, 0, 100) / 100) * 304}
+            y="118"
+            width={(clamp(ob.beHitRatePct, 0, 100) / 100) * 304}
             height="11"
             className="fill-warn"
           />
           <rect
-            x={12 + (clamp(ob.tp2HitRatePct + ob.beHitRatePct, 0, 100) / 100) * 240}
-            y="128"
-            width={(clamp(ob.slHitRatePct, 0, 100) / 100) * 240}
+            x={8 + (clamp(ob.tp2HitRatePct + ob.beHitRatePct, 0, 100) / 100) * 304}
+            y="118"
+            width={(clamp(ob.slHitRatePct, 0, 100) / 100) * 304}
             height="11"
             rx="5.5"
             className="fill-bear"
           />
-          <text x="12" y="156" className="fill-bull font-mono text-[8.5px] tabular-nums">TP2 {ob.tp2HitRatePct.toFixed(0)}%</text>
-          <text x="132" y="156" textAnchor="middle" className="fill-warn font-mono text-[8.5px] tabular-nums">BE {ob.beHitRatePct.toFixed(0)}%</text>
-          <text x="252" y="156" textAnchor="end" className="fill-bear font-mono text-[8.5px] tabular-nums">SL {ob.slHitRatePct.toFixed(0)}%</text>
+          <text x="8" y="144" className="fill-bull font-mono text-[8.5px] tabular-nums">TP2 {ob.tp2HitRatePct.toFixed(0)}%</text>
+          <text x="160" y="144" textAnchor="middle" className="fill-warn font-mono text-[8.5px] tabular-nums">BE {ob.beHitRatePct.toFixed(0)}%</text>
+          <text x="312" y="144" textAnchor="end" className="fill-bear font-mono text-[8.5px] tabular-nums">SL {ob.slHitRatePct.toFixed(0)}%</text>
         </svg>
       </div>
 
@@ -1902,11 +1902,12 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 1) {
     return (
-      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
+      <div className="flex flex-col divide-y divide-border/35">
         {report.stage1Structure.structureChecklist.map((item, idx) => (
           <div
             key={item.id}
-            className="flex-1 min-h-[26px] max-h-[42px] flex items-center justify-between gap-2.5 py-1 text-xs leading-snug min-w-0"
+            title={isVi ? item.detailVi : item.detailEn}
+            className="min-h-[24px] flex items-center justify-between gap-2 py-0.5 text-xs leading-snug min-w-0"
           >
             <span className="min-w-0 text-muted-foreground">
               <span className="font-mono text-[11px] text-foreground/60 me-1.5">0{idx + 1}</span>
@@ -1914,11 +1915,15 @@ export function PlaybookStageQuickStrip({
             </span>
             <span
               className={cn(
-                "size-1.5 rounded-full shrink-0",
-                item.passed ? "bg-bull" : "bg-warn/75",
+                "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none",
+                item.passed
+                  ? "bg-bull/15 text-bull"
+                  : "bg-warn/15 text-warn",
               )}
-              aria-label={item.passed ? "Yes" : "No"}
-            />
+              aria-label={item.passed ? (isVi ? "Đạt" : "Pass") : (isVi ? "Chờ" : "Wait")}
+            >
+              {item.passed ? (isVi ? "Đạt" : "Pass") : (isVi ? "Chờ" : "Wait")}
+            </span>
           </div>
         ))}
       </div>
@@ -1935,11 +1940,11 @@ export function PlaybookStageQuickStrip({
       );
     }
     return (
-      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
+      <div className="flex flex-col divide-y divide-border/35">
         {zones.map((z) => (
           <div
             key={z.id}
-            className="flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
+            className="min-h-[24px] flex items-center justify-between gap-2 py-0.5 text-xs leading-snug min-w-0"
           >
             <span className={cn("font-semibold min-w-0", z.direction === "bull" ? "text-bull" : z.direction === "bear" ? "text-bear" : "text-foreground")}>
               {POI_SHORT_KIND[z.kind] ?? z.kind}
@@ -1969,11 +1974,11 @@ export function PlaybookStageQuickStrip({
       { k: "ATR14", v: formatPlaybookPrice(c.atr14, dec) },
     ];
     return (
-      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
+      <div className="flex flex-col divide-y divide-border/35">
         {rows.map((r) => (
           <div
             key={r.k}
-            className="flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
+            className="min-h-[24px] flex items-center justify-between gap-2 py-0.5 text-xs leading-snug min-w-0"
           >
             <span className="text-muted-foreground font-medium shrink-0">{r.k}</span>
             <span className="font-mono text-xs text-foreground font-semibold tabular-nums text-right">{r.v}</span>
@@ -1988,7 +1993,7 @@ export function PlaybookStageQuickStrip({
     const dstInfo = getNyDstInfo(report.stage4Timing.timestamp);
     const dstAbbr = report.stage4Timing.nyDstAbbr ?? dstInfo.abbr;
     return (
-      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
+      <div className="flex flex-col divide-y divide-border/35">
         <div className="shrink-0 flex items-center justify-between gap-2 pb-1 text-[11px] font-mono text-muted-foreground">
           <span>{isVi ? "Khung giờ VN (theo DST Mỹ)" : "VN Windows (NY DST-synced)"}</span>
           <span className="font-semibold text-primary">
@@ -1998,7 +2003,7 @@ export function PlaybookStageQuickStrip({
         {kzs.map((kz) => (
           <div
             key={kz.id}
-            className="flex-1 min-h-[26px] max-h-[44px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0"
+            className="min-h-[24px] flex items-center justify-between gap-2 py-0.5 text-xs leading-snug min-w-0"
           >
             <span className={cn("inline-flex items-center gap-1.5 min-w-0", kz.active ? "text-bull font-semibold" : "text-muted-foreground")}>
               <span
@@ -2019,12 +2024,12 @@ export function PlaybookStageQuickStrip({
 
   if (stageNumber === 5) {
     return (
-      <div className="flex-1 flex flex-col justify-evenly divide-y divide-border/35">
+      <div className="flex flex-col divide-y divide-border/35">
         {report.stage5Setups.executionModels.map((m) => (
           <div
             key={m.model}
             className={cn(
-              "flex-1 min-h-[26px] max-h-[46px] flex items-center justify-between gap-2 py-1 text-xs leading-snug min-w-0",
+              "min-h-[24px] flex items-center justify-between gap-2 py-0.5 text-xs leading-snug min-w-0",
               m.recommended && "text-primary",
             )}
           >
