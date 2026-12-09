@@ -1495,4 +1495,38 @@ describe("Playbook page SSR", () => {
     expect(auditSrc.match(/<TableHeader className="bg-card">/g) ?? []).toHaveLength(2);
     expect(auditSrc).not.toContain("rounded-xl border border-border/65 bg-background/35 overflow-auto");
   });
+
+  it("scopes PlaybookFunnelView strictly to 5 live market gates (01-05) with Pre-Trade Gate handoff (Review Focus #3)", () => {
+    const htmlVi = renderToString(
+      <PlaybookFunnelView
+        report={fixture}
+        isVi={true}
+        isLive={true}
+        onOpenPreTrade={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    const htmlEn = renderToString(
+      <PlaybookFunnelView
+        report={fixture}
+        isVi={false}
+        isLive={true}
+        onOpenPreTrade={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(htmlVi).toContain("01 · Cấu trúc");
+    expect(htmlVi).toContain("05 · Setup");
+    expect(htmlVi).not.toContain("06 · Điểm A+");
+    expect(htmlVi).not.toContain("07 · Rủi ro");
+    expect(htmlVi).not.toContain("08 · Audit");
+    expect(htmlVi).toContain("Cổng Vào Lệnh");
+
+    expect(htmlEn).toContain("01 · Struct");
+    expect(htmlEn).toContain("05 · Setups");
+    expect(htmlEn).not.toContain("06 · Score");
+    expect(htmlEn).not.toContain("07 · Sizing");
+    expect(htmlEn).not.toContain("08 · Audit");
+    expect(htmlEn).toContain("Pre-Trade Gate");
+  });
 });

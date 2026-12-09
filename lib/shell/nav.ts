@@ -71,10 +71,10 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
   "/playbook": [
-    { id: "funnel", href: "/playbook", labelVi: "8 Bước Thực Chiến", labelEn: "8-Step PA Funnel", shortLabelVi: "8 Bước", shortLabelEn: "Funnel" },
-    { id: "pretrade", href: "/playbook?tab=pretrade", labelVi: "Cổng Vào Lệnh", labelEn: "Pre-Trade Gate", shortLabelVi: "Vào Lệnh", shortLabelEn: "Pre-Trade" },
+    { id: "funnel", href: "/playbook", labelVi: "Đọc Thị Trường", labelEn: "Market Read", shortLabelVi: "Đọc Chart", shortLabelEn: "Read" },
+    { id: "pretrade", href: "/playbook?tab=pretrade", labelVi: "Cổng Vào Lệnh", labelEn: "Pre-Trade Gate", shortLabelVi: "Vào Lệnh", shortLabelEn: "Gate" },
     { id: "live", href: "/playbook?tab=live", labelVi: "Tín Hiệu Live", labelEn: "Live Signals", shortLabelVi: "Live", shortLabelEn: "Live" },
-    { id: "backtest", href: "/playbook?tab=backtest", labelVi: "Backtest 100 Lệnh", labelEn: "100-Trade Backtest", shortLabelVi: "Backtest", shortLabelEn: "Backtest" },
+    { id: "backtest", href: "/playbook?tab=backtest", labelVi: "Kiểm Chứng 100T", labelEn: "100T Backtest", shortLabelVi: "Backtest", shortLabelEn: "Audit" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },

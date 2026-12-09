@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIcon,
   AlertTriangleIcon,
-  AwardIcon,
   CandlestickChartIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -12,7 +10,6 @@ import {
   CrosshairIcon,
   GitBranchIcon,
   LayersIcon,
-  ScaleIcon,
 } from "lucide-react";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
@@ -55,6 +52,8 @@ const LAYER_OPTIONS: Array<{ id: PlaybookChartLayer; vi: string; en: string }> =
   { id: "execution", vi: "Lệnh", en: "Exec" },
 ];
 
+export const MARKET_READ_MAX_STAGE = 5;
+
 const GATE_META: Record<
   number,
   { vi: string; en: string; Icon: typeof GitBranchIcon }
@@ -64,9 +63,6 @@ const GATE_META: Record<
   3: { vi: "Nến", en: "Candle", Icon: CandlestickChartIcon },
   4: { vi: "Phiên", en: "Timing", Icon: ClockIcon },
   5: { vi: "Setup", en: "Setups", Icon: CrosshairIcon },
-  6: { vi: "Điểm A+", en: "Score", Icon: AwardIcon },
-  7: { vi: "Rủi ro", en: "Sizing", Icon: ScaleIcon },
-  8: { vi: "Audit", en: "Audit", Icon: ActivityIcon },
 };
 
 function computePlaybookChartViewport(
@@ -149,10 +145,14 @@ export function PlaybookFunnelView({
     [isDark, isVi, layer, report, tradingCandles],
   );
 
-  const passCount = report.stages.filter((s) => s.status === "pass").length;
+  const marketStages = useMemo(
+    () => report.stages.filter((s) => s.stageNumber <= MARKET_READ_MAX_STAGE),
+    [report.stages],
+  );
+  const passCount = marketStages.filter((s) => s.status === "pass").length;
   const activeStage =
-    report.stages.find((s) => s.stageNumber === selectedStageNumber) ??
-    report.stages[0];
+    marketStages.find((s) => s.stageNumber === selectedStageNumber) ??
+    marketStages[0];
 
   const biasBadgeVariant =
     structure.htfBias === "bullish"
@@ -171,10 +171,11 @@ export function PlaybookFunnelView({
   );
 
   const stepStage = (delta: -1 | 1) => {
+    const count = marketStages.length || MARKET_READ_MAX_STAGE;
     setSelectedStageNumber((prev) => {
       const next = prev + delta;
-      if (next < 1) return report.stages.length || 8;
-      if (next > (report.stages.length || 8)) return 1;
+      if (next < 1) return count;
+      if (next > count) return 1;
       return next;
     });
   };
@@ -375,17 +376,17 @@ export function PlaybookFunnelView({
             value={String(activeStage.stageNumber)}
             onValueChange={(next) => {
               const num = Number(next);
-              if (Number.isFinite(num) && num >= 1) {
+              if (Number.isFinite(num) && num >= 1 && num <= MARKET_READ_MAX_STAGE) {
                 setSelectedStageNumber(num);
               }
             }}
             className="flex-1 min-h-0 w-full max-lg:flex-col lg:flex-row items-stretch gap-1.5"
           >
             <Inspector.Rail
-              aria-label={isVi ? "8 tầng lọc Price Action" : "8 Price Action decision gates"}
+              aria-label={isVi ? "5 tầng đọc thị trường Price Action" : "5 Price Action market read gates"}
               className="rounded-2xl border border-border/80 bg-card shadow-none ring-0 max-lg:w-full max-lg:flex-row max-lg:justify-between max-lg:px-1.5 max-lg:py-1 max-lg:gap-0.5 lg:w-auto lg:flex-col lg:p-1 lg:gap-0.5"
             >
-              {report.stages.map((stage) => {
+              {marketStages.map((stage) => {
                 const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
                 const GateIcon = meta.Icon;
                 const dotTone =
@@ -416,7 +417,7 @@ export function PlaybookFunnelView({
 
             <div className="@container/inspector flex-1 min-w-0 min-h-0 h-full flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
               <Inspector.Panel className="flex-1 min-h-0 min-w-0 w-auto rounded-none border-0 bg-transparent shadow-none ring-0">
-                {report.stages.map((stage) => {
+                {marketStages.map((stage) => {
                   const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
                   const GateIcon = meta.Icon;
                   return (
@@ -537,7 +538,7 @@ export function PlaybookFunnelView({
 
               {/* Slim Sticky Footer pinned flush inside the inspector card */}
               <footer className="shrink-0 border-t border-border/65 bg-muted/25 px-2.5 py-[clamp(5px,0.8dvh,8px)] flex items-center justify-between gap-2 min-w-0">
-                <ButtonGroup aria-label={isVi ? "Điều hướng 8 tầng" : "Gate navigation"}>
+                <ButtonGroup aria-label={isVi ? "Điều hướng 5 tầng đọc thị trường" : "Market read gate navigation"}>
                   <Button
                     variant="ghost"
                     size="icon-xs"
@@ -548,7 +549,7 @@ export function PlaybookFunnelView({
                     <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                   <ButtonGroup.Text size="xs" className="px-2 font-mono font-semibold text-foreground tabular-nums">
-                    {passCount}/{report.stages.length}
+                    {passCount}/{marketStages.length}
                   </ButtonGroup.Text>
                   <Button
                     variant="ghost"
@@ -562,15 +563,18 @@ export function PlaybookFunnelView({
                 </ButtonGroup>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {onOpenPreTrade && (activeStage.stageNumber === 6 || activeStage.stageNumber === 7) ? (
+                  {onOpenPreTrade ? (
                     <Button
                       type="button"
                       variant="outline"
                       size="xs"
                       onClick={onOpenPreTrade}
-                      className="h-7 px-2 text-[11px] font-medium shrink-0"
+                      className="h-7 px-2 gap-1 text-[11px] font-medium shrink-0"
                     >
-                      {isVi ? "Mở Cổng Vào Lệnh" : "Pre-Trade Gate"}
+                      <span>{isVi ? "Cổng Vào Lệnh" : "Pre-Trade Gate"}</span>
+                      <span className="font-mono text-[10px] text-primary">
+                        {report.topVerdict.totalScore}/9
+                      </span>
                     </Button>
                   ) : null}
 
