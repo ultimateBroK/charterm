@@ -686,7 +686,7 @@ export function PlaybookPreTradeView({
           {onOpenFunnel ? (
             <Button type="button" variant="ghost" size="xs" onClick={onOpenFunnel} className="gap-1">
               <ArrowLeftIcon className="size-3" aria-hidden="true" />
-              {isVi ? "8 Bước" : "Funnel"}
+              {isVi ? "Đọc Thị Trường" : "Market Read"}
             </Button>
           ) : (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

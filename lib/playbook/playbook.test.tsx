@@ -1602,5 +1602,57 @@ describe("Playbook page SSR", () => {
     ).replace(/<!--.*?-->/g, "");
     expect(errorVi).toContain("Timeout");
     expect(errorVi).toContain("Thử lại");
+
+    // Critical #1: same-symbol reload error must still render alert banner even when cached report exists
+    const reloadErrorEn = renderToString(
+      <PlaybookBacktestView
+        report={fixture}
+        symbol="XAUUSD"
+        executionModel="limit_ce"
+        error="Reload failed"
+        onReload={() => {}}
+        isVi={false}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(reloadErrorEn).toContain("Reload failed");
+    expect(reloadErrorEn).toContain('role="alert"');
+
+    // Important #3: updated 5-gate rail & Market Read copy (zero stale "8 tầng" / "8 Bước" back-nav)
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const funnelSrc = readFileSync(
+      join(process.cwd(), "components/desk/playbook/playbook-funnel-view.tsx"),
+      "utf8",
+    );
+    expect(funnelSrc).toContain("Hiện bảng 5 tầng");
+    expect(funnelSrc).toContain("Show 5-gate rail");
+    expect(funnelSrc).not.toContain("8-gate rail");
+    expect(funnelSrc).not.toContain("bảng 8 tầng");
+
+    const { PlaybookPreTradeView } = await import("@/components/desk/playbook/playbook-pretrade-view");
+    const preTradeBackEn = renderToString(
+      <PlaybookPreTradeView report={fixture} isVi={false} onOpenFunnel={() => {}} />,
+    ).replace(/<!--.*?-->/g, "");
+    const preTradeBackVi = renderToString(
+      <PlaybookPreTradeView report={fixture} isVi={true} onOpenFunnel={() => {}} />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(preTradeBackEn).toContain("Market Read");
+    expect(preTradeBackVi).toContain("Đọc Thị Trường");
+    expect(preTradeBackVi).not.toContain(">8 Bước<");
+
+    // Important #1 & #2: verify guarded backtest seq in PlaybookPage & selectedTrade reset in PlaybookBacktestView
+    const pageSrc = readFileSync(
+      join(process.cwd(), "components/desk/playbook-page.tsx"),
+      "utf8",
+    );
+    expect(pageSrc).toContain("selectMatchingBacktestReport");
+    expect(pageSrc).toContain("activeBacktestSeqRef");
+
+    const btSrc = readFileSync(
+      join(process.cwd(), "components/desk/playbook/playbook-backtest-view.tsx"),
+      "utf8",
+    );
+    expect(btSrc).toContain("setSelectedTrade(null)");
+    expect(btSrc).toContain("setTradePage(1)");
   });
 });

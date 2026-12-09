@@ -42,7 +42,10 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { isCryptoSymbol } from "@/lib/forex/instruments";
 import type { PlaybookTelemetryReport } from "@/lib/playbook";
-import { createPlaybookBacktestFetcher } from "@/lib/playbook/backtest-fetcher";
+import {
+  createPlaybookBacktestFetcher,
+  selectMatchingBacktestReport,
+} from "@/lib/playbook/backtest-fetcher";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useI18n } from "@/lib/i18n";
 import { PlaybookFunnelView } from "./playbook/playbook-funnel-view";
@@ -139,6 +142,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
   const lastGapReloadAtRef = useRef<number>(0);
   const reportCacheRef = useRef<Map<string, PlaybookTelemetryReport>>(new Map());
   const activeRequestKeyRef = useRef<string>("");
+  const activeBacktestSeqRef = useRef<number>(0);
   const backtestFetcherRef = useRef<ReturnType<typeof createPlaybookBacktestFetcher> | null>(null);
   if (!backtestFetcherRef.current) {
     backtestFetcherRef.current = createPlaybookBacktestFetcher();
@@ -193,6 +197,7 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
   const loadBacktest = useCallback(
     async (opts?: { bypassCache?: boolean }) => {
+      const seq = ++activeBacktestSeqRef.current;
       const cached = !opts?.bypassCache
         ? backtestFetcherRef.current!.getCached(symbol, executionModel)
         : undefined;
@@ -202,6 +207,9 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
         setBacktestError(null);
         return;
       }
+      setBacktestReport((prev) =>
+        selectMatchingBacktestReport(prev, symbol, executionModel),
+      );
       setBacktestLoading(true);
       setBacktestError(null);
       try {
@@ -212,12 +220,15 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
           riskPercent,
           bypassCache: opts?.bypassCache,
         });
-        if (!next) return;
+        if (!next || activeBacktestSeqRef.current !== seq) return;
         setBacktestReport(next);
       } catch (err: unknown) {
+        if (activeBacktestSeqRef.current !== seq) return;
         setBacktestError(err instanceof Error ? err.message : "Playbook backtest failed");
       } finally {
-        setBacktestLoading(false);
+        if (activeBacktestSeqRef.current === seq) {
+          setBacktestLoading(false);
+        }
       }
     },
     [accountBalance, executionModel, riskPercent, symbol],
@@ -230,16 +241,22 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
 
   useEffect(() => {
     if (tab !== "backtest") {
+      activeBacktestSeqRef.current += 1;
       backtestFetcherRef.current?.abort();
+      setBacktestLoading(false);
       return;
     }
-    if (
-      initialReport &&
-      initialReport.stage8Audit.totalTrades > 0 &&
-      initialReport.symbol.toUpperCase() === symbol &&
-      initialReport.executionModel === executionModel
-    ) {
-      setBacktestReport(initialReport);
+    const matchedInitial = selectMatchingBacktestReport(
+      initialReport,
+      symbol,
+      executionModel,
+    );
+    if (matchedInitial) {
+      activeBacktestSeqRef.current += 1;
+      backtestFetcherRef.current?.abort();
+      setBacktestReport(matchedInitial);
+      setBacktestLoading(false);
+      setBacktestError(null);
       return;
     }
     void loadBacktest();
@@ -907,10 +924,8 @@ export function PlaybookPage({ initialReport }: { initialReport?: PlaybookTeleme
             {tab === "backtest" ? (
               <PlaybookBacktestView
                 report={
-                  backtestReport ??
-                  (displayReport && displayReport.stage8Audit.totalTrades > 0
-                    ? displayReport
-                    : null)
+                  selectMatchingBacktestReport(backtestReport, symbol, executionModel) ??
+                  selectMatchingBacktestReport(displayReport, symbol, executionModel)
                 }
                 isVi={isVi}
                 symbol={symbol}

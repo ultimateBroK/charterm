@@ -20,6 +20,23 @@ function cacheKeyOf(symbol: string, executionModel: ExecutionModel): string {
   return `${symbol.trim().toUpperCase()}:${executionModel}`;
 }
 
+/**
+ * Returns `report` only when it contains non-empty backtest results matching
+ * the active `(symbol, executionModel)` pair; otherwise returns `null` so
+ * stale pair data never masks loading/error states across switches.
+ */
+export function selectMatchingBacktestReport(
+  report: PlaybookTelemetryReport | null | undefined,
+  symbol: string,
+  executionModel: ExecutionModel,
+): PlaybookTelemetryReport | null {
+  if (!report) return null;
+  if (report.stage8Audit.totalTrades <= 0) return null;
+  if (report.symbol.toUpperCase() !== symbol.trim().toUpperCase()) return null;
+  if (report.executionModel !== executionModel) return null;
+  return report;
+}
+
 export function createPlaybookBacktestFetcher(
   fetchImpl: typeof fetch = fetch,
   maxEntries = 12,

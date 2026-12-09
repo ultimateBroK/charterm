@@ -211,8 +211,8 @@ export function PlaybookFunnelView({
         expandLabel={
           chartExpanded
             ? isVi
-              ? "Hiện bảng 8 tầng"
-              : "Show 8-gate rail"
+              ? "Hiện bảng 5 tầng"
+              : "Show 5-gate rail"
             : isVi
               ? "Mở rộng biểu đồ"
               : "Expand chart"
@@ -366,7 +366,7 @@ export function PlaybookFunnelView({
         </div>
       </DeskChartFrame>
 
-      {/* PanelUI Inspector 8-Gate Dock */}
+      {/* PanelUI Inspector 5-Gate Live Market Read Dock */}
       {!chartExpanded && activeStage ? (
         <aside
           data-testid="playbook-funnel-dock"

@@ -149,6 +149,10 @@ export function PlaybookBacktestView({
   const activeModelMeta = models?.find((m) => m.id === activeExecModel);
   const totalTrades = report?.stage8Audit.totalTrades ?? 0;
 
+  useEffect(() => {
+    setSelectedTrade(null);
+  }, [activeSymbol, activeExecModel]);
+
   return (
     <div className="@container/audit flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* Dedicated Historical Audit Command Bar */}
@@ -333,7 +337,7 @@ export function PlaybookBacktestView({
         </Frame>
       ) : null}
 
-      {error && !report ? (
+      {error ? (
         <Frame role="alert" className="shrink-0 border-bear/40">
           <Frame.Panel>
             <Frame.Row>
@@ -516,6 +520,10 @@ function BacktestAuditSection({
   const [sortKey, setSortKey] = useState<BacktestSortKey>("id");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [tradePage, setTradePage] = useState(1);
+
+  useEffect(() => {
+    setTradePage(1);
+  }, [report.symbol, report.executionModel]);
 
   const equitySlotRef = useRef<HTMLDivElement>(null);
   const excursionSlotRef = useRef<HTMLDivElement>(null);
