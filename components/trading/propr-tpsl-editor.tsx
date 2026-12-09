@@ -1507,7 +1507,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                   type="button"
                   onClick={() => state.handleTpTriggerChange("")}
                   aria-label="Clear Take Profit"
-                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="rounded-sm text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <XIcon className="size-3" />
                 </button>
@@ -1516,7 +1516,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                 <button
                   type="button"
                   onClick={() => state.setTpAddLimit(true)}
-                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  className="rounded-sm text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   + Limit
                 </button>
@@ -1606,7 +1606,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                     state.setTpAddLimit(false);
                     state.setTpLimitInput("");
                   }}
-                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  className="rounded-sm text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Remove
                 </button>
@@ -1643,7 +1643,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                   type="button"
                   onClick={() => state.handleSlTriggerChange("")}
                   aria-label="Clear Stop Loss"
-                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="rounded-sm text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <XIcon className="size-3" />
                 </button>
@@ -1652,7 +1652,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                 <button
                   type="button"
                   onClick={() => state.setSlAddLimit(true)}
-                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  className="rounded-sm text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   + Limit
                 </button>
@@ -1742,7 +1742,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
                     state.setSlAddLimit(false);
                     state.setSlLimitInput("");
                   }}
-                  className="text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  className="rounded-sm text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Remove
                 </button>

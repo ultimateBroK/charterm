@@ -5,7 +5,6 @@ import {
   ActivityIcon,
   BookOpenCheckIcon,
   BookOpenIcon,
-  CpuIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Command } from "@/components/panelui/command";
@@ -73,34 +72,17 @@ export function CommandPalette({
               icon={<BookOpenCheckIcon className="size-4" />}
               subtitle={
                 isVi
-                  ? "Phễu 8 tầng, scorecard A+ và kiểm chứng 100 lệnh"
-                  : "8-stage funnel, A+ scorecard, and 100-trade audit"
+                  ? "Đọc thị trường, Cổng vào lệnh A+, Tín hiệu Live và Kiểm chứng 100 lệnh"
+                  : "Market read, A+ pre-trade gate, live signals, and 100-trade backtest"
               }
               kind="Hub"
-              keywords={["playbook", "price action", "scorecard", "dca", "a+"]}
+              keywords={["playbook", "price action", "scorecard", "dca", "a+", "backtest", "live"]}
               onSelect={() => {
                 navigate({ to: "/playbook" });
                 onClose();
               }}
             >
               {isVi ? "Mở Price Action Playbook 2026" : "Open Price Action Playbook 2026"}
-            </Command.Item>
-            <Command.Item
-              value="nav-algo"
-              icon={<CpuIcon className="size-4" />}
-              subtitle={
-                isVi
-                  ? "Algo Lab: Tự động quét tìm chiến thuật PA/SMC có lãi & Walk-Forward"
-                  : "Algo Lab: Pure PA/SMC strategy builder, discovery & Monte Carlo"
-              }
-              kind="Hub"
-              keywords={["algo", "backtest", "discovery", "optimizer", "ea", "pine", "strategy"]}
-              onSelect={() => {
-                navigate({ to: "/algo" });
-                onClose();
-              }}
-            >
-              {isVi ? "Mở Algo Lab (Giao dịch thuật toán)" : "Open Algo Lab (Algorithmic Builder)"}
             </Command.Item>
             <Command.Item
               value="nav-blog"

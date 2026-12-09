@@ -467,4 +467,16 @@ describe("UI Language & Settings Synchronization", () => {
     expect(currentLinks[0]).toContain('href="/portfolio"');
     expect(html).not.toContain("Settings");
   });
+
+  it("removes /algo from SHELL_HUBS and HUB_SUBTABS while keeping 6 top-level hubs", () => {
+    expect(SHELL_HUBS.map((h) => h.key)).toEqual([
+      "terminal",
+      "macro",
+      "portfolio",
+      "playbook",
+      "ai",
+      "blog",
+    ]);
+    expect(HUB_SUBTABS["/algo"]).toBeUndefined();
+  });
 });

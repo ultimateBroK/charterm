@@ -1145,7 +1145,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               data-active={isBuy || undefined}
               onClick={() => setSide("buy")}
               className={cn(
-                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none",
+                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 isBuy
                   ? "font-bold text-bull"
                   : "font-semibold text-muted-foreground hover:text-foreground",
@@ -1160,7 +1160,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               data-active={!isBuy || undefined}
               onClick={() => setSide("sell")}
               className={cn(
-                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none",
+                "relative z-10 flex items-center justify-center h-7 min-w-0 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 !isBuy
                   ? "font-bold text-bear"
                   : "font-semibold text-muted-foreground hover:text-foreground",
@@ -1225,7 +1225,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   <button
                     type="button"
                     onClick={handleToggleDenomination}
-                    className="inline-flex items-center gap-1 text-[11px] font-sans font-semibold tabular-nums lining-nums text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-sm text-[11px] font-sans font-semibold tabular-nums lining-nums text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     title={
                       denomination === "quote"
                         ? `Switch to ${assetMeta.base}`
@@ -1259,7 +1259,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                         ? `Switch to ${assetMeta.base}`
                         : `Switch to ${assetMeta.quote}`
                     }
-                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-background/70 hover:bg-background text-xs font-bold tracking-tight text-foreground transition-colors cursor-pointer select-none shrink-0"
+                    className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-background/70 hover:bg-background text-xs font-bold tracking-tight text-foreground transition-colors cursor-pointer select-none shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>{denomination === "quote" ? assetMeta.quote : assetMeta.base}</span>
                     <ArrowUpDownIcon className="size-3 text-muted-foreground" />
@@ -1388,7 +1388,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   }}
                   title={isVi ? "Click để điền lệnh đóng vị thế" : "Click to populate Reduce / Close order"}
                   className={cn(
-                    "font-sans font-semibold tabular-nums lining-nums underline decoration-dotted underline-offset-4 cursor-pointer",
+                    "rounded-sm font-sans font-semibold tabular-nums lining-nums underline decoration-dotted underline-offset-4 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     currentSymbolPosition.positionSide === "long" ? "text-bull" : "text-bear",
                   )}
                 >
@@ -1476,15 +1476,18 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               <div className="grid grid-cols-2 h-8">
                 <button
                   type="button"
+                  aria-pressed={reduceOnly}
                   onClick={() => setReduceOnly((prev) => !prev)}
                   className={cn(
-                    "flex items-center gap-2 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors duration-150 cursor-pointer min-w-0",
+                    "flex items-center gap-2 px-2.5 h-full text-left rounded-tl-xl hover:bg-foreground/4 transition-colors duration-150 cursor-pointer min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    !tpSlEnabled && "rounded-bl-xl",
                     reduceOnly && "bg-foreground/[0.04]",
                   )}
                 >
                   <Checkbox
                     size="sm"
                     color="info"
+                    tabIndex={-1}
                     checked={reduceOnly}
                     onCheckedChange={(checked) => setReduceOnly(Boolean(checked))}
                     onClick={(e) => e.stopPropagation()}
@@ -1502,13 +1505,15 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   aria-expanded={tpSlEnabled}
                   aria-label="Take Profit / Stop Loss"
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 h-full text-left hover:bg-foreground/4 transition-colors duration-150 cursor-pointer min-w-0",
+                    "flex items-center gap-1.5 px-2.5 h-full text-left rounded-tr-xl hover:bg-foreground/4 transition-colors duration-150 cursor-pointer min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    !tpSlEnabled && "rounded-br-xl",
                     tpSlEnabled && "bg-foreground/[0.04]",
                   )}
                 >
                   <Checkbox
                     size="sm"
                     color="info"
+                    tabIndex={-1}
                     checked={tpSlEnabled}
                     onCheckedChange={(checked) => setTpSlEnabled(Boolean(checked))}
                     onClick={(e) => e.stopPropagation()}

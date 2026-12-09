@@ -274,6 +274,10 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toMatch(/bg-bull[^"]*text-black/);
     expect(html).toContain("Take Profit / Stop Loss");
     expect(html).toContain("Reduce Only");
+    expect(html).toContain("rounded-tl-xl");
+    expect(html).toContain("rounded-tr-xl");
+    expect(html).toContain("focus-visible:ring-inset");
+    expect(html).toContain('tabindex="-1"');
     expect(html).toContain("Estimated Breach Price");
     expect(html).toContain("Account Value");
     expect(html).toContain("Max Loss");
