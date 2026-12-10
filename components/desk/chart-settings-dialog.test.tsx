@@ -96,8 +96,10 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       </I18nProvider>,
     );
     expect(typeof html).toBe("string");
-    expect(INDICATOR_PRESETS_META.unified_a_plus.labelEn).toBe("Unified 4-Layer A+");
-    expect(INDICATOR_PRESETS_META.pa_sr.labelEn).toBe("S/R · Price Action");
+    expect(INDICATOR_PRESETS_META.xau_session_edge.labelEn).toBe("Gold Session & Flip");
+    expect(INDICATOR_PRESETS_META.pivot_range.labelEn).toBe("Pivot & Mean-Reversion");
+    expect(INDICATOR_PRESETS_META.price_structure.labelEn).toBe("Price Structure");
+    expect(INDICATOR_PRESETS_META.pa_sr.labelEn).toBe("Reaction Zones (S/R)");
   });
 
   it("mounts the Playbook pill inline in leftSlot with @container/chart fallback without expanding the chart alert banner", () => {

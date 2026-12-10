@@ -23,9 +23,11 @@ import type { ForexDataSource } from "@/lib/forex/data-source";
 import { AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import {
   PRESETS,
+  INDICATOR_META_LIST,
   INDICATOR_PRESETS_META,
   INDICATOR_PRESET_ORDER,
   type IndicatorKey,
+  type IndicatorMetaGroup,
   type IndicatorPresetId,
   type IndicatorVisibility,
   detectPreset,
@@ -104,122 +106,29 @@ export type ChartSettingsDialogProps = {
   onChartAppearanceChange?: (config: ChartAppearanceConfig) => void;
 };
 
-const INDICATOR_DETAILS: Array<{
-  key: IndicatorKey;
-  group: "core" | "aux";
-  labelVi: string;
-  labelEn: string;
-  descVi: string;
-  descEn: string;
-  color: string;
+const INDICATOR_GROUP_SECTIONS: Array<{
+  group: IndicatorMetaGroup;
+  titleVi: string;
+  titleEn: string;
+  icon: "layers" | "boxes" | "sliders";
 }> = [
   {
-    key: "sr",
-    group: "core",
-    labelVi: "Vùng Hỗ Trợ / Kháng Cự (ATR S/R)",
-    labelEn: "Support & Resistance Zones (ATR)",
-    descVi: "Mọi vùng Hỗ trợ/Kháng cự ATR trong tầm giá chạm; gắn ★ cho vùng đa chạm/hợp lưu phản ứng cao",
-    descEn: "All reachable ATR Support/Resistance bands; ★ highlights high-reaction confluent zones",
-    color: "#14B8A6",
+    group: "reaction_structure",
+    titleVi: "Vùng Phản Ứng & Cấu Trúc",
+    titleEn: "Reaction Zones & Structure",
+    icon: "layers",
   },
   {
-    key: "structure",
-    group: "core",
-    labelVi: "Cấu Trúc BOS / CHoCH / MSS + EQ 50%",
-    labelEn: "Market Structure (BOS/CHoCH/MSS & EQ)",
-    descVi: "Các mốc phá cấu trúc BOS/CHoCH/MSS gần nhất kèm đường cân bằng Equilibrium 50%",
-    descEn: "Recent structural breaks (BOS/CHoCH/MSS) and 50% Equilibrium",
-    color: "#22D3EE",
+    group: "smc_session",
+    titleVi: "SMC & Phiên Giao Dịch",
+    titleEn: "SMC & Sessions",
+    icon: "boxes",
   },
   {
-    key: "pa",
-    group: "core",
-    labelVi: "Tín Hiệu Nến Price Action tại Vùng Giá",
-    labelEn: "Location-Gated Price Action Triggers",
-    descVi: "Pinbar, Engulfing, Inside Bar Break chỉ hiện khi chạm S/R, POI hoặc Sweep",
-    descEn: "Pinbar, Engulfing & Inside Bar breaks strictly at S/R, POI, HTF or Sweep",
-    color: "#10B981",
-  },
-  {
-    key: "ob",
-    group: "core",
-    labelVi: "Khối Lệnh SMC (OB / BB / FVG Tươi)",
-    labelEn: "SMC Order Blocks, Breakers & FVG",
-    descVi: "Mọi khối OB/BB/FVG tươi trong tầm giá chạm (không giới hạn số lượng; ★ ưu tiên hợp lưu cao)",
-    descEn: "All reachable active OB/BB & qualified FVG CE 50% (unlimited; ★ highlights high-reaction POIs)",
-    color: "#10B981",
-  },
-  {
-    key: "liq",
-    group: "core",
-    labelVi: "Vùng Thanh Khoản & Quét SL (BSL/SSL)",
-    labelEn: "Liquidity Pools & Stop-Hunt Sweeps",
-    descVi: "Vùng thanh khoản EQH/EQL, Asia H/L, PDH/PDL và cảnh báo Sweep",
-    descEn: "Resting BSL/SSL pools and live/confirmed sweep alerts",
-    color: "#F59E0B",
-  },
-  {
-    key: "htf",
-    group: "core",
-    labelVi: "Khung Lớn HTF Key Levels",
-    labelEn: "HTF Key Levels (PDH/PDL · PWH/PWL)",
-    descVi: "Đỉnh/Đáy ngày hôm trước, 2 ngày và tuần trước (tự gộp mức trùng)",
-    descEn: "Previous day, 2-day & previous week High/Low levels (auto-merged)",
-    color: "#F59E0B",
-  },
-  {
-    key: "kz",
-    group: "core",
-    labelVi: "Phiên ICT Killzones",
-    labelEn: "ICT Killzone Sessions",
-    descVi: "Khung giá High/Low phiên Á, London, NY Open kèm đường 50% (tối đa đến khung M30)",
-    descEn: "High/Low session boxes for Asian, London, NY Open with 50% midline (max M30 timeframe)",
-    color: "#A855F7",
-  },
-  {
-    key: "mtf_dash",
-    group: "core",
-    labelVi: "Bảng Đồng Thuận MTF",
-    labelEn: "MTF Confluence Matrix",
-    descVi: "Ma trận xu hướng đa khung thời gian m1-m15-h1-h4",
-    descEn: "Multi-timeframe trend alignment matrix m1-m15-h1-h4",
-    color: "#06B6D4",
-  },
-  {
-    key: "ema",
-    group: "aux",
-    labelVi: "Đường EMA 89 Xu Hướng (Tùy chọn)",
-    labelEn: "EMA 89 Trend Filter (Optional)",
-    descVi: "Đường trung bình hàm mũ lọc xu hướng phụ trợ",
-    descEn: "Optional exponential moving average trend filter",
-    color: "#EF4444",
-  },
-  {
-    key: "vwap",
-    group: "aux",
-    labelVi: "Anchored VWAP & Dải Độ Lệch (Tùy chọn)",
-    labelEn: "Anchored VWAP & Bands (Optional)",
-    descVi: "VWAP neo ngày kèm 2 dải độ lệch chuẩn",
-    descEn: "Optional daily anchored VWAP with standard deviation bands",
-    color: "#3B82F6",
-  },
-  {
-    key: "pp",
-    group: "aux",
-    labelVi: "Điểm Xoay Pivot Fibonacci (Tùy chọn)",
-    labelEn: "Fibonacci Pivot Points (Optional)",
-    descVi: "Điểm xoay P, R1-R3, S1-S3 chuẩn TradingView theo từng phiên",
-    descEn: "TradingView-style multi-timeframe Fibonacci pivot points (P, R1-R3, S1-S3)",
-    color: "#FB8C00",
-  },
-  {
-    key: "breaks",
-    group: "aux",
-    labelVi: "Vùng Nghỉ Thị Trường (Tùy chọn)",
-    labelEn: "Market Breaks & Closures (Optional)",
-    descVi: "Tô sáng vùng đóng cửa cuối tuần và ngày nghỉ lễ của sàn",
-    descEn: "Optional weekend closure gaps and exchange holiday halts",
-    color: "#F43F5E",
+    group: "pivot_trend_ui",
+    titleVi: "Pivot, Xu Hướng & Tiện Ích",
+    titleEn: "Pivot, Trend & Utilities",
+    icon: "sliders",
   },
 ];
 
@@ -677,7 +586,7 @@ export function ChartSettingsDialog({
                           >
                             {renderPresetIcon(id, "size-3")}
                           </span>
-                          <span className="text-xs leading-snug text-left">{isVi ? (meta.labelVi || meta.label) : (meta.labelEn || meta.label)}</span>
+                          <span className="text-xs leading-snug text-left">{isVi ? meta.labelVi : meta.labelEn}</span>
                         </div>
                         {isSelected && <CheckIcon className="size-3 text-primary shrink-0" />}
                       </Button>
@@ -686,95 +595,61 @@ export function ChartSettingsDialog({
                 </div>
               </div>
 
-              {/* Core Strategy Indicator Toggles (PA · SMC · S/R) */}
-              <div className="space-y-2.5 min-w-0">
-                <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
-                  <LayersIcon className="size-3.5 text-primary" />
-                  <span>{isVi ? "Chiến lược lõi (PA · SMC · S/R)" : "Core Strategy (PA · SMC · S/R)"}</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {INDICATOR_DETAILS.filter((item) => item.group === "core").map((item) => {
-                    const isChecked = Boolean(indicators[item.key]);
-                    const itemLabel = isVi ? item.labelVi : item.labelEn;
-                    return (
-                      <div
-                        key={item.key}
-                        className={cn(
-                          "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
-                          FROSTED_PANEL_CARD,
-                        )}
-                      >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span
-                            className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
-                            style={{
-                              backgroundColor: `${item.color}18`,
-                              borderColor: `${item.color}38`,
-                              color: item.color,
-                            }}
+              {/* 3 Role-Separated Indicator Groups (All 12 Indicators Preserved) */}
+              {INDICATOR_GROUP_SECTIONS.map((section) => {
+                const items = INDICATOR_META_LIST.filter((item) => item.group === section.group);
+                return (
+                  <div key={section.group} className="space-y-2.5 min-w-0">
+                    <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                      {section.icon === "layers" ? (
+                        <LayersIcon className="size-3.5 text-primary" />
+                      ) : section.icon === "boxes" ? (
+                        <BoxesIcon className="size-3.5 text-primary" />
+                      ) : (
+                        <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
+                      )}
+                      <span>{isVi ? section.titleVi : section.titleEn}</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {items.map((item) => {
+                        const isChecked = Boolean(indicators[item.key]);
+                        const itemLabel = isVi ? item.labelVi : item.labelEn;
+                        return (
+                          <div
+                            key={item.key}
+                            className={cn(
+                              "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
+                              FROSTED_PANEL_CARD,
+                            )}
                           >
-                            {renderIndicatorIcon(item.key, "size-3")}
-                          </span>
-                          <span className="text-xs font-medium text-foreground leading-snug">
-                            {itemLabel}
-                          </span>
-                        </div>
-                        <Switch
-                          className="shrink-0"
-                          label={itemLabel}
-                          checked={isChecked}
-                          onCheckedChange={() => handleIndicatorToggle(item.key)}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Auxiliary / Legacy Overlays */}
-              <div className="space-y-2.5 min-w-0">
-                <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
-                  <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
-                  <span>{isVi ? "Chỉ báo phụ trợ (Tùy chọn)" : "Auxiliary Overlays (Optional)"}</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {INDICATOR_DETAILS.filter((item) => item.group === "aux").map((item) => {
-                    const isChecked = Boolean(indicators[item.key]);
-                    const itemLabel = isVi ? item.labelVi : item.labelEn;
-                    return (
-                      <div
-                        key={item.key}
-                        className={cn(
-                          "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
-                          FROSTED_PANEL_CARD,
-                        )}
-                      >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span
-                            className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
-                            style={{
-                              backgroundColor: `${item.color}18`,
-                              borderColor: `${item.color}38`,
-                              color: item.color,
-                            }}
-                          >
-                            {renderIndicatorIcon(item.key, "size-3")}
-                          </span>
-                          <span className="text-xs font-medium text-foreground leading-snug">
-                            {itemLabel}
-                          </span>
-                        </div>
-                        <Switch
-                          className="shrink-0"
-                          label={itemLabel}
-                          checked={isChecked}
-                          onCheckedChange={() => handleIndicatorToggle(item.key)}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <span
+                                className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
+                                style={{
+                                  backgroundColor: `${item.color}18`,
+                                  borderColor: `${item.color}38`,
+                                  color: item.color,
+                                }}
+                              >
+                                {renderIndicatorIcon(item.key, "size-3")}
+                              </span>
+                              <span className="text-xs font-medium text-foreground leading-snug">
+                                {itemLabel}
+                              </span>
+                            </div>
+                            <Switch
+                              className="shrink-0"
+                              label={itemLabel}
+                              checked={isChecked}
+                              onCheckedChange={() => handleIndicatorToggle(item.key)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </Tabs.Content>
 
@@ -1097,7 +972,7 @@ export function ChartSettingsDialog({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                     <PaletteIcon className="size-3.5 text-primary" />
-                    <span>{isVi ? "Mẫu biểu đồ" : "Chart Templates"}</span>
+                    <span>{isVi ? "Giao diện Nến & Nền" : "Canvas Theme"}</span>
                   </span>
                   {(activeAppearanceTemplate === "custom" || !chartAppearance.showGrid) && onChartAppearanceChange && (
                     <Button

@@ -4,7 +4,10 @@ import { renderToString } from "react-dom/server";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { CommandBar, HUB_SUBTABS } from "@/components/shell/command-bar";
 import { RailNav, MobileBottomNav } from "@/components/shell/rail-nav";
-import { INDICATOR_PRESETS_META } from "@/lib/desk/indicator-profiles";
+import {
+  INDICATOR_META_LIST,
+  INDICATOR_PRESETS_META,
+} from "@/lib/desk/indicator-profiles";
 import {
   DEFAULT_LAB_SETTINGS,
   loadLabSettings,
@@ -115,9 +118,9 @@ describe("UI Language & Settings Synchronization", () => {
     }
   });
 
-  it("INDICATOR_PRESETS_META has complete bilingual metadata", () => {
+  it("INDICATOR_PRESETS_META and INDICATOR_META_LIST have complete bilingual metadata", () => {
     const presetKeys = Object.keys(INDICATOR_PRESETS_META) as (keyof typeof INDICATOR_PRESETS_META)[];
-    expect(presetKeys.length).toBeGreaterThan(0);
+    expect(presetKeys.length).toBe(6);
 
     for (const key of presetKeys) {
       const meta = INDICATOR_PRESETS_META[key];
@@ -127,6 +130,14 @@ describe("UI Language & Settings Synchronization", () => {
       expect(meta.shortLabelEn).toBeTruthy();
       expect(meta.descVi).toBeTruthy();
       expect(meta.descEn).toBeTruthy();
+    }
+
+    expect(INDICATOR_META_LIST.length).toBe(11);
+    for (const item of INDICATOR_META_LIST) {
+      expect(item.labelVi).toBeTruthy();
+      expect(item.labelEn).toBeTruthy();
+      expect(item.descVi).toBeTruthy();
+      expect(item.descEn).toBeTruthy();
     }
   });
 

@@ -115,7 +115,7 @@ export function ChartTemplateButton({
         <div className="flex items-center gap-1.5">
           <LayoutTemplateIcon className="size-3.5 text-primary" />
           <span className="text-xs font-bold text-foreground">
-            {isVi ? "Mẫu biểu đồ" : "Chart Templates"}
+            {isVi ? "Mẫu chỉ báo" : "Indicator Templates"}
           </span>
         </div>
         {activePreset !== "clean" && (

@@ -447,28 +447,14 @@ export function useTerminalAnnotations({
   const chartMarkers: TradingMarker[] = useMemo(() => {
     return buildCleanMarkers({
       suite: effectiveSuite,
-      srData,
-      smcData,
       indicators,
-      candleData: indicatorCandles,
       liquiditySweeps,
-      currentPrice,
-      atrValue,
-      isLiveBarUnclosed: liveUnclosed,
-      locale: locale as "vi" | "en",
       isDark,
     });
   }, [
     effectiveSuite,
-    srData,
-    smcData,
     indicators,
-    indicatorCandles,
     liquiditySweeps,
-    currentPrice,
-    atrValue,
-    liveUnclosed,
-    locale,
     isDark,
   ]);
 

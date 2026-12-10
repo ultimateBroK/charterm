@@ -13,7 +13,6 @@ import {
   CrosshairIcon,
   CompassIcon,
   MagnetIcon,
-  CandlestickChartIcon,
   GitForkIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -25,14 +24,14 @@ export function renderPresetIcon(preset: IndicatorPreset | string, className = "
   switch (preset) {
     case "pa_sr":
       return <CrosshairIcon className={cn(className, "text-bull")} />;
-    case "sr_pure":
-      return <TargetIcon className={cn(className, "text-warn")} />;
-    case "pa_pure":
-      return <TrendingUpIcon className={cn(className, "text-info")} />;
+    case "pivot_range":
+      return <WavesIcon className={cn(className, "text-info")} />;
     case "smc_core":
       return <BoxesIcon className={cn(className, "text-primary")} />;
-    case "unified_a_plus":
-      return <CompassIcon className={cn(className, "text-primary")} />;
+    case "price_structure":
+      return <GitForkIcon className={cn(className, "text-info")} />;
+    case "xau_session_edge":
+      return <ClockIcon className={cn(className, "text-warn")} />;
     case "clean":
       return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
     default:
@@ -46,8 +45,6 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
       return <LayersIcon className={className} />;
     case "structure":
       return <GitForkIcon className={className} />;
-    case "pa":
-      return <CandlestickChartIcon className={className} />;
     case "ob":
       return <BoxesIcon className={className} />;
     case "liq":

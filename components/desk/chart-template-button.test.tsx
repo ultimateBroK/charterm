@@ -17,18 +17,18 @@ describe("ChartTemplateButton Component", () => {
     expect(html).toContain("rounded-lg");
     expect(html).toContain("font-mono");
     expect(html).toContain("text-xs");
-    expect(html).toContain("S/R · PA");
+    expect(html).toContain("Vùng Phản Ứng");
     expect(html).toContain("data-slot=\"popover-trigger\"");
   });
 
-  it("updates label when preset is sr_pure or clean", () => {
-    const srHtml = renderToString(
+  it("updates label when preset is pivot_range or clean", () => {
+    const pivotHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.sr_pure}
+        indicators={PRESETS.pivot_range}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(srHtml).toContain("S/R Thuần");
+    expect(pivotHtml).toContain("Pivot · VWAP");
 
     const cleanHtml = renderToString(
       <ChartTemplateButton
@@ -39,14 +39,14 @@ describe("ChartTemplateButton Component", () => {
     expect(cleanHtml).toContain("Nến Trơn");
   });
 
-  it("updates label when preset is pa_pure, smc_core, or unified_a_plus", () => {
-    const paHtml = renderToString(
+  it("updates label when preset is price_structure, smc_core, or xau_session_edge", () => {
+    const structHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.pa_pure}
+        indicators={PRESETS.price_structure}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(paHtml).toContain("PA Thuần");
+    expect(structHtml).toContain("Cấu Trúc Giá");
 
     const smcHtml = renderToString(
       <ChartTemplateButton
@@ -54,15 +54,29 @@ describe("ChartTemplateButton Component", () => {
         onIndicatorsChange={() => {}}
       />
     );
-    expect(smcHtml).toContain("SMC Core");
+    expect(smcHtml).toContain("Chuyên SMC");
 
-    const unifiedHtml = renderToString(
+    const goldHtml = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.unified_a_plus}
+        indicators={PRESETS.xau_session_edge}
         onIndicatorsChange={() => {}}
       />
     );
-    expect(unifiedHtml).toContain("Hợp Lưu A+");
+    expect(goldHtml).toContain("Chuyên Vàng");
+  });
+
+  it("keeps active preset label when breaks is toggled independently", () => {
+    const html = renderToString(
+      <ChartTemplateButton
+        indicators={{
+          ...PRESETS.xau_session_edge,
+          breaks: true,
+        }}
+        onIndicatorsChange={() => {}}
+      />
+    );
+    expect(html).toContain("Chuyên Vàng");
+    expect(html).not.toContain("Tùy biến");
   });
 
   it("shows custom label when indicators do not match any preset", () => {
@@ -83,13 +97,13 @@ describe("ChartTemplateButton Component", () => {
   it("renders a click-only Popover trigger when openOnHover is false", () => {
     const html = renderToString(
       <ChartTemplateButton
-        indicators={PRESETS.unified_a_plus}
+        indicators={PRESETS.xau_session_edge}
         onIndicatorsChange={() => {}}
         openOnHover={false}
       />
     );
 
-    expect(html).toContain("Hợp Lưu A+");
+    expect(html).toContain("Chuyên Vàng");
     expect(html).toContain("data-slot=\"popover-trigger\"");
     expect(html).not.toContain("data-slot=\"hover-card-trigger\"");
   });
@@ -101,7 +115,7 @@ describe("ChartTemplateButton Component", () => {
         onIndicatorsChange={() => {}}
       />
     );
-    expect(html).toContain("SMC Core");
+    expect(html).toContain("Chuyên SMC");
     expect(html).toContain("h-7");
     expect(html).not.toContain("Auto-Focus");
   });
