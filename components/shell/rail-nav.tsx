@@ -767,10 +767,10 @@ export function MobileBottomNav({ className }: RailNavProps) {
       aria-label={isVi ? "Di động" : "Mobile"}
       data-shell-chrome="mobile-nav"
       className={cn(
-        "md:hidden w-full shrink-0 bg-transparent px-3 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] select-none z-20",
+        "md:hidden w-full shrink-0 bg-transparent px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] select-none z-20",
         className,
       )}
-      barClassName="h-[50px] w-full justify-between gap-0.5 rounded-2xl border border-border/80 bg-card/78 dark:bg-popover/72 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 ring-0"
+      barClassName="h-[52px] w-full justify-between gap-0 rounded-2xl border border-border/80 bg-card/78 dark:bg-popover/72 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 ring-0"
     >
       <NavigationMenu.List className="m-0 p-0 flex-1 min-w-0 justify-around gap-0.5 overflow-visible [&_[data-slot=navigation-menu-highlight]]:rounded-xl">
         {SHELL_HUBS.map((hub) => {
@@ -779,20 +779,25 @@ export function MobileBottomNav({ className }: RailNavProps) {
             hub.href === "/"
               ? pathname === "/"
               : pathname.startsWith(hub.href);
+          const mobileLabel = isVi
+            ? (hub.mobileLabelVi ?? hub.labelVi)
+            : (hub.mobileLabelEn ?? hub.labelEn);
+          const fullLabel = isVi ? hub.labelVi : hub.labelEn;
 
           return (
             <NavigationMenu.Item key={hub.key} className="flex-1 min-w-0">
               <NavigationMenu.Link
                 active={isActive}
+                aria-label={fullLabel}
                 render={<NavAnchor to={hub.href} />}
-                icon={<Icon className="size-4 relative z-10" aria-hidden="true" />}
+                icon={<Icon className="size-4 relative z-10 shrink-0" aria-hidden="true" />}
                 className={cn(
-                  "relative flex-col w-full min-w-0 h-10 gap-1 rounded-xl px-1 text-muted-foreground ring-1 ring-transparent touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150",
+                  "relative flex-col w-full min-w-0 h-11 gap-0.5 rounded-xl px-0.5 text-muted-foreground ring-1 ring-transparent touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150",
                   "hover:text-foreground hover:bg-foreground/[0.05] data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:font-semibold data-active:after:hidden",
-                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
+                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:max-w-full [&_[data-slot=navigation-menu-label]]:truncate [&_[data-slot=navigation-menu-label]]:text-[9px] min-[400px]:[&_[data-slot=navigation-menu-label]]:text-[10px] [&_[data-slot=navigation-menu-label]]:tracking-tight [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
                 )}
               >
-                {isVi ? hub.labelVi : hub.labelEn}
+                {mobileLabel}
               </NavigationMenu.Link>
             </NavigationMenu.Item>
           );

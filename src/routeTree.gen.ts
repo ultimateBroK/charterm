@@ -14,6 +14,7 @@ import { Route as DeskRouteImport } from './routes/_desk'
 import { Route as DeskIndexRouteImport } from './routes/_desk.index'
 import { Route as DeskChatRouteImport } from './routes/_desk.chat'
 import { Route as DeskMacroRouteImport } from './routes/_desk.macro'
+import { Route as DeskOrbRouteImport } from './routes/_desk.orb'
 import { Route as DeskPlaybookRouteImport } from './routes/_desk.playbook'
 import { Route as DeskPortfolioRouteImport } from './routes/_desk.portfolio'
 import { Route as ApiSplatRouteImport } from './routes/api.$'
@@ -44,6 +45,11 @@ const DeskChatRoute = DeskChatRouteImport.update({
 const DeskMacroRoute = DeskMacroRouteImport.update({
   id: '/macro',
   path: '/macro',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskOrbRoute = DeskOrbRouteImport.update({
+  id: '/orb',
+  path: '/orb',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskPlaybookRoute = DeskPlaybookRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
   '/chat': typeof DeskChatRouteWithChildren
   '/macro': typeof DeskMacroRoute
+  '/orb': typeof DeskOrbRoute
   '/playbook': typeof DeskPlaybookRoute
   '/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/macro': typeof DeskMacroRoute
+  '/orb': typeof DeskOrbRoute
   '/playbook': typeof DeskPlaybookRoute
   '/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/_desk': typeof DeskRouteWithChildren
   '/_desk/chat': typeof DeskChatRouteWithChildren
   '/_desk/macro': typeof DeskMacroRoute
+  '/_desk/orb': typeof DeskOrbRoute
   '/_desk/playbook': typeof DeskPlaybookRoute
   '/_desk/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/chat'
     | '/macro'
+    | '/orb'
     | '/playbook'
     | '/portfolio'
     | '/api/$'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
   to:
     | '/$'
     | '/macro'
+    | '/orb'
     | '/playbook'
     | '/portfolio'
     | '/api/$'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/_desk'
     | '/_desk/chat'
     | '/_desk/macro'
+    | '/_desk/orb'
     | '/_desk/playbook'
     | '/_desk/portfolio'
     | '/api/$'
@@ -205,6 +217,13 @@ declare module '@tanstack/react-router' {
       path: '/macro'
       fullPath: '/macro'
       preLoaderRoute: typeof DeskMacroRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/orb': {
+      id: '/_desk/orb'
+      path: '/orb'
+      fullPath: '/orb'
+      preLoaderRoute: typeof DeskOrbRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/playbook': {
@@ -276,6 +295,7 @@ const DeskChatRouteWithChildren = DeskChatRoute._addFileChildren(
 interface DeskRouteChildren {
   DeskChatRoute: typeof DeskChatRouteWithChildren
   DeskMacroRoute: typeof DeskMacroRoute
+  DeskOrbRoute: typeof DeskOrbRoute
   DeskPlaybookRoute: typeof DeskPlaybookRoute
   DeskPortfolioRoute: typeof DeskPortfolioRoute
   DeskIndexRoute: typeof DeskIndexRoute
@@ -286,6 +306,7 @@ interface DeskRouteChildren {
 const DeskRouteChildren: DeskRouteChildren = {
   DeskChatRoute: DeskChatRouteWithChildren,
   DeskMacroRoute: DeskMacroRoute,
+  DeskOrbRoute: DeskOrbRoute,
   DeskPlaybookRoute: DeskPlaybookRoute,
   DeskPortfolioRoute: DeskPortfolioRoute,
   DeskIndexRoute: DeskIndexRoute,
