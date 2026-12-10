@@ -32,6 +32,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026": () =>
+    import("./articles/ny-orb-fvg-orderflow-2026-article").then((m) => ({
+      default: m.NyOrbFvgOrderflow2026Article,
+    })),
   "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026": () =>
     import("./articles/intraday-xauusd-us500-prop-2026-article").then((m) => ({
       default: m.IntradayXauusdUs500Prop2026Article,

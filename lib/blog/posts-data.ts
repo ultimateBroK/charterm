@@ -48,6 +48,42 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026",
+    title: "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",
+    subtitle:
+      "Phân tích bản chất dữ liệu Orderflow trên 3 hạ tầng (CME Futures có Volume thật, Propr Hyperliquid xyz:*, Gate TradFi CFD), giải phẫu quy tắc cơ học 5 bước NY Opening Range 09:30–10:00 + Fair Value Gap Retest, kiểm chứng 65–71 ngày cho XAUUSD, NAS100, US500, US30 và bộ tính Lot tài khoản $10.000.",
+    excerpt:
+      "Cẩm nang thực chiến chiến thuật Orderflow NY ORB(30m) + FVG trên Vàng và 3 chỉ số Mỹ: đạt PF 1,67–2,18 trên CME (+lọc Volume) và +29,34% (+$2.934, MaxDD 5,49%) trong 65 ngày Gate TradFi.",
+    category: "trading-craft",
+    categoryName: "Orderflow · NY ORB & FVG",
+    themeColor: "emerald",
+    readTime: "14 phút đọc",
+    date: "11 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Vi cấu trúc Thị trường & Hệ thống Giao dịch",
+    },
+    coverImage: "/images/blog/chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Orderflow",
+      "NY ORB",
+      "FVG",
+      "XAUUSD",
+      "NAS100",
+      "US500",
+      "US30",
+      "CME Futures",
+      "Quản trị vốn",
+    ],
+    stats: [
+      { label: "CME 5m (+Vol > 1,1x)", value: "PF 1,67–2,18 · DD 1,00%–2,08%" },
+      { label: "Gate 65N ($10K · Risk 0,5%)", value: "+$2.934 (+29,34%) · MaxDD 5,49%" },
+      { label: "Top hiệu suất Gate", value: "XAUUSD PF 2,13 · NAS100 PF 1,92 · US30 m15 PF 1,80" },
+    ],
+  },
+  {
     slug: "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026",
     title: "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
     subtitle:

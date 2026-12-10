@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026": "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",
   "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026": "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
   "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026": "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",
   "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026": "Từ Kháng Cự – Hỗ Trợ, Price Action Đến Smart Money Concepts (SMC): Nghiên Cứu Vi Mô Sổ Lệnh, Kiểm Chứng Thực Nghiệm & Khung Hợp Nhất",

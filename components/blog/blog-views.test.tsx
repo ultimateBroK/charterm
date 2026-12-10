@@ -31,6 +31,7 @@ import { PriceActionPlaybook2026Article } from "./articles/price-action-playbook
 import { TinhGianChiBaoDonGianHoaDocThiTruong2026Article } from "./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article";
 import { SrPriceActionSmcResearch2026Article } from "./articles/sr-price-action-smc-research-2026-article";
 import { IndicatorFreeStrategiesSessionCorrelation2026Article } from "./articles/indicator-free-strategies-session-correlation-2026-article";
+import { NyOrbFvgOrderflow2026Article } from "./articles/ny-orb-fvg-orderflow-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -54,7 +55,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("39 bài");
+    expect(html).toContain("40 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -77,7 +78,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("39 chuyên khảo");
+    expect(html).toContain("40 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -540,6 +541,22 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("Phương án thực thi khuyến nghị");
     expect(html).not.toContain(
       "/images/blog/chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026/cover.jpg",
+    );
+  });
+
+  it("renders NyOrbFvgOrderflow2026Article cleanly under SSR with tables, mermaid diagram, and 10K calculator", async () => {
+    const html = await renderWithRouter(
+      "/blog/chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026",
+      <NyOrbFvgOrderflow2026Article />,
+    );
+    expect(html).toContain("NY ORB(30m)");
+    expect(html).toContain("Gate TradFi");
+    expect(html).toContain("PF 1,67");
+    expect(html).toContain("+$2.933,75");
+    expect(html).toContain("5,49%");
+    expect(html).toContain("601–609");
+    expect(html).not.toContain(
+      "/images/blog/chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026/cover.jpg",
     );
   });
 });
