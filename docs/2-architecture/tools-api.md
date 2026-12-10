@@ -27,34 +27,36 @@ sequenceDiagram
 
 ---
 
-## 2. All 12 Unified AI Tools (`lib/ai/prompts/constants.ts`, `lib/tools/*.ts`)
+## 2. All 13 Unified AI Tools (`lib/ai/prompts/constants.ts`, `lib/tools/*.ts`)
 
 | # | Tool | Purpose | Output Card |
 | ---: | :--- | :--- | :--- |
-| 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, and live Buy/Sell TP/SL position evaluation | Candle + Levels + Eval |
-| 2 | `market_smc` | Unified SMC/PA: `structure` (FVG/OB/BOS/Liquidity/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score) | SMC / Full / Interpret Card |
-| 3 | `market_compare` | Base-100 performance chart and/or Pearson log-return correlation matrix (2–6 symbols) | Chart / Correlation Matrix |
-| 4 | `market_scan` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets with confluence & Killzone filtering | Scanner Panel |
-| 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
-| 6 | `market_calendar` | TradingView / Biquote / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
-| 7 | `market_news` | Aggregates 20 curated news feeds (`analysis`: 13 portals, `hot_news`: 7 hot feeds incl. Telegram) | News Card |
-| 8 | `account_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance?, source?, accountId? }` | Position Size Card |
-| 9 | `account_risk` | Total lots, margin level, floating DD & Prop Guard warnings across MT5 or Propr (`{ symbolFilter?, source?, accountId? }`) | Risk Exposure Card |
-| 10 | `account_journal` | Realized win rate, profit factor, R:R analytics & optional Markdown journal (`{ period, symbolFilter?, includeJournal?, source?, accountId? }`) | Analytics / Journal Card |
-| 11 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded overview, Daily/Max DD buffers, Profit Target, open positions (`dailyBreachPrice`/`drawdownBreachPrice`), trades & leverage limits | Propr Account Card |
-| 12 | `trade_memory` | SQLite trade memory (`lookup`, `pattern_probabilities`, `asset_profile`, `record_setup`, `evaluate`) | Trade Memory Card |
+| 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, Order Flow (`POC`/`VAH`/`VAL`/`VPOC`), HTF Levels, and live Buy/Sell TP/SL position evaluation | Candle + Levels + Eval |
+| 2 | `market_smc` | Unified SMC/PA: `structure` (FVG/OB/BOS/Liquidity Sweeps/POI Rejections/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score) | SMC / Full / Interpret Card |
+| 3 | `market_playbook` | Playbook 2026 & Quant Engine: `evaluate` (6 setups + 3 execution models + 9-pt A+ scorecard), `backtest` (SQN, Wilson CI, MAE/MFE, session attribution), `signals`, `orb` | Playbook / Quant Card |
+| 4 | `market_compare` | Base-100 performance chart and/or Pearson log-return correlation matrix (2–6 symbols) | Chart / Correlation Matrix |
+| 5 | `market_scan` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets with confluence & Killzone filtering | Scanner Panel |
+| 6 | `market_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
+| 7 | `market_calendar` | TradingView / Biquote / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
+| 8 | `market_news` | Aggregates 20 curated news feeds (`analysis`: 13 portals, `hot_news`: 7 hot feeds incl. Telegram) | News Card |
+| 9 | `account_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance?, source?, accountId? }` | Position Size Card |
+| 10 | `account_risk` | Total lots, margin level, floating DD, SL liquidity-pool exposure warnings & Prop Guard warnings across MT5 or Propr (`{ symbolFilter?, source?, accountId? }`) | Risk Exposure Card |
+| 11 | `account_journal` | Realized win rate, profit factor, R:R analytics, Shadow Audit behavioral biases & optional Markdown journal (`{ period, symbolFilter?, includeJournal?, includeAudit?, source?, accountId? }`) | Analytics / Journal Card |
+| 12 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded overview, Daily/Max DD buffers, Profit Target, open positions (`dailyBreachPrice`/`drawdownBreachPrice`), trades & leverage limits | Propr Account Card |
+| 13 | `trade_memory` | SQLite trade memory (`lookup`, `pattern_probabilities`, `asset_profile`, `record_setup`, `evaluate`) | Trade Memory Card |
 
 <details>
 <summary><b>Verified Zod Input Contracts</b></summary>
 
 #### Key Input Contracts
-- `market_analyze`: `{ symbol, timeframe?, fromDate?, toDate?, lookbackDays?, chartStyle? ('candle'|'close'|'range'), intent? ('overview'|'strategy'|'levels'|'position_eval'), modules? (['atr','pivot_fib','sr','session']), position? }`
+- `market_analyze`: `{ symbol, timeframe?, fromDate?, toDate?, lookbackDays?, chartStyle? ('candle'|'close'|'range'), intent? ('overview'|'strategy'|'levels'|'position_eval'), modules? (['atr','pivot_fib','sr','session','orderflow','price_action']), position? }`
 - `market_smc`: `{ symbol, mode? ('structure'|'full'|'score'), timeframe?, htfTimeframe?, includeM5?, calendarScope?, includeSilverBullet?, lookbackDays?, position? }`
+- `market_playbook`: `{ symbol, mode? ('evaluate'|'backtest'|'signals'|'orb'), timeframe?, htfTimeframe?, executionModel? ('confirmation'|'retest'|'limit_ce'), accountBalance?, riskPercent? }`
 - `market_compare`: `{ symbols (2..6), mode? ('performance'|'correlation'|'both'), timeframe?, lookbackDays?, fromDate?, toDate? }`
 - `market_scan`: `{ targets: 1..10 { symbol, timeframe? }, minConfluence? (0–100, default 60), sessionCheck? (default true) }`
 - `account_size`: `{ symbol, entryPrice, slPrice, riskPercent? (default 0.5), riskAmountUsd?, accountBalance?, source? ('auto'|'mt5'|'propr'), accountId? }`
 - `account_risk`: `{ symbolFilter?, source? ('auto'|'mt5'|'propr'), accountId? }`
-- `account_journal`: `{ period: 'today'|'this_week'|'this_month'|'all', symbolFilter?, includeJournal?, title?, source?, accountId? }`
+- `account_journal`: `{ period: 'today'|'this_week'|'this_month'|'all', symbolFilter?, includeJournal?, includeAudit?, title?, source?, accountId? }`
 - `propr_account`: `{ action? ('overview'|'positions'|'trades'|'leverage'), accountId?, symbolFilter?, forceRefresh? }`
 - `trade_memory`: `{ action: 'lookup'|'pattern_probabilities'|'asset_profile'|'record_setup'|'evaluate', symbol, timeframe?, direction?, entryPrice?, stopLoss?, takeProfit?, pattern?, setupReason?, session? }`
 
@@ -70,7 +72,7 @@ All API requests flow through the TanStack Start multiplexer (`src/routes/api.$.
 
 | Endpoint | Methods | Purpose |
 | :--- | :---: | :--- |
-| `/api/chat` | `POST` | AI Copilot `streamText` (AI SDK v7, 12 unified tools, `stopWhen: stepCountIs(MAX_TOOL_STEPS)` where `MAX_TOOL_STEPS = 8`) |
+| `/api/chat` | `POST` | AI Copilot `streamText` (AI SDK v7, 13 unified tools, `stopWhen: stepCountIs(MAX_TOOL_STEPS)` where `MAX_TOOL_STEPS = 8`) |
 | `/api/models` | `GET` | Lists available models for `deepseek` and `lmstudio` |
 | `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`kokoro-onnx` EN / `piper-tts` VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |

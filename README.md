@@ -206,27 +206,28 @@ pixi run fetch-news                  # Scrape 20 forex news sources
 AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 8`), using unified `<domain>_<action>` tools across Market, Account, Propr Prop-Firm, and Trade Memory.
 
 <details>
-<summary><b>View all 12 AI tools grouped by workflow</b></summary>
+<summary><b>View all 13 AI tools grouped by workflow</b></summary>
 
-#### Market Structure, Sessions & Macro (7 Tools)
+#### Market Structure, Playbook, Sessions & Macro (8 Tools)
 | # | Tool | Capability |
 | ---: | :--- | :--- |
-| 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, and live Buy/Sell TP/SL position evaluation |
-| 2 | `market_smc` | Unified SMC/Price Action: `structure` (FVG/OB/BOS/Liquidity/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score & 9-pt A+ Scorecard) |
-| 3 | `market_compare` | Base-100 normalized performance chart and/or Pearson log-return correlation matrix (2–6 symbols) |
-| 4 | `market_scan` | Concurrent multi-pair/multi-TF SMC & Killzone scanner with structural entry/SL/TP levels |
-| 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones (`America/New_York`), 3 Silver Bullet windows |
-| 6 | `market_calendar` | TradingView / Biquote / FXEmpire economic events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) |
-| 7 | `market_news` | Aggregates 20 curated news portals (13 analysis portals + 7 hot news feeds incl. Telegram) |
+| 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, Order Flow (`POC`/`VAH`/`VAL`/`VPOC`), HTF Levels, and live Buy/Sell TP/SL position evaluation |
+| 2 | `market_smc` | Unified SMC/Price Action: `structure` (FVG/OB/BOS/Liquidity Sweeps/POI Rejections/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score & 9-pt A+ Scorecard) |
+| 3 | `market_playbook` | Pure Price Action Playbook 2026 & Quant Engine: `evaluate` (6 setups + 3 execution models + 9-pt scorecard), `backtest` (SQN, Wilson CI, MAE/MFE, session attribution), `signals` (SQLite lifecycle), `orb` (NY ORB+FVG) |
+| 4 | `market_compare` | Base-100 normalized performance chart and/or Pearson log-return correlation matrix (2–6 symbols) |
+| 5 | `market_scan` | Concurrent multi-pair/multi-TF SMC & Killzone scanner with structural entry/SL/TP levels |
+| 6 | `market_session` | FX sessions, 5 DST-aware ICT Killzones (`America/New_York`), 3 Silver Bullet windows |
+| 7 | `market_calendar` | TradingView / Biquote / FXEmpire economic events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) |
+| 8 | `market_news` | Aggregates 20 curated news portals (13 analysis portals + 7 hot news feeds incl. Telegram) |
 
 #### Account Risk, Propr Prop-Firm & Trade Memory (5 Tools)
 | # | Tool | Capability |
 | ---: | :--- | :--- |
-| 8 | `account_size` | Exact lot size from balance, risk `%` or USD, and SL distance (auto-pulls live Equity from MT5 or Propr) |
-| 9 | `account_risk` | Aggregates open lots, margin level, floating drawdown, and Prop Guard warnings across MT5 or Propr |
-| 10 | `account_journal` | Realized win rate, profit factor, R:R analytics, and optional clean Markdown journal (`includeJournal`) |
-| 11 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded accounts, Daily Loss & Max DD buffers, Profit Target, open positions with `dailyBreachPrice`/`drawdownBreachPrice`, and leverage limits |
-| 12 | `trade_memory` | Persistent SQLite memory for setups, pattern probabilities, asset profiles, and post-trade lessons |
+| 9 | `account_size` | Exact lot size from balance, risk `%` or USD, and SL distance (auto-pulls live Equity from MT5 or Propr) |
+| 10 | `account_risk` | Aggregates open lots, margin level, floating drawdown, SL liquidity-pool exposure warnings, and Prop Guard warnings across MT5 or Propr |
+| 11 | `account_journal` | Realized win rate, profit factor, R:R analytics, Shadow Audit behavioral bias scoring, and optional clean Markdown journal (`includeJournal`) |
+| 12 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded accounts, Daily Loss & Max DD buffers, Profit Target, open positions with `dailyBreachPrice`/`drawdownBreachPrice`, and leverage limits |
+| 13 | `trade_memory` | Persistent SQLite memory for setups, pattern probabilities, asset profiles, and post-trade lessons |
 
 </details>
 

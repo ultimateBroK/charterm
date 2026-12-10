@@ -27,20 +27,25 @@
 
 ---
 
-## 2. Copy-Paste Recipes by Scenario (All 12 Unified Tools)
+## 2. Copy-Paste Recipes by Scenario (All 13 Unified Tools)
 
 <details open>
-<summary><b>A. Pre-Session Prep — Structure, Sessions, Calendar &amp; Macro (6 Tools)</b></summary>
+<summary><b>A. Pre-Session Prep — Structure, Playbook, Sessions, Calendar &amp; Macro (7 Tools)</b></summary>
 
-#### `market_analyze` — Candles, ATR14, MTF Fib Pivots, S/R &amp; Position Eval
-- `Overview XAUUSD H1 last 7 days: trend, ATR14, Fib pivots, S/R levels.`
+#### `market_analyze` — Candles, ATR14, Order Flow, MTF Fib Pivots, S/R &amp; Position Eval
+- `Overview XAUUSD H1 last 7 days: trend, ATR14, Fib pivots, S/R levels, Order Flow POC/VAH/VAL.`
 - `Use market_analyze: buy XAUUSD M15 at 3560, SL 3550, TP 3585. Check TP/SL status and structure.`
 
 #### `market_smc` &amp; `market_session` — ICT / Smart Money, Full Top-Down &amp; Score
 - `Full ICT XAUUSD M15 via market_smc mode="full": run 5-TF SMC, NY Killzones, and next_24h calendar.`
-- `Run market_smc mode="structure" on XAUUSD M5: unmitigated FVG, Order Blocks, BSL/SSL, and OTE.`
+- `Run market_smc mode="structure" on XAUUSD M5: unmitigated FVG, Order Blocks, Liquidity Sweeps, POI Rejections, and OTE.`
 - `Run market_smc mode="score" on XAUUSD M15 for Desk Score (0–100) and 9-pt A+ Scorecard.`
 - `Run market_session for today: when do London Open, NY AM Killzone, and NY PM Silver Bullet start in UTC+7?`
+
+#### `market_playbook` — Playbook 2026 Setups, Quant Backtest &amp; ORB Telemetry
+- `Run market_playbook mode="evaluate" on XAUUSD M5 (HTF H4): compare confirmation/retest/limit_ce models and 9-pt A+ scorecard.`
+- `Run market_playbook mode="backtest" on EURUSD M15: check Winrate, Wilson CI, SQN, MAE/MFE, and best setup/session.`
+- `Check market_playbook mode="signals" or mode="orb" for XAUUSD.`
 
 #### `market_calendar` &amp; `market_news` — Catalysts &amp; Curated Feeds
 - `Check market_calendar upcoming_high for USD and EUR.`

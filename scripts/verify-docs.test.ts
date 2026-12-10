@@ -184,9 +184,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("all 12 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
+  test("all 13 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
     const liveTools = extractServerToolNamesFromCode();
-    expect(liveTools.length).toBe(12);
+    expect(liveTools.length).toBe(13);
 
     for (const targetDoc of [
       "README.md",
