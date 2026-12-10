@@ -27,6 +27,8 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/playbook": () => import("@/app/api/desk/playbook/route"),
   "/api/desk/playbook/signals": () =>
     import("@/app/api/desk/playbook/signals/route"),
+  "/api/desk/orb": () => import("@/app/api/desk/orb/route"),
+  "/api/desk/orb/signals": () => import("@/app/api/desk/orb/signals/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
   "/api/mt5/events": () => import("@/app/api/mt5/events/route"),
   "/api/mt5/price": () => import("@/app/api/mt5/price/route"),
