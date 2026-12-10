@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026": "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
   "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026": "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",
   "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026": "Từ Kháng Cự – Hỗ Trợ, Price Action Đến Smart Money Concepts (SMC): Nghiên Cứu Vi Mô Sổ Lệnh, Kiểm Chứng Thực Nghiệm & Khung Hợp Nhất",
   "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026": "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",

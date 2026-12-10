@@ -48,6 +48,42 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026",
+    title: "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
+    subtitle:
+      "Giải phẫu hai bản tính vi cấu trúc đối lập giữa Vàng (động lượng phá vỡ) và S&P 500 (quét thanh khoản đỉnh/đáy ngày trước), kèm quy tắc vào lệnh từng bước cho XAUUSD Asia Range Breakout (H1/M15), US500 PDH/PDL Liquidity Sweep & NY-ORB (H1), bộ tính Lot 10K tương tác và lịch thực chiến giờ Việt Nam đóng sạch trước 03:00 sáng.",
+    excerpt:
+      "Cẩm nang thực chiến chọn 1 cặp duy nhất (XAUUSD hoặc US500) để pass quỹ 10K 2-Step GOAT nhanh và êm với kỷ luật 1 lệnh/ngày, TP 2R và 0 giữ lệnh qua đêm.",
+    category: "trading-craft",
+    categoryName: "Chiến thuật Intraday · XAUUSD & US500",
+    themeColor: "amber",
+    readTime: "18 phút đọc",
+    date: "10 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Vi cấu trúc Thị trường & Hệ thống Giao dịch",
+    },
+    coverImage: "/images/blog/chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Intraday",
+      "XAUUSD",
+      "US500",
+      "Quỹ 10K GOAT",
+      "Asia Range Breakout",
+      "PDH PDL Sweep",
+      "NY ORB",
+      "Quản trị vốn",
+      "Không qua đêm",
+    ],
+    stats: [
+      { label: "XAUUSD Asia BO (H1 / M15)", value: "PF 1,50 (322L) / PF 2,01 (57L)" },
+      { label: "US500 PDH/PDL Sweep (H1)", value: "WR 58% · PF 1,63 · Giữ TB 4,1h" },
+      { label: "Pass 10K 2-Step (Risk 1,5%)", value: "91%–99% · 0,0% lỗi Daily 4%" },
+    ],
+  },
+  {
     slug: "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026",
     title: "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",
     subtitle:
@@ -847,6 +883,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "BC",
       role: "Political Analyst • r/VietTalk",
     },
+    coverImage: "/images/blog/viet-nam-trung-quoc-mini-kiem-duyet/cover.jpg",
     featured: false,
     tags: [
       "Việt Nam",
