@@ -2524,8 +2524,10 @@ export function renderLevels(
 
     ctx.save();
     ctx.strokeStyle = lvl.color;
-    ctx.lineWidth = 1;
-    if (lvl.dashed) {
+    ctx.lineWidth = lvl.lineWidth ?? 1;
+    if (lvl.lineStyle === "dotted") {
+      ctx.setLineDash([2, 3]);
+    } else if (lvl.lineStyle === "dashed" || (lvl.lineStyle == null && lvl.dashed)) {
       ctx.setLineDash([4, 4]);
     } else {
       ctx.setLineDash([]);
@@ -2657,16 +2659,21 @@ export function renderLivePriceLine(
   ctx.lineTo(plotWidth, snappedY);
   ctx.stroke();
 
-  // Price-reactive directional arrow at active candle close
-  if (xStart > 2 && xStart < plotWidth - 2 && typeof ctx.fill === "function") {
-    const arrowDirection: "up" | "down" =
+  // Compact live beacon dot at active candle close (replaces bulky directional arrow)
+  if (
+    xStart > 2 &&
+    xStart < plotWidth - 2 &&
+    typeof ctx.arc === "function" &&
+    typeof ctx.fill === "function"
+  ) {
+    const tickDirection: "up" | "down" =
       pulse && pulse.direction !== "neutral"
         ? pulse.direction
         : isLastBull
           ? "up"
           : "down";
-    const isUp = arrowDirection === "up";
-    const arrowColor = isUp
+    const isUp = tickDirection === "up";
+    const dotColor = isUp
       ? theme.isDark
         ? "#00d67d"
         : "#16a34a"
@@ -2674,35 +2681,28 @@ export function renderLivePriceLine(
         ? "#ff4660"
         : "#dc2626";
     const pulseIntensity = hasPulse ? Math.min(1, Math.max(0, pulse.intensity)) : 0;
-
-    const dir = isUp ? -1 : 1; // -1 = up, +1 = down
-    const scale = 1 + pulseIntensity * 0.25;
-    const kickY = dir * pulseIntensity * 2.5;
-    const cx = snappedXStart;
-    const cy = snappedY + kickY;
-    const halfW = 4.0 * scale;
-    const tipY = cy + dir * 4.5 * scale;
-    const wingY = cy - dir * 3.0 * scale;
-    const notchY = cy - dir * 1.0 * scale;
+    const dotRadius = 2.0 + pulseIntensity * 0.55;
 
     ctx.save();
     ctx.shadowBlur = 0;
     if (typeof ctx.setLineDash === "function") {
       ctx.setLineDash([]);
     }
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = theme.background || (theme.isDark ? "#000000" : "#ffffff");
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, tipY);
-    ctx.lineTo(cx + halfW, wingY);
-    ctx.lineTo(cx, notchY);
-    ctx.lineTo(cx - halfW, wingY);
-    if (typeof ctx.closePath === "function") {
-      ctx.closePath();
+
+    if (!fastPass && pulseIntensity > 0.02) {
+      ctx.beginPath();
+      ctx.arc(snappedXStart, snappedY, dotRadius + 1.5 + pulseIntensity * 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = colorToRgba(dotColor, 0.45 * pulseIntensity);
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
+
+    ctx.beginPath();
+    ctx.arc(snappedXStart, snappedY, dotRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = theme.background || (theme.isDark ? "#000000" : "#ffffff");
+    ctx.lineWidth = 1.25;
     ctx.stroke();
-    ctx.fillStyle = arrowColor;
+    ctx.fillStyle = dotColor;
     ctx.fill();
     ctx.restore();
   }

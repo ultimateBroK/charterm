@@ -530,63 +530,60 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(strokes.length).toBeGreaterThan(0);
   });
 
-  it("renderLivePriceLine draws dashed line connecting last candle to plotWidth", () => {
+  it("renderLivePriceLine draws dashed line connecting last candle to plotWidth with compact beacon dot", () => {
     const { ctx, paths, strokes, arcs, fills } = createMockCtx();
     const theme = getAuroraTheme(true);
     // Price 150 is at 50% height (237 on 474 height)
     renderLivePriceLine(ctx, baseViewport, theme, 150, true, 8, 474);
 
-    const rayY = paths[0]?.fromY ?? 0;
     expect(strokes[0]?.color).toBe(theme.bull);
+    expect(paths.length).toBe(1);
     expect(paths[0]?.toX).toBe(baseViewport.dimensions.plotWidth);
-    expect(arcs.length).toBe(0);
+    expect(arcs.length).toBe(1);
+    expect(arcs[0]?.r).toBeCloseTo(2.0, 2);
     expect(fills.some((f) => f.isPath && f.color === theme.bull)).toBe(true);
-    expect(paths[1]?.fromY).toBeLessThan(rayY);
   });
 
-  it("renderLivePriceLine renders price-reactive directional arrow that flips and kicks on live ticks", () => {
+  it("renderLivePriceLine renders compact price-reactive beacon dot with pulse halo on live ticks", () => {
     const theme = getAuroraTheme(true);
 
-    // 1. Active DOWN pulse on a bullish candle flips the arrow downward, widens/kicks it, and uses bear color
+    // 1. Active DOWN pulse on a bullish candle switches dot to bear color, expands core & adds pulse halo ring
     const idleBear = createMockCtx();
     renderLivePriceLine(idleBear.ctx, baseViewport, theme, 150, false, 8, 474);
-    const idleBearTipY = idleBear.paths[1]!.fromY;
-    const idleBearHalfW = idleBear.paths[1]!.toX - idleBear.paths[1]!.fromX;
+    expect(idleBear.arcs.length).toBe(1);
+    const idleDotR = idleBear.arcs[0]!.r;
 
     const downTick = createMockCtx();
     renderLivePriceLine(downTick.ctx, baseViewport, theme, 150, true, 8, 474, {
       direction: "down",
       intensity: 1.0,
     });
-    const downRayY = downTick.paths[0]!.fromY;
-    const downTipY = downTick.paths[1]!.fromY;
-    const downHalfW = downTick.paths[1]!.toX - downTick.paths[1]!.fromX;
-
-    expect(downTipY).toBeGreaterThan(downRayY);
-    expect(downTipY).toBeGreaterThan(idleBearTipY);
-    expect(downHalfW).toBeGreaterThan(idleBearHalfW);
+    expect(downTick.arcs.length).toBe(2); // outer halo + core dot
+    const haloR = downTick.arcs[0]!.r;
+    const pulseDotR = downTick.arcs[1]!.r;
+    expect(pulseDotR).toBeGreaterThan(idleDotR);
+    expect(haloR).toBeGreaterThan(pulseDotR);
     expect(downTick.fills.some((f) => f.isPath && f.color === theme.bear)).toBe(true);
 
-    // 2. Active UP pulse on a bearish candle flips the arrow upward and uses bull color
+    // 2. Active UP pulse on a bearish candle switches dot to bull color
     const upTick = createMockCtx();
     renderLivePriceLine(upTick.ctx, baseViewport, theme, 150, false, 8, 474, {
       direction: "up",
       intensity: 1.0,
     });
-    const upRayY = upTick.paths[0]!.fromY;
-    expect(upTick.paths[1]!.fromY).toBeLessThan(upRayY);
+    expect(upTick.arcs.length).toBe(2);
     expect(upTick.fills.some((f) => f.isPath && f.color === theme.bull)).toBe(true);
 
-    // 3. Settled tick direction (intensity 0) holds downward direction on a bullish candle
+    // 3. Settled tick direction (intensity 0) holds downward bear color without outer halo
     const settledDown = createMockCtx();
     renderLivePriceLine(settledDown.ctx, baseViewport, theme, 150, true, 8, 474, {
       direction: "down",
       intensity: 0,
     });
-    expect(settledDown.paths[1]!.fromY).toBeGreaterThan(settledDown.paths[0]!.fromY);
+    expect(settledDown.arcs.length).toBe(1);
     expect(settledDown.fills.some((f) => f.isPath && f.color === theme.bear)).toBe(true);
 
-    // 4. Monochrome paper theme outlines arrow with theme.background and fills green/red for up/down
+    // 4. Monochrome paper theme outlines compact dot with theme.background and fills green/red for up/down
     const monoTheme: AuroraTheme = {
       ...getAuroraTheme(false),
       background: "#ffffff",

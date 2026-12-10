@@ -8,10 +8,13 @@ export type TradingCandle = {
 };
 
 export type TradingLevel = {
+  id?: string;
   price: number;
   title: string;
   color: string;
   dashed?: boolean;
+  lineWidth?: number;
+  lineStyle?: "solid" | "dashed" | "dotted";
   textColor?: string;
 };
 

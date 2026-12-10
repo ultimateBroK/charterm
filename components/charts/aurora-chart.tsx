@@ -6,12 +6,18 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import {
   RotateCcwIcon,
+  RotateCwIcon,
   ChevronsRightIcon,
   CameraIcon,
   CopyIcon,
   CheckIcon,
+  EyeOffIcon,
   HistoryIcon,
+  LockIcon,
   Trash2Icon,
+  UnlockIcon,
+  ArrowUpToLineIcon,
+  ArrowDownToLineIcon,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
@@ -44,8 +50,8 @@ import { CandleAnimator } from "./aurora/candle-animator";
 import { beginLabelFrame, flushLabels, getLastPlacedLabelRects, reserveLabelRect, type LabelRect } from "./aurora/label-layer";
 import { RollingTextController } from "./aurora/rolling-dom";
 import {
-  applyAngleLock,
   applyDrawingHandleDrag,
+  cloneChartDrawing,
   computeEdgeAutoPanVelocity,
   createDefaultRiskRewardLevels,
   drawingsToPrimitives,
@@ -57,6 +63,7 @@ import {
   isMatchingCapturedPointer,
   loadChartDrawings,
   renderDrawingHud,
+  resolveAngleLockedCoords,
   saveChartDrawings,
   screenPointToChartCoords,
   snapToCandleBuffer,
@@ -304,6 +311,7 @@ export const AuroraChart = memo(function AuroraChart({
     price: number | null;
     timeSec: number | null;
     barIndex: number;
+    drawingId?: string | null;
   } | null>(null);
 
   // Interactive Drawing, Measure & Magnet State
@@ -336,12 +344,24 @@ export const AuroraChart = memo(function AuroraChart({
     [propActiveDrawingTool, onActiveDrawingToolChange],
   );
   const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
+  const [stayInDrawingMode, setStayInDrawingMode] = useState(false);
+  const [hideAllDrawings, setHideAllDrawings] = useState(false);
   const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
   const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
+  const [drawingRedoHistory, setDrawingRedoHistory] = useState<ChartDrawing[][]>([]);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawingsHydratedRef = useRef<{ key: string; ready: boolean }>({ key: "", ready: false });
+
+  const visibleDrawings = useMemo(
+    () => (hideAllDrawings ? [] : drawings),
+    [hideAllDrawings, drawings],
+  );
+  const selectedDrawing = useMemo(
+    () => (selectedDrawingId ? visibleDrawings.find((d) => d.id === selectedDrawingId) ?? null : null),
+    [selectedDrawingId, visibleDrawings],
+  );
 
   const announceStatus = useCallback((msg: string) => {
     setStatusMessage("");
@@ -358,6 +378,7 @@ export const AuroraChart = memo(function AuroraChart({
     drawingsHydratedRef.current = { key: resolvedDrawingKey, ready: false };
     setDrawings(loaded);
     setDrawingHistory([]);
+    setDrawingRedoHistory([]);
     setSelectedDrawingId(null);
   }, [resolvedDrawingKey]);
 
@@ -380,6 +401,12 @@ export const AuroraChart = memo(function AuroraChart({
 
   const drawingsRef = useRef(drawings);
   drawingsRef.current = drawings;
+  const visibleDrawingsRef = useRef(visibleDrawings);
+  visibleDrawingsRef.current = visibleDrawings;
+  const stayInDrawingModeRef = useRef(stayInDrawingMode);
+  stayInDrawingModeRef.current = stayInDrawingMode;
+  const hideAllDrawingsRef = useRef(hideAllDrawings);
+  hideAllDrawingsRef.current = hideAllDrawings;
   const selectedDrawingIdRef = useRef(selectedDrawingId);
   selectedDrawingIdRef.current = selectedDrawingId;
   const activeToolRef = useRef(activeTool);
@@ -417,8 +444,8 @@ export const AuroraChart = memo(function AuroraChart({
   } | null>(null);
 
   const userPrimitives = useMemo(
-    () => drawingsToPrimitives(drawings, decimals),
-    [drawings, decimals],
+    () => drawingsToPrimitives(visibleDrawings, decimals),
+    [visibleDrawings, decimals],
   );
   const effectiveBoxes = useMemo(
     () => (userPrimitives.boxes.length > 0 ? [...boxes, ...userPrimitives.boxes] : boxes),
@@ -1008,7 +1035,7 @@ export const AuroraChart = memo(function AuroraChart({
     const activeDrag = activeDragDrawingRef.current;
     const filterDrawings = pendingDragCommitRef.current?.originalDrawing
       ? [pendingDragCommitRef.current.originalDrawing]
-      : drawingsRef.current;
+      : visibleDrawingsRef.current;
     const {
       boxes: frameBoxes,
       segments: frameSegments,
@@ -1364,7 +1391,7 @@ export const AuroraChart = memo(function AuroraChart({
       const crosshairX = hud.getCrosshairX();
       const hoverPrice = hud.getHoverPrice();
       const syncedTime = hud.getSyncedTime();
-      const currentDrawings = drawingsRef.current;
+      const currentDrawings = visibleDrawingsRef.current;
       const currentSelectedId = selectedDrawingIdRef.current;
       const currentDraft = draftRef.current;
       const currentMeasure = measurePreviewRef.current;
@@ -1578,7 +1605,7 @@ export const AuroraChart = memo(function AuroraChart({
     const activeDrag = activeDragDrawingRef.current;
     const filterDrawings = pendingDragCommitRef.current?.originalDrawing
       ? [pendingDragCommitRef.current.originalDrawing]
-      : drawingsRef.current;
+      : visibleDrawingsRef.current;
     const {
       boxes: frameBoxes,
       segments: frameSegments,
@@ -1618,7 +1645,7 @@ export const AuroraChart = memo(function AuroraChart({
         plotHeight: totalPlotH,
         decimals: currentDecimals,
         theme: currentTheme,
-        drawings: drawingsRef.current,
+        drawings: visibleDrawingsRef.current,
         selectedDrawingId: selectedDrawingIdRef.current,
         liveDragDrawing: activeDrag,
         hoveredDrawing: hoveredDrawingRef.current,
@@ -3772,34 +3799,133 @@ export const AuroraChart = memo(function AuroraChart({
     }
   }, [announceStatus, captureSnapshotCanvas, handleDownloadSnapshot]);
 
-  const pushDrawing = useCallback(
-    (nextDrawing: ChartDrawing, msg: string) => {
+  const commitDrawings = useCallback(
+    (nextDrawings: ChartDrawing[], msg: string, nextSelectedId?: string | null) => {
       setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
-      setDrawings((prev) => [...prev, nextDrawing]);
-      setSelectedDrawingId(nextDrawing.id);
+      setDrawingRedoHistory([]);
+      setDrawings(nextDrawings);
+      if (nextSelectedId !== undefined) {
+        setSelectedDrawingId(nextSelectedId);
+      }
       announceStatus(msg);
     },
     [announceStatus],
+  );
+
+  const pushDrawing = useCallback(
+    (nextDrawing: ChartDrawing, msg: string) => {
+      if (hideAllDrawingsRef.current) {
+        setHideAllDrawings(false);
+      }
+      commitDrawings([...drawingsRef.current, nextDrawing], msg, nextDrawing.id);
+    },
+    [commitDrawings],
   );
 
   const handleUndoDrawing = useCallback(() => {
     if (drawingHistory.length === 0) return;
     const prev = drawingHistory[drawingHistory.length - 1]!;
     hoveredDrawingRef.current = null;
+    setDrawingRedoHistory((r) => [...r.slice(-29), drawingsRef.current]);
     setDrawingHistory((h) => h.slice(0, -1));
     setDrawings(prev);
     setSelectedDrawingId(null);
-    announceStatus("Đã hoàn tác hình vẽ");
-  }, [announceStatus, drawingHistory]);
+    announceStatus(isVi ? "Đã hoàn tác hình vẽ" : "Undid drawing change");
+  }, [announceStatus, drawingHistory, isVi]);
+
+  const handleRedoDrawing = useCallback(() => {
+    if (drawingRedoHistory.length === 0) return;
+    const next = drawingRedoHistory[drawingRedoHistory.length - 1]!;
+    hoveredDrawingRef.current = null;
+    setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
+    setDrawingRedoHistory((r) => r.slice(0, -1));
+    setDrawings(next);
+    setSelectedDrawingId(null);
+    announceStatus(isVi ? "Đã làm lại hình vẽ" : "Redid drawing change");
+  }, [announceStatus, drawingRedoHistory, isVi]);
+
+  const handleUpdateDrawing = useCallback(
+    (targetId: string, patch: Partial<ChartDrawing>, msg?: string) => {
+      const current = drawingsRef.current;
+      if (!current.some((d) => d.id === targetId)) return;
+      const next = current.map((d) => (d.id === targetId ? { ...d, ...patch } : d));
+      if (patch.visible === false && selectedDrawingIdRef.current === targetId) {
+        hoveredDrawingRef.current = null;
+        commitDrawings(next, msg ?? (isVi ? "Đã ẩn hình vẽ" : "Drawing hidden"), null);
+        return;
+      }
+      commitDrawings(next, msg ?? (isVi ? "Đã cập nhật hình vẽ" : "Drawing updated"));
+    },
+    [commitDrawings, isVi],
+  );
+
+  const handleUpdateSelectedDrawing = useCallback(
+    (patch: Partial<ChartDrawing>) => {
+      if (!selectedDrawingId) return;
+      handleUpdateDrawing(selectedDrawingId, patch);
+    },
+    [handleUpdateDrawing, selectedDrawingId],
+  );
+
+  const handleCloneDrawing = useCallback(
+    (targetId?: string) => {
+      const id = targetId ?? selectedDrawingIdRef.current;
+      if (!id) return;
+      const target = drawingsRef.current.find((d) => d.id === id);
+      if (!target) return;
+      const vp = viewportRef.current;
+      const layout = bufferRef.current.getLayout();
+      const barStep = layout.times.length >= 2 ? getEstimatedBarStep(layout.times) : 60;
+      const priceSpan = vp ? Math.abs(vp.priceRange.max - vp.priceRange.min) : Math.abs(target.p1) * 0.01;
+      const cloned = cloneChartDrawing(target, barStep * 2, priceSpan * 0.02);
+      pushDrawing(cloned, isVi ? "Đã nhân bản hình vẽ" : "Drawing cloned");
+    },
+    [isVi, pushDrawing],
+  );
+
+  const handleReorderDrawing = useCallback(
+    (targetId: string, direction: "front" | "back") => {
+      const current = drawingsRef.current;
+      const idx = current.findIndex((d) => d.id === targetId);
+      if (idx === -1) return;
+      const item = current[idx]!;
+      const rest = [...current.slice(0, idx), ...current.slice(idx + 1)];
+      const next = direction === "front" ? [...rest, item] : [item, ...rest];
+      commitDrawings(
+        next,
+        direction === "front"
+          ? (isVi ? "Đã đưa hình lên trên" : "Brought drawing to front")
+          : (isVi ? "Đã đưa hình xuống dưới" : "Sent drawing to back"),
+      );
+    },
+    [commitDrawings, isVi],
+  );
+
+  const handleToggleHideAllDrawings = useCallback(() => {
+    setHideAllDrawings((prev) => {
+      const next = !prev;
+      if (next) {
+        hoveredDrawingRef.current = null;
+        setSelectedDrawingId(null);
+      }
+      announceStatus(
+        next
+          ? (isVi ? "Đã ẩn tất cả hình vẽ" : "All drawings hidden")
+          : (isVi ? "Đã hiện lại hình vẽ" : "Drawings visible"),
+      );
+      return next;
+    });
+  }, [announceStatus, isVi]);
 
   const handleDeleteSelectedDrawing = useCallback(() => {
     if (!selectedDrawingId) return;
     hoveredDrawingRef.current = null;
-    setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
-    setDrawings((prev) => prev.filter((d) => d.id !== selectedDrawingId));
-    setSelectedDrawingId(null);
-    announceStatus("Đã xóa hình vẽ");
-  }, [announceStatus, selectedDrawingId]);
+    commitDrawings(
+      drawingsRef.current.filter((d) => d.id !== selectedDrawingId),
+      isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
+      null,
+    );
+  }, [commitDrawings, isVi, selectedDrawingId]);
 
   const handleClearDrawings = useCallback(() => {
     if (drawingsRef.current.length === 0) return;
@@ -3808,13 +3934,10 @@ export const AuroraChart = memo(function AuroraChart({
     pendingDragCommitRef.current = null;
     draggingHandleRef.current = null;
     kinematicsRef.current?.setEdgePanVelocity(0);
-    setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
-    setDrawings([]);
-    setSelectedDrawingId(null);
     draftRef.current = null;
     measurePreviewRef.current = null;
-    announceStatus("Đã xóa toàn bộ hình vẽ");
-  }, [announceStatus]);
+    commitDrawings([], isVi ? "Đã xóa toàn bộ hình vẽ" : "Cleared all drawings", null);
+  }, [commitDrawings, isVi]);
 
   const handleCycleMagnet = useCallback(() => {
     setMagnetMode((prev) => {
@@ -3883,6 +4006,13 @@ export const AuroraChart = memo(function AuroraChart({
 
   const handleContainerKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Shift" && (draftRef.current || draggingHandleRef.current)) {
+        if (lastPointerClientRef.current) {
+          lastPointerClientRef.current.shiftKey = true;
+          syncActiveDrawingFromPointerRef.current();
+          scheduleHudDraw();
+        }
+      }
       if (e.key === "Escape") {
         let consumed = false;
         if (contextMenu) {
@@ -3930,7 +4060,21 @@ export const AuroraChart = memo(function AuroraChart({
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        handleUndoDrawing();
+        if (e.shiftKey) {
+          handleRedoDrawing();
+        } else {
+          handleUndoDrawing();
+        }
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedoDrawing();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && selectedDrawingId) {
+        e.preventDefault();
+        handleCloneDrawing(selectedDrawingId);
         return;
       }
       if (e.altKey && e.key.toLowerCase() === "d" && enableDrawingTools) {
@@ -3941,6 +4085,11 @@ export const AuroraChart = memo(function AuroraChart({
       if (e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault();
         handleCycleMagnet();
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "h" && enableDrawingTools) {
+        e.preventDefault();
+        handleToggleHideAllDrawings();
         return;
       }
       const ctrl = kinematicsRef.current;
@@ -3969,15 +4118,32 @@ export const AuroraChart = memo(function AuroraChart({
       activeTool,
       cancelActiveDrawingInteraction,
       enableDrawingTools,
+      handleCloneDrawing,
       handleCycleMagnet,
       handleDeleteSelectedDrawing,
       handleJumpToLive,
+      handleRedoDrawing,
       handleResetScale,
+      handleToggleHideAllDrawings,
       handleUndoDrawing,
+      scheduleHudDraw,
       selectedDrawingId,
       setActiveTool,
       setDrawingToolbarOpen,
     ],
+  );
+
+  const handleContainerKeyUp = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Shift" && (draftRef.current || draggingHandleRef.current)) {
+        if (lastPointerClientRef.current) {
+          lastPointerClientRef.current.shiftKey = false;
+          syncActiveDrawingFromPointerRef.current();
+          scheduleHudDraw();
+        }
+      }
+    },
+    [scheduleHudDraw],
   );
 
   const resolveSnappedChartPoint = useCallback(
@@ -4035,23 +4201,18 @@ export const AuroraChart = memo(function AuroraChart({
           shiftKey &&
           (draftRef.current.tool === "trendline" || draftRef.current.tool === "ray")
         ) {
-          const t1Logical = timeToLogical(draftRef.current.t1, resolved.layout.times);
-          const sx1 = logicalToScreenX(
-            t1Logical,
-            resolved.vp.logicalRange,
-            resolved.vp.dimensions.plotWidth,
-          );
-          const sy1 = priceToScreenY(draftRef.current.p1, resolved.vp.priceRange, resolved.plotH);
-          const locked = applyAngleLock(sx1, sy1, relX, relY);
-          const lockedCoords = screenPointToChartCoords(
-            locked.x,
-            locked.y,
+          const lockedCoords = resolveAngleLockedCoords(
+            draftRef.current.t1,
+            draftRef.current.p1,
+            relX,
+            relY,
             resolved.vp,
             resolved.layout.times,
             resolved.plotH,
           );
           nextTime = lockedCoords.time;
           nextPrice = lockedCoords.price;
+          snapIndicatorRef.current = null;
         }
         draftRef.current.t2 = nextTime;
         draftRef.current.p2 = nextPrice;
@@ -4060,12 +4221,57 @@ export const AuroraChart = memo(function AuroraChart({
 
       if (draggingHandleRef.current && activeDragDrawingRef.current) {
         const drag = draggingHandleRef.current;
+        const baseDrawing = drag.anchorStart ? drag.anchorStart.original : activeDragDrawingRef.current;
+        let nextTime = resolved.time;
+        let nextPrice = resolved.price;
+
+        if (
+          shiftKey &&
+          (baseDrawing.type === "trendline" || baseDrawing.type === "ray") &&
+          (drag.handle === "p1" || drag.handle === "p2") &&
+          baseDrawing.t2 != null &&
+          baseDrawing.p2 != null
+        ) {
+          const anchorTime = drag.handle === "p1" ? baseDrawing.t2 : baseDrawing.t1;
+          const anchorPrice = drag.handle === "p1" ? baseDrawing.p2 : baseDrawing.p1;
+          const lockedCoords = resolveAngleLockedCoords(
+            anchorTime,
+            anchorPrice,
+            relX,
+            relY,
+            resolved.vp,
+            resolved.layout.times,
+            resolved.plotH,
+          );
+          nextTime = lockedCoords.time;
+          nextPrice = lockedCoords.price;
+          snapIndicatorRef.current = null;
+        } else if (shiftKey && drag.handle === "body" && drag.anchorStart) {
+          const { plotWidth } = resolved.vp.dimensions;
+          const sxStart = logicalToScreenX(
+            timeToLogical(drag.anchorStart.t, resolved.layout.times),
+            resolved.vp.logicalRange,
+            plotWidth,
+          );
+          const syStart = priceToScreenY(
+            drag.anchorStart.p,
+            resolved.vp.priceRange,
+            resolved.plotH,
+          );
+          if (Math.abs(relX - sxStart) >= Math.abs(relY - syStart)) {
+            nextPrice = drag.anchorStart.p;
+          } else {
+            nextTime = drag.anchorStart.t;
+          }
+          snapIndicatorRef.current = null;
+        }
+
         drag.moved = true;
         activeDragDrawingRef.current = applyDrawingHandleDrag(
-          drag.anchorStart ? drag.anchorStart.original : activeDragDrawingRef.current,
+          baseDrawing,
           drag.handle,
-          resolved.time,
-          resolved.price,
+          nextTime,
+          nextPrice,
           drag.anchorStart,
         );
         return true;
@@ -4154,7 +4360,9 @@ export const AuroraChart = memo(function AuroraChart({
 
       draftRef.current = null;
       snapIndicatorRef.current = null;
-      setActiveTool("cursor");
+      if (!stayInDrawingModeRef.current) {
+        setActiveTool("cursor");
+      }
       drawHudOnlyRef.current();
     },
     [pushDrawing, releaseContainerPointerCapture, setActiveTool],
@@ -4195,22 +4403,7 @@ export const AuroraChart = memo(function AuroraChart({
       const resolved = resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
       if (!resolved) return;
 
-      // 1. Shift+Drag instant measure while in cursor mode
-      if (activeToolRef.current === "cursor" && e.shiftKey) {
-        isShiftMeasuringRef.current = true;
-        hoveredDrawingRef.current = null;
-        captureContainerPointer(e.pointerId);
-        measurePreviewRef.current = {
-          t1: resolved.time,
-          p1: resolved.price,
-          t2: resolved.time,
-          p2: resolved.price,
-        };
-        drawHudOnlyRef.current();
-        return;
-      }
-
-      // 2. Active drawing / measure tool placement
+      // 1. Active drawing / measure tool placement
       if (activeToolRef.current !== "cursor") {
         const tool = activeToolRef.current;
         if (tool === "horizontal") {
@@ -4224,7 +4417,9 @@ export const AuroraChart = memo(function AuroraChart({
             `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`,
           );
           snapIndicatorRef.current = null;
-          setActiveTool("cursor");
+          if (!stayInDrawingModeRef.current) {
+            setActiveTool("cursor");
+          }
           return;
         }
 
@@ -4241,26 +4436,32 @@ export const AuroraChart = memo(function AuroraChart({
           draftDownTimeRef.current = performance.now();
           drawHudOnlyRef.current();
         } else {
-          draftRef.current.t2 = resolved.time;
-          draftRef.current.p2 = resolved.price;
+          applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
           finalizeDraft(draftRef.current);
         }
         return;
       }
 
-      // 3. Cursor mode: hit-test existing drawings for selection / handle drag
+      // 2. Cursor mode: hit-test existing drawings for selection / handle drag
+      // Check drawing handles before Shift+Measure so Shift+dragging an endpoint constrains angle
       const hit = hitTestDrawings(
         relX,
         relY,
-        drawingsRef.current,
+        visibleDrawingsRef.current,
         vp,
         resolved.layout.times,
         plotH,
       );
-      if (hit) {
-        const targetDrawing = drawingsRef.current.find((d) => d.id === hit.drawingId);
+      if (hit && (!e.shiftKey || hit.handle !== "body")) {
+        const targetDrawing = visibleDrawingsRef.current.find((d) => d.id === hit.drawingId);
         setSelectedDrawingId(hit.drawingId);
         if (targetDrawing) {
+          if (targetDrawing.locked) {
+            hoveredDrawingRef.current = null;
+            setContainerCursor("default");
+            drawHudOnlyRef.current();
+            return;
+          }
           hoveredDrawingRef.current = null;
           pendingDragCommitRef.current = null;
           draggingHandleRef.current = {
@@ -4289,6 +4490,21 @@ export const AuroraChart = memo(function AuroraChart({
         return;
       }
 
+      // 3. Shift+Drag instant measure while in cursor mode (when not grabbing a drawing handle)
+      if (e.shiftKey) {
+        isShiftMeasuringRef.current = true;
+        hoveredDrawingRef.current = null;
+        captureContainerPointer(e.pointerId);
+        measurePreviewRef.current = {
+          t1: resolved.time,
+          p1: resolved.price,
+          t2: resolved.time,
+          p2: resolved.price,
+        };
+        drawHudOnlyRef.current();
+        return;
+      }
+
       if (measurePreviewRef.current) {
         measurePreviewRef.current = null;
         drawHudOnlyRef.current();
@@ -4298,6 +4514,7 @@ export const AuroraChart = memo(function AuroraChart({
       }
     },
     [
+      applyDrawingPointerUpdate,
       captureContainerPointer,
       decimals,
       finalizeDraft,
@@ -4416,7 +4633,7 @@ export const AuroraChart = memo(function AuroraChart({
           needsHudDraw = true;
         }
       } else if (
-        drawingsRef.current.length > 0 &&
+        visibleDrawingsRef.current.length > 0 &&
         !kinematicsRef.current?.isInteracting() &&
         relX >= 0 &&
         relX < vp.dimensions.plotWidth &&
@@ -4427,7 +4644,7 @@ export const AuroraChart = memo(function AuroraChart({
         const hit = hitTestDrawings(
           relX,
           relY,
-          drawingsRef.current,
+          visibleDrawingsRef.current,
           vp,
           layout.times,
           plotH,
@@ -4437,7 +4654,7 @@ export const AuroraChart = memo(function AuroraChart({
           hoveredDrawingRef.current = hit;
           needsHudDraw = true;
         }
-        setContainerCursor(getDrawingHoverCursor(hit, drawingsRef.current));
+        setContainerCursor(getDrawingHoverCursor(hit, visibleDrawingsRef.current));
       } else {
         if (hoveredDrawingRef.current) {
           hoveredDrawingRef.current = null;
@@ -4511,6 +4728,7 @@ export const AuroraChart = memo(function AuroraChart({
           drawingsRef.current = nextDrawings;
           setDrawings(nextDrawings);
           setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
+          setDrawingRedoHistory([]);
         } else {
           pendingDragCommitRef.current = null;
           activeDragDrawingRef.current = null;
@@ -4531,13 +4749,13 @@ export const AuroraChart = memo(function AuroraChart({
             const hit = hitTestDrawings(
               relX,
               relY,
-              drawingsRef.current,
+              visibleDrawingsRef.current,
               vp,
               layout.times,
               plotH,
             );
             hoveredDrawingRef.current = hit;
-            setContainerCursor(getDrawingHoverCursor(hit, drawingsRef.current));
+            setContainerCursor(getDrawingHoverCursor(hit, visibleDrawingsRef.current));
           } else {
             hoveredDrawingRef.current = null;
           }
@@ -4558,12 +4776,24 @@ export const AuroraChart = memo(function AuroraChart({
         );
         // Support both click-click and drag-release workflows
         if (dist >= 10) {
+          if (containerRef.current) {
+            const rect =
+              containerRectRef.current ??
+              (containerRectRef.current = containerRef.current.getBoundingClientRect());
+            applyDrawingPointerUpdate(
+              e.clientX - rect.left,
+              e.clientY - rect.top,
+              e.ctrlKey || e.metaKey,
+              e.shiftKey,
+            );
+          }
           finalizeDraft(draftRef.current);
         }
       }
     },
     [
       applyCrosshairPosition,
+      applyDrawingPointerUpdate,
       finalizeDraft,
       getMainPlotHeight,
       releaseContainerPointerCapture,
@@ -4604,12 +4834,24 @@ export const AuroraChart = memo(function AuroraChart({
       barIndex = idx;
       timeSec = layout.times[idx] ?? null;
     }
+    const drawingHit =
+      relX >= 0 &&
+      relX < vp.dimensions.plotWidth &&
+      relY >= 0 &&
+      relY <= plotH &&
+      visibleDrawingsRef.current.length > 0
+        ? hitTestDrawings(relX, relY, visibleDrawingsRef.current, vp, layout.times, plotH)
+        : null;
+    if (drawingHit) {
+      setSelectedDrawingId(drawingHit.drawingId);
+    }
     setContextMenu({
       x: Math.min(Math.max(8, relX), Math.max(8, vp.dimensions.width - 224)),
-      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 320)),
+      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 360)),
       price: cursorPrice,
       timeSec,
       barIndex,
+      drawingId: drawingHit?.drawingId ?? null,
     });
   }, [getMainPlotHeight]);
 
@@ -4778,6 +5020,7 @@ export const AuroraChart = memo(function AuroraChart({
         onDoubleClick={handleContainerDoubleClick}
         onContextMenu={handleContainerContextMenu}
         onKeyDown={handleContainerKeyDown}
+        onKeyUp={handleContainerKeyUp}
         className="relative min-h-0 w-full flex-1 overflow-hidden [contain:layout_style_paint] outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
         style={{
           backgroundColor: theme.background,
@@ -5275,11 +5518,30 @@ export const AuroraChart = memo(function AuroraChart({
             }}
             magnetMode={magnetMode}
             onCycleMagnet={handleCycleMagnet}
+            stayInDrawingMode={stayInDrawingMode}
+            onToggleStayInDrawingMode={() => {
+              setStayInDrawingMode((v) => {
+                const next = !v;
+                announceStatus(
+                  next
+                    ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
+                    : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
+                );
+                return next;
+              });
+            }}
+            hideAllDrawings={hideAllDrawings}
+            onToggleHideAllDrawings={handleToggleHideAllDrawings}
             canUndo={drawingHistory.length > 0}
             onUndo={handleUndoDrawing}
+            canRedo={drawingRedoHistory.length > 0}
+            onRedo={handleRedoDrawing}
             hasDrawings={drawings.length > 0}
             onClearDrawings={handleClearDrawings}
             selectedDrawingId={selectedDrawingId}
+            selectedDrawing={selectedDrawing}
+            onUpdateSelectedDrawing={handleUpdateSelectedDrawing}
+            onCloneSelected={() => handleCloneDrawing()}
             onDeleteSelected={handleDeleteSelectedDrawing}
             drawingCount={drawings.length}
             statusMessage={statusMessage}
@@ -5296,6 +5558,111 @@ export const AuroraChart = memo(function AuroraChart({
             style={{ left: contextMenu.x, top: contextMenu.y }}
             onClick={(e) => e.stopPropagation()}
           >
+            {(() => {
+              const ctxDrawing = contextMenu.drawingId
+                ? drawings.find((d) => d.id === contextMenu.drawingId) ?? null
+                : null;
+              if (!ctxDrawing) return null;
+              return (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleCloneDrawing(ctxDrawing.id);
+                      setContextMenu(null);
+                    }}
+                    className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <CopyIcon className="size-3.5 text-muted-foreground" />
+                      <span>{isVi ? "Nhân bản hình vẽ" : "Clone drawing"}</span>
+                    </span>
+                    <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">⌘D</kbd>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleUpdateDrawing(
+                        ctxDrawing.id,
+                        { locked: !ctxDrawing.locked },
+                        !ctxDrawing.locked
+                          ? (isVi ? "Đã khóa hình vẽ" : "Drawing locked")
+                          : (isVi ? "Đã mở khóa hình vẽ" : "Drawing unlocked"),
+                      );
+                      setContextMenu(null);
+                    }}
+                    className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                  >
+                    {ctxDrawing.locked ? (
+                      <UnlockIcon className="size-3.5 text-warn" />
+                    ) : (
+                      <LockIcon className="size-3.5 text-muted-foreground" />
+                    )}
+                    <span>
+                      {ctxDrawing.locked
+                        ? (isVi ? "Mở khóa hình vẽ" : "Unlock drawing")
+                        : (isVi ? "Khóa hình vẽ" : "Lock drawing")}
+                    </span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleReorderDrawing(ctxDrawing.id, "front");
+                      setContextMenu(null);
+                    }}
+                    className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                  >
+                    <ArrowUpToLineIcon className="size-3.5 text-muted-foreground" />
+                    <span>{isVi ? "Đưa lên trên cùng" : "Bring to front"}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleReorderDrawing(ctxDrawing.id, "back");
+                      setContextMenu(null);
+                    }}
+                    className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                  >
+                    <ArrowDownToLineIcon className="size-3.5 text-muted-foreground" />
+                    <span>{isVi ? "Đưa xuống dưới cùng" : "Send to back"}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      handleUpdateDrawing(ctxDrawing.id, { visible: false });
+                      setContextMenu(null);
+                    }}
+                    className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                  >
+                    <EyeOffIcon className="size-3.5 text-muted-foreground" />
+                    <span>{isVi ? "Ẩn hình vẽ này" : "Hide drawing"}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      hoveredDrawingRef.current = null;
+                      commitDrawings(
+                        drawingsRef.current.filter((d) => d.id !== ctxDrawing.id),
+                        isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
+                        null,
+                      );
+                      setContextMenu(null);
+                    }}
+                    className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <Trash2Icon className="size-3.5" />
+                    <span>{isVi ? "Xóa hình vẽ" : "Delete drawing"}</span>
+                  </Button>
+                  <div className="mx-1 my-1 h-px bg-border" role="separator" />
+                </>
+              );
+            })()}
             {contextMenu.price !== null && (
               <Button
                 variant="ghost"

@@ -3,27 +3,44 @@
 import React, { memo, useEffect, useState } from "react";
 import {
   ArrowDownRightIcon,
+  ArrowRightToLineIcon,
   ArrowUpRightIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
   MagnetIcon,
   MinusIcon,
   MousePointer2Icon,
   PenToolIcon,
+  PinIcon,
   RotateCcwIcon,
+  RotateCwIcon,
   RulerIcon,
   SlashIcon,
   SquareIcon,
+  TagIcon,
   Trash2Icon,
   TrendingUpIcon,
+  UnlockIcon,
   XIcon,
 } from "lucide-react";
 import { AlertDialog } from "@/components/panelui/alert-dialog";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Input } from "@/components/panelui/input";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
-import type { ChartDrawingTool, MagnetMode } from "./drawings";
+import {
+  DRAWING_COLOR_PRESETS,
+  type ChartDrawing,
+  type ChartDrawingTool,
+  type DrawingLineStyle,
+  type MagnetMode,
+} from "./drawings";
 
 export interface AuroraDrawingToolbarProps {
   isOpen: boolean;
@@ -32,11 +49,20 @@ export interface AuroraDrawingToolbarProps {
   onSelectTool: (tool: ChartDrawingTool) => void;
   magnetMode: MagnetMode;
   onCycleMagnet: () => void;
+  stayInDrawingMode?: boolean;
+  onToggleStayInDrawingMode?: () => void;
+  hideAllDrawings?: boolean;
+  onToggleHideAllDrawings?: () => void;
   canUndo: boolean;
   onUndo: () => void;
+  canRedo?: boolean;
+  onRedo?: () => void;
   hasDrawings: boolean;
   onClearDrawings: () => void;
   selectedDrawingId: string | null;
+  selectedDrawing?: ChartDrawing | null;
+  onUpdateSelectedDrawing?: (patch: Partial<ChartDrawing>) => void;
+  onCloneSelected?: () => void;
   onDeleteSelected: () => void;
   drawingCount: number;
   statusMessage: string;
@@ -62,6 +88,9 @@ const TOOLS: Array<{
   { id: "position_short", labelVi: "Kế hoạch Short (R:R)", labelEn: "Short Position (R:R)", Icon: ArrowDownRightIcon, iconClass: "text-bear" },
 ];
 
+const STROKE_WIDTH_OPTIONS = [1, 2, 3] as const;
+const LINE_STYLE_OPTIONS: DrawingLineStyle[] = ["solid", "dashed", "dotted"];
+
 export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   isOpen,
   onToggleOpen,
@@ -69,11 +98,20 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   onSelectTool,
   magnetMode,
   onCycleMagnet,
+  stayInDrawingMode = false,
+  onToggleStayInDrawingMode,
+  hideAllDrawings = false,
+  onToggleHideAllDrawings,
   canUndo,
   onUndo,
+  canRedo = false,
+  onRedo,
   hasDrawings,
   onClearDrawings,
   selectedDrawingId,
+  selectedDrawing = null,
+  onUpdateSelectedDrawing,
+  onCloneSelected,
   onDeleteSelected,
   drawingCount,
   statusMessage,
@@ -83,6 +121,13 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   const isVi = locale === "vi";
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
+  const [editingLabel, setEditingLabel] = useState(false);
+  const [labelDraft, setLabelDraft] = useState("");
+
+  useEffect(() => {
+    setEditingLabel(false);
+    setLabelDraft(selectedDrawing?.label ?? "");
+  }, [selectedDrawingId, selectedDrawing?.label]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -92,6 +137,46 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     mql.addEventListener("change", onChange);
     return () => mql.removeEventListener("change", onChange);
   }, []);
+
+  const currentColor =
+    selectedDrawing?.color ??
+    (selectedDrawing?.type === "horizontal" ? "#fbbf24" : "#38bdf8");
+  const currentWidth =
+    selectedDrawing?.lineWidth ??
+    (selectedDrawing?.type === "fvg_box" ? 1.25 : 1.75);
+  const currentLineStyle: DrawingLineStyle = selectedDrawing?.lineStyle ?? "solid";
+  const supportsStyle =
+    selectedDrawing != null &&
+    selectedDrawing.type !== "position_long" &&
+    selectedDrawing.type !== "position_short";
+  const supportsExtend =
+    selectedDrawing != null &&
+    (selectedDrawing.type === "trendline" ||
+      selectedDrawing.type === "ray" ||
+      selectedDrawing.type === "fvg_box");
+  const isBoxDrawing = selectedDrawing?.type === "fvg_box";
+
+  const cycleStrokeWidth = () => {
+    if (!onUpdateSelectedDrawing) return;
+    const rounded = Math.round(currentWidth);
+    const idx = STROKE_WIDTH_OPTIONS.indexOf(rounded as (typeof STROKE_WIDTH_OPTIONS)[number]);
+    const nextWidth = STROKE_WIDTH_OPTIONS[(idx + 1) % STROKE_WIDTH_OPTIONS.length]!;
+    onUpdateSelectedDrawing({ lineWidth: nextWidth });
+  };
+
+  const cycleLineStyle = () => {
+    if (!onUpdateSelectedDrawing) return;
+    const idx = LINE_STYLE_OPTIONS.indexOf(currentLineStyle);
+    const nextStyle = LINE_STYLE_OPTIONS[(idx + 1) % LINE_STYLE_OPTIONS.length]!;
+    onUpdateSelectedDrawing({ lineStyle: nextStyle });
+  };
+
+  const commitLabel = () => {
+    if (!onUpdateSelectedDrawing) return;
+    const trimmed = labelDraft.trim();
+    onUpdateSelectedDrawing({ label: trimmed || undefined });
+    setEditingLabel(false);
+  };
 
   const magnetLabel =
     magnetMode === "strong"
@@ -162,12 +247,193 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         </div>
       )}
 
-      {/* Selected Drawing Quick Action Pill */}
+      {/* Selected Drawing Floating Quick-Action Bar */}
       {selectedDrawingId && (
-        <div className={cn("pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-mono", FROSTED_TOOLTIP_SURFACE)}>
-          <span className="text-muted-foreground">
+        <div
+          data-slot="aurora-drawing-quickbar"
+          onPointerDown={(e) => e.stopPropagation()}
+          className={cn(
+            "pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-mono",
+            FROSTED_TOOLTIP_SURFACE,
+          )}
+        >
+          <span className={selectedDrawing ? "sr-only" : "text-muted-foreground"}>
             {isVi ? "Đã chọn hình vẽ" : "Drawing selected"}
           </span>
+
+          {selectedDrawing && onUpdateSelectedDrawing && (
+            <>
+              {supportsStyle && (
+                <>
+                  <div className="flex items-center gap-1 px-0.5" role="group" aria-label={isVi ? "Màu hình vẽ" : "Drawing color"}>
+                    {DRAWING_COLOR_PRESETS.map((preset) => {
+                      const active = currentColor.toLowerCase() === preset.toLowerCase();
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => onUpdateSelectedDrawing({ color: preset })}
+                          aria-label={preset}
+                          aria-pressed={active}
+                          className={cn(
+                            "size-3.5 rounded-full border transition-transform hover:scale-110",
+                            active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-white/20",
+                          )}
+                          style={{ backgroundColor: preset }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="mx-0.5 h-3.5 w-px bg-border" />
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={cycleStrokeWidth}
+                    title={isVi ? "Độ dày nét" : "Stroke width"}
+                    aria-label={isVi ? "Đổi độ dày nét" : "Cycle stroke width"}
+                    className="h-5 px-1.5 text-[10px] tabular-nums text-foreground"
+                  >
+                    {Math.round(currentWidth)}px
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={cycleLineStyle}
+                    title={isVi ? `Kiểu nét: ${currentLineStyle}` : `Line style: ${currentLineStyle}`}
+                    aria-label={isVi ? "Đổi kiểu nét" : "Cycle line style"}
+                    className="h-5 px-1.5 text-[10px] text-foreground"
+                  >
+                    {currentLineStyle === "solid" ? "—" : currentLineStyle === "dashed" ? "- -" : "···"}
+                  </Button>
+                </>
+              )}
+
+              {supportsExtend && (
+                <Button
+                  type="button"
+                  variant={selectedDrawing.extendRight ? "secondary" : "ghost"}
+                  size="xs"
+                  onClick={() =>
+                    onUpdateSelectedDrawing({ extendRight: !selectedDrawing.extendRight })
+                  }
+                  aria-pressed={Boolean(selectedDrawing.extendRight)}
+                  title={isVi ? "Kéo dài sang phải" : "Extend right"}
+                  className="h-5 gap-1 px-1.5 text-[10px]"
+                >
+                  <ArrowRightToLineIcon className="size-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">{isVi ? "Kéo dài" : "Extend"}</span>
+                </Button>
+              )}
+
+              {isBoxDrawing && (
+                <Button
+                  type="button"
+                  variant={selectedDrawing.showMidline !== false ? "secondary" : "ghost"}
+                  size="xs"
+                  onClick={() =>
+                    onUpdateSelectedDrawing({
+                      showMidline: selectedDrawing.showMidline === false,
+                    })
+                  }
+                  aria-pressed={selectedDrawing.showMidline !== false}
+                  title={isVi ? "Bật/tắt đường trung bình CE 50%" : "Toggle CE 50% midline"}
+                  className="h-5 px-1.5 text-[10px]"
+                >
+                  CE 50%
+                </Button>
+              )}
+
+              {editingLabel ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    commitLabel();
+                  }}
+                  className="flex items-center gap-1"
+                >
+                  <Input
+                    value={labelDraft}
+                    onChange={(e) => setLabelDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      e.stopPropagation();
+                      if (e.key === "Escape") {
+                        setEditingLabel(false);
+                        setLabelDraft(selectedDrawing.label ?? "");
+                      }
+                    }}
+                    placeholder={isVi ? "Nhãn..." : "Label..."}
+                    autoFocus
+                    className="h-5 w-24 px-1.5 py-0 text-[10px] font-mono"
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="xs"
+                    aria-label={isVi ? "Lưu nhãn" : "Save label"}
+                    className="h-5 w-5 p-0"
+                  >
+                    <CheckIcon className="size-3" aria-hidden="true" />
+                  </Button>
+                </form>
+              ) : (
+                <Button
+                  type="button"
+                  variant={selectedDrawing.label ? "secondary" : "ghost"}
+                  size="xs"
+                  onClick={() => {
+                    setLabelDraft(selectedDrawing.label ?? "");
+                    setEditingLabel(true);
+                  }}
+                  title={isVi ? "Sửa nhãn chữ" : "Edit label"}
+                  aria-label={isVi ? "Sửa nhãn chữ" : "Edit label"}
+                  className="h-5 gap-1 px-1.5 text-[10px]"
+                >
+                  <TagIcon className="size-3" aria-hidden="true" />
+                </Button>
+              )}
+
+              <div className="mx-0.5 h-3.5 w-px bg-border" />
+
+              {onCloneSelected && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={onCloneSelected}
+                  title={isVi ? "Nhân bản (Ctrl+D)" : "Clone (Ctrl+D)"}
+                  aria-label={isVi ? "Nhân bản hình vẽ (Ctrl+D)" : "Clone drawing (Ctrl+D)"}
+                  className="h-5 w-5 p-0"
+                >
+                  <CopyIcon className="size-3" aria-hidden="true" />
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant={selectedDrawing.locked ? "secondary" : "ghost"}
+                size="xs"
+                onClick={() =>
+                  onUpdateSelectedDrawing({ locked: !selectedDrawing.locked })
+                }
+                aria-pressed={Boolean(selectedDrawing.locked)}
+                title={selectedDrawing.locked ? (isVi ? "Mở khóa" : "Unlock") : (isVi ? "Khóa vị trí" : "Lock position")}
+                aria-label={selectedDrawing.locked ? (isVi ? "Mở khóa hình vẽ" : "Unlock drawing") : (isVi ? "Khóa hình vẽ" : "Lock drawing")}
+                className={cn("h-5 w-5 p-0", selectedDrawing.locked && "text-warn")}
+              >
+                {selectedDrawing.locked ? (
+                  <LockIcon className="size-3" aria-hidden="true" />
+                ) : (
+                  <UnlockIcon className="size-3" aria-hidden="true" />
+                )}
+              </Button>
+            </>
+          )}
+
           <Button
             type="button"
             variant="destructive"
@@ -242,6 +508,44 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             <MagnetIcon aria-hidden="true" />
           </Toolbar.Button>
 
+          {onToggleStayInDrawingMode && (
+            <Toolbar.Button
+              label={
+                isVi
+                  ? "Giữ chế độ vẽ liên tục"
+                  : "Stay in drawing mode"
+              }
+              aria-pressed={stayInDrawingMode}
+              onClick={onToggleStayInDrawingMode}
+              className={cn(stayInDrawingMode && "bg-primary/18 text-primary")}
+            >
+              <PinIcon aria-hidden="true" />
+            </Toolbar.Button>
+          )}
+
+          {onToggleHideAllDrawings && (
+            <Toolbar.Button
+              label={
+                isVi
+                  ? hideAllDrawings
+                    ? "Hiện tất cả hình vẽ (Alt+H)"
+                    : "Ẩn tất cả hình vẽ (Alt+H)"
+                  : hideAllDrawings
+                    ? "Show all drawings (Alt+H)"
+                    : "Hide all drawings (Alt+H)"
+              }
+              aria-pressed={hideAllDrawings}
+              onClick={onToggleHideAllDrawings}
+              className={cn(hideAllDrawings && "bg-warn/18 text-warn")}
+            >
+              {hideAllDrawings ? (
+                <EyeOffIcon aria-hidden="true" />
+              ) : (
+                <EyeIcon aria-hidden="true" />
+              )}
+            </Toolbar.Button>
+          )}
+
           <Toolbar.Button
             label={isVi ? "Hoàn tác (Ctrl+Z)" : "Undo (Ctrl+Z)"}
             disabled={!canUndo}
@@ -251,6 +555,18 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           >
             <RotateCcwIcon aria-hidden="true" />
           </Toolbar.Button>
+
+          {onRedo && (
+            <Toolbar.Button
+              label={isVi ? "Làm lại (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)"}
+              disabled={!canRedo}
+              onClick={() => {
+                if (canRedo) onRedo();
+              }}
+            >
+              <RotateCwIcon aria-hidden="true" />
+            </Toolbar.Button>
+          )}
 
           <Toolbar.Button
             label={isVi ? "Xóa tất cả hình vẽ" : "Clear all drawings"}

@@ -3,17 +3,21 @@ import { CandleDataBuffer } from "./data-buffer";
 import {
   applyAngleLock,
   applyDrawingHandleDrag,
+  cloneChartDrawing,
   computeEdgeAutoPanVelocity,
   computeMeasureStats,
   createDefaultRiskRewardLevels,
   drawingsToPrimitives,
   filterActiveDragPrimitives,
   formatDuration,
+  getDrawingHandlePositions,
   getDrawingHoverCursor,
   hitTestDrawings,
   isIgnoredMouseRelease,
   isMatchingCapturedPointer,
   renderDrawingHud,
+  resolveAngleLockedCoords,
+  resolveSegmentScreenEndpoints,
   screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
@@ -498,5 +502,172 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
       2,
     );
     expect(filtered.levels.length).toBe(0);
+  });
+
+  it("applies v2 styles, visibility, vertical ray extension, and id-based horizontal filtering", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const drawings: ChartDrawing[] = [
+      {
+        id: "h1",
+        type: "horizontal",
+        t1: 1000,
+        p1: 150,
+        color: "#10b981",
+        lineWidth: 2,
+        lineStyle: "dashed",
+      },
+      {
+        id: "h2",
+        type: "horizontal",
+        t1: 1060,
+        p1: 150,
+        color: "#10b981",
+        lineWidth: 2,
+        lineStyle: "dashed",
+      },
+      {
+        id: "box1",
+        type: "fvg_box",
+        t1: 1060,
+        p1: 160,
+        t2: 1180,
+        p2: 130,
+        color: "#f43f5e",
+        fillOpacity: 0.2,
+        lineWidth: 2,
+        lineStyle: "dotted",
+        showMidline: false,
+        extendRight: true,
+      },
+      {
+        id: "hidden1",
+        type: "trendline",
+        t1: 1000,
+        p1: 120,
+        t2: 1120,
+        p2: 140,
+        visible: false,
+      },
+      {
+        id: "vray",
+        type: "ray",
+        t1: 1120,
+        p1: 140,
+        t2: 1120,
+        p2: 160,
+      },
+    ];
+
+    const prims = drawingsToPrimitives(drawings, 2);
+    expect(prims.levels.length).toBe(2);
+    expect(prims.levels[0]!.id).toBe("udraw-h1");
+    expect(prims.levels[0]!.lineStyle).toBe("dashed");
+    expect(prims.levels[0]!.lineWidth).toBe(2);
+    expect(prims.segments.length).toBe(1); // hidden1 excluded
+    expect(prims.boxes.length).toBe(1);
+    expect(prims.boxes[0]!.borderColor).toBe("#f43f5e");
+    expect(prims.boxes[0]!.borderStyle).toBe("dotted");
+    expect(prims.boxes[0]!.borderWidth).toBe(2);
+    expect(prims.boxes[0]!.midline).toBe(false);
+    expect(prims.boxes[0]!.extendRight).toBe(true);
+
+    // Identical horizontal lines filter cleanly by id
+    const filtered = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      drawings[0]!,
+      drawings,
+      2,
+    );
+    expect(filtered.levels.length).toBe(1);
+    expect(filtered.levels[0]!.id).toBe("udraw-h2");
+
+    // Vertical ray extends to plot boundary (t1=1120 is logical index 2 => x = 0.2 * 735 = 147)
+    const vEndpoints = resolveSegmentScreenEndpoints(147, 300, 147, 200, 735, 474, false, true);
+    expect(vEndpoints.sy2).toBe(0);
+    expect(hitTestDrawings(147, 50, drawings, testViewport, times, 474)?.drawingId).toBe("vray");
+
+    // Hidden drawing is skipped during hit testing
+    expect(hitTestDrawings(0, 0, [drawings[3]!], testViewport, times, 474)).toBeNull();
+  });
+
+  it("exposes 8 resize handles for fvg_box, enforces lock guards, and clones drawings", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const box: ChartDrawing = {
+      id: "box-8",
+      type: "fvg_box",
+      t1: 1060,
+      p1: 170,
+      t2: 1180,
+      p2: 120,
+    };
+
+    const handles = getDrawingHandlePositions(box, testViewport, times, 474);
+    expect(handles.map((h) => h.handle)).toEqual([
+      "p1",
+      "p2",
+      "p1x_p2y",
+      "p2x_p1y",
+      "top",
+      "bottom",
+      "left",
+      "right",
+    ]);
+
+    expect(getDrawingHoverCursor({ drawingId: "box-8", handle: "top" }, [box])).toBe("ns-resize");
+    expect(getDrawingHoverCursor({ drawingId: "box-8", handle: "right" }, [box])).toBe("ew-resize");
+
+    const topResized = applyDrawingHandleDrag(box, "top", 1120, 185);
+    expect(topResized.p1).toBe(185);
+    expect(topResized.p2).toBe(120);
+
+    const rightResized = applyDrawingHandleDrag(box, "right", 1240, 145);
+    expect(rightResized.t2).toBe(1240);
+
+    const lockedBox: ChartDrawing = { ...box, locked: true };
+    expect(getDrawingHoverCursor({ drawingId: "box-8", handle: "body" }, [lockedBox])).toBe("default");
+    expect(applyDrawingHandleDrag(lockedBox, "p1", 1000, 190)).toBe(lockedBox);
+
+    const cloned = cloneChartDrawing(lockedBox, 120, 5);
+    expect(cloned.id).not.toBe(lockedBox.id);
+    expect(cloned.t1).toBe(1180);
+    expect(cloned.p1).toBe(175);
+    expect(cloned.locked).toBe(false);
+    expect(cloned.visible).toBe(true);
+  });
+
+  it("locks Shift angle cleanly to exact horizontal price, vertical time, and 45-degree diagonals", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const anchorTime = 1060;
+    const anchorPrice = 150;
+    const anchorY = priceToScreenY(anchorPrice, testViewport.priceRange, 474);
+
+    // Slight downward cursor offset within horizontal cone -> exact anchorPrice (no diagonal drift)
+    const horiz = resolveAngleLockedCoords(
+      anchorTime,
+      anchorPrice,
+      360,
+      anchorY + 14,
+      testViewport,
+      times,
+      474,
+    );
+    expect(horiz.price).toBe(anchorPrice);
+    expect(horiz.time).toBeGreaterThan(anchorTime);
+
+    // Slight horizontal offset within vertical cone -> exact anchorTime
+    const anchorX = (1 / 10) * testViewport.dimensions.plotWidth;
+    const vert = resolveAngleLockedCoords(
+      anchorTime,
+      anchorPrice,
+      anchorX + 10,
+      anchorY - 120,
+      testViewport,
+      times,
+      474,
+    );
+    expect(vert.time).toBe(anchorTime);
+    expect(vert.price).toBeGreaterThan(anchorPrice);
   });
 });

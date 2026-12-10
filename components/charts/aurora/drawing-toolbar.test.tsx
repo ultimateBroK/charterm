@@ -93,4 +93,44 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(viLabels).toContain("+OB (Cầu)");
     expect(viLabels).toContain("-OB (Cung)");
   });
+
+  it("renders floating quick-action bar controls and toolbar toggles when selectedDrawing and handlers are provided", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <AuroraDrawingToolbar
+          {...baseProps}
+          stayInDrawingMode={true}
+          onToggleStayInDrawingMode={() => {}}
+          hideAllDrawings={false}
+          onToggleHideAllDrawings={() => {}}
+          canRedo={true}
+          onRedo={() => {}}
+          selectedDrawing={{
+            id: "d-1",
+            type: "fvg_box",
+            t1: 1000,
+            p1: 150,
+            t2: 1200,
+            p2: 130,
+            color: "#38bdf8",
+            lineWidth: 2,
+            lineStyle: "dashed",
+            showMidline: true,
+            locked: false,
+          }}
+          onUpdateSelectedDrawing={() => {}}
+          onCloneSelected={() => {}}
+        />
+      </I18nProvider>,
+    );
+    expect(html).toContain('data-slot="aurora-drawing-quickbar"');
+    expect(html).toContain("Stay in drawing mode");
+    expect(html).toContain("Hide all drawings (Alt+H)");
+    expect(html).toContain("Redo (Ctrl+Shift+Z)");
+    expect(html).toContain("CE 50%");
+    expect(html).toContain("Extend");
+    expect(html).toContain("2px");
+    expect(html).toContain("Clone drawing (Ctrl+D)");
+    expect(html).toContain("Lock drawing");
+  });
 });
