@@ -58,16 +58,16 @@
 
 ### 2.3 All 6 Indicator Presets (`lib/desk/indicator-profiles.ts`)
 
-Presets toggle visibility across **12 overlay keys** (`sr`, `structure`, `pa`, `ob`, `liq`, `htf`, `kz`, `mtf_dash`, `ema`, `vwap`, `pp`, `breaks`) stored in local preferences:
+Presets separate trading lenses across **11 overlay keys** (`sr`, `structure`, `ob`, `liq`, `htf`, `kz`, `mtf_dash`, `ema`, `vwap`, `pp`, `breaks`) stored in local preferences (`breaks` can be toggled independently from `ChartMarketStatusBadge` without switching the active preset to custom):
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
-| `pa_sr` | S/R · Price Action *(terminal default)* | All reachable ATR S/R zones (★ highlights high-reaction) + location-gated PA triggers (`Pin`, `Eng`, `IB`) |
-| `sr_pure` | Support & Resistance | ATR S/R zones + merged HTF key levels (`PDH/PDL`, `PWH/PWL`) |
-| `pa_pure` | Price Action Thuần | Market structure (`BOS/CHoCH` + `EQ 50%`) + location-gated PA triggers + `MtfHud` |
-| `smc_core` | SMC Core | Market structure (`BOS/CHoCH/MSS` + `EQ 50%`) + fresh OB/BB/FVG + Liquidity Sweeps + Killzone top ribbon |
-| `unified_a_plus` | Hợp Lưu 4 Tầng A+ | 4-Layer Funnel (`S/R` + `Structure` + `OB/FVG` + `Liquidity` + `PA` triggers, zero EMA/VWAP/Pivot clutter) |
-| `clean` | Naked Price Action | Raw candlesticks only (all 12 overlays off) |
+| `pa_sr` | Vùng Giá Phản Ứng / Reaction Zones *(terminal default)* | All reachable ATR S/R zones (★ highlights high-reaction) |
+| `pivot_range` | Pivot & Biên Độ / Pivot & Mean-Reversion | Fibonacci Pivot Points (`P, R1–R3, S1–S3`) + Anchored VWAP `±1.5σ` |
+| `smc_core` | Chuyên SMC / SMC Core | Market structure (`BOS/CHoCH/MSS` + `EQ 50%`) + fresh OB/BB/FVG + Liquidity Sweeps + Killzone boxes |
+| `price_structure` | Chuyên Cấu Trúc Giá / Price Structure | Market structure (`BOS/CHoCH` + `EQ 50%`) + HTF levels (`PDH/PDL`, `PWH/PWL`) + `MtfHud` |
+| `xau_session_edge` | Chuyên Vàng (XAUUSD) / Gold Session & Flip | Research-backed Gold combo: ATR S/R Flip + HTF (`PDH/PDL`) + Liquidity Sweeps + Asia `Q25-/Q75+` Killzones |
+| `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all 11 overlays off) |
 
 ### 2.4 Docked Drawing Toolbar, Vela Bar Replay, Playbook Overlay & Bottom Dock
 - **Docked Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`, terminal header)**: Localized labels, OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), and **8 tools**: `cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`.
