@@ -1730,5 +1730,103 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(eqSeg!.compactLabel, "EQ 50%");
       assert.equal(eqSeg!.y1, 2162.5);
     });
+
+    it("renders Asia Q25-/Q75+ labels on Gold and auto-hides FX Killzones on 24/7 BTCUSD", () => {
+      const asiaSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        killzones: [
+          {
+            name: "Asia",
+            startTime: 1710000000,
+            endTime: 1710000180,
+            high: 2912,
+            low: 2900,
+            range: 12,
+            asiaQuantile: "expanded",
+            asiaPercentile: 90,
+          },
+          {
+            name: "Asia",
+            startTime: 1710086400,
+            endTime: 1710086580,
+            high: 2904,
+            low: 2900,
+            range: 4,
+            asiaQuantile: "compressed",
+            asiaPercentile: 10,
+          },
+        ],
+      };
+
+      const goldBoxes = buildCleanBoxes({
+        suite: asiaSuite,
+        indicators: PRESETS.xau_session_edge,
+        candles: sampleCandles,
+        symbol: "XAUUSD",
+        timeframe: "m15",
+        decimals: 2,
+      });
+      const kzBoxes = goldBoxes.filter((b) => b.subKind === "killzone");
+      assert.equal(kzBoxes.length, 2);
+      assert.ok(kzBoxes[0]!.label?.includes("Q75+"));
+      assert.ok(kzBoxes[1]!.label?.includes("Q25-"));
+
+      const btcBoxes = buildCleanBoxes({
+        suite: asiaSuite,
+        indicators: PRESETS.smc_core,
+        candles: sampleCandles,
+        symbol: "BTCUSD",
+        timeframe: "m15",
+        decimals: 2,
+      });
+      assert.equal(btcBoxes.some((b) => b.subKind === "killzone"), false);
+    });
+
+    it("deduplicates PDH/PDL rays when htf and liq are both enabled in xau_session_edge", () => {
+      const segs = buildCleanSegments({
+        suite: mockSuiteData,
+        indicators: PRESETS.xau_session_edge,
+        candles: sampleCandles,
+        currentPrice: 2170,
+        atrValue: 10,
+        decimals: 2,
+        liquiditySweeps: {
+          unsweptBsl: [
+            {
+              id: "liq-pdh",
+              side: "buy_side",
+              source: "pdh",
+              level: 2175,
+              originTime: 1710000000,
+              originBarIndex: 0,
+              status: "unswept",
+              members: 1,
+            },
+          ],
+          unsweptSsl: [
+            {
+              id: "liq-pdl",
+              side: "sell_side",
+              source: "pdl",
+              level: 2145,
+              originTime: 1710000000,
+              originBarIndex: 0,
+              status: "unswept",
+              members: 1,
+            },
+          ],
+          liveSweeps: [],
+          recentSweeps: [],
+          hasRecentLowSweep: false,
+          hasRecentHighSweep: false,
+          atr: 10,
+        },
+      });
+
+      assert.equal(segs.some((s) => s.id === "htf-pdh"), false);
+      assert.equal(segs.some((s) => s.id === "htf-pdl"), false);
+      assert.ok(segs.some((s) => s.id === "liq-pdh"));
+      assert.ok(segs.some((s) => s.id === "liq-pdl"));
+    });
   });
 });

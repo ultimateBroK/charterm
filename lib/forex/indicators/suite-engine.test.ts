@@ -337,4 +337,33 @@ describe("Indicator Suite Engine Unit Tests", () => {
     assert.equal(mtf.timeframes.length, 10);
     assert.ok(elapsedMs < 150, `Expected <150ms for 1,500 bars, got ${elapsedMs.toFixed(2)}ms`);
   });
+
+  it("annotates Asia killzones causally with Q25 compressed and Q75 expanded quantiles", () => {
+    // Build 7 consecutive days of Asia window bars (01:00 UTC = ~20:00-21:00 NY) with varying ranges
+    const asiaRanges = [10, 11, 12, 13, 14, 3, 25];
+    const bars: SuiteBar[] = [];
+    const baseUtcMidnight = Math.floor(Date.UTC(2026, 2, 16, 1, 0, 0) / 1000);
+    for (let day = 0; day < asiaRanges.length; day++) {
+      const t = baseUtcMidnight + day * 86400;
+      const r = asiaRanges[day]!;
+      bars.push({
+        time: t,
+        open: 2900,
+        high: 2900 + r,
+        low: 2900,
+        close: 2900 + r * 0.5,
+        volume: 100,
+      });
+    }
+
+    const sessions = computeIctKillzones(bars, { maxSessions: 20 });
+    const asiaSessions = sessions.filter((s) => s.name === "Asia");
+    assert.equal(asiaSessions.length, asiaRanges.length);
+    // First 4 sessions have <4 prior samples -> undefined quantile
+    assert.equal(asiaSessions[0]!.asiaQuantile, undefined);
+    // Range 3 vs [10,11,12,13,14] -> 0/5 = 0 <= 0.25 -> compressed
+    assert.equal(asiaSessions[5]!.asiaQuantile, "compressed");
+    // Range 25 vs [10,11,12,13,14,3] -> 6/6 = 1.0 >= 0.75 -> expanded
+    assert.equal(asiaSessions[6]!.asiaQuantile, "expanded");
+  });
 });

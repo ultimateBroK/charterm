@@ -1,6 +1,8 @@
 import type { SuiteBar } from "../types";
 import { getBarTime } from "../types";
 
+export type AsiaRangeQuantile = "compressed" | "normal" | "expanded";
+
 export type IctKillzone = {
   name: "Asia" | "London" | "NY AM" | "NY PM";
   startTime: number;
@@ -8,6 +10,10 @@ export type IctKillzone = {
   high: number;
   low: number;
   range: number;
+  /** Causal rolling 20-session Asia range regime: <= Q25 (compressed) vs >= Q75 (expanded). */
+  asiaQuantile?: AsiaRangeQuantile;
+  /** Causal percentile rank in [0, 100] relative to prior Asia sessions (max 20). */
+  asiaPercentile?: number;
 };
 const nyFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -115,6 +121,27 @@ export function computeIctKillzones(
   }
 
   if (curKz) sessions.push(curKz);
+
+  // Annotate each Asia session causally against up to 20 preceding Asia sessions (no lookahead)
+  const priorAsiaRanges: number[] = [];
+  for (const s of sessions) {
+    if (s.name !== "Asia") continue;
+    if (priorAsiaRanges.length >= 4 && Number.isFinite(s.range) && s.range > 0) {
+      const window = priorAsiaRanges.slice(-20);
+      let leqCount = 0;
+      for (const r of window) {
+        if (r <= s.range) leqCount += 1;
+      }
+      const ratio = leqCount / window.length;
+      s.asiaPercentile = Math.round(ratio * 100);
+      s.asiaQuantile =
+        ratio <= 0.25 ? "compressed" : ratio >= 0.75 ? "expanded" : "normal";
+    }
+    if (Number.isFinite(s.range) && s.range > 0) {
+      priorAsiaRanges.push(s.range);
+    }
+  }
+
   const maxSessions = Math.max(1, options?.maxSessions ?? 10);
   return sessions.slice(-maxSessions);
 }

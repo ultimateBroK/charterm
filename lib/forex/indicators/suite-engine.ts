@@ -62,6 +62,7 @@ export {
 } from "./suite/levels/htf-levels";
 
 export {
+  type AsiaRangeQuantile,
   type IctKillzone,
   computeIctKillzones,
 } from "./suite/sessions/ict-killzones";

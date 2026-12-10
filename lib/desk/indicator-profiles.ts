@@ -1,19 +1,19 @@
 /**
- * Terminal Indicator Suite Presets for /analyze (localStorage visibility only).
- * Strategy-Dedicated Clean Templates (Price Action · SMC · Support/Resistance):
+ * Terminal Indicator Suite Presets for / (localStorage visibility only).
+ * All 11 indicators remain preserved (candle-pattern shape overlay removed);
+ * templates are cleanly separated by analytical role:
  *
- * 1. pa_sr (Default): S/R · Price Action (ATR S/R Zones + Location-Gated PA Triggers)
- * 2. sr_pure: Support & Resistance (ATR S/R Zones + HTF PDH/PDL/PWH/PWL Levels)
- * 3. pa_pure: Price Action Thuần (BOS/CHoCH Structure + Location-Gated PA + MTF Bias)
- * 4. smc_core: SMC Core (BOS/CHoCH/MSS + EQ 50% + Fresh OB/FVG + Liquidity Sweeps + Killzone Boxes)
- * 5. unified_a_plus: Hợp Lưu 4 Tầng A+ (S/R Zones + Structure + Fresh OB/FVG + Liquidity + PA Triggers)
- * 6. clean: Nến Trơn (100% Naked Candlesticks)
+ * 1. pa_sr (Default): Vùng Giá Phản Ứng (ATR S/R Zones)
+ * 2. pivot_range: Pivot & Biên Độ (Fibonacci Pivots + Anchored VWAP ±1.5σ)
+ * 3. smc_core: Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones)
+ * 4. price_structure: Chuyên Cấu Trúc Giá (BOS/CHoCH + EQ 50% + HTF PDH/PDL/PWH/PWL + MTF Matrix)
+ * 5. xau_session_edge: Chuyên Vàng XAUUSD (S/R Flip + HTF + Liquidity Sweeps + Asia Q25/Q75 KZ)
+ * 6. clean: Nến Trơn (0/11 Naked Candlesticks)
  */
 
 export type IndicatorKey =
   | "sr"
   | "structure"
-  | "pa"
   | "ob"
   | "liq"
   | "htf"
@@ -28,25 +28,24 @@ export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
 export type IndicatorPresetId =
   | "pa_sr"
-  | "sr_pure"
-  | "pa_pure"
+  | "pivot_range"
   | "smc_core"
-  | "unified_a_plus"
+  | "price_structure"
+  | "xau_session_edge"
   | "clean";
 
 export const INDICATOR_PRESET_ORDER: readonly IndicatorPresetId[] = [
   "pa_sr",
-  "sr_pure",
-  "pa_pure",
+  "pivot_range",
   "smc_core",
-  "unified_a_plus",
+  "price_structure",
+  "xau_session_edge",
   "clean",
 ] as const;
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
   "sr",
   "structure",
-  "pa",
   "ob",
   "liq",
   "htf",
@@ -58,6 +57,11 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "breaks",
 ];
 
+/** Keys compared when matching active preset (`breaks` is controlled independently from Market Status Badge). */
+const PRESET_MATCH_KEYS: readonly IndicatorKey[] = INDICATOR_KEYS.filter(
+  (k) => k !== "breaks",
+);
+
 function allOff(): IndicatorVisibility {
   return Object.fromEntries(
     INDICATOR_KEYS.map((k) => [k, false]),
@@ -65,26 +69,18 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** 1. S/R · Price Action (Default: Zero clutter — ATR S/R zones + location-gated PA triggers) */
+  /** 1. Vùng Giá Phản Ứng (Default: pure ATR S/R reaction zones) */
   pa_sr: {
     ...allOff(),
     sr: true,
-    pa: true,
   },
-  /** 2. Support & Resistance (Pure S/R Map: Local ATR S/R Zones + HTF PDH/PDL/PWH/PWL) */
-  sr_pure: {
+  /** 2. Pivot & Biên Độ (Fibonacci Pivots + Anchored VWAP ±1.5σ for mean-reversion days) */
+  pivot_range: {
     ...allOff(),
-    sr: true,
-    htf: true,
+    pp: true,
+    vwap: true,
   },
-  /** 3. Price Action Thuần (Raw Market Structure BOS/CHoCH + PA Triggers + MTF Bias) */
-  pa_pure: {
-    ...allOff(),
-    structure: true,
-    pa: true,
-    mtf_dash: true,
-  },
-  /** 4. SMC Core (BOS/CHoCH/MSS + EQ 50% + Fresh OB/FVG + Liquidity Sweeps + Killzone Boxes) */
+  /** 3. Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones) */
   smc_core: {
     ...allOff(),
     structure: true,
@@ -92,115 +88,223 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     liq: true,
     kz: true,
   },
-  /** 5. Hợp Lưu 4 Tầng A+ (S/R × SMC × Price Action Unified Funnel — no Pivot/VWAP/EMA noise) */
-  unified_a_plus: {
+  /** 4. Chuyên Cấu Trúc Giá (Raw Dow Structure BOS/CHoCH + HTF Key Levels + MTF Matrix) */
+  price_structure: {
+    ...allOff(),
+    structure: true,
+    htf: true,
+    mtf_dash: true,
+  },
+  /** 5. Chuyên Vàng XAUUSD (S/R Flip +0.45R + HTF PDH/PDL + Judas Liquidity Sweeps + Asia Q25/Q75 KZ) */
+  xau_session_edge: {
     ...allOff(),
     sr: true,
-    structure: true,
-    ob: true,
+    htf: true,
     liq: true,
-    pa: true,
+    kz: true,
   },
-  /** 6. Nến Trơn (0/12 indicators) */
+  /** 6. Nến Trơn (0/11 indicators) */
   clean: allOff(),
 };
 
-/** Default Preset: S/R · Price Action (clean 2-layer chart without indicator overload) */
+/** Default Preset: Vùng Giá Phản Ứng (clean 1-layer S/R reaction map) */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
   ...PRESETS.pa_sr,
 };
 
-/** Bump to v25-pa-smc-sr-presets to cleanly migrate browsers off old cluttered presets */
-export const IND_PREF_KEY = "desk:analyze:indicators:v25-pa-smc-sr-presets";
+/** Bump to v26-specialized-templates to migrate browsers cleanly to the 6 role-separated templates */
+export const IND_PREF_KEY = "desk:analyze:indicators:v26-specialized-templates";
+
+export type IndicatorPresetMeta = {
+  icon: string;
+  labelVi: string;
+  labelEn: string;
+  shortLabelVi: string;
+  shortLabelEn: string;
+  descVi: string;
+  descEn: string;
+};
 
 export const INDICATOR_PRESETS_META: Record<
   IndicatorPresetId,
-  {
-    label: string;
-    shortLabel: string;
-    icon: string;
-    desc: string;
-    labelVi: string;
-    labelEn: string;
-    shortLabelVi: string;
-    shortLabelEn: string;
-    descVi: string;
-    descEn: string;
-  }
+  IndicatorPresetMeta
 > = {
   pa_sr: {
-    label: "S/R · Price Action",
-    shortLabel: "S/R · PA",
     icon: "Crosshair",
-    desc: "Mặc định tinh gọn: mọi vùng S/R trong tầm giá chạm (ưu tiên ★ vùng phản ứng cao) + nến PA tại vùng",
-    labelVi: "S/R · Price Action",
-    labelEn: "S/R · Price Action",
-    shortLabelVi: "S/R · PA",
-    shortLabelEn: "S/R · PA",
-    descVi: "Mặc định tinh gọn: mọi vùng S/R trong tầm giá chạm (ưu tiên ★ vùng phản ứng cao) + nến PA tại vùng",
-    descEn: "Clean default: all reachable ATR S/R zones (★ highlights high-reaction zones) + gated PA triggers",
+    labelVi: "Vùng Giá Phản Ứng",
+    labelEn: "Reaction Zones (S/R)",
+    shortLabelVi: "Vùng Phản Ứng",
+    shortLabelEn: "Reaction S/R",
+    descVi: "Vùng Hỗ trợ/Kháng cự ATR (★ ưu tiên đa chạm phản ứng cao)",
+    descEn: "ATR Support/Resistance reaction bands (★ high-reaction confluent zones)",
   },
-  sr_pure: {
-    label: "Support & Resistance",
-    shortLabel: "S/R Thuần",
-    icon: "Target",
-    desc: "Bản đồ cản thuần túy: vùng Hỗ trợ/Kháng cự ATR + mức HTF (PDH/PDL, PWH/PWL) tự gộp trùng",
-    labelVi: "Support & Resistance",
-    labelEn: "Support & Resistance",
-    shortLabelVi: "S/R Thuần",
-    shortLabelEn: "Pure S/R",
-    descVi: "Bản đồ cản thuần túy: vùng Hỗ trợ/Kháng cự ATR + mức HTF (PDH/PDL, PWH/PWL) tự gộp trùng",
-    descEn: "Pure horizontal map: ATR S/R bands + merged HTF levels (PDH/PDL, PWH/PWL) for Breakout/Fade",
-  },
-  pa_pure: {
-    label: "Price Action Thuần",
-    shortLabel: "PA Thuần",
-    icon: "TrendingUp",
-    desc: "Đọc nến & cấu trúc: BOS/CHoCH + tín hiệu Pinbar/Engulfing/Inside Bar + đồng thuận MTF",
-    labelVi: "Price Action Thuần",
-    labelEn: "Pure Price Action",
-    shortLabelVi: "PA Thuần",
-    shortLabelEn: "Pure PA",
-    descVi: "Đọc nến & cấu trúc: BOS/CHoCH + tín hiệu Pinbar/Engulfing/Inside Bar + đồng thuận MTF",
-    descEn: "Naked structure & bars: BOS/CHoCH breaks + gated PA triggers + compact MTF trend matrix",
+  pivot_range: {
+    icon: "Waves",
+    labelVi: "Pivot & Biên Độ",
+    labelEn: "Pivot & Mean-Reversion",
+    shortLabelVi: "Pivot · VWAP",
+    shortLabelEn: "Pivot · VWAP",
+    descVi: "Điểm xoay Fibonacci (P, R1–R3, S1–S3) + VWAP ±1,5σ cho ngày đi ngang",
+    descEn: "Fibonacci Pivots (P, R1–R3, S1–S3) + VWAP ±1.5σ for range mean-reversion",
   },
   smc_core: {
-    label: "SMC Core",
-    shortLabel: "SMC Core",
     icon: "Boxes",
-    desc: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzone dạng khung",
-    labelVi: "SMC Core",
+    labelVi: "Chuyên SMC",
     labelEn: "SMC Core",
-    shortLabelVi: "SMC Core",
+    shortLabelVi: "Chuyên SMC",
     shortLabelEn: "SMC Core",
-    descVi: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzone dạng khung",
+    descVi: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzones",
     descEn: "Pure SMC suite: BOS/MSS + EQ 50% + fresh OB/FVG + BSL/SSL sweeps + Killzone boxes",
   },
-  unified_a_plus: {
-    label: "Hợp Lưu 4 Tầng A+",
-    shortLabel: "Hợp Lưu A+",
-    icon: "Compass",
-    desc: "S/R × SMC × Price Action trong 1 phễu: Cản + BOS/MSS + OB/FVG + Sweep + Nến xác nhận",
-    labelVi: "Hợp Lưu 4 Tầng A+",
-    labelEn: "Unified 4-Layer A+",
-    shortLabelVi: "Hợp Lưu A+",
-    shortLabelEn: "Unified A+",
-    descVi: "S/R × SMC × Price Action trong 1 phễu: Cản + BOS/MSS + OB/FVG + Sweep + Nến xác nhận",
-    descEn: "4-Layer Funnel (S/R × SMC × PA): S/R zones + BOS/MSS + fresh OB/FVG + Sweeps + PA triggers",
+  price_structure: {
+    icon: "GitFork",
+    labelVi: "Chuyên Cấu Trúc Giá",
+    labelEn: "Price Structure",
+    shortLabelVi: "Cấu Trúc Giá",
+    shortLabelEn: "Structure",
+    descVi: "Cấu trúc BOS/CHoCH + EQ 50% + mức HTF (PDH/PDL, PWH/PWL) + đồng thuận MTF",
+    descEn: "Market structure (BOS/CHoCH + EQ 50%) + HTF levels (PDH/PDL, PWH/PWL) + MTF matrix",
+  },
+  xau_session_edge: {
+    icon: "Clock",
+    labelVi: "Chuyên Vàng (XAUUSD)",
+    labelEn: "Gold Session & Flip",
+    shortLabelVi: "Chuyên Vàng",
+    shortLabelEn: "Gold Edge",
+    descVi: "Tối ưu cho Vàng từ nghiên cứu định lượng: S/R Flip + HTF + Quét phiên Á (Q25/Q75)",
+    descEn: "Research-backed Gold setup: S/R Flip + HTF + Judas Sweeps + Asia Q25/Q75 Killzones",
   },
   clean: {
-    label: "Nến Trơn",
-    shortLabel: "Nến Trơn",
     icon: "Sparkles",
-    desc: "Biểu đồ nến sạch 0/12 chỉ báo để tự vẽ cấu trúc và giữ kỷ luật Set & Forget",
     labelVi: "Nến Trơn",
     labelEn: "Clean Chart",
     shortLabelVi: "Nến Trơn",
     shortLabelEn: "Clean",
-    descVi: "Biểu đồ nến sạch 0/12 chỉ báo để tự vẽ cấu trúc và giữ kỷ luật Set & Forget",
-    descEn: "100% naked candlesticks (0/12) for manual structure reading and Set & Forget discipline",
+    descVi: "Biểu đồ nến sạch 0/11 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
+    descEn: "100% naked candlesticks (0/11) for manual structure reading and Set & Forget discipline",
   },
 };
+
+export type IndicatorMetaGroup =
+  | "reaction_structure"
+  | "smc_session"
+  | "pivot_trend_ui";
+
+export type IndicatorItemMeta = {
+  key: IndicatorKey;
+  group: IndicatorMetaGroup;
+  labelVi: string;
+  labelEn: string;
+  descVi: string;
+  descEn: string;
+  color: string;
+};
+
+export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
+  sr: {
+    key: "sr",
+    group: "reaction_structure",
+    labelVi: "Vùng Hỗ Trợ / Kháng Cự (ATR S/R)",
+    labelEn: "Support & Resistance Zones (ATR)",
+    descVi: "Mọi vùng Hỗ trợ/Kháng cự ATR trong tầm giá chạm; gắn ★ cho vùng đa chạm/hợp lưu phản ứng cao",
+    descEn: "All reachable ATR Support/Resistance bands; ★ highlights high-reaction confluent zones",
+    color: "#14B8A6",
+  },
+  htf: {
+    key: "htf",
+    group: "reaction_structure",
+    labelVi: "Khung Lớn HTF Key Levels",
+    labelEn: "HTF Key Levels (PDH/PDL · PWH/PWL)",
+    descVi: "Đỉnh/Đáy ngày hôm trước, 2 ngày và tuần trước (tự gộp trùng khi bật cùng Liquidity)",
+    descEn: "Previous day, 2-day & previous week High/Low levels (deduped when paired with Liquidity)",
+    color: "#F59E0B",
+  },
+  structure: {
+    key: "structure",
+    group: "reaction_structure",
+    labelVi: "Cấu Trúc BOS / CHoCH / MSS + EQ 50%",
+    labelEn: "Market Structure (BOS/CHoCH/MSS & EQ)",
+    descVi: "Các mốc phá cấu trúc BOS/CHoCH/MSS gần nhất kèm đường cân bằng Equilibrium 50%",
+    descEn: "Recent structural breaks (BOS/CHoCH/MSS) and 50% Equilibrium",
+    color: "#22D3EE",
+  },
+  ob: {
+    key: "ob",
+    group: "smc_session",
+    labelVi: "Khối Lệnh SMC (OB / BB / FVG Tươi)",
+    labelEn: "SMC Order Blocks, Breakers & FVG",
+    descVi: "Mọi khối OB/BB/FVG tươi trong tầm giá chạm (không giới hạn số lượng; ★ ưu tiên hợp lưu cao)",
+    descEn: "All reachable active OB/BB & qualified FVG CE 50% (★ highlights high-reaction POIs)",
+    color: "#10B981",
+  },
+  liq: {
+    key: "liq",
+    group: "smc_session",
+    labelVi: "Vùng Thanh Khoản & Quét SL (BSL/SSL)",
+    labelEn: "Liquidity Pools & Stop-Hunt Sweeps",
+    descVi: "Vùng thanh khoản EQH/EQL, Asia H/L, PDH/PDL và cảnh báo Sweep",
+    descEn: "Resting BSL/SSL pools and live/confirmed sweep alerts",
+    color: "#F59E0B",
+  },
+  kz: {
+    key: "kz",
+    group: "smc_session",
+    labelVi: "Phiên ICT Killzones (Á Q25/Q75)",
+    labelEn: "ICT Killzone Sessions (Asia Q25/Q75)",
+    descVi: "Khung giá phiên Á (kèm phân vị Q25/Q75), London, NY Open ≤ M30 (tự ẩn trên Crypto 24/7)",
+    descEn: "Asia (with Q25/Q75 range quantile), London & NY session boxes ≤ M30 (auto-hidden on 24/7 Crypto)",
+    color: "#A855F7",
+  },
+  pp: {
+    key: "pp",
+    group: "pivot_trend_ui",
+    labelVi: "Điểm Xoay Pivot Fibonacci",
+    labelEn: "Fibonacci Pivot Points",
+    descVi: "Điểm xoay P, R1–R3, S1–S3 chuẩn TradingView theo từng phiên",
+    descEn: "TradingView-style multi-timeframe Fibonacci pivot points (P, R1–R3, S1–S3)",
+    color: "#FB8C00",
+  },
+  vwap: {
+    key: "vwap",
+    group: "pivot_trend_ui",
+    labelVi: "Anchored VWAP & Dải ±1,5σ",
+    labelEn: "Anchored VWAP & ±1.5σ Bands",
+    descVi: "VWAP neo ngày kèm 2 dải độ lệch chuẩn phục vụ đánh hồi quy biên độ",
+    descEn: "Daily anchored VWAP with standard deviation bands for range mean-reversion",
+    color: "#3B82F6",
+  },
+  ema: {
+    key: "ema",
+    group: "pivot_trend_ui",
+    labelVi: "Đường EMA 89 Xu Hướng",
+    labelEn: "EMA 89 Trend Filter",
+    descVi: "Đường trung bình hàm mũ lọc xu hướng trực quan",
+    descEn: "Visual exponential moving average trend filter",
+    color: "#EF4444",
+  },
+  mtf_dash: {
+    key: "mtf_dash",
+    group: "pivot_trend_ui",
+    labelVi: "Bảng Đồng Thuận MTF",
+    labelEn: "MTF Confluence Matrix",
+    descVi: "Ma trận xu hướng đa khung thời gian m1–m15–h1–h4",
+    descEn: "Multi-timeframe trend alignment matrix m1–m15–h1–h4",
+    color: "#06B6D4",
+  },
+  breaks: {
+    key: "breaks",
+    group: "pivot_trend_ui",
+    labelVi: "Vùng Nghỉ Thị Trường",
+    labelEn: "Market Breaks & Closures",
+    descVi: "Tô sáng vùng đóng cửa cuối tuần và ngày nghỉ lễ của sàn (không làm đổi Preset)",
+    descEn: "Weekend closure gaps and exchange holiday halts (does not override active preset)",
+    color: "#F43F5E",
+  },
+};
+
+export const INDICATOR_META_LIST: readonly IndicatorItemMeta[] = INDICATOR_KEYS.map(
+  (k) => INDICATOR_META[k],
+);
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
@@ -217,7 +321,7 @@ export function detectPreset(
 ): IndicatorPresetId | "custom" {
   for (const id of INDICATOR_PRESET_ORDER) {
     const p = PRESETS[id];
-    if (INDICATOR_KEYS.every((k) => p[k] === value[k])) return id;
+    if (PRESET_MATCH_KEYS.every((k) => p[k] === value[k])) return id;
   }
   return "custom";
 }

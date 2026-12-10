@@ -35,7 +35,6 @@ import { fitSrReactionModel } from "@/lib/forex/indicators/sr-reaction-ml";
 import { detectSwings } from "@/lib/forex/smc/swing";
 import { detectBosChoch } from "@/lib/forex/smc/bos-choch";
 import { computePremiumDiscount } from "@/lib/forex/smc/premium-discount";
-import { detectLocationGatedPaTriggers, type PaLocationAnchor } from "@/lib/desk/pa-triggers";
 import {
   computeReachableCorridor,
   formatZoneQualityLabels,
@@ -177,11 +176,11 @@ export function resolveSmcProBias(
   const lastEma = emaArr && emaArr.length > 0 ? emaArr[emaArr.length - 1]?.value : undefined;
   const ltfEmaBull =
     typeof currentPrice === "number" &&
-    Number.isFinite(currentPrice) &&
-    currentPrice > 0 &&
-    typeof lastEma === "number" &&
-    Number.isFinite(lastEma) &&
-    lastEma > 0
+      Number.isFinite(currentPrice) &&
+      currentPrice > 0 &&
+      typeof lastEma === "number" &&
+      Number.isFinite(lastEma) &&
+      lastEma > 0
       ? currentPrice > lastEma
         ? true
         : currentPrice < lastEma
@@ -521,18 +520,18 @@ const PIVOT_LEVELS_SPEC: Array<{
     s5?: number;
   }) => number | undefined;
 }> = [
-  { key: "P", name: "P", color: "#E5A44D", getter: (l) => l.pivot },
-  { key: "R1", name: "R1", color: "#60A5FA", getter: (l) => l.r1 },
-  { key: "S1", name: "S1", color: "#F87171", getter: (l) => l.s1 },
-  { key: "R2", name: "R2", color: "#60A5FA", getter: (l) => l.r2 },
-  { key: "S2", name: "S2", color: "#F87171", getter: (l) => l.s2 },
-  { key: "R3", name: "R3", color: "#60A5FA", getter: (l) => l.r3 },
-  { key: "S3", name: "S3", color: "#F87171", getter: (l) => l.s3 },
-  { key: "R4", name: "R4", color: "#60A5FA", getter: (l) => l.r4 },
-  { key: "S4", name: "S4", color: "#F87171", getter: (l) => l.s4 },
-  { key: "R5", name: "R5", color: "#60A5FA", getter: (l) => l.r5 },
-  { key: "S5", name: "S5", color: "#F87171", getter: (l) => l.s5 },
-];
+    { key: "P", name: "P", color: "#E5A44D", getter: (l) => l.pivot },
+    { key: "R1", name: "R1", color: "#60A5FA", getter: (l) => l.r1 },
+    { key: "S1", name: "S1", color: "#F87171", getter: (l) => l.s1 },
+    { key: "R2", name: "R2", color: "#60A5FA", getter: (l) => l.r2 },
+    { key: "S2", name: "S2", color: "#F87171", getter: (l) => l.s2 },
+    { key: "R3", name: "R3", color: "#60A5FA", getter: (l) => l.r3 },
+    { key: "S3", name: "S3", color: "#F87171", getter: (l) => l.s3 },
+    { key: "R4", name: "R4", color: "#60A5FA", getter: (l) => l.r4 },
+    { key: "S4", name: "S4", color: "#F87171", getter: (l) => l.s4 },
+    { key: "R5", name: "R5", color: "#60A5FA", getter: (l) => l.r5 },
+    { key: "S5", name: "S5", color: "#F87171", getter: (l) => l.s5 },
+  ];
 
 function formatPivotPrice(val: number, forcedDecimals?: number): string {
   if (typeof forcedDecimals === "number") {
@@ -661,9 +660,9 @@ export function detectHistoricalPivotZones(
     const glowIntensity = Math.min(
       1,
       0.38 +
-        (periodKeys.length - 2) * 0.18 +
-        (cluster.length - 2) * 0.07 +
-        (alignsWithCurrent ? 0.12 : 0),
+      (periodKeys.length - 2) * 0.18 +
+      (cluster.length - 2) * 0.07 +
+      (alignsWithCurrent ? 0.12 : 0),
     );
 
     zones.push({
@@ -772,24 +771,24 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     const ohlcForSr =
       candles && candles.length >= 15
         ? candles.map((c) => ({
-            timestamp: toUnixMillis(c.time),
-            open: c.open,
-            high: c.high,
-            low: c.low,
-            close: c.close,
-            volume: c.volume,
-          }))
+          timestamp: toUnixMillis(c.time),
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+          volume: c.volume,
+        }))
         : null;
 
     const swingLen = defaultSwingLength(options.timeframe ?? "h1");
     const srMlModel =
       ohlcForSr && ohlcForSr.length >= 28
         ? fitSrReactionModel(ohlcForSr, {
-            atrRef: safeAtr,
-            swingLength: swingLen,
-            confluenceLevels: srConfluenceLevels,
-            confluenceBands: smcConfluenceBands,
-          })
+          atrRef: safeAtr,
+          swingLength: swingLen,
+          confluenceLevels: srConfluenceLevels,
+          confluenceBands: smcConfluenceBands,
+        })
         : null;
 
     const combinedRawLevels = [...(options.srData?.levels ?? [])];
@@ -908,9 +907,9 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             : null;
           const startTime =
             metrics &&
-            candles &&
-            metrics.firstReactionIndex >= 0 &&
-            metrics.firstReactionIndex < candles.length
+              candles &&
+              metrics.firstReactionIndex >= 0 &&
+              metrics.firstReactionIndex < candles.length
               ? Math.min(z.startTime, toUnixSeconds(candles[metrics.firstReactionIndex]!.time))
               : z.startTime;
           const zone = { ...z, startTime };
@@ -923,14 +922,14 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               isMajorSwing: zone.isMajorSwing,
               ...(metrics
                 ? {
-                    reactionCount: metrics.reactionCount,
-                    isFlip: metrics.isFlip,
-                    hasStrongWick: metrics.hasStrongWick,
-                    maxWickRatio: metrics.maxWickRatio,
-                    departureAtr: metrics.departureAtr,
-                    sliceThroughCount: metrics.sliceThroughCount,
-                    chopped: metrics.chopped,
-                  }
+                  reactionCount: metrics.reactionCount,
+                  isFlip: metrics.isFlip,
+                  hasStrongWick: metrics.hasStrongWick,
+                  maxWickRatio: metrics.maxWickRatio,
+                  departureAtr: metrics.departureAtr,
+                  sliceThroughCount: metrics.sliceThroughCount,
+                  chopped: metrics.chopped,
+                }
                 : {}),
             },
             {
@@ -1697,8 +1696,17 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     }
   }
 
-  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30)
-  if (indicators.kz && suite?.killzones && isKillzoneVisibleTimeframe(options.timeframe)) {
+  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30; auto-hidden on 24/7 Crypto)
+  const kzProfile = options.symbol ? getSymbolProfile(options.symbol, options.dataSource) : null;
+  const isCrypto247 = Boolean(
+    kzProfile && (kzProfile.assetClass === "crypto" || isPerp247Source(options.dataSource)),
+  );
+  if (
+    indicators.kz &&
+    suite?.killzones &&
+    isKillzoneVisibleTimeframe(options.timeframe) &&
+    !isCrypto247
+  ) {
     for (const kz of suite.killzones) {
       let col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.12)";
       let borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.55)";
@@ -1730,6 +1738,24 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           ? Math.max(0, kz.high - kz.low)
           : kz.range;
       const formattedRange = formatKillzoneRange(kzRangeVal, options.symbol, options.decimals);
+      const asiaQuantileTag =
+        kz.name === "Asia" && kz.asiaQuantile === "expanded"
+          ? "Q75+"
+          : kz.name === "Asia" && kz.asiaQuantile === "compressed"
+            ? "Q25-"
+            : null;
+      const baseLabel = formattedRange ? `${kz.name} · ${formattedRange.full}` : kz.name;
+      const fullLabel = asiaQuantileTag ? `${baseLabel} · ${asiaQuantileTag}` : baseLabel;
+      const quantileHover =
+        asiaQuantileTag === "Q75+"
+          ? isEn
+            ? `${fullLabel} (Expanded Asia — trend continuation edge)`
+            : `${fullLabel} (Á mở rộng — ưu thế tiếp diễn)`
+          : asiaQuantileTag === "Q25-"
+            ? isEn
+              ? `${fullLabel} (Compressed Asia — beware fakeouts)`
+              : `${fullLabel} (Á nén — cảnh báo nhiễu breakout)`
+            : undefined;
 
       boxes.push({
         id: `kz-${kz.name}-${kz.startTime}`,
@@ -1740,7 +1766,8 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         color: col,
         borderColor: borderCol,
         borderWidth: 1.25,
-        label: formattedRange ? `${kz.name} · ${formattedRange.full}` : kz.name,
+        label: fullLabel,
+        ...(quantileHover ? { hoverLabel: quantileHover } : {}),
         labelColor: txtCol,
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-center",
@@ -1934,16 +1961,8 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
 export type CleanMarkersOptions = {
   suite?: DeskIndicatorSuite;
-  srData?: DeskSeriesIndicators["sr"] | null;
-  smcData?: Pick<DeskSmcResponse, "fvg"> | null;
   indicators: IndicatorVisibility;
-  candleData?: TradingCandle[];
   liquiditySweeps?: LiquiditySweepResult | null;
-  currentPrice?: number;
-  atrValue?: number;
-  isLiveBarUnclosed?: boolean;
-  locale?: "vi" | "en";
-  activePositionPrices?: number[];
   isDark?: boolean;
 };
 
@@ -1951,7 +1970,6 @@ export type CleanMarkersOptions = {
  * Builds indicator suite markers:
  * - Confirmed Liquidity Sweeps (SWEEP BSL / SWEEP SSL, capped to 3 recent)
  * - Live intra-bar liquidity raid warning (⚡ BSL... / ⚡ SSL...)
- * - Location-Gated Price Action Triggers (Pinbar / Engulfing / Inside Bar Breakout)
  */
 export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[] {
   const { indicators, liquiditySweeps } = options;
@@ -1993,87 +2011,6 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
         priority: 95,
       });
     }
-  }
-
-  if (indicators.pa && options.candleData && options.candleData.length >= 6) {
-    const anchors: PaLocationAnchor[] = [];
-    const lastClose = options.currentPrice ?? options.candleData[options.candleData.length - 1]!.close;
-    const pad =
-      typeof options.atrValue === "number" && Number.isFinite(options.atrValue) && options.atrValue > 0
-        ? options.atrValue * 0.2
-        : Math.max(lastClose * 0.001, 1e-6);
-
-    if (indicators.sr && options.srData?.levels) {
-      for (const lv of options.srData.levels) {
-        if (!Number.isFinite(lv.price)) continue;
-        anchors.push({
-          low: lv.zoneLow ?? lv.price - pad,
-          high: lv.zoneHigh ?? lv.price + pad,
-          source: "sr",
-          direction: lv.kind === "support" ? "bull" : "bear",
-        });
-      }
-    }
-
-    if (indicators.ob && options.suite?.smc) {
-      for (const b of options.suite.smc.bullObs) {
-        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bull" });
-      }
-      for (const b of options.suite.smc.bearObs) {
-        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bear" });
-      }
-      for (const b of options.suite.smc.bullBbs) {
-        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bull" });
-      }
-      for (const b of options.suite.smc.bearBbs) {
-        if (!b.mitigated) anchors.push({ low: b.bottom, high: b.top, source: "ob", direction: "bear" });
-      }
-    }
-
-    if (indicators.ob && options.smcData?.fvg) {
-      for (const f of options.smcData.fvg) {
-        if (!f.mitigated && f.qualified) {
-          anchors.push({ low: f.bottom, high: f.top, source: "fvg", direction: f.direction });
-        }
-      }
-    }
-
-    if (indicators.htf && options.suite?.htf) {
-      const { pdh, pdl, pwh, pwl } = options.suite.htf;
-      for (const lvl of [pdh, pdl, pwh, pwl]) {
-        if (typeof lvl === "number" && Number.isFinite(lvl)) {
-          anchors.push({ low: lvl - pad, high: lvl + pad, source: "htf", direction: "neutral" });
-        }
-      }
-    }
-
-    if (indicators.liq && liquiditySweeps) {
-      for (const p of [...liquiditySweeps.unsweptBsl, ...liquiditySweeps.unsweptSsl]) {
-        anchors.push({
-          low: p.level - pad,
-          high: p.level + pad,
-          source: "liq",
-          direction: p.side === "buy_side" ? "bear" : "bull",
-        });
-      }
-      for (const s of liquiditySweeps.recentSweeps) {
-        anchors.push({
-          low: s.level - pad,
-          high: s.level + pad,
-          source: "liq",
-          direction: s.side === "buy_side" ? "bear" : "bull",
-        });
-      }
-    }
-
-    markers.push(
-      ...detectLocationGatedPaTriggers({
-        candles: options.candleData,
-        anchors,
-        isLiveBarUnclosed: options.isLiveBarUnclosed,
-        isDark,
-      }),
-    );
   }
 
   return markers;
@@ -2370,9 +2307,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               label: isCurrent ? `${spec.name} ${priceText}` : undefined,
               ...(!isCurrent
                 ? {
-                    hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
-                    inlineTag: spec.name,
-                  }
+                  hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
+                  inlineTag: spec.name,
+                }
                 : {}),
               ...(isCurrent ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
@@ -2472,9 +2409,19 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       }
     }
   }
-  // HTF Key Levels (PDH/PDL, 2D H/L, PWH/PWL) as Right Rays
+  // HTF Key Levels (PDH/PDL, 2D H/L, PWH/PWL) as Right Rays (dedupe PDH/PDL when liq already emits BSL/SSL PDH/PDL)
   if (indicators.htf && suite?.htf) {
     const { pdh, pdl, d2High, d2Low, pwh, pwl } = suite.htf;
+    const liqPools =
+      indicators.liq && options.liquiditySweeps
+        ? [
+            ...options.liquiditySweeps.unsweptBsl,
+            ...options.liquiditySweeps.unsweptSsl,
+            ...options.liquiditySweeps.liveSweeps,
+          ]
+        : [];
+    const skipPdh = liqPools.some((p) => p.source === "pdh");
+    const skipPdl = liqPools.some((p) => p.source === "pdl");
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
     const candleStep =
       candles && candles.length >= 2
@@ -2485,8 +2432,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     const endTs = startTs + candleStep * 6;
 
     const htfItems: Array<{ key: string; name: string; val: number | undefined; color: string }> = [
-      { key: "pdh", name: "PDH", val: pdh, color: isDark ? "#D99B38" : "#D97706" },
-      { key: "pdl", name: "PDL", val: pdl, color: isDark ? "#D99B38" : "#D97706" },
+      ...(skipPdh ? [] : [{ key: "pdh", name: "PDH", val: pdh, color: isDark ? "#D99B38" : "#D97706" }]),
+      ...(skipPdl ? [] : [{ key: "pdl", name: "PDL", val: pdl, color: isDark ? "#D99B38" : "#D97706" }]),
       { key: "d2High", name: "2D High", val: d2High, color: isDark ? "#A78BFA" : "#9333EA" },
       { key: "d2Low", name: "2D Low", val: d2Low, color: isDark ? "#A78BFA" : "#9333EA" },
       { key: "pwh", name: "PWH", val: pwh, color: isDark ? "#60A5FA" : "#2563EB" },
