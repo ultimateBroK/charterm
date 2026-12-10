@@ -48,6 +48,43 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026",
+    title: "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",
+    subtitle:
+      "Khảo cứu 5 chiến thuật không dùng chỉ báo (Donchian/Turtle 20N, Turtle Soup & Wyckoff Spring, ORB của Toby Crabel, S/R Flip và Session Liquidity) kết hợp kiểm chứng thực nghiệm trên 2.022 ngày H1 XAUUSD (2018–2026), BTCUSD, EURUSD, USDJPY & GBPUSD: hướng đi giữa các phiên gần như bằng 0 (r = -0,019), biên độ truyền dẫn cực mạnh (r = 0,615), và sự thật phía sau kịch bản Á nén vs Á rộng cùng Judas Sweep đầu phiên London.",
+    excerpt:
+      "Giải phẫu 5 chiến thuật không chỉ báo dựa trên OHLC, đỉnh đáy lịch sử và đồng hồ phiên, kèm kiểm chứng định lượng trực tiếp trên dữ liệu SQLite trả lời câu hỏi: phiên trước phản ứng ra sao thì phiên sau chạy thế nào?",
+    category: "trading-craft",
+    categoryName: "Nghiên cứu Chiến thuật · Không chỉ báo & Phiên",
+    themeColor: "emerald",
+    readTime: "22 phút đọc",
+    date: "10 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Vi cấu trúc Thị trường & Hệ thống Giao dịch",
+    },
+    coverImage: "/images/blog/chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Không chỉ báo",
+      "Price Action",
+      "Tương quan Phiên",
+      "Donchian Breakout",
+      "Turtle Soup",
+      "Opening Range Breakout",
+      "Judas Swing",
+      "Volatility Spillover",
+      "XAUUSD",
+      "BTCUSD",
+    ],
+    stats: [
+      { label: "Hướng Á→Âu / Âu→Mỹ (XAU)", value: "r = -0,019 / +0,021 (~50,3%)" },
+      { label: "Biên độ Á→Âu / Mỹ→Á (XAU)", value: "r = 0,615 (t=35,0) / 0,577" },
+      { label: "Á rộng + Lon phá vs Á nén", value: "56,5% (+13,76 bps) vs 49,2%" },
+    ],
+  },
+  {
     slug: "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026",
     title: "Từ Kháng Cự – Hỗ Trợ, Price Action Đến Smart Money Concepts (SMC): Nghiên Cứu Vi Mô Sổ Lệnh, Kiểm Chứng Thực Nghiệm & Khung Hợp Nhất",
     subtitle:

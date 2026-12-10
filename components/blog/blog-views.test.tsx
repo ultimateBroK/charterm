@@ -30,6 +30,7 @@ import { HypernovaPropFirmArticle } from "./articles/hypernova-prop-firm-article
 import { PriceActionPlaybook2026Article } from "./articles/price-action-playbook-2026-article";
 import { TinhGianChiBaoDonGianHoaDocThiTruong2026Article } from "./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article";
 import { SrPriceActionSmcResearch2026Article } from "./articles/sr-price-action-smc-research-2026-article";
+import { IndicatorFreeStrategiesSessionCorrelation2026Article } from "./articles/indicator-free-strategies-session-correlation-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -53,7 +54,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("37 bài");
+    expect(html).toContain("38 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -76,7 +77,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("37 chuyên khảo");
+    expect(html).toContain("38 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -522,6 +523,23 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026/cover.jpg",
+    );
+  });
+
+  it("renders IndicatorFreeStrategiesSessionCorrelation2026Article cleanly under SSR with empirical charts and session lab", async () => {
+    const html = await renderWithRouter(
+      "/blog/chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026",
+      <IndicatorFreeStrategiesSessionCorrelation2026Article />,
+    );
+    expect(html).toContain("Moskowitz");
+    expect(html).toContain("Toby Crabel");
+    expect(html).toContain("2.022 ngày");
+    expect(html).toContain("56,5%");
+    expect(html).toContain("49,2%");
+    expect(html).toContain("58,1%");
+    expect(html).toContain("Phương án thực thi khuyến nghị");
+    expect(html).not.toContain(
+      "/images/blog/chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026/cover.jpg",
     );
   });
 });

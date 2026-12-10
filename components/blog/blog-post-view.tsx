@@ -32,6 +32,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026": () =>
+    import("./articles/indicator-free-strategies-session-correlation-2026-article").then((m) => ({
+      default: m.IndicatorFreeStrategiesSessionCorrelation2026Article,
+    })),
   "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026": () =>
     import("./articles/sr-price-action-smc-research-2026-article").then((m) => ({
       default: m.SrPriceActionSmcResearch2026Article,

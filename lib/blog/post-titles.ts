@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026": "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",
   "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026": "Từ Kháng Cự – Hỗ Trợ, Price Action Đến Smart Money Concepts (SMC): Nghiên Cứu Vi Mô Sổ Lệnh, Kiểm Chứng Thực Nghiệm & Khung Hợp Nhất",
   "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026": "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
   "cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so": "Cẩm nang Price Action 2026: Đọc giá, chờ đúng lúc, vào lệnh có số — Giải phẫu nến ATR, Chuỗi SMC 'A', Toán học R:R & Bảng điểm A+ 9 điểm",
