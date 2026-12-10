@@ -21,6 +21,29 @@ export function toFiniteNumber(value: string | number | null | undefined, fallba
 }
 
 /**
+ * Resolves live USD notional value of an open position from quantity and mark/entry price,
+ * falling back to a stored notional string when live price is unavailable.
+ */
+export function resolveProprPositionValue(params: {
+  quantity: number;
+  markPrice?: number;
+  entryPrice?: number;
+  fallbackNotional?: string | number | null;
+}): number {
+  const qty = Math.abs(Number.isFinite(params.quantity) ? params.quantity : 0);
+  const price =
+    params.markPrice && Number.isFinite(params.markPrice) && params.markPrice > 0
+      ? params.markPrice
+      : params.entryPrice && Number.isFinite(params.entryPrice) && params.entryPrice > 0
+        ? params.entryPrice
+        : 0;
+  const live = qty * price;
+  if (Number.isFinite(live) && live > 0) return live;
+  const fallback = Math.abs(toFiniteNumber(params.fallbackNotional, 0));
+  return Number.isFinite(fallback) ? fallback : 0;
+}
+
+/**
  * Normalizes a Propr text field that may arrive either as a plain string or as a localized map
  * (`{ de, en, es, fr, it, ja, pt, zh }`) when upstream receives `Accept-Language: *` or an unsupported locale.
  */

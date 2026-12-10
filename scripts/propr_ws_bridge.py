@@ -27,8 +27,13 @@ CURLOPT_URL = 10002
 CURLOPT_ERRORBUFFER = 10010
 CURLOPT_USERAGENT = 10018
 CURLOPT_HTTPHEADER = 10023
+CURLOPT_CAINFO = 10065
 CURLOPT_CONNECTTIMEOUT = 78
 CURLOPT_CONNECT_ONLY = 141
+CURLOPT_TCP_KEEPALIVE = 213
+CURLOPT_TCP_KEEPIDLE = 214
+CURLOPT_TCP_KEEPINTVL = 215
+CURLOPT_PROXY_CAINFO = 10246
 CURLINFO_RESPONSE_CODE = 0x200002
 
 CURLE_OK = 0
@@ -143,6 +148,21 @@ def main() -> int:
         lib.curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errbuf)
         lib.curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, ctypes.c_void_p(10))
         lib.curl_easy_setopt(curl, CURLOPT_CONNECT_ONLY, ctypes.c_void_p(2))
+        lib.curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, ctypes.c_void_p(1))
+        lib.curl_easy_setopt(curl, CURLOPT_TCP_KEEPIDLE, ctypes.c_void_p(30))
+        lib.curl_easy_setopt(curl, CURLOPT_TCP_KEEPINTVL, ctypes.c_void_p(10))
+        ca_bundle = next(
+            (
+                os.environ[k].strip()
+                for k in ("CURL_CA_BUNDLE", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE")
+                if os.environ.get(k) and os.path.isfile(os.environ[k].strip())
+            ),
+            None,
+        )
+        if ca_bundle:
+            ca_bytes = ca_bundle.encode("utf-8")
+            lib.curl_easy_setopt(curl, CURLOPT_CAINFO, ctypes.c_char_p(ca_bytes))
+            lib.curl_easy_setopt(curl, CURLOPT_PROXY_CAINFO, ctypes.c_char_p(ca_bytes))
         if slist:
             lib.curl_easy_setopt(curl, CURLOPT_HTTPHEADER, slist)
 

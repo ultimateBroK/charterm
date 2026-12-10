@@ -25,6 +25,7 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import { getProprStreamHealth, subscribeProprStream } from "@/lib/propr/stream-client";
 import {
   applyProprMutationToSnapshot,
   PROPR_ORDERS_CHANGED_EVENT,
@@ -542,18 +543,16 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
     return () => window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
   }, [fetchProprData]);
 
-  // Connect read-only Propr SSE stream only while Propr is the active displayed provider
+  // Connect read-only Propr shared SSE stream only while Propr is the active displayed provider
   useEffect(() => {
     if (activeProvider !== "propr" || !proprSnapshot?.configured) {
       setProprWsConnected(false);
       return;
     }
 
-    const es = new EventSource("/api/propr/stream");
-
-    es.onmessage = (evt) => {
-      try {
-        const parsed = JSON.parse(evt.data) as ProprWsEvent;
+    setProprWsConnected(getProprStreamHealth().connected);
+    const unsubscribeStream = subscribeProprStream(
+      (parsed: ProprWsEvent) => {
         if (!parsed?.type) return;
 
         if (parsed.type === "connected") {
@@ -570,6 +569,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         }
 
         if (parsed.type === "mark.updated" && parsed.data) {
+          setProprWsConnected(true);
           const hl = (parsed.data as { marks?: { hyperliquid?: Record<string, string | number> } })
             .marks?.hyperliquid;
           if (hl && typeof hl === "object") {
@@ -602,17 +602,16 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
             void fetchProprData({ force: true });
           }, 120);
         }
-      } catch {
-        // ignore malformed SSE messages
-      }
-    };
-
-    es.onerror = () => {
-      setProprWsConnected(false);
-    };
+      },
+      {
+        onError: () => {
+          setProprWsConnected(false);
+        },
+      },
+    );
 
     return () => {
-      es.close();
+      unsubscribeStream();
       if (markFlushTimerRef.current) {
         clearTimeout(markFlushTimerRef.current);
         markFlushTimerRef.current = null;

@@ -23,6 +23,9 @@ interface BridgeLineEvent {
 const IDLE_SHUTDOWN_MS = 20_000;
 const BASE_RECONNECT_MS = 1_000;
 const MAX_RECONNECT_MS = 30_000;
+const BRIDGE_PREF_TTL_MS = 5 * 60_000;
+const WS_STALE_CHECK_INTERVAL_MS = 10_000;
+const WS_STALE_TIMEOUT_MS = 25_000;
 
 function resolveWsBridgeScriptPath(): string | null {
   const candidate = path.join(process.cwd(), "scripts", "propr_ws_bridge.py");
@@ -34,14 +37,17 @@ export class ProprWsHub {
   private readonly subscribers = new Set<ProprWsSubscriber>();
   private ws: WebSocket | null = null;
   private bridgeProc: ChildProcessWithoutNullStreams | null = null;
-  private preferBridgeTransport = false;
+  private bridgePreferredUntil = 0;
   private connected = false;
   private connecting = false;
   private reconnectAttempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchdogTimer: ReturnType<typeof setInterval> | null = null;
   private latestMarks: Record<string, number> = {};
   private lastConnectedAt: number | null = null;
+  private lastMessageAt = 0;
+  private lastError: string | null = null;
 
   constructor() {
     this.bus.setMaxListeners(200);
@@ -103,7 +109,8 @@ export class ProprWsHub {
   public resetConnection(): void {
     this.clearTimers();
     this.closeSocket();
-    this.preferBridgeTransport = false;
+    this.bridgePreferredUntil = 0;
+    this.lastError = null;
     this.latestMarks = {};
     if (this.subscribers.size > 0) {
       this.reconnectAttempts = 0;
@@ -120,6 +127,25 @@ export class ProprWsHub {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
+    if (this.watchdogTimer) {
+      clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
+  }
+
+  private startWatchdog(): void {
+    if (this.watchdogTimer) clearInterval(this.watchdogTimer);
+    this.watchdogTimer = setInterval(() => {
+      if (!this.connected || this.lastMessageAt <= 0) return;
+      if (Date.now() - this.lastMessageAt > WS_STALE_TIMEOUT_MS) {
+        this.lastError = `WS stalled for >${WS_STALE_TIMEOUT_MS}ms`;
+        this.closeSocket();
+        if (this.subscribers.size > 0) {
+          this.scheduleReconnect();
+        }
+      }
+    }, WS_STALE_CHECK_INTERVAL_MS);
+    this.watchdogTimer.unref?.();
   }
 
   private scheduleIdleShutdown(): void {
@@ -141,6 +167,10 @@ export class ProprWsHub {
     this.bridgeProc = null;
     this.connected = false;
     this.connecting = false;
+    if (this.watchdogTimer) {
+      clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
     if (socket) {
       try {
         socket.close(1000, "charterm-idle");
@@ -173,15 +203,20 @@ export class ProprWsHub {
     this.connecting = false;
     this.connected = true;
     this.reconnectAttempts = 0;
-    this.lastConnectedAt = Date.now();
+    this.lastError = null;
+    const now = Date.now();
+    this.lastConnectedAt = now;
+    this.lastMessageAt = now;
+    this.startWatchdog();
     this.emit({
       type: "status",
-      data: { connected: true, lastConnectedAt: this.lastConnectedAt },
-      timestamp: Date.now(),
+      data: { connected: true, lastConnectedAt: this.lastConnectedAt, lastMessageAt: this.lastMessageAt },
+      timestamp: now,
     });
   }
 
   private handleRawMessage(text: string): void {
+    this.lastMessageAt = Date.now();
     try {
       const parsed = JSON.parse(text) as ProprWsEvent;
       if (!parsed || typeof parsed.type !== "string") return;
@@ -209,16 +244,29 @@ export class ProprWsHub {
     this.connecting = false;
     const wasConnected = this.connected;
     this.connected = false;
+    if (this.watchdogTimer) {
+      clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
     if (wasConnected) {
       this.emit({
         type: "disconnected",
-        data: { connected: false },
+        data: { connected: false, error: this.lastError },
         timestamp: Date.now(),
       });
     }
     if (this.subscribers.size > 0) {
       this.scheduleReconnect();
     }
+  }
+
+  private isBridgePreferred(): boolean {
+    if (this.bridgePreferredUntil <= 0) return false;
+    if (Date.now() > this.bridgePreferredUntil) {
+      this.bridgePreferredUntil = 0;
+      return false;
+    }
+    return true;
   }
 
   private ensureConnected(): void {
@@ -240,7 +288,7 @@ export class ProprWsHub {
       headers["X-Builder-Code"] = creds.builderCode;
     }
 
-    if (this.preferBridgeTransport) {
+    if (this.isBridgePreferred()) {
       this.connectViaBridge(wsUrl, headers);
       return;
     }
@@ -276,10 +324,10 @@ export class ProprWsHub {
       socket.addEventListener("close", () => {
         if (this.ws !== socket) return;
         this.ws = null;
-        if (!opened && !this.preferBridgeTransport && resolveWsBridgeScriptPath()) {
+        if (!opened && !this.isBridgePreferred() && resolveWsBridgeScriptPath()) {
           this.connecting = false;
           this.connected = false;
-          this.preferBridgeTransport = true;
+          this.bridgePreferredUntil = Date.now() + BRIDGE_PREF_TTL_MS;
           if (this.subscribers.size > 0) {
             this.connectViaBridge(wsUrl, headers);
           }
@@ -289,8 +337,8 @@ export class ProprWsHub {
       });
     } catch {
       this.connecting = false;
-      if (!this.preferBridgeTransport && resolveWsBridgeScriptPath()) {
-        this.preferBridgeTransport = true;
+      if (!this.isBridgePreferred() && resolveWsBridgeScriptPath()) {
+        this.bridgePreferredUntil = Date.now() + BRIDGE_PREF_TTL_MS;
         this.connectViaBridge(wsUrl, headers);
         return;
       }
@@ -341,7 +389,10 @@ export class ProprWsHub {
                 this.handleOpen();
               } else if (evt.type === "message" && typeof evt.data === "string") {
                 this.handleRawMessage(evt.data);
+              } else if (evt.type === "error") {
+                this.lastError = evt.message ?? "Propr WS bridge error";
               } else if (evt.type === "close") {
+                if (evt.reason) this.lastError = evt.reason;
                 finish();
               }
             } catch {
@@ -375,10 +426,11 @@ export class ProprWsHub {
 
   private scheduleReconnect(): void {
     if (this.reconnectTimer || this.subscribers.size === 0) return;
-    const delay = Math.min(
+    const baseDelay = Math.min(
       MAX_RECONNECT_MS,
       BASE_RECONNECT_MS * Math.pow(2, Math.min(this.reconnectAttempts, 5)),
     );
+    const delay = Math.round(baseDelay * (0.75 + Math.random() * 0.5));
     this.reconnectAttempts++;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;

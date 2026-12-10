@@ -9,6 +9,7 @@ import {
   sanitizeTrackingAccountPreference,
 } from "@/lib/lab-settings";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import { getProprStreamHealth } from "@/lib/propr/stream-client";
 import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
 
 export type Mt5ConnectionStatus = {
@@ -35,7 +36,10 @@ let visibilityBound = false;
 
 const DEFAULT_POLL_INTERVAL_MS = DEFAULT_AUTO_REFRESH_SEC * 1000;
 const MANUAL_HEARTBEAT_INTERVAL_MS = 15_000;
+const PROPR_FAILURE_THRESHOLD = 3;
+const PROPR_STREAM_FRESH_MS = 15_000;
 let activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
+let consecutiveProprFailures = 0;
 
 function isSameConnectionStatus(a: Mt5ConnectionStatus, b: Mt5ConnectionStatus): boolean {
   if (a.isConnected !== b.isConnected || a.pingMs !== b.pingMs || a.provider !== b.provider) {
@@ -92,6 +96,7 @@ export function resetMt5ConnectionStateForTest() {
   inFlightFetch = null;
   activeFetchSeq = 0;
   activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
+  consecutiveProprFailures = 0;
   globalStatus = {
     isConnected: false,
     pingMs: undefined,
@@ -118,7 +123,7 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
       publishMt5ConnectionSnapshot(snapshot);
     };
 
-    const fetchProprStatus = async (): Promise<boolean> => {
+    const fetchProprStatus = async (): Promise<"connected" | "unconfigured" | "failed"> => {
       try {
         const pStart = typeof performance !== "undefined" ? performance.now() : Date.now();
         const url = tracking.proprAccountId
@@ -131,30 +136,49 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
         );
         if (proprRes.ok) {
           const proprJson = (await proprRes.json()) as { ok?: boolean } & ProprPortfolioSnapshot;
+          if (proprJson?.ok && !proprJson.configured) {
+            consecutiveProprFailures = 0;
+            return "unconfigured";
+          }
           if (proprJson?.ok && proprJson.configured && proprJson.selectedAccount) {
             const adapted = adaptProprSnapshotToMt5(proprJson);
             if (adapted) {
+              consecutiveProprFailures = 0;
               publishIfCurrent({
                 isConnected: true,
                 pingMs: pElapsed,
                 account: adapted.account,
                 provider: "propr",
               });
-              return true;
+              return "connected";
             }
           }
         }
       } catch {
-        // ignore Propr errors
+        // ignore transient Propr errors and apply failure threshold below
       }
-      return false;
+      consecutiveProprFailures++;
+      return "failed";
+    };
+
+    const shouldKeepProprConnected = (): boolean => {
+      if (!globalStatus.isConnected || globalStatus.provider !== "propr") return false;
+      if (consecutiveProprFailures < PROPR_FAILURE_THRESHOLD) return true;
+      const stream = getProprStreamHealth();
+      return (
+        stream.connected &&
+        stream.lastEventAt > 0 &&
+        Date.now() - stream.lastEventAt < PROPR_STREAM_FRESH_MS
+      );
     };
 
     const start = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
       // If user explicitly pinned Propr in Settings, query Propr first
       if (tracking.mode === "propr") {
-        if (await fetchProprStatus()) return;
+        const result = await fetchProprStatus();
+        if (result === "connected") return;
+        if (result === "failed" && shouldKeepProprConnected()) return;
         publishIfCurrent({
           isConnected: false,
           pingMs: undefined,
@@ -171,6 +195,7 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
       if (res.ok) {
         const data = await res.json();
         if (data.connected !== false && data.account) {
+          consecutiveProprFailures = 0;
           publishIfCurrent({
             isConnected: true,
             pingMs: elapsed,
@@ -183,7 +208,9 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
 
       // Auto mode: MT5 not detected -> fallback to read-only Propr Live account if configured
       if (tracking.mode === "auto") {
-        if (await fetchProprStatus()) return;
+        const result = await fetchProprStatus();
+        if (result === "connected") return;
+        if (result === "failed" && shouldKeepProprConnected()) return;
       }
 
       publishIfCurrent({
@@ -193,8 +220,10 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
         provider: tracking.mode === "mt5" ? "mt5" : undefined,
       });
     } catch {
-      if (tracking.mode === "auto" && (await fetchProprStatus())) {
-        return;
+      if (tracking.mode === "auto") {
+        const result = await fetchProprStatus();
+        if (result === "connected") return;
+        if (result === "failed" && shouldKeepProprConnected()) return;
       }
       publishIfCurrent({
         isConnected: false,

@@ -1,11 +1,29 @@
 import { spawn } from "node:child_process";
 
 const DEFAULT_CURL_TIMEOUT_MS = 10_000;
+const CURL_HOST_PREF_TTL_MS = 5 * 60_000;
+const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504]);
 const CURL_META_MARKER = "\n__PROPR_CURL_META__:";
-const curlPreferredHosts = new Map<string, boolean>();
+const curlPreferredHosts = new Map<string, number>();
 
 export function resetProprTransportCache(): void {
   curlPreferredHosts.clear();
+}
+
+function shouldPreferCurl(hostKey: string): boolean {
+  if (!hostKey) return false;
+  const expiresAt = curlPreferredHosts.get(hostKey);
+  if (!expiresAt) return false;
+  if (Date.now() > expiresAt) {
+    curlPreferredHosts.delete(hostKey);
+    return false;
+  }
+  return true;
+}
+
+function markPreferCurl(hostKey: string): void {
+  if (!hostKey) return;
+  curlPreferredHosts.set(hostKey, Date.now() + CURL_HOST_PREF_TTL_MS);
 }
 
 function getHostKey(url: string): string {
@@ -175,20 +193,12 @@ export interface ProprFetchInit {
 /**
  * Executes an HTTP request for Propr endpoints.
  * Falls back transparently to system `curl` (passing secrets via stdin config)
- * when Node/Bun `fetch` is blocked at the Cloudflare edge by TLS fingerprinting.
+ * when Node/Bun `fetch` is blocked at the Cloudflare edge by TLS fingerprinting,
+ * and retries transient idempotent GET/HEAD failures once with jitter.
  */
-export async function proprFetch(url: string, init: ProprFetchInit): Promise<Response> {
-  if (init.fetchImpl) {
-    return init.fetchImpl(url, {
-      method: init.method ?? "GET",
-      headers: init.headers,
-      ...(init.body !== undefined ? { body: init.body } : {}),
-      signal: AbortSignal.timeout(init.timeoutMs ?? DEFAULT_CURL_TIMEOUT_MS),
-    });
-  }
-
+async function executeSingleProprFetch(url: string, init: ProprFetchInit): Promise<Response> {
   const hostKey = getHostKey(url);
-  if (hostKey && curlPreferredHosts.get(hostKey)) {
+  if (shouldPreferCurl(hostKey)) {
     return execCurlFetch(url, init);
   }
 
@@ -215,12 +225,12 @@ export async function proprFetch(url: string, init: ProprFetchInit): Promise<Res
   try {
     const curlRes = await execCurlFetch(url, init);
     if (curlRes.status === 204 || curlRes.status === 304) {
-      if (hostKey) curlPreferredHosts.set(hostKey, true);
+      markPreferCurl(hostKey);
       return curlRes;
     }
     const curlBody = await curlRes.text();
-    if (!isCloudflareHtmlChallenge(curlRes.status, curlRes.headers, curlBody) && hostKey) {
-      curlPreferredHosts.set(hostKey, true);
+    if (!isCloudflareHtmlChallenge(curlRes.status, curlRes.headers, curlBody)) {
+      markPreferCurl(hostKey);
     }
     return new Response(curlBody, {
       status: curlRes.status,
@@ -233,5 +243,43 @@ export async function proprFetch(url: string, init: ProprFetchInit): Promise<Res
       statusText: res.statusText,
       headers: res.headers,
     });
+  }
+}
+
+function resolveRetryDelayMs(res?: Response): number {
+  const jitter = 150 + Math.floor(Math.random() * 150);
+  if (!res || res.status !== 429) return jitter;
+  const raw = res.headers.get("retry-after");
+  const sec = raw ? Number(raw) : NaN;
+  if (Number.isFinite(sec) && sec > 0) {
+    return Math.min(1_500, Math.max(150, Math.round(sec * 1_000)));
+  }
+  return jitter;
+}
+
+export async function proprFetch(url: string, init: ProprFetchInit): Promise<Response> {
+  if (init.fetchImpl) {
+    return init.fetchImpl(url, {
+      method: init.method ?? "GET",
+      headers: init.headers,
+      ...(init.body !== undefined ? { body: init.body } : {}),
+      signal: AbortSignal.timeout(init.timeoutMs ?? DEFAULT_CURL_TIMEOUT_MS),
+    });
+  }
+
+  const method = (init.method ?? "GET").toUpperCase();
+  const canRetry = method === "GET" || method === "HEAD";
+
+  try {
+    const res = await executeSingleProprFetch(url, init);
+    if (canRetry && RETRYABLE_HTTP_STATUSES.has(res.status)) {
+      await new Promise((r) => setTimeout(r, resolveRetryDelayMs(res)));
+      return executeSingleProprFetch(url, init);
+    }
+    return res;
+  } catch (err) {
+    if (!canRetry) throw err;
+    await new Promise((r) => setTimeout(r, resolveRetryDelayMs()));
+    return executeSingleProprFetch(url, init);
   }
 }

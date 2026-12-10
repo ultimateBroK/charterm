@@ -39,10 +39,14 @@ interface CachedMetadataEntry {
 }
 
 const snapshotCache = new Map<string, CachedSnapshotEntry>();
+const inFlightSnapshots = new Map<string, Promise<ProprPortfolioSnapshot>>();
+let lastResolvedAccountId: string | null = null;
 let metadataCache: CachedMetadataEntry | null = null;
 
 export function clearProprSnapshotCache(): void {
   snapshotCache.clear();
+  inFlightSnapshots.clear();
+  lastResolvedAccountId = null;
   metadataCache = null;
   resetProprTransportCache();
 }
@@ -230,183 +234,209 @@ export async function fetchProprSnapshot(opts?: {
     return cached.snapshot;
   }
 
-  const client = createProprClient(creds);
-  const requestedId = opts?.accountId?.trim() || null;
+  const forceKey = `${cacheKey}:force`;
+  const stdKey = `${cacheKey}:std`;
+  const existingInFlight = opts?.forceRefresh
+    ? inFlightSnapshots.get(forceKey)
+    : (inFlightSnapshots.get(forceKey) ?? inFlightSnapshots.get(stdKey));
+  if (existingInFlight) {
+    return existingInFlight;
+  }
 
-  try {
-    const validMeta =
-      metadataCache && metadataCache.expiresAt > Date.now() ? metadataCache : null;
+  const inFlightKey = opts?.forceRefresh ? forceKey : stdKey;
+  const runPromise = (async (): Promise<ProprPortfolioSnapshot> => {
+    const client = createProprClient(creds);
+    const requestedId = opts?.accountId?.trim() || null;
+    const speculativeId = requestedId ?? lastResolvedAccountId;
 
-    // Fire global + metadata (when stale) AND per-account fetches (when accountId is known)
-    // in a single parallel burst instead of waiting for 2 sequential round-trips.
-    const metaPromises = validMeta
-      ? null
-      : Promise.allSettled([
-          client.getHealthServices(),
-          client.getUserMe(),
-          client.getEffectiveLeverageLimits(),
-        ]);
-    const accountsPromises = Promise.allSettled([
-      client.listBookAccountIssuances(),
-      client.listChallengeAttempts(),
-    ]);
-    const preAccountPromises = requestedId
-      ? Promise.allSettled([
-          client.getDailyMetrics(requestedId),
-          client.getPositions(requestedId, { limit: 100 }),
-          client.getOrders(requestedId, { limit: 50 }),
-          client.getTrades(requestedId, { limit: 100 }),
-        ])
-      : null;
+    try {
+      const validMeta =
+        metadataCache && metadataCache.expiresAt > Date.now() ? metadataCache : null;
 
-    const [metaSettled, [issuancesRes, attemptsRes], preAccountSettled] = await Promise.all([
-      metaPromises,
-      accountsPromises,
-      preAccountPromises,
-    ]);
+      // Fire global + metadata (when stale) AND per-account fetches (requested or last-known ID)
+      // in a single parallel burst instead of waiting for 2 sequential round-trips.
+      const metaPromises = validMeta
+        ? null
+        : Promise.allSettled([
+            client.getHealthServices(),
+            client.getUserMe(),
+            client.getEffectiveLeverageLimits(),
+          ]);
+      const accountsPromises = Promise.allSettled([
+        client.listBookAccountIssuances(),
+        client.listChallengeAttempts(),
+      ]);
+      const preAccountPromises = speculativeId
+        ? Promise.allSettled([
+            client.getDailyMetrics(speculativeId),
+            client.getPositions(speculativeId, { limit: 100 }),
+            client.getOrders(speculativeId, { limit: 50 }),
+            client.getTrades(speculativeId, { limit: 100 }),
+          ])
+        : null;
 
-    let health: ProprHealthServices | null;
-    let user: ProprUserProfile;
-    let leverageLimits: ProprLeverageLimits;
+      const [metaSettled, [issuancesRes, attemptsRes], preAccountSettled] = await Promise.all([
+        metaPromises,
+        accountsPromises,
+        preAccountPromises,
+      ]);
 
-    if (metaSettled) {
-      const [healthRes, userRes, leverageRes] = metaSettled;
-      if (userRes.status === "rejected") {
-        throw userRes.reason;
+      let health: ProprHealthServices | null;
+      let user: ProprUserProfile;
+      let leverageLimits: ProprLeverageLimits;
+
+      if (metaSettled) {
+        const [healthRes, userRes, leverageRes] = metaSettled;
+        if (userRes.status === "rejected") {
+          throw userRes.reason;
+        }
+        health = healthRes.status === "fulfilled" ? healthRes.value : null;
+        user = userRes.value;
+        leverageLimits =
+          leverageRes.status === "fulfilled" ? leverageRes.value : DEFAULT_LEVERAGE_LIMITS;
+        metadataCache = {
+          health,
+          user,
+          leverageLimits,
+          expiresAt: Date.now() + METADATA_TTL_MS,
+        };
+      } else {
+        health = validMeta!.health;
+        user = validMeta!.user;
+        leverageLimits = validMeta!.leverageLimits;
       }
-      health = healthRes.status === "fulfilled" ? healthRes.value : null;
-      user = userRes.value;
-      leverageLimits =
-        leverageRes.status === "fulfilled" ? leverageRes.value : DEFAULT_LEVERAGE_LIMITS;
-      metadataCache = {
+
+      const fundedAccounts =
+        issuancesRes.status === "fulfilled"
+          ? (issuancesRes.value.data ?? [])
+              .map(mapIssuanceToSummary)
+              .filter((x): x is ProprAccountSummary => x !== null)
+          : [];
+      const challengeAccounts =
+        attemptsRes.status === "fulfilled"
+          ? (attemptsRes.value.data ?? [])
+              .map(mapAttemptToSummary)
+              .filter((x): x is ProprAccountSummary => x !== null)
+          : [];
+
+      const dedupMap = new Map<string, ProprAccountSummary>();
+      for (const acc of [...fundedAccounts, ...challengeAccounts]) {
+        if (!dedupMap.has(acc.accountId)) {
+          dedupMap.set(acc.accountId, acc);
+        }
+      }
+      const accounts = sortAccountsByPriority(Array.from(dedupMap.values()));
+
+      const selectedAccount =
+        (requestedId ? accounts.find((a) => a.accountId === requestedId) : undefined) ??
+        accounts[0] ??
+        null;
+
+      if (selectedAccount && !requestedId) {
+        lastResolvedAccountId = selectedAccount.accountId;
+      }
+
+      let dailyMetrics: ProprDailyMetrics | null = null;
+      let allPositions: ProprPosition[] = [];
+      let recentOrders: ProprOrder[] = [];
+      let trades: ProprTrade[] = [];
+
+      if (selectedAccount) {
+        const accountTuple =
+          preAccountSettled && selectedAccount.accountId === speculativeId
+            ? preAccountSettled
+            : await Promise.allSettled([
+                client.getDailyMetrics(selectedAccount.accountId),
+                client.getPositions(selectedAccount.accountId, { limit: 100 }),
+                client.getOrders(selectedAccount.accountId, { limit: 50 }),
+                client.getTrades(selectedAccount.accountId, { limit: 100 }),
+              ]);
+        const [dailyRes, posRes, ordRes, tradeRes] = accountTuple;
+
+        if (dailyRes.status === "fulfilled") dailyMetrics = dailyRes.value;
+        if (posRes.status === "fulfilled") allPositions = posRes.value.data ?? [];
+        if (ordRes.status === "fulfilled") recentOrders = ordRes.value.data ?? [];
+        if (tradeRes.status === "fulfilled") trades = tradeRes.value.data ?? [];
+      }
+
+      const openPositions = filterOpenProprPositions(allPositions);
+      const openPosIds = new Set(openPositions.map((p) => p.positionId));
+      const closedPositions = allPositions.filter((p) => !openPosIds.has(p.positionId));
+      const openOrders = recentOrders.filter(
+        (o) => o.status === "open" || o.status === "pending" || o.status === "partially_filled",
+      );
+
+      const marks: Record<string, number> = { ...(opts?.liveMarks ?? {}) };
+      for (const pos of allPositions) {
+        const mp = toFiniteNumber(pos.markPrice, 0);
+        if (mp > 0 && marks[pos.asset] == null) {
+          marks[pos.asset] = mp;
+        }
+      }
+
+      const derived = selectedAccount
+        ? deriveProprLiveMetrics({
+            account: selectedAccount,
+            positions: openPositions,
+            dailyMetrics,
+            marks,
+          })
+        : { positions: [], risk: null };
+
+      const snapshot: ProprPortfolioSnapshot = {
+        configured: true,
+        fetchedAt: Date.now(),
+        stale: false,
+        env: creds.env,
         health,
         user,
+        accounts,
+        selectedAccountId: selectedAccount?.accountId ?? null,
+        selectedAccount,
+        dailyMetrics,
         leverageLimits,
-        expiresAt: Date.now() + METADATA_TTL_MS,
+        openPositions,
+        closedPositions,
+        openOrders,
+        recentOrders,
+        trades,
+        derivedPositions: derived.positions,
+        derivedRisk: derived.risk,
+        marks,
+        error: null,
       };
-    } else {
-      health = validMeta!.health;
-      user = validMeta!.user;
-      leverageLimits = validMeta!.leverageLimits;
-    }
 
-    const fundedAccounts =
-      issuancesRes.status === "fulfilled"
-        ? (issuancesRes.value.data ?? [])
-            .map(mapIssuanceToSummary)
-            .filter((x): x is ProprAccountSummary => x !== null)
-        : [];
-    const challengeAccounts =
-      attemptsRes.status === "fulfilled"
-        ? (attemptsRes.value.data ?? [])
-            .map(mapAttemptToSummary)
-            .filter((x): x is ProprAccountSummary => x !== null)
-        : [];
-
-    const dedupMap = new Map<string, ProprAccountSummary>();
-    for (const acc of [...fundedAccounts, ...challengeAccounts]) {
-      if (!dedupMap.has(acc.accountId)) {
-        dedupMap.set(acc.accountId, acc);
-      }
-    }
-    const accounts = sortAccountsByPriority(Array.from(dedupMap.values()));
-
-    const selectedAccount =
-      (requestedId ? accounts.find((a) => a.accountId === requestedId) : undefined) ??
-      accounts[0] ??
-      null;
-
-    let dailyMetrics: ProprDailyMetrics | null = null;
-    let allPositions: ProprPosition[] = [];
-    let recentOrders: ProprOrder[] = [];
-    let trades: ProprTrade[] = [];
-
-    if (selectedAccount) {
-      const accountTuple =
-        preAccountSettled && selectedAccount.accountId === requestedId
-          ? preAccountSettled
-          : await Promise.allSettled([
-              client.getDailyMetrics(selectedAccount.accountId),
-              client.getPositions(selectedAccount.accountId, { limit: 100 }),
-              client.getOrders(selectedAccount.accountId, { limit: 50 }),
-              client.getTrades(selectedAccount.accountId, { limit: 100 }),
-            ]);
-      const [dailyRes, posRes, ordRes, tradeRes] = accountTuple;
-
-      if (dailyRes.status === "fulfilled") dailyMetrics = dailyRes.value;
-      if (posRes.status === "fulfilled") allPositions = posRes.value.data ?? [];
-      if (ordRes.status === "fulfilled") recentOrders = ordRes.value.data ?? [];
-      if (tradeRes.status === "fulfilled") trades = tradeRes.value.data ?? [];
-    }
-
-    const openPositions = filterOpenProprPositions(allPositions);
-    const openPosIds = new Set(openPositions.map((p) => p.positionId));
-    const closedPositions = allPositions.filter((p) => !openPosIds.has(p.positionId));
-    const openOrders = recentOrders.filter(
-      (o) => o.status === "open" || o.status === "pending" || o.status === "partially_filled",
-    );
-
-    const marks: Record<string, number> = { ...(opts?.liveMarks ?? {}) };
-    for (const pos of allPositions) {
-      const mp = toFiniteNumber(pos.markPrice, 0);
-      if (mp > 0 && marks[pos.asset] == null) {
-        marks[pos.asset] = mp;
-      }
-    }
-
-    const derived = selectedAccount
-      ? deriveProprLiveMetrics({
-          account: selectedAccount,
-          positions: openPositions,
-          dailyMetrics,
-          marks,
-        })
-      : { positions: [], risk: null };
-
-    const snapshot: ProprPortfolioSnapshot = {
-      configured: true,
-      fetchedAt: Date.now(),
-      stale: false,
-      env: creds.env,
-      health,
-      user,
-      accounts,
-      selectedAccountId: selectedAccount?.accountId ?? null,
-      selectedAccount,
-      dailyMetrics,
-      leverageLimits,
-      openPositions,
-      closedPositions,
-      openOrders,
-      recentOrders,
-      trades,
-      derivedPositions: derived.positions,
-      derivedRisk: derived.risk,
-      marks,
-      error: null,
-    };
-
-    snapshotCache.set(cacheKey, {
-      snapshot,
-      expiresAt: Date.now() + SNAPSHOT_TTL_MS,
-    });
-    if (selectedAccount) {
-      snapshotCache.set(selectedAccount.accountId, {
+      snapshotCache.set(cacheKey, {
         snapshot,
         expiresAt: Date.now() + SNAPSHOT_TTL_MS,
       });
-    }
+      if (selectedAccount) {
+        snapshotCache.set(selectedAccount.accountId, {
+          snapshot,
+          expiresAt: Date.now() + SNAPSHOT_TTL_MS,
+        });
+      }
 
-    return snapshot;
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (cached) {
-      return {
-        ...cached.snapshot,
-        stale: true,
-        error: message,
-      };
+      return snapshot;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (cached) {
+        return {
+          ...cached.snapshot,
+          stale: true,
+          error: message,
+        };
+      }
+      throw err;
     }
-    throw err;
+  })();
+
+  inFlightSnapshots.set(inFlightKey, runPromise);
+  try {
+    return await runPromise;
+  } finally {
+    if (inFlightSnapshots.get(inFlightKey) === runPromise) {
+      inFlightSnapshots.delete(inFlightKey);
+    }
   }
 }

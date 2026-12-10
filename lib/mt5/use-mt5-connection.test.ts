@@ -156,4 +156,45 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
     expect(disconnectedHtml).not.toContain("PROPR Disconnected");
     expect(disconnectedHtml).not.toContain("MT5 Disconnected");
   });
+
+  it("applies cloud-calibrated ping thresholds for Propr (normal < 300ms, warn 300-599ms, danger >= 600ms)", () => {
+    const proprAccount = {
+      ...makeAccount(0),
+      broker: "Propr (Hyperliquid)",
+      name: "Live Account",
+    };
+
+    publishMt5ConnectionSnapshot({
+      isConnected: true,
+      pingMs: 280,
+      provider: "propr",
+      account: proprAccount,
+    });
+    const okHtml = renderToString(
+      React.createElement(I18nProvider, { locale: "en", children: React.createElement(StatusBar) }),
+    );
+    expect(okHtml).toContain("text-muted-foreground/85");
+
+    publishMt5ConnectionSnapshot({
+      isConnected: true,
+      pingMs: 420,
+      provider: "propr",
+      account: proprAccount,
+    });
+    const warnHtml = renderToString(
+      React.createElement(I18nProvider, { locale: "en", children: React.createElement(StatusBar) }),
+    );
+    expect(warnHtml).toContain("text-warn");
+
+    publishMt5ConnectionSnapshot({
+      isConnected: true,
+      pingMs: 650,
+      provider: "propr",
+      account: proprAccount,
+    });
+    const bearHtml = renderToString(
+      React.createElement(I18nProvider, { locale: "en", children: React.createElement(StatusBar) }),
+    );
+    expect(bearHtml).toContain("text-bear");
+  });
 });

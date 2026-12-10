@@ -3,6 +3,7 @@ import {
   computeBreachPrice,
   deriveProprLiveMetrics,
   filterOpenProprPositions,
+  resolveProprPositionValue,
 } from "./metrics";
 import type { ProprAccountSummary, ProprDailyMetrics, ProprPosition } from "./types";
 
@@ -122,5 +123,34 @@ describe("Propr live metrics & prop risk formulas", () => {
 
   test("computeBreachPrice returns null when buffer is already exhausted", () => {
     expect(computeBreachPrice(4850, 4800, 3600, 1, "long")).toBeNull();
+  });
+
+  test("resolveProprPositionValue prefers live mark, falls back to entry and stored notional", () => {
+    expect(
+      resolveProprPositionValue({
+        quantity: 2,
+        markPrice: 3630,
+        entryPrice: 3650,
+        fallbackNotional: "7280",
+      }),
+    ).toBeCloseTo(7260, 6);
+
+    expect(
+      resolveProprPositionValue({
+        quantity: 1.5,
+        markPrice: 0,
+        entryPrice: 3600,
+        fallbackNotional: "5000",
+      }),
+    ).toBeCloseTo(5400, 6);
+
+    expect(
+      resolveProprPositionValue({
+        quantity: 0,
+        markPrice: 3600,
+        entryPrice: 3600,
+        fallbackNotional: "3762.05",
+      }),
+    ).toBeCloseTo(3762.05, 6);
   });
 });
