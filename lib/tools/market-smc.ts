@@ -11,8 +11,14 @@ import {
   computeSupportResistance,
   defaultSwingLength,
 } from "@/lib/forex/indicators";
+import { computeLocalAtr } from "@/lib/forex/indicators/support-resistance";
+import {
+  computeHtfLevels,
+  computeLiquiditySweeps,
+} from "@/lib/forex/indicators/suite-engine";
 import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { detectPoiRejections, type PoiZone } from "@/lib/forex/poi-rejection";
 import { evaluatePosition } from "@/lib/forex/position-evaluator";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
@@ -131,6 +137,113 @@ function buildSmcFromSeries(
   });
   if (mtf) modelBrief = `${modelBrief} || MTF: ${mtf.narrative}`;
 
+  const htfLevels = computeHtfLevels(bars);
+  const localAtr = computeLocalAtr(bars);
+  const sweeps = computeLiquiditySweeps(bars, {
+    timeframe: tf,
+    decimals,
+    atrValue: localAtr > 0 ? localAtr : undefined,
+    htf: htfLevels,
+  });
+
+  const poiZones: PoiZone[] = [];
+  for (const ob of smc.orderBlocks) {
+    if (ob.status === "active" || ob.status === "breaker") {
+      poiZones.push({
+        id: `ob-${ob.index}`,
+        type: "ob",
+        direction: ob.direction,
+        top: ob.top,
+        bottom: ob.bottom,
+      });
+    }
+  }
+  for (const f of smc.fvg) {
+    if (!f.mitigated) {
+      poiZones.push({
+        id: `fvg-${f.index}`,
+        type: "fvg",
+        direction: f.direction,
+        top: f.top,
+        bottom: f.bottom,
+      });
+    }
+  }
+  if (smc.premiumDiscount?.levels && smc.premiumDiscount.impulse) {
+    const oteDir = smc.premiumDiscount.impulse === "up" ? "bull" : "bear";
+    const lo = Math.min(smc.premiumDiscount.levels.ote618, smc.premiumDiscount.levels.ote79);
+    const hi = Math.max(smc.premiumDiscount.levels.ote618, smc.premiumDiscount.levels.ote79);
+    if (hi > lo) {
+      poiZones.push({
+        id: "ote-zone",
+        type: "ote",
+        direction: oteDir,
+        top: hi,
+        bottom: lo,
+      });
+    }
+  }
+
+  const poiRejections =
+    localAtr > 0 && poiZones.length > 0
+      ? detectPoiRejections(bars, poiZones, localAtr, {
+          decimals,
+          maxDistanceAtr: 2.0,
+          lookbackBars: 3,
+        }).slice(0, 5)
+      : [];
+
+  const liquiditySweeps = {
+    hasRecentLowSweep: sweeps.hasRecentLowSweep,
+    hasRecentHighSweep: sweeps.hasRecentHighSweep,
+    latestLowSweepExtreme: sweeps.latestLowSweepExtreme ?? null,
+    latestHighSweepExtreme: sweeps.latestHighSweepExtreme ?? null,
+    liveSweeps: sweeps.liveSweeps.slice(0, 3).map((s) => ({
+      side: s.side,
+      source: s.source,
+      level: s.level,
+      status: s.status,
+      sweepExtreme: s.sweepExtreme,
+    })),
+    recentSweeps: sweeps.recentSweeps.slice(0, 4).map((s) => ({
+      side: s.side,
+      source: s.source,
+      level: s.level,
+      sweepMode: s.sweepMode,
+      sweepExtreme: s.sweepExtreme,
+      pierceAtrRatio: s.pierceAtrRatio,
+    })),
+    unsweptBsl: sweeps.unsweptBsl.slice(0, 4).map((p) => ({ source: p.source, level: p.level })),
+    unsweptSsl: sweeps.unsweptSsl.slice(0, 4).map((p) => ({ source: p.source, level: p.level })),
+  };
+
+  const sweepParts: string[] = [];
+  if (htfLevels.pdh != null || htfLevels.pdl != null) {
+    sweepParts.push(`HTF_LV[PDH=${htfLevels.pdh ?? "-"},PDL=${htfLevels.pdl ?? "-"},PWH=${htfLevels.pwh ?? "-"},PWL=${htfLevels.pwl ?? "-"}]`);
+  }
+  if (
+    sweeps.hasRecentLowSweep ||
+    sweeps.hasRecentHighSweep ||
+    sweeps.liveSweeps.length > 0 ||
+    sweeps.unsweptBsl.length > 0 ||
+    sweeps.unsweptSsl.length > 0
+  ) {
+    const bslStr = liquiditySweeps.unsweptBsl.map((p) => `${p.source}@${p.level}`).join(",");
+    const sslStr = liquiditySweeps.unsweptSsl.map((p) => `${p.source}@${p.level}`).join(",");
+    sweepParts.push(
+      `SWEEPS[lowSweep=${sweeps.hasRecentLowSweep},highSweep=${sweeps.hasRecentHighSweep},live=${sweeps.liveSweeps.length},BSL=${bslStr || "-"},SSL=${sslStr || "-"}]`,
+    );
+  }
+  const activeRej = poiRejections.filter((r) => r.rejected);
+  if (activeRej.length > 0) {
+    sweepParts.push(`POI_REJ=[${activeRej.slice(0, 3).map((r) => r.detailVi).join("; ")}]`);
+  } else if (poiRejections.length > 0) {
+    sweepParts.push(`NEAREST_POI=[${poiRejections.slice(0, 2).map((r) => r.detailVi).join("; ")}]`);
+  }
+  if (sweepParts.length > 0) {
+    modelBrief = `${modelBrief} || ${sweepParts.join(" | ")}`;
+  }
+
   return {
     kind: "forex_smc" as const,
     symbol: series.symbol,
@@ -150,6 +263,19 @@ function buildSmcFromSeries(
     drawOnLiquidity: smc.drawOnLiquidity,
     premiumDiscount: smc.premiumDiscount,
     nearestLevels: smc.nearestLevels,
+    htfLevels,
+    liquiditySweeps,
+    poiRejections: poiRejections.map((r) => ({
+      id: r.zone.id,
+      type: r.zone.type,
+      direction: r.zone.direction,
+      top: r.zone.top,
+      bottom: r.zone.bottom,
+      distanceAtr: r.distanceAtr,
+      rejected: r.rejected,
+      strength: r.strength,
+      detailVi: r.detailVi,
+    })),
     mtf,
     modelBrief,
     disclaimer: "Heuristic educational SMC — not trade signals. Confirm on your platform.",

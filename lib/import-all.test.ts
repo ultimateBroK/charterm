@@ -114,6 +114,7 @@ const MODULES: string[] = [
   "./tools/market-calendar",
   "./tools/market-compare",
   "./tools/market-news",
+  "./tools/market-playbook",
   "./tools/market-scan",
   "./tools/market-session",
   "./tools/market-smc",

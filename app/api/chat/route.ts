@@ -33,6 +33,7 @@ import { marketAnalyzeTool } from "@/lib/tools/market-analyze";
 import { marketCalendarTool } from "@/lib/tools/market-calendar";
 import { marketCompareTool } from "@/lib/tools/market-compare";
 import { marketNewsTool } from "@/lib/tools/market-news";
+import { marketPlaybookTool } from "@/lib/tools/market-playbook";
 import { marketScanTool } from "@/lib/tools/market-scan";
 import { marketSessionTool } from "@/lib/tools/market-session";
 import { marketSmcTool } from "@/lib/tools/market-smc";
@@ -42,6 +43,7 @@ import { tradeMemoryTool } from "@/lib/tools/trade-memory";
 const SERVER_CHAT_TOOLS = {
   [TOOLS.marketAnalyze]: marketAnalyzeTool,
   [TOOLS.marketSmc]: marketSmcTool,
+  [TOOLS.marketPlaybook]: marketPlaybookTool,
   [TOOLS.marketCompare]: marketCompareTool,
   [TOOLS.marketScan]: marketScanTool,
   [TOOLS.marketSession]: marketSessionTool,
@@ -110,6 +112,8 @@ export async function POST(req: Request) {
     modelId?: string;
     apiKey?: string;
     locale?: string;
+    activeSymbol?: string;
+    activeTimeframe?: string;
   };
 
   try {
@@ -268,10 +272,15 @@ export async function POST(req: Request) {
   const supportsTools = provider !== "lmstudio";
 
   const activeSymbol =
-    ((body as Record<string, unknown>).activeSymbol as string | undefined) ||
+    body.activeSymbol ||
     ((body as Record<string, unknown>).symbol as string | undefined) ||
     req.headers.get("x-active-symbol") ||
     req.headers.get("x-symbol") ||
+    undefined;
+
+  const activeTimeframe =
+    body.activeTimeframe ||
+    req.headers.get("x-active-timeframe") ||
     undefined;
 
   const cleanedMessages = await sanitizeMessagesForTextProviders(
@@ -286,6 +295,7 @@ export async function POST(req: Request) {
     supportsTools,
     clientSystem: system,
     defaultSymbol: activeSymbol,
+    defaultTimeframe: activeTimeframe,
   });
   const baseMessages = cleanedMessages.length > 0 ? cleanedMessages : normalizedMessages;
   const messagesWithContext = injectTrailingRequestContext(baseMessages, trailingContext);

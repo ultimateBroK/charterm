@@ -2,9 +2,20 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
 import {
+  checkPositionSlExposure,
+  computeHtfLevels,
+  computeLiquiditySweeps,
+  type SlExposureWarning,
+} from "@/lib/forex/indicators/suite-engine";
+import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { fetchForexSeries } from "@/lib/forex/series-fetcher";
+import {
   AccountSourceSchema,
   formatToolModelOutput,
+  getSymbolDecimals,
   loadAccountDataForTools,
+  withTimeout,
 } from "./shared";
 
 export const AccountRiskInputSchema = z.object({
@@ -135,6 +146,57 @@ export const accountRiskTool = tool({
         }
       }
 
+      // Check whether open position Stop Losses sit exposed near unswept Liquidity Pools
+      const slExposureWarnings: SlExposureWarning[] = [];
+      const positionsWithSl = targetPositions.filter((p) => (p.sl ?? 0) > 0);
+      if (positionsWithSl.length > 0) {
+        const uniqueSyms = Array.from(
+          new Set(
+            positionsWithSl
+              .map((p) => resolveForexSymbol(p.symbol))
+              .filter((s): s is NonNullable<typeof s> => Boolean(s)),
+          ),
+        ).slice(0, 3);
+
+        await Promise.all(
+          uniqueSyms.map(async (sym) => {
+            try {
+              const series = await withTimeout(
+                fetchForexSeries({ symbol: sym, timeframe: "m15", lookbackDays: 3 }),
+                3000,
+                `SL_EXPOSURE_${sym}`,
+              );
+              if ("error" in series) return;
+              const bars = analysisBarsOf(series);
+              if (bars.length < 20) return;
+              const decimals = getSymbolDecimals(sym);
+              const htf = computeHtfLevels(bars);
+              const sweeps = computeLiquiditySweeps(bars, {
+                timeframe: "m15",
+                decimals,
+                htf,
+              });
+              const symPositions = positionsWithSl.filter(
+                (p) => resolveForexSymbol(p.symbol) === sym,
+              );
+              const exposed = checkPositionSlExposure({
+                positions: symPositions,
+                sweeps,
+                decimals,
+              });
+              slExposureWarnings.push(...exposed);
+            } catch {
+              /* non-blocking liquidity SL check */
+            }
+          }),
+        );
+
+        for (const w of slExposureWarnings) {
+          if (riskLevel === "HEALTHY") riskLevel = "WARNING";
+          warnings.push(`🎯 ${w.reasonVi}`);
+        }
+      }
+
       if (warnings.length === 0) {
         warnings.push("🟢 Tài khoản ở trạng thái an toàn: Margin dư dả, khối lượng nằm trong hạn mức.");
       }
@@ -166,6 +228,7 @@ export const accountRiskTool = tool({
         totalOpenLots: parseFloat(totalOpenLots.toFixed(2)),
         floatingDdPercent,
         symbolBreakdown,
+        slExposureWarnings,
         positions: targetPositions,
         warnings,
         summaryVi,

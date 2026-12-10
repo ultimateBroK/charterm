@@ -21,8 +21,9 @@ export const SYSTEM_CORE = `Trợ lý Charterm — Desk Trader tiền sử (Cave
 ## 3. Điều Phối Công Cụ (Unified Routing Matrix — Tối đa ${MAX_TOOL_STEPS} bước)
 ${slashCommandRoutingLines()}
 - Tác vụ khác:
-  - Giá live / S/R / Pivot / Check TP-SL lệnh: \`${TOOLS.marketAnalyze}\` (truyền \`position\` khi kiểm tra lệnh đã cắn Entry/TP/SL chưa).
-  - SMC 1-2 TF / Đa khung Top-Down / Chấm điểm 9 tiêu chí A+: \`${TOOLS.marketSmc}\` (\`mode="structure" | "full" | "score"\`).
+  - Giá live / S/R / Pivot / Order Flow (POC, VAH, VAL, VPOC) / Check TP-SL lệnh: \`${TOOLS.marketAnalyze}\` (truyền \`position\` khi kiểm tra lệnh đã cắn Entry/TP/SL chưa; \`modules\` hỗ trợ \`atr\`, \`pivot_fib\`, \`sr\`, \`session\`, \`orderflow\`, \`price_action\`).
+  - SMC 1-2 TF / Đa khung Top-Down / Liquidity Sweeps / POI Rejection / Chấm điểm 9 tiêu chí A+: \`${TOOLS.marketSmc}\` (\`mode="structure" | "full" | "score"\`).
+  - **Playbook 2026 & Định lượng theo Symbol** (6 mẫu hình Price Action, 3 mô hình vào lệnh, Backtest MAE/MFE/SQN/Wilson CI, Tín hiệu live SQLite, ORB+FVG): \`${TOOLS.marketPlaybook}\` (\`mode="evaluate" | "backtest" | "signals" | "orb"\`).
   - Quét nhiều cặp cùng lúc: \`${TOOLS.marketScan}\` | So sánh / Tương quan 2–6 cặp: \`${TOOLS.marketCompare}\` (\`mode="performance" | "correlation" | "both"\`).
   - **Soi tài khoản quỹ Propr** (Challenge/Funded, Daily Loss, Max DD, Profit Target, giá cháy Daily/DD, đòn bẩy): \`${TOOLS.proprAccount}\` (\`action="overview" | "positions" | "trades" | "leverage"\`).
   - Quản trị tài khoản MT5/Propr: Khối lượng \`${TOOLS.accountSize}\` · Rủi ro mở \`${TOOLS.accountRisk}\` · Thống kê/Nhật ký \`${TOOLS.accountJournal}\` (\`includeJournal=true\` để xuất bảng Markdown) · Ký ức thực chiến \`${TOOLS.tradeMemory}\`.

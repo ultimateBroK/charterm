@@ -5,6 +5,7 @@ import { accountJournalTool } from "./account-journal";
 import { accountRiskTool } from "./account-risk";
 import { accountSizeTool } from "./account-size";
 import { marketAnalyzeTool } from "./market-analyze";
+import { marketPlaybookTool } from "./market-playbook";
 import { proprAccountTool } from "./propr-account";
 import { tradeMemoryTool } from "./trade-memory";
 
@@ -132,5 +133,23 @@ describe("toModelOutput across Unified Account, Propr & Market Tools", () => {
       output: { error: "Không lấy được dữ liệu nến" },
     } as never);
     assert.ok(errRes.value.includes("Tool error: Không lấy được dữ liệu nến"));
+  });
+
+  it("marketPlaybookTool toModelOutput summarizes brief and errors cleanly", () => {
+    assert.ok(marketPlaybookTool.toModelOutput, "must define toModelOutput");
+
+    const okRes = marketPlaybookTool.toModelOutput({
+      output: {
+        kind: "market_playbook",
+        mode: "evaluate",
+        modelBrief: "PLAYBOOK_EVAL XAUUSD M5 | verdict=WAIT grade=B(6/9)",
+      },
+    } as never);
+    assert.ok(okRes.value.includes("PLAYBOOK_EVAL XAUUSD M5"));
+
+    const errRes = marketPlaybookTool.toModelOutput({
+      output: { error: "Thiếu dữ liệu nến" },
+    } as never);
+    assert.ok(errRes.value.includes("Lỗi Playbook Engine: Thiếu dữ liệu nến"));
   });
 });

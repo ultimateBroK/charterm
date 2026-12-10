@@ -754,3 +754,339 @@ export const MarketCompareRender = memo(function MarketCompareRender(props: {
   }
   return <ForexCompareRender {...(props as any)} />;
 });
+
+export const MarketPlaybookRender = createToolRenderer<
+  {
+    symbol?: string;
+    timeframe?: string;
+    htfTimeframe?: string;
+    mode?: "evaluate" | "backtest" | "signals" | "orb";
+    currentPrice?: number;
+    decimals?: number;
+    topVerdict?: {
+      stance?: string;
+      grade?: string;
+      totalScore?: number;
+      maxScore?: number;
+      executable?: boolean;
+      verdictTitleVi?: string;
+      verdictSummaryVi?: string;
+    };
+    setups?: {
+      primarySetupNameVi?: string;
+      executionModel?: string;
+      executionStatus?: string;
+      executionModels?: Array<{
+        model: string;
+        nameVi: string;
+        entryPrice: number;
+        stopLoss: number;
+        takeProfit1: number;
+        rrRatio: number;
+        recommended: boolean;
+      }>;
+    };
+    sizing?: {
+      entryPrice?: number;
+      stopLoss?: number;
+      takeProfit1?: number;
+      takeProfit2?: number;
+      rrRatio?: number;
+      recommendedLotSize?: number;
+      breakevenWinRatePct?: number;
+    };
+    audit?: {
+      totalTrades?: number;
+      winRatePct?: number;
+      expectancyR?: number;
+      profitFactor?: number;
+      maxDrawdownPct?: number;
+      sqn?: number;
+      sqnGrade?: string;
+      wilsonCi?: { lowerPct?: number; upperPct?: number };
+      setupBreakdown?: Array<{
+        setup: string;
+        nameVi: string;
+        tradesCount: number;
+        winRate: number;
+        expectancyR: number;
+        profitFactor: number;
+      }>;
+    };
+    stats?: {
+      totalSignals?: number;
+      totalTrades?: number;
+      closedTradesCount?: number;
+      winRatePct?: number;
+      totalPnlR?: number;
+      profitFactor?: number;
+    };
+    signals?: Array<{
+      id: string;
+      stance: string;
+      setupNameVi: string;
+      status: string;
+      entryPrice: number;
+      stopLoss: number;
+      takeProfit1: number;
+      rrRatio: number;
+      scoreTotal: number;
+      realizedRr?: number | null;
+    }>;
+    liveState?: {
+      phase?: string;
+      nyDate?: string;
+      latestPrice?: number | null;
+      orHigh?: number | null;
+      orLow?: number | null;
+    };
+    openSignal?: {
+      stance: string;
+      status: string;
+      entryPrice: number;
+      stopLoss: number;
+      takeProfit: number;
+      rrRatio: number;
+    } | null;
+    latestSignal?: {
+      stance: string;
+      status: string;
+      entryPrice: number;
+      stopLoss: number;
+      takeProfit: number;
+      rrRatio: number;
+    } | null;
+  },
+  { symbol?: string; timeframe?: string; mode?: "evaluate" | "backtest" | "signals" | "orb" }
+>({
+  title: ({ isVi, data, args }) => {
+    const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Symbol";
+    const mode = data?.mode ?? args?.mode ?? "evaluate";
+    if (mode === "backtest") {
+      return isVi ? `Kiểm định Định lượng Playbook · ${sym}` : `Playbook Quant Backtest · ${sym}`;
+    }
+    if (mode === "signals") {
+      return isVi ? `Tín hiệu Playbook SQLite · ${sym}` : `Tracked Playbook Signals · ${sym}`;
+    }
+    if (mode === "orb") {
+      return isVi ? `ORB + FVG Telemetry · ${sym}` : `ORB + FVG Telemetry · ${sym}`;
+    }
+    return isVi ? `Playbook 2026 Price Action · ${sym}` : `Playbook 2026 Price Action · ${sym}`;
+  },
+  badge: ({ data, args }) => {
+    const mode = data?.mode ?? args?.mode ?? "evaluate";
+    if (mode === "evaluate" && data?.topVerdict?.grade) {
+      return `${data.topVerdict.grade} (${data.topVerdict.totalScore ?? 0}/${data.topVerdict.maxScore ?? 9})`;
+    }
+    if (mode === "backtest" && data?.audit?.winRatePct != null) {
+      return `WR ${data.audit.winRatePct}% · PF ${data.audit.profitFactor ?? 0}`;
+    }
+    if (mode === "orb" && data?.liveState?.phase) {
+      return data.liveState.phase.toUpperCase();
+    }
+    return mode.toUpperCase();
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang chạy Pure Price Action Playbook 2026 Engine…"
+      : "Running Pure Price Action Playbook 2026 Engine…",
+  render: ({ data, isVi }) => {
+    const mode = data.mode ?? "evaluate";
+    const d = data.decimals ?? 2;
+
+    if (mode === "backtest" && data.audit) {
+      const a = data.audit;
+      const setups = (a.setupBreakdown ?? []).filter((s) => s.tradesCount > 0);
+      return (
+        <div className="space-y-2.5 font-mono text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="rounded-lg border border-border/40 bg-card/60 p-2">
+              <div className="text-[10px] text-muted-foreground">{isVi ? "Số lệnh" : "Trades"}</div>
+              <div className="font-bold text-foreground">{a.totalTrades ?? 0}</div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-card/60 p-2">
+              <div className="text-[10px] text-muted-foreground">Win Rate (95% CI)</div>
+              <div className="font-bold text-emerald-400">
+                {a.winRatePct ?? 0}%{" "}
+                {a.wilsonCi ? (
+                  <span className="text-[10px] text-muted-foreground">
+                    ({a.wilsonCi.lowerPct}–{a.wilsonCi.upperPct}%)
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-card/60 p-2">
+              <div className="text-[10px] text-muted-foreground">Expectancy / PF</div>
+              <div className="font-bold text-cyan-400">
+                {a.expectancyR ?? 0}R · PF {a.profitFactor ?? 0}
+              </div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-card/60 p-2">
+              <div className="text-[10px] text-muted-foreground">SQN / Max DD</div>
+              <div className="font-bold text-amber-300">
+                {a.sqn ?? 0} ({a.sqnGrade ?? "—"}) · -{a.maxDrawdownPct ?? 0}%
+              </div>
+            </div>
+          </div>
+
+          {setups.length > 0 && (
+            <div className="overflow-x-auto rounded-lg border border-border/40 bg-card/40 p-2">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">
+                    <th className="p-1.5">Setup</th>
+                    <th className="p-1.5">{isVi ? "Lệnh" : "Trades"}</th>
+                    <th className="p-1.5">WR</th>
+                    <th className="p-1.5">Exp(R)</th>
+                    <th className="p-1.5">PF</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/25">
+                  {setups.map((s) => (
+                    <tr key={s.setup}>
+                      <td className="p-1.5 text-foreground">{s.nameVi || s.setup}</td>
+                      <td className="p-1.5">{s.tradesCount}</td>
+                      <td className="p-1.5">{s.winRate}%</td>
+                      <td className={cn("p-1.5 font-semibold", s.expectancyR >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                        {s.expectancyR}R
+                      </td>
+                      <td className="p-1.5">{s.profitFactor}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (mode === "signals") {
+      const sigs = data.signals ?? [];
+      return (
+        <div className="space-y-2 font-mono text-xs">
+          {data.stats && (
+            <div className="flex flex-wrap gap-3 rounded-lg border border-border/40 bg-card/60 px-3 py-2 text-[11px]">
+              <span>Total: <strong>{data.stats.totalSignals ?? 0}</strong></span>
+              <span>Closed: <strong>{data.stats.closedTradesCount ?? 0}</strong></span>
+              <span>WR: <strong className="text-emerald-400">{data.stats.winRatePct ?? 0}%</strong></span>
+              <span>Net R: <strong className="text-cyan-400">{data.stats.totalPnlR ?? 0}R</strong></span>
+            </div>
+          )}
+          {sigs.length > 0 ? (
+            <div className="overflow-x-auto rounded-lg border border-border/40 bg-card/40 p-2">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">
+                    <th className="p-1.5">Status</th>
+                    <th className="p-1.5">Setup</th>
+                    <th className="p-1.5">Entry</th>
+                    <th className="p-1.5">SL</th>
+                    <th className="p-1.5">TP1</th>
+                    <th className="p-1.5">Score</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/25">
+                  {sigs.slice(0, 8).map((s) => (
+                    <tr key={s.id}>
+                      <td className="p-1.5 font-bold">{s.status}</td>
+                      <td className="p-1.5">{s.stance.toUpperCase()} · {s.setupNameVi}</td>
+                      <td className="p-1.5">{s.entryPrice.toFixed(d)}</td>
+                      <td className="p-1.5 text-rose-400">{s.stopLoss.toFixed(d)}</td>
+                      <td className="p-1.5 text-emerald-400">{s.takeProfit1.toFixed(d)}</td>
+                      <td className="p-1.5">{s.scoreTotal}/9</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border/30 bg-muted/10 p-3 text-muted-foreground">
+              {isVi ? "Chưa có tín hiệu Playbook được ghi nhận cho cặp này." : "No tracked Playbook signals for this pair yet."}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (mode === "orb" && data.liveState) {
+      const sig = data.openSignal ?? data.latestSignal;
+      return (
+        <div className="space-y-2 font-mono text-xs">
+          <div className="flex flex-wrap gap-3 rounded-lg border border-border/40 bg-card/60 px-3 py-2">
+            <span>Phase: <strong className="text-cyan-400">{data.liveState.phase}</strong></span>
+            <span>OR High: <strong>{data.liveState.orHigh ?? "—"}</strong></span>
+            <span>OR Low: <strong>{data.liveState.orLow ?? "—"}</strong></span>
+            {data.stats && (
+              <span>WR: <strong className="text-emerald-400">{data.stats.winRatePct ?? 0}%</strong> ({data.stats.totalTrades ?? 0} trades)</span>
+            )}
+          </div>
+          {sig && (
+            <div className="rounded-lg border border-border/40 bg-card/40 px-3 py-2 text-[11px]">
+              {sig.status} · <strong>{sig.stance?.toUpperCase()}</strong> · Entry {sig.entryPrice} · SL {sig.stopLoss} · TP {sig.takeProfit} (1:{sig.rrRatio})
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // mode === "evaluate"
+    const tv = data.topVerdict;
+    const models = data.setups?.executionModels ?? [];
+    return (
+      <div className="space-y-2.5 font-mono text-xs">
+        {tv && (
+          <div className="rounded-lg border border-border/40 bg-card/60 p-2.5 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-foreground">
+                {tv.stance?.toUpperCase()} · {data.setups?.primarySetupNameVi || "Price Action"}
+              </span>
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded text-[10px] font-bold border",
+                  tv.executable
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : "bg-amber-500/15 text-amber-300 border-amber-500/30",
+                )}
+              >
+                {tv.grade} · {tv.totalScore}/{tv.maxScore}
+              </span>
+            </div>
+            {tv.verdictSummaryVi && (
+              <div className="text-[11px] text-muted-foreground">{tv.verdictSummaryVi}</div>
+            )}
+          </div>
+        )}
+
+        {models.length > 0 && (
+          <div className="overflow-x-auto rounded-lg border border-border/40 bg-card/40 p-2">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">
+                  <th className="p-1.5">{isVi ? "Mô hình" : "Model"}</th>
+                  <th className="p-1.5">Entry</th>
+                  <th className="p-1.5">SL</th>
+                  <th className="p-1.5">TP1</th>
+                  <th className="p-1.5">R:R</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/25">
+                {models.map((m) => (
+                  <tr key={m.model}>
+                    <td className="p-1.5 font-semibold text-foreground">
+                      {m.nameVi} {m.recommended ? "★" : ""}
+                    </td>
+                    <td className="p-1.5">{m.entryPrice.toFixed(d)}</td>
+                    <td className="p-1.5 text-rose-400">{m.stopLoss.toFixed(d)}</td>
+                    <td className="p-1.5 text-emerald-400">{m.takeProfit1.toFixed(d)}</td>
+                    <td className="p-1.5 text-amber-300">1:{m.rrRatio.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  },
+});

@@ -30,6 +30,8 @@ export function formatSessionNowLine(s: DeskSessionResponse): string | null {
 }
 
 export type DynamicContextExtras = {
+  /** Active symbol/timeframe selected on the user's trading desk */
+  activeDeskLine?: string | null;
   /** Optional live price-action snapshot (from buildLivePriceSnapshot) */
   priceSnapshot?: string | null;
   /** Optional active killzone line (e.g. "🕐 Killzone đang hoạt động: London KZ") */
@@ -104,6 +106,7 @@ export function buildDynamicContext(
     `Thời điểm hiện tại: ${utc.date} ${utc.time} UTC (${utc7.date} ${utc7.time} UTC+7) [${market.dayOfWeekVN}]. Đơn vị ngày hiển thị chuẩn: DD/MM/YYYY.`,
     `Giờ MT5 server hiện tại: ${mt5DateStr} ${mt5Time} ${label}. Để đổi MT5 → UTC: trừ ${offsetHours}h. Để đổi MT5 → UTC+7: cộng ${7 - offsetHours}h.`,
     market.summaryPromptText,
+    extras.activeDeskLine,
     extras.killzonesLine,
     extras.newsLine,
     extras.priceSnapshot,

@@ -6,6 +6,7 @@ import { marketAnalyzeTool } from "./market-analyze";
 import { marketCalendarTool } from "./market-calendar";
 import { marketCompareTool } from "./market-compare";
 import { marketNewsTool } from "./market-news";
+import { marketPlaybookTool } from "./market-playbook";
 import { marketScanTool } from "./market-scan";
 import { marketSessionTool } from "./market-session";
 import { marketSmcTool } from "./market-smc";
@@ -157,7 +158,7 @@ describe("marketAnalyzeTool (incl. position evaluation)", () => {
         symbol: "XAUUSD",
         timeframe: "h1",
         lookbackDays: 20,
-        modules: ["atr", "pivot_fib", "sr", "session"],
+        modules: ["atr", "pivot_fib", "sr", "session", "orderflow", "price_action"],
         intent: "strategy",
         position: { type: "buy", entryPrice: 2000, tp: 2100, sl: 1950 },
       },
@@ -167,9 +168,13 @@ describe("marketAnalyzeTool (incl. position evaluation)", () => {
     assert.ok(out.snapshot);
     assert.ok(out.atr);
     assert.ok(out.levels);
+    assert.ok(out.htfLevels);
+    assert.ok(out.orderFlow);
+    assert.ok(out.priceAction);
     assert.ok(out.sessionSummary);
     assert.ok(out.evaluatedPosition);
     assert.ok(String(out.modelBrief).includes("POS_EVAL"));
+    assert.ok(String(out.modelBrief).includes("OF[POC="));
   });
 
   it("supports close chart style with no modules", async () => {
@@ -235,9 +240,12 @@ describe("marketSmcTool (structure / full / score)", () => {
     const out = (await marketSmcTool.execute!(
       { symbol: "XAUUSD", mode: "structure", timeframe: "h1", htfTimeframe: "h4", lookbackDays: 14 },
       EXEC_OPTS,
-    )) as { kind?: string; mtf?: unknown };
+    )) as { kind?: string; mtf?: unknown; htfLevels?: unknown; liquiditySweeps?: unknown; poiRejections?: unknown };
     assert.equal(out.kind, "forex_smc");
     assert.ok(out.mtf);
+    assert.ok(out.htfLevels);
+    assert.ok(out.liquiditySweeps);
+    assert.ok(Array.isArray(out.poiRejections));
   });
 
   it("executes full top-down mode with deduplicated fetches", async () => {
@@ -303,5 +311,56 @@ describe("marketScanTool", () => {
     assert.equal(res.kind, "batch_scan_workflow");
     assert.equal(res.scannedCount, 2);
     assert.equal(res.topSetups.length + res.discarded.length, 2);
+  });
+});
+
+describe("marketPlaybookTool (evaluate / backtest / signals / orb)", () => {
+  it("evaluates Playbook 2026 pipeline for a selected symbol", async () => {
+    stubGate();
+    seedCalendar();
+    const res = (await marketPlaybookTool.execute!(
+      { symbol: "XAUUSD", mode: "evaluate", timeframe: "m5", htfTimeframe: "h4" },
+      EXEC_OPTS,
+    )) as Record<string, unknown>;
+    assert.equal(res.kind, "market_playbook");
+    assert.equal(res.mode, "evaluate");
+    assert.equal(res.symbol, "XAUUSD");
+    assert.ok(res.topVerdict);
+    assert.ok(res.structure);
+    assert.ok(res.setups);
+    assert.ok(res.scorecard);
+    assert.ok(String(res.modelBrief).includes("PLAYBOOK_EVAL XAUUSD"));
+  });
+
+  it("runs quantitative backtest audit for a selected symbol", async () => {
+    stubGate();
+    const res = (await marketPlaybookTool.execute!(
+      { symbol: "EURUSD", mode: "backtest", timeframe: "m15", htfTimeframe: "h4" },
+      EXEC_OPTS,
+    )) as { kind?: string; mode?: string; audit?: { totalTrades?: number; sqn?: number }; modelBrief?: string };
+    assert.equal(res.kind, "market_playbook");
+    assert.equal(res.mode, "backtest");
+    assert.ok(res.audit);
+    assert.equal(typeof res.audit.totalTrades, "number");
+    assert.equal(typeof res.audit.sqn, "number");
+    assert.ok(String(res.modelBrief).includes("PLAYBOOK_BACKTEST EURUSD"));
+  });
+
+  it("lists tracked SQLite signals and validates ORB symbol scope", async () => {
+    const sigRes = (await marketPlaybookTool.execute!(
+      { symbol: "XAUUSD", mode: "signals" },
+      EXEC_OPTS,
+    )) as { kind?: string; mode?: string; signals?: unknown[]; stats?: unknown };
+    assert.equal(sigRes.kind, "market_playbook");
+    assert.equal(sigRes.mode, "signals");
+    assert.ok(Array.isArray(sigRes.signals));
+    assert.ok(sigRes.stats);
+
+    const unsupportedOrb = (await marketPlaybookTool.execute!(
+      { symbol: "EURUSD", mode: "orb" },
+      EXEC_OPTS,
+    )) as { supported?: boolean; error?: string };
+    assert.equal(unsupportedOrb.supported, false);
+    assert.ok(unsupportedOrb.error?.includes("XAUUSD"));
   });
 });

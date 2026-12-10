@@ -1,6 +1,7 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
+import { analyzeBehavioralBiases } from "@/lib/desk/behavioral-bias-engine";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import {
   AccountSourceSchema,
@@ -23,6 +24,11 @@ export const AccountJournalInputSchema = z.object({
     .optional()
     .default(false)
     .describe("true = kèm bảng Nhật ký Markdown chi tiết từng lệnh đã đóng."),
+  includeAudit: z
+    .boolean()
+    .optional()
+    .default(true)
+    .describe("true = kèm phân tích kỷ luật & thiên kiến tâm lý (Revenge/FOMO/EarlyExit/Disposition/Anchoring)."),
   title: z.string().optional().describe("Tiêu đề nhật ký nếu includeJournal=true."),
   source: AccountSourceSchema.optional()
     .default("auto")
@@ -40,6 +46,7 @@ export const accountJournalTool = tool({
     period = "all",
     symbolFilter,
     includeJournal = false,
+    includeAudit = true,
     title,
     source = "auto",
     accountId,
@@ -199,6 +206,49 @@ export const accountJournalTool = tool({
         all: "Toàn bộ lịch sử",
       };
 
+      const auditReport = includeAudit ? analyzeBehavioralBiases(history) : null;
+      const behavioralAudit = auditReport
+        ? {
+            overallDisciplineScore: auditReport.biasMetrics.overallDisciplineScore,
+            violationCount: auditReport.summary.violationCount,
+            disciplineRate: auditReport.summary.disciplineRate,
+            actualTotalPnl: auditReport.summary.actualTotalPnl,
+            shadowTotalPnl: auditReport.summary.shadowTotalPnl,
+            deltaTotalPnl: auditReport.summary.deltaTotalPnl,
+            biases: {
+              disposition: {
+                score: auditReport.biasMetrics.disposition.score,
+                severity: auditReport.biasMetrics.disposition.severity,
+                ratio: auditReport.biasMetrics.disposition.ratio,
+              },
+              revenge: {
+                score: auditReport.biasMetrics.revenge.score,
+                severity: auditReport.biasMetrics.revenge.severity,
+                incidentCount: auditReport.biasMetrics.revenge.incidentCount,
+              },
+              fomo: {
+                score: auditReport.biasMetrics.fomo.score,
+                severity: auditReport.biasMetrics.fomo.severity,
+                fomoTradeCount: auditReport.biasMetrics.fomo.fomoTradeCount,
+              },
+              anchoring: {
+                score: auditReport.biasMetrics.anchoring.score,
+                severity: auditReport.biasMetrics.anchoring.severity,
+                anchoredTradeCount: auditReport.biasMetrics.anchoring.anchoredTradeCount,
+              },
+            },
+            recommendations: auditReport.recommendations.slice(0, 3).map((r) => ({
+              titleVi: r.titleVi,
+              descVi: r.descVi,
+              severity: r.severity,
+            })),
+          }
+        : undefined;
+
+      const auditLine = behavioralAudit
+        ? `\n• **Shadow Audit (Kỷ luật)**: **${behavioralAudit.overallDisciplineScore}/100** (${behavioralAudit.violationCount}/${totalTrades} lệnh vi phạm) | Shadow PnL: $${behavioralAudit.shadowTotalPnl >= 0 ? "+" : ""}${behavioralAudit.shadowTotalPnl} (Delta: ${behavioralAudit.deltaTotalPnl >= 0 ? "+" : ""}$${behavioralAudit.deltaTotalPnl})`
+        : "";
+
       const summaryVi =
         `**THỐNG KÊ HIỆU SUẤT (${accData.provider.toUpperCase()} · ${periodLabelMap[period].toUpperCase()})**\n` +
         `• **Tổng lệnh đóng**: ${totalTrades} (${winningCount} Thắng | ${losingCount} Thua | ${breakEvenCount} Hòa)\n` +
@@ -208,7 +258,8 @@ export const accountJournalTool = tool({
         `• **Tốt nhất**: ${bestTrade ? `${bestTrade.type} ${bestTrade.symbol} (+$${(bestTrade.profit + bestTrade.swap + bestTrade.commission).toFixed(2)})` : "N/A"} | **Xấu nhất**: ${worstTrade ? `${worstTrade.type} ${worstTrade.symbol} (-$${Math.abs(worstTrade.profit + worstTrade.swap + worstTrade.commission).toFixed(2)})` : "N/A"}\n` +
         symbolBreakdown
           .map((s) => `• ${s.symbol}: ${s.trades} lệnh | WR ${s.winRate}% | Net $${s.netProfit >= 0 ? "+" : ""}${s.netProfit}`)
-          .join("\n");
+          .join("\n") +
+        auditLine;
 
       const journalTitle = title || `BÁO CÁO NHẬT KÝ GIAO DỊCH (${todayStr})`;
       const journalMarkdown = includeJournal
@@ -263,6 +314,7 @@ export const accountJournalTool = tool({
         stats: statsObj,
         ...statsObj,
         symbolBreakdown,
+        behavioralAudit,
         ...(includeJournal ? { trades: structuredTrades, journalMarkdown } : {}),
         summaryVi,
       };

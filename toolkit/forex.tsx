@@ -9,6 +9,7 @@ import {
   ForexWebAnalysisRender,
   MarketAnalyzeRender,
   MarketCompareRender,
+  MarketPlaybookRender,
   MarketSmcRender,
 } from "./forex/renders";
 import {
@@ -29,6 +30,11 @@ export const forexToolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: MarketSmcRender,
+  },
+  [TOOLS.marketPlaybook]: {
+    type: "backend",
+    display: "standalone",
+    render: MarketPlaybookRender,
   },
   [TOOLS.marketCompare]: {
     type: "backend",

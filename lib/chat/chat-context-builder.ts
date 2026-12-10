@@ -25,6 +25,7 @@ export interface AssembleRequestContextOptions {
   supportsTools: boolean;
   clientSystem?: string;
   defaultSymbol?: string;
+  defaultTimeframe?: string;
 }
 
 /**
@@ -37,13 +38,23 @@ export async function assembleDynamicRequestContext({
   supportsTools,
   clientSystem,
   defaultSymbol,
+  defaultTimeframe,
 }: AssembleRequestContextOptions): Promise<string> {
   const now = new Date();
+
+  const resolvedDefaultSym = defaultSymbol ? resolveForexSymbol(defaultSymbol) || defaultSymbol.toUpperCase() : null;
+  const activeDeskLine = resolvedDefaultSym
+    ? `Symbol đang chọn trên Desk: ${resolvedDefaultSym}${defaultTimeframe ? ` | Khung: ${defaultTimeframe.toUpperCase()}` : ""} (nếu người dùng không nêu tên cặp cụ thể, ưu tiên phân tích ${resolvedDefaultSym}).`
+    : null;
 
   const [priceSnapshotText, newsLine, chatAnalysisText] = await Promise.all([
     buildLivePriceSnapshot(lastUserText, defaultSymbol),
     loadUpcomingHighImpactNewsLine(now),
-    buildChatAnalysisContext({ userText: lastUserText, supportsTools }),
+    buildChatAnalysisContext({
+      userText: lastUserText,
+      supportsTools,
+      defaultSymbol: resolvedDefaultSym ?? undefined,
+    }),
   ]);
 
   const detectedSym =
@@ -54,6 +65,7 @@ export async function assembleDynamicRequestContext({
   const assetProfileBrief = detectedSym ? getAssetProfileBrief(detectedSym) : null;
 
   const dynamicContext = buildDynamicContext(now, {
+    activeDeskLine,
     priceSnapshot: priceSnapshotText,
     killzonesLine: formatSessionNowLine(buildSessionNow(now)),
     newsLine,

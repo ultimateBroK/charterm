@@ -8,6 +8,12 @@ import {
   defaultSwingLength,
 } from "@/lib/forex/indicators";
 import { computeAtrPack } from "@/lib/forex/indicators/atr";
+import {
+  computeHtfLevels,
+  computeOrderFlowSession,
+  computeTwinTrendVolatility,
+  type SuiteBar,
+} from "@/lib/forex/indicators/suite-engine";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { analyzeSessions } from "@/lib/forex/sessions";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
@@ -20,7 +26,7 @@ import {
 import { ForexSymbolSchema, TimeframeSchema } from "./schemas";
 import { formatToolModelOutput, getSymbolDecimals } from "./shared";
 
-const ModuleSchema = z.enum(["atr", "pivot_fib", "sr", "session"]);
+const ModuleSchema = z.enum(["atr", "pivot_fib", "sr", "session", "orderflow", "price_action"]);
 
 const MarketAnalyzeInputSchema = z.object({
   symbol: ForexSymbolSchema,
@@ -47,7 +53,7 @@ const MarketAnalyzeInputSchema = z.object({
   modules: z
     .array(ModuleSchema)
     .optional()
-    .describe("Optional packs: atr, pivot_fib, sr, session. Defaults to atr+pivot_fib+sr for strategy/levels."),
+    .describe("Optional packs: atr, pivot_fib, sr, session, orderflow, price_action. Defaults to all core packs for strategy/levels."),
   position: z
     .object({
       type: z.enum(["buy", "sell"]),
@@ -74,6 +80,9 @@ export interface MarketAnalyzeResult {
   snapshot?: unknown;
   levels?: unknown;
   atr?: unknown;
+  htfLevels?: unknown;
+  orderFlow?: unknown;
+  volatilityRegime?: unknown;
   sessionSummary?: unknown;
   evaluatedPosition?: unknown;
   priceAction?: unknown;
@@ -92,9 +101,23 @@ function resolveModules(
 ): AnalyzeModule[] {
   if (modules && modules.length > 0) return [...new Set(modules)];
   if (intent === "strategy" || intent === "levels") {
-    return ["atr", "pivot_fib", "sr"];
+    return ["atr", "pivot_fib", "sr", "orderflow", "price_action"];
   }
   return [];
+}
+
+function toSuiteBars(bars: ReturnType<typeof analysisBarsOf>): SuiteBar[] {
+  return bars.map((b) => ({
+    timestamp: b.timestamp,
+    open: b.open,
+    high: b.high,
+    low: b.low,
+    close: b.close,
+    volume:
+      typeof b.volume === "number" && Number.isFinite(b.volume) && b.volume > 0
+        ? b.volume
+        : Math.max(1e-6, b.high - b.low),
+  }));
 }
 
 export async function runMarketAnalyze({
@@ -197,7 +220,62 @@ export async function runMarketAnalyze({
       )
     : null;
 
-  const paAnalysis = posEval ? analyzePriceAction(full, decimals) : null;
+  const paAnalysis =
+    posEval || mods.includes("price_action")
+      ? analyzePriceAction(full, decimals)
+      : null;
+
+  let htfLevels: ReturnType<typeof computeHtfLevels> | undefined;
+  let orderFlowSummary:
+    | {
+        dateKey: string;
+        poc: number;
+        vah: number;
+        val: number;
+        unmitigatedVpocs: number[];
+      }
+    | undefined;
+  let volatilityRegime:
+    | {
+        state: string;
+        ratio: number;
+      }
+    | undefined;
+
+  if (mods.includes("orderflow")) {
+    const suiteBars = toSuiteBars(full);
+    htfLevels = computeHtfLevels(suiteBars);
+    const of = computeOrderFlowSession(suiteBars, { anchor: "Daily" });
+    if (of.currentSession) {
+      orderFlowSummary = {
+        dateKey: of.currentSession.dateKey,
+        poc: Number(of.currentSession.poc.toFixed(decimals)),
+        vah: Number(of.currentSession.vah.toFixed(decimals)),
+        val: Number(of.currentSession.val.toFixed(decimals)),
+        unmitigatedVpocs: of.vpocs
+          .filter((v) => !v.mitigated)
+          .slice(-3)
+          .map((v) => Number(v.price.toFixed(decimals))),
+      };
+    }
+    try {
+      const twin = computeTwinTrendVolatility(suiteBars);
+      if (twin && typeof twin === "object") {
+        const tRec = twin as Record<string, unknown>;
+        const fast = typeof tRec.fast === "number" ? tRec.fast : undefined;
+        const slow = typeof tRec.slow === "number" ? tRec.slow : undefined;
+        if (fast != null && slow != null && slow > 0) {
+          const ratio = Number((fast / slow).toFixed(2));
+          volatilityRegime = {
+            state: ratio >= 1.2 ? "expansion" : ratio <= 0.8 ? "compression" : "normal",
+            ratio,
+          };
+        }
+      }
+    } catch {
+      /* optional volatility regime */
+    }
+  }
 
   const snapshot = {
     kind: "forex_snapshot" as const,
@@ -247,6 +325,13 @@ export async function runMarketAnalyze({
       ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
       : null,
     sr ? `S=[${sr.supports.join(",")}] R=[${sr.resistances.join(",")}]` : null,
+    htfLevels && (htfLevels.pdh != null || htfLevels.pdl != null)
+      ? `HTF_LV[PDH=${htfLevels.pdh ?? "-"},PDL=${htfLevels.pdl ?? "-"},PWH=${htfLevels.pwh ?? "-"},PWL=${htfLevels.pwl ?? "-"}]`
+      : null,
+    orderFlowSummary
+      ? `OF[POC=${orderFlowSummary.poc},VAH=${orderFlowSummary.vah},VAL=${orderFlowSummary.val},VPOC=${orderFlowSummary.unmitigatedVpocs.join(",") || "none"}]`
+      : null,
+    volatilityRegime ? `VOL_REGIME=${volatilityRegime.state}(${volatilityRegime.ratio}x)` : null,
     sessionSummary
       ? `KZ=[${sessionSummary.activeKillzones.join(",") || "—"}] sess=[${sessionSummary.activeSessions.join(",") || "—"}]`
       : null,
@@ -269,12 +354,16 @@ export async function runMarketAnalyze({
     snapshot,
     levels,
     atr: atrPack ? { value: atrPack.value, pct: atrPack.pct } : undefined,
+    htfLevels,
+    orderFlow: orderFlowSummary,
+    volatilityRegime,
     sessionSummary,
     evaluatedPosition: posEval ?? undefined,
     priceAction: paAnalysis
       ? {
           structureBias: paAnalysis.structure.bias,
           structureDescription: paAnalysis.structure.descriptionVi,
+          lastCandle: paAnalysis.lastCandle,
           patterns: paAnalysis.patterns.map((p) => ({
             name: p.nameVi,
             type: p.type,

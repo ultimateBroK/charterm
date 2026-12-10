@@ -128,11 +128,13 @@ export function extractSymbolFromText(text: string): ForexSymbol | null {
 export type ChatAnalysisContextOptions = {
   userText: string;
   supportsTools: boolean;
+  defaultSymbol?: string;
 };
 
 export async function buildChatAnalysisContext({
   userText,
   supportsTools,
+  defaultSymbol,
 }: ChatAnalysisContextOptions): Promise<string> {
   if (!userText || typeof userText !== "string") return "";
 
@@ -150,7 +152,8 @@ export async function buildChatAnalysisContext({
   }
 
   const slash = matchSlashCommand(trimmed);
-  const detectedSymbol = extractSymbolFromText(trimmed) ?? "XAUUSD";
+  const fallbackSymbol = defaultSymbol ? resolveForexSymbol(defaultSymbol) : null;
+  const detectedSymbol = extractSymbolFromText(trimmed) ?? fallbackSymbol ?? "XAUUSD";
 
   const isPlanWithNews =
     slash?.id === "plan" && /\bnews\b|\btin\b/i.test(trimmed);

@@ -7,6 +7,7 @@
 export const TOOLS = {
   marketAnalyze: "market_analyze",
   marketSmc: "market_smc",
+  marketPlaybook: "market_playbook",
   marketCompare: "market_compare",
   marketScan: "market_scan",
   marketSession: "market_session",

@@ -32,13 +32,15 @@ describe("buildDynamicContext", () => {
     assert.match(out, /cộng 4h/);
   });
 
-  it("appends optional killzone / news / price-snapshot / client-system lines", () => {
+  it("appends optional activeDeskLine / killzone / news / price-snapshot / client-system lines", () => {
     const out = buildDynamicContext(SUMMER, {
+      activeDeskLine: "Symbol đang chọn trên Desk: EURUSD | Khung: M15",
       killzonesLine: "🕐 Killzone đang hoạt động: London KZ",
       newsLine: "⚠️ Tin sắp ra: Nonfarm Payrolls 19:30 UTC+7",
       priceSnapshot: "[REAL-TIME PRICE ACTION SNAPSHOT - XAUUSD]",
       clientSystem: "Bạn là trợ lý riêng.",
     });
+    assert.ok(out.includes("Symbol đang chọn trên Desk: EURUSD"));
     assert.ok(out.includes("London KZ"));
     assert.ok(out.includes("Nonfarm Payrolls"));
     assert.ok(out.includes("REAL-TIME PRICE ACTION SNAPSHOT"));
