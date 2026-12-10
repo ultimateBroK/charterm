@@ -73,19 +73,19 @@ const PHASE_META: Record<
   }
 > = {
   scalp: {
-    label: "SCALP",
+    label: "Scalp",
     ringStroke: "stroke-muted-foreground/80",
     capsuleBorder: "border-border/70 bg-muted/25",
     phaseBadge: "text-muted-foreground",
   },
   intraday: {
-    label: "INTRA",
+    label: "Intraday",
     ringStroke: "stroke-primary",
     capsuleBorder: "border-primary/25 bg-primary/[0.06]",
     phaseBadge: "text-primary/85",
   },
   swing: {
-    label: "SWING",
+    label: "Swing",
     ringStroke: "stroke-warn",
     capsuleBorder: "border-warn/30 bg-warn/[0.07]",
     phaseBadge: "text-warn",

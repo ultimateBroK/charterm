@@ -279,6 +279,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("focus-visible:ring-inset");
     expect(html).toContain('tabindex="-1"');
     expect(html).toContain("Estimated Breach Price");
+    expect(html).toContain("Giá trị vị thế");
     expect(html).toContain("Account Value");
     expect(html).toContain("Max Loss");
     expect(html).toContain("Profit Target");
@@ -340,5 +341,120 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("translate3d(0%, 0, 0)");
     expect(html).toContain("Tổng quan");
     expect(html).toContain("Vào lệnh");
+  });
+
+  it("renders live Position Value in ProprOrderSpace when an open Propr position exists", () => {
+    const proprAccount: Mt5AccountSummary = {
+      login: 55112233,
+      name: "Propr $5k Challenge",
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      balance: 5000,
+      equity: 5040,
+      margin: 907.5,
+      freeMargin: 4132.5,
+      marginLevel: 555,
+      floatingProfit: 40,
+      currency: "USDC",
+      leverage: 8,
+      isLive: true,
+      initialBalance: 5000,
+      totalRealizedProfit: 0,
+      lastUpdated: new Date().toISOString(),
+    };
+    const proprRisk = calculateRiskGuard(proprAccount, [], [], {
+      preset: "custom",
+      firm: "custom",
+      phase: "phase1",
+      presetName: "Propr $5k",
+      initialBalance: 5000,
+      maxDailyLossPercent: 3,
+      maxTotalLossPercent: 6,
+      profitTargetPercent: 10,
+      minTradingDays: 0,
+      oneRAmount: 25,
+      drawdownType: "static",
+      useHighWaterMarkForDaily: false,
+      activeAssetClass: "metals",
+    });
+
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail
+          risk={proprRisk}
+          account={proprAccount}
+          provider="propr"
+          symbol="XAUUSD"
+          defaultSpace="propr"
+          proprSnapshot={{
+            configured: true,
+            fetchedAt: Date.now(),
+            stale: false,
+            env: "live",
+            health: null,
+            user: null,
+            accounts: [],
+            selectedAccountId: "urn:prp-account:test",
+            selectedAccount: {
+              accountId: "urn:prp-account:test",
+              kind: "challenge",
+              status: "active",
+              label: "Propr $5k",
+              exchange: "hyperliquid",
+              currency: "USDC",
+              initialBalance: 5000,
+              phaseStartingBalance: 5000,
+              balance: 5000,
+              highWaterMark: 5040,
+              crossPositionMargin: 0,
+              crossOrderMargin: 0,
+              isolatedPositionMargin: 907.5,
+              isolatedOrderMargin: 0,
+              drawdownType: "static",
+              maxDrawdownPercent: 6,
+              maxDailyLossPercent: 3,
+              profitTargetPercent: 10,
+              profitSplitPercent: null,
+              kycRequired: false,
+            },
+            dailyMetrics: null,
+            leverageLimits: { defaults: {}, overrides: {} },
+            openPositions: [
+              {
+                positionId: "urn:prp-pos:1",
+                accountId: "urn:prp-account:test",
+                exchange: "hyperliquid",
+                productType: "perp",
+                status: "open",
+                asset: "xyz:GOLD",
+                base: "GOLD",
+                quote: "USDC",
+                positionSide: "short",
+                leverage: "8",
+                marginMode: "isolated",
+                quantity: "2",
+                entryPrice: "3650",
+                markPrice: "3630",
+                unrealizedPnl: "40",
+                realizedPnl: "0",
+                marginUsed: "907.5",
+                notionalValue: "7260",
+              },
+            ],
+            closedPositions: [],
+            openOrders: [],
+            recentOrders: [],
+            trades: [],
+            derivedPositions: [],
+            derivedRisk: null,
+            marks: { "xyz:GOLD": 3630 },
+          }}
+        />
+      </QueryClientProvider>,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Giá trị vị thế");
+    expect(html).toContain("-2 GOLD");
+    expect(html).toContain("$7,260.00");
   });
 });

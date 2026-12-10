@@ -325,6 +325,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
           pending.fromRect.height / 2 -
           (toRect.top + toRect.height / 2);
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          layerEl.style.willChange = "transform";
           pinFlipAnimRef.current = layerEl.animate(
             [
               {
@@ -348,6 +349,10 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
           );
           pinFlipAnimRef.current.onfinish = () => {
             pinFlipAnimRef.current = null;
+            layerEl.style.willChange = "";
+          };
+          pinFlipAnimRef.current.oncancel = () => {
+            layerEl.style.willChange = "";
           };
         }
       }
@@ -356,6 +361,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
 
     pinFlipAnimRef.current?.cancel();
     pinFlipAnimRef.current = null;
+    if (layerEl) layerEl.style.willChange = "";
     handleRevealAnimRef.current?.cancel();
     handleRevealAnimRef.current = null;
   }, [pinned, prefersReducedMotion]);
@@ -487,8 +493,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 }
               : {
                   opacity: 0,
-                  y: embedded ? 10 : 14,
-                  scale: 0.96,
+                  y: embedded ? 6 : 8,
+                  scale: 1,
                 }
         }
         transition={
@@ -497,8 +503,14 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             : isUnpinning
               ? { duration: 0.16, ease: [0.32, 0.72, 0, 1] }
               : isRevealed
-                ? { type: "spring", visualDuration: 0.24, bounce: 0.1 }
-                : { type: "spring", visualDuration: 0.18, bounce: 0 }
+                ? {
+                    opacity: { duration: 0 },
+                    y: { type: "spring", visualDuration: 0.16, bounce: 0.06 },
+                  }
+                : {
+                    opacity: { duration: 0.12, ease: "easeOut" },
+                    y: { type: "spring", visualDuration: 0.16, bounce: 0 },
+                  }
         }
           className={cn(
             isInlinePinned
@@ -514,7 +526,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             isRevealed && !isUnpinning ? "pointer-events-auto" : "pointer-events-none",
           )}
         >
-          <div ref={pinGlideLayerRef} className="will-change-transform">
+          <div ref={pinGlideLayerRef}>
             <NavigationMenu
             variant="dock"
             side="top"

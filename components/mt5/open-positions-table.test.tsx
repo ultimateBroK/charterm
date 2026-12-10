@@ -119,4 +119,80 @@ describe("OpenPositionsTable", () => {
     expect(html).toContain('data-slot="trade-chronometer"');
     expect(html).not.toContain("⏱️");
   });
+
+  it("renders Propr Position Value in deck, table, and card variants", () => {
+    const proprAccount: Mt5AccountSummary = {
+      ...mockAccount,
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      currency: "USDC",
+    };
+    const proprPositions: Mt5Position[] = [
+      {
+        ticket: 202,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 1.5,
+        openPrice: 3700,
+        currentPrice: 3720,
+        sl: 3680,
+        tp: 3760,
+        profit: 30,
+        swap: 0,
+        commission: -1.5,
+        openTime: "2026-10-23T12:30:00.000Z",
+      },
+    ];
+    // 1.5 * 3720 = $5,580.00; SL 3680 => -$30.00; TP 3760 => +$90.00
+    const deckHtml = renderToString(
+      <OpenPositionsTable
+        positions={proprPositions}
+        account={proprAccount}
+        variant="terminal"
+        viewMode="deck"
+        locale="en"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(deckHtml).toContain("<article");
+    expect(deckHtml).toContain('data-slot="position-deck-row"');
+    expect(deckHtml).toContain("divide-y divide-border/40");
+    expect(deckHtml).not.toContain("SL ↔ TP Corridor");
+    expect(deckHtml).toContain('data-slot="propr-position-value"');
+    expect(deckHtml).toContain("Position Value");
+    expect(deckHtml).toContain("Entry → Current:");
+    expect(deckHtml).toContain("Stop Loss");
+    expect(deckHtml).toContain("Take Profit");
+    expect(deckHtml).toContain("40.00 pts");
+    expect(deckHtml).toContain("equity");
+    expect(deckHtml).toContain("$5,580.00");
+    expect(deckHtml).toContain("-$30.00");
+    expect(deckHtml).toContain("+$90.00");
+
+    const tableHtml = renderToString(
+      <OpenPositionsTable
+        positions={proprPositions}
+        account={proprAccount}
+        variant="terminal"
+        viewMode="table"
+        locale="en"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(tableHtml).toContain("Position Value");
+    expect(tableHtml).toContain("$5,580.00");
+    expect(tableHtml).toContain("-$30.00");
+    expect(tableHtml).toContain("+$90.00");
+
+    const cardHtml = renderToString(
+      <OpenPositionsTable
+        positions={proprPositions}
+        account={proprAccount}
+        variant="card"
+        locale="vi"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(cardHtml).toContain("Giá trị vị thế");
+    expect(cardHtml).toContain("$5,580.00");
+    expect(cardHtml).toContain("-$30.00");
+    expect(cardHtml).toContain("+$90.00");
+  });
 });

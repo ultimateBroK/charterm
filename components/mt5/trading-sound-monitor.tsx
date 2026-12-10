@@ -25,6 +25,7 @@ import {
   PROPR_ORDERS_CHANGED_EVENT,
   type ProprOrdersMutationDetail,
 } from "@/lib/propr/optimistic-sync";
+import { subscribeProprStream } from "@/lib/propr/stream-client";
 import {
   mapProprMutationToTradeEvent,
   mapProprWsEventToTradeEvent,
@@ -523,14 +524,12 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     }
 
     let es: EventSource | null = null;
-    let proprEs: EventSource | null = null;
+    let proprUnsub: (() => void) | null = null;
     let reconnectTimer: number | null = null;
-    let proprReconnectTimer: number | null = null;
     let closed = false;
     let currentBootId: string | null = null;
     let lastSeq: number | null = null;
     let backoffMs = 2000;
-    let proprBackoffMs = 3000;
     let proprSeq = 0;
 
     const pushToast = (evt: Mt5TradeEvent) => {
@@ -681,34 +680,17 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     window.addEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
 
     const connectProprStream = () => {
-      if (closed || proprEs) return;
-      proprEs = new EventSource("/api/propr/stream");
-      proprEs.onmessage = (evt) => {
-        proprBackoffMs = 3000;
-        try {
-          const parsed = JSON.parse(evt.data) as ProprWsEvent;
-          if (!parsed?.type) return;
-          const mapped = mapProprWsEventToTradeEvent(parsed);
-          if (!mapped) return;
-          playProprEvent(mapped.event, mapped.dedupeKeys, false);
-        } catch {
-          // ignore malformed event
-        }
-      };
-      proprEs.onerror = () => {
-        if (closed) return;
-        proprEs?.close();
-        proprEs = null;
-        if (proprReconnectTimer !== null) window.clearTimeout(proprReconnectTimer);
-        proprReconnectTimer = window.setTimeout(() => {
-          proprBackoffMs = Math.min(30_000, Math.round(proprBackoffMs * 1.5));
-          void ensureProprStream();
-        }, proprBackoffMs);
-      };
+      if (closed || proprUnsub) return;
+      proprUnsub = subscribeProprStream((parsed: ProprWsEvent) => {
+        if (!parsed?.type) return;
+        const mapped = mapProprWsEventToTradeEvent(parsed);
+        if (!mapped) return;
+        playProprEvent(mapped.event, mapped.dedupeKeys, false);
+      });
     };
 
     const ensureProprStream = async () => {
-      if (closed || proprEs) return;
+      if (closed || proprUnsub) return;
       try {
         const res = await fetch("/api/propr/config");
         if (!res.ok) return;
@@ -803,9 +785,9 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       window.removeEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
       window.removeEventListener("charterm:settings-changed", onSettingsChanged);
       es?.close();
-      proprEs?.close();
+      proprUnsub?.();
+      proprUnsub = null;
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
-      if (proprReconnectTimer !== null) window.clearTimeout(proprReconnectTimer);
       channel?.close();
     };
   }, []);

@@ -24,6 +24,36 @@ export interface PositionCorridorMetrics {
 }
 
 /**
+ * Computes exact linear SL and TP estimated USD PnL for unit-quoted positions (e.g. Propr).
+ */
+export function computeEstimatedSlTpPnl(
+  pos: Pick<Mt5Position, "type" | "openPrice" | "sl" | "tp" | "volume">,
+): { estSlPnl: number | null; estTpPnl: number | null } {
+  const qty = Math.abs(pos.volume);
+  if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(pos.openPrice) || pos.openPrice <= 0) {
+    return { estSlPnl: null, estTpPnl: null };
+  }
+  const dir = pos.type.toUpperCase() === "BUY" ? 1 : -1;
+  const hasSl = Number.isFinite(pos.sl) && pos.sl > 0 && Math.abs(pos.openPrice - pos.sl) > 1e-9;
+  const hasTp = Number.isFinite(pos.tp) && pos.tp > 0 && Math.abs(pos.tp - pos.openPrice) > 1e-9;
+  return {
+    estSlPnl: hasSl ? dir * (pos.sl - pos.openPrice) * qty : null,
+    estTpPnl: hasTp ? dir * (pos.tp - pos.openPrice) * qty : null,
+  };
+}
+
+export function formatEstimatedPnlUsd(val: number): string {
+  if (!Number.isFinite(val)) return "";
+  const abs = Math.abs(val);
+  if (abs < 0.005) return "$0.00";
+  const sign = val > 0 ? "+" : "-";
+  return `${sign}$${abs.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/**
  * Computes exact SL <-> Entry <-> Current <-> TP corridor geometry & R-multiple.
  * Always normalizes direction so left = SL (0.0) and right = TP (1.0) for both BUY and SELL.
  */
@@ -94,6 +124,9 @@ export interface PositionRangeCorridorProps {
   decimals: number;
   locale?: "vi" | "en";
   compact?: boolean;
+  showEstimatedPnl?: boolean;
+  fullLabels?: boolean;
+  headerLead?: React.ReactNode;
   className?: string;
 }
 
@@ -102,9 +135,19 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
   decimals,
   locale = "en",
   compact = false,
+  showEstimatedPnl = false,
+  fullLabels = false,
+  headerLead,
   className,
 }: PositionRangeCorridorProps) {
   const m = React.useMemo(() => computePositionCorridor(position), [position]);
+  const { estSlPnl, estTpPnl } = React.useMemo(
+    () =>
+      showEstimatedPnl
+        ? computeEstimatedSlTpPnl(position)
+        : { estSlPnl: null, estTpPnl: null },
+    [showEstimatedPnl, position],
+  );
   const isVi = locale === "vi";
 
   const formatPx = (px: number) =>
@@ -117,8 +160,43 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
 
   const tpLabel =
     m.tpProgressPct !== null
-      ? `${Math.round(m.tpProgressPct)}% → TP`
+      ? fullLabels
+        ? isVi
+          ? `${Math.round(m.tpProgressPct)}% tới Chốt lời`
+          : `${Math.round(m.tpProgressPct)}% to Target`
+        : `${Math.round(m.tpProgressPct)}% → TP`
       : null;
+
+  const slDistLabel = m.hasSl
+    ? `${Math.abs(position.currentPrice - position.sl).toFixed(decimals)} ${isVi ? "điểm" : "pts"}`
+    : null;
+  const tpDistLabel = m.hasTp
+    ? `${Math.abs(position.tp - position.currentPrice).toFixed(decimals)} ${isVi ? "điểm" : "pts"}`
+    : null;
+
+  const slText = fullLabels ? (isVi ? "Cắt lỗ" : "Stop Loss") : "SL";
+  const tpText = fullLabels ? (isVi ? "Chốt lời" : "Take Profit") : "TP";
+  const noSlText = fullLabels
+    ? isVi
+      ? "Chưa đặt Cắt lỗ"
+      : "No Stop Loss"
+    : isVi
+      ? "Không SL"
+      : "No SL";
+  const openTpText = fullLabels
+    ? isVi
+      ? "Chưa đặt Chốt lời"
+      : "Open Target"
+    : isVi
+      ? "Chưa đặt TP"
+      : "Open TP";
+  const unbracketedText = fullLabels
+    ? isVi
+      ? "Chưa đặt Cắt lỗ / Chốt lời"
+      : "No Stop Loss / Take Profit"
+    : isVi
+      ? "Chưa đặt khung SL/TP"
+      : "Unbracketed";
 
   // Compact variant for Table mode
   if (compact) {
@@ -167,57 +245,74 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
   }
 
   // Full Execution Deck corridor
+  const rMetricNode = rLabel ? (
+    <span
+      className={cn(
+        "px-1.5 py-0.5 rounded-[4px] font-semibold border",
+        (m.rMultiple ?? 0) >= 0
+          ? "bg-bull/10 text-bull border-bull/25"
+          : "bg-bear/10 text-bear border-bear/25",
+      )}
+    >
+      {rLabel}
+    </span>
+  ) : (
+    <span className="px-1.5 py-0.5 rounded-[4px] border border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
+      {noSlText}
+    </span>
+  );
+
+  const rrMetricNode =
+    m.plannedRr !== null ? (
+      <span className="text-[10.5px] text-muted-foreground/80">
+        {fullLabels ? (isVi ? "Tỷ lệ " : "Ratio ") : ""}1:{m.plannedRr.toFixed(1)}
+      </span>
+    ) : null;
+
+  const tpProgressNode = tpLabel ? (
+    <span
+      className={cn(
+        "font-medium",
+        (m.tpProgressPct ?? 0) >= 75
+          ? "text-bull"
+          : (m.tpProgressPct ?? 0) < 0
+            ? "text-bear/90"
+            : "text-foreground/85",
+      )}
+    >
+      {tpLabel}
+    </span>
+  ) : (
+    <span className="text-[10px] text-muted-foreground/70">
+      {openTpText}
+    </span>
+  );
+
   return (
     <div
       data-slot="position-corridor"
-      className={cn("flex flex-col gap-1.5 min-w-0 w-full select-none", className)}
+      className={cn("flex flex-col gap-1 min-w-0 w-full select-none", className)}
     >
-      {/* Top Telemetry Row: R-Multiple + TP Progress */}
-      <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] tabular-nums leading-none">
-        <div className="flex items-center gap-1.5 min-w-0">
-          {rLabel ? (
-            <span
-              className={cn(
-                "px-1.5 py-0.5 rounded-[4px] font-semibold border",
-                (m.rMultiple ?? 0) >= 0
-                  ? "bg-bull/10 text-bull border-bull/25"
-                  : "bg-bear/10 text-bear border-bear/25",
-              )}
-            >
-              {rLabel}
-            </span>
-          ) : (
-            <span className="px-1.5 py-0.5 rounded-[4px] border border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
-              {isVi ? "Không SL" : "No SL"}
-            </span>
-          )}
-          {m.plannedRr !== null && (
-            <span className="text-[10px] text-muted-foreground/70 hidden xl:inline">
-              1:{m.plannedRr.toFixed(1)}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {tpLabel ? (
-            <span
-              className={cn(
-                "font-medium",
-                (m.tpProgressPct ?? 0) >= 75
-                  ? "text-bull"
-                  : (m.tpProgressPct ?? 0) < 0
-                    ? "text-bear/90"
-                    : "text-foreground/80",
-              )}
-            >
-              {tpLabel}
-            </span>
-          ) : (
-            <span className="text-[10px] text-muted-foreground/70">
-              {isVi ? "Chưa đặt TP" : "Open TP"}
-            </span>
-          )}
-        </div>
+      {/* Top Telemetry Row: Lead Left | R-Multiple + Ratio + TP Progress Right */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10.5px] tabular-nums leading-none">
+        {headerLead ? (
+          <>
+            <div className="flex items-center gap-2 flex-wrap min-w-0">{headerLead}</div>
+            <div className="flex items-center gap-2 flex-wrap shrink-0 ml-auto">
+              {rMetricNode}
+              {rrMetricNode}
+              {tpProgressNode}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              {rMetricNode}
+              {rrMetricNode}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">{tpProgressNode}</div>
+          </>
+        )}
       </div>
 
       {/* Machined Ruler Rail */}
@@ -229,27 +324,67 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
           hasSl={m.hasSl}
         />
       ) : (
-        <div className="relative h-2 flex items-center">
+        <div className="relative h-3 flex items-center">
           <div className="h-[3px] w-full rounded-full bg-border/45" />
-          <span className="absolute left-1/2 -translate-x-1/2 px-1.5 bg-background font-mono text-[9px] text-muted-foreground/70 uppercase tracking-wider">
-            {isVi ? "Chưa đặt khung SL/TP" : "Unbracketed"}
+          <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-[9.5px] text-muted-foreground/70 tracking-wider">
+            {unbracketedText}
           </span>
         </div>
       )}
 
-      {/* Bottom Anchor Prices: SL left | TP right */}
-      <div className="flex items-center justify-between gap-2 font-mono text-[10px] tabular-nums leading-none">
-        <span className="inline-flex items-center gap-1 text-muted-foreground/75 truncate">
-          <span className="text-[9px] uppercase tracking-wider text-bear/70">SL</span>
-          <span className={cn(m.hasSl ? "text-bear/90" : "text-muted-foreground/50")}>
+      {/* Bottom Anchor Prices + Estimated PnL + Distance: SL left | TP right */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10.5px] tabular-nums leading-none">
+        <span
+          className="inline-flex items-center gap-1 text-muted-foreground/80 min-w-0"
+          title={
+            estSlPnl !== null
+              ? `${isVi ? "Ước tính khi chạm Cắt lỗ" : "Est. Profit/Loss at Stop Loss"}: ${formatEstimatedPnlUsd(estSlPnl)}`
+              : undefined
+          }
+        >
+          <span className="text-[10px] tracking-wide text-bear/80">{slText}</span>
+          <span className={cn("font-medium", m.hasSl ? "text-bear/95" : "text-muted-foreground/50")}>
             {formatPx(position.sl)}
           </span>
+          {estSlPnl !== null && (
+            <span
+              className={cn(
+                "font-medium",
+                estSlPnl >= 0 ? "text-bull/85" : "text-bear/85",
+              )}
+            >
+              ({formatEstimatedPnlUsd(estSlPnl)})
+            </span>
+          )}
+          {fullLabels && slDistLabel && (
+            <span className="text-muted-foreground/65">· {slDistLabel}</span>
+          )}
         </span>
-        <span className="inline-flex items-center gap-1 text-muted-foreground/75 truncate">
-          <span className="text-[9px] uppercase tracking-wider text-bull/70">TP</span>
-          <span className={cn(m.hasTp ? "text-bull/90" : "text-muted-foreground/50")}>
+        <span
+          className="inline-flex items-center gap-1 text-muted-foreground/80 min-w-0 ml-auto"
+          title={
+            estTpPnl !== null
+              ? `${isVi ? "Ước tính khi chạm Chốt lời" : "Est. Profit/Loss at Take Profit"}: ${formatEstimatedPnlUsd(estTpPnl)}`
+              : undefined
+          }
+        >
+          <span className="text-[10px] tracking-wide text-bull/80">{tpText}</span>
+          <span className={cn("font-medium", m.hasTp ? "text-bull/95" : "text-muted-foreground/50")}>
             {formatPx(position.tp)}
           </span>
+          {estTpPnl !== null && (
+            <span
+              className={cn(
+                "font-medium",
+                estTpPnl >= 0 ? "text-bull/85" : "text-bear/85",
+              )}
+            >
+              ({formatEstimatedPnlUsd(estTpPnl)})
+            </span>
+          )}
+          {fullLabels && tpDistLabel && (
+            <span className="text-muted-foreground/65">· {tpDistLabel}</span>
+          )}
         </span>
       </div>
     </div>
@@ -313,8 +448,8 @@ function CorridorBar({
       {/* Entry reference notch */}
       <span
         className={cn(
-          "absolute -translate-x-1/2 w-[1.5px] rounded-full bg-foreground/65 pointer-events-none",
-          compact ? "h-2" : "h-2.5",
+          "absolute -translate-x-1/2 rounded-full bg-foreground/70 pointer-events-none",
+          compact ? "w-[1.5px] h-2" : "w-[1.5px] h-2.5",
         )}
         style={{ left: `${entryPct}%` }}
       />

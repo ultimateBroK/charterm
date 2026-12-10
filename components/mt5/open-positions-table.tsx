@@ -9,6 +9,7 @@ import type {
   ProprOrder,
   ProprPosition,
 } from "@/lib/propr/types";
+import { resolveProprPositionValue, toFiniteNumber } from "@/lib/propr/metrics";
 import { hashProprIdToNumber, toChartermDisplaySymbol } from "@/lib/propr/mt5-adapter";
 import { getProprBaseUnit, isProprAccount, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { parseTimeToUtcMs } from "@/lib/telegram/formatters";
@@ -24,7 +25,11 @@ import {
   VolumeDisplay,
 } from "@/components/trading/trading-atoms";
 import { TradeChronometer } from "@/components/trading/trade-chronometer";
-import { PositionRangeCorridor } from "@/components/trading/position-range-corridor";
+import {
+  computeEstimatedSlTpPnl,
+  formatEstimatedPnlUsd,
+  PositionRangeCorridor,
+} from "@/components/trading/position-range-corridor";
 import { ProprPositionActions } from "@/components/mt5/propr-position-actions";
 
 export type PositionsViewMode = "deck" | "table";
@@ -179,6 +184,21 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     [positions, isPropr, variant],
   );
 
+  const totalPositionValue = useMemo(() => {
+    if (!isPropr) return 0;
+    let total = 0;
+    for (const p of positions) {
+      const matched = proprMatchByTicket.get(p.ticket);
+      total += resolveProprPositionValue({
+        quantity: p.volume,
+        markPrice: p.currentPrice,
+        entryPrice: p.openPrice,
+        fallbackNotional: matched?.notionalValue,
+      });
+    }
+    return total;
+  }, [isPropr, positions, proprMatchByTicket]);
+
   const equityBase =
     account && Number.isFinite(account.equity) && account.equity > 0
       ? account.equity
@@ -242,6 +262,56 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           />
         ),
       },
+      ...(isPropr
+        ? [
+            {
+              id: "positionValue",
+              header: isVi ? "Giá trị vị thế" : "Position Value",
+              headerClassName: "whitespace-nowrap",
+              cell: (pos: Mt5Position) => {
+                const proprPos = proprMatchByTicket.get(pos.ticket);
+                const val = resolveProprPositionValue({
+                  quantity: pos.volume,
+                  markPrice: pos.currentPrice,
+                  entryPrice: pos.openPrice,
+                  fallbackNotional: proprPos?.notionalValue,
+                });
+                const lev = proprPos ? toFiniteNumber(proprPos.leverage, 0) : 0;
+                const margin = proprPos ? toFiniteNumber(proprPos.marginUsed, 0) : 0;
+                return (
+                  <div
+                    className="inline-flex flex-col items-start font-mono tabular-nums leading-tight"
+                    title={
+                      margin > 0 && lev > 0
+                        ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)} · ${lev}x`
+                        : undefined
+                    }
+                  >
+                    <span className="font-semibold text-foreground text-[11px]">
+                      <RollingNumber
+                        value={val}
+                        format={{
+                          style: "currency",
+                          currency: "USD",
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }}
+                        duration={260}
+                      />
+                    </span>
+                    {(margin > 0 || lev > 0) && (
+                      <span className="text-[10px] text-muted-foreground/80">
+                        {margin > 0 ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)}` : ""}
+                        {margin > 0 && lev > 0 ? " · " : ""}
+                        {lev > 0 ? `${lev}x` : ""}
+                      </span>
+                    )}
+                  </div>
+                );
+              },
+            } satisfies ColumnDef<Mt5Position>,
+          ]
+        : []),
       {
         id: "openPrice",
         header: m.openPrice,
@@ -286,10 +356,18 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         className: isTerminal ? undefined : "hidden md:table-cell",
         cell: (pos) => {
           const dec = getPositionDecimals(pos.symbol, pos.openPrice);
+          const { estSlPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estSlPnl: null };
           return (
-            <span className="font-mono text-bear/80 text-[11px] tabular-nums">
-              {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
-            </span>
+            <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
+              <span className="text-bear/85 text-[11px]">
+                {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
+              </span>
+              {estSlPnl !== null && (
+                <span className={cn("text-[10px]", estSlPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
+                  {formatEstimatedPnlUsd(estSlPnl)}
+                </span>
+              )}
+            </div>
           );
         },
       },
@@ -301,10 +379,18 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         className: isTerminal ? undefined : "hidden md:table-cell",
         cell: (pos) => {
           const dec = getPositionDecimals(pos.symbol, pos.openPrice);
+          const { estTpPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estTpPnl: null };
           return (
-            <span className="font-mono text-bull/80 text-[11px] tabular-nums">
-              {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
-            </span>
+            <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
+              <span className="text-bull/85 text-[11px]">
+                {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
+              </span>
+              {estTpPnl !== null && (
+                <span className={cn("text-[10px]", estTpPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
+                  {formatEstimatedPnlUsd(estTpPnl)}
+                </span>
+              )}
+            </div>
           );
         },
       },
@@ -430,12 +516,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   duration={240}
                 />
                 <span className="font-normal text-muted-foreground">
-                  {isVi ? "vị thế" : "pos"}
+                  {isVi ? "vị thế" : "positions"}
                 </span>
               </span>
               <span className="text-border/80">|</span>
               <span>
-                {isPropr ? (isVi ? "Tổng KL" : "Total Size") : m.totalLots}:{" "}
+                {isPropr ? (isVi ? "Tổng khối lượng" : "Total Size") : m.totalLots}:{" "}
                 <VolumeDisplay
                   volume={totalVolume}
                   unit={volumeSummary.unitLabel || "none"}
@@ -445,6 +531,26 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   className="font-semibold text-foreground"
                 />
               </span>
+              {isPropr && positions.length > 0 && (
+                <>
+                  <span className="text-border/80">|</span>
+                  <span>
+                    {isVi ? "Giá trị vị thế" : "Position Value"}:{" "}
+                    <span className="font-mono font-semibold text-foreground tabular-nums">
+                      <RollingNumber
+                        value={totalPositionValue}
+                        format={{
+                          style: "currency",
+                          currency: "USD",
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }}
+                        duration={260}
+                      />
+                    </span>
+                  </span>
+                </>
+              )}
               <span className="text-border/80">|</span>
               <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
                 <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
@@ -465,358 +571,308 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         )}
 
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {/* Mobile Compact Deck Cards (< sm) */}
-          <div className="sm:hidden flex-1 min-h-0 overflow-auto scrollbar-thin p-2 space-y-2">
-            {sortedPositions.length === 0 ? (
-              <TerminalEmptyPositions
-                hasFilter={effectiveSearchTerm.trim().length > 0}
-                emptyText={m.noPositions}
-                isVi={isVi}
-              />
-            ) : (
-              sortedPositions.map((pos, idx) => {
-                const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
-                const isBuy = pos.type.toUpperCase() === "BUY";
-                const equityPct = equityBase ? (pos.profit / equityBase) * 100 : null;
-                return (
-                  <div
-                    key={pos.ticket ? `m-pos-${pos.ticket}-${idx}` : `m-pos-${idx}`}
-                    className="relative overflow-hidden rounded-lg border border-border/60 bg-card/55 px-3 py-2.5 flex flex-col gap-2"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute inset-y-0 left-0 w-[2.5px]",
-                        isBuy ? "bg-bull" : "bg-bear",
-                      )}
+          {(() => {
+            const renderPositionSpectrumCard = (
+              pos: Mt5Position,
+              idx: number,
+              keyPrefix: "m" | "d",
+            ) => {
+              const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
+              const isBuy = pos.type.toUpperCase() === "BUY";
+              const delta = getSignedPriceDelta(pos);
+              const equityPct = equityBase ? (pos.profit / equityBase) * 100 : null;
+              const netFees = (pos.swap || 0) + (pos.commission || 0);
+              const hasFees = Math.abs(netFees) >= 0.01;
+              const matchedProprPos = proprMatchByTicket.get(pos.ticket);
+              const posValue = isPropr
+                ? resolveProprPositionValue({
+                    quantity: pos.volume,
+                    markPrice: pos.currentPrice,
+                    entryPrice: pos.openPrice,
+                    fallbackNotional: matchedProprPos?.notionalValue,
+                  })
+                : 0;
+              const posLev = matchedProprPos ? toFiniteNumber(matchedProprPos.leverage, 0) : 0;
+              const posMargin = matchedProprPos ? toFiniteNumber(matchedProprPos.marginUsed, 0) : 0;
+
+              const entryMarkLead = (
+                <span className="inline-flex items-center gap-1.5 flex-wrap font-mono text-[11px] tabular-nums leading-none">
+                  <span className="font-sans text-muted-foreground/85">
+                    {isVi ? "Giá vào → Hiện tại:" : "Entry → Current:"}
+                  </span>
+                  <span className="text-muted-foreground/85">{pos.openPrice.toFixed(dec)}</span>
+                  <ArrowRightIcon className="size-2.5 text-muted-foreground/50 shrink-0" />
+                  <span className="font-semibold text-foreground">
+                    <RollingNumber
+                      value={pos.currentPrice}
+                      format={{
+                        minimumFractionDigits: dec,
+                        maximumFractionDigits: dec,
+                        useGrouping: false,
+                      }}
+                      duration={260}
                     />
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {onSelectSymbol ? (
-                          <Button
-                            type="button"
-                            variant="link"
-                            size="sm"
-                            onClick={() => onSelectSymbol(pos.symbol)}
-                            className="min-h-7 h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary touch-manipulation"
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[10.5px] font-medium",
+                      delta > 0
+                        ? "text-bull/90"
+                        : delta < 0
+                          ? "text-bear/90"
+                          : "text-muted-foreground",
+                    )}
+                  >
+                    ({delta >= 0 ? "+" : ""}
+                    {delta.toFixed(dec)} {isVi ? "điểm" : "points"})
+                  </span>
+                </span>
+              );
+
+              return (
+                <article
+                  key={
+                    pos.ticket
+                      ? `${keyPrefix}-pos-${pos.ticket}-${idx}`
+                      : `${keyPrefix}-pos-${idx}`
+                  }
+                  data-slot={keyPrefix === "d" ? "position-deck-row" : undefined}
+                  onClick={onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
+                  className={cn(
+                    "group relative overflow-hidden rounded-lg border border-border/55 bg-card/55 transition-[background-color,border-color] duration-150",
+                    "flex flex-col divide-y divide-border/40",
+                    "hover:bg-card/90 hover:border-border-strong/80",
+                    onSelectSymbol && "cursor-pointer",
+                  )}
+                >
+                  {/* Semantic Directional Left Rail */}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute inset-y-2 left-0 w-[3px] rounded-r-full opacity-85 group-hover:opacity-100 transition-opacity",
+                      isBuy ? "bg-bull" : "bg-bear",
+                    )}
+                  />
+
+                  {/* Band 1: Identity + Hero PnL + Execution Actions */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-1.5 pl-4 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      {onSelectSymbol ? (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectSymbol(pos.symbol);
+                          }}
+                          className="min-h-5 sm:min-h-0 h-auto p-0 font-mono text-[13.5px] font-bold tracking-tight text-foreground hover:not-disabled:text-primary touch-manipulation"
+                        >
+                          {pos.symbol}
+                        </Button>
+                      ) : (
+                        <span className="font-mono text-[13.5px] font-bold tracking-tight text-foreground">
+                          {pos.symbol}
+                        </span>
+                      )}
+                      <DirectionBadge type={pos.type} size="xs" />
+                      <VolumeDisplay
+                        volume={pos.volume}
+                        unit={isPropr ? getProprBaseUnit(pos.symbol) : "Lot"}
+                        size="xs"
+                        className="font-mono font-semibold text-foreground"
+                      />
+                      {isPropr && posLev > 0 && (
+                        <span
+                          className="px-1.5 py-0.5 rounded bg-muted/40 border border-border/50 font-mono text-[10px] tabular-nums leading-none text-muted-foreground"
+                          title={isVi ? "Đòn bẩy" : "Leverage"}
+                        >
+                          {posLev}x
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 ml-auto shrink-0">
+                      <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                        <PnlDisplay
+                          value={pos.profit}
+                          size="sm"
+                          animated
+                          className="font-bold leading-none"
+                        />
+                        {equityPct !== null && (
+                          <span
+                            className={cn(
+                              "text-[10.5px] leading-none font-medium",
+                              equityPct > 0
+                                ? "text-bull/85"
+                                : equityPct < 0
+                                  ? "text-bear/85"
+                                  : "text-muted-foreground",
+                            )}
                           >
-                            {pos.symbol}
-                          </Button>
-                        ) : (
-                          <span className="font-mono font-bold text-foreground">
-                            {pos.symbol}
+                            {equityPct >= 0 ? "+" : ""}
+                            {equityPct.toFixed(2)}% {isVi ? "tài khoản" : "equity"}
                           </span>
                         )}
-                        <DirectionBadge type={pos.type} size="xs" />
-                        <VolumeDisplay
-                          volume={pos.volume}
-                          unit={isPropr ? getProprBaseUnit(pos.symbol) : "L"}
-                          size="xs"
-                          className="font-semibold text-muted-foreground"
-                        />
                       </div>
-                      <PnlDisplay value={pos.profit} percent={equityPct} size="sm" animated />
-                    </div>
 
-                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-                      <span className="inline-flex items-center gap-1 truncate">
-                        <span>{pos.openPrice.toFixed(dec)}</span>
-                        <ArrowRightIcon className="size-2.5 opacity-60 shrink-0" />
-                        <span className="font-semibold text-foreground">
-                          <RollingNumber
-                            value={pos.currentPrice}
-                            format={{
-                              minimumFractionDigits: dec,
-                              maximumFractionDigits: dec,
-                              useGrouping: false,
-                            }}
-                            duration={280}
-                          />
-                        </span>
-                      </span>
-                      <TradeChronometer
-                        openTime={pos.openTime}
-                        endTime={nowMs}
-                        serverOffsetHours={serverOffsetHours}
-                        mode="live"
-                        locale={locale}
-                        compact
-                      />
+                      {canManageProprPositions && proprAccountId && matchedProprPos && (
+                        <ProprPositionActions
+                          position={pos}
+                          proprPosition={matchedProprPos}
+                          proprAccountId={proprAccountId}
+                          proprOpenOrders={proprOpenOrders}
+                          proprAccount={proprAccount}
+                          proprDailyMetrics={proprDailyMetrics}
+                          allProprPositions={proprPositions}
+                          account={account}
+                          isVi={isVi}
+                          onUpdated={onRefreshPropr}
+                        />
+                      )}
                     </div>
+                  </div>
 
+                  {/* Band 2: Full-Width Spatial Price Ladder */}
+                  <div className="px-3 py-2 pl-4 min-w-0">
                     <PositionRangeCorridor
                       position={pos}
                       decimals={dec}
                       locale={locale}
-                      compact
-                      className="max-w-none w-full"
+                      showEstimatedPnl={isPropr}
+                      fullLabels
+                      headerLead={entryMarkLead}
                     />
-                    {canManageProprPositions && proprAccountId && (() => {
-                      const proprPos = proprMatchByTicket.get(pos.ticket);
-                      if (!proprPos) return null;
-                      return (
-                        <div className="flex items-center justify-end pt-0.5">
-                          <ProprPositionActions
-                            position={pos}
-                            proprPosition={proprPos}
-                            proprAccountId={proprAccountId}
-                            proprOpenOrders={proprOpenOrders}
-                            proprAccount={proprAccount}
-                            proprDailyMetrics={proprDailyMetrics}
-                            allProprPositions={proprPositions}
-                            account={account}
-                            isVi={isVi}
-                            compact
-                            onUpdated={onRefreshPropr}
-                          />
-                        </div>
-                      );
-                    })()}
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Desktop Execution Deck (Default Terminal Mode) */}
-          {effectiveViewMode === "deck" ? (
-            <div
-              data-slot="positions-execution-deck"
-              className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
-            >
-              {sortedPositions.length === 0 ? (
-                <TerminalEmptyPositions
-                  hasFilter={effectiveSearchTerm.trim().length > 0}
-                  emptyText={m.noPositions}
-                  isVi={isVi}
-                />
-              ) : (
-                <>
-                  {/* Subtle Machined Column Guide */}
-                  <div
-                    className={cn(
-                      "shrink-0 grid items-center gap-3 px-4 py-1.5 border-b border-border/35 bg-background/70 text-[10px] font-mono uppercase tracking-[0.08em] text-muted-foreground/75",
-                      canManageProprPositions
-                        ? "grid-cols-[minmax(145px,1.05fr)_minmax(140px,1fr)_minmax(185px,1.6fr)_minmax(150px,1fr)_minmax(110px,0.85fr)_minmax(122px,auto)]"
-                        : "grid-cols-[minmax(150px,1.15fr)_minmax(145px,1.05fr)_minmax(195px,1.75fr)_minmax(168px,1.15fr)_minmax(118px,0.9fr)]",
-                    )}
-                  >
-                    <span>{m.symbol}</span>
-                    <span>{isVi ? "Giá vào → Hiện tại" : "Entry → Mark"}</span>
-                    <span>{isVi ? "Hành lang SL ↔ TP" : "SL ↔ TP Corridor"}</span>
-                    <span>{m.openTime}</span>
-                    <span className="text-right">{m.floatingPnl}</span>
-                    {canManageProprPositions && (
-                      <span className="text-right">{isVi ? "Lệnh" : "Actions"}</span>
-                    )}
                   </div>
 
-                  {/* Scrollable Position Strips */}
-                  <div
-                    role="region"
-                    aria-label={m.openPositionsTitle}
-                    tabIndex={0}
-                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin px-2.5 py-2 space-y-1.5"
-                  >
-                    {sortedPositions.map((pos, idx) => {
-                      const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
-                      const isBuy = pos.type.toUpperCase() === "BUY";
-                      const delta = getSignedPriceDelta(pos);
-                      const equityPct = equityBase ? (pos.profit / equityBase) * 100 : null;
-                      const netFees = (pos.swap || 0) + (pos.commission || 0);
-                      const hasFees = Math.abs(netFees) >= 0.01;
-                      const matchedProprPos = proprMatchByTicket.get(pos.ticket);
-
-                      return (
-                        <div
-                          key={pos.ticket ? `deck-pos-${pos.ticket}-${idx}` : `deck-pos-${idx}`}
-                          data-slot="position-deck-row"
-                          onClick={onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
-                          className={cn(
-                            "group relative overflow-hidden rounded-lg border border-border/50 bg-card/45 px-3.5 py-2.5 transition-[background-color,border-color] duration-150",
-                            "grid items-center gap-3",
-                            canManageProprPositions
-                              ? "grid-cols-[minmax(145px,1.05fr)_minmax(140px,1fr)_minmax(185px,1.6fr)_minmax(150px,1fr)_minmax(110px,0.85fr)_minmax(122px,auto)]"
-                              : "grid-cols-[minmax(150px,1.15fr)_minmax(145px,1.05fr)_minmax(195px,1.75fr)_minmax(168px,1.15fr)_minmax(118px,0.9fr)]",
-                            "hover:bg-card/85 hover:border-border-strong/75",
-                            onSelectSymbol && "cursor-pointer",
-                          )}
+                  {/* Band 3: Quiet Tabular Footer Strip */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1.5 pl-4 bg-muted/20 text-[10.5px] font-mono tabular-nums text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 min-w-0">
+                      {isPropr && posValue > 0 && (
+                        <span
+                          data-slot={keyPrefix === "d" ? "propr-position-value" : undefined}
+                          className="inline-flex items-center gap-1"
                         >
-                          {/* Semantic Directional Left Rail */}
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full transition-opacity",
-                              isBuy ? "bg-bull/85 group-hover:bg-bull" : "bg-bear/85 group-hover:bg-bear",
-                            )}
-                          />
-
-                          {/* Zone 1: Identity */}
-                          <div className="flex flex-col gap-1 min-w-0 pl-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {onSelectSymbol ? (
-                                <Button
-                                  type="button"
-                                  variant="link"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onSelectSymbol(pos.symbol);
-                                  }}
-                                  className="h-auto p-0 font-mono text-[12.5px] font-bold tracking-tight text-foreground hover:not-disabled:text-primary truncate"
-                                >
-                                  {pos.symbol}
-                                </Button>
-                              ) : (
-                                <span className="font-mono text-[12.5px] font-bold tracking-tight text-foreground truncate">
-                                  {pos.symbol}
-                                </span>
-                              )}
-                              <DirectionBadge type={pos.type} size="xs" />
-                            </div>
-                            <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground/80 tabular-nums">
-                              <VolumeDisplay
-                                volume={pos.volume}
-                                unit={isPropr ? getProprBaseUnit(pos.symbol) : "L"}
-                                size="xs"
-                                className="font-semibold text-foreground/85"
-                              />
-                              <span className="text-border-strong">·</span>
-                              <span className="truncate">#{pos.ticket}</span>
-                            </div>
-                          </div>
-
-                          {/* Zone 2: Entry -> Mark + Price Delta */}
-                          <div className="flex flex-col gap-1 min-w-0 font-mono tabular-nums">
-                            <div className="flex items-center gap-1.5 text-[11.5px] leading-none">
-                              <span className="text-muted-foreground/80">
-                                {pos.openPrice.toFixed(dec)}
-                              </span>
-                              <ArrowRightIcon className="size-2.5 text-muted-foreground/50 shrink-0" />
-                              <span className="font-semibold text-foreground">
-                                <RollingNumber
-                                  value={pos.currentPrice}
-                                  format={{
-                                    minimumFractionDigits: dec,
-                                    maximumFractionDigits: dec,
-                                    useGrouping: false,
-                                  }}
-                                  duration={260}
-                                />
-                              </span>
-                            </div>
-                            <span
-                              className={cn(
-                                "text-[10.5px] leading-none font-medium",
-                                delta > 0
-                                  ? "text-bull/85"
-                                  : delta < 0
-                                    ? "text-bear/85"
-                                    : "text-muted-foreground",
-                              )}
-                            >
-                              {delta >= 0 ? "+" : ""}
-                              {delta.toFixed(dec)} pts
-                            </span>
-                          </div>
-
-                          {/* Zone 3: Live SL <-> TP Corridor */}
-                          <PositionRangeCorridor
-                            position={pos}
-                            decimals={dec}
-                            locale={locale}
-                          />
-
-                          {/* Zone 4: Machined Live Chronometer */}
-                          <div className="min-w-0">
-                            <TradeChronometer
-                              openTime={pos.openTime}
-                              endTime={nowMs}
-                              serverOffsetHours={serverOffsetHours}
-                              mode="live"
-                              locale={locale}
-                              showOpenTime
+                          <span className="font-sans text-muted-foreground/85">
+                            {isVi ? "Giá trị vị thế" : "Position Value"}:
+                          </span>
+                          <strong className="font-semibold text-foreground">
+                            <RollingNumber
+                              value={posValue}
+                              format={{
+                                style: "currency",
+                                currency: "USD",
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              }}
+                              duration={260}
                             />
-                          </div>
+                          </strong>
+                        </span>
+                      )}
+                      {isPropr && posMargin > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <span className="font-sans text-muted-foreground/85">
+                            {isVi ? "Ký quỹ" : "Margin"}:
+                          </span>
+                          <strong className="font-medium text-foreground">
+                            ${posMargin.toFixed(2)}
+                          </strong>
+                        </span>
+                      )}
+                      {hasFees && (
+                        <span
+                          className="inline-flex items-center gap-1"
+                          title={isVi ? "Phí Swap + Hoa hồng" : "Swap + Commission"}
+                        >
+                          <span className="font-sans text-muted-foreground/85">
+                            {isVi ? "Phí" : "Fees"}:
+                          </span>
+                          <strong className="font-medium text-foreground">
+                            {netFees >= 0 ? "+" : "-"}${Math.abs(netFees).toFixed(2)}
+                          </strong>
+                        </span>
+                      )}
+                    </div>
 
-                          {/* Zone 5: Floating P/L + Equity % */}
-                          <div className="flex flex-col items-end gap-0.5 text-right min-w-0">
-                            <PnlDisplay
-                              value={pos.profit}
-                              size="md"
-                              animated
-                              className="font-semibold"
-                            />
-                            <div className="flex items-center justify-end gap-1.5 font-mono text-[10px] tabular-nums leading-none text-muted-foreground">
-                              {equityPct !== null && (
-                                <span
-                                  className={cn(
-                                    equityPct > 0
-                                      ? "text-bull/80"
-                                      : equityPct < 0
-                                        ? "text-bear/80"
-                                        : "text-muted-foreground",
-                                  )}
-                                >
-                                  {equityPct >= 0 ? "+" : ""}
-                                  {equityPct.toFixed(2)}% eq
-                                </span>
-                              )}
-                              {hasFees && (
-                                <>
-                                  {equityPct !== null && (
-                                    <span className="text-border-strong">·</span>
-                                  )}
-                                  <span title={isVi ? "Phí Swap + Hoa hồng" : "Swap + Commission"}>
-                                    {netFees >= 0 ? "+" : "-"}${Math.abs(netFees).toFixed(2)}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Zone 6: Propr TP/SL Edit & Close Controls */}
-                          {canManageProprPositions && proprAccountId && (
-                            <div className="flex items-center justify-end">
-                              {matchedProprPos ? (
-                                <ProprPositionActions
-                                  position={pos}
-                                  proprPosition={matchedProprPos}
-                                  proprAccountId={proprAccountId}
-                                  proprOpenOrders={proprOpenOrders}
-                                  proprAccount={proprAccount}
-                                  proprDailyMetrics={proprDailyMetrics}
-                                  allProprPositions={proprPositions}
-                                  account={account}
-                                  isVi={isVi}
-                                  compact
-                                  onUpdated={onRefreshPropr}
-                                />
-                              ) : null}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 ml-auto shrink-0">
+                      <div title={m.openTime} aria-label={m.openTime}>
+                        <TradeChronometer
+                          openTime={pos.openTime}
+                          endTime={nowMs}
+                          serverOffsetHours={serverOffsetHours}
+                          mode="live"
+                          locale={locale}
+                          showOpenTime
+                          className="flex-row items-center gap-1.5 [&>div]:py-0.5 [&>div]:px-1.5 [&>div]:text-[10.5px]"
+                        />
+                      </div>
+                      <span className="text-muted-foreground/75">#{pos.ticket}</span>
+                    </div>
                   </div>
-                </>
-              )}
-            </div>
-          ) : (
-            /* Desktop Compact Table Mode */
-            <TradingTable
-              variant="terminal"
-              stickyHeader
-              maxHeight="100%"
-              scrollLabel={m.openPositionsTitle}
-              data={sortedPositions}
-              columns={columns}
-              rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
-              onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
-              emptyText={m.noPositions}
-              containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
-            />
-          )}
+                </article>
+              );
+            };
+
+            return (
+              <>
+                {/* Mobile Spatial Spectrum Cards (< sm) */}
+                <div className="sm:hidden flex-1 min-h-0 overflow-auto scrollbar-thin p-1.5 space-y-1.5">
+                  {sortedPositions.length === 0 ? (
+                    <TerminalEmptyPositions
+                      hasFilter={effectiveSearchTerm.trim().length > 0}
+                      emptyText={m.noPositions}
+                      isVi={isVi}
+                    />
+                  ) : (
+                    sortedPositions.map((pos, idx) => renderPositionSpectrumCard(pos, idx, "m"))
+                  )}
+                </div>
+
+                {/* Desktop Spatial Price Spectrum Deck (Default Non-Table Mode) */}
+                {effectiveViewMode === "deck" ? (
+                  <div
+                    data-slot="positions-execution-deck"
+                    className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
+                  >
+                    {sortedPositions.length === 0 ? (
+                      <TerminalEmptyPositions
+                        hasFilter={effectiveSearchTerm.trim().length > 0}
+                        emptyText={m.noPositions}
+                        isVi={isVi}
+                      />
+                    ) : (
+                      <div
+                        role="region"
+                        aria-label={m.openPositionsTitle}
+                        tabIndex={0}
+                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2 space-y-1.5"
+                      >
+                        {sortedPositions.map((pos, idx) =>
+                          renderPositionSpectrumCard(pos, idx, "d"),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* Desktop Compact Table Mode */
+                  <TradingTable
+                    variant="terminal"
+                    stickyHeader
+                    maxHeight="100%"
+                    scrollLabel={m.openPositionsTitle}
+                    data={sortedPositions}
+                    columns={columns}
+                    rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
+                    onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
+                    emptyText={m.noPositions}
+                    containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                  />
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
     );
@@ -845,7 +901,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 format={{ maximumFractionDigits: 0 }}
                 duration={240}
               />{" "}
-              {isVi ? "vị thế" : "position(s)"} | {isPropr ? (isVi ? "Tổng KL" : "Total Size") : m.totalLots}:{" "}
+              {isVi ? "vị thế" : "positions"} | {isPropr ? (isVi ? "Tổng khối lượng" : "Total Size") : m.totalLots}:{" "}
               <VolumeDisplay
                 volume={totalVolume}
                 unit={volumeSummary.unitLabel || "none"}
@@ -854,6 +910,24 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 animated
                 className="font-semibold text-foreground"
               />
+              {isPropr && positions.length > 0 && (
+                <>
+                  {" "}
+                  | {isVi ? "Giá trị vị thế" : "Position Value"}:{" "}
+                  <span className="font-mono font-semibold text-foreground tabular-nums">
+                    <RollingNumber
+                      value={totalPositionValue}
+                      format={{
+                        style: "currency",
+                        currency: "USD",
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }}
+                      duration={260}
+                    />
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>

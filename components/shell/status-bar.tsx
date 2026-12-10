@@ -280,11 +280,17 @@ export const StatusBar = memo(function StatusBar({
                 <span
                   className={cn(
                     "inline-flex items-baseline font-mono tabular-nums text-[11px]",
-                    pingMs < 50
-                      ? "text-muted-foreground/85"
-                      : pingMs < 150
-                        ? "text-warn"
-                        : "text-bear",
+                    isProprProvider
+                      ? pingMs < 300
+                        ? "text-muted-foreground/85"
+                        : pingMs < 600
+                          ? "text-warn"
+                          : "text-bear"
+                      : pingMs < 50
+                        ? "text-muted-foreground/85"
+                        : pingMs < 150
+                          ? "text-warn"
+                          : "text-bear",
                   )}
                 >
                   <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />

@@ -10,7 +10,7 @@ import type {
   ProprOrderSide,
   ProprPosition,
 } from "@/lib/propr/types";
-import { deriveProprLiveMetrics, toFiniteNumber } from "@/lib/propr/metrics";
+import { deriveProprLiveMetrics, resolveProprPositionValue, toFiniteNumber } from "@/lib/propr/metrics";
 import { resolveProprAsset } from "@/lib/propr/symbol-map";
 import { emitProprOrdersChanged } from "@/lib/propr/optimistic-sync";
 import { unlockTradingAudio } from "@/lib/audio/trading-sound";
@@ -69,6 +69,12 @@ export function ProprPositionActions({
     position.currentPrice > 0
       ? position.currentPrice
       : toFiniteNumber(proprPosition.markPrice, entryPrice);
+  const positionValue = resolveProprPositionValue({
+    quantity: qty,
+    markPrice,
+    entryPrice,
+    fallbackNotional: proprPosition.notionalValue,
+  });
   const isLong = proprPosition.positionSide === "long";
   const side: ProprOrderSide = isLong ? "buy" : "sell";
 
@@ -281,14 +287,14 @@ export function ProprPositionActions({
           variant="outline"
           size="xs"
           onClick={() => setTpSlOpen(true)}
-          title={isVi ? "Chỉnh sửa TP / SL lệnh Propr" : "Edit TP / SL for Propr position"}
+          title={isVi ? "Chỉnh sửa Chốt lời / Cắt lỗ lệnh Propr" : "Edit Take Profit / Stop Loss for Propr position"}
           className={cn(
-            "h-6 px-2 gap-1 text-[10.5px] font-medium border-border/70 bg-card/70 hover:bg-card",
+            "h-6 px-2 gap-1 text-[10.5px] font-medium border-border/70 bg-card/70 hover:bg-card whitespace-nowrap",
             compact && "h-6 px-1.5 text-[10px]",
           )}
         >
           <SlidersHorizontalIcon className="size-3 text-muted-foreground" />
-          <span>TP/SL</span>
+          <span>{compact ? "TP/SL" : isVi ? "Chỉnh TP / SL" : "Edit TP / SL"}</span>
         </Button>
 
         <Button
@@ -306,11 +312,11 @@ export function ProprPositionActions({
                 : `Market close ${formatProprQuantity(qty)} ${assetMeta.base}`
           }
           className={cn(
-            "h-6 px-2 text-[10.5px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60",
+            "h-6 px-2 text-[10.5px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 whitespace-nowrap",
             compact && "h-6 px-1.5 text-[10px]",
           )}
         >
-          {closing ? "..." : isVi ? "Đóng" : "Close"}
+          {closing ? "..." : compact ? (isVi ? "Đóng" : "Close") : isVi ? "Đóng vị thế" : "Close Position"}
         </Button>
       </div>
 
@@ -343,6 +349,20 @@ export function ProprPositionActions({
                     <span className={cn("text-[11px] font-bold uppercase shrink-0", isLong ? "text-bull" : "text-bear")}>
                       {isLong ? "LONG" : "SHORT"}
                     </span>
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 min-w-0">
+                  <span className="text-foreground/70 shrink-0">
+                    {isVi ? "Giá trị vị thế" : "Position Value"}
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-foreground">
+                    {positionValue > 0
+                      ? `$${positionValue.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}`
+                      : "—"}
                   </span>
                 </div>
 

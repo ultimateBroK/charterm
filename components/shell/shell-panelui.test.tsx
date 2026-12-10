@@ -169,6 +169,8 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain("inert={!isRevealed}");
     expect(src).toContain("suppressOpenUntilRef");
     expect(src).toContain("document.activeElement.blur()");
+    expect(src).toContain("opacity: { duration: 0 }");
+    expect(src).not.toContain('ref={pinGlideLayerRef} className="will-change-transform"');
   });
 
   it("keeps SSR initial state deterministic and dispatches cockpit glide outside setIsSidebarCollapsed updater", () => {

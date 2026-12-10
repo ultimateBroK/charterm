@@ -29,6 +29,7 @@ import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { loadLabSettings, saveLabSettings } from "@/lib/lab-settings";
 import { emitProprOrdersChanged } from "@/lib/propr/optimistic-sync";
+import { subscribeProprStream } from "@/lib/propr/stream-client";
 import { unlockTradingAudio } from "@/lib/audio/trading-sound";
 import {
   deriveProprLiveMetrics,
@@ -487,44 +488,31 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   const [fetchedMark, setFetchedMark] = useState<number | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof EventSource === "undefined") return;
     if (!proprSnapshot?.configured || !active) return;
 
-    const es = new EventSource("/api/propr/stream");
-    const onMessage = (evt: MessageEvent) => {
-      try {
-        const parsed = JSON.parse(evt.data) as ProprWsEvent;
-        if (parsed.type === "mark.updated" && parsed.data?.marks) {
-          const marksMap = parsed.data.marks as Record<string, Record<string, unknown>>;
-          const hlMarks = marksMap.hyperliquid ?? marksMap;
-          const batch: Record<string, number> = {};
-          for (const [k, v] of Object.entries(hlMarks)) {
-            const num = typeof v === "number" ? v : Number(v);
-            if (Number.isFinite(num) && num > 0) batch[k] = num;
-          }
-          if (Object.keys(batch).length > 0) {
-            setLiveMarks((prev) => {
-              let changed = false;
-              for (const [k, v] of Object.entries(batch)) {
-                if (prev[k] !== v) {
-                  changed = true;
-                  break;
-                }
-              }
-              return changed ? { ...prev, ...batch } : prev;
-            });
-          }
+    return subscribeProprStream((parsed: ProprWsEvent) => {
+      if (parsed.type === "mark.updated" && parsed.data?.marks) {
+        const marksMap = parsed.data.marks as Record<string, Record<string, unknown>>;
+        const hlMarks = marksMap.hyperliquid ?? marksMap;
+        const batch: Record<string, number> = {};
+        for (const [k, v] of Object.entries(hlMarks)) {
+          const num = typeof v === "number" ? v : Number(v);
+          if (Number.isFinite(num) && num > 0) batch[k] = num;
         }
-      } catch {
-        /* ignore malformed SSE */
+        if (Object.keys(batch).length > 0) {
+          setLiveMarks((prev) => {
+            let changed = false;
+            for (const [k, v] of Object.entries(batch)) {
+              if (prev[k] !== v) {
+                changed = true;
+                break;
+              }
+            }
+            return changed ? { ...prev, ...batch } : prev;
+          });
+        }
       }
-    };
-    es.addEventListener("message", onMessage);
-    es.onmessage = onMessage;
-    return () => {
-      es.removeEventListener("message", onMessage);
-      es.close();
-    };
+    });
   }, [proprSnapshot?.configured, active]);
 
   // Margin & Leverage + dynamic asset trading meta state
@@ -1399,6 +1387,29 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   0 {assetMeta.base}
                 </span>
               )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <DottedMetricLabel
+                label={isVi ? "Giá trị vị thế" : "Position Value"}
+                tooltip={
+                  isVi
+                    ? `Tổng giá trị danh nghĩa (Notional) của vị thế ${assetMeta.base} đang mở theo Mark Price hiện tại.`
+                    : `Total notional USD value of your current open ${assetMeta.base} position at mark price.`
+                }
+              />
+              <span
+                className={cn(
+                  "font-sans font-semibold tabular-nums lining-nums",
+                  currentSymbolPosition && currentSymbolPosition.notionalValue > 0
+                    ? "text-foreground"
+                    : "text-muted-foreground",
+                )}
+              >
+                {currentSymbolPosition && currentSymbolPosition.notionalValue > 0
+                  ? formatUsd(currentSymbolPosition.notionalValue)
+                  : "—"}
+              </span>
             </div>
           </div>
 

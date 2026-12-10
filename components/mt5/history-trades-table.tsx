@@ -14,8 +14,10 @@ import {
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatSymbolPrice } from "@/lib/common/formatting";
 import { getInstrumentMeta } from "@/lib/forex/instruments";
+import { resolveProprPositionValue } from "@/lib/propr/metrics";
 import { getProprBaseUnit, isProprAccount } from "@/lib/propr/volume-unit";
 import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
+import type { PositionsViewMode } from "@/components/mt5/open-positions-table";
 import { AccountGrowthChart } from "@/components/mt5/account-growth-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -39,6 +41,7 @@ type HistoryTradesTableProps = {
   account?: Mt5AccountSummary;
   serverOffsetHours?: number;
   variant?: "card" | "terminal";
+  viewMode?: PositionsViewMode;
   className?: string;
   onSelectSymbol?: (symbol: string) => void;
   searchTerm?: string;
@@ -60,6 +63,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   account,
   serverOffsetHours,
   variant = "card",
+  viewMode: terminalViewMode,
   className,
   onSelectSymbol,
   searchTerm: externalSearchTerm,
@@ -72,6 +76,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
   const isPropr = isProprAccount(account);
+  const effectiveTerminalViewMode: PositionsViewMode =
+    variant === "terminal" ? (terminalViewMode ?? "deck") : "table";
 
   const [internalSearchTerm, setInternalSearchTerm] = useState("");
   const effectiveSearchTerm = externalSearchTerm !== undefined ? externalSearchTerm : internalSearchTerm;
@@ -83,16 +89,6 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const [autoPageSize, setAutoPageSize] = useState<number | null>(null);
   const effectivePageSize = autoPageSize ?? 10;
   const [page, setPage] = useState(1);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
-
-  useEffect(() => {
-    if (variant !== "terminal" || typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(max-width: 639px)");
-    const update = () => setIsMobileViewport(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, [variant]);
 
   const tableStageRef = useRef<HTMLDivElement>(null);
   const frameHeaderRef = useRef<HTMLDivElement>(null);
@@ -446,6 +442,231 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
     },
   ], [m, isVi, validBase, serverOffsetHours]);
 
+  const renderHistorySpectrumCard = (
+    h: Mt5HistoryTrade,
+    idx: number,
+    keyPrefix: string,
+  ) => {
+    const netPnl = h.profit + h.swap + h.commission;
+    const feesTotal = h.swap + h.commission;
+    const isWin = netPnl >= 0;
+    const isLong =
+      String(h.type).toUpperCase().includes("BUY") ||
+      String(h.type).toUpperCase().includes("LONG");
+    const tradePct = account && validBase > 0 ? (netPnl / validBase) * 100 : null;
+    const decimals = getInstrumentMeta(h.symbol).decimals;
+    const openPriceStr = formatHistoryPrice(h.symbol, h.openPrice);
+    const closePriceStr = h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-";
+    const priceMovePoints =
+      Number.isFinite(h.openPrice) &&
+      h.openPrice > 0 &&
+      Number.isFinite(h.closePrice) &&
+      h.closePrice > 0
+        ? isLong
+          ? h.closePrice - h.openPrice
+          : h.openPrice - h.closePrice
+        : null;
+    const pointSign = priceMovePoints !== null && priceMovePoints > 0 ? "+" : "";
+    const closeMarkPrice =
+      Number.isFinite(h.closePrice) && h.closePrice > 0 ? h.closePrice : h.openPrice;
+    const rawClosedValue = isPropr
+      ? resolveProprPositionValue({
+          quantity: h.volume,
+          markPrice: closeMarkPrice,
+          entryPrice: h.openPrice,
+        })
+      : 0;
+    const closedValue = rawClosedValue > 0 ? rawClosedValue : null;
+    const openTimeStr = h.openTime
+      ? formatToLocalDateTime(h.openTime, false, serverOffsetHours)
+      : null;
+    const closeTimeStr = formatToLocalDateTime(h.closeTime, false, serverOffsetHours);
+
+    return (
+      <div
+        key={`${keyPrefix}-${h.ticket || idx}-${idx}`}
+        data-slot="history-deck-row"
+        data-outcome={isWin ? "win" : "loss"}
+        className={cn(
+          "group relative shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-border/55 bg-card/85 px-3 py-2.5",
+          "grid grid-cols-1 lg:grid-cols-[minmax(200px,1.05fr)_minmax(280px,1.5fr)_minmax(230px,1.05fr)] items-stretch gap-3",
+          "transition-colors hover:border-border-strong/70 hover:bg-card",
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-y-2 left-0 w-[3px] rounded-r-full",
+            isWin ? "bg-bull" : "bg-bear",
+          )}
+        />
+
+        {/* Module 1: Identity, Size & Closed Value */}
+        <div className="min-w-0 pl-1.5 flex flex-col justify-between gap-2">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {onSelectSymbol ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={() => onSelectSymbol(h.symbol)}
+                  className="h-auto p-0 font-mono text-sm font-bold tracking-tight text-foreground hover:not-disabled:text-primary"
+                >
+                  {h.symbol}
+                </Button>
+              ) : (
+                <span className="font-mono text-sm font-bold tracking-tight text-foreground">
+                  {h.symbol}
+                </span>
+              )}
+              <DirectionBadge type={h.type} size="sm" />
+              <span
+                className={cn(
+                  "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border",
+                  isWin
+                    ? "bg-bull/10 text-bull border-bull/25"
+                    : "bg-bear/10 text-bear border-bear/25",
+                )}
+              >
+                {isWin
+                  ? (isVi ? "Lệnh Thắng" : "Winning Trade")
+                  : (isVi ? "Lệnh Thua" : "Losing Trade")}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-muted-foreground">
+              <span>{isVi ? "Khối lượng" : "Size"}</span>
+              <VolumeDisplay
+                volume={h.volume}
+                unit={isPropr ? getProprBaseUnit(h.symbol) : "L"}
+                size="sm"
+                className="font-semibold text-foreground"
+              />
+              {h.ticket ? (
+                <>
+                  <span className="opacity-45">·</span>
+                  <span className="font-mono">#{h.ticket}</span>
+                </>
+              ) : null}
+            </div>
+          </div>
+
+          {closedValue !== null && (
+            <div className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border/45 bg-muted/25 px-2 py-1 text-[11px]">
+              <span className="text-muted-foreground">
+                {isVi ? "Giá trị đóng" : "Closed Value"}
+              </span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                ${closedValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Module 2: Entry -> Close Spectrum Box */}
+        <div className="min-w-0 rounded-[var(--radius-sm)] border border-border/50 bg-muted/30 px-2.5 py-2 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <div className="inline-flex items-center gap-1.5 flex-wrap font-mono tabular-nums">
+              <span className="font-sans text-muted-foreground">
+                {isVi ? "Giá vào → Giá đóng:" : "Entry → Close:"}
+              </span>
+              <span className="text-muted-foreground">{openPriceStr}</span>
+              <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" />
+              <span className="font-semibold text-foreground">{closePriceStr}</span>
+            </div>
+
+            {priceMovePoints !== null && (
+              <span
+                className={cn(
+                  "font-mono text-[11px] font-semibold tabular-nums",
+                  priceMovePoints >= 0 ? "text-bull" : "text-bear",
+                )}
+              >
+                {pointSign}
+                {priceMovePoints.toFixed(decimals)} {isVi ? "điểm" : "points"}
+              </span>
+            )}
+          </div>
+
+          <div className="relative h-1.5 rounded-full bg-background/80 border border-border/40 overflow-hidden">
+            <div
+              className={cn(
+                "h-full w-full rounded-full",
+                isWin ? "bg-bull/65" : "bg-bear/65",
+              )}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-muted-foreground font-mono tabular-nums">
+            <span>
+              {openTimeStr
+                ? `${isVi ? "Mở" : "Opened"}: ${openTimeStr}`
+                : (isVi ? "Đã khớp lệnh" : "Executed trade")}
+            </span>
+            <span>
+              {isVi ? "Đóng" : "Closed"}: {closeTimeStr}
+            </span>
+          </div>
+        </div>
+
+        {/* Module 3: Realized Result, Hold Duration & Fees */}
+        <div className="min-w-0 flex flex-col justify-between gap-2 lg:items-end lg:text-right">
+          <div className="flex flex-wrap items-baseline justify-between lg:justify-end gap-x-2 gap-y-1 w-full">
+            <span className="text-[11px] text-muted-foreground">
+              {isVi ? "Lãi/lỗ ròng" : "Net Profit/Loss"}
+            </span>
+            <div className="inline-flex items-baseline gap-1.5 flex-wrap">
+              <PnlDisplay
+                value={netPnl}
+                size="md"
+                showIcon={false}
+                animated={false}
+                className="font-mono font-bold tracking-tight"
+              />
+              {tradePct !== null && (
+                <span
+                  className={cn(
+                    "font-mono text-[11px] font-medium tabular-nums",
+                    tradePct >= 0 ? "text-bull" : "text-bear",
+                  )}
+                >
+                  ({tradePct >= 0 ? "+" : ""}
+                  {tradePct.toFixed(2)}% {isVi ? "tài khoản" : "equity"})
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 items-start lg:items-end text-[11px] text-muted-foreground">
+            {h.openTime && (
+              <div className="inline-flex items-center gap-1.5 flex-wrap">
+                <span>{isVi ? "Thời gian giữ:" : "Hold duration:"}</span>
+                <TradeChronometer
+                  openTime={h.openTime}
+                  endTime={h.closeTime}
+                  serverOffsetHours={serverOffsetHours}
+                  mode="closed"
+                  locale={locale}
+                  compact
+                />
+              </div>
+            )}
+
+            {Math.abs(feesTotal) >= 0.01 && (
+              <div className="inline-flex items-center gap-1 font-mono tabular-nums">
+                <span className="font-sans">{isVi ? "Phí giao dịch:" : "Trading fees:"}</span>
+                <span className="text-foreground/85">
+                  {feesTotal >= 0 ? `+$${feesTotal.toFixed(2)}` : `-$${Math.abs(feesTotal).toFixed(2)}`}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (variant === "terminal") {
     return (
       <div className={cn("flex flex-col h-full min-h-0 w-full bg-transparent select-none", className)}>
@@ -488,70 +709,52 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         )}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {isMobileViewport && (
-          <div className="sm:hidden flex-1 min-h-0 overflow-auto scrollbar-thin divide-y divide-border/30">
+          <div className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2 space-y-2">
             {sortedHistory.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">
                 {m.noHistory}
               </div>
             ) : (
-              sortedHistory.map((h, idx) => (
-                <div
-                  key={h.ticket ? `m-hist-${h.ticket}-${idx}` : `m-hist-${idx}`}
-                  className="flex flex-col gap-1 px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {onSelectSymbol ? (
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          onClick={() => onSelectSymbol(h.symbol)}
-                          className="min-h-8 h-auto p-0 font-bold text-foreground hover:not-disabled:text-primary touch-manipulation"
-                        >
-                          {h.symbol}
-                        </Button>
-                      ) : (
-                        <span className="font-bold text-foreground">{h.symbol}</span>
-                      )}
-                      <DirectionBadge type={h.type} size="sm" />
-                      <VolumeDisplay
-                        volume={h.volume}
-                        unit={isPropr ? getProprBaseUnit(h.symbol) : "L"}
-                        size="sm"
-                        className="font-semibold text-muted-foreground"
-                      />
-                    </div>
-                    <PnlDisplay value={h.profit + h.swap + h.commission} size="sm" />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
-                    <span className="truncate">
-                      {formatHistoryPrice(h.symbol, h.openPrice)} <span className="opacity-60">→</span>{" "}
-                      <span className="font-semibold text-foreground">
-                        {h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-"}
-                      </span>
-                    </span>
-                    <span className="shrink-0 truncate">
-                      {formatToLocalDateTime(h.closeTime, false, serverOffsetHours)}
-                    </span>
-                  </div>
-                </div>
-              ))
+              sortedHistory.map((h, idx) =>
+                renderHistorySpectrumCard(h, idx, "m-hist-deck"),
+              )
             )}
           </div>
+          {effectiveTerminalViewMode === "deck" ? (
+            <div
+              data-slot="history-execution-deck"
+              className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
+            >
+              {sortedHistory.length === 0 ? (
+                <div className="flex-1 min-h-[120px] flex items-center justify-center px-3 py-6 text-center text-xs text-muted-foreground">
+                  {m.noHistory}
+                </div>
+              ) : (
+                <div
+                  role="region"
+                  aria-label={m.tabHistory}
+                  tabIndex={0}
+                  className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2.5 space-y-2"
+                >
+                  {sortedHistory.map((h, idx) =>
+                    renderHistorySpectrumCard(h, idx, "d-hist-deck"),
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <TradingTable
+              variant="terminal"
+              stickyHeader
+              maxHeight="100%"
+              scrollLabel={m.tabHistory}
+              data={sortedHistory}
+              columns={terminalColumns}
+              rowKey={(h, idx) => (h.ticket ? `hist-t-${h.ticket}-${idx}` : `hist-${idx}`)}
+              emptyText={m.noHistory}
+              containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+            />
           )}
-          <TradingTable
-            variant="terminal"
-            stickyHeader
-            maxHeight="100%"
-            scrollLabel={m.tabHistory}
-            data={sortedHistory}
-            columns={terminalColumns}
-            rowKey={(h, idx) => (h.ticket ? `hist-t-${h.ticket}-${idx}` : `hist-${idx}`)}
-            emptyText={m.noHistory}
-            containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
-          />
         </div>
       </div>
     );

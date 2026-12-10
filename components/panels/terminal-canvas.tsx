@@ -76,6 +76,7 @@ import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
+import { subscribeProprStream } from "@/lib/propr/stream-client";
 import {
   applyProprMutationToSnapshot,
   PROPR_ORDERS_CHANGED_EVENT,
@@ -985,66 +986,59 @@ export function TerminalCanvas({
   const proprAvailable = Boolean(proprData?.configured && proprData.selectedAccount);
   const isTrackingPropr = shouldTrackPropr && proprAvailable;
 
-  // Stream live Propr mark prices & position/trade events via SSE when tracking Propr on Terminal
+  // Stream live Propr mark prices & position/trade events via shared SSE hub when tracking Propr on Terminal
   useEffect(() => {
     if (!isTrackingPropr) return;
     let pending: Record<string, number> = {};
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
     let refetchTimer: ReturnType<typeof setTimeout> | null = null;
-    const es = new EventSource("/api/propr/stream");
-
-    es.onmessage = (evt) => {
-      try {
-        const parsed = JSON.parse(evt.data) as ProprWsEvent;
-        if (parsed?.type === "mark.updated" && parsed.data) {
-          const hl = (parsed.data as { marks?: { hyperliquid?: Record<string, string | number> } })
-            .marks?.hyperliquid;
-          if (hl && typeof hl === "object") {
-            let changed = false;
-            for (const [asset, raw] of Object.entries(hl)) {
-              const n = Number(raw);
-              if (Number.isFinite(n) && n > 0) {
-                pending[asset] = n;
-                changed = true;
-              }
-            }
-            if (changed && !flushTimer) {
-              flushTimer = setTimeout(() => {
-                flushTimer = null;
-                const batch = pending;
-                pending = {};
-                if (Object.keys(batch).length > 0) {
-                  setProprLiveMarks((prev) => ({ ...prev, ...batch }));
-                }
-              }, 250);
+    const unsubscribeStream = subscribeProprStream((parsed: ProprWsEvent) => {
+      if (parsed?.type === "mark.updated" && parsed.data) {
+        const hl = (parsed.data as { marks?: { hyperliquid?: Record<string, string | number> } })
+          .marks?.hyperliquid;
+        if (hl && typeof hl === "object") {
+          let changed = false;
+          for (const [asset, raw] of Object.entries(hl)) {
+            const n = Number(raw);
+            if (Number.isFinite(n) && n > 0) {
+              pending[asset] = n;
+              changed = true;
             }
           }
-        } else if (
-          parsed?.type === "account.updated" ||
-          parsed?.type === "order.created" ||
-          parsed?.type === "order.updated" ||
-          parsed?.type === "order.cancelled" ||
-          parsed?.type === "order.triggered" ||
-          parsed?.type === "order.filled" ||
-          parsed?.type === "order.partially_filled" ||
-          parsed?.type === "position.opened" ||
-          parsed?.type === "position.updated" ||
-          parsed?.type === "position.closed" ||
-          parsed?.type === "position.liquidated" ||
-          parsed?.type === "position.take_profit.hit" ||
-          parsed?.type === "position.stop_loss.hit" ||
-          parsed?.type === "trade.created"
-        ) {
-          if (refetchTimer) clearTimeout(refetchTimer);
-          refetchTimer = setTimeout(() => {
-            refetchTimer = null;
-            void refetchPropr();
-          }, 120);
+          if (changed && !flushTimer) {
+            flushTimer = setTimeout(() => {
+              flushTimer = null;
+              const batch = pending;
+              pending = {};
+              if (Object.keys(batch).length > 0) {
+                setProprLiveMarks((prev) => ({ ...prev, ...batch }));
+              }
+            }, 250);
+          }
         }
-      } catch {
-        // ignore parse errors
+      } else if (
+        parsed?.type === "account.updated" ||
+        parsed?.type === "order.created" ||
+        parsed?.type === "order.updated" ||
+        parsed?.type === "order.cancelled" ||
+        parsed?.type === "order.triggered" ||
+        parsed?.type === "order.filled" ||
+        parsed?.type === "order.partially_filled" ||
+        parsed?.type === "position.opened" ||
+        parsed?.type === "position.updated" ||
+        parsed?.type === "position.closed" ||
+        parsed?.type === "position.liquidated" ||
+        parsed?.type === "position.take_profit.hit" ||
+        parsed?.type === "position.stop_loss.hit" ||
+        parsed?.type === "trade.created"
+      ) {
+        if (refetchTimer) clearTimeout(refetchTimer);
+        refetchTimer = setTimeout(() => {
+          refetchTimer = null;
+          void refetchPropr();
+        }, 120);
       }
-    };
+    });
 
     const onOrdersChanged = (e: Event) => {
       const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
@@ -1068,7 +1062,7 @@ export function TerminalCanvas({
     };
     window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
     return () => {
-      es.close();
+      unsubscribeStream();
       window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
       if (flushTimer) clearTimeout(flushTimer);
       if (refetchTimer) clearTimeout(refetchTimer);
@@ -1085,6 +1079,11 @@ export function TerminalCanvas({
     if (!isTrackingPropr || !proprData) return null;
     return adaptProprSnapshotToMt5(proprData, proprLiveMarks);
   }, [isTrackingPropr, proprData, proprLiveMarks]);
+
+  const proprMergedMarks = useMemo(
+    () => (isTrackingPropr ? { ...(proprData?.marks ?? {}), ...proprLiveMarks } : undefined),
+    [isTrackingPropr, proprData?.marks, proprLiveMarks],
+  );
 
   const positions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
   const pendingOrders = adaptedPropr
@@ -2406,6 +2405,7 @@ export function TerminalCanvas({
               positions={positions}
               proprPositions={isTrackingPropr ? (proprData?.openPositions ?? []) : undefined}
               openOrders={isTrackingPropr ? (proprData?.openOrders ?? []) : undefined}
+              proprMarks={proprMergedMarks}
               proprAccount={isTrackingPropr ? (proprData?.selectedAccount ?? null) : null}
               proprDailyMetrics={isTrackingPropr ? (proprData?.dailyMetrics ?? null) : null}
               proprAccountId={isTrackingPropr ? (proprData?.selectedAccountId ?? null) : null}

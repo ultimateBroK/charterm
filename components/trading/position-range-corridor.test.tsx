@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import {
+  computeEstimatedSlTpPnl,
   computePositionCorridor,
   PositionRangeCorridor,
 } from "./position-range-corridor";
@@ -123,6 +124,67 @@ describe("computePositionCorridor", () => {
     expect(unbracketedHtml).toContain("No SL");
     expect(unbracketedHtml).toContain("Open TP");
     expect(unbracketedHtml).toContain("Unbracketed");
+
+    const est = computeEstimatedSlTpPnl({
+      type: "SELL",
+      volume: 1.5,
+      openPrice: 3778.5,
+      sl: 3786.9,
+      tp: 3752.77,
+    });
+    expect(est.estSlPnl).toBeCloseTo(-12.6, 2);
+    expect(est.estTpPnl).toBeCloseTo(38.595, 2);
+
+    const estHtml = renderToString(
+      <PositionRangeCorridor
+        position={{
+          ticket: 3,
+          symbol: "XAUUSD",
+          type: "SELL",
+          volume: 1.5,
+          openPrice: 3778.5,
+          currentPrice: 3769.05,
+          sl: 3786.9,
+          tp: 3752.77,
+          profit: 14.17,
+          swap: 0,
+          commission: -0.24,
+          openTime: "2026-12-10T07:27:05.000Z",
+        }}
+        decimals={2}
+        locale="en"
+        showEstimatedPnl
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(estHtml).toContain("-$12.60");
+    expect(estHtml).toContain("+$38.60");
+
+    const fullLabelHtml = renderToString(
+      <PositionRangeCorridor
+        position={{
+          ticket: 4,
+          symbol: "XAUUSD",
+          type: "SELL",
+          volume: 1.5,
+          openPrice: 3778.5,
+          currentPrice: 3766.15,
+          sl: 3786.9,
+          tp: 3752.77,
+          profit: 18.52,
+          swap: 0,
+          commission: -0.24,
+          openTime: "2026-12-10T07:27:05.000Z",
+        }}
+        decimals={2}
+        locale="vi"
+        showEstimatedPnl
+        fullLabels
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(fullLabelHtml).toContain("Cắt lỗ");
+    expect(fullLabelHtml).toContain("Chốt lời");
+    expect(fullLabelHtml).toContain("Tỷ lệ");
+    expect(fullLabelHtml).toContain("tới Chốt lời");
   });
 });
 
@@ -164,7 +226,7 @@ describe("TradeChronometer", () => {
     );
     expect(html).toContain("25/11/2026 19:51:11");
     expect(html).toContain("00:01:35");
-    expect(html).toContain("SCALP");
+    expect(html).toContain("Scalp");
   });
 
   it("renders live and closed modes without emojis", () => {
@@ -179,7 +241,7 @@ describe("TradeChronometer", () => {
     expect(liveHtml).toContain('data-slot="trade-chronometer"');
     expect(liveHtml).toContain('data-phase="intraday"');
     expect(liveHtml).toContain("03:49:06");
-    expect(liveHtml).toContain("INTRA");
+    expect(liveHtml).toContain("Intraday");
     expect(liveHtml).toContain("<svg");
     expect(liveHtml).not.toContain("⏱");
 
@@ -425,9 +487,112 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain('data-slot="order-deck-row"');
     expect(html).not.toContain('data-slot="scroll-area"');
     expect(html).toContain("XAUUSD");
-    expect(html).toContain("take_profit_market");
+    expect(html).toContain("Take Profit Market");
+    expect(html).toContain("Reduce Only");
+    expect(html).toContain("Good Till Cancel (GTC)");
+    expect(html).toContain("Order Value");
+    expect(html).toContain("Trigger Price");
     expect(html).toContain("$3809.39");
-    expect(html).toContain("Cancel");
+    expect(html).toContain("Cancel Order");
+  });
+
+  it("renders position-linked Stop Loss and Take Profit orders with directional progress and estimated outcome", () => {
+    const html = renderToString(
+      <TerminalBottomDock
+        activeTab="orders"
+        onTabChange={() => {}}
+        searchTerm=""
+        onSearchTermChange={() => {}}
+        isChartMaximized={false}
+        onToggleMaximizeChart={() => {}}
+        symbol="XAUUSD"
+        locale="en"
+        positions={[
+          {
+            ticket: 62588420,
+            symbol: "XAUUSD",
+            type: "SELL",
+            volume: 1.5,
+            openPrice: 3778.5,
+            currentPrice: 3772.75,
+            sl: 3786.9,
+            tp: 3752.77,
+            profit: 8.63,
+            swap: 0,
+            commission: 0,
+            openTime: "2026-12-10T14:26:45.000Z",
+          },
+        ]}
+        openOrders={[
+          {
+            orderId: "urn:prp-order:sl-1",
+            intentId: "01SL",
+            accountId: "urn:prp-account:1",
+            exchange: "hyperliquid",
+            productType: "perp",
+            asset: "xyz:GOLD",
+            base: "GOLD",
+            quote: "USDC",
+            type: "stop_market",
+            side: "buy",
+            positionSide: "short",
+            timeInForce: "GTC",
+            status: "open",
+            quantity: "1.5",
+            triggerPrice: "3786.9",
+            reduceOnly: true,
+            closePosition: false,
+            cumulativeQuantity: "0",
+            cumulativeQuote: "0",
+            createdAt: "2026-12-10T14:26:45.000Z",
+            updatedAt: "2026-12-10T14:26:45.000Z",
+          },
+          {
+            orderId: "urn:prp-order:tp-1",
+            intentId: "01TP",
+            accountId: "urn:prp-account:1",
+            exchange: "hyperliquid",
+            productType: "perp",
+            asset: "xyz:GOLD",
+            base: "GOLD",
+            quote: "USDC",
+            type: "take_profit_market",
+            side: "buy",
+            positionSide: "short",
+            timeInForce: "GTC",
+            status: "open",
+            quantity: "1.5",
+            triggerPrice: "3752.77",
+            reduceOnly: true,
+            closePosition: false,
+            cumulativeQuantity: "0",
+            cumulativeQuote: "0",
+            createdAt: "2026-12-10T14:26:45.000Z",
+            updatedAt: "2026-12-10T14:26:45.000Z",
+          },
+        ]}
+        proprAccountId="urn:prp-account:1"
+        history={[]}
+        filteredNewsEvents={[]}
+        tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+        onTradeOverlayConfigChange={() => {}}
+        onOpenOverlaySettings={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("$3786.90");
+    expect(html).toContain("$3752.77");
+    expect(html).toContain("Reduce Only (Close Short)");
+    expect(html).toContain("Safe buffer");
+    expect(html).toContain("22%");
+    expect(html).toContain("to Take Profit");
+    expect(html).toContain("Estimated Loss at Stop");
+    expect(html).toContain("-$12.60");
+    expect(html).toContain("Estimated Profit at Target");
+    expect(html).toContain("+$38.60");
+    expect(html).toContain("Waiting for trigger");
+    expect(html).not.toContain('width:92%');
   });
 
   it("renders Propr units (GOLD instead of Lots) and TP/SL + Close buttons only for Propr positions", () => {
@@ -513,8 +678,9 @@ describe("TerminalBottomDock", () => {
     expect(proprHtml).toContain("1 GOLD");
     expect(proprHtml).not.toContain("1.00L");
     expect(proprHtml).not.toContain("Vol 1.00L");
-    expect(proprHtml).toContain("TP/SL");
-    expect(proprHtml).toContain("Close");
+    expect(proprHtml).toContain("Edit TP / SL");
+    expect(proprHtml).toContain("Close Position");
+    expect(proprHtml).toContain("Position Value:");
 
     const mt5Html = renderToString(
       <TerminalBottomDock
@@ -593,8 +759,15 @@ describe("TerminalBottomDock", () => {
           },
         ]}
       />,
-    );
+    ).replace(/<!--.*?-->/g, "");
 
+    expect(html).toContain('data-slot="history-execution-deck"');
+    expect(html).toContain('data-slot="history-deck-row"');
+    expect(html).toContain("Lệnh Thắng");
+    expect(html).toContain("Lệnh Thua");
+    expect(html).toContain("Giá vào → Giá đóng:");
+    expect(html).toContain("Thời gian giữ:");
+    expect(html).toContain("Phí giao dịch:");
     expect(html).toContain("3781.20");
     expect(html).toContain("3755.70");
     expect(html).toContain("3785.20");
