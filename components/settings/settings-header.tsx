@@ -216,6 +216,7 @@ export function SettingsHeader({
               className={cn(
                 "absolute inset-x-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl p-1.5",
                 FROSTED_POPOVER_SURFACE,
+                "shadow-none",
               )}
             >
               {results.length === 0 ? (

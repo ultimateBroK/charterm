@@ -326,143 +326,150 @@ export function TelegramConfigPanel({
     }
   };
 
-  /* ── Section 1: Credentials & Quick Dispatch ── */
-  const credentialsAndDispatchSection = (
-    <div className="space-y-3.5 min-w-0">
-      {/* Bot Token & Chat IDs */}
-      <div className="space-y-3">
-        <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="tgBotToken" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <BotIcon className="size-3.5 text-muted-foreground" />
-              <span>{m.tgBotTokenLabel}</span>
-            </Label>
-            {config.botToken && (
-              <span className="text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
-                {isVi ? "✓ Đã nạp" : "✓ Loaded"}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Input
-              type={showBotToken ? "text" : "password"}
-              id="tgBotToken"
-              name="tgBotToken"
-              size="sm"
-              autoComplete="new-password"
-              placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyZ..."
-              value={config.botToken}
-              onChange={(e) => updateConfig("botToken", e.target.value)}
-              className="font-mono text-xs flex-1"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              onClick={() => setShowBotToken((v) => !v)}
-              aria-label={showBotToken ? (isVi ? "Ẩn Bot Token" : "Hide Bot Token") : (isVi ? "Hiện Bot Token" : "Show Bot Token")}
-            >
-              <IconMorph
-                active={showBotToken}
-                iconOn={<EyeOffIcon className="size-3.5" aria-hidden="true" />}
-                iconOff={<EyeIcon className="size-3.5" aria-hidden="true" />}
-              />
-            </Button>
-          </div>
-        </div>
+  /* ── Block 1: Credentials (Bot Token + Multi-Channel Chat IDs) ── */
+  const botTokenField = (
+    <div className="space-y-2 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="tgBotToken" className="text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
+          <BotIcon className="size-3.5 text-muted-foreground shrink-0" />
+          <span className="truncate">{m.tgBotTokenLabel}</span>
+        </Label>
+        {config.botToken && (
+          <span className="text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
+            {isVi ? "✓ Đã nạp" : "✓ Loaded"}
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <Input
+          type={showBotToken ? "text" : "password"}
+          id="tgBotToken"
+          name="tgBotToken"
+          size="sm"
+          autoComplete="new-password"
+          placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyZ..."
+          value={config.botToken}
+          onChange={(e) => updateConfig("botToken", e.target.value)}
+          className="font-mono text-xs flex-1 shadow-none"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          onClick={() => setShowBotToken((v) => !v)}
+          className="shadow-none shrink-0"
+          aria-label={showBotToken ? (isVi ? "Ẩn Bot Token" : "Hide Bot Token") : (isVi ? "Hiện Bot Token" : "Show Bot Token")}
+        >
+          <IconMorph
+            active={showBotToken}
+            iconOn={<EyeOffIcon className="size-3.5" aria-hidden="true" />}
+            iconOff={<EyeIcon className="size-3.5" aria-hidden="true" />}
+          />
+        </Button>
+      </div>
+      <p className="text-[11px] text-muted-foreground leading-relaxed">
+        {isVi
+          ? "Token từ @BotFather — chỉ đọc số dư & gửi thông báo, không tự vào lệnh."
+          : "Token from @BotFather — read-only alerts & chart snapshots, never executes orders."}
+      </p>
+    </div>
+  );
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <SendIcon className="size-3.5 text-muted-foreground" />
-              <span>{m.tgChatIdsLabel}</span>
-            </Label>
-            <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap shrink-0">
-              {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh bật" : "active"}
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            {currentChatIds.map((chatId, idx) => {
-              const isSelected = selectedChannels.includes(chatId.trim());
-              return (
-                <div key={idx} className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    onClick={() => toggleChannel(chatId.trim())}
-                    title={
-                      isSelected
-                        ? isVi
-                          ? "Đang bật gửi kênh này"
-                          : "Enabled for alerts"
-                        : isVi
-                          ? "Đang tắt gửi kênh này"
-                          : "Disabled for alerts"
-                    }
-                    className={cn(
-                      "shrink-0",
-                      isSelected
-                        ? "bg-info/15 border-info/40 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    <CheckSquareIcon className="size-3.5" />
-                  </Button>
-
-                  <Input
-                    type="text"
-                    size="sm"
-                    placeholder="-100xxxxxxxxx or @channel_name"
-                    value={chatId}
-                    onChange={(e) => handleUpdateChatId(idx, e.target.value)}
-                    className="flex-1 font-mono text-xs"
-                  />
-
-                  {currentChatIds.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      onClick={() => handleRemoveChatId(idx)}
-                      className="hover:not-disabled:bg-bear/10 hover:not-disabled:border-bear/30 text-muted-foreground hover:not-disabled:text-bear shrink-0"
-                    >
-                      <Trash2Icon className="size-3.5" />
-                    </Button>
-                  )}
-                </div>
-              );
-            })}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={handleAddChatId}
-              className="text-xs font-semibold text-muted-foreground"
-            >
-              <PlusIcon className="size-3.5" />
-              <span>{m.tgAddChatId}</span>
-            </Button>
-          </div>
-        </div>
+  const chatIdsField = (
+    <div className="space-y-2 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
+          <SendIcon className="size-3.5 text-muted-foreground shrink-0" />
+          <span className="truncate">{m.tgChatIdsLabel}</span>
+        </Label>
+        <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap shrink-0">
+          {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh bật" : "active"}
+        </span>
       </div>
 
-      {/* Live MT5 Dispatch (Compact) */}
-      <div className="p-3 rounded-xl border border-info/30 bg-info/5 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
-            <span className="text-xs font-bold text-foreground leading-snug">
-              {m.tgManualPushSectionTitle}
-            </span>
-          </div>
-          <Badge variant="info" size="sm" dot="pulse" className="font-mono text-[10px] shrink-0">
-            MT5 Live
-          </Badge>
-        </div>
+      <div className="space-y-2">
+        {currentChatIds.map((chatId, idx) => {
+          const isSelected = selectedChannels.includes(chatId.trim());
+          return (
+            <div key={idx} className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                onClick={() => toggleChannel(chatId.trim())}
+                title={
+                  isSelected
+                    ? isVi
+                      ? "Đang bật gửi kênh này"
+                      : "Enabled for alerts"
+                    : isVi
+                      ? "Đang tắt gửi kênh này"
+                      : "Disabled for alerts"
+                }
+                className={cn(
+                  "shrink-0 shadow-none",
+                  isSelected
+                    ? "bg-info/15 border-info/40 text-info hover:not-disabled:bg-info/25 hover:not-disabled:text-info"
+                    : "text-muted-foreground",
+                )}
+              >
+                <CheckSquareIcon className="size-3.5" />
+              </Button>
 
+              <Input
+                type="text"
+                size="sm"
+                placeholder="-100xxxxxxxxx or @channel_name"
+                value={chatId}
+                onChange={(e) => handleUpdateChatId(idx, e.target.value)}
+                className="flex-1 font-mono text-xs shadow-none"
+              />
+
+              {currentChatIds.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={() => handleRemoveChatId(idx)}
+                  className="hover:not-disabled:bg-bear/10 hover:not-disabled:border-bear/30 text-muted-foreground hover:not-disabled:text-bear shrink-0 shadow-none"
+                >
+                  <Trash2Icon className="size-3.5" />
+                </Button>
+              )}
+            </div>
+          );
+        })}
+
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={handleAddChatId}
+          className="text-xs font-medium text-muted-foreground shadow-none"
+        >
+          <PlusIcon className="size-3.5" />
+          <span>{m.tgAddChatId}</span>
+        </Button>
+      </div>
+    </div>
+  );
+
+  /* ── Block 2: Quick Dispatch & Test Cards ── */
+  const dispatchCard = (
+    <div className="p-3.5 rounded-xl border border-info/30 bg-info/[0.045] flex flex-col justify-between gap-3 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
+          <span className="text-xs font-bold text-foreground truncate">
+            {m.tgManualPushSectionTitle}
+          </span>
+        </div>
+        <Badge variant="info" size="sm" dot="pulse" className="font-mono text-[10px] shrink-0">
+          MT5 Live
+        </Badge>
+      </div>
+
+      <div className="space-y-2">
         <Button
           variant="default"
           size="sm"
@@ -473,7 +480,7 @@ export function TelegramConfigPanel({
               : handleRunRealDispatch("direct")
           }
           disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
-          className="text-xs font-semibold gap-2"
+          className="text-xs font-semibold gap-2 shadow-none"
         >
           <SendHorizonalIcon className={cn("size-3.5 shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
           <span className="truncate">
@@ -487,195 +494,225 @@ export function TelegramConfigPanel({
           </span>
         </Button>
 
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             onClick={() => handleRunRealDispatch("positions")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="text-[11px] font-semibold gap-1.5"
+            className="text-xs font-medium gap-1.5 shadow-none"
           >
-            <SendIcon className="size-3 text-info shrink-0" />
+            <SendIcon className="size-3.5 text-info shrink-0" />
             <span className="truncate">{isVi ? "Tóm Tắt Lệnh" : "Summary"}</span>
           </Button>
 
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             onClick={() => handleRunRealDispatch("growth")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="text-[11px] font-semibold gap-1.5"
+            className="text-xs font-medium gap-1.5 shadow-none"
           >
-            <TrendingUpIcon className="size-3 text-bull shrink-0" />
+            <TrendingUpIcon className="size-3.5 text-bull shrink-0" />
             <span className="truncate">{isVi ? "Tăng Trưởng" : "Growth"}</span>
           </Button>
         </div>
       </div>
-
-      {/* Test & Demo Alerts (Compact) */}
-      <ConfigSubPanel bodyClassName="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
-            <span className="text-xs font-bold text-foreground leading-snug">
-              {m.tgTestSectionTitle}
-            </span>
-          </div>
-          <Badge variant="secondary" size="sm" className="font-mono text-[10px] shrink-0">
-            Test
-          </Badge>
-        </div>
-
-        <div className="grid grid-cols-3 gap-1.5">
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => handleRunTestAlert("ping")}
-            disabled={testLoading || !config.botToken || !hasValidChatId}
-            className="text-[11px] font-semibold gap-1 px-2"
-          >
-            <ZapIcon className={cn("size-3 text-primary shrink-0", testLoading && "animate-spin")} />
-            <span className="truncate">{testLoading ? "..." : "Ping"}</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={handleTestChart}
-            disabled={chartLoading || !config.botToken || !hasValidChatId}
-            className="text-[11px] font-semibold gap-1 px-2"
-          >
-            <ImageIcon className={cn("size-3 text-primary shrink-0", chartLoading && "animate-pulse")} />
-            <span className="truncate">{chartLoading ? "..." : "Chart"}</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => handleSendPositionCharts(true)}
-            disabled={demoPosLoading || !config.botToken || !hasValidChatId}
-            className="text-[11px] font-semibold gap-1 px-2"
-          >
-            <FlaskConicalIcon className={cn("size-3 text-primary shrink-0", demoPosLoading && "animate-pulse")} />
-            <span className="truncate">{demoPosLoading ? "..." : "Demo"}</span>
-          </Button>
-        </div>
-      </ConfigSubPanel>
     </div>
   );
 
-  /* ── Section 2: Events & Display Settings ── */
-  const displaySettingsSection = (
-    <div className="@container space-y-3 min-w-0">
-      {/* Group 1: Notification Triggers */}
-      <ConfigSubPanel
-        title={
-          <>
-            <BellIcon className="size-3.5 text-info shrink-0" />
-            <span>{m.tgSectionEvents}</span>
-          </>
-        }
-        headerRight={
-          <Select
-            value={config.language}
-            onValueChange={(val) => {
-              if (val === "vi" || val === "en") updateConfig("language", val);
-            }}
-            items={[
-              { value: "vi", label: "Tiếng Việt" },
-              { value: "en", label: "English" },
-            ]}
-          >
-            <Select.Trigger size="sm" className="h-6 w-[104px] text-[11px] px-2">
-              <GlobeIcon className="size-3 text-muted-foreground mr-1 shrink-0" />
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content align="end">
-              <Select.Item value="vi">Tiếng Việt</Select.Item>
-              <Select.Item value="en">English</Select.Item>
-            </Select.Content>
-          </Select>
-        }
-        bodyClassName="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5"
-      >
-        <ToggleRow
-          label={m.tgNotifyOpening}
-          checked={config.notifyTradeOpening}
-          onChange={(val) => updateConfig("notifyTradeOpening", val)}
-        />
-        <ToggleRow
-          label={m.tgNotifyClosing}
-          checked={config.notifyTradeClosing}
-          onChange={(val) => updateConfig("notifyTradeClosing", val)}
-        />
-        <ToggleRow
-          label={m.tgNotifyTpMod}
-          checked={config.notifyTpModifications}
-          onChange={(val) => updateConfig("notifyTpModifications", val)}
-        />
-        <ToggleRow
-          label={m.tgNotifySlMod}
-          checked={config.notifySlModifications}
-          onChange={(val) => updateConfig("notifySlModifications", val)}
-        />
-      </ConfigSubPanel>
+  const testCard = (
+    <ConfigSubPanel
+      title={
+        <>
+          <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
+          <span className="truncate">{m.tgTestSectionTitle}</span>
+        </>
+      }
+      headerRight={
+        <Badge variant="secondary" size="sm" className="font-mono text-[10px] shrink-0">
+          Test
+        </Badge>
+      }
+      className="flex flex-col min-w-0"
+      bodyClassName="flex-1 flex flex-col justify-between gap-3 p-3.5"
+    >
+      <div className="grid grid-cols-3 gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleRunTestAlert("ping")}
+          disabled={testLoading || !config.botToken || !hasValidChatId}
+          className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
+        >
+          <ZapIcon className={cn("size-3.5 text-primary shrink-0", testLoading && "animate-spin")} />
+          <span className="truncate">{testLoading ? "..." : "Ping"}</span>
+        </Button>
 
-      {/* Group 2: Message Content Elements */}
-      <ConfigSubPanel
-        title={
-          <>
-            <EyeIcon className="size-3.5 text-primary" />
-            <span>{m.tgSectionDisplay}</span>
-          </>
-        }
-        bodyClassName="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5"
-      >
-        <ToggleRow
-          label={m.tgShowStopLoss}
-          checked={config.showStopLoss}
-          onChange={(val) => updateConfig("showStopLoss", val)}
-        />
-        <ToggleRow
-          label={m.tgShowTakeProfit}
-          checked={config.showTakeProfit}
-          onChange={(val) => updateConfig("showTakeProfit", val)}
-        />
-        <ToggleRow
-          label={m.tgShowVolume}
-          checked={config.showVolume}
-          onChange={(val) => updateConfig("showVolume", val)}
-        />
-        <ToggleRow
-          label={m.tgShowTradeId}
-          checked={config.showTradeId}
-          onChange={(val) => updateConfig("showTradeId", val)}
-        />
-        <ToggleRow
-          label={m.tgShowComment}
-          checked={config.showComment}
-          onChange={(val) => updateConfig("showComment", val)}
-        />
-        <ToggleRow
-          label={m.tgShowAccountSummaryOnClose}
-          checked={config.showAccountSummaryOnClose}
-          onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
-        />
-        <ToggleRow
-          label={m.tgShowTotalAccountPnl}
-          checked={config.showTotalAccountPnl}
-          onChange={(val) => updateConfig("showTotalAccountPnl", val)}
-        />
-        <ToggleRow
-          label={m.tgShowEmoji}
-          checked={config.showEmoji}
-          onChange={(val) => updateConfig("showEmoji", val)}
-        />
-        <ToggleRow
-          label={m.tgShowPositionChart}
-          checked={config.showPositionChart !== false}
-          onChange={(val) => updateConfig("showPositionChart", val)}
-        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleTestChart}
+          disabled={chartLoading || !config.botToken || !hasValidChatId}
+          className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
+        >
+          <ImageIcon className={cn("size-3.5 text-primary shrink-0", chartLoading && "animate-pulse")} />
+          <span className="truncate">{chartLoading ? "..." : "Chart"}</span>
+        </Button>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleSendPositionCharts(true)}
+          disabled={demoPosLoading || !config.botToken || !hasValidChatId}
+          className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
+        >
+          <FlaskConicalIcon className={cn("size-3.5 text-primary shrink-0", demoPosLoading && "animate-pulse")} />
+          <span className="truncate">{demoPosLoading ? "..." : "Demo"}</span>
+        </Button>
+      </div>
+
+      <p className="text-[11px] text-muted-foreground leading-relaxed">
+        {isVi
+          ? "Kiểm tra kết nối Bot, gửi ảnh nến mẫu hoặc đẩy kịch bản lệnh demo vào các kênh đang bật."
+          : "Verify bot delivery with a quick ping, sample chart render, or simulated demo position alert."}
+      </p>
+    </ConfigSubPanel>
+  );
+
+  /* ── Block 3: Events & Display Settings ── */
+  const eventsSubPanel = (
+    <ConfigSubPanel
+      title={
+        <>
+          <BellIcon className="size-3.5 text-info shrink-0" />
+          <span>{m.tgSectionEvents}</span>
+        </>
+      }
+      headerRight={
+        <Select
+          value={config.language}
+          onValueChange={(val) => {
+            if (val === "vi" || val === "en") updateConfig("language", val);
+          }}
+          items={[
+            { value: "vi", label: "Tiếng Việt" },
+            { value: "en", label: "English" },
+          ]}
+        >
+          <Select.Trigger size="sm" className="h-7 w-[112px] text-[11px] px-2 shadow-none">
+            <GlobeIcon className="size-3 text-muted-foreground mr-1 shrink-0" />
+            <Select.Value />
+          </Select.Trigger>
+          <Select.Content align="end">
+            <Select.Item value="vi">Tiếng Việt</Select.Item>
+            <Select.Item value="en">English</Select.Item>
+          </Select.Content>
+        </Select>
+      }
+      bodyClassName="space-y-0.5 p-2"
+    >
+      <ToggleRow
+        label={m.tgNotifyOpening}
+        checked={config.notifyTradeOpening}
+        onChange={(val) => updateConfig("notifyTradeOpening", val)}
+      />
+      <ToggleRow
+        label={m.tgNotifyClosing}
+        checked={config.notifyTradeClosing}
+        onChange={(val) => updateConfig("notifyTradeClosing", val)}
+      />
+      <ToggleRow
+        label={m.tgNotifyTpMod}
+        checked={config.notifyTpModifications}
+        onChange={(val) => updateConfig("notifyTpModifications", val)}
+      />
+      <ToggleRow
+        label={m.tgNotifySlMod}
+        checked={config.notifySlModifications}
+        onChange={(val) => updateConfig("notifySlModifications", val)}
+      />
+    </ConfigSubPanel>
+  );
+
+  const displaySubPanel = (
+    <ConfigSubPanel
+      title={
+        <>
+          <EyeIcon className="size-3.5 text-primary shrink-0" />
+          <span>{m.tgSectionDisplay}</span>
+        </>
+      }
+      bodyClassName={cn(
+        "p-2",
+        layout === "wide"
+          ? "grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5"
+          : "space-y-0.5",
+      )}
+    >
+      <ToggleRow
+        label={m.tgShowStopLoss}
+        checked={config.showStopLoss}
+        onChange={(val) => updateConfig("showStopLoss", val)}
+      />
+      <ToggleRow
+        label={m.tgShowTakeProfit}
+        checked={config.showTakeProfit}
+        onChange={(val) => updateConfig("showTakeProfit", val)}
+      />
+      <ToggleRow
+        label={m.tgShowVolume}
+        checked={config.showVolume}
+        onChange={(val) => updateConfig("showVolume", val)}
+      />
+      <ToggleRow
+        label={m.tgShowTradeId}
+        checked={config.showTradeId}
+        onChange={(val) => updateConfig("showTradeId", val)}
+      />
+      <ToggleRow
+        label={m.tgShowComment}
+        checked={config.showComment}
+        onChange={(val) => updateConfig("showComment", val)}
+      />
+      <ToggleRow
+        label={m.tgShowAccountSummaryOnClose}
+        checked={config.showAccountSummaryOnClose}
+        onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
+      />
+      <ToggleRow
+        label={m.tgShowTotalAccountPnl}
+        checked={config.showTotalAccountPnl}
+        onChange={(val) => updateConfig("showTotalAccountPnl", val)}
+      />
+      <ToggleRow
+        label={m.tgShowEmoji}
+        checked={config.showEmoji}
+        onChange={(val) => updateConfig("showEmoji", val)}
+      />
+      <ToggleRow
+        label={m.tgShowPositionChart}
+        checked={config.showPositionChart !== false}
+        onChange={(val) => updateConfig("showPositionChart", val)}
+      />
+    </ConfigSubPanel>
+  );
+
+  const stackedConnectSection = (
+    <div className="space-y-4 min-w-0">
+      <ConfigSubPanel bodyClassName="space-y-4 p-3.5">
+        {botTokenField}
+        <div className="border-t border-border/60 pt-3.5">{chatIdsField}</div>
       </ConfigSubPanel>
+      {dispatchCard}
+      {testCard}
+    </div>
+  );
+
+  const stackedDisplaySection = (
+    <div className="space-y-3.5 min-w-0">
+      {eventsSubPanel}
+      {displaySubPanel}
     </div>
   );
 
@@ -714,15 +751,23 @@ export function TelegramConfigPanel({
       className={className}
     >
       {layout === "wide" ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Sub-col A: Credentials + Quick Dispatch (5 cols) */}
-          <div className="lg:col-span-5 min-w-0">
-            {credentialsAndDispatchSection}
+        <div className="space-y-4 min-w-0">
+          {/* Row 1: Bot Token & Multi-Channel Chat IDs side-by-side */}
+          <ConfigSubPanel bodyClassName="grid grid-cols-1 md:grid-cols-2 gap-5 p-4">
+            {botTokenField}
+            <div className="md:border-l md:border-border/75 md:pl-5">{chatIdsField}</div>
+          </ConfigSubPanel>
+
+          {/* Row 2: Live Dispatch & Test Cards side-by-side at equal height */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            {dispatchCard}
+            {testCard}
           </div>
 
-          {/* Sub-col B: Events & Display directly visible (7 cols, hairline divider on lg+) */}
-          <div className="lg:col-span-7 min-w-0 lg:border-l lg:border-border lg:pl-4">
-            {displaySettingsSection}
+          {/* Row 3: Event Triggers (5 cols) + Message Display Grid (7 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="lg:col-span-5 min-w-0">{eventsSubPanel}</div>
+            <div className="lg:col-span-7 min-w-0">{displaySubPanel}</div>
           </div>
         </div>
       ) : (
@@ -744,10 +789,10 @@ export function TelegramConfigPanel({
           </Tabs.List>
 
           <Tabs.Content value="connect" className="focus-visible:outline-none">
-            {credentialsAndDispatchSection}
+            {stackedConnectSection}
           </Tabs.Content>
           <Tabs.Content value="display" className="focus-visible:outline-none">
-            {displaySettingsSection}
+            {stackedDisplaySection}
           </Tabs.Content>
         </Tabs>
       )}
@@ -765,8 +810,8 @@ function ToggleRow({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="px-2.5 py-1.5 flex items-center justify-between gap-3 hover:bg-muted/40 rounded-lg transition-colors">
-      <span className="text-[11px] font-medium text-foreground leading-snug">{label}</span>
+    <div className="px-2.5 py-2 flex items-center justify-between gap-3 hover:bg-muted/40 rounded-lg transition-colors">
+      <span className="text-xs font-medium text-foreground leading-snug">{label}</span>
       <Switch
         size="xs"
         checked={checked}

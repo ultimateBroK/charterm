@@ -117,7 +117,7 @@ export function SettingsSheet({
           showGrabber={false}
           blur={false}
           data-settings-door="right"
-          className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
+          className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),820px)] lg:w-[min(calc(100vw-2rem),1120px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
         >
           <span
             aria-hidden="true"
