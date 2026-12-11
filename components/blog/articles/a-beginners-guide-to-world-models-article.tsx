@@ -218,7 +218,7 @@ export function BeginnersGuideToWorldModelsArticle() {
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 my-6">
-          <Card className="p-5 bg-card border-border/80 space-y-3">
+          <Card className="p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-amber-400">World Labs (Fei-Fei Li)</span>
               <Badge variant="outline" className="text-amber-400 border-amber-500/30">Marble</Badge>
@@ -229,7 +229,7 @@ export function BeginnersGuideToWorldModelsArticle() {
             </p>
           </Card>
 
-          <Card className="p-5 bg-card border-border/80 space-y-3">
+          <Card className="p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-blue-400">Alibaba Cloud</span>
               <Badge variant="outline" className="text-blue-400 border-blue-500/30">Happy Oyster</Badge>
@@ -240,7 +240,7 @@ export function BeginnersGuideToWorldModelsArticle() {
             </p>
           </Card>
 
-          <Card className="p-5 bg-card border-border/80 space-y-3">
+          <Card className="p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-emerald-400">Nvidia (Tháng 6/2026)</span>
               <Badge variant="outline" className="text-emerald-400 border-emerald-500/30">Cosmos</Badge>

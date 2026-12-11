@@ -333,7 +333,7 @@ export function ZenPsychologyArticle() {
           icon={ScaleIcon}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <Card className="border border-border bg-card p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 gap-2.5 shadow-2xs">
+            <Card className="p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 gap-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-500 dark:text-emerald-400">Cốt Lõi Quyết Định</span>
                 <Badge variant="success" className="font-mono font-extrabold text-xs px-2.5 py-0.5">80%</Badge>
@@ -344,7 +344,7 @@ export function ZenPsychologyArticle() {
               </p>
             </Card>
 
-            <Card className="border border-border bg-card p-5 sm:p-6 border-border/60 dark:border-border-subtle bg-card/60 gap-2.5 shadow-2xs">
+            <Card className="p-5 sm:p-6 gap-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs sm:text-sm font-mono font-bold uppercase text-muted-foreground">Công Cụ Hỗ Trợ</span>
                 <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5 border-border-subtle">20%</Badge>
@@ -558,7 +558,7 @@ export function ZenPsychologyArticle() {
                     viewport={{ once: true }}
                     transition={{ duration: 0.35, delay: idx * 0.08 }}
                   >
-                    <Card className="p-5 sm:p-6 h-full flex flex-col justify-between border-border/80 dark:border-border/60 bg-card hover:border-emerald-500/40 transition-all gap-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
+                    <Card className="p-5 sm:p-6 h-full flex flex-col justify-between hover:border-emerald-500/40 transition-all gap-4">
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2.5">
@@ -638,7 +638,7 @@ export function ZenPsychologyArticle() {
               </div>
 
               {/* RAIN Step Content Card */}
-              <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
+              <Card className="p-5 sm:p-6 gap-4">
                 <div className="flex items-center justify-between flex-wrap gap-2.5 border-b border-border/40 pb-3">
                   <div className="flex items-center gap-2.5">
                     <span className="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400">
@@ -694,7 +694,7 @@ export function ZenPsychologyArticle() {
             >
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Card className="p-5 border-border/80 dark:border-border/60 bg-card gap-2 hover:border-emerald-500/40 transition-colors shadow-2xs">
+                <Card className="p-5 gap-2 hover:border-emerald-500/40 transition-colors">
                   <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm sm:text-base">
                     <ShieldCheckIcon className="size-5" />
                     1. Quy Tắc 1% Vàng
@@ -704,7 +704,7 @@ export function ZenPsychologyArticle() {
                   </p>
                 </Card>
 
-                <Card className="p-5 border-border/80 dark:border-border/60 bg-card gap-2 hover:border-emerald-500/40 transition-colors shadow-2xs">
+                <Card className="p-5 gap-2 hover:border-emerald-500/40 transition-colors">
                   <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm sm:text-base">
                     <TargetIcon className="size-5" />
                     2. Cài SL/TP Tức Thì
@@ -714,7 +714,7 @@ export function ZenPsychologyArticle() {
                   </p>
                 </Card>
 
-                <Card className="p-5 border-border/80 dark:border-border/60 bg-card gap-2 hover:border-emerald-500/40 transition-colors shadow-2xs">
+                <Card className="p-5 gap-2 hover:border-emerald-500/40 transition-colors">
                   <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm sm:text-base">
                     <FlameIcon className="size-5" />
                     3. Ngắt Cầu Dao (Circuit Breaker)
@@ -737,7 +737,7 @@ export function ZenPsychologyArticle() {
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Interactive Breathing Box Tool */}
-                <Card className="border border-border bg-card lg:col-span-5 p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 flex flex-col justify-between items-center text-center space-y-4 shadow-2xs">
+                <Card className="lg:col-span-5 p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 flex flex-col justify-between items-center text-center space-y-4">
                   <div className="space-y-1">
                     <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-center gap-1.5">
                       <WindIcon className="size-4" /> Box Breathing (4-4-4-4)
@@ -907,7 +907,7 @@ export function ZenPsychologyArticle() {
                 </Card>
 
                 {/* Pre-Market Vows Checklist */}
-                <Card className="lg:col-span-7 p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card flex flex-col justify-between space-y-4 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
+                <Card className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between space-y-4">
                   <div className="space-y-1.5">
                     <div className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                       <CheckCircle2Icon className="size-4 text-emerald-600 dark:text-emerald-400" />

@@ -445,7 +445,7 @@ export function BaTangMienTruBlhs2026Article() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {KPI_CARDS.map((item) => (
-              <Card key={item.value} className="p-4 flex flex-col justify-between gap-2 bg-card/80">
+              <Card key={item.value} className="p-4 flex flex-col justify-between gap-2">
                 <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
                   {item.value}
                 </div>

@@ -183,7 +183,7 @@ export function CodingAgentsSilentFailuresArticle() {
             </Badge>
           </div>
 
-          <Card className="p-4 sm:p-6 rounded-2xl border-border bg-card/95 space-y-4">
+          <Card className="p-4 sm:p-6 rounded-2xl space-y-4">
             {/* Tab switch: Vibe code vs FlowCheck */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
               <div className="flex flex-wrap items-center gap-1.5 p-1 bg-muted/60 rounded-xl">
@@ -472,7 +472,7 @@ ${activeTab === "broken"
 
         {/* Benchmark Metric Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
+          <Card className="p-4 rounded-xl space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">FlowCheck (Columbia)</div>
             <div className="text-2xl font-black font-mono tabular-nums text-bull">30 / 30</div>
             <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
@@ -480,7 +480,7 @@ ${activeTab === "broken"
             </div>
             <div className="text-[11px] font-mono text-bull font-semibold">100% (0 False Positive)</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
+          <Card className="p-4 rounded-xl space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">Claude Opus 4.7 (P3)</div>
             <div className="text-2xl font-black font-mono tabular-nums text-info">26 / 30</div>
             <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
@@ -488,7 +488,7 @@ ${activeTab === "broken"
             </div>
             <div className="text-[11px] font-mono text-muted-foreground">87% Tỷ lệ phát hiện</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
+          <Card className="p-4 rounded-xl space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">DeepSeek V3 (P3)</div>
             <div className="text-2xl font-black font-mono tabular-nums text-warn">19 / 30</div>
             <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
@@ -496,7 +496,7 @@ ${activeTab === "broken"
             </div>
             <div className="text-[11px] font-mono text-muted-foreground">63% Tỷ lệ phát hiện</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-2 text-center">
+          <Card className="p-4 rounded-xl space-y-2 text-center">
             <div className="text-xs font-mono text-muted-foreground">Gemini Pro (P3)</div>
             <div className="text-2xl font-black font-mono tabular-nums text-violet-500 dark:text-violet-400">14 / 30</div>
             <div className="h-1 w-full rounded-full bg-muted overflow-hidden">

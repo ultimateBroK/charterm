@@ -563,7 +563,7 @@ export function ProprHyperliquidPropFirmArticle() {
               <Card
                 key={item.value}
                 className={cn(
-                  "p-3 sm:p-4 flex flex-col justify-between gap-2 bg-card/80",
+                  "p-3 sm:p-4 flex flex-col justify-between gap-2",
                   idx === KPI_CARDS.length - 1 && "col-span-2 sm:col-span-1",
                 )}
               >

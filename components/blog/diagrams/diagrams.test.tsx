@@ -50,6 +50,10 @@ import { SimplifyIndicatorOverloadChart } from "./charts/simplify-indicator-over
 import { StrategyFamilyExpectancyChart } from "./charts/strategy-family-expectancy-chart";
 import { ExecutionModelKillzoneChart } from "./charts/execution-model-killzone-chart";
 import { OrderBookSrSmcMechanicsChart } from "./charts/order-book-sr-smc-mechanics-chart";
+import { VolumeProfileNodeMechanicsChart } from "./charts/volume-profile-node-mechanics-chart";
+import { DeltaAbsorptionVsBreakoutChart } from "./charts/delta-absorption-vs-breakout-chart";
+import { FibonacciPivotRegimeTouchChart } from "./charts/fibonacci-pivot-regime-touch-chart";
+import { FibonacciPivotPlaceboAndBacktestChart } from "./charts/fibonacci-pivot-placebo-and-backtest-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -321,5 +325,29 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(microHtml).toContain('data-slot="frame"');
     expect(microHtml).toContain("SỔ LỆNH");
     expect(microHtml).toContain("+0,25 ATR");
+  });
+
+  it("renders Volume Profile and Delta orderflow charts with PanelUI Frame under SSR", () => {
+    const vpHtml = renderToString(<VolumeProfileNodeMechanicsChart />);
+    expect(vpHtml).toContain('data-slot="frame"');
+    expect(vpHtml).toContain("VOLUME PROFILE");
+    expect(vpHtml).toContain("HVN / VPOC");
+
+    const deltaHtml = renderToString(<DeltaAbsorptionVsBreakoutChart />);
+    expect(deltaHtml).toContain('data-slot="frame"');
+    expect(deltaHtml).toContain("DELTA &amp; CVD");
+    expect(deltaHtml).toContain("Absorption");
+  });
+
+  it("renders Fibonacci Pivot Point empirical charts with PanelUI Frame under SSR", () => {
+    const regimeHtml = renderToString(<FibonacciPivotRegimeTouchChart />);
+    expect(regimeHtml).toContain('data-slot="frame"');
+    expect(regimeHtml).toContain("3.106 NGÀY XAUUSD");
+    expect(regimeHtml).toContain("90,9%");
+
+    const backtestHtml = renderToString(<FibonacciPivotPlaceboAndBacktestChart />);
+    expect(backtestHtml).toContain('data-slot="frame"');
+    expect(backtestHtml).toContain("46.239 NẾN XAUUSD");
+    expect(backtestHtml).toContain("PF 1,24");
   });
 });

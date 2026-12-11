@@ -24,6 +24,7 @@ import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
+import { FROSTED_WINDOW_SURFACE } from "@/components/panelui/frosted-surface";
 import { Frame } from "@/components/panelui/frame";
 import { ImageViewer, useImageViewerContext } from "@/components/panelui/image-viewer";
 import { Progress } from "@/components/panelui/progress";
@@ -451,7 +452,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                         isFs ? "p-3.5 sm:p-4 text-xs sm:text-sm lg:text-base" : "p-3 sm:p-3.5 text-xs sm:text-sm",
                         point.highlight
                           ? "border-primary/40 bg-primary/6"
-                          : "border-border-subtle bg-card",
+                          : "border-border-subtle",
                       )}
                     >
                       <div className="flex items-start gap-2.5 sm:gap-3">
@@ -549,7 +550,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
-            className="absolute inset-0 z-40 bg-background/95 backdrop-blur-md p-4 sm:p-6 flex flex-col min-h-0"
+            className={cn("absolute inset-0 z-40 border-0 rounded-none p-4 sm:p-6 flex flex-col min-h-0", FROSTED_WINDOW_SURFACE)}
           >
             <div className="flex items-center justify-between pb-3 border-b border-border-subtle mb-4 shrink-0">
               <div className="flex items-center gap-2 text-sm sm:text-base font-semibold text-foreground font-mono">

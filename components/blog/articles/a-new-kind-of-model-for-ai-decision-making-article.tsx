@@ -383,17 +383,17 @@ export function NewKindOfModelArticle() {
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 my-4">
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+          <Card className="p-4 rounded-xl space-y-1 text-center">
             <div className="text-xs font-mono text-muted-foreground">Jev (TypeSafe)</div>
             <div className="text-2xl font-extrabold text-blue-500">79.0%</div>
             <div className="text-[11px] text-muted-foreground">Accuracy trên 77 class</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+          <Card className="p-4 rounded-xl space-y-1 text-center">
             <div className="text-xs font-mono text-muted-foreground">OpenAI Terra</div>
             <div className="text-2xl font-extrabold text-purple-500">83.9%</div>
             <div className="text-[11px] text-muted-foreground">Accuracy trên 77 class</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1 text-center">
+          <Card className="p-4 rounded-xl space-y-1 text-center">
             <div className="text-xs font-mono text-muted-foreground">OpenAI Luna</div>
             <div className="text-2xl font-extrabold text-emerald-500">86.2%</div>
             <div className="text-[11px] text-muted-foreground">Accuracy trên 77 class</div>

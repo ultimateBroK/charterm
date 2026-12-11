@@ -1,4 +1,6 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026": "Fibonacci Pivot Point: Giải Mã Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
+  "volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026": "Giao Dịch Với Volume Profile, TPO (Market Profile) & Delta: Kiến Trúc Đấu Giá 3 Lớp, Quy Tắc 80% & 4 Setup Thực Chiến",
   "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026": "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",
   "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026": "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
   "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026": "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",

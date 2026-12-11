@@ -352,7 +352,7 @@ export function MarketStructureArticle() {
             </div>
 
             {/* Dynamic Structure Visual Card */}
-            <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-3.5 shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
+            <Card className="p-5 sm:p-6 gap-3.5">
               {activeStructureTab === "macro" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -672,7 +672,7 @@ export function MarketStructureArticle() {
           </div>
 
             {/* Dynamic Interactive Flow Simulation Card */}
-            <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-3.5 overflow-hidden relative shadow-[0_1px_3px_0_rgba(0,0,0,0.02),0_6px_20px_0_rgba(0,0,0,0.03)] dark:shadow-none">
+            <Card className="p-5 sm:p-6 gap-3.5 overflow-hidden relative">
               <div className="relative h-60 rounded-2xl bg-gradient-to-b from-muted/40 via-card to-card border border-border/50 p-4 flex flex-col justify-between">
                 {/* Institutional POI Top Level */}
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm font-mono text-emerald-600 dark:text-emerald-400">
@@ -874,7 +874,7 @@ export function MarketStructureArticle() {
         >
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:text-base">
-              <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-2.5 shadow-2xs">
+              <Card className="p-5 sm:p-6 gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-foreground font-mono text-base">Breaker Block (BB)</span>
                   <Badge variant="outline" className="text-xs text-amber-600 dark:text-amber-400 border-amber-500/30 px-2 py-0.5">Có Quét Liquidity</Badge>
@@ -884,7 +884,7 @@ export function MarketStructureArticle() {
                 </p>
               </Card>
 
-              <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-2.5 shadow-2xs">
+              <Card className="p-5 sm:p-6 gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-foreground font-mono text-base">Mitigation Block (MB)</span>
                   <Badge variant="outline" className="text-xs text-blue-600 dark:text-blue-400 border-blue-500/30 px-2 py-0.5">Không Quét Liquidity</Badge>
@@ -939,7 +939,7 @@ export function MarketStructureArticle() {
               </button>
             </div>
 
-            <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-3 text-sm sm:text-base shadow-2xs">
+            <Card className="p-5 sm:p-6 gap-3 text-sm sm:text-base">
               {activeAmdPhase === "accumulation" && (
                 <div className="space-y-2">
                   <h4 className="text-base sm:text-lg font-bold text-foreground">Giai Đoạn 1: Accumulation (Tích Lũy)</h4>

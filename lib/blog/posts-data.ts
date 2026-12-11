@@ -48,6 +48,78 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026",
+    title: "Fibonacci Pivot Point: Giải Mã Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
+    subtitle:
+      "Vì sao nến phản ứng rất chuẩn với Fibonacci Pivot Point dù không có phép màu tỷ lệ vàng? Phân tích ba lớp sự thật (Ảo giác lưới 7 đường + Placebo Test trên 46.239 nến H1 XAUUSD, Địa lý PDH/PDL và Điểm hội tụ Schelling), thực nghiệm 10.791 ngày trên XAUUSD, EURUSD, NAS100, BTCUSD, 3 chiến thuật thực chiến và Bộ tính Regime tương tác.",
+    excerpt:
+      "Giải mã lý do nến phản ứng sát với Fibonacci Pivot Point bằng dữ liệu 10.791 ngày và bài kiểm tra Placebo, tách chế độ Nén vs Giãn và áp dụng 3 chiến thuật có kỳ vọng dương.",
+    category: "trading-craft",
+    categoryName: "Định lượng · Fibonacci Pivot & Regime",
+    themeColor: "amber",
+    readTime: "15 phút đọc",
+    date: "11 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Vi cấu trúc Thị trường & Hệ thống Giao dịch",
+    },
+    coverImage: "/images/blog/fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Fibonacci Pivot Point",
+      "Pivot Points",
+      "Volatility Regime",
+      "Mean Reversion",
+      "Breakout Retest",
+      "Liquidity Sweep",
+      "Placebo Test",
+      "XAUUSD",
+      "Price Action",
+    ],
+    stats: [
+      { label: "Dữ liệu thực nghiệm", value: "10.791 ngày D1 (4 tài sản) · 46.239 nến H1 XAUUSD" },
+      { label: "Địa lý PDH/PDL", value: "R1 ≤ PDH (83,1%) · R2 > PDH (87,3% vùng Sweep)" },
+      { label: "Đảo chiều Regime", value: "Ngày Nén: 67,4% tới R3/S3 · Ngày Giãn: 59,4% kẹt [S2, R2]" },
+    ],
+  },
+  {
+    slug: "volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026",
+    title: "Giao Dịch Với Volume Profile, TPO (Market Profile) & Delta: Kiến Trúc Đấu Giá 3 Lớp, Quy Tắc 80% & 4 Setup Thực Chiến",
+    subtitle:
+      "Hướng dẫn hệ thống từ Lý thuyết Đấu giá Thị trường (AMT) đến thực chiến: phân công vai trò giữa TPO (Open Types, p/b/D-Shape, Poor High/Low, Single Prints), Volume Profile (VPOC, VAH/VAL, HVN/LVN, nPOC) và Delta/CVD (Absorption vs Exhaustion vs Initiative), kèm bộ mô phỏng Ma trận Quyết định tương tác và bảng kiểm tra độ tin cậy dữ liệu CME, Crypto Perp, Forex/CFD.",
+    excerpt:
+      "Làm chủ bộ ba Volume Profile, TPO Market Profile và Delta theo trình tự Bối cảnh -> Bản đồ -> Dòng lệnh, phân biệt Hấp thụ với Phá vỡ thật và áp dụng 4 Setup chuẩn xác.",
+    category: "trading-craft",
+    categoryName: "Orderflow · VP, TPO & Delta",
+    themeColor: "indigo",
+    readTime: "16 phút đọc",
+    date: "11 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Vi cấu trúc Thị trường & Hệ thống Giao dịch",
+    },
+    coverImage: "/images/blog/volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Volume Profile",
+      "TPO Market Profile",
+      "Delta",
+      "CVD",
+      "Orderflow",
+      "Auction Market Theory",
+      "Absorption",
+      "VPOC & VAH VAL",
+      "Quy tắc 80%",
+    ],
+    stats: [
+      { label: "Kiến trúc 3 lớp", value: "TPO (Bối cảnh) → VP (Bản đồ) → Delta (Cò súng)" },
+      { label: "Value Area chuẩn", value: "68%–70% Khối lượng · Quy tắc 80% (2 TPO)" },
+      { label: "Bộ Setup cốt lõi", value: "VA Fade · LVN Pullback · Poor Sweep · 80% Rule" },
+    ],
+  },
+  {
     slug: "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026",
     title: "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",
     subtitle:

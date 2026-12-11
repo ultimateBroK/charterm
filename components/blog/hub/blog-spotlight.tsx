@@ -25,6 +25,7 @@ import {
   useTransform,
 } from "motion/react";
 import type { BlogPost } from "@/lib/blog/posts-data";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   extractCoverPaletteFromUrl,
   getCachedCoverPalette,
@@ -223,7 +224,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           </>
         )}
 
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-card/84 backdrop-blur-md">
+        <div className={cn("relative overflow-hidden rounded-2xl", FROSTED_CARD_SURFACE)}>
           {/* Adaptive Chromatic Wash & Paper Grain */}
           <div aria-hidden="true" className="blog-spotlight-atmosphere pointer-events-none absolute inset-0" />
           <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />

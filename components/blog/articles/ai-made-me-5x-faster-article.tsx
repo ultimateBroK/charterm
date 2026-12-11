@@ -281,7 +281,7 @@ export function AiMadeMe5xFasterArticle() {
             </Badge>
           </div>
 
-          <Card className="p-0 overflow-hidden border-border bg-card text-foreground font-mono rounded-2xl">
+          <Card className="p-0 overflow-hidden text-foreground font-mono rounded-2xl">
             {/* Terminal Tab Bar */}
             <div className="flex flex-wrap items-center gap-1 p-2 bg-muted/50 border-b border-border text-xs">
               <button
@@ -380,15 +380,15 @@ export function AiMadeMe5xFasterArticle() {
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 my-4">
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1.5 text-center">
+          <Card className="p-4 rounded-xl space-y-1.5 text-center">
             <div className="text-2xl font-extrabold text-indigo-500">1 Ngày → 1 Buổi</div>
             <div className="text-xs text-muted-foreground font-medium">Tốc độ hoàn thành công việc thông thường</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1.5 text-center">
+          <Card className="p-4 rounded-xl space-y-1.5 text-center">
             <div className="text-2xl font-extrabold text-emerald-500">+25% PRs</div>
             <div className="text-xs text-muted-foreground font-medium">Số pull request được merge theo đo đạc thực nghiệm</div>
           </Card>
-          <Card className="p-4 rounded-xl border-border bg-card/70 space-y-1.5 text-center">
+          <Card className="p-4 rounded-xl space-y-1.5 text-center">
             <div className="text-2xl font-extrabold text-rose-500">Bội thực PR</div>
             <div className="text-xs text-muted-foreground font-medium">Số lượng PR mở bắt đầu trông như lỗi đánh máy</div>
           </Card>

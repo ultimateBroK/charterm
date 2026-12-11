@@ -24,6 +24,7 @@ import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
+import { FROSTED_DOCK_SURFACE } from "@/components/panelui/frosted-surface";
 import { ImageViewer, useImageViewerContext } from "@/components/panelui/image-viewer";
 import { Input } from "@/components/panelui/input";
 import { Menu } from "@/components/panelui/menu";
@@ -1550,7 +1551,8 @@ export function BlogArticleShell({
             <div
               data-slot="focus-mode-dock"
               className={cn(
-                "relative overflow-hidden rounded-full border border-border/80 bg-card/88 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3.5 py-1.5 flex items-center gap-3 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                "relative overflow-hidden rounded-full px-3.5 py-1.5 flex items-center gap-3 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                FROSTED_DOCK_SURFACE,
                 prefs.focusMode
                   ? "opacity-100 translate-y-0 visible pointer-events-auto"
                   : "opacity-0 translate-y-3 invisible pointer-events-none",
@@ -1586,7 +1588,10 @@ export function BlogArticleShell({
               <div className="lg:hidden fixed inset-x-3 sm:inset-x-auto sm:right-6 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12 z-40 flex items-center justify-center sm:justify-end pointer-events-none">
                 <div
                   data-slot="mobile-reader-dock"
-                  className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 flex-1 sm:flex-initial sm:w-auto sm:max-w-[420px] min-w-0"
+                  className={cn(
+                    "pointer-events-auto flex items-center gap-1 rounded-full p-1 flex-1 sm:flex-initial sm:w-auto sm:max-w-[420px] min-w-0",
+                    FROSTED_DOCK_SURFACE,
+                  )}
                 >
                   <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
                     <Sheet.Trigger

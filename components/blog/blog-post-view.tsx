@@ -32,6 +32,14 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026": () =>
+    import("./articles/fibonacci-pivot-point-logic-2026-article").then((m) => ({
+      default: m.FibonacciPivotPointLogic2026Article,
+    })),
+  "volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026": () =>
+    import("./articles/volume-profile-tpo-delta-2026-article").then((m) => ({
+      default: m.VolumeProfileTpoDelta2026Article,
+    })),
   "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026": () =>
     import("./articles/ny-orb-fvg-orderflow-2026-article").then((m) => ({
       default: m.NyOrbFvgOrderflow2026Article,
