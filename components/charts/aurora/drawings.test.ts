@@ -10,6 +10,7 @@ import {
   drawingsToPrimitives,
   filterActiveDragPrimitives,
   formatDuration,
+  getDrawingColorPresets,
   getDrawingHandlePositions,
   getDrawingHoverCursor,
   hitTestDrawings,
@@ -17,6 +18,8 @@ import {
   isMatchingCapturedPointer,
   renderDrawingHud,
   resolveAngleLockedCoords,
+  resolveDefaultDrawingColor,
+  resolveDrawingDisplayColor,
   resolveSegmentScreenEndpoints,
   screenPointToChartCoords,
   snapToCandleBuffer,
@@ -669,5 +672,93 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
     );
     expect(vert.time).toBe(anchorTime);
     expect(vert.price).toBeGreaterThan(anchorPrice);
+  });
+
+  it("supports horizontal_ray, vertical, arrow, and fib_retracement primitives, hit-tests, and handle drags", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const drawings: ChartDrawing[] = [
+      { id: "hray", type: "horizontal_ray", t1: 1060, p1: 150 },
+      { id: "vline", type: "vertical", t1: 1120, p1: 140 },
+      { id: "arr", type: "arrow", t1: 1000, p1: 120, t2: 1180, p2: 180 },
+      { id: "fib", type: "fib_retracement", t1: 1060, p1: 120, t2: 1240, p2: 180 },
+    ];
+
+    const prims = drawingsToPrimitives(drawings, 2, true);
+    expect(prims.segments.find((s) => s.id === "udraw-hray")).toMatchObject({
+      extend: "right",
+      endpointStart: "hollow_circle",
+      kind: "ray",
+      y1: 150,
+    });
+    expect(prims.segments.find((s) => s.id === "udraw-vline")).toMatchObject({
+      kind: "vertical",
+      t1: 1120,
+    });
+    expect(prims.segments.find((s) => s.id === "udraw-arr")).toMatchObject({
+      endpoint: "arrow_right",
+      kind: "trendline",
+    });
+
+    const fibBox = prims.boxes.find((b) => b.id === "udraw-fib");
+    expect(fibBox).toBeDefined();
+    expect(fibBox?.internalLevels?.length).toBe(8);
+    // p1=120 -> ratio=0 (bottom), p2=180 -> 0 retracement at top ratio=1
+    const zeroLvl = fibBox?.internalLevels?.find((l) => l.label?.startsWith("0 "));
+    const fullLvl = fibBox?.internalLevels?.find((l) => l.label?.startsWith("1 "));
+    expect(zeroLvl?.ratio).toBeCloseTo(1, 5);
+    expect(fullLvl?.ratio).toBeCloseTo(0, 5);
+
+    // Hit-test horizontal ray only to the right of t1 (logical 1 => x = 73.5)
+    const y150 = priceToScreenY(150, testViewport.priceRange, 474);
+    expect(hitTestDrawings(30, y150, [drawings[0]!], testViewport, times, 474)).toBeNull();
+    expect(hitTestDrawings(220, y150, [drawings[0]!], testViewport, times, 474)).toEqual({
+      drawingId: "hray",
+      handle: "body",
+    });
+
+    // Hit-test vertical line around t1 (logical 2 => x = 147) and cursor ew-resize
+    expect(hitTestDrawings(147, 80, [drawings[1]!], testViewport, times, 474)).toEqual({
+      drawingId: "vline",
+      handle: "body",
+    });
+    expect(hitTestDrawings(147, 237, [drawings[1]!], testViewport, times, 474)).toEqual({
+      drawingId: "vline",
+      handle: "p1",
+    });
+    expect(getDrawingHoverCursor({ drawingId: "vline", handle: "p1" }, drawings)).toBe("ew-resize");
+
+    // Drag vertical updates t1, fib exposes 8 handles
+    const movedVline = applyDrawingHandleDrag(drawings[1]!, "p1", 1180, 175);
+    expect(movedVline.t1).toBe(1180);
+    expect(getDrawingHandlePositions(drawings[3]!, testViewport, times, 474).length).toBe(8);
+  });
+
+  it("adapts default drawing colors and theme presets cleanly between dark and light charts", () => {
+    const darkPresets = getDrawingColorPresets(true);
+    const lightPresets = getDrawingColorPresets(false);
+    expect(darkPresets).not.toEqual(lightPresets);
+    expect(darkPresets[5]).toBe("#f8fafc");
+    expect(lightPresets[5]).toBe("#0f172a");
+
+    expect(resolveDefaultDrawingColor("trendline", true)).toBe("#38bdf8");
+    expect(resolveDefaultDrawingColor("trendline", false)).toBe("#0284c7");
+    expect(resolveDefaultDrawingColor("horizontal", true)).toBe("#fbbf24");
+    expect(resolveDefaultDrawingColor("horizontal", false)).toBe("#d97706");
+
+    // Opposite theme chalk/ink preset adapts automatically on theme toggle
+    expect(resolveDrawingDisplayColor("#f8fafc", "trendline", false)).toBe("#0f172a");
+    expect(resolveDrawingDisplayColor("#0f172a", "trendline", true)).toBe("#f8fafc");
+
+    const drawings: ChartDrawing[] = [
+      { id: "auto-trend", type: "trendline", t1: 1000, p1: 120, t2: 1180, p2: 180 },
+      { id: "chalk-line", type: "horizontal", t1: 1000, p1: 150, color: "#f8fafc" },
+    ];
+    const lightPrims = drawingsToPrimitives(drawings, 2, false);
+    expect(lightPrims.segments[0]?.color).toBe("#0284c7");
+    expect(lightPrims.levels[0]?.color).toBe("#0f172a");
+
+    const darkPrims = drawingsToPrimitives(drawings, 2, true);
+    expect(darkPrims.segments[0]?.color).toBe("#38bdf8");
+    expect(darkPrims.levels[0]?.color).toBe("#f8fafc");
   });
 });

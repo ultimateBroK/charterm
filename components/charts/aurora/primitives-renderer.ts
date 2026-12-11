@@ -31,6 +31,7 @@ import type {
 import {
   DASH_DASHED,
   DASH_DOTTED,
+  getScaledFont,
   LABEL_FONT,
   LABEL_FONT_FAMILY,
   LABEL_HEIGHT,
@@ -285,12 +286,13 @@ export function renderBoxes(
   times: Float64Array,
   mainPlotHeight: number,
   pass: "all" | "fill" | "overlay" = "all",
-  options?: { reservePositionLane?: boolean; fastPass?: boolean; isDark?: boolean },
+  options?: { reservePositionLane?: boolean; fastPass?: boolean; isDark?: boolean; textScale?: number },
 ): void {
   if (!boxes || boxes.length === 0) return;
   const { plotWidth } = viewport.dimensions;
   const fastPass = Boolean(options?.fastPass);
   const isDark = options?.isDark !== false;
+  const textScale = options?.textScale;
   const barSpacing =
     plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
   const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
@@ -1397,7 +1399,7 @@ export function renderBoxes(
           ctx.globalAlpha = 1;
 
           if (lvl.label && boxWidth >= 50) {
-            const lvlFont = `400 10.5px ${LABEL_FONT_FAMILY}`;
+            const lvlFont = getScaledFont(10.5, 400, textScale);
             const lvlStyle = {
               color: lvl.color || borderColor,
               background: isDark ? null : "rgba(255, 255, 255, 0.88)",
@@ -1454,7 +1456,7 @@ export function renderBoxes(
           submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midLabelY, LABEL_PRIORITY.fib, {
             color: isDark ? (b.midlineColor || borderColor) : (b.labelColor || borderColor),
             background: isDark ? null : "rgba(255, 255, 255, 0.88)",
-            font: `400 10.5px ${LABEL_FONT_FAMILY}`,
+            font: getScaledFont(10.5, 400, textScale),
           });
         }
         ctx.restore();
@@ -1462,7 +1464,10 @@ export function renderBoxes(
 
       // 4. Box label (suppressed on narrow boxes; mitigated zones are dimmed)
       if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
-        const { w: labelW } = measureFlatLabel(ctx, b.label, {});
+        const boxLabelFont = textScale && textScale !== 1
+          ? getScaledFont(11, 500, textScale)
+          : undefined;
+        const { w: labelW } = measureFlatLabel(ctx, b.label, boxLabelFont ? { font: boxLabelFont } : {});
         const visibleRight = Math.min(xRight, plotWidth);
         const badgeX =
           b.labelAlign === "top-right"
@@ -1485,6 +1490,7 @@ export function renderBoxes(
             badgeY,
             boxPriority,
             {
+              ...(boxLabelFont ? { font: boxLabelFont } : {}),
               color: isMitigated
                 ? isDark
                   ? "rgba(248, 250, 252, 0.4)"
@@ -1850,6 +1856,10 @@ export function renderSegments(
   options?: { fastPass?: boolean },
 ): void {
   if (!segments || segments.length === 0) return;
+  const segLabelFont =
+    theme?.textScale && theme.textScale !== 1
+      ? getScaledFont(11, 500, theme.textScale)
+      : LABEL_FONT;
   const { plotWidth } = viewport.dimensions;
   const fastPass = Boolean(options?.fastPass);
   const barSpacing =
@@ -1907,10 +1917,15 @@ export function renderSegments(
 
     if (l1 == null || l2 == null) continue;
 
+    const isVerticalSeg = seg.kind === "vertical";
     let x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
-    let y1 = priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
-    let x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
-    let y2 = priceToScreenY(seg.y2, viewport.priceRange, mainPlotHeight);
+    let y1 = isVerticalSeg ? 0 : priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
+    let x2 = isVerticalSeg ? x1 : logicalToScreenX(l2, viewport.logicalRange, plotWidth);
+    let y2 = isVerticalSeg ? mainPlotHeight : priceToScreenY(seg.y2, viewport.priceRange, mainPlotHeight);
+    if (isVerticalSeg) {
+      x1 = snap(x1);
+      x2 = x1;
+    }
     const origX2 = x2;
 
     if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
@@ -2172,7 +2187,7 @@ export function renderSegments(
       seg.compactLabel &&
       displayLabel !== seg.compactLabel
     ) {
-      const fullBw = measureTextWidthCached(ctx, displayLabel, LABEL_FONT) + 10;
+      const fullBw = measureTextWidthCached(ctx, displayLabel, segLabelFont) + 10;
       if (x2 + 6 + fullBw > plotWidth - 4) {
         displayLabel = seg.compactLabel;
       }
@@ -2205,25 +2220,33 @@ export function renderSegments(
       let wSuffix = 0;
 
       if (prefix && suffix) {
-        wPrefix = measureTextWidthCached(ctx, prefix, LABEL_FONT);
-        wSep = measureTextWidthCached(ctx, sep, LABEL_FONT);
-        wSuffix = measureTextWidthCached(ctx, suffix, LABEL_FONT);
+        wPrefix = measureTextWidthCached(ctx, prefix, segLabelFont);
+        wSep = measureTextWidthCached(ctx, sep, segLabelFont);
+        wSuffix = measureTextWidthCached(ctx, suffix, segLabelFont);
         tw = wPrefix + wSep + wSuffix;
       } else {
-        tw = measureTextWidthCached(ctx, displayLabel, LABEL_FONT);
+        tw = measureTextWidthCached(ctx, displayLabel, segLabelFont);
       }
 
       const bw = tw + 10;
       const bh = 16;
 
       let lx = (x1 + x2) / 2;
-      let ly = (y1 + y2) / 2;
-      if (seg.labelPosition === "left") {
-        lx = x1 + bw / 2 + 4;
-        ly = y1;
-      } else if (seg.labelPosition === "right") {
-        lx = isInlineRightTip ? x2 + bw / 2 + 6 : x2 - bw / 2 - 4;
-        ly = y2;
+      let ly = isVerticalSeg
+        ? seg.labelPosition === "right"
+          ? mainPlotHeight - 18
+          : seg.labelPosition === "center"
+            ? mainPlotHeight / 2
+            : 18
+        : (y1 + y2) / 2;
+      if (!isVerticalSeg) {
+        if (seg.labelPosition === "left") {
+          lx = x1 + bw / 2 + 4;
+          ly = y1;
+        } else if (seg.labelPosition === "right") {
+          lx = isInlineRightTip ? x2 + bw / 2 + 6 : x2 - bw / 2 - 4;
+          ly = y2;
+        }
       }
 
       // Frustum culling & boundary checks for segment badges
@@ -2335,7 +2358,7 @@ export function renderSegments(
               c.stroke();
             }
           }
-          c.font = LABEL_FONT;
+          c.font = segLabelFont;
           c.textBaseline = "middle";
           const textY = Math.round(by + bh / 2);
           if (segPrefix && segSuffix) {
@@ -2364,7 +2387,7 @@ export function renderSegments(
       y1 <= mainPlotHeight - 10
     ) {
       const tagText = seg.inlineTag;
-      const tagW = Math.ceil(measureTextWidthCached(ctx, tagText, LABEL_FONT)) + 6;
+      const tagW = Math.ceil(measureTextWidthCached(ctx, tagText, segLabelFont)) + 6;
       const tagH = 13;
       const visLeft = Math.max(0, x1);
       const visRight = Math.min(plotWidth, x2);
@@ -2387,7 +2410,7 @@ export function renderSegments(
             c.beginPath();
             safeRoundRect(c, tagX, tagY, tagW, tagH, 3);
             c.fill();
-            c.font = LABEL_FONT;
+            c.font = segLabelFont;
             c.textBaseline = "middle";
             c.fillStyle = tagColor;
             c.fillText(tagText, tagX + 3, Math.round(tagY + tagH / 2));
@@ -2563,13 +2586,17 @@ export function renderLevels(
   let lastLabelY = -999;
   const isDark = theme.isDark !== false;
   const labelPillBg = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.94)";
-  ctx.font = LABEL_FONT;
+  const lvlLabelFont =
+    theme.textScale && theme.textScale !== 1
+      ? getScaledFont(11, 500, theme.textScale)
+      : LABEL_FONT;
+  ctx.font = lvlLabelFont;
   for (const item of visibleLabels) {
     const diff = item.y - lastLabelY;
     if (diff < 16) {
       if (item.isPosition) {
         const shiftedY = Math.round(Math.min(mainPlotHeight - 2, lastLabelY + 16));
-        const textWidth = measureTextWidthCached(ctx, item.title, LABEL_FONT);
+        const textWidth = measureTextWidthCached(ctx, item.title, lvlLabelFont);
         ctx.fillStyle = labelPillBg;
         ctx.fillRect(4, shiftedY - 14, Math.ceil(textWidth + 6), 13);
         ctx.fillStyle = item.color;
@@ -2581,7 +2608,7 @@ export function renderLevels(
       }
     } else {
       const iy = Math.round(item.y);
-      const textWidth = measureTextWidthCached(ctx, item.title, LABEL_FONT);
+      const textWidth = measureTextWidthCached(ctx, item.title, lvlLabelFont);
       ctx.fillStyle = labelPillBg;
       ctx.fillRect(4, iy - 14, Math.ceil(textWidth + 6), 13);
       ctx.fillStyle = item.color;
@@ -2892,10 +2919,10 @@ export function renderMarkers(
 
     if (m.text) {
       ctx.globalAlpha = 1;
-      const markerFont = `600 10px ${LABEL_FONT_FAMILY}`;
+      const markerFont = getScaledFont(10, 600, theme?.textScale);
       ctx.font = markerFont;
       const textWidth = Math.ceil(measureTextWidthCached(ctx, m.text, markerFont));
-      const textHeight = 13;
+      const textHeight = Math.round(13 * (theme?.textScale && theme.textScale > 1 ? theme.textScale : 1));
       const ix = Math.round(x);
       const textY = Math.round(m.position === "aboveBar" ? y - 13 : y + 13);
       const boxX = ix - Math.floor(textWidth / 2) - 4;
@@ -2913,7 +2940,7 @@ export function renderMarkers(
         LABEL_PRIORITY.swing,
         (c) => {
           c.save();
-          c.font = `600 10px ${LABEL_FONT_FAMILY}`;
+          c.font = markerFont;
           c.textAlign = "center";
           c.textBaseline = "middle";
           c.fillStyle = bgFill;

@@ -109,6 +109,7 @@ import {
   CHART_LAYOUT_GLIDE_END_EVENT,
   CHART_LAYOUT_GLIDE_EVENT,
   CHART_LAYOUT_GLIDE_PLAY_EVENT,
+  notifyChartLayoutGlide,
   projectPriceRangeForHeight,
   type ChartLayoutGlideDetail,
 } from "@/lib/terminal/layout-glide";
@@ -332,6 +333,21 @@ export const AuroraChart = memo(function AuroraChart({
     [drawingToolbarOpen, propDrawingToolbarOpen, onDrawingToolbarOpenChange],
   );
 
+  const prevDrawingRailOpenRef = useRef<boolean | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const prev = prevDrawingRailOpenRef.current;
+    prevDrawingRailOpenRef.current = drawingToolbarOpen;
+    if (prev === null || prev === drawingToolbarOpen) return;
+    if (!enableDrawingTools || typeof window === "undefined") return;
+    if (!window.matchMedia?.("(min-width: 640px)").matches) return;
+    notifyChartLayoutGlide({
+      axis: "x",
+      deltaPx: drawingToolbarOpen ? -34 : 34,
+      durationMs: 220,
+      mode: "resize-track",
+    });
+  }, [drawingToolbarOpen, enableDrawingTools]);
+
   const [internalActiveTool, setInternalActiveTool] = useState<ChartDrawingTool>("cursor");
   const activeTool = propActiveDrawingTool ?? internalActiveTool;
   const setActiveTool = useCallback(
@@ -346,6 +362,33 @@ export const AuroraChart = memo(function AuroraChart({
   const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
   const [stayInDrawingMode, setStayInDrawingMode] = useState(false);
   const [hideAllDrawings, setHideAllDrawings] = useState(false);
+  const [defaultDrawingColor, setDefaultDrawingColor] = useState<string | null>(null);
+  const defaultDrawingColorRef = useRef<string | null>(null);
+  defaultDrawingColorRef.current = defaultDrawingColor;
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      const saved = window.localStorage.getItem("aurora:drawing-default-color");
+      if (saved && saved.trim()) {
+        setDefaultDrawingColor(saved.trim());
+      }
+    } catch {
+      // ignore storage read error
+    }
+  }, []);
+  const handleDefaultDrawingColorChange = useCallback((nextColor: string | null) => {
+    setDefaultDrawingColor(nextColor);
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      if (nextColor) {
+        window.localStorage.setItem("aurora:drawing-default-color", nextColor);
+      } else {
+        window.localStorage.removeItem("aurora:drawing-default-color");
+      }
+    } catch {
+      // ignore storage write error
+    }
+  }, []);
   const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
   const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
   const [drawingRedoHistory, setDrawingRedoHistory] = useState<ChartDrawing[][]>([]);
@@ -444,8 +487,8 @@ export const AuroraChart = memo(function AuroraChart({
   } | null>(null);
 
   const userPrimitives = useMemo(
-    () => drawingsToPrimitives(visibleDrawings, decimals),
-    [visibleDrawings, decimals],
+    () => drawingsToPrimitives(visibleDrawings, decimals, theme.isDark),
+    [visibleDrawings, decimals, theme.isDark],
   );
   const effectiveBoxes = useMemo(
     () => (userPrimitives.boxes.length > 0 ? [...boxes, ...userPrimitives.boxes] : boxes),
@@ -574,8 +617,12 @@ export const AuroraChart = memo(function AuroraChart({
   const lastLoadOlderRequestTimeRef = useRef<number>(0);
 
   // Layout calculations (narrow viewports reclaim 7px for candles while staying legible)
-  const getPriceScaleWidth = useCallback((w: number) => (w < 640 ? 60 : 66), []);
-  const timeScaleHeight = 22;
+  const chartTextScale = theme.textScale && theme.textScale > 0 ? theme.textScale : 1;
+  const getPriceScaleWidth = useCallback(
+    (w: number) => Math.round((w < 640 ? 60 : 66) * Math.max(1, chartTextScale)),
+    [chartTextScale],
+  );
+  const timeScaleHeight = Math.round(22 * Math.max(1, chartTextScale));
   const paneCount = panes.length;
   const panesRef = useRef(panes);
   panesRef.current = panes;
@@ -1047,6 +1094,7 @@ export const AuroraChart = memo(function AuroraChart({
       activeDrag,
       filterDrawings,
       decimals,
+      theme.isDark,
     );
 
     const dpr = backingDprRef.current;
@@ -1235,6 +1283,7 @@ export const AuroraChart = memo(function AuroraChart({
           reservePositionLane,
           fastPass: isFastPass,
           isDark: theme.isDark !== false,
+          textScale: theme.textScale,
         });
 
         // Indicator Lines
@@ -1617,6 +1666,7 @@ export const AuroraChart = memo(function AuroraChart({
       activeDrag,
       filterDrawings,
       currentDecimals,
+      currentTheme.isDark,
     );
 
     // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
@@ -3389,7 +3439,7 @@ export const AuroraChart = memo(function AuroraChart({
       const h = Math.max(100, fitContainerHeight ? measuredH : exactFallbackH);
       const dpr =
         typeof window !== "undefined"
-          ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0)
+          ? Math.min(Math.max(2, window.devicePixelRatio || 1), 2.5)
           : 1;
 
       if (activeGlideRef.current) {
@@ -3639,7 +3689,54 @@ export const AuroraChart = memo(function AuroraChart({
       window.addEventListener(CHART_LAYOUT_GLIDE_END_EVENT, settleActiveGlide);
     }
     resizeObserver.observe(container);
+
+    // Re-sync Canvas backing DPR immediately when browser zoom changes (e.g. 100% <-> 110%)
+    let removeDprListener: (() => void) | null = null;
+    const watchDevicePixelRatio = () => {
+      if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+      const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      const onDprChange = () => {
+        removeDprListener?.();
+        removeDprListener = null;
+        const rect = container.getBoundingClientRect();
+        const nextW = Math.max(100, Math.floor(rect.width));
+        const nextH = Math.max(100, fitContainerHeight && rect.height > 0 ? Math.floor(rect.height) : height + panesRef.current.length * 96);
+        const nextDpr = Math.min(Math.max(2, window.devicePixelRatio || 1), 2.5);
+        if (nextDpr !== lastDpr || nextW !== lastW || nextH !== lastH) {
+          lastDpr = nextDpr;
+          backingDprRef.current = nextDpr;
+          lastW = nextW;
+          lastH = nextH;
+          const nextMainPlotH = getMainPlotHeight(nextH);
+          const nextPriceScaleW = getPriceScaleWidth(nextW);
+          const nextPlotW = Math.max(10, nextW - nextPriceScaleW);
+          lastPlotW = nextPlotW;
+          lastMainPlotH = nextMainPlotH;
+          const nextPanesTotalH = Math.max(0, nextH - timeScaleHeight - nextMainPlotH);
+          applyCanvasBackingSizes(nextW, nextH, nextPlotW, nextMainPlotH, nextDpr, { allowShrink: true });
+          if (kinematicsRef.current) {
+            kinematicsRef.current.setDimensions(
+              nextW,
+              nextH,
+              nextDpr,
+              nextPriceScaleW,
+              timeScaleHeight,
+              nextPanesTotalH,
+              { preserveBarSpacing: true },
+            );
+            viewportRef.current = kinematicsRef.current.getViewportState(nextDpr);
+          }
+          drawFrameRef.current();
+        }
+        watchDevicePixelRatio();
+      };
+      mq.addEventListener?.("change", onDprChange, { once: true });
+      removeDprListener = () => mq.removeEventListener?.("change", onDprChange);
+    };
+    watchDevicePixelRatio();
+
     return () => {
+      removeDprListener?.();
       if (typeof window !== "undefined") {
         window.removeEventListener(CHART_LAYOUT_GLIDE_EVENT, handleGlideStart);
         window.removeEventListener(CHART_LAYOUT_GLIDE_PLAY_EVENT, handleGlidePlay);
@@ -4199,7 +4296,9 @@ export const AuroraChart = memo(function AuroraChart({
         let nextPrice = resolved.price;
         if (
           shiftKey &&
-          (draftRef.current.tool === "trendline" || draftRef.current.tool === "ray")
+          (draftRef.current.tool === "trendline" ||
+            draftRef.current.tool === "ray" ||
+            draftRef.current.tool === "arrow")
         ) {
           const lockedCoords = resolveAngleLockedCoords(
             draftRef.current.t1,
@@ -4227,7 +4326,9 @@ export const AuroraChart = memo(function AuroraChart({
 
         if (
           shiftKey &&
-          (baseDrawing.type === "trendline" || baseDrawing.type === "ray") &&
+          (baseDrawing.type === "trendline" ||
+            baseDrawing.type === "ray" ||
+            baseDrawing.type === "arrow") &&
           (drag.handle === "p1" || drag.handle === "p2") &&
           baseDrawing.t2 != null &&
           baseDrawing.p2 != null
@@ -4353,6 +4454,7 @@ export const AuroraChart = memo(function AuroraChart({
             t2: draft.t2,
             p2: draft.p2,
             extendRight: draft.tool === "ray",
+            ...(draft.color ? { color: draft.color } : {}),
           },
           "Đã thêm hình vẽ",
         );
@@ -4406,15 +4508,26 @@ export const AuroraChart = memo(function AuroraChart({
       // 1. Active drawing / measure tool placement
       if (activeToolRef.current !== "cursor") {
         const tool = activeToolRef.current;
-        if (tool === "horizontal") {
+        const preferredColor = defaultDrawingColorRef.current ?? undefined;
+        if (tool === "horizontal" || tool === "horizontal_ray" || tool === "vertical") {
+          const prefix =
+            tool === "horizontal" ? "h" : tool === "horizontal_ray" ? "hr" : "v";
+          const statusMsg =
+            tool === "horizontal"
+              ? `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`
+              : tool === "horizontal_ray"
+                ? `Đã đặt tia ngang ${resolved.price.toFixed(decimals)}`
+                : "Đã đặt đường dọc";
           pushDrawing(
             {
-              id: `h-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              type: "horizontal",
+              id: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              type: tool,
               t1: resolved.time,
               p1: resolved.price,
+              ...(tool === "horizontal_ray" ? { extendRight: true } : {}),
+              ...(preferredColor ? { color: preferredColor } : {}),
             },
-            `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`,
+            statusMsg,
           );
           snapIndicatorRef.current = null;
           if (!stayInDrawingModeRef.current) {
@@ -4432,6 +4545,7 @@ export const AuroraChart = memo(function AuroraChart({
             p1: resolved.price,
             t2: resolved.time,
             p2: resolved.price,
+            color: preferredColor,
           };
           draftDownTimeRef.current = performance.now();
           drawHudOnlyRef.current();
@@ -4483,7 +4597,9 @@ export const AuroraChart = memo(function AuroraChart({
               hit.handle === "target" ||
               targetDrawing.type === "horizontal"
               ? "ns-resize"
-              : "grabbing",
+              : targetDrawing.type === "vertical"
+                ? "ew-resize"
+                : "grabbing",
           );
           drawFrameRef.current();
         }
@@ -4569,7 +4685,14 @@ export const AuroraChart = memo(function AuroraChart({
           drag.handle === "stop" ||
           drag.handle === "target" ||
           activeDragDrawingRef.current?.type === "horizontal";
-        setContainerCursor(isVerticalOnly ? "ns-resize" : "grabbing");
+        const isHorizontalOnly = activeDragDrawingRef.current?.type === "vertical";
+        setContainerCursor(
+          isVerticalOnly
+            ? "ns-resize"
+            : isHorizontalOnly
+              ? "ew-resize"
+              : "grabbing",
+        );
         kinematicsRef.current?.setEdgePanVelocity(
           computeEdgeAutoPanVelocity(relX, vp.dimensions.plotWidth),
         );
@@ -4905,7 +5028,7 @@ export const AuroraChart = memo(function AuroraChart({
   return (
     <div
       className={cn(
-        "@container/aurora relative flex w-full select-none flex-col overflow-hidden rounded-none font-sans [contain:layout_style]",
+        "@container/aurora relative flex w-full select-none flex-col sm:flex-row overflow-hidden rounded-none font-sans [contain:layout_style]",
         fitContainerHeight && "h-full min-h-0",
         className,
       )}
@@ -4914,6 +5037,57 @@ export const AuroraChart = memo(function AuroraChart({
         backgroundColor: theme.background,
       }}
     >
+      {/* Interactive Drawing & Measurement Toolbar (Desktop structural left dock + floating quickbar/triggers) */}
+      {enableDrawingTools && (
+        <AuroraDrawingToolbar
+          isOpen={drawingToolbarOpen}
+          onToggleOpen={() => setDrawingToolbarOpen((v) => !v)}
+          activeTool={activeTool}
+          onSelectTool={(tool) => {
+            draftRef.current = null;
+            measurePreviewRef.current = null;
+            snapIndicatorRef.current = null;
+            setActiveTool(tool);
+            drawHudOnlyRef.current();
+          }}
+          magnetMode={magnetMode}
+          onCycleMagnet={handleCycleMagnet}
+          stayInDrawingMode={stayInDrawingMode}
+          onToggleStayInDrawingMode={() => {
+            setStayInDrawingMode((v) => {
+              const next = !v;
+              announceStatus(
+                next
+                  ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
+                  : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
+              );
+              return next;
+            });
+          }}
+          hideAllDrawings={hideAllDrawings}
+          onToggleHideAllDrawings={handleToggleHideAllDrawings}
+          canUndo={drawingHistory.length > 0}
+          onUndo={handleUndoDrawing}
+          canRedo={drawingRedoHistory.length > 0}
+          onRedo={handleRedoDrawing}
+          hasDrawings={drawings.length > 0}
+          onClearDrawings={handleClearDrawings}
+          isDark={theme.isDark}
+          defaultColor={defaultDrawingColor}
+          onDefaultColorChange={handleDefaultDrawingColorChange}
+          selectedDrawingId={selectedDrawingId}
+          selectedDrawing={selectedDrawing}
+          onUpdateSelectedDrawing={handleUpdateSelectedDrawing}
+          onCloneSelected={() => handleCloneDrawing()}
+          onDeleteSelected={handleDeleteSelectedDrawing}
+          drawingCount={drawings.length}
+          statusMessage={statusMessage}
+          hideFloatingTriggers={hideFloatingDrawingTriggers}
+        />
+      )}
+
+      {/* Plot Stage Wrapper — stays right of the 44px left drawing dock on desktop */}
+      <div className="relative flex flex-1 min-w-0 min-h-0 flex-col">
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className="pointer-events-none absolute left-2 top-1 right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none"
@@ -5083,22 +5257,34 @@ export const AuroraChart = memo(function AuroraChart({
           >
             <div
               ref={livePriceBadgeRef}
-              style={{ display: "none" }}
-              className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[3px] px-[2px] font-mono text-[10px] font-bold leading-none text-white select-none"
+              style={{
+                display: "none",
+                fontSize: `${Math.round(10.5 * chartTextScale * 2) / 2}px`,
+                height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
+              }}
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center rounded-[3px] px-[2px] font-mono font-bold leading-none text-white select-none"
             >
               <span ref={livePriceTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
             <div
               ref={countdownBadgeRef}
-              style={{ display: "none" }}
-              className="absolute left-[3px] right-[3px] top-0 h-[16px] items-center justify-center rounded-[2px] border font-mono text-[10px] font-bold leading-none select-none"
+              style={{
+                display: "none",
+                fontSize: `${Math.round(10.5 * chartTextScale * 2) / 2}px`,
+                height: `${Math.round(16 * Math.max(1, chartTextScale))}px`,
+              }}
+              className="absolute left-[3px] right-[3px] top-0 items-center justify-center rounded-[2px] border font-mono font-bold leading-none select-none"
             >
               <span ref={countdownTextRef} />
             </div>
             <div
               ref={crosshairBadgeRef}
-              style={{ display: "none" }}
-              className="absolute left-[2px] right-[2px] top-0 h-[18px] items-center justify-center rounded-[2px] border px-[2px] font-mono text-[10px] font-medium leading-none select-none"
+              style={{
+                display: "none",
+                fontSize: `${Math.round(10.5 * chartTextScale * 2) / 2}px`,
+                height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
+              }}
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center rounded-[2px] border px-[2px] font-mono font-medium leading-none select-none"
             >
               <span ref={crosshairTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
@@ -5502,52 +5688,6 @@ export const AuroraChart = memo(function AuroraChart({
             );
           })() : null}
         </Dialog>
-
-        {/* Interactive Drawing & Measurement Toolbar (z-12..15) */}
-        {enableDrawingTools && (
-          <AuroraDrawingToolbar
-            isOpen={drawingToolbarOpen}
-            onToggleOpen={() => setDrawingToolbarOpen((v) => !v)}
-            activeTool={activeTool}
-            onSelectTool={(tool) => {
-              draftRef.current = null;
-              measurePreviewRef.current = null;
-              snapIndicatorRef.current = null;
-              setActiveTool(tool);
-              drawHudOnlyRef.current();
-            }}
-            magnetMode={magnetMode}
-            onCycleMagnet={handleCycleMagnet}
-            stayInDrawingMode={stayInDrawingMode}
-            onToggleStayInDrawingMode={() => {
-              setStayInDrawingMode((v) => {
-                const next = !v;
-                announceStatus(
-                  next
-                    ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
-                    : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
-                );
-                return next;
-              });
-            }}
-            hideAllDrawings={hideAllDrawings}
-            onToggleHideAllDrawings={handleToggleHideAllDrawings}
-            canUndo={drawingHistory.length > 0}
-            onUndo={handleUndoDrawing}
-            canRedo={drawingRedoHistory.length > 0}
-            onRedo={handleRedoDrawing}
-            hasDrawings={drawings.length > 0}
-            onClearDrawings={handleClearDrawings}
-            selectedDrawingId={selectedDrawingId}
-            selectedDrawing={selectedDrawing}
-            onUpdateSelectedDrawing={handleUpdateSelectedDrawing}
-            onCloneSelected={() => handleCloneDrawing()}
-            onDeleteSelected={handleDeleteSelectedDrawing}
-            drawingCount={drawings.length}
-            statusMessage={statusMessage}
-            hideFloatingTriggers={hideFloatingDrawingTriggers}
-          />
-        )}
 
         {/* Right-Click Context Menu (z-30) */}
         {contextMenu && (
@@ -6026,6 +6166,7 @@ export const AuroraChart = memo(function AuroraChart({
           </>
         );
       })()}
+      </div>
     </div>
   );
 });

@@ -1,23 +1,30 @@
 "use client";
 
 import React, { memo, useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowDownRightIcon,
   ArrowRightToLineIcon,
   ArrowUpRightIcon,
   CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CopyIcon,
   EyeIcon,
   EyeOffIcon,
+  GitCommitHorizontalIcon,
   LockIcon,
   MagnetIcon,
   MinusIcon,
   MousePointer2Icon,
+  MoveUpRightIcon,
   PenToolIcon,
+  PercentIcon,
   PinIcon,
   RotateCcwIcon,
   RotateCwIcon,
   RulerIcon,
+  SeparatorVerticalIcon,
   SlashIcon,
   SquareIcon,
   TagIcon,
@@ -32,10 +39,11 @@ import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_POPOVER_SURFACE, FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import {
-  DRAWING_COLOR_PRESETS,
+  getDrawingColorPresets,
+  resolveDrawingDisplayColor,
   type ChartDrawing,
   type ChartDrawingTool,
   type DrawingLineStyle,
@@ -59,6 +67,9 @@ export interface AuroraDrawingToolbarProps {
   onRedo?: () => void;
   hasDrawings: boolean;
   onClearDrawings: () => void;
+  isDark?: boolean;
+  defaultColor?: string | null;
+  onDefaultColorChange?: (color: string | null) => void;
   selectedDrawingId: string | null;
   selectedDrawing?: ChartDrawing | null;
   onUpdateSelectedDrawing?: (patch: Partial<ChartDrawing>) => void;
@@ -82,8 +93,12 @@ const TOOLS: Array<{
   { id: "measure", labelVi: "Thước đo giá & nến (Shift+Kéo)", labelEn: "Measure price & bars (Shift+Drag)", shortcut: "Shift", Icon: RulerIcon, iconClass: "text-info" },
   { id: "trendline", labelVi: "Đường xu hướng (Shift khóa góc 45°)", labelEn: "Trendline (Shift 45° lock)", Icon: TrendingUpIcon },
   { id: "ray", labelVi: "Tia xu hướng (Ray kéo dài)", labelEn: "Trend Ray (extended)", Icon: SlashIcon },
+  { id: "arrow", labelVi: "Mũi tên chỉ hướng (Shift khóa góc 45°)", labelEn: "Arrow (Shift 45° lock)", Icon: MoveUpRightIcon },
   { id: "horizontal", labelVi: "Đường ngang (Key Level)", labelEn: "Horizontal Line (Key Level)", Icon: MinusIcon, iconClass: "text-warn" },
+  { id: "horizontal_ray", labelVi: "Tia ngang (Horizontal Ray)", labelEn: "Horizontal Ray", Icon: GitCommitHorizontalIcon, iconClass: "text-warn" },
+  { id: "vertical", labelVi: "Đường dọc (Mốc thời gian)", labelEn: "Vertical Line (Time Marker)", Icon: SeparatorVerticalIcon },
   { id: "fvg_box", labelVi: "Vùng FVG / OB (CE 50%)", labelEn: "FVG / OB Zone (50% CE)", Icon: SquareIcon, iconClass: "text-info" },
+  { id: "fib_retracement", labelVi: "Fibonacci Thoái lui (OTE)", labelEn: "Fib Retracement (OTE)", Icon: PercentIcon, iconClass: "text-warn" },
   { id: "position_long", labelVi: "Kế hoạch Long (R:R)", labelEn: "Long Position (R:R)", Icon: ArrowUpRightIcon, iconClass: "text-bull" },
   { id: "position_short", labelVi: "Kế hoạch Short (R:R)", labelEn: "Short Position (R:R)", Icon: ArrowDownRightIcon, iconClass: "text-bear" },
 ];
@@ -108,6 +123,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   onRedo,
   hasDrawings,
   onClearDrawings,
+  isDark = true,
+  defaultColor = null,
+  onDefaultColorChange,
   selectedDrawingId,
   selectedDrawing = null,
   onUpdateSelectedDrawing,
@@ -119,7 +137,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 }: AuroraDrawingToolbarProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const prefersReducedMotion = useReducedMotion();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [defaultPaletteOpen, setDefaultPaletteOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState("");
@@ -130,6 +150,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   }, [selectedDrawingId, selectedDrawing?.label]);
 
   useEffect(() => {
+    if (!isOpen) setDefaultPaletteOpen(false);
+  }, [isOpen]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const mql = window.matchMedia("(min-width: 640px)");
     setIsDesktop(mql.matches);
@@ -138,13 +162,25 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     return () => mql.removeEventListener("change", onChange);
   }, []);
 
-  const currentColor =
-    selectedDrawing?.color ??
-    (selectedDrawing?.type === "horizontal" ? "#fbbf24" : "#38bdf8");
+  const colorPresets = getDrawingColorPresets(isDark);
+  const activeDefaultSwatch = resolveDrawingDisplayColor(
+    defaultColor ?? undefined,
+    activeTool,
+    isDark,
+  );
+  const currentColor = selectedDrawing
+    ? resolveDrawingDisplayColor(selectedDrawing.color, selectedDrawing.type, isDark)
+    : activeDefaultSwatch;
   const currentWidth =
     selectedDrawing?.lineWidth ??
-    (selectedDrawing?.type === "fvg_box" ? 1.25 : 1.75);
-  const currentLineStyle: DrawingLineStyle = selectedDrawing?.lineStyle ?? "solid";
+    (selectedDrawing?.type === "fvg_box"
+      ? 1.25
+      : selectedDrawing?.type === "fib_retracement"
+        ? 1
+        : 1.75);
+  const currentLineStyle: DrawingLineStyle =
+    selectedDrawing?.lineStyle ??
+    (selectedDrawing?.type === "fib_retracement" ? "dashed" : "solid");
   const supportsStyle =
     selectedDrawing != null &&
     selectedDrawing.type !== "position_long" &&
@@ -153,7 +189,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     selectedDrawing != null &&
     (selectedDrawing.type === "trendline" ||
       selectedDrawing.type === "ray" ||
-      selectedDrawing.type === "fvg_box");
+      selectedDrawing.type === "arrow" ||
+      selectedDrawing.type === "fvg_box" ||
+      selectedDrawing.type === "fib_retracement");
   const isBoxDrawing = selectedDrawing?.type === "fvg_box";
 
   const cycleStrokeWidth = () => {
@@ -191,6 +229,169 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           ? "Tắt"
           : "Off";
 
+  const slideTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
+
+  const renderToolbarItems = (vertical: boolean) => (
+    <>
+      <Toolbar.Group
+        value={activeTool}
+        onValueChange={(next) => onSelectTool(next as ChartDrawingTool)}
+        aria-label={isVi ? "Công cụ vẽ" : "Drawing tools"}
+      >
+        {TOOLS.map((tool) => {
+          const Icon = tool.Icon;
+          const label = isVi ? tool.labelVi : tool.labelEn;
+          const isSelected = activeTool === tool.id;
+          return (
+            <Toolbar.Tool
+              key={tool.id}
+              value={tool.id}
+              label={label}
+              shortcut={tool.shortcut}
+            >
+              <Icon className={cn(!isSelected && tool.iconClass)} aria-hidden="true" />
+            </Toolbar.Tool>
+          );
+        })}
+      </Toolbar.Group>
+
+      <Toolbar.Separator />
+
+      {onDefaultColorChange && (
+        <Toolbar.Button
+          data-testid="drawing-default-color-btn"
+          label={
+            defaultColor == null
+              ? isVi
+                ? `Màu vẽ mặc định: Tự động (${isDark ? "Tối" : "Sáng"})`
+                : `Default color: Auto (${isDark ? "Dark" : "Light"})`
+              : isVi
+                ? `Màu vẽ mặc định: ${activeDefaultSwatch}`
+                : `Default color: ${activeDefaultSwatch}`
+          }
+          aria-expanded={defaultPaletteOpen}
+          onClick={() => setDefaultPaletteOpen((v) => !v)}
+          className={cn(defaultPaletteOpen && "bg-primary/15")}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-3 rounded-full border",
+              isDark ? "border-foreground/50" : "border-foreground/35",
+              defaultColor == null && "ring-1 ring-primary/55 ring-offset-1 ring-offset-background",
+            )}
+            style={{ backgroundColor: activeDefaultSwatch }}
+          />
+        </Toolbar.Button>
+      )}
+
+      <Toolbar.Button
+        label={
+          isVi
+            ? `Hút nến OHLC: ${magnetLabel} (Alt+M · giữ Ctrl)`
+            : `OHLC Magnet: ${magnetLabel} (Alt+M · hold Ctrl)`
+        }
+        aria-pressed={magnetMode !== "off"}
+        onClick={onCycleMagnet}
+        className={cn(
+          magnetMode === "strong"
+            ? "bg-primary/18 text-primary"
+            : magnetMode === "weak"
+              ? "bg-info/15 text-info"
+              : undefined,
+        )}
+      >
+        <MagnetIcon aria-hidden="true" />
+      </Toolbar.Button>
+
+      {onToggleStayInDrawingMode && (
+        <Toolbar.Button
+          label={isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode"}
+          aria-pressed={stayInDrawingMode}
+          onClick={onToggleStayInDrawingMode}
+          className={cn(stayInDrawingMode && "bg-primary/18 text-primary")}
+        >
+          <PinIcon aria-hidden="true" />
+        </Toolbar.Button>
+      )}
+
+      {onToggleHideAllDrawings && (
+        <Toolbar.Button
+          label={
+            isVi
+              ? hideAllDrawings
+                ? "Hiện tất cả hình vẽ (Alt+H)"
+                : "Ẩn tất cả hình vẽ (Alt+H)"
+              : hideAllDrawings
+                ? "Show all drawings (Alt+H)"
+                : "Hide all drawings (Alt+H)"
+          }
+          aria-pressed={hideAllDrawings}
+          onClick={onToggleHideAllDrawings}
+          className={cn(hideAllDrawings && "bg-warn/18 text-warn")}
+        >
+          {hideAllDrawings ? (
+            <EyeOffIcon aria-hidden="true" />
+          ) : (
+            <EyeIcon aria-hidden="true" />
+          )}
+        </Toolbar.Button>
+      )}
+
+      <Toolbar.Button
+        label={isVi ? "Hoàn tác (Ctrl+Z)" : "Undo (Ctrl+Z)"}
+        disabled={!canUndo}
+        onClick={() => {
+          if (canUndo) onUndo();
+        }}
+      >
+        <RotateCcwIcon aria-hidden="true" />
+      </Toolbar.Button>
+
+      {onRedo && (
+        <Toolbar.Button
+          label={isVi ? "Làm lại (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)"}
+          disabled={!canRedo}
+          onClick={() => {
+            if (canRedo) onRedo();
+          }}
+        >
+          <RotateCwIcon aria-hidden="true" />
+        </Toolbar.Button>
+      )}
+
+      <Toolbar.Button
+        label={isVi ? "Xóa tất cả hình vẽ" : "Clear all drawings"}
+        disabled={!hasDrawings}
+        onClick={() => {
+          if (hasDrawings) setConfirmClearOpen(true);
+        }}
+        className={hasDrawings ? "text-bear/85 hover:bg-bear/15 hover:text-bear" : undefined}
+      >
+        <Trash2Icon aria-hidden="true" />
+      </Toolbar.Button>
+
+      <Toolbar.Button
+        data-testid="drawing-rail-collapse-btn"
+        label={
+          isVi
+            ? "Ẩn thanh công cụ vẽ về cạnh trái (Alt+D)"
+            : "Hide drawing toolbar to left edge (Alt+D)"
+        }
+        onClick={onToggleOpen}
+        className={vertical ? "mt-auto" : undefined}
+      >
+        {vertical ? (
+          <ChevronLeftIcon aria-hidden="true" />
+        ) : (
+          <XIcon aria-hidden="true" />
+        )}
+      </Toolbar.Button>
+    </>
+  );
+
   return (
     <>
       {/* Live region outside toolbar for screen reader status updates */}
@@ -198,63 +399,249 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         {statusMessage}
       </p>
 
+      {/* Desktop Structural Left Drawing Rail (0px <-> 34px compact flex sibling with MTF frosted glass sheen) */}
+      <aside
+        data-slot="aurora-drawing-dock"
+        aria-hidden={!isOpen || undefined}
+        className={cn(
+          "relative hidden sm:flex shrink-0 flex-col overflow-hidden transition-[width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          isOpen
+            ? "w-[34px] border-r border-border-strong/75 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150"
+            : "w-0 border-r-0",
+        )}
+      >
+        {isOpen && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0"
+            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+          />
+        )}
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              key="aurora-drawing-rail-desktop"
+              data-testid="drawing-left-rail"
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
+              transition={slideTransition}
+              className="relative z-10 flex h-full w-[34px] flex-col items-center overflow-y-auto scrollbar-none py-1"
+            >
+              <Toolbar
+                variant="inline"
+                size="sm"
+                orientation="vertical"
+                aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+                className="min-h-full items-center gap-px py-0.5 [--toolbar-item:1.375rem] [--toolbar-icon:0.8125rem] [--toolbar-radius:0.375rem] [--toolbar-pad:0.125rem]"
+              >
+                {renderToolbarItems(true)}
+              </Toolbar>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </aside>
+
       {/* Standalone fallback trigger rail docked cleanly on middle-left edge */}
-      {!hideFloatingTriggers && !isOpen && (
+      {!hideFloatingTriggers && (
         <div
           data-slot="aurora-drawing-triggers"
-          className="pointer-events-auto absolute left-2 top-1/2 -translate-y-1/2 z-[12]"
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 z-[12]"
         >
-          <Toolbar
-            variant="floating"
-            size="sm"
-            orientation="vertical"
-            aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
-          >
-            <Toolbar.Button
-              label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
-              onClick={() => onSelectTool(activeTool === "measure" ? "cursor" : "measure")}
-              aria-pressed={activeTool === "measure"}
-              className={cn(
-                activeTool === "measure" && "bg-info/15 text-info",
-              )}
-            >
-              <RulerIcon aria-hidden="true" />
-              <span className="sr-only">{isVi ? "Đo" : "Measure"}</span>
-            </Toolbar.Button>
-
-            <Toolbar.Button
-              label={isVi ? "Công cụ vẽ biểu đồ (Alt+D)" : "Chart drawing tools (Alt+D)"}
-              onClick={onToggleOpen}
-              aria-pressed={isOpen}
-              className={cn(
-                "relative",
-                activeTool !== "cursor" && "bg-primary/15 text-primary",
-              )}
-            >
-              <PenToolIcon aria-hidden="true" />
-              <span className="sr-only">{isVi ? "Vẽ" : "Draw"}</span>
-              {drawingCount > 0 && (
-                <Badge
-                  variant="default"
+          <AnimatePresence initial={false}>
+            {!isOpen && (
+              <motion.div
+                key="aurora-drawing-triggers-inner"
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -16, scale: 0.94 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16, scale: 0.94 }}
+                transition={slideTransition}
+                className="pointer-events-auto"
+              >
+                <Toolbar
+                  variant="floating"
                   size="sm"
-                  className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-[9px] font-mono"
+                  orientation="vertical"
+                  aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
                 >
-                  {drawingCount}
-                </Badge>
-              )}
-            </Toolbar.Button>
-          </Toolbar>
+                  <Toolbar.Button
+                    label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
+                    onClick={() => onSelectTool(activeTool === "measure" ? "cursor" : "measure")}
+                    aria-pressed={activeTool === "measure"}
+                    className={cn(
+                      activeTool === "measure" && "bg-info/15 text-info",
+                    )}
+                  >
+                    <RulerIcon aria-hidden="true" />
+                    <span className="sr-only">{isVi ? "Đo" : "Measure"}</span>
+                  </Toolbar.Button>
+
+                  <Toolbar.Button
+                    label={isVi ? "Công cụ vẽ biểu đồ (Alt+D)" : "Chart drawing tools (Alt+D)"}
+                    onClick={onToggleOpen}
+                    aria-pressed={isOpen}
+                    className={cn(
+                      "relative",
+                      activeTool !== "cursor" && "bg-primary/15 text-primary",
+                    )}
+                  >
+                    <PenToolIcon aria-hidden="true" />
+                    <span className="sr-only">{isVi ? "Vẽ" : "Draw"}</span>
+                    {drawingCount > 0 && (
+                      <Badge
+                        variant="default"
+                        size="sm"
+                        className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-[9px] font-mono"
+                      >
+                        {drawingCount}
+                      </Badge>
+                    )}
+                  </Toolbar.Button>
+                </Toolbar>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* Flush Left-Edge Pull-Tab Handle when hosted toolbar is hidden */}
+      {hideFloatingTriggers && (
+        <div
+          data-slot="aurora-drawing-edge-toggle"
+          className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
+        >
+          <AnimatePresence initial={false}>
+            {!isOpen && (
+              <motion.div
+                key="aurora-drawing-edge-tab"
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
+                transition={slideTransition}
+                className="pointer-events-auto"
+              >
+                <button
+                  type="button"
+                  data-testid="drawing-edge-open-btn"
+                  onClick={onToggleOpen}
+                  aria-expanded={isOpen}
+                  aria-label={isVi ? "Hiện thanh công cụ vẽ ở cạnh trái (Alt+D)" : "Show left-edge drawing toolbar (Alt+D)"}
+                  title={isVi ? "Hiện công cụ vẽ (Alt+D)" : "Show drawing tools (Alt+D)"}
+                  className={cn(
+                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-0.5 rounded-r-xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-popover/85 w-5 hover:w-6 py-2 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
+                    FROSTED_POPOVER_SURFACE,
+                    "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                    activeTool !== "cursor" && "text-primary border-primary/40",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                    style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+                  />
+                  <PenToolIcon
+                    className={cn(
+                      "relative z-10 size-2.5 shrink-0 transition-transform duration-150 group-hover/edge:scale-110",
+                      activeTool !== "cursor" && "text-primary",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <ChevronRightIcon
+                    className="relative z-10 size-3 shrink-0 transition-transform duration-150 group-hover/edge:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                  {drawingCount > 0 && (
+                    <span className="relative z-10 font-mono text-[8.5px] font-semibold leading-none tabular-nums text-foreground/80">
+                      {drawingCount}
+                    </span>
+                  )}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
 
       {/* Selected Drawing Floating Quick-Action Bar */}
+      {isOpen && defaultPaletteOpen && onDefaultColorChange && (
+        <div
+          data-testid="drawing-default-color-popover"
+          onPointerDown={(e) => e.stopPropagation()}
+          className={cn(
+            "pointer-events-auto absolute z-[16] flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[10px] font-mono",
+            isDesktop
+              ? "left-[40px] top-1/2 -translate-y-1/2"
+              : "bottom-20 left-1/2 -translate-x-1/2",
+            FROSTED_POPOVER_SURFACE,
+            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+          )}
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+          />
+          <button
+            type="button"
+            data-testid="drawing-default-color-auto"
+            onClick={() => {
+              onDefaultColorChange(null);
+              setDefaultPaletteOpen(false);
+            }}
+            aria-pressed={defaultColor == null}
+            className={cn(
+              "relative z-10 rounded-md px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer",
+              defaultColor == null
+                ? "bg-foreground text-background font-semibold"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+            )}
+          >
+            {isVi ? "Tự động" : "Auto"}
+          </button>
+          <div className="relative z-10 h-3.5 w-px bg-border/70" />
+          <div
+            className="relative z-10 flex items-center gap-1"
+            role="group"
+            aria-label={isVi ? "Màu mặc định theo nền biểu đồ" : "Theme-aware default colors"}
+          >
+            {colorPresets.map((preset) => {
+              const active =
+                defaultColor != null &&
+                resolveDrawingDisplayColor(defaultColor, activeTool, isDark).toLowerCase() ===
+                  preset.toLowerCase();
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    onDefaultColorChange(preset);
+                    setDefaultPaletteOpen(false);
+                  }}
+                  aria-label={preset}
+                  aria-pressed={active}
+                  className={cn(
+                    "size-3.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
+                    active
+                      ? "border-foreground ring-1 ring-foreground/60 scale-110"
+                      : "border-foreground/25",
+                  )}
+                  style={{ backgroundColor: preset }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {selectedDrawingId && (
         <div
           data-slot="aurora-drawing-quickbar"
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-mono",
+            "pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-mono transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            isOpen && "sm:left-[calc(50%+17px)]",
             FROSTED_TOOLTIP_SURFACE,
+            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
           )}
         >
           <span className={selectedDrawing ? "sr-only" : "text-muted-foreground"}>
@@ -266,7 +653,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               {supportsStyle && (
                 <>
                   <div className="flex items-center gap-1 px-0.5" role="group" aria-label={isVi ? "Màu hình vẽ" : "Drawing color"}>
-                    {DRAWING_COLOR_PRESETS.map((preset) => {
+                    {colorPresets.map((preset) => {
                       const active = currentColor.toLowerCase() === preset.toLowerCase();
                       return (
                         <button
@@ -449,143 +836,32 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         </div>
       )}
 
-      {/* Collapsible Vertical Left Rail (Desktop) / Compact Bottom-Center Rail (Mobile) */}
-      {isOpen && (
-        <div
-          className={cn(
-            "pointer-events-auto absolute z-[14] animate-[charterm-panel-enter_160ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
-            "bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)]",
-            "sm:bottom-auto sm:left-2.5 sm:top-1/2 sm:-translate-x-0 sm:-translate-y-1/2 sm:max-w-none",
-          )}
-        >
-          <Toolbar
-            variant="floating"
-            size="sm"
-            orientation={isDesktop ? "vertical" : "horizontal"}
-            aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-            className="overflow-x-auto scrollbar-none"
-          >
-          <Toolbar.Group
-            value={activeTool}
-            onValueChange={(next) => onSelectTool(next as ChartDrawingTool)}
-            aria-label={isVi ? "Công cụ vẽ" : "Drawing tools"}
-          >
-            {TOOLS.map((tool) => {
-              const Icon = tool.Icon;
-              const label = isVi ? tool.labelVi : tool.labelEn;
-              const isSelected = activeTool === tool.id;
-              return (
-                <Toolbar.Tool
-                  key={tool.id}
-                  value={tool.id}
-                  label={label}
-                  shortcut={tool.shortcut}
+      {/* Mobile Compact Bottom-Center Rail (Desktop uses structural left dock above) */}
+      {!isDesktop && (
+        <div className="pointer-events-none absolute z-[14] bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)] sm:hidden">
+          <AnimatePresence initial={false}>
+            {isOpen && (
+              <motion.div
+                key="aurora-drawing-rail-mobile"
+                data-testid="drawing-left-rail"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
+                transition={slideTransition}
+                className="pointer-events-auto"
+              >
+                <Toolbar
+                  variant="floating"
+                  size="sm"
+                  orientation="horizontal"
+                  aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+                  className="overflow-x-auto scrollbar-none [--toolbar-item:1.5rem] [--toolbar-icon:0.8125rem] [--toolbar-radius:0.375rem] [--toolbar-pad:0.1875rem]"
                 >
-                  <Icon className={cn(!isSelected && tool.iconClass)} aria-hidden="true" />
-                </Toolbar.Tool>
-              );
-            })}
-          </Toolbar.Group>
-
-          <Toolbar.Separator />
-
-          <Toolbar.Button
-            label={
-              isVi
-                ? `Hút nến OHLC: ${magnetLabel} (Alt+M · giữ Ctrl)`
-                : `OHLC Magnet: ${magnetLabel} (Alt+M · hold Ctrl)`
-            }
-            aria-pressed={magnetMode !== "off"}
-            onClick={onCycleMagnet}
-            className={cn(
-              magnetMode === "strong"
-                ? "bg-primary/18 text-primary"
-                : magnetMode === "weak"
-                  ? "bg-info/15 text-info"
-                  : undefined,
+                  {renderToolbarItems(false)}
+                </Toolbar>
+              </motion.div>
             )}
-          >
-            <MagnetIcon aria-hidden="true" />
-          </Toolbar.Button>
-
-          {onToggleStayInDrawingMode && (
-            <Toolbar.Button
-              label={
-                isVi
-                  ? "Giữ chế độ vẽ liên tục"
-                  : "Stay in drawing mode"
-              }
-              aria-pressed={stayInDrawingMode}
-              onClick={onToggleStayInDrawingMode}
-              className={cn(stayInDrawingMode && "bg-primary/18 text-primary")}
-            >
-              <PinIcon aria-hidden="true" />
-            </Toolbar.Button>
-          )}
-
-          {onToggleHideAllDrawings && (
-            <Toolbar.Button
-              label={
-                isVi
-                  ? hideAllDrawings
-                    ? "Hiện tất cả hình vẽ (Alt+H)"
-                    : "Ẩn tất cả hình vẽ (Alt+H)"
-                  : hideAllDrawings
-                    ? "Show all drawings (Alt+H)"
-                    : "Hide all drawings (Alt+H)"
-              }
-              aria-pressed={hideAllDrawings}
-              onClick={onToggleHideAllDrawings}
-              className={cn(hideAllDrawings && "bg-warn/18 text-warn")}
-            >
-              {hideAllDrawings ? (
-                <EyeOffIcon aria-hidden="true" />
-              ) : (
-                <EyeIcon aria-hidden="true" />
-              )}
-            </Toolbar.Button>
-          )}
-
-          <Toolbar.Button
-            label={isVi ? "Hoàn tác (Ctrl+Z)" : "Undo (Ctrl+Z)"}
-            disabled={!canUndo}
-            onClick={() => {
-              if (canUndo) onUndo();
-            }}
-          >
-            <RotateCcwIcon aria-hidden="true" />
-          </Toolbar.Button>
-
-          {onRedo && (
-            <Toolbar.Button
-              label={isVi ? "Làm lại (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)"}
-              disabled={!canRedo}
-              onClick={() => {
-                if (canRedo) onRedo();
-              }}
-            >
-              <RotateCwIcon aria-hidden="true" />
-            </Toolbar.Button>
-          )}
-
-          <Toolbar.Button
-            label={isVi ? "Xóa tất cả hình vẽ" : "Clear all drawings"}
-            disabled={!hasDrawings}
-            onClick={() => {
-              if (hasDrawings) setConfirmClearOpen(true);
-            }}
-            className={hasDrawings ? "text-bear/85 hover:bg-bear/15 hover:text-bear" : undefined}
-          >
-            <Trash2Icon aria-hidden="true" />
-          </Toolbar.Button>
-
-          <Toolbar.Button
-            label={isVi ? "Đóng thanh công cụ vẽ" : "Close drawing toolbar"}
-            onClick={onToggleOpen}
-          >
-            <XIcon aria-hidden="true" />
-          </Toolbar.Button>
-        </Toolbar>
+          </AnimatePresence>
         </div>
       )}
 

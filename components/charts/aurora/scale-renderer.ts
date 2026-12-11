@@ -8,7 +8,7 @@ import {
   snap,
 } from "./spatial-math";
 import { toUnixSeconds } from "@/lib/forex/candle";
-import { LABEL_FONT_FAMILY } from "./label-layer";
+import { getScaledFont, LABEL_FONT_FAMILY } from "./label-layer";
 import { getContrastTextColor } from "./theme";
 
 const SCALE_FONT = `500 11px ${LABEL_FONT_FAMILY}`;
@@ -535,8 +535,11 @@ export class ScaleRenderer {
     }
 
     // Price ticks
+    const scaleFont = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 500, theme.textScale) : SCALE_FONT;
+    const scaleFontBold = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 700, theme.textScale) : SCALE_FONT_BOLD;
+    const scaleFontSm = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 500, theme.textScale) : SCALE_FONT_SM;
     const ticks = options?.precomputedTicks ?? generatePriceTicks(viewport.priceRange, plotHeight, decimals);
-    ctx.font = SCALE_FONT;
+    ctx.font = scaleFont;
     ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "left";
     ctx.strokeStyle = theme.border;
@@ -631,7 +634,7 @@ export class ScaleRenderer {
       for (const item of visibleScaleLevels) {
         if (item.showBadge) {
           const iy = Math.round(item.y);
-          ctx.font = SCALE_FONT;
+          ctx.font = scaleFont;
           if (item.isPosition) {
             ctx.fillStyle = item.lvl.color;
             ctx.beginPath();
@@ -708,7 +711,7 @@ export class ScaleRenderer {
           ctx.fill();
         }
         ctx.fillStyle = getContrastTextColor(badgeColor);
-        ctx.font = SCALE_FONT_BOLD;
+        ctx.font = scaleFontBold;
         ctx.fillText(text, ipw + 6, iy + 4);
 
         // Candle Close Countdown Timer Pill directly below price badge
@@ -725,7 +728,7 @@ export class ScaleRenderer {
           ctx.stroke();
 
           ctx.fillStyle = isDark ? "#e2e8f0" : theme.badgeText;
-          ctx.font = SCALE_FONT_SM;
+          ctx.font = scaleFontSm;
           ctx.textAlign = "center";
           ctx.fillText(countdown, Math.round(ipw + priceScaleWidth / 2), iy + 21);
           ctx.textAlign = "left";
@@ -753,7 +756,7 @@ export class ScaleRenderer {
         ctx.stroke();
 
         ctx.fillStyle = theme.badgeText;
-        ctx.font = SCALE_FONT;
+        ctx.font = scaleFont;
         ctx.fillText(text, ipw + 6, iy + 4);
       }
     }
@@ -793,7 +796,7 @@ export class ScaleRenderer {
         max: maxVal + valDiff * 0.05,
       };
       const ticks = generatePriceTicks(subRange, height, Math.abs(valDiff) < 5 ? 2 : 1, 3);
-      ctx.font = SCALE_FONT_SM;
+      ctx.font = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 500, theme.textScale) : SCALE_FONT_SM;
       ctx.fillStyle = theme.scaleText;
       ctx.textAlign = "left";
       for (const tick of ticks) {
@@ -836,6 +839,8 @@ export class ScaleRenderer {
     ctx.stroke();
 
     // Time ticks
+    const timeFont = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 500, theme.textScale) : SCALE_FONT;
+    const timeFontBold = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 700, theme.textScale) : SCALE_FONT_BOLD;
     const ticks = precomputedTicks ?? generateTimeTicks(viewport.logicalRange, times, plotWidth);
     ctx.textAlign = "center";
 
@@ -854,7 +859,7 @@ export class ScaleRenderer {
         ctx.stroke();
 
         // Label (bold high-contrast for Day/Month/Year separators)
-        ctx.font = isMajor ? SCALE_FONT_BOLD : SCALE_FONT;
+        ctx.font = isMajor ? timeFontBold : timeFont;
         ctx.fillStyle = isMajor ? theme.text : theme.scaleText;
         ctx.fillText(tick.text, Math.round(x), Math.round(timeScaleTop + 16));
       }
@@ -873,7 +878,7 @@ export class ScaleRenderer {
         const tEnd = logicalToTime(viewport.logicalRange.to, times, barStep);
         const text = formatTime(time, Math.abs(tEnd - tStart), barStep);
 
-        ctx.font = SCALE_FONT;
+        ctx.font = timeFont;
         const metrics = ctx.measureText(text);
         const badgeW = Math.ceil(metrics.width + 12);
         const badgeX = Math.round(Math.max(2, Math.min(plotWidth - badgeW - 2, x - badgeW / 2)));

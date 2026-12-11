@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n";
@@ -132,5 +134,95 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(html).toContain("2px");
     expect(html).toContain("Clone drawing (Ctrl+D)");
     expect(html).toContain("Lock drawing");
+  });
+
+  it("renders flush left-edge toggle handle when hidden and uses motion/react transitions", () => {
+    const collapsedHtml = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={true} isOpen={false} />
+      </I18nProvider>,
+    );
+    expect(collapsedHtml).toContain('data-slot="aurora-drawing-edge-toggle"');
+    expect(collapsedHtml).toContain('data-testid="drawing-edge-open-btn"');
+    expect(collapsedHtml).not.toContain('data-testid="drawing-left-rail"');
+
+    const openHtml = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={true} isOpen={true} />
+      </I18nProvider>,
+    );
+    expect(openHtml).toContain('data-slot="aurora-drawing-dock"');
+    expect(openHtml).toContain('data-testid="drawing-left-rail"');
+    expect(openHtml).toContain('data-testid="drawing-rail-collapse-btn"');
+    expect(openHtml).not.toContain('data-testid="drawing-edge-open-btn"');
+
+    const src = readFileSync(
+      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      "utf8",
+    );
+    expect(src).toContain('from "motion/react"');
+    expect(src).toContain("AnimatePresence");
+
+    const canvasSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(canvasSrc).toContain("sm:left-[42px]");
+    expect(src).toContain("hud-glass-sheen");
+    expect(src).toContain("w-[34px]");
+  });
+
+  it("renders extended basic tools (arrow, horizontal_ray, vertical, fib_retracement) and theme-aware color picker", () => {
+    const htmlDark = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar
+          {...baseProps}
+          isOpen={true}
+          isDark={true}
+          defaultColor={null}
+          onDefaultColorChange={() => {}}
+          selectedDrawingId="draw-1"
+          onUpdateSelectedDrawing={() => {}}
+          selectedDrawing={{
+            id: "draw-1",
+            type: "fib_retracement",
+            t1: 1000,
+            p1: 120,
+            t2: 1100,
+            p2: 180,
+          }}
+        />
+      </I18nProvider>,
+    );
+    expect(htmlDark).toContain("Mũi tên chỉ hướng");
+    expect(htmlDark).toContain("Tia ngang");
+    expect(htmlDark).toContain("Đường dọc");
+    expect(htmlDark).toContain("Fibonacci Thoái lui");
+    expect(htmlDark).toContain('data-testid="drawing-default-color-btn"');
+    expect(htmlDark).toContain('aria-label="#f8fafc"');
+
+    const htmlLight = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar
+          {...baseProps}
+          isOpen={true}
+          isDark={false}
+          defaultColor={null}
+          onDefaultColorChange={() => {}}
+          selectedDrawingId="draw-1"
+          onUpdateSelectedDrawing={() => {}}
+          selectedDrawing={{
+            id: "draw-1",
+            type: "fib_retracement",
+            t1: 1000,
+            p1: 120,
+            t2: 1100,
+            p2: 180,
+          }}
+        />
+      </I18nProvider>,
+    );
+    expect(htmlLight).toContain('aria-label="#0f172a"');
+    expect(htmlLight).not.toContain('aria-label="#f8fafc"');
   });
 });

@@ -11,6 +11,16 @@ export const LABEL_FONT_FAMILY =
   '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 export const LABEL_FONT = `500 11px ${LABEL_FONT_FAMILY}`;
 export const LABEL_HEIGHT = 18;
+
+export function getScaledFont(
+  basePx: number,
+  weight: number | string = 500,
+  textScale?: number,
+): string {
+  const s = textScale && textScale > 0 ? textScale : 1;
+  const px = s === 1 ? basePx : Math.round(basePx * s * 2) / 2;
+  return `${weight} ${px}px ${LABEL_FONT_FAMILY}`;
+}
 export const LABEL_RADIUS = 5;
 export const LABEL_PAD_X = 6;
 export const LABEL_DOT_SIZE = 3;
