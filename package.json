@@ -11,6 +11,8 @@
     "clean": "rm -rf .tanstack .cache tsconfig.tsbuildinfo dist",
     "clean:cache": "rm -rf .cache/forex",
     "build": "rsbuild build",
+    "build:rust": "cargo build --release --manifest-path crates/charterm_core/Cargo.toml",
+    "test:rust": "cargo test --manifest-path crates/charterm_core/Cargo.toml",
     "start": "bun run scripts/prod-server.ts",
     "start:prod": "bun run build && bun run start",
     "typecheck": "tsc --noEmit",

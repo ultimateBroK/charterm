@@ -25,6 +25,12 @@ ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
 RUN bun run build
 
+FROM rust:1-slim-bookworm AS rust-builder
+WORKDIR /app
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo build --release --manifest-path crates/charterm_core/Cargo.toml
+
 FROM oven/bun:1 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
@@ -47,6 +53,7 @@ COPY --from=builder /app/scripts/prod-server.ts ./scripts/prod-server.ts
 COPY --from=builder /app/lib ./lib
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
+COPY --from=rust-builder /app/target/release/libcharterm_core.so ./target/release/libcharterm_core.so
 
 # Runtime dirs for SQLite + OHLC cache
 RUN mkdir -p data .cache/forex \
