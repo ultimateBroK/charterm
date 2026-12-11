@@ -1,5 +1,6 @@
 pub mod backtest;
 pub mod bos_choch;
+pub mod correlation;
 pub mod ffi_binary;
 pub mod fvg;
 pub mod liquidity;
