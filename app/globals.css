@@ -1425,3 +1425,40 @@ main[data-chart-fullscreen="true"],
   background-color: oklch(1 0 0 / 0.045);
 }
 
+/* AMOLED pure-black card surfaces for Live Account sub-tabs in dark mode. */
+.dark [data-amoled-cards] :is(
+  [data-slot="card"],
+  [data-slot="frame"],
+  [data-slot="frame-panel"],
+  .frosted-card,
+  [data-slot="position-deck-row"]
+) {
+  background-color: oklch(0 0 0);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  border-color: oklch(1 0 0 / 0.11);
+}
+
+.dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] {
+  border-color: oklch(1 0 0 / 0.085);
+}
+
+.dark [data-amoled-cards] :is([data-slot="frame-header"], [data-slot="frame-footer"], [data-slot="card-footer"]) {
+  background-color: transparent;
+}
+
+.dark [data-amoled-cards] :is(
+  [data-slot="frame-panel"] [data-slot="card"],
+  [data-slot="config-subpanel"],
+  [data-slot="config-subpanel-header"]
+) {
+  background-color: oklch(1 0 0 / 0.02);
+  border-color: oklch(1 0 0 / 0.09);
+}
+
+.dark [data-amoled-cards] [data-slot="position-deck-row"]:hover {
+  background-color: oklch(1 0 0 / 0.025);
+  border-color: oklch(1 0 0 / 0.18);
+}
+

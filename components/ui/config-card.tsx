@@ -174,11 +174,13 @@ export function ConfigSubPanel({
   const hasHeader = Boolean(title || headerRight);
   return (
     <div
+      data-slot="config-subpanel"
       className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_SUBCARD, className)}
       {...props}
     >
       {hasHeader && (
         <div
+          data-slot="config-subpanel-header"
           className={cn(
             "px-3 py-2 border-b border-border/75 flex flex-wrap items-center justify-between gap-2",
             FROSTED_PANEL_CHROME,

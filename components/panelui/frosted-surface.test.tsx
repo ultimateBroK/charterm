@@ -6,6 +6,12 @@ import { renderToString } from "react-dom/server";
 import { Card } from "./card";
 import { Dialog } from "./dialog";
 import {
+  ToolGroupContent,
+  ToolGroupRoot,
+  ToolGroupTrigger,
+} from "@/components/assistant-ui/tool-group";
+import { I18nProvider } from "@/lib/i18n";
+import {
   FROSTED_CARD_SURFACE,
   FROSTED_DOCK_SURFACE,
   FROSTED_GLASS_FILL,
@@ -242,12 +248,41 @@ describe("Shared frosted-glass window surface framework", () => {
   });
 
   it("wires consumer HUDs, cards, and toolkit panels to frosted-surface tokens without opaque overrides", () => {
-    for (const rel of CONSUMER_FROSTED_SURFACE_FILES) {
+    const prefixedInterpolationRe = /:[^{}\s`]*\$\{FROSTED_/;
+    for (const rel of [...SHARED_OVERLAY_PRIMITIVES, ...CONSUMER_FROSTED_SURFACE_FILES]) {
       const src = readFileSync(join(process.cwd(), rel), "utf8");
       expect(src, `${rel} must import @/components/panelui/frosted-surface`).toContain(
         "@/components/panelui/frosted-surface",
       );
+      expect(
+        prefixedInterpolationRe.test(src),
+        `${rel} must never prefix a multi-class FROSTED_* constant with a Tailwind variant`,
+      ).toBe(false);
     }
+
+    const ghostGroupHtml = renderToString(
+      <I18nProvider locale="en">
+        <ToolGroupRoot variant="ghost">
+          <ToolGroupTrigger count={2} />
+          <ToolGroupContent>Body</ToolGroupContent>
+        </ToolGroupRoot>
+      </I18nProvider>,
+    );
+    expect(ghostGroupHtml).not.toContain("frosted-card");
+    expect(ghostGroupHtml).not.toContain("bg-card/72");
+
+    const outlineGroupHtml = renderToString(
+      <I18nProvider locale="en">
+        <ToolGroupRoot variant="outline">
+          <ToolGroupTrigger count={2} />
+          <ToolGroupContent>Body</ToolGroupContent>
+        </ToolGroupRoot>
+      </I18nProvider>,
+    );
+    expect(outlineGroupHtml).toContain("frosted-card");
+    expect(outlineGroupHtml).toContain("rounded-xl");
+    expect(outlineGroupHtml).toContain("bg-card/72");
+
     const lineChartSrc = readFileSync(
       join(process.cwd(), "components/panelui/line-chart/index.tsx"),
       "utf8",

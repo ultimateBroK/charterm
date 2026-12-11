@@ -145,7 +145,7 @@ export function DetailedAnalyticsSection({
           size="sm"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 hover:not-disabled:bg-card text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:not-disabled:text-foreground transition-[color,background-color] duration-150"
+          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 dark:bg-black hover:not-disabled:bg-card dark:hover:not-disabled:bg-white/[0.03] text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:not-disabled:text-foreground transition-[color,background-color] duration-150"
         >
           <span>
             {isVi

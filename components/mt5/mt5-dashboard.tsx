@@ -394,7 +394,10 @@ export function Mt5Dashboard({
           : "DEMO";
 
   return (
-    <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
+    <div
+      data-amoled-cards="true"
+      className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+    >
       {/* Unified Command Header: [1] Account & Feed Context | [2] Workspace & Setup Tabs | [3] Prop DD & Sync */}
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border/70 min-w-0 shrink-0 lg:flex-nowrap">
         {/* Left: Unified Account Switcher + Feed Status */}

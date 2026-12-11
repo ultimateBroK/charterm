@@ -61,4 +61,16 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     expect(existsSync(join(process.cwd(), "lib/signals/config.ts"))).toBe(false);
     expect(existsSync(join(process.cwd(), "app/api/telegram/dispatch-signal/route.ts"))).toBe(false);
   });
+
+  it("scopes Live Account sub-tabs and its AccountSpine to AMOLED pure-black card surfaces in dark mode", () => {
+    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    const portfolioSrc = readFileSync(
+      join(process.cwd(), "components/portfolio/portfolio-quant-page.tsx"),
+      "utf8",
+    );
+    expect(dashboardSrc).toContain('data-amoled-cards="true"');
+    expect(portfolioSrc).toContain('data-amoled-cards={mainTab === "mt5" ? "true" : undefined}');
+    expect(css).toContain(".dark [data-amoled-cards]");
+    expect(css).toContain("background-color: oklch(0 0 0);");
+  });
 });

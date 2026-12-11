@@ -23,6 +23,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { Input } from "@/components/panelui/input";
 import { Pagination } from "@/components/panelui/pagination";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -932,7 +933,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                       <div
                         key={`card-trade-${h.ticket}-${idx}`}
                         data-history-card=""
-                        className="rounded-xl border border-border/80 bg-card/60 p-3 space-y-2 hover:border-border transition-colors"
+                        className={cn("rounded-xl p-3 space-y-2 hover:border-border transition-colors", FROSTED_CARD_SURFACE)}
                       >
                         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/60">
                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">

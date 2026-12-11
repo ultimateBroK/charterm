@@ -637,7 +637,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       ? `${keyPrefix}-pos-${pos.ticket}-${idx}`
                       : `${keyPrefix}-pos-${idx}`
                   }
-                  data-slot={keyPrefix === "d" ? "position-deck-row" : undefined}
+                  data-slot="position-deck-row"
                   onClick={onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                   className={cn(
                     "group relative overflow-hidden rounded-lg border border-border/55 bg-card/55 transition-[background-color,border-color] duration-150",
@@ -946,7 +946,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             />
           </div>
 
-          <div className="px-2.5 py-1 rounded-xl border border-border/80 bg-card/60 text-xs font-bold font-mono flex items-center gap-1.5 shrink-0">
+          <div className="px-2.5 py-1 rounded-xl border border-border/80 bg-card/60 dark:bg-black text-xs font-bold font-mono flex items-center gap-1.5 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">
               {m.totalPnl}:
             </span>

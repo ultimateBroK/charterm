@@ -91,18 +91,22 @@ function PortfolioContent() {
   return (
     <div className="flex flex-col space-y-1.5 pb-0 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
       {shared && mainTab !== "gate" && !isLiveOverview && (
-        <AccountSpine
-          account={shared.account}
-          positions={shared.positions}
-          history={shared.history}
-          risk={shared.risk}
-          biasReport={shared.biasReport}
-          source={shared.source}
-          isLiveConnected={shared.isLiveConnected}
-          onOpenRules={handleOpenRules}
-          collapsed={spineCollapsed}
+        <div
+          data-amoled-cards={mainTab === "mt5" ? "true" : undefined}
           className="shrink-0"
-        />
+        >
+          <AccountSpine
+            account={shared.account}
+            positions={shared.positions}
+            history={shared.history}
+            risk={shared.risk}
+            biasReport={shared.biasReport}
+            source={shared.source}
+            isLiveConnected={shared.isLiveConnected}
+            onOpenRules={handleOpenRules}
+            collapsed={spineCollapsed}
+          />
+        </div>
       )}
       <Suspense
         fallback={

@@ -347,7 +347,7 @@ function RadarCardPanel({
         )}
 
         <CollapsibleContent open={showStats} className="shrink-0" innerClassName="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
-            <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
+            <Card size="sm" className="p-2 rounded-xl text-center shadow-none gap-0.5">
               <Badge variant="success" size="sm" className="mx-auto uppercase font-bold tracking-wider">
                 BEST
               </Badge>
@@ -363,7 +363,7 @@ function RadarCardPanel({
                 <div className="font-bold text-[11px] text-bull mt-1">{bestFallback ?? "—"}</div>
               )}
             </Card>
-            <Card size="sm" className="bg-muted/40 p-2 rounded-xl text-center shadow-none gap-0.5">
+            <Card size="sm" className="p-2 rounded-xl text-center shadow-none gap-0.5">
               <Badge variant="destructive" size="sm" className="mx-auto uppercase font-bold tracking-wider">
                 WORST
               </Badge>
