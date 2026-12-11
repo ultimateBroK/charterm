@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Dialog } from "@/components/panelui/dialog";
+import {
+  FROSTED_PANEL_CHROME,
+  FROSTED_WINDOW_SURFACE,
+} from "@/components/panelui/frosted-surface";
 import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Sheet } from "@/components/panelui/sheet";
 import { useI18n } from "@/lib/i18n";
@@ -149,14 +153,14 @@ export function SettingsShell({
       data-drawer-content={mode === "drawer" || mode === "sheet" ? "" : undefined}
       className={cn(
         "flex h-full min-h-0 w-full flex-col overflow-hidden text-foreground",
-        mode === "inline" ? "bg-popover dark:bg-background" : "bg-transparent",
+        mode === "inline" ? FROSTED_WINDOW_SURFACE : "bg-transparent",
       )}
     >
       {/* Mobile swipe grabber hint */}
       {showBottomGrabber && (
         <div
           aria-hidden="true"
-          className="flex shrink-0 justify-center pt-2 pb-1 bg-card/80"
+          className={cn("flex shrink-0 justify-center pt-2 pb-1", FROSTED_PANEL_CHROME)}
         >
           <span className="h-1 w-10 rounded-full bg-muted-foreground/35" />
         </div>
@@ -252,7 +256,7 @@ export function SettingsShell({
 
   if (mode === "inline") {
     return (
-      <div className="w-full h-full min-h-0 overflow-hidden rounded-2xl border border-border">
+      <div className="w-full h-full min-h-0 overflow-hidden rounded-2xl">
         {innerContent}
       </div>
     );

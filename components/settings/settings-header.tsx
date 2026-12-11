@@ -25,7 +25,12 @@ import {
 import { stopAllTradingSounds, unlockTradingAudio } from "@/lib/audio/trading-sound";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { cn } from "@/lib/utils";
-import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_SUBCARD,
+  FROSTED_POPOVER_SURFACE,
+} from "@/components/panelui/frosted-surface";
 import {
   searchSettingsIndex,
   type SettingsDeckId,
@@ -111,7 +116,12 @@ export function SettingsHeader({
   const showDropdown = searchFocused && searchQuery.trim().length > 0;
 
   return (
-    <header className="relative z-20 shrink-0 border-b border-border bg-card/40 dark:bg-card/35 px-3.5 py-2 sm:px-4 sm:py-2.5">
+    <header
+      className={cn(
+        "relative z-20 shrink-0 border-b border-border/80 px-3.5 py-2 sm:px-4 sm:py-2.5",
+        FROSTED_PANEL_CHROME,
+      )}
+    >
       {/* Unified Single-Row Telemetry + Search Header on md+, wraps cleanly on mobile */}
       <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3">
         {/* Left: Title + Live Clock */}
@@ -121,7 +131,7 @@ export function SettingsHeader({
               <h2 className="text-sm sm:text-[15px] font-semibold tracking-tight text-foreground">
                 {isVi ? "Cài đặt" : "Settings"}
               </h2>
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shrink-0">
+              <span className={cn("hidden sm:inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shrink-0", FROSTED_PANEL_CHIP)}>
                 <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
                 <span>{DECK_LABEL[activeDeck][isVi ? "vi" : "en"]}</span>
               </span>
@@ -136,7 +146,7 @@ export function SettingsHeader({
         <div className="relative order-3 md:order-2 w-full md:flex-1 md:max-w-[380px] min-w-0">
           <Input.Group
             size={isMobile ? "md" : "sm"}
-            className="bg-background/80 border-border rounded-xl"
+            className={cn("rounded-xl", FROSTED_PANEL_SUBCARD)}
           >
             <Input.Addon align="start">
               <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -244,7 +254,7 @@ export function SettingsHeader({
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        <span className={cn("rounded-md px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground", FROSTED_PANEL_CHIP)}>
                           {DECK_LABEL[entry.deck][isVi ? "vi" : "en"]}
                         </span>
                         {selected && (
@@ -265,7 +275,10 @@ export function SettingsHeader({
         {/* Right: Telemetry pills & Close */}
         <div className="order-2 md:order-3 flex items-center gap-1.5 shrink-0">
           <span
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1 text-[11px] font-mono text-muted-foreground max-w-[180px]"
+            className={cn(
+              "hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-mono text-muted-foreground max-w-[180px]",
+              FROSTED_PANEL_SUBCARD,
+            )}
             title={`${providerMeta?.label ?? settings.provider}: ${settings.modelId}`}
           >
             <CpuIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
@@ -291,7 +304,7 @@ export function SettingsHeader({
               "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation transition-[color,background-color,border-color] duration-150",
               soundOn
                 ? "border-primary/35 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
-                : "border-border bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground",
+                : FROSTED_PANEL_CHIP,
             )}
           >
             <IconMorph
@@ -311,7 +324,10 @@ export function SettingsHeader({
               size="icon-sm"
               onClick={onClose}
               aria-label={isVi ? "Đóng cài đặt" : "Close settings"}
-              className="size-10 sm:size-8 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground touch-manipulation"
+              className={cn(
+                "size-10 sm:size-8 rounded-lg touch-manipulation",
+                FROSTED_PANEL_CHIP,
+              )}
             >
               <XIcon className="size-4" aria-hidden="true" />
             </Button>

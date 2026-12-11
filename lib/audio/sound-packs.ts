@@ -293,6 +293,8 @@ export interface VoicePhraseOptions {
   direction?: "BUY" | "SELL";
   orderType?: TradeOrderType;
   orderStatus?: TradeOrderStatus;
+  /** When false, falls back to generic Buy/Sell callout without specifying Market/Limit/Stop/Chase. */
+  announceOrderType?: boolean;
   price?: number;
   profit?: number;
   sl?: number;
@@ -303,46 +305,58 @@ export interface VoicePhraseOptions {
   includeProfit?: boolean;
 }
 
+const ORDER_TYPE_SPOKEN_EN: Record<TradeOrderType, string> = {
+  market: "market",
+  limit: "limit",
+  chase: "chase",
+  stop_market: "stop",
+  stop_limit: "stop limit",
+  take_profit_market: "take profit",
+  take_profit_limit: "take profit limit",
+};
+
+const ORDER_TYPE_SPOKEN_VI: Record<TradeOrderType, string> = {
+  market: "Market",
+  limit: "Limit",
+  chase: "Chase",
+  stop_market: "Stop",
+  stop_limit: "Stop Limit",
+  take_profit_market: "chốt lời",
+  take_profit_limit: "chốt lời Limit",
+};
+
 function buildOrderOpenVoiceBase(
   lang: TradingSoundVoiceLang,
   direction?: "BUY" | "SELL",
   orderType?: TradeOrderType,
   orderStatus?: TradeOrderStatus,
 ): string | null {
+  const sideEn = direction === "BUY" ? "Buy " : direction === "SELL" ? "Sell " : "";
+  const sideVi = direction === "BUY" ? " Mua" : direction === "SELL" ? " Bán" : "";
+
   if (!orderType) {
-    if (!direction) return null;
+    if (!direction && orderStatus !== "open" && orderStatus !== "partially_filled") {
+      return null;
+    }
+    if (orderStatus === "open") {
+      if (lang === "vi") return `Đã đặt lệnh chờ${sideVi}`;
+      return `${sideEn}pending order placed`.replace(/^./, (c) => c.toUpperCase());
+    }
+    if (orderStatus === "partially_filled") {
+      if (lang === "vi") return `Khớp một phần lệnh${sideVi}`;
+      return `${sideEn}order partially filled`.replace(/^./, (c) => c.toUpperCase());
+    }
     if (lang === "vi") {
       return direction === "BUY" ? "Đã khớp lệnh Mua" : "Đã khớp lệnh Bán";
     }
     return direction === "BUY" ? "Buy order filled" : "Sell order filled";
   }
 
-  const sideEn = direction === "BUY" ? "Buy " : direction === "SELL" ? "Sell " : "";
-  const sideVi = direction === "BUY" ? " Mua" : direction === "SELL" ? " Bán" : "";
   const status: TradeOrderStatus =
     orderStatus ?? (orderType === "market" ? "filled" : "open");
 
-  const typeLabelEn: Record<TradeOrderType, string> = {
-    market: "market",
-    limit: "limit",
-    chase: "chase",
-    stop_market: "stop",
-    stop_limit: "stop limit",
-    take_profit_market: "take profit",
-    take_profit_limit: "take profit limit",
-  };
-  const typeLabelVi: Record<TradeOrderType, string> = {
-    market: "Market",
-    limit: "Limit",
-    chase: "Chase",
-    stop_market: "Stop",
-    stop_limit: "Stop Limit",
-    take_profit_market: "chốt lời",
-    take_profit_limit: "chốt lời Limit",
-  };
-
-  const tEn = typeLabelEn[orderType];
-  const tVi = typeLabelVi[orderType];
+  const tEn = ORDER_TYPE_SPOKEN_EN[orderType];
+  const tVi = ORDER_TYPE_SPOKEN_VI[orderType];
 
   if (status === "partially_filled") {
     if (lang === "vi") return `Khớp một phần lệnh ${tVi}${sideVi}`;
@@ -366,34 +380,196 @@ function buildOrderOpenVoiceBase(
 function buildCancelledOrderVoiceBase(
   lang: TradingSoundVoiceLang,
   orderType?: TradeOrderType,
+  direction?: "BUY" | "SELL",
 ): string {
+  const sideEn = direction === "BUY" ? "Buy " : direction === "SELL" ? "Sell " : "";
+  const sideVi = direction === "BUY" ? " Mua" : direction === "SELL" ? " Bán" : "";
+  if (!orderType) {
+    if (lang === "vi") return `Đã huỷ lệnh${sideVi}`;
+    return `${sideEn}order cancelled`.trim().replace(/^./, (c) => c.toUpperCase());
+  }
   if (lang === "vi") {
-    switch (orderType) {
-      case "limit":
-        return "Đã huỷ lệnh Limit";
-      case "chase":
-        return "Đã huỷ lệnh Chase";
-      case "stop_market":
-        return "Đã huỷ lệnh Stop";
-      case "stop_limit":
-        return "Đã huỷ lệnh Stop Limit";
-      default:
-        return "Đã huỷ lệnh";
-    }
+    return `Đã huỷ lệnh ${ORDER_TYPE_SPOKEN_VI[orderType]}${sideVi}`;
   }
-  switch (orderType) {
-    case "limit":
-      return "Limit order cancelled";
-    case "chase":
-      return "Chase order cancelled";
-    case "stop_market":
-      return "Stop order cancelled";
-    case "stop_limit":
-      return "Stop limit order cancelled";
-    default:
-      return "Order cancelled";
-  }
+  return `${sideEn}${ORDER_TYPE_SPOKEN_EN[orderType]} order cancelled`.replace(/^./, (c) =>
+    c.toUpperCase(),
+  );
 }
+
+function buildCloseOrderTypeVoiceBase(
+  kind: "partial_close" | "manual_close_profit" | "manual_close_loss" | "manual_close_be",
+  lang: TradingSoundVoiceLang,
+  orderType?: TradeOrderType,
+  orderStatus?: TradeOrderStatus,
+): string | null {
+  if (!orderType) return null;
+  if (kind === "partial_close") {
+    if (orderStatus === "open") {
+      const tVi = ORDER_TYPE_SPOKEN_VI[orderType];
+      const tEn = ORDER_TYPE_SPOKEN_EN[orderType];
+      if (lang === "vi") {
+        return orderType === "chase"
+          ? `Đã đặt lệnh ${tVi} giảm vị thế`
+          : `Đã đặt lệnh chờ ${tVi} giảm vị thế`;
+      }
+      return `Reduce only ${tEn} order placed`;
+    }
+    if (orderType === "limit" || orderType === "chase") {
+      return lang === "vi"
+        ? `Chốt một phần bằng lệnh ${ORDER_TYPE_SPOKEN_VI[orderType]}`
+        : `Partial close via ${ORDER_TYPE_SPOKEN_EN[orderType]}`;
+    }
+    if (orderType === "stop_market" || orderType === "stop_limit") {
+      return lang === "vi"
+        ? `Chốt một phần bằng lệnh ${ORDER_TYPE_SPOKEN_VI[orderType]}`
+        : `Partial ${ORDER_TYPE_SPOKEN_EN[orderType]} close filled`;
+    }
+    return null;
+  }
+
+  if (
+    orderType !== "limit" &&
+    orderType !== "chase" &&
+    orderType !== "stop_market" &&
+    orderType !== "stop_limit"
+  ) {
+    return null;
+  }
+
+  const tEn = ORDER_TYPE_SPOKEN_EN[orderType];
+  const tVi = ORDER_TYPE_SPOKEN_VI[orderType];
+  if (kind === "manual_close_profit") {
+    return lang === "vi" ? `Đóng lệnh ${tVi} có lời` : `Closed in profit via ${tEn}`;
+  }
+  if (kind === "manual_close_loss") {
+    return lang === "vi" ? `Đóng lệnh ${tVi} lỗ` : `Closed in loss via ${tEn}`;
+  }
+  return lang === "vi" ? `Đóng lệnh ${tVi} hòa vốn` : `Closed breakeven via ${tEn}`;
+}
+
+export interface OrderTypeVoicePreset {
+  id: string;
+  labelEn: string;
+  labelVi: string;
+  badge: string;
+  kind: TradingSoundEventKind;
+  orderType: TradeOrderType;
+  orderStatus: TradeOrderStatus;
+  direction: "BUY" | "SELL";
+  symbol: string;
+  price: number;
+  tp?: number;
+  sl?: number;
+}
+
+export const ORDER_TYPE_VOICE_PRESETS: readonly OrderTypeVoicePreset[] = [
+  {
+    id: "market_fill",
+    labelEn: "Market",
+    labelVi: "Market",
+    badge: "FILL",
+    kind: "order_open",
+    orderType: "market",
+    orderStatus: "filled",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2650.5,
+    tp: 2675,
+    sl: 2640,
+  },
+  {
+    id: "limit_open",
+    labelEn: "Limit Placed",
+    labelVi: "Đặt Limit",
+    badge: "OPEN",
+    kind: "order_open",
+    orderType: "limit",
+    orderStatus: "open",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2640,
+    tp: 2670,
+    sl: 2630,
+  },
+  {
+    id: "limit_filled",
+    labelEn: "Limit Filled",
+    labelVi: "Khớp Limit",
+    badge: "FILL",
+    kind: "order_open",
+    orderType: "limit",
+    orderStatus: "filled",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2640,
+    tp: 2670,
+    sl: 2630,
+  },
+  {
+    id: "stop_open",
+    labelEn: "Stop Order",
+    labelVi: "Lệnh Stop",
+    badge: "OPEN",
+    kind: "order_open",
+    orderType: "stop_market",
+    orderStatus: "open",
+    direction: "SELL",
+    symbol: "XAUUSD",
+    price: 2635,
+    tp: 2610,
+    sl: 2648,
+  },
+  {
+    id: "stop_limit_open",
+    labelEn: "Stop Limit",
+    labelVi: "Stop Limit",
+    badge: "OPEN",
+    kind: "order_open",
+    orderType: "stop_limit",
+    orderStatus: "open",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2655,
+    tp: 2680,
+    sl: 2642,
+  },
+  {
+    id: "chase_open",
+    labelEn: "Chase Order",
+    labelVi: "Lệnh Chase",
+    badge: "CHASE",
+    kind: "order_open",
+    orderType: "chase",
+    orderStatus: "open",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2651,
+  },
+  {
+    id: "limit_partial",
+    labelEn: "Partial Limit",
+    labelVi: "Chốt 1 phần Limit",
+    badge: "TP",
+    kind: "partial_close",
+    orderType: "limit",
+    orderStatus: "filled",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2662,
+  },
+  {
+    id: "limit_cancelled",
+    labelEn: "Limit Cancelled",
+    labelVi: "Huỷ Limit",
+    badge: "CANCEL",
+    kind: "sl_tp_modify",
+    orderType: "limit",
+    orderStatus: "cancelled",
+    direction: "BUY",
+    symbol: "XAUUSD",
+    price: 2640,
+  },
+];
 
 const CLOSE_EVENT_KINDS = new Set<TradingSoundEventKind>([
   "tp_hit",
@@ -412,6 +588,8 @@ export function buildTradingVoicePhrase(
   const lang: TradingSoundVoiceLang = options?.voiceLang === "vi" ? "vi" : "en";
   const shouldSpeakPrice = options?.includePrice !== false;
   const shouldSpeakProfit = options?.includeProfit !== false;
+  const effectiveOrderType =
+    options?.announceOrderType === false ? undefined : options?.orderType;
 
   const spokenTp = formatSpokenTradingPrice(options?.tp, lang);
   const spokenSl = formatSpokenTradingPrice(options?.sl, lang);
@@ -423,31 +601,39 @@ export function buildTradingVoicePhrase(
     const orderOpenBase = buildOrderOpenVoiceBase(
       lang,
       options?.direction,
-      options?.orderType,
+      effectiveOrderType,
       options?.orderStatus,
     );
     if (orderOpenBase) {
       basePhrase = orderOpenBase;
     }
-  } else if (kind === "partial_close" && options?.orderStatus === "open") {
-    if (lang === "vi") {
+  } else if (
+    kind === "partial_close" ||
+    kind === "manual_close_profit" ||
+    kind === "manual_close_loss" ||
+    kind === "manual_close_be"
+  ) {
+    if (kind === "partial_close" && options?.orderStatus === "open" && !effectiveOrderType) {
       basePhrase =
-        options.orderType === "chase"
-          ? "Đã đặt lệnh Chase giảm vị thế"
-          : options.orderType === "limit"
-            ? "Đã đặt lệnh Limit giảm vị thế"
-            : "Đã đặt lệnh chờ giảm vị thế";
+        lang === "vi" ? "Đã đặt lệnh chờ giảm vị thế" : "Reduce only order placed";
     } else {
-      basePhrase =
-        options.orderType === "chase"
-          ? "Reduce only chase order placed"
-          : options.orderType === "limit"
-            ? "Reduce only limit order placed"
-            : "Reduce only order placed";
+      const closeBase = buildCloseOrderTypeVoiceBase(
+        kind,
+        lang,
+        effectiveOrderType,
+        options?.orderStatus,
+      );
+      if (closeBase) {
+        basePhrase = closeBase;
+      }
     }
   } else if (kind === "sl_tp_modify") {
     if (options?.orderStatus === "cancelled") {
-      basePhrase = buildCancelledOrderVoiceBase(lang, options.orderType);
+      basePhrase = buildCancelledOrderVoiceBase(
+        lang,
+        effectiveOrderType,
+        options.direction,
+      );
     } else {
       const onlyTp = options?.tpChanged === true && options?.slChanged === false;
       const onlySl = options?.slChanged === true && options?.tpChanged === false;

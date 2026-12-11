@@ -122,6 +122,8 @@ export function getPlaybookSoundDuration(
 export interface PlaybookVoiceContext {
   symbol?: string;
   stance?: "buy" | "sell" | "wait" | null;
+  executionModel?: string;
+  voiceAnnounceOrderType?: boolean;
   entry?: number;
   sl?: number;
   tp1?: number;
@@ -147,6 +149,8 @@ export function buildPlaybookVoicePhrase(
   const includePrice = ctx?.voiceIncludePrice !== false;
   const isBuy = ctx?.stance === "buy";
   const isSell = ctx?.stance === "sell";
+  const isLimitCe =
+    ctx?.voiceAnnounceOrderType !== false && ctx?.executionModel === "limit_ce";
   const spokenSymbol = formatSpokenTradingSymbol(ctx?.symbol, lang);
   const entryStr = formatSpokenTradingPrice(ctx?.entry, lang);
   const slStr = formatSpokenTradingPrice(ctx?.sl, lang);
@@ -159,10 +163,12 @@ export function buildPlaybookVoicePhrase(
     const gradeTag = ctx?.scoreGrade === "A" ? (lang === "vi" ? " hạng A" : "Grade A ") : "";
     if (lang === "vi") {
       const dir = isBuy ? "Mua" : isSell ? "Bán" : "mới";
-      parts.push(`Kèo ${dir}${gradeTag}`);
+      const modelTag = isLimitCe ? " Limit C E" : "";
+      parts.push(`Kèo ${dir}${modelTag}${gradeTag}`);
     } else {
       const dir = isBuy ? "buy " : isSell ? "sell " : "";
-      parts.push(`${gradeTag}New ${dir}setup`.trim());
+      const modelTag = isLimitCe ? "limit C E " : "";
+      parts.push(`${gradeTag}New ${dir}${modelTag}setup`.trim());
     }
     if (spokenSymbol) parts.push(spokenSymbol);
     if (includePrice) {
@@ -176,10 +182,12 @@ export function buildPlaybookVoicePhrase(
   if (kind === "fill") {
     if (lang === "vi") {
       const dir = isBuy ? " Mua" : isSell ? " Bán" : "";
-      parts.push(`Playbook khớp lệnh${dir}`);
+      const modelTag = isLimitCe ? " Limit C E" : "";
+      parts.push(`Playbook khớp lệnh${modelTag}${dir}`);
     } else {
       const dir = isBuy ? "buy " : isSell ? "sell " : "";
-      parts.push(`Playbook ${dir}filled`.trim());
+      const modelTag = isLimitCe ? "limit C E " : "";
+      parts.push(`Playbook ${dir}${modelTag}filled`.trim());
     }
     if (spokenSymbol) parts.push(spokenSymbol);
     if (includePrice && entryStr) {

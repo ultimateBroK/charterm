@@ -558,6 +558,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
         voiceAfterSound: current.voiceAfterSound,
         voiceIncludePrice: current.voiceIncludePrice,
         voiceIncludeProfit: current.voiceIncludeProfit,
+        voiceAnnounceOrderType: current.voiceAnnounceOrderType,
         direction: evt.direction,
         orderType: evt.orderType,
         orderStatus: evt.orderStatus,
@@ -576,7 +577,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
 
     const playIfOwner = (evt: Mt5TradeEvent) => {
       const current = soundRef.current;
-      if (!isTradingSoundEventEnabled(evt.kind, current)) return;
+      if (!isTradingSoundEventEnabled(evt.kind, current, { orderStatus: evt.orderStatus })) return;
       const claimKey = claimKeyFor(evt.seq);
       if (claimedSeqsRef.current.has(claimKey)) return;
 
@@ -645,7 +646,9 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
         }
       };
 
-      const soundEnabled = isTradingSoundEventEnabled(payload.kind, current);
+      const soundEnabled = isTradingSoundEventEnabled(payload.kind, current, {
+        orderStatus: payload.orderStatus,
+      });
       const claimAndPlay = () => {
         const innerNow = Date.now();
         if (dedupeKeys.length > 0 && hasClaimedProprKey(dedupeKeys, innerNow)) return;

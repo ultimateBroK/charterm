@@ -18,6 +18,12 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import type { SettingsDeckId } from "./settings-types";
 
 export type DeckNavItem = {
@@ -111,7 +117,10 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
   return (
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
-      className="hidden lg:flex w-[224px] shrink-0 flex-col justify-between border-r border-border bg-card/30 dark:bg-card/25 p-2.5"
+      className={cn(
+        "hidden lg:flex w-[224px] shrink-0 flex-col justify-between border-r border-border/80 p-2.5",
+        FROSTED_PANEL_CHROME,
+      )}
     >
       <div className="space-y-1">
         {items.map((item) => {
@@ -124,11 +133,11 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
               onClick={() => onSelect(item.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer outline-none",
+                "group relative w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer outline-none",
                 "focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-primary/12 text-foreground"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  ? "border-primary/25 bg-primary/[0.09] text-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
               )}
             >
               {/* Active state rail indicator (meaningful active state signal) */}
@@ -143,7 +152,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
                   "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
                   active
                     ? "border-primary/35 bg-primary/12 text-primary"
-                    : "border-border bg-background/60 text-muted-foreground group-hover:text-foreground",
+                    : cn(FROSTED_PANEL_SUBCARD, "text-muted-foreground group-hover:text-foreground"),
                 )}
               >
                 <Icon className="size-4" aria-hidden={true} />
@@ -176,7 +185,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
       </div>
 
       {/* Keyboard cheat footer */}
-      <div className="mt-3 rounded-xl border border-border-subtle bg-muted/30 px-3 py-2 text-[10px] text-muted-foreground space-y-1">
+      <div className={cn("mt-3 rounded-xl px-3 py-2 text-[10px] text-muted-foreground space-y-1", FROSTED_PANEL_CARD)}>
         <div className="flex items-center justify-between">
           <span>{isVi ? "Mở nhanh" : "Toggle"}</span>
           <kbd className="font-mono text-foreground/80">Ctrl + ,</kbd>
@@ -202,7 +211,10 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
   return (
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
-      className="hidden sm:flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-card/30 dark:bg-card/25 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={cn(
+        "hidden sm:flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border/80 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        FROSTED_PANEL_CHROME,
+      )}
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -217,7 +229,7 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
               "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[38px] touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
                 ? "border-primary/40 bg-primary/12 text-foreground"
-                : "border-transparent bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                : cn(FROSTED_PANEL_CHIP, "border-transparent"),
             )}
           >
             <Icon
@@ -243,7 +255,10 @@ export function SettingsMobileDock({ items, activeDeck, onSelect }: NavProps) {
   return (
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
-      className="sm:hidden shrink-0 border-t border-border bg-card/60 dark:bg-card/45 backdrop-blur-md px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className={cn(
+        "sm:hidden shrink-0 border-t border-border/80 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+        FROSTED_PANEL_CHROME,
+      )}
     >
       <div className="grid grid-cols-5 gap-1">
         {items.map((item) => {

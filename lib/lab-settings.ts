@@ -69,7 +69,11 @@ export type TradingSoundSettings = {
   voiceIncludePrice: boolean;
   /** Include realized profit/loss on trade close callouts */
   voiceIncludeProfit: boolean;
+  /** Announce distinct order types (Market, Limit, Stop, Stop Limit, Chase) in voice callouts */
+  voiceAnnounceOrderType: boolean;
   onOrderOpen: boolean;
+  /** Sound + voice alerts when pending orders (Limit / Stop / Chase) are placed or cancelled */
+  onPendingOrder: boolean;
   onTpHit: boolean;
   onSlHit: boolean;
   onManualCloseProfit: boolean;
@@ -91,7 +95,9 @@ export const DEFAULT_TRADING_SOUND_SETTINGS: TradingSoundSettings = {
   voiceAfterSound: false,
   voiceIncludePrice: true,
   voiceIncludeProfit: true,
+  voiceAnnounceOrderType: true,
   onOrderOpen: true,
+  onPendingOrder: true,
   onTpHit: true,
   onSlHit: true,
   onManualCloseProfit: true,
@@ -171,10 +177,18 @@ export function sanitizeTradingSoundSettings(
       typeof raw.voiceIncludeProfit === "boolean"
         ? raw.voiceIncludeProfit
         : DEFAULT_TRADING_SOUND_SETTINGS.voiceIncludeProfit,
+    voiceAnnounceOrderType:
+      typeof raw.voiceAnnounceOrderType === "boolean"
+        ? raw.voiceAnnounceOrderType
+        : DEFAULT_TRADING_SOUND_SETTINGS.voiceAnnounceOrderType,
     onOrderOpen:
       typeof raw.onOrderOpen === "boolean"
         ? raw.onOrderOpen
         : DEFAULT_TRADING_SOUND_SETTINGS.onOrderOpen,
+    onPendingOrder:
+      typeof raw.onPendingOrder === "boolean"
+        ? raw.onPendingOrder
+        : DEFAULT_TRADING_SOUND_SETTINGS.onPendingOrder,
     onTpHit:
       typeof raw.onTpHit === "boolean"
         ? raw.onTpHit

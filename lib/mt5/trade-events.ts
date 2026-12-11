@@ -73,6 +73,17 @@ const VOLUME_DROP_EPSILON = 1e-6;
 const BREAKEVEN_PROFIT_EPSILON = 0.005;
 const DEFAULT_PENDING_CLOSE_TTL_MS = 15_000;
 
+/** Infers MT5 order execution type (Limit, Stop, Stop Limit, Chase) from broker comment when available. */
+export function inferOrderTypeFromComment(comment?: string): TradeOrderType | undefined {
+  if (!comment) return undefined;
+  const c = comment.toLowerCase();
+  if (/\bstop[\s_-]*limit\b/.test(c)) return "stop_limit";
+  if (/\b(?:buy|sell)[\s_-]*limit\b|\blimit\b/.test(c)) return "limit";
+  if (/\b(?:buy|sell)[\s_-]*stop\b|\bstop[\s_-]*market\b/.test(c)) return "stop_market";
+  if (/\bchase\b|\bgtx\b/.test(c)) return "chase";
+  return undefined;
+}
+
 /**
  * Classifies how an MT5 trade closed (TP, SL, or Manual) using broker comments
  * first (`[tp]`, `[sl]`, `[so]`), falling back to strict close-price vs SL/TP checks.
@@ -230,6 +241,7 @@ export function detectMt5TradeEvents(
     if (!prevByTicket.has(ticket)) {
       const wasTransientPending = pendingClosed?.delete(ticket) ?? false;
       if (wasTransientPending) continue;
+      const inferredOrderType = inferOrderTypeFromComment(pos.comment);
       events.push({
         kind: "order_open",
         ticket,
@@ -239,6 +251,7 @@ export function detectMt5TradeEvents(
         price: pos.openPrice,
         sl: pos.sl || undefined,
         tp: pos.tp || undefined,
+        ...(inferredOrderType ? { orderType: inferredOrderType, orderStatus: "filled" as const } : {}),
         timestamp: now,
       });
     }

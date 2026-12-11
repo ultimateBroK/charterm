@@ -6,7 +6,10 @@ import {
   sanitizeTradingSoundSettings,
   TRADING_SOUND_PACKS,
 } from "@/lib/lab-settings";
-import { TRADING_SOUND_EVENT_KINDS } from "@/lib/mt5/trade-events";
+import {
+  inferOrderTypeFromComment,
+  TRADING_SOUND_EVENT_KINDS,
+} from "@/lib/mt5/trade-events";
 import {
   buildTradingVoicePhrase,
   formatSpokenTradingPrice,
@@ -14,6 +17,7 @@ import {
   formatSpokenTradingSymbol,
   getBundledTradingSoundUrl,
   mapPlatformFilenameToEvent,
+  ORDER_TYPE_VOICE_PRESETS,
   synthesizeTradingSound,
   TRADING_SOUND_DURATIONS,
   TRADING_SOUND_EVENT_META,
@@ -499,5 +503,111 @@ describe("Trading Sound Packs & Settings", () => {
       if (prevFetch) Object.defineProperty(g, "fetch", prevFetch);
       else delete g.fetch;
     }
+  });
+
+  it("handles stop_market, stop_limit, partial_close, close-via-limit, and announceOrderType=false voices", () => {
+    expect(ORDER_TYPE_VOICE_PRESETS.length).toBeGreaterThanOrEqual(8);
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        direction: "SELL",
+        orderType: "stop_market",
+        orderStatus: "open",
+        price: 2635,
+        includePrice: true,
+      }),
+    ).toBe("Sell stop order placed, Gold, at 2635");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "stop_limit",
+        orderStatus: "open",
+        price: 2655,
+        includePrice: true,
+      }),
+    ).toBe("Đã đặt lệnh chờ Stop Limit Mua, Vàng, tại giá 2655");
+
+    expect(
+      buildTradingVoicePhrase("order_open", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "limit",
+        orderStatus: "open",
+        announceOrderType: false,
+        price: 2640,
+        includePrice: true,
+      }),
+    ).toBe("Buy pending order placed, Gold, at 2640");
+
+    expect(
+      buildTradingVoicePhrase("partial_close", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        orderType: "limit",
+        orderStatus: "filled",
+        price: 2662,
+        includePrice: true,
+      }),
+    ).toBe("Partial close via limit, Gold, at 2662");
+
+    expect(
+      buildTradingVoicePhrase("partial_close", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        orderType: "chase",
+        orderStatus: "filled",
+        price: 2662,
+        includePrice: true,
+      }),
+    ).toBe("Chốt một phần bằng lệnh Chase, Vàng, tại giá 2662");
+
+    expect(
+      buildTradingVoicePhrase("manual_close_profit", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        orderType: "limit",
+        price: 2670,
+        profit: 120,
+        includePrice: true,
+        includeProfit: true,
+      }),
+    ).toBe("Đóng lệnh Limit có lời, Vàng, tại giá 2670, lãi 120 đô");
+
+    expect(
+      buildTradingVoicePhrase("sl_tp_modify", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        direction: "BUY",
+        orderType: "limit",
+        orderStatus: "cancelled",
+        price: 2640,
+        includePrice: true,
+      }),
+    ).toBe("Buy limit order cancelled, Gold, at 2640");
+  });
+
+  it("gates pending/cancelled alerts via onPendingOrder and infers MT5 orderType from comments", () => {
+    const disabledPending = { ...DEFAULT_TRADING_SOUND_SETTINGS, onPendingOrder: false };
+    expect(isTradingSoundEventEnabled("order_open", disabledPending, { orderStatus: "open" })).toBe(
+      false,
+    );
+    expect(isTradingSoundEventEnabled("sl_tp_modify", disabledPending, { orderStatus: "cancelled" })).toBe(
+      false,
+    );
+    expect(isTradingSoundEventEnabled("order_open", disabledPending, { orderStatus: "filled" })).toBe(
+      true,
+    );
+
+    expect(inferOrderTypeFromComment("Buy Limit XAUUSD")).toBe("limit");
+    expect(inferOrderTypeFromComment("Sell Stop-Limit EURUSD")).toBe("stop_limit");
+    expect(inferOrderTypeFromComment("Buy Stop GBPUSD")).toBe("stop_market");
+    expect(inferOrderTypeFromComment("Chase fill")).toBe("chase");
+    expect(inferOrderTypeFromComment("Manual trade")).toBeUndefined();
   });
 });

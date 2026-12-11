@@ -49,6 +49,8 @@ import {
   FROSTED_PANEL_CARD_ACTIVE,
   FROSTED_PANEL_CARD_BULL_ACTIVE,
   FROSTED_PANEL_CARD_INTERACTIVE,
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 
 const ALL_TOOL_IDS = Object.values(TOOLS);
@@ -481,7 +483,7 @@ export function DeskDisplayDeck({
           </div>
 
           {!discovered.loading && discovered.proprAccounts.length === 0 && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+            <div className={cn("flex items-center justify-between gap-2 rounded-xl border-dashed px-3 py-2 text-[11px] text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <span>
                 {discovered.proprConfigured
                   ? isVi
@@ -693,16 +695,19 @@ export function DeskDisplayDeck({
       </div>
 
       {/* 5. PWA Install */}
-      <section
+      <Frame
+        variant="band"
+        render={<section />}
         data-setting-section="desk-pwa"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 flex flex-col justify-center transition-shadow",
-          FROSTED_PANEL_CARD,
+          "rounded-2xl transition-shadow",
           highlightedSection === "desk-pwa" && "ring-2 ring-primary/60",
         )}
       >
-        <InstallAppSection />
-      </section>
+        <Frame.Panel className="rounded-xl p-3 sm:p-3.5">
+          <InstallAppSection />
+        </Frame.Panel>
+      </Frame>
 
       {/* 6. Registered AI Tools Inventory */}
       <Frame
@@ -739,7 +744,7 @@ export function DeskDisplayDeck({
             {ALL_TOOL_IDS.map((toolId) => (
               <code
                 key={toolId}
-                className="rounded-lg border border-border bg-muted/40 px-2 py-1 font-mono text-[11px] text-foreground/90"
+                className={cn("rounded-lg px-2 py-1 font-mono text-[11px] text-foreground/90", FROSTED_PANEL_CHIP)}
               >
                 {toolId}
               </code>

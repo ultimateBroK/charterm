@@ -142,5 +142,26 @@ describe("Playbook Sound Notifications", () => {
         tp1: 1.0905,
       }),
     ).toBe("Chạm chốt lời 1, Euro U S D, tại giá 1 phẩy 0905, dời cắt lỗ về hòa vốn");
+
+    expect(
+      buildPlaybookVoicePhrase("signal", {
+        voiceLang: "en",
+        symbol: "XAUUSD",
+        stance: "buy",
+        executionModel: "limit_ce",
+        entry: 2645,
+        scoreGrade: "A",
+      }),
+    ).toBe("Grade A New buy limit C E setup, Gold, entry 2645");
+
+    expect(
+      buildPlaybookVoicePhrase("fill", {
+        voiceLang: "vi",
+        symbol: "XAUUSD",
+        stance: "sell",
+        executionModel: "limit_ce",
+        entry: 2660,
+      }),
+    ).toBe("Playbook khớp lệnh Limit C E Bán, Vàng, tại giá 2660");
   });
 });

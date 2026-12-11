@@ -259,6 +259,7 @@ export interface PlayTradingSoundOptions {
   voiceAfterSound?: boolean;
   voiceIncludePrice?: boolean;
   voiceIncludeProfit?: boolean;
+  voiceAnnounceOrderType?: boolean;
   direction?: "BUY" | "SELL";
   orderType?: TradeOrderType;
   orderStatus?: TradeOrderStatus;
@@ -513,6 +514,8 @@ export function playTradingSound(
       volume: clampedVol,
       symbol: options?.symbol,
       direction: options?.direction,
+      orderType: options?.orderType,
+      orderStatus: options?.orderStatus,
       price: options?.price,
       profit: options?.profit,
       sl: options?.sl,
@@ -521,6 +524,7 @@ export function playTradingSound(
       tpChanged: options?.tpChanged,
       includePrice: options?.voiceIncludePrice !== false,
       includeProfit: options?.voiceIncludeProfit !== false,
+      announceOrderType: options?.voiceAnnounceOrderType !== false,
       minDelayMs: delayMs,
       waitFor,
       onStatusChange: options?.onVoiceStatusChange,
@@ -647,11 +651,18 @@ export function enqueueTradingSound(
 export function isTradingSoundEventEnabled(
   kind: TradingSoundEventKind,
   rawSettings?: Partial<TradingSoundSettings> | null,
+  options?: { orderStatus?: TradeOrderStatus },
 ): boolean {
   const s = rawSettings
     ? sanitizeTradingSoundSettings(rawSettings)
     : DEFAULT_TRADING_SOUND_SETTINGS;
   if (!s.enabled || s.volume <= 0) return false;
+  if (
+    (options?.orderStatus === "open" || options?.orderStatus === "cancelled") &&
+    !s.onPendingOrder
+  ) {
+    return false;
+  }
   switch (kind) {
     case "order_open":
       return s.onOrderOpen;

@@ -37,6 +37,7 @@ import {
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CARD_ACTIVE,
   FROSTED_PANEL_CARD_INTERACTIVE,
+  FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 
 export type AiCopilotDeckProps = {
@@ -335,7 +336,10 @@ export function AiCopilotDeck({
                 type="button"
                 onClick={() => setPickerOpen((v) => !v)}
                 aria-expanded={pickerOpen}
-                className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-border bg-background/70 px-3 py-2 text-left transition-colors hover:border-border-strong cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(
+                  "w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  FROSTED_PANEL_CARD_INTERACTIVE,
+                )}
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-foreground truncate">
@@ -376,8 +380,8 @@ export function AiCopilotDeck({
                 </div>
               </button>
 
-              <CollapsibleContent open={pickerOpen} innerClassName="rounded-xl border border-border bg-background p-2 space-y-2">
-                  <Input.Group size="sm" className="bg-muted/40 border-border rounded-lg">
+              <CollapsibleContent open={pickerOpen} innerClassName={cn("rounded-xl p-2 space-y-2", FROSTED_PANEL_SUBCARD)}>
+                  <Input.Group size="sm" className={cn("rounded-lg", FROSTED_PANEL_SUBCARD)}>
                     <Input.Addon align="start">
                       <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     </Input.Addon>
@@ -464,7 +468,7 @@ export function AiCopilotDeck({
         )}
       >
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-primary">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
             <BrainIcon className="size-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 space-y-0.5">
@@ -511,7 +515,7 @@ export function AiCopilotDeck({
           )}
         </div>
 
-        <Input.Group size="md" className="bg-background/80 border-border rounded-xl">
+        <Input.Group size="md" className={cn("rounded-xl", FROSTED_PANEL_SUBCARD)}>
           <Input
             id="settings-api-key-input"
             type={showKey ? "text" : "password"}
