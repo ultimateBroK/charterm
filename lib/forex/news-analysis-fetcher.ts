@@ -28,7 +28,7 @@ export function resolveNewsScraperCommands(rootDir?: string): NewsScraperCommand
       path.join(baseDir, "target", "release", binName),
       path.join(baseDir, "target", "debug", binName),
     ];
-    if (rootDir === undefined) {
+    if (rootDir === undefined && typeof import.meta.url === "string" && import.meta.url.startsWith("file://")) {
       const currentDir = path.dirname(fileURLToPath(import.meta.url));
       candidates.push(
         path.resolve(currentDir, "../../target/release", binName),
@@ -42,16 +42,18 @@ export function resolveNewsScraperCommands(rootDir?: string): NewsScraperCommand
   }
 
   const scriptPath = path.join(baseDir, "scripts", "fetch_forex_news.py");
-  commands.push({
-    cmd: "pixi",
-    prefixArgs: ["run", "python", scriptPath],
-    kind: "pixi",
-  });
-  commands.push({
-    cmd: "python3",
-    prefixArgs: [scriptPath],
-    kind: "python",
-  });
+  if (fs.existsSync(scriptPath)) {
+    commands.push({
+      cmd: "pixi",
+      prefixArgs: ["run", "python", scriptPath],
+      kind: "pixi",
+    });
+    commands.push({
+      cmd: "python3",
+      prefixArgs: [scriptPath],
+      kind: "python",
+    });
+  }
   return commands;
 }
 
@@ -137,10 +139,10 @@ export async function fetchWebAnalysis(
   if (options?.keyword) {
     args.push("--keyword", options.keyword);
   }
-  if (maxAgeHours) {
+  if (maxAgeHours !== undefined) {
     args.push("--max-age-hours", String(maxAgeHours));
   }
-  if (limit) {
+  if (limit !== undefined) {
     args.push("--limit", String(limit));
   }
 
@@ -160,6 +162,10 @@ export async function fetchWebAnalysis(
         break;
       } catch (err) {
         lastErr = err;
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (candidate.kind === "rust" && code !== "ENOENT" && code !== "EACCES") {
+          throw err;
+        }
       }
     }
 
@@ -169,7 +175,7 @@ export async function fetchWebAnalysis(
 
     const jsonStart = stdout.indexOf("{");
     const jsonEnd = stdout.lastIndexOf("}");
-    if (jsonStart === -1 || jsonEnd === -1) {
+    if (jsonStart === -1 || jsonEnd === -1 || jsonEnd < jsonStart) {
       throw new Error(`Invalid non-JSON output from news scraper: ${stdout.slice(0, 200)}`);
     }
 
@@ -189,11 +195,11 @@ export async function fetchWebAnalysis(
     cacheSet(cacheKey, result, TTL_MS);
     return result;
   } catch (err) {
-    console.error("[news-analysis-fetcher] error executing python fetcher:", err);
+    console.error("[news-analysis-fetcher] error executing news fetcher:", err);
     return {
       error:
         err instanceof Error
-          ? `Lỗi cào dữ liệu tin tức Forex (Python/Scrapling): ${err.message}`
+          ? `Lỗi cào dữ liệu tin tức Forex: ${err.message}`
           : "Không thể lấy phân tích tin tức từ các trang web.",
     };
   }

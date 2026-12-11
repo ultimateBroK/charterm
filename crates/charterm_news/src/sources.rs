@@ -80,25 +80,37 @@ struct SourceMapEntry {
     pub default_symbol: String,
 }
 
+const MAX_SOURCES_FILE_BYTES: u64 = 2 * 1024 * 1024;
+
 pub fn load_sources_override(path: &str) -> Result<Vec<SourceDef>, String> {
-    let raw = fs::read_to_string(path).map_err(|e| format!("Failed reading {}: {}", path, e))?;
-    if let Ok(list) = serde_json::from_str::<Vec<SourceDef>>(&raw) {
-        return Ok(list);
+    let meta = fs::metadata(path).map_err(|e| format!("Failed reading {}: {}", path, e))?;
+    if !meta.is_file() {
+        return Err(format!("Sources path is not a regular file: {}", path));
     }
-    let map = serde_json::from_str::<HashMap<String, SourceMapEntry>>(&raw)
-        .map_err(|e| format!("Invalid sources JSON {}: {}", path, e))?;
-    let mut out: Vec<SourceDef> = map
-        .into_iter()
-        .map(|(k, v)| SourceDef {
-            key: k,
-            name: v.name,
-            url: v.url,
-            source_type: v.source_type,
-            partition: v.partition,
-            category: v.category,
-            default_symbol: v.default_symbol,
-        })
-        .collect();
-    out.sort_by(|a, b| a.key.cmp(&b.key));
-    Ok(out)
+    if meta.len() > MAX_SOURCES_FILE_BYTES {
+        return Err(format!("Sources file exceeds 2 MiB limit: {}", path));
+    }
+    let raw = fs::read_to_string(path).map_err(|e| format!("Failed reading {}: {}", path, e))?;
+    let trimmed = raw.trim_start();
+    if trimmed.starts_with('[') {
+        serde_json::from_str::<Vec<SourceDef>>(&raw)
+            .map_err(|e| format!("Invalid sources array JSON {}: {}", path, e))
+    } else {
+        let map = serde_json::from_str::<HashMap<String, SourceMapEntry>>(&raw)
+            .map_err(|e| format!("Invalid sources map JSON {}: {}", path, e))?;
+        let mut out: Vec<SourceDef> = map
+            .into_iter()
+            .map(|(k, v)| SourceDef {
+                key: k,
+                name: v.name,
+                url: v.url,
+                source_type: v.source_type,
+                partition: v.partition,
+                category: v.category,
+                default_symbol: v.default_symbol,
+            })
+            .collect();
+        out.sort_by(|a, b| a.key.cmp(&b.key));
+        Ok(out)
+    }
 }

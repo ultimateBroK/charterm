@@ -28,6 +28,25 @@ pub struct ParsedArticle {
     pub fetched_epoch_secs: i64,
 }
 
+fn is_leap_year(y: i64) -> bool {
+    (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
+}
+
+fn days_in_month(y: i64, m: i64) -> i64 {
+    match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if is_leap_year(y) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    }
+}
+
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = if y >= 0 { y } else { y - 399 } / 400;
@@ -52,8 +71,9 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 pub fn format_iso_utc(epoch_secs: i64) -> String {
-    let days = epoch_secs.div_euclid(86_400);
-    let sec_of_day = epoch_secs.rem_euclid(86_400);
+    let clamped = epoch_secs.clamp(-62_135_596_800, 253_402_300_799);
+    let days = clamped.div_euclid(86_400);
+    let sec_of_day = clamped.rem_euclid(86_400);
     let hour = sec_of_day / 3600;
     let minute = (sec_of_day % 3600) / 60;
     let second = sec_of_day % 60;
@@ -84,6 +104,9 @@ fn month_num(name: &str) -> Option<i64> {
 
 fn parse_tz_offset_secs(tok: &str) -> Option<i64> {
     let upper = tok.trim().to_ascii_uppercase();
+    if !upper.is_ascii() {
+        return None;
+    }
     match upper.as_str() {
         "Z" | "UTC" | "GMT" | "UT" => return Some(0),
         "EDT" => return Some(-4 * 3600),
@@ -97,22 +120,60 @@ fn parse_tz_offset_secs(tok: &str) -> Option<i64> {
     if bytes.is_empty() || (bytes[0] != b'+' && bytes[0] != b'-') {
         return None;
     }
-    let sign = if bytes[0] == b'-' { -1 } else { 1 };
+    let sign: i64 = if bytes[0] == b'-' { -1 } else { 1 };
     let rest: String = upper[1..].chars().filter(|c| *c != ':').collect();
+    if !rest.is_ascii() {
+        return None;
+    }
     if rest.len() == 4 {
         let hh: i64 = rest[..2].parse().ok()?;
         let mm: i64 = rest[2..4].parse().ok()?;
+        if hh > 23 || mm > 59 {
+            return None;
+        }
         return Some(sign * (hh * 3600 + mm * 60));
     } else if rest.len() == 2 {
         let hh: i64 = rest.parse().ok()?;
+        if hh > 23 {
+            return None;
+        }
         return Some(sign * hh * 3600);
     }
     None
 }
 
+fn validate_and_build_utc_secs(
+    year: i64,
+    month: i64,
+    day: i64,
+    hour: i64,
+    min: i64,
+    sec: i64,
+    offset_secs: i64,
+) -> Option<i64> {
+    if !(1900..=9999).contains(&year)
+        || !(1..=12).contains(&month)
+        || !(1..=days_in_month(year, month)).contains(&day)
+        || !(0..=23).contains(&hour)
+        || !(0..=59).contains(&min)
+        || !(0..=60).contains(&sec)
+    {
+        return None;
+    }
+    let base_days = days_from_civil(year, month, day);
+    let day_secs = base_days.checked_mul(86_400)?;
+    let h_secs = hour.checked_mul(3600)?;
+    let m_secs = min.checked_mul(60)?;
+    day_secs
+        .checked_add(h_secs)?
+        .checked_add(m_secs)?
+        .checked_add(sec)?
+        .checked_sub(offset_secs)
+}
+
 fn parse_iso_datetime(s: &str) -> Option<i64> {
     let trimmed = s.trim();
-    if trimmed.len() < 10 {
+    if !trimmed.is_ascii() || trimmed.len() < 10 {
         return None;
     }
     let b = trimmed.as_bytes();
@@ -122,11 +183,8 @@ fn parse_iso_datetime(s: &str) -> Option<i64> {
     let year: i64 = trimmed[0..4].parse().ok()?;
     let month: i64 = trimmed[5..7].parse().ok()?;
     let day: i64 = trimmed[8..10].parse().ok()?;
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
     if trimmed.len() == 10 {
-        return Some(days_from_civil(year, month, day) * 86_400);
+        return validate_and_build_utc_secs(year, month, day, 0, 0, 0, 0);
     }
     let sep = *b.get(10)?;
     if sep != b'T' && sep != b't' && sep != b' ' {
@@ -146,9 +204,10 @@ fn parse_iso_datetime(s: &str) -> Option<i64> {
         if sec_end <= time_part.len() {
             sec = time_part[pos..sec_end].parse().ok()?;
             pos = sec_end;
+        } else {
+            return None;
         }
     }
-    // skip optional fractional seconds
     if time_part.as_bytes().get(pos) == Some(&b'.') {
         pos += 1;
         while pos < time_part.len() && time_part.as_bytes()[pos].is_ascii_digit() {
@@ -161,13 +220,14 @@ fn parse_iso_datetime(s: &str) -> Option<i64> {
     } else {
         parse_tz_offset_secs(tz_str)?
     };
-    let utc_secs =
-        days_from_civil(year, month, day) * 86_400 + hour * 3600 + min * 60 + sec - offset_secs;
-    Some(utc_secs)
+    validate_and_build_utc_secs(year, month, day, hour, min, sec, offset_secs)
 }
 
 fn parse_rfc2822_datetime(s: &str) -> Option<i64> {
     let mut cleaned = s.trim();
+    if !cleaned.is_ascii() {
+        return None;
+    }
     if let Some(comma) = cleaned.find(',') {
         cleaned = cleaned[comma + 1..].trim();
     }
@@ -177,22 +237,27 @@ fn parse_rfc2822_datetime(s: &str) -> Option<i64> {
     }
     let day: i64 = parts[0].parse().ok()?;
     let month: i64 = month_num(parts[1])?;
-    let mut year: i64 = parts[2].parse().ok()?;
-    if year < 100 {
-        year += if year < 50 { 2000 } else { 1900 };
+    let raw_year: i64 = parts[2].parse().ok()?;
+    if raw_year < 0 {
+        return None;
     }
+    let year = if raw_year < 100 {
+        raw_year + if raw_year < 50 { 2000 } else { 1900 }
+    } else {
+        raw_year
+    };
     let hms: Vec<&str> = parts[3].split(':').collect();
-    if hms.len() < 2 {
+    if hms.len() < 2 || hms.len() > 3 {
         return None;
     }
     let hour: i64 = hms[0].parse().ok()?;
     let min: i64 = hms[1].parse().ok()?;
     let sec: i64 = hms.get(2).and_then(|v| v.parse().ok()).unwrap_or(0);
-    let offset_secs = parts.get(4).and_then(|t| parse_tz_offset_secs(t)).unwrap_or(0);
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    Some(days_from_civil(year, month, day) * 86_400 + hour * 3600 + min * 60 + sec - offset_secs)
+    let offset_secs = match parts.get(4) {
+        Some(t) => parse_tz_offset_secs(t)?,
+        None => 0,
+    };
+    validate_and_build_utc_secs(year, month, day, hour, min, sec, offset_secs)
 }
 
 pub fn parse_pub_date(raw: &str, now_secs: i64) -> (i64, String) {
@@ -203,7 +268,8 @@ pub fn parse_pub_date(raw: &str, now_secs: i64) -> (i64, String) {
     if let Some(ts) = parse_rfc2822_datetime(trimmed).or_else(|| parse_iso_datetime(trimmed)) {
         return (ts, format_iso_utc(ts));
     }
-    (now_secs, trimmed.to_string())
+    // Always return valid normalized ISO UTC on malformed dates so downstream JS Date parsing never gets NaN.
+    (now_secs, format_iso_utc(now_secs))
 }
 
 fn decode_entities(input: &str) -> String {
@@ -273,35 +339,41 @@ pub fn clean_text(text: &str) -> String {
         return String::new();
     }
     let no_cdata = strip_cdata(text);
-    // Decode first (so &lt;p&gt; becomes <p> matching Python html.unescape before regex tag strip)
+    // Decode first so escaped tags (&lt;p&gt;) strip cleanly, then mask literal '<' (e.g., "CPI < 2.5%")
     let unescaped = decode_entities(&no_cdata);
     let mut stripped = String::with_capacity(unescaped.len());
-    let mut in_tag = false;
-    for ch in unescaped.chars() {
-        match ch {
-            '<' => {
-                in_tag = true;
-                stripped.push(' ');
+    let mut i = 0usize;
+    let bytes = unescaped.as_bytes();
+    while i < bytes.len() {
+        if bytes[i] == b'<' {
+            let next_byte = bytes.get(i + 1).copied().unwrap_or(0);
+            let looks_like_tag = next_byte.is_ascii_alphabetic()
+                || next_byte == b'/'
+                || next_byte == b'!'
+                || next_byte == b'?';
+            if looks_like_tag {
+                if let Some(rel_gt) = unescaped[i + 1..].find('>') {
+                    stripped.push(' ');
+                    i += 1 + rel_gt + 1;
+                    continue;
+                }
             }
-            '>' => {
-                in_tag = false;
-                stripped.push(' ');
-            }
-            c if !in_tag => stripped.push(c),
-            _ => {}
+            stripped.push('<');
+            i += 1;
+            continue;
         }
+        let ch = unescaped[i..].chars().next().unwrap();
+        stripped.push(ch);
+        i += ch.len_utf8();
     }
-    let decoded_again = decode_entities(&stripped);
-    decoded_again.split_whitespace().collect::<Vec<_>>().join(" ")
+    stripped.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn truncate_chars(s: &str, max_chars: usize) -> String {
-    let mut count = 0usize;
-    for (idx, _) in s.char_indices() {
+    for (count, (idx, _)) in s.char_indices().enumerate() {
         if count == max_chars {
             return s[..idx].to_string();
         }
-        count += 1;
     }
     s.to_string()
 }
@@ -394,28 +466,69 @@ fn strip_source_title_suffix(title: &str) -> String {
     title.trim().to_string()
 }
 
+fn extract_matching_tag_body(rest: &str, tag_name: &str) -> Option<(usize, usize)> {
+    let open_prefix = format!("<{}", tag_name);
+    let close_tag = format!("</{}>", tag_name);
+    let mut depth = 1i32;
+    let mut scan = 0usize;
+    let bytes = rest.as_bytes();
+    while scan < bytes.len() {
+        if rest[scan..].starts_with(&open_prefix) {
+            let after = bytes.get(scan + open_prefix.len()).copied().unwrap_or(0);
+            if after == b'>' || after.is_ascii_whitespace() {
+                if let Some(gt) = rest[scan..].find('>') {
+                    let is_self_closing = rest[scan..scan + gt].trim_end().ends_with('/');
+                    if !is_self_closing {
+                        depth += 1;
+                    }
+                    scan += gt + 1;
+                    continue;
+                }
+            }
+        } else if rest[scan..].starts_with(&close_tag) {
+            depth -= 1;
+            if depth == 0 {
+                return Some((scan, scan + close_tag.len()));
+            }
+            scan += close_tag.len();
+            continue;
+        }
+        let ch = rest[scan..].chars().next().unwrap();
+        scan += ch.len_utf8();
+    }
+    None
+}
+
 fn extract_tag_blocks<'a>(haystack: &'a str, tag_name: &str) -> Vec<&'a str> {
     let open_pat = format!("<{}", tag_name);
-    let close_pat = format!("</{}>", tag_name);
     let mut blocks = Vec::new();
     let mut cursor = 0usize;
     while let Some(rel_start) = haystack[cursor..].find(&open_pat) {
         let start = cursor + rel_start;
         let after_name = start + open_pat.len();
         let next_byte = haystack.as_bytes().get(after_name).copied().unwrap_or(b' ');
-        if next_byte != b'>' && !next_byte.is_ascii_whitespace() {
+        if next_byte != b'>' && next_byte != b'/' && !next_byte.is_ascii_whitespace() {
             cursor = after_name;
             continue;
         }
         let Some(rel_open_end) = haystack[after_name..].find('>') else {
             break;
         };
-        let content_start = after_name + rel_open_end + 1;
-        let Some(rel_close) = haystack[content_start..].find(&close_pat) else {
+        let open_end = after_name + rel_open_end;
+        if haystack[start..open_end].trim_end().ends_with('/') {
+            // Self-closing tag (<p/>, <link/>, <summary/>) has no body; advance safely.
+            cursor = open_end + 1;
+            continue;
+        }
+        let content_start = open_end + 1;
+        if let Some((body_len, end_offset)) =
+            extract_matching_tag_body(&haystack[content_start..], tag_name)
+        {
+            blocks.push(&haystack[content_start..content_start + body_len]);
+            cursor = content_start + end_offset;
+        } else {
             break;
-        };
-        blocks.push(&haystack[content_start..content_start + rel_close]);
-        cursor = content_start + rel_close + close_pat.len();
+        }
     }
     blocks
 }
@@ -425,39 +538,75 @@ fn extract_first_tag_inner<'a>(block: &'a str, tag_name: &str) -> Option<&'a str
 }
 
 fn extract_attr<'a>(tag_chunk: &'a str, attr: &str) -> Option<&'a str> {
-    let needle_dq = format!("{}=\"", attr);
-    if let Some(pos) = tag_chunk.find(&needle_dq) {
-        let start = pos + needle_dq.len();
-        if let Some(end) = tag_chunk[start..].find('"') {
-            return Some(&tag_chunk[start..start + end]);
-        }
-    }
-    let needle_sq = format!("{}='", attr);
-    if let Some(pos) = tag_chunk.find(&needle_sq) {
-        let start = pos + needle_sq.len();
-        if let Some(end) = tag_chunk[start..].find('\'') {
-            return Some(&tag_chunk[start..start + end]);
+    for quote in ['"', '\''] {
+        let needle = format!("{}={}", attr, quote);
+        let mut offset = 0usize;
+        while let Some(rel) = tag_chunk[offset..].find(&needle) {
+            let pos = offset + rel;
+            let boundary_ok =
+                pos == 0 || tag_chunk.as_bytes()[pos - 1].is_ascii_whitespace();
+            if boundary_ok {
+                let start = pos + needle.len();
+                if let Some(end) = tag_chunk[start..].find(quote) {
+                    return Some(&tag_chunk[start..start + end]);
+                }
+            }
+            offset = pos + 1;
         }
     }
     None
 }
 
-fn extract_atom_link(entry: &str) -> String {
+fn resolve_url(base_feed_url: &str, candidate: &str) -> String {
+    let trimmed = candidate.trim();
+    if trimmed.is_empty()
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("https://")
+    {
+        return trimmed.to_string();
+    }
+    if let Some(scheme_pos) = base_feed_url.find("://") {
+        let after_scheme = &base_feed_url[scheme_pos + 3..];
+        let host_end = after_scheme
+            .find('/')
+            .map(|i| scheme_pos + 3 + i)
+            .unwrap_or(base_feed_url.len());
+        let origin = &base_feed_url[..host_end];
+        if trimmed.starts_with('/') {
+            return format!("{}{}", origin, trimmed);
+        }
+        return format!("{}/{}", origin, trimmed);
+    }
+    trimmed.to_string()
+}
+
+fn extract_atom_or_rss_link_attr(item: &str) -> Option<String> {
+    let mut fallback_href: Option<String> = None;
     let mut cursor = 0usize;
-    while let Some(rel) = entry[cursor..].find("<link") {
+    while let Some(rel) = item[cursor..].find("<link") {
         let start = cursor + rel;
-        let Some(end) = entry[start..].find('>') else {
+        let next = item.as_bytes().get(start + 5).copied().unwrap_or(b' ');
+        if next != b'>' && next != b'/' && !next.is_ascii_whitespace() {
+            cursor = start + 5;
+            continue;
+        }
+        let Some(end) = item[start..].find('>') else {
             break;
         };
-        let tag = &entry[start..start + end + 1];
+        let tag = &item[start..start + end + 1];
         if let Some(href) = extract_attr(tag, "href") {
-            return decode_entities(href).trim().to_string();
+            let clean_href = decode_entities(href).trim().to_string();
+            let rel_attr = extract_attr(tag, "rel").map(|r| r.trim().to_ascii_lowercase());
+            if rel_attr.is_none() || rel_attr.as_deref() == Some("alternate") {
+                return Some(clean_href);
+            }
+            if fallback_href.is_none() {
+                fallback_href = Some(clean_href);
+            }
         }
         cursor = start + end + 1;
     }
-    extract_first_tag_inner(entry, "link")
-        .map(clean_text)
-        .unwrap_or_default()
+    fallback_href
 }
 
 pub fn parse_rss_xml(xml_bytes: &[u8], src: &SourceDef, now_secs: i64) -> Vec<ParsedArticle> {
@@ -478,13 +627,26 @@ pub fn parse_rss_xml(xml_bytes: &[u8], src: &SourceDef, now_secs: i64) -> Vec<Pa
             continue;
         }
 
-        let url = if is_atom {
-            extract_atom_link(item)
+        let raw_url = if is_atom {
+            extract_atom_or_rss_link_attr(item).unwrap_or_else(|| {
+                extract_first_tag_inner(item, "link")
+                    .map(clean_text)
+                    .unwrap_or_default()
+            })
         } else {
-            extract_first_tag_inner(item, "link")
+            let link_text = extract_first_tag_inner(item, "link")
                 .map(|s| decode_entities(&strip_cdata(s)).trim().to_string())
+                .filter(|s| !s.is_empty());
+            link_text
+                .or_else(|| extract_atom_or_rss_link_attr(item))
+                .or_else(|| {
+                    extract_first_tag_inner(item, "guid")
+                        .map(|s| decode_entities(&strip_cdata(s)).trim().to_string())
+                        .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
+                })
                 .unwrap_or_default()
         };
+        let url = resolve_url(&src.url, &raw_url);
 
         let raw_date = extract_first_tag_inner(item, "pubDate")
             .or_else(|| extract_first_tag_inner(item, "published"))
@@ -550,7 +712,8 @@ pub fn parse_telegram_html(html: &str, src: &SourceDef, now_secs: i64) -> Vec<Pa
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     for block in parts[1..].iter().rev() {
-        let post_id = extract_attr(block, "data-post").unwrap_or("");
+        let open_div = block.split('>').next().unwrap_or("");
+        let post_id = extract_attr(open_div, "data-post").unwrap_or("");
         let Some(msg_class_pos) = block.find("tgme_widget_message_text") else {
             continue;
         };
@@ -558,31 +721,11 @@ pub fn parse_telegram_html(html: &str, src: &SourceDef, now_secs: i64) -> Vec<Pa
             continue;
         };
         let text_start = msg_class_pos + tag_end + 1;
-        // Find matching </div> carefully over nested <div> inside message text
         let rest = &block[text_start..];
-        let mut depth = 1i32;
-        let mut scan = 0usize;
-        let mut inner_end = None;
-        while scan < rest.len() {
-            if rest[scan..].starts_with("<div") {
-                depth += 1;
-                scan += 4;
-            } else if rest[scan..].starts_with("</div>") {
-                depth -= 1;
-                if depth == 0 {
-                    inner_end = Some(scan);
-                    break;
-                }
-                scan += 6;
-            } else {
-                let ch = rest[scan..].chars().next().unwrap();
-                scan += ch.len_utf8();
-            }
-        }
-        let Some(end_idx) = inner_end else {
+        let Some((inner_end, _)) = extract_matching_tag_body(rest, "div") else {
             continue;
         };
-        let full_content = clean_text(&rest[..end_idx]);
+        let full_content = clean_text(&rest[..inner_end]);
         if full_content.chars().count() < 10 || !seen.insert(full_content.clone()) {
             continue;
         }
@@ -649,41 +792,54 @@ pub fn parse_fastbull_html(html: &str, src: &SourceDef, now_secs: i64) -> Vec<Pa
     let mut seen = HashSet::new();
     let mut cursor = 0usize;
 
-    while cursor < html.len() {
-        let next_nl = html[cursor..].find("news-list").map(|i| cursor + i);
-        let next_pc = html[cursor..].find("preview-content-list").map(|i| cursor + i);
-        let Some(class_pos) = (match (next_nl, next_pc) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (Some(a), None) => Some(a),
-            (None, Some(b)) => Some(b),
-            (None, None) => None,
-        }) else {
+    while let Some(rel_lt) = html[cursor..].find('<') {
+        let tag_start = cursor + rel_lt;
+        if html[tag_start..].starts_with("<script") {
+            if let Some(end_s) = html[tag_start..].find("</script>") {
+                cursor = tag_start + end_s + 9;
+                continue;
+            }
+        } else if html[tag_start..].starts_with("<style") {
+            if let Some(end_s) = html[tag_start..].find("</style>") {
+                cursor = tag_start + end_s + 8;
+                continue;
+            }
+        }
+        let Some(rel_gt) = html[tag_start..].find('>') else {
             break;
         };
-
-        let Some(tag_open) = html[..class_pos].rfind('<') else {
-            cursor = class_pos + 1;
-            continue;
-        };
-        let tag_tail = html[tag_open + 1..class_pos]
+        let open_tag = &html[tag_start..tag_start + rel_gt + 1];
+        let tag_name = html[tag_start + 1..tag_start + rel_gt]
             .split_whitespace()
             .next()
             .unwrap_or("");
-        if tag_tail.is_empty() || tag_tail.starts_with('/') {
-            cursor = class_pos + 1;
+        cursor = tag_start + rel_gt + 1;
+
+        if tag_name.is_empty()
+            || tag_name.starts_with('/')
+            || tag_name.starts_with('!')
+            || open_tag.trim_end().ends_with("/>")
+        {
             continue;
         }
-        let close_tag = format!("</{}>", tag_tail);
-        let Some(gt_rel) = html[class_pos..].find('>') else {
-            break;
-        };
-        let inner_start = class_pos + gt_rel + 1;
-        let Some(close_rel) = html[inner_start..].find(&close_tag) else {
-            cursor = inner_start;
+        let Some(cls_val) = extract_attr(open_tag, "class") else {
             continue;
         };
-        let raw_block = &html[inner_start..inner_start + close_rel];
-        cursor = inner_start + close_rel + close_tag.len();
+        let is_news_container = cls_val
+            .split_whitespace()
+            .any(|tok| tok == "news-list" || tok == "preview-content-list");
+        if !is_news_container {
+            continue;
+        }
+
+        let Some((body_len, end_offset)) = extract_matching_tag_body(
+            &html[cursor..],
+            tag_name,
+        ) else {
+            continue;
+        };
+        let raw_block = &html[cursor..cursor + body_len];
+        cursor += end_offset;
 
         let text = clean_text(raw_block);
         if text.chars().count() < 15 {
@@ -919,6 +1075,72 @@ mod tests {
         assert!(!full.contains("Subscribe"));
         assert!(snippet.contains("Gold traded above"));
         assert!(snippet.contains("Traders increased bets"));
+    }
+
+    #[test]
+    fn handles_malformed_utf8_and_overflow_dates_without_panic() {
+        let now = 1_782_916_200i64;
+        for bad in [
+            "2026-07-0\u{00e9}T12:00Z",
+            "2026-07-01T12:30:0\u{00e9}Z",
+            "2026-07-01T12:00:00+1\u{00e9}2",
+            "999999999999999-07-01T00:00:00Z",
+            "Wed, 01 Jul 999999999999 00:00:00 GMT",
+            "Wed, 01 Jul -5 00:00:00 GMT",
+            "not-a-date-at-all",
+        ] {
+            let (ts, iso) = parse_pub_date(bad, now);
+            assert_eq!(ts, now);
+            assert_eq!(iso, format_iso_utc(now));
+        }
+    }
+
+    #[test]
+    fn parses_nested_fastbull_literal_lt_self_closing_p_and_atom_rel_links() {
+        let fastbull_src = mock_source("fastbull_express", "fastbull", "FOREX");
+        let nested_html = r#"
+        <div class="news-list-wrapper">ignore wrapper only</div>
+        <div class="news-list">
+          <div class="meta"><span>09:30:00 Chia sẻ</span></div>
+          <div class="body"><a href="/a">Fed rate cut lifts gold cleanly above key zone today</a></div>
+        </div>"#;
+        let fb_items = parse_fastbull_html(nested_html, &fastbull_src, 1_782_916_200);
+        assert_eq!(fb_items.len(), 1);
+        assert!(fb_items[0].article.title.starts_with("Fed rate cut lifts gold"));
+
+        assert_eq!(clean_text("CPI &lt; 2.5% lifts XAUUSD &amp; stocks"), "CPI < 2.5% lifts XAUUSD & stocks");
+        assert_eq!(clean_text("CPI < 2.5% lifts gold"), "CPI < 2.5% lifts gold");
+
+        let html_with_sc = r#"
+        <html><body>
+          <p class="spacer"/>
+          <p>First real article paragraph about gold breaking above resistance with strong volume inflow.</p>
+          <p>Second detailed paragraph covering US treasury yields dropping sharply across the 10-year note.</p>
+        </body></html>"#;
+        let (full, _) = extract_html_article_excerpt(html_with_sc, 1500).expect("excerpt");
+        assert!(full.contains("First real article paragraph"));
+
+        let atom_src = SourceDef {
+            key: "atom".to_string(),
+            name: "Atom".to_string(),
+            url: "https://feeds.example.com/fx/atom.xml".to_string(),
+            source_type: "rss".to_string(),
+            partition: "analysis".to_string(),
+            category: "technical".to_string(),
+            default_symbol: "FOREX".to_string(),
+        };
+        let atom = r#"<feed>
+          <entry>
+            <title>EUR/USD technical breakdown</title>
+            <link rel="self" data-href="https://wrong.example.com" href="/wrong-self" />
+            <link rel="alternate" href="/articles/eur-1" />
+            <updated>2026-07-01T10:00:00Z</updated>
+            <summary>Detailed summary with sufficient length exceeding thirty characters.</summary>
+          </entry>
+        </feed>"#;
+        let parsed_atom = parse_rss_xml(atom.as_bytes(), &atom_src, 1_782_916_200);
+        assert_eq!(parsed_atom.len(), 1);
+        assert_eq!(parsed_atom[0].article.url, "https://feeds.example.com/articles/eur-1");
     }
 
     fn mock_article(title: &str) -> WebArticle {

@@ -25,6 +25,7 @@ pub struct CliOptions {
     pub limit: usize,
     pub sources_file: Option<String>,
     pub no_enrich: bool,
+    pub show_help: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -60,7 +61,9 @@ fn current_epoch_secs() -> i64 {
         .unwrap_or(0)
 }
 
-pub fn parse_args_from(args: &[String]) -> CliOptions {
+const USAGE: &str = "Usage: charterm_news [--partition all|analysis|hot_news] [--sources KEY,...] [--category all|technical|fundamental] [--symbol SYM] [--keyword TERMS] [--max-age-hours HOURS] [--limit N] [--sources-file PATH] [--no-enrich] [--help]";
+
+pub fn parse_args_from(args: &[String]) -> Result<CliOptions, String> {
     let mut opts = CliOptions {
         partition: "all".to_string(),
         sources: "all".to_string(),
@@ -73,6 +76,7 @@ pub fn parse_args_from(args: &[String]) -> CliOptions {
             .ok()
             .filter(|v| !v.trim().is_empty()),
         no_enrich: false,
+        show_help: false,
     };
 
     let mut i = 1usize;
@@ -82,79 +86,79 @@ pub fn parse_args_from(args: &[String]) -> CliOptions {
             Some((k, v)) => (k, Some(v)),
             None => (arg.as_str(), None),
         };
-        let mut take_val = || -> Option<String> {
+        let mut take_val = |flag_name: &str| -> Result<String, String> {
             if let Some(v) = inline_val {
-                Some(v.to_string())
+                Ok(v.to_string())
             } else if i + 1 < args.len() {
                 i += 1;
-                Some(args[i].clone())
+                Ok(args[i].clone())
             } else {
-                None
+                Err(format!("Missing value for {}", flag_name))
             }
         };
 
         match flag {
+            "--help" | "-h" => {
+                opts.show_help = true;
+                return Ok(opts);
+            }
             "--partition" => {
-                if let Some(v) = take_val() {
-                    if matches!(v.as_str(), "all" | "analysis" | "hot_news") {
-                        opts.partition = v;
-                    }
+                let v = take_val(flag)?;
+                if !matches!(v.as_str(), "all" | "analysis" | "hot_news") {
+                    return Err(format!("Invalid --partition value: {}", v));
                 }
+                opts.partition = v;
             }
             "--sources" => {
-                if let Some(v) = take_val() {
-                    opts.sources = v;
-                }
+                opts.sources = take_val(flag)?;
             }
             "--category" => {
-                if let Some(v) = take_val() {
-                    if matches!(v.as_str(), "all" | "technical" | "fundamental") {
-                        opts.category = v;
-                    }
+                let v = take_val(flag)?;
+                if !matches!(v.as_str(), "all" | "technical" | "fundamental") {
+                    return Err(format!("Invalid --category value: {}", v));
                 }
+                opts.category = v;
             }
             "--symbol" => {
-                if let Some(v) = take_val() {
-                    opts.symbol = v;
-                }
+                opts.symbol = take_val(flag)?;
             }
             "--keyword" => {
-                if let Some(v) = take_val() {
-                    opts.keyword = v;
-                }
+                opts.keyword = take_val(flag)?;
             }
             "--max-age-hours" => {
-                if let Some(v) = take_val() {
-                    if let Ok(parsed) = v.parse::<f64>() {
-                        if parsed.is_finite() {
-                            opts.max_age_hours = parsed.max(0.0);
-                        }
-                    }
+                let v = take_val(flag)?;
+                let parsed = v
+                    .parse::<f64>()
+                    .map_err(|_| format!("Invalid --max-age-hours value: {}", v))?;
+                if !parsed.is_finite() || parsed < 0.0 {
+                    return Err(format!("Invalid --max-age-hours value: {}", v));
                 }
+                opts.max_age_hours = parsed;
             }
             "--limit" => {
-                if let Some(v) = take_val() {
-                    if let Ok(parsed) = v.parse::<usize>() {
-                        opts.limit = parsed.max(1);
-                    }
-                }
+                let v = take_val(flag)?;
+                let parsed = v
+                    .parse::<usize>()
+                    .map_err(|_| format!("Invalid --limit value: {}", v))?;
+                opts.limit = parsed;
             }
             "--sources-file" => {
-                if let Some(v) = take_val() {
-                    if !v.trim().is_empty() {
-                        opts.sources_file = Some(v);
-                    }
+                let v = take_val(flag)?;
+                if !v.trim().is_empty() {
+                    opts.sources_file = Some(v);
                 }
             }
             "--no-enrich" => {
                 opts.no_enrich = true;
             }
-            _ => {}
+            other => {
+                return Err(format!("Unknown argument: {}", other));
+            }
         }
         i += 1;
     }
 
-    opts
+    Ok(opts)
 }
 
 pub fn select_sources<'a>(
@@ -208,7 +212,10 @@ pub fn filter_and_rank_articles(
     if opts.max_age_hours > 0.0 {
         let recent: Vec<ParsedArticle> = filtered
             .iter()
-            .filter(|a| ((now_secs - a.fetched_epoch_secs) as f64 / 3600.0) <= opts.max_age_hours)
+            .filter(|a| {
+                let age_secs = now_secs.saturating_sub(a.fetched_epoch_secs);
+                (age_secs as f64 / 3600.0) <= opts.max_age_hours
+            })
             .cloned()
             .collect();
         if !recent.is_empty() {
@@ -363,7 +370,7 @@ fn enrich_articles_parallel(curl: &CurlClient, articles: Vec<WebArticle>) -> Vec
     if articles.is_empty() {
         return articles;
     }
-    let workers = articles.len().min(8).max(1);
+    let workers = articles.len().clamp(1, 8);
     let indexed: Vec<(usize, WebArticle)> = articles.into_iter().enumerate().collect();
     let chunk_size = indexed.len().div_ceil(workers).max(1);
     let mut results: Vec<(usize, WebArticle)> = Vec::with_capacity(indexed.len());
@@ -424,7 +431,7 @@ fn run_cli(opts: CliOptions) -> Result<WebAnalysisResult, String> {
     }
 
     let curl = CurlClient::load()?;
-    let workers = targets.len().min(20).max(1);
+    let workers = targets.len().clamp(1, 20);
     let chunk_size = targets.len().div_ceil(workers).max(1);
 
     let mut source_statuses: Vec<SourceStatus> = Vec::with_capacity(targets.len());
@@ -483,7 +490,17 @@ fn run_cli(opts: CliOptions) -> Result<WebAnalysisResult, String> {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let opts = parse_args_from(&args);
+    let opts = match parse_args_from(&args) {
+        Ok(o) => o,
+        Err(e) => {
+            eprintln!("charterm_news argument error: {}\n{}", e, USAGE);
+            std::process::exit(2);
+        }
+    };
+    if opts.show_help {
+        println!("{}", USAGE);
+        return;
+    }
     match run_cli(opts) {
         Ok(res) => match serde_json::to_string_pretty(&res) {
             Ok(json) => println!("{}", json),
@@ -513,17 +530,23 @@ mod cli {
             "--symbol".to_string(),
             "XAUUSD".to_string(),
             "--limit".to_string(),
-            "15".to_string(),
+            "0".to_string(),
             "--max-age-hours".to_string(),
             "24".to_string(),
             "--no-enrich".to_string(),
         ];
-        let opts = parse_args_from(&args);
+        let opts = parse_args_from(&args).expect("valid args");
         assert_eq!(opts.partition, "hot_news");
         assert_eq!(opts.symbol, "XAUUSD");
-        assert_eq!(opts.limit, 15);
+        assert_eq!(opts.limit, 0);
         assert_eq!(opts.max_age_hours, 24.0);
         assert!(opts.no_enrich);
+
+        let help_opts = parse_args_from(&["charterm_news".into(), "--help".into()]).unwrap();
+        assert!(help_opts.show_help);
+
+        let bad_part = parse_args_from(&["charterm_news".into(), "--partition".into(), "invalid".into()]);
+        assert!(bad_part.is_err());
     }
 
     #[test]
@@ -550,6 +573,7 @@ mod cli {
             limit: 5,
             sources_file: None,
             no_enrich: true,
+            show_help: false,
         };
         let make = |title: &str, age_h: i64, sym: &str| ParsedArticle {
             fetched_epoch_secs: now - age_h * 3600,
@@ -576,5 +600,8 @@ mod cli {
         let out = filter_and_rank_articles(raw, &opts, now);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].title, "Gold surges on Fed rate cut bets");
+
+        let zero_limit = CliOptions { limit: 0, ..opts };
+        assert!(filter_and_rank_articles(vec![make("Gold surges on Fed rate", 1, "XAUUSD")], &zero_limit, now).is_empty());
     }
 }

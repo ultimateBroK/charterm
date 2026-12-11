@@ -165,14 +165,24 @@ describe("Rust charterm_news native integration", () => {
     assert.equal(fs.existsSync(cmds[0]!.cmd), true);
 
     const missingRootCmds = resolveNewsScraperCommands("/nonexistent/charterm-root-missing");
-    assert.equal(
-      missingRootCmds.some((c) => c.kind === "rust"),
-      false,
-    );
-    assert.deepEqual(
-      missingRootCmds.map((c) => c.kind),
-      ["pixi", "python"],
-    );
+    assert.deepEqual(missingRootCmds, []);
+
+    const prevForce = process.env.CHARTERM_NEWS_FORCE_PYTHON;
+    process.env.CHARTERM_NEWS_FORCE_PYTHON = "1";
+    try {
+      const forcedCmds = resolveNewsScraperCommands();
+      assert.equal(
+        forcedCmds.some((c) => c.kind === "rust"),
+        false,
+      );
+      assert.deepEqual(
+        forcedCmds.map((c) => c.kind),
+        ["pixi", "python"],
+      );
+    } finally {
+      if (prevForce === undefined) delete process.env.CHARTERM_NEWS_FORCE_PYTHON;
+      else process.env.CHARTERM_NEWS_FORCE_PYTHON = prevForce;
+    }
   });
 
   it("executes charterm_news directly against mock HTTP feeds with enrichment, dedup, and filters", async () => {
@@ -205,6 +215,19 @@ describe("Rust charterm_news native integration", () => {
     const kwParsed = JSON.parse(kwStdout) as WebAnalysisResult;
     assert.equal(kwParsed.totalArticles, 1);
     assert.equal(kwParsed.articles[0]?.symbol, "XAUUSD");
+
+    const { stdout: zeroLimitStdout } = await execFileAsync(
+      rustBin,
+      ["--sources-file", sourcesFilePath, "--partition", "hot_news", "--limit", "0", "--no-enrich"],
+      { timeout: 10_000 },
+    );
+    const zeroParsed = JSON.parse(zeroLimitStdout) as WebAnalysisResult;
+    assert.equal(zeroParsed.partitionFilter, "hot_news");
+    assert.equal(zeroParsed.totalArticles, 0);
+    assert.equal(zeroParsed.activeSourcesCount, 2);
+
+    const { stdout: helpStdout } = await execFileAsync(rustBin, ["--help"], { timeout: 5_000 });
+    assert.ok(helpStdout.includes("Usage: charterm_news"));
   });
 
   it("wires fetchWebAnalysis through native Rust binary and caches repeated queries", async () => {
