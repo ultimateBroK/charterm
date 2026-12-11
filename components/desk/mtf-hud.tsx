@@ -145,6 +145,8 @@ export type MtfHudProps = {
   topOffset?: boolean;
   /** Shift top-left dock below floating Playbook pill when overlaid on <1160px chart containers */
   leftOffset?: boolean;
+  /** Shift left-docked HUD clear of the 44px desktop left drawing rail */
+  drawingRailOffset?: boolean;
   className?: string;
 };
 
@@ -156,6 +158,7 @@ function MtfHudImpl({
   chartTheme,
   topOffset = false,
   leftOffset = false,
+  drawingRailOffset = false,
   className,
 }: MtfHudProps) {
   const { locale } = useI18n();
@@ -334,10 +337,11 @@ function MtfHudImpl({
       className={cn(
         "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
         FROSTED_POPOVER_SURFACE,
-        getMtfHudPositionClasses(position, { topOffset, leftOffset }),
+        "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
         isOpen
-          ? "w-[232px] rounded-xl"
-          : cn("rounded-[14px]", hasConflict ? "w-[190px]" : "w-[176px]"),
+          ? "w-[244px] rounded-xl"
+          : cn("rounded-[14px]", hasConflict ? "w-[198px]" : "w-[184px]"),
         className
       )}
     >
@@ -364,7 +368,7 @@ function MtfHudImpl({
               ? `${ratingLabel} — ${isVi ? "Bấm để thu gọn" : "Click to collapse"}`
               : `${ratingLabel}${htfSummary ? ` · ${htfSummary}` : ""} — ${isVi ? "Bấm để mở ma trận đa khung" : "Click to expand timeframe matrix"}`
           }
-          className="flex-1 min-w-0 h-full flex items-center gap-1.5 font-mono text-[10px] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="flex-1 min-w-0 h-full flex items-center gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <span aria-hidden className={cn("size-1.5 rounded-full shrink-0", accentBarClass)} />
           <span className="text-muted-foreground font-semibold tracking-wider uppercase shrink-0">MTF</span>
@@ -408,13 +412,13 @@ function MtfHudImpl({
                 isOpen ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-0.5 scale-95 pointer-events-none"
               )}
             >
-              <span className="text-[10px] text-muted-foreground tabular-nums">
+              <span className="text-[0.6875rem] font-medium text-muted-foreground tabular-nums">
                 {`${scorePct}%`}
               </span>
               {htfSummary && (
                 <span
                   className={cn(
-                    "px-1 py-0.5 rounded font-mono text-[9px] font-bold uppercase leading-none shrink-0",
+                    "px-1 py-0.5 rounded font-mono text-[0.625rem] font-bold uppercase leading-none shrink-0",
                     mtf.htfBias === "bull"
                       ? "text-bull bg-bull/12"
                       : mtf.htfBias === "bear"
@@ -499,7 +503,7 @@ function MtfHudImpl({
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "h-5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "h-5.5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[0.6875rem] font-medium leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                       t.isBull
                         ? "bg-bull/10 text-bull hover:not-disabled:bg-bull/20"
                         : "bg-bear/10 text-bear hover:not-disabled:bg-bear/20",
@@ -540,7 +544,7 @@ function MtfHudImpl({
             )}
 
             {currentKz && (
-              <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[9px] font-mono text-muted-foreground">
+              <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[0.625rem] font-mono text-muted-foreground">
                 <span>{isVi ? "Phiên" : "ICT"}</span>
                 <span className="font-semibold text-info tabular-nums">
                   {currentKz.name} · Δ {currentKz.range}

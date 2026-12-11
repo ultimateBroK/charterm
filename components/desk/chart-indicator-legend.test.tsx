@@ -1,0 +1,85 @@
+import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import React from "react";
+import { renderToString } from "react-dom/server";
+
+import { ChartIndicatorLegend } from "./chart-indicator-legend";
+import { DEFAULT_INDICATOR_PARAMS } from "@/lib/desk/indicator-params";
+import { PRESETS } from "@/lib/desk/indicator-profiles";
+import { I18nProvider } from "@/lib/i18n";
+
+describe("ChartIndicatorLegend", () => {
+  it("renders active indicator rows with TradingView-style action buttons and collapse chevron", () => {
+    const html = renderToString(
+      <I18nProvider locale="vi">
+        <ChartIndicatorLegend
+          indicators={{ ...PRESETS.pivot_range, ema: true }}
+          onIndicatorsChange={() => {}}
+          muted={{}}
+          onMutedChange={() => {}}
+          params={DEFAULT_INDICATOR_PARAMS}
+          onParamsChange={() => {}}
+          collapsed={false}
+          onCollapsedChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain('data-testid="chart-indicator-legend"');
+    expect(html).toContain("Anchored VWAP");
+    expect(html).toContain("Điểm Xoay Pivot");
+    expect(html).toContain("Đường EMA 89");
+    expect(html).toContain('data-testid="indicator-settings-btn-ema"');
+    expect(html).toContain('data-testid="indicator-source-btn-ema"');
+    expect(html).toContain('data-testid="indicator-remove-btn-ema"');
+    expect(html).toContain('data-testid="indicator-legend-collapse-btn"');
+    expect(html).toContain('aria-expanded="true"');
+  });
+
+  it("renders compact collapsed summary badge when collapsed is true", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <ChartIndicatorLegend
+          indicators={PRESETS.pivot_range}
+          onIndicatorsChange={() => {}}
+          muted={{ pp: true }}
+          onMutedChange={() => {}}
+          params={DEFAULT_INDICATOR_PARAMS}
+          onParamsChange={() => {}}
+          collapsed={true}
+          onCollapsedChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain('data-testid="indicator-legend-collapse-btn"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("1/2");
+  });
+
+  it("uses PanelUI transitions, motion/react, semantic tokens, and suppresses green focus rings and header indicator dropdown", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/desk/chart-indicator-legend.tsx"),
+      "utf8",
+    );
+
+    expect(src).toContain('from "motion/react"');
+    expect(src).toContain("CollapsibleContent");
+    expect(src).toContain("ToggleChevron");
+    expect(src).toContain("AnimatedHeightSwitch");
+    expect(src).toContain("focus-visible:ring-0");
+    expect(src).toContain("[--ring:transparent]");
+    expect(src).toContain("hud-glass-sheen");
+    expect(src).toContain("FROSTED_POPOVER_SURFACE");
+    expect(src).toContain("sm:w-[336px]");
+    // Specific indicator config header stays locked to the chosen indicator without an indicator switcher Select
+    expect(src).toContain('data-testid="indicator-config-title"');
+    expect(src).not.toContain("selectItems");
+    expect(src).toContain('data-testid={`pivot-level-toggle-${k}`}');
+
+    const paletteRe =
+      /\b(bg|text|border|ring)-(emerald|amber|rose|red|green|blue|sky|cyan|indigo|violet|purple|zinc|slate)-[0-9]+/;
+    expect(paletteRe.test(src)).toBe(false);
+  });
+});

@@ -48,9 +48,12 @@ import { getAuroraTheme, normalizeHexColor } from "@/components/charts/aurora/th
 import {
   CHART_APPEARANCE_TEMPLATES,
   DEFAULT_CHART_APPEARANCE,
+  UI_TEXT_SCALE_CONFIG,
   applyChartAppearanceTemplate,
   detectChartAppearanceTemplate,
+  normalizeUiTextScale,
   type ChartAppearanceConfig,
+  type UiTextScale,
 } from "@/lib/desk/chart-appearance";
 import {
   SlidersHorizontalIcon,
@@ -162,6 +165,7 @@ export function ChartSettingsDialog({
   const appBaseAurora = getAuroraTheme(appIsDark);
   const activePreset = detectPreset(indicators);
   const activeAppearanceTemplate = detectChartAppearanceTemplate(chartAppearance);
+  const activeTextScale = normalizeUiTextScale(chartAppearance.textScale);
   const [activeTab, setActiveTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
   >(defaultTab);
@@ -975,7 +979,10 @@ export function ChartSettingsDialog({
                     <PaletteIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Giao diện Nến & Nền" : "Canvas Theme"}</span>
                   </span>
-                  {(activeAppearanceTemplate === "custom" || !chartAppearance.showGrid) && onChartAppearanceChange && (
+                  {(activeAppearanceTemplate === "custom" ||
+                    !chartAppearance.showGrid ||
+                    activeTextScale !== DEFAULT_CHART_APPEARANCE.textScale) &&
+                    onChartAppearanceChange && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -1154,6 +1161,45 @@ export function ChartSettingsDialog({
                   checked={chartAppearance.showGrid}
                   onCheckedChange={(checked) => updateAppearance({ showGrid: checked })}
                 />
+              </div>
+
+              {/* 2b. UI & Chart Text Scale */}
+              <div className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Cỡ chữ & Độ nét hiển thị" : "Text Size & Legibility"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Phóng to chữ UI, bảng HUD và trục giá sắc nét ở 100% hoặc 110% zoom"
+                        : "Scale UI, HUD cards, and chart axis labels sharply without browser blur"}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["compact", "standard", "large"] as const satisfies readonly UiTextScale[]).map((scaleKey) => {
+                    const meta = UI_TEXT_SCALE_CONFIG[scaleKey];
+                    const selected = activeTextScale === scaleKey;
+                    return (
+                      <Button
+                        key={scaleKey}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!onChartAppearanceChange}
+                        onClick={() => updateAppearance({ textScale: scaleKey })}
+                        className={cn(
+                          "h-auto py-2 px-2.5 rounded-lg text-xs font-medium whitespace-normal flex flex-col items-center gap-0.5",
+                          selected ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
+                        )}
+                      >
+                        <span>{isVi ? meta.labelVi : meta.labelEn}</span>
+                        <span className="font-mono text-[10px] opacity-80">{meta.badge}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* 3. Background Color */}

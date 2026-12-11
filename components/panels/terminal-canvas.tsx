@@ -37,13 +37,16 @@ import {
 } from "@/lib/desk/trade-overlays";
 import {
   DEFAULT_CHART_APPEARANCE,
+  UI_TEXT_SCALE_CONFIG,
   loadChartAppearancePrefs,
+  normalizeUiTextScale,
   resolveChartTheme,
   saveChartAppearancePrefs,
   type ChartAppearanceConfig,
 } from "@/lib/desk/chart-appearance";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
+import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import {
   useTerminalStreamData,
@@ -132,6 +135,17 @@ import {
   loadIndicatorPrefs,
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
+import {
+  applyMutedVisibility,
+  DEFAULT_INDICATOR_PARAMS,
+  IND_LEGEND_COLLAPSED_KEY,
+  loadIndicatorMuted,
+  loadIndicatorParams,
+  saveIndicatorMuted,
+  saveIndicatorParams,
+  type IndicatorMutedMap,
+  type IndicatorParams,
+} from "@/lib/desk/indicator-params";
 import { notifyChartLayoutGlide, notifyChartLayoutGlideEnd } from "@/lib/terminal/layout-glide";
 import { useDeskChartFullscreen } from "@/components/shell/desk-shell";
 
@@ -165,6 +179,7 @@ const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout
 const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 68, bottom: 32 };
 const CHART_PLAYBOOK_OVERLAY_KEY = "charterm:chart-playbook-overlay";
 const CHART_PLAYBOOK_LAYER_KEY = "charterm:chart-playbook-overlay-layer";
+const CHART_DRAWING_TOOLBAR_OPEN_KEY = "charterm:chart-drawing-toolbar-open";
 const PLAYBOOK_LAYER_ORDER: PlaybookChartLayer[] = ["execution", "poi", "structure", "all"];
 
 function isPlaybookChartLayer(v: unknown): v is PlaybookChartLayer {
@@ -204,17 +219,84 @@ export function TerminalCanvas({
   const [chartDrawingCount, setChartDrawingCount] = useState(0);
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
+  const [indicatorParams, setIndicatorParams] =
+    useState<IndicatorParams>(DEFAULT_INDICATOR_PARAMS);
+  const [mutedIndicators, setMutedIndicators] = useState<IndicatorMutedMap>({});
+  const [indicatorLegendCollapsed, setIndicatorLegendCollapsed] = useState(false);
 
   useEffect(() => {
     setIndicators(loadIndicatorPrefs());
+    setIndicatorParams(loadIndicatorParams());
+    setMutedIndicators(loadIndicatorMuted());
+    try {
+      setIndicatorLegendCollapsed(
+        window.localStorage.getItem(IND_LEGEND_COLLAPSED_KEY) === "1",
+      );
+      setChartDrawingToolbarOpen(
+        window.localStorage.getItem(CHART_DRAWING_TOOLBAR_OPEN_KEY) === "1",
+      );
+    } catch {
+      /* ignore */
+    }
     setTradeOverlayConfig(loadTradeOverlayPrefs());
     setChartAppearance(loadChartAppearancePrefs());
   }, []);
 
-  const handleIndicatorsChange = (next: IndicatorVisibility) => {
-    setIndicators(next);
-    saveIndicatorPrefs(next);
-  };
+  const handleIndicatorsChange = useCallback(
+    (next: IndicatorVisibility) => {
+      setIndicators(next);
+      saveIndicatorPrefs(next);
+      setMutedIndicators((prevMuted) => {
+        let changed = false;
+        const cleaned = { ...prevMuted };
+        for (const k of Object.keys(next) as Array<keyof IndicatorVisibility>) {
+          if (next[k] && !indicators[k] && cleaned[k]) {
+            delete cleaned[k];
+            changed = true;
+          }
+        }
+        if (changed) {
+          saveIndicatorMuted(cleaned);
+          return cleaned;
+        }
+        return prevMuted;
+      });
+    },
+    [indicators],
+  );
+
+  const handleIndicatorParamsChange = useCallback((next: IndicatorParams) => {
+    setIndicatorParams(next);
+    saveIndicatorParams(next);
+  }, []);
+
+  const handleMutedIndicatorsChange = useCallback((next: IndicatorMutedMap) => {
+    setMutedIndicators(next);
+    saveIndicatorMuted(next);
+  }, []);
+
+  const handleChartDrawingToolbarOpenChange = useCallback((open: boolean) => {
+    setChartDrawingToolbarOpen(open);
+    try {
+      window.localStorage.setItem(CHART_DRAWING_TOOLBAR_OPEN_KEY, open ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const handleIndicatorLegendCollapsedChange = useCallback((collapsed: boolean) => {
+    setIndicatorLegendCollapsed(collapsed);
+    try {
+      window.localStorage.setItem(IND_LEGEND_COLLAPSED_KEY, collapsed ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const effectiveIndicators = useMemo(
+    () => applyMutedVisibility(indicators, mutedIndicators),
+    [indicators, mutedIndicators],
+  );
 
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const [chartSettingsTab, setChartSettingsTab] = useState<
@@ -232,6 +314,16 @@ export function TerminalCanvas({
     setChartAppearance(next);
     saveChartAppearancePrefs(next);
   }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const scaleKey = normalizeUiTextScale(chartAppearance.textScale);
+    const rootPx = UI_TEXT_SCALE_CONFIG[scaleKey].rootFontPx;
+    document.documentElement.style.fontSize = `${rootPx}px`;
+    return () => {
+      document.documentElement.style.fontSize = "";
+    };
+  }, [chartAppearance.textScale]);
 
   const resolvedAuroraTheme = useMemo(
     () => resolveChartTheme(isDark, chartAppearance),
@@ -1292,7 +1384,8 @@ export function TerminalCanvas({
     symbol,
     dataSource: effectiveMarketSource,
     timeframe,
-    indicators,
+    indicators: effectiveIndicators,
+    indicatorParams,
     tradeOverlayConfig,
     locale,
     isDark: resolvedAuroraTheme.isDark,
@@ -1319,8 +1412,8 @@ export function TerminalCanvas({
     : null;
   const showSlWarning = Boolean(activeSlWarning && dismissedSlWarningSig !== slWarningSig);
   const activeLiveSweeps = useMemo(
-    () => (indicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : []),
-    [indicators.liq, liquiditySweeps],
+    () => (effectiveIndicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : []),
+    [effectiveIndicators.liq, liquiditySweeps],
   );
 
   const liveSweepToastsRef = useRef<
@@ -1740,7 +1833,9 @@ export function TerminalCanvas({
                   chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure"
                 }
                 drawingCount={chartDrawingCount}
-                onToggleDrawing={() => setChartDrawingToolbarOpen((v) => !v)}
+                onToggleDrawing={() =>
+                  handleChartDrawingToolbarOpenChange(!chartDrawingToolbarOpen)
+                }
                 hideDrawActionsOnNarrow={true}
                 expanded={isChartFullscreen}
                 onToggleExpand={toggleChartFullscreen}
@@ -1892,7 +1987,7 @@ export function TerminalCanvas({
                           fullWidth
                           onClick={() => {
                             setMobileToolsOpen(false);
-                            setChartDrawingToolbarOpen((v) => !v);
+                            handleChartDrawingToolbarOpenChange(!chartDrawingToolbarOpen);
                           }}
                           className={cn(
                             "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
@@ -2095,6 +2190,7 @@ export function TerminalCanvas({
                           className={cn(
                             "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-popover/82 text-xs font-mono select-none",
                             FROSTED_POPOVER_SURFACE,
+                            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                           )}
                         >
                           <Badge
@@ -2168,6 +2264,7 @@ export function TerminalCanvas({
                             className={cn(
                               "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-popover/82 text-xs font-mono select-none",
                               FROSTED_POPOVER_SURFACE,
+                              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                             )}
                           >
                             <Badge
@@ -2261,6 +2358,7 @@ export function TerminalCanvas({
                                   className={cn(
                                     "inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg hover:bg-card/85 dark:hover:bg-popover/82 text-[11px] font-mono select-none",
                                     FROSTED_POPOVER_SURFACE,
+                                    "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                                   )}
                                 >
                                   <Badge
@@ -2326,7 +2424,7 @@ export function TerminalCanvas({
                       enableDrawingTools={true}
                       hideFloatingDrawingTriggers={true}
                       drawingToolbarOpen={chartDrawingToolbarOpen}
-                      onDrawingToolbarOpenChange={setChartDrawingToolbarOpen}
+                      onDrawingToolbarOpenChange={handleChartDrawingToolbarOpenChange}
                       activeDrawingTool={chartActiveDrawingTool}
                       onActiveDrawingToolChange={setChartActiveDrawingTool}
                       onDrawingCountChange={setChartDrawingCount}
@@ -2353,22 +2451,51 @@ export function TerminalCanvas({
                     />
                     <PerformanceHud
                       suite={seriesData?.indicators?.suite}
-                      showMtfDash={indicators.mtf_dash}
+                      showMtfDash={effectiveIndicators.mtf_dash}
                       currentTimeframe={timeframe}
                       onSelectTimeframe={handleTimeframeChange}
                       chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
                       topOffset={showChartPositionHud}
                       leftOffset={playbookOverlayEnabled}
+                      drawingRailOffset={chartDrawingToolbarOpen}
                       className=""
                     />
 
                     <OrbIndicatorHud
                       stats={orbIndicatorStats}
-                      visible={Boolean(indicators.orb_fvg)}
+                      visible={Boolean(effectiveIndicators.orb_fvg && indicatorParams.orb_fvg.showStatsHud)}
                       isVi={isVi}
                       topOffset={showChartPositionHud}
                       leftOffset={playbookOverlayEnabled}
+                      drawingRailOffset={chartDrawingToolbarOpen}
                       onSelectTimeframe={handleTimeframeChange}
+                    />
+
+                    {/* Top-Left TradingView-style Indicator Legend & Parameter Config Window */}
+                    <ChartIndicatorLegend
+                      indicators={indicators}
+                      onIndicatorsChange={handleIndicatorsChange}
+                      muted={mutedIndicators}
+                      onMutedChange={handleMutedIndicatorsChange}
+                      params={indicatorParams}
+                      onParamsChange={handleIndicatorParamsChange}
+                      collapsed={indicatorLegendCollapsed}
+                      onCollapsedChange={handleIndicatorLegendCollapsedChange}
+                      className={cn(
+                        "transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                        chartDrawingToolbarOpen && "sm:left-[42px] sm:max-w-[calc(100%-7.75rem)]",
+                      )}
+                      onOpenFullSettings={() => {
+                        setChartSettingsTab("indicators");
+                        setChartSettingsOpen(true);
+                      }}
+                      extraBelowSlot={
+                        playbookOverlayEnabled ? (
+                          <div className="@[1160px]/chart:hidden pointer-events-none max-w-full">
+                            {renderPlaybookPill("floating")}
+                          </div>
+                        ) : undefined
+                      }
                     />
 
                     {/* Vela Replay Toolbar (Docked top-center) */}
@@ -2377,12 +2504,6 @@ export function TerminalCanvas({
                         replay={barReplay}
                         className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
                       />
-                    )}
-
-                    {playbookOverlayEnabled && (
-                      <div className="@[1160px]/chart:hidden absolute top-7 left-2 z-20 pointer-events-none max-w-[calc(100%-5.5rem)]">
-                        {renderPlaybookPill("floating")}
-                      </div>
                     )}
                   </>
                 ) : (

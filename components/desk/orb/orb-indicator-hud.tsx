@@ -46,6 +46,7 @@ export interface OrbIndicatorHudProps {
   onSelectTimeframe?: (tf: string) => void;
   topOffset?: boolean;
   leftOffset?: boolean;
+  drawingRailOffset?: boolean;
   className?: string;
 }
 
@@ -75,6 +76,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
   onSelectTimeframe,
   topOffset = false,
   leftOffset = false,
+  drawingRailOffset = false,
   className,
 }: OrbIndicatorHudProps) {
   const [expanded, setExpanded] = useState(true);
@@ -114,10 +116,11 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
       aria-label={isVi ? "Thống kê chỉ báo NY ORB + FVG" : "NY ORB + FVG Indicator Stats"}
       className={cn(
         "absolute z-20 pointer-events-auto select-none",
-        getHudPositionClasses(position, { topOffset, leftOffset }),
+        getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
         expanded ? "w-[min(21rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",
         FROSTED_POPOVER_SURFACE,
+        "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
         className,
       )}
     >
@@ -136,27 +139,29 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
         >
           <span className={cn("size-1.5 rounded-full shrink-0", phaseDotClass)} aria-hidden="true" />
           <TargetIcon className="size-3.5 text-warn shrink-0" aria-hidden="true" />
-          <span className="font-mono text-[11px] font-bold tracking-tight text-foreground truncate">
+          <span className="font-mono text-xs font-bold tracking-tight text-foreground truncate">
             ORB + FVG
           </span>
           {!expanded ? (
             stats.unsupportedTimeframe ? (
-              <span className="font-mono text-[10px] text-warn whitespace-nowrap">
+              <span className="font-mono text-[0.6875rem] font-medium text-warn whitespace-nowrap">
                 · {isVi ? `Cần ${stats.recommendedTimeframe.toUpperCase()}` : `Use ${stats.recommendedTimeframe.toUpperCase()}`}
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums whitespace-nowrap">
+              <span className="flex items-center gap-1.5 font-mono text-[0.6875rem] tabular-nums whitespace-nowrap">
                 <span className={cn("font-semibold", pnlColor)}>
                   {stats.totalPnlR >= 0 ? `+${stats.totalPnlR}R` : `${stats.totalPnlR}R`}
                 </span>
-                <span className="text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   WR {stats.winRatePct}% · PF {stats.profitFactor}
                 </span>
               </span>
             )
           ) : (
-            <span className="font-mono text-[10px] text-muted-foreground uppercase">
-              {stats.timeframe}
+            <span className="font-mono text-[0.6875rem] font-medium text-muted-foreground uppercase">
+              {stats.scanTimeframe && stats.scanTimeframe !== stats.timeframe
+                ? `${stats.timeframe} → ${stats.scanTimeframe}`
+                : stats.timeframe}
             </span>
           )}
         </button>
@@ -242,50 +247,50 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
               {/* 4-Cell Causal Performance Strip */}
               <div className="grid grid-cols-4 gap-1 font-mono tabular-nums">
                 <div className={cn("rounded-lg px-1.5 py-1", FROSTED_PANEL_CARD)}>
-                  <div className="text-[9px] uppercase text-muted-foreground">
+                  <div className="text-[0.625rem] font-medium uppercase text-muted-foreground">
                     {isVi ? "Tổng R" : "Net R"}
                   </div>
                   <div className={cn("text-xs font-bold leading-tight", pnlColor)}>
                     {stats.totalPnlR >= 0 ? `+${stats.totalPnlR}R` : `${stats.totalPnlR}R`}
                   </div>
-                  <div className="text-[9px] text-muted-foreground truncate">
+                  <div className="text-[0.625rem] text-muted-foreground truncate">
                     Exp {stats.expectancyR >= 0 ? `+${stats.expectancyR}` : stats.expectancyR}R
                   </div>
                 </div>
 
                 <div className={cn("rounded-lg px-1.5 py-1", FROSTED_PANEL_CARD)}>
-                  <div className="text-[9px] uppercase text-muted-foreground">WR</div>
+                  <div className="text-[0.625rem] font-medium uppercase text-muted-foreground">WR</div>
                   <div className="text-xs font-bold leading-tight text-foreground">
                     {stats.winRatePct}%
                   </div>
-                  <div className="text-[9px] text-muted-foreground truncate">
+                  <div className="text-[0.625rem] text-muted-foreground truncate">
                     {stats.wins}W/{stats.losses}L
                   </div>
                 </div>
 
                 <div className={cn("rounded-lg px-1.5 py-1", FROSTED_PANEL_CARD)}>
-                  <div className="text-[9px] uppercase text-muted-foreground">PF</div>
+                  <div className="text-[0.625rem] font-medium uppercase text-muted-foreground">PF</div>
                   <div className="text-xs font-bold leading-tight text-foreground">
                     {stats.profitFactor}
                   </div>
-                  <div className="text-[9px] text-muted-foreground truncate">
+                  <div className="text-[0.625rem] text-muted-foreground truncate">
                     {stats.closedTrades} {isVi ? "lệnh" : "trd"}
                   </div>
                 </div>
 
                 <div className={cn("rounded-lg px-1.5 py-1", FROSTED_PANEL_CARD)}>
-                  <div className="text-[9px] uppercase text-muted-foreground">Max DD</div>
+                  <div className="text-[0.625rem] font-medium uppercase text-muted-foreground">Max DD</div>
                   <div className="text-xs font-bold leading-tight text-warn">
                     -{stats.maxDrawdownR}R
                   </div>
-                  <div className="text-[9px] text-muted-foreground truncate">
+                  <div className="text-[0.625rem] text-muted-foreground truncate">
                     {stats.sessionsScanned} {isVi ? "phiên" : "sess"}
                   </div>
                 </div>
               </div>
 
               {/* Session OR 30m + Clock Row */}
-              <div className="flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums">
+              <div className="flex items-center justify-between gap-2 text-[0.6875rem] font-mono tabular-nums">
                 <span className="text-muted-foreground truncate">
                   OR30:{" "}
                   <strong className="text-warn">
@@ -303,34 +308,34 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
 
               {/* Latest Signal Strip */}
               {stats.latestSignal ? (
-                <div className={cn("rounded-lg px-2 py-1.5 space-y-1 font-mono text-[10px] tabular-nums", FROSTED_PANEL_CARD)}>
+                <div className={cn("rounded-lg px-2 py-1.5 space-y-1 font-mono text-[0.6875rem] tabular-nums", FROSTED_PANEL_CARD)}>
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1">
                       <Badge
                         variant={stats.latestSignal.stance === "buy" ? "success" : "destructive"}
                         size="sm"
-                        className="font-mono text-[9px] px-1.5 py-0"
+                        className="font-mono text-[0.625rem] px-1.5 py-0"
                       >
                         {stats.latestSignal.stance === "buy" ? "BUY" : "SELL"}
                       </Badge>
                       <Badge
                         variant={orbStatusBadgeVariant(stats.latestSignal.status)}
                         size="sm"
-                        className="font-mono text-[9px] px-1.5 py-0"
+                        className="font-mono text-[0.625rem] px-1.5 py-0"
                       >
                         {shortStatusLabel(stats.latestSignal.status, isVi)}
                       </Badge>
                     </div>
                     <span className="text-muted-foreground">{stats.latestSignal.sessionDate}</span>
                   </div>
-                  <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                  <div className="flex items-center justify-between gap-1.5 text-[0.6875rem]">
                     <span>E <strong>{fmtPx(stats.latestSignal.entryPrice)}</strong></span>
-                    <span className="text-bear">SL {fmtPx(stats.latestSignal.stopLoss)}</span>
-                    <span className="text-bull">TP {fmtPx(stats.latestSignal.takeProfit)}</span>
+                    <span className="text-bear font-medium">SL {fmtPx(stats.latestSignal.stopLoss)}</span>
+                    <span className="text-bull font-medium">TP {fmtPx(stats.latestSignal.takeProfit)}</span>
                   </div>
                 </div>
               ) : (
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-[0.6875rem] text-muted-foreground">
                   {isVi
                     ? `Đã quét ${stats.sessionsScanned} phiên NY trên biểu đồ — chưa có tín hiệu ORB+FVG.`
                     : `Scanned ${stats.sessionsScanned} NY sessions on chart — no ORB+FVG signals yet.`}
@@ -340,7 +345,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
               {/* Recent 5 Signals Outcome Micro-Strip */}
               {stats.recentSignals.length > 0 ? (
                 <div className="flex items-center justify-between gap-1.5 pt-0.5 border-t border-border/50">
-                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground">
+                  <span className="text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
                     {isVi ? "Gần nhất" : "Recent"}
                   </span>
                   <div className="flex items-center gap-1">
