@@ -221,7 +221,7 @@ pub struct IctSmcResult {
 /// Guards against non-finite inputs and `val * 10^d` overflow. Note: rare
 /// exact `.xx5` IEEE-754 float midpoints can differ by 1 ULP-step vs JS `toFixed`.
 #[inline]
-fn round_dec(val: f64, decimals: u32) -> f64 {
+pub(crate) fn round_dec(val: f64, decimals: u32) -> f64 {
     if !val.is_finite() {
         return val;
     }

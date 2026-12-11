@@ -6,6 +6,7 @@ pub mod fvg;
 pub mod ict_smc;
 pub mod liquidity;
 pub mod order_block;
+pub mod support_resistance;
 pub mod swing;
 pub mod types;
 
