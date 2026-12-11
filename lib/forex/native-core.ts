@@ -24,6 +24,13 @@ export interface ChartermCoreSymbols {
     rrRatio: number,
     swingLength: bigint,
   ) => unknown;
+  charterm_ict_smc_binary: (
+    ptr: unknown,
+    barCount: bigint,
+    swingLength: bigint,
+    decimals: number,
+    flags: number,
+  ) => unknown;
   charterm_correlation_matrix: (ptr: unknown, len: bigint) => unknown;
   charterm_free_string: (ptr: unknown) => void;
 }
@@ -77,6 +84,10 @@ export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols }
             args: ["ptr", "u64", "f64", "f64", "f64", "u64"],
             returns: "ptr",
           },
+          charterm_ict_smc_binary: {
+            args: ["ptr", "u64", "u64", "u32", "u32"],
+            returns: "ptr",
+          },
           charterm_correlation_matrix: { args: ["ptr", "u64"], returns: "ptr" },
           charterm_free_string: { args: ["ptr"], returns: "void" },
         });
@@ -107,6 +118,27 @@ export function packBarsToFloat64(bars: ReadonlyArray<LegacyBarLike>): Float64Ar
     out[base + 3] = b.low;
     out[base + 4] = b.close;
     out[base + 5] = typeof b.volume === "number" ? b.volume : 100.0;
+  }
+  return out;
+}
+
+/**
+ * Packs OHLC bars for `charterm_ict_smc_binary`, preserving missing/non-finite
+ * volumes as `NaN` so Rust leaves `strengthPct` omitted like TypeScript.
+ */
+export function packIctSmcBars(bars: ReadonlyArray<LegacyBarLike>): Float64Array {
+  const out = new Float64Array(bars.length * 6);
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i]!;
+    const base = i * 6;
+    const rawTime = typeof b.timestamp === "number" ? b.timestamp : b.time;
+    out[base] = typeof rawTime === "number" ? rawTime : i;
+    out[base + 1] = b.open;
+    out[base + 2] = b.high;
+    out[base + 3] = b.low;
+    out[base + 4] = b.close;
+    out[base + 5] =
+      typeof b.volume === "number" && Number.isFinite(b.volume) ? b.volume : Number.NaN;
   }
   return out;
 }

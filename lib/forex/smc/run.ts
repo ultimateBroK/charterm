@@ -1,4 +1,5 @@
 import type { OhlcBar } from "../analyze";
+import { callRustJsonFree, getChartermCore, packIctSmcBars } from "../native-core";
 import { detectBosChoch } from "./bos-choch";
 import { detectFvg } from "./fvg";
 import { detectLiquidity, identifyDrawOnLiquidity } from "./liquidity";
@@ -23,8 +24,59 @@ export type SmcAnalysisExtended = SmcAnalysis & {
 
 /**
  * Full SMC / ICT structure pack from OHLC bars.
+ * Dispatches to native Rust FFI (`charterm_ict_smc_binary`) when running under
+ * Bun with `libcharterm_core` loaded, falling back transparently to `analyzeSmcTs`.
  */
 export function analyzeSmc(
+  bars: OhlcBar[],
+  options?: {
+    swingLength?: number;
+    decimals?: number;
+    closeBreak?: boolean;
+    includeLiquidity?: boolean;
+    includePremiumDiscount?: boolean;
+    fvgMitigationMethod?: "wick" | "close";
+  },
+): SmcAnalysisExtended {
+  const core = getChartermCore();
+  if (core && bars.length > 0) {
+    try {
+      const swingLength = Math.max(1, Math.trunc(options?.swingLength ?? 5));
+      const decimals = Math.min(10, Math.max(0, Math.trunc(options?.decimals ?? 5)));
+      const closeBreak = options?.closeBreak ?? true;
+      const includeLiquidity = options?.includeLiquidity ?? true;
+      const includePremiumDiscount = options?.includePremiumDiscount ?? true;
+      const fvgClose = options?.fvgMitigationMethod === "close";
+      const flags =
+        (closeBreak ? 1 : 0) |
+        (includeLiquidity ? 2 : 0) |
+        (includePremiumDiscount ? 4 : 0) |
+        (fvgClose ? 8 : 0);
+
+      const packed = packIctSmcBars(bars);
+      return callRustJsonFree<SmcAnalysisExtended & { error?: string }>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () =>
+          core.symbols.charterm_ict_smc_binary(
+            core.ffi.ptr(packed),
+            BigInt(bars.length),
+            BigInt(swingLength),
+            decimals,
+            flags,
+          ),
+      );
+    } catch {
+      // Fall back silently to pure TypeScript analyzeSmcTs
+    }
+  }
+  return analyzeSmcTs(bars, options);
+}
+
+/**
+ * Pure TypeScript reference implementation of ICT/SMC structure analysis.
+ */
+export function analyzeSmcTs(
   bars: OhlcBar[],
   options?: {
     swingLength?: number;
