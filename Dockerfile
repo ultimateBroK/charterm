@@ -29,7 +29,7 @@ FROM rust:1-slim-bookworm AS rust-builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-RUN cargo build --release --workspace
+RUN cargo build --release --workspace --locked
 
 FROM oven/bun:1 AS runner
 WORKDIR /app

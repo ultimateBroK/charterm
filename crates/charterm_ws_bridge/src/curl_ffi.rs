@@ -1,5 +1,5 @@
 use std::ffi::{CStr, CString};
-use std::os::raw::{c_char, c_int, c_long, c_longlong, c_uint, c_void};
+use std::os::raw::{c_char, c_int, c_longlong, c_uint, c_void};
 use std::ptr;
 
 pub const CURLOPT_URL: c_int = 10002;
@@ -99,10 +99,10 @@ pub struct LibCurl {
     pub easy_cleanup: unsafe extern "C" fn(*mut c_void),
     pub slist_append: unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void,
     pub slist_free_all: unsafe extern "C" fn(*mut c_void),
-    pub easy_setopt_ptr: unsafe extern "C" fn(*mut c_void, c_int, *const c_void) -> c_int,
-    pub easy_setopt_long: unsafe extern "C" fn(*mut c_void, c_int, c_long) -> c_int,
+    pub easy_setopt_ptr: unsafe extern "C" fn(*mut c_void, c_int, ...) -> c_int,
+    pub easy_setopt_long: unsafe extern "C" fn(*mut c_void, c_int, ...) -> c_int,
     pub easy_perform: unsafe extern "C" fn(*mut c_void) -> c_int,
-    pub easy_getinfo_long: unsafe extern "C" fn(*mut c_void, c_int, *mut c_long) -> c_int,
+    pub easy_getinfo_long: unsafe extern "C" fn(*mut c_void, c_int, ...) -> c_int,
     pub easy_strerror: unsafe extern "C" fn(c_int) -> *const c_char,
     pub ws_recv: unsafe extern "C" fn(
         *mut c_void,

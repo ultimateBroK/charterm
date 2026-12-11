@@ -12,7 +12,7 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::ffi::CString;
 use std::io::{self, BufRead, Read, Write};
-use std::os::raw::c_long;
+use std::os::raw::{c_long, c_void};
 use std::path::Path;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -105,28 +105,28 @@ fn run() -> i32 {
         let ua_cs = CString::new("curl/8.23.0").unwrap();
         let ca_cs = resolve_ca_bundle().and_then(|s| CString::new(s).ok());
 
-        (curl_lib.easy_setopt_ptr)(curl, CURLOPT_URL, url_cs.as_ptr() as *const _);
+        (curl_lib.easy_setopt_ptr)(curl, CURLOPT_URL, url_cs.as_ptr() as *const c_void);
         if !has_ua {
-            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_USERAGENT, ua_cs.as_ptr() as *const _);
+            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_USERAGENT, ua_cs.as_ptr() as *const c_void);
         }
-        (curl_lib.easy_setopt_ptr)(curl, CURLOPT_ERRORBUFFER, errbuf.as_mut_ptr() as *const _);
-        (curl_lib.easy_setopt_long)(curl, CURLOPT_CONNECTTIMEOUT, 10);
-        (curl_lib.easy_setopt_long)(curl, CURLOPT_CONNECT_ONLY, 2);
-        (curl_lib.easy_setopt_long)(curl, CURLOPT_TCP_KEEPALIVE, 1);
-        (curl_lib.easy_setopt_long)(curl, CURLOPT_TCP_KEEPIDLE, 30);
-        (curl_lib.easy_setopt_long)(curl, CURLOPT_TCP_KEEPINTVL, 10);
+        (curl_lib.easy_setopt_ptr)(curl, CURLOPT_ERRORBUFFER, errbuf.as_mut_ptr() as *const c_void);
+        (curl_lib.easy_setopt_long)(curl, CURLOPT_CONNECTTIMEOUT, 10 as c_long);
+        (curl_lib.easy_setopt_long)(curl, CURLOPT_CONNECT_ONLY, 2 as c_long);
+        (curl_lib.easy_setopt_long)(curl, CURLOPT_TCP_KEEPALIVE, 1 as c_long);
+        (curl_lib.easy_setopt_long)(curl, CURLOPT_TCP_KEEPIDLE, 30 as c_long);
+        (curl_lib.easy_setopt_long)(curl, CURLOPT_TCP_KEEPINTVL, 10 as c_long);
         if let Some(ref ca) = ca_cs {
-            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_CAINFO, ca.as_ptr() as *const _);
-            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_PROXY_CAINFO, ca.as_ptr() as *const _);
+            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_CAINFO, ca.as_ptr() as *const c_void);
+            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_PROXY_CAINFO, ca.as_ptr() as *const c_void);
         }
         if !slist.is_null() {
-            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_HTTPHEADER, slist as *const _);
+            (curl_lib.easy_setopt_ptr)(curl, CURLOPT_HTTPHEADER, slist as *const c_void);
         }
 
         let rc = (curl_lib.easy_perform)(curl);
         if rc != CURLE_OK {
             let mut status_code: c_long = 0;
-            (curl_lib.easy_getinfo_long)(curl, CURLINFO_RESPONSE_CODE, &mut status_code);
+            (curl_lib.easy_getinfo_long)(curl, CURLINFO_RESPONSE_CODE, &mut status_code as *mut c_long);
             let nul_pos = errbuf.iter().position(|&b| b == 0).unwrap_or(errbuf.len());
             let mut err_detail = String::from_utf8_lossy(&errbuf[..nul_pos]).trim().to_string();
             if err_detail.is_empty() {

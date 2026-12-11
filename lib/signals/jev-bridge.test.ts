@@ -33,6 +33,8 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
   });
 
   it("handles timeout or script errors without throwing uncaught exceptions", async () => {
+    const originalProvider = process.env.DECISION_PROVIDER;
+    const originalKey = process.env.TYPESAFE_API_KEY;
     process.env.DECISION_PROVIDER = "jev";
     process.env.TYPESAFE_API_KEY = "dummy-test-key";
 
@@ -56,8 +58,10 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
           result.reason?.includes("Jev API"),
       );
     } finally {
-      delete process.env.TYPESAFE_API_KEY;
-      delete process.env.DECISION_PROVIDER;
+      if (originalKey === undefined) delete process.env.TYPESAFE_API_KEY;
+      else process.env.TYPESAFE_API_KEY = originalKey;
+      if (originalProvider === undefined) delete process.env.DECISION_PROVIDER;
+      else process.env.DECISION_PROVIDER = originalProvider;
     }
   });
   it("returns disabled fast when ENABLE_LOCAL_JULIA_INFERENCE is not set", async () => {
@@ -187,6 +191,28 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
     assert.strictEqual(badRes.available, false);
     assert.strictEqual(badRes.decision, null);
     assert.ok(badRes.reason?.includes("Jev API call error"));
+  });
+
+  it("queryJevApi aborts via AbortController when timeoutMs expires", async () => {
+    const slowFetch = ((_url: string | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          const err = new Error("Aborted");
+          err.name = "AbortError";
+          reject(err);
+        });
+      })) as unknown as typeof fetch;
+
+    const res = await queryJevApi(
+      { symbol: "XAUUSD", timeframe: "m15", stance: "buy", lastPrice: 2650 },
+      "test-key",
+      15,
+      "https://api.typesafe.ai",
+      slowFetch,
+    );
+    assert.strictEqual(res.available, false);
+    assert.strictEqual(res.decision, null);
+    assert.strictEqual(res.reason, "Execution timed out (>15ms)");
   });
 
   it("calls live Jev API successfully when valid key is provided", async () => {
