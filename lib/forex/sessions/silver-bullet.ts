@@ -60,9 +60,9 @@ function nthSundayDayOfMonth(year: number, monthZeroBased: number, nth: number):
  * Returns `null` outside `2007..=2099` or on non-finite timestamps so callers fall back to `Intl`.
  */
 export function nyDstUtcOffsetMinutes(ms: number): -240 | -300 | null {
-  if (!Number.isFinite(ms)) return null;
+  if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return null;
   const year = new Date(ms).getUTCFullYear();
-  if (year < 2007 || year > 2099) return null;
+  if (!(year >= 2007 && year <= 2099)) return null;
   let window = usDstWindowCache.get(year);
   if (!window) {
     const marStart = Date.UTC(year, 2, nthSundayDayOfMonth(year, 2, 2), 7, 0, 0, 0);
@@ -76,7 +76,7 @@ export function nyDstUtcOffsetMinutes(ms: number): -240 | -300 | null {
 /** Minute-of-day in America/New_York for a UTC timestamp. */
 export function nyMinuteOfDay(ts: number | Date): number {
   const ms = typeof ts === "number" ? ts : ts.getTime();
-  if (!Number.isFinite(ms)) return Number.NaN;
+  if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return Number.NaN;
   const offsetMin = nyDstUtcOffsetMinutes(ms);
   if (offsetMin !== null) {
     const totalMin = Math.floor(ms / 60_000) + offsetMin;

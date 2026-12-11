@@ -842,7 +842,7 @@ function normalizeSupportResistanceOptions(options?: SupportResistanceOptions) {
   return {
     swingLength:
       typeof rawSwing === "number" && Number.isFinite(rawSwing)
-        ? Math.max(1, Math.trunc(rawSwing))
+        ? Math.min(0xffff_ffff, Math.max(1, Math.trunc(rawSwing)))
         : 5,
     decimals:
       typeof rawDecimals === "number" && Number.isFinite(rawDecimals)
@@ -850,7 +850,7 @@ function normalizeSupportResistanceOptions(options?: SupportResistanceOptions) {
         : 5,
     maxLevels:
       typeof rawMax === "number" && Number.isFinite(rawMax)
-        ? Math.max(1, Math.trunc(rawMax))
+        ? Math.min(0xffff_ffff, Math.max(1, Math.trunc(rawMax)))
         : 3,
     clusterPct:
       typeof rawCluster === "number" && Number.isFinite(rawCluster) && rawCluster > 0

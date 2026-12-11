@@ -112,12 +112,12 @@ impl LevelKind {
 
 #[inline]
 fn cmp_f64_asc(a: f64, b: f64) -> Ordering {
-    a.partial_cmp(&b).unwrap_or(Ordering::Equal)
+    a.total_cmp(&b)
 }
 
 #[inline]
 fn cmp_f64_desc(a: f64, b: f64) -> Ordering {
-    b.partial_cmp(&a).unwrap_or(Ordering::Equal)
+    b.total_cmp(&a)
 }
 
 pub fn compute_local_atr(bars: &[SrBar], period: usize) -> f64 {
@@ -831,7 +831,9 @@ fn compute_swing_cluster_sr(
     };
 
     let swings = find_swing_points(bars, swing_length);
-    let major_len = (swing_length + 4).max((swing_length as f64 * 1.6).round() as usize);
+    let major_len = swing_length
+        .saturating_add(4)
+        .max((swing_length as f64 * 1.6).round() as usize);
     let major_swings = if n >= major_len.saturating_mul(2).saturating_add(1) {
         find_swing_points(bars, major_len)
     } else {
@@ -976,7 +978,7 @@ fn compute_swing_cluster_sr(
             .collect();
 
         audited.sort_by(|a, b| cmp_f64_desc(a.reaction_score, b.reaction_score));
-        let mut deduped: Vec<AuditedSwing> = Vec::with_capacity(max_levels);
+        let mut deduped: Vec<AuditedSwing> = Vec::with_capacity(max_levels.min(audited.len()));
         let min_gap = if atr > 0.0 { atr * 0.75 } else { threshold };
         for item in audited {
             let overlaps = deduped.iter().any(|ex| {
@@ -1295,5 +1297,27 @@ mod tests {
             charterm_free_string(ov_ptr);
             assert!(ov_s.contains("overflow"));
         }
+    }
+
+    #[test]
+    fn bounds_huge_max_levels_and_swing_length_without_panic() {
+        let bars = vec![
+            SrBar { open: 10.0, high: 11.0, low: 9.0, close: 10.0 },
+            SrBar { open: 10.0, high: 12.0, low: 9.5, close: 11.5 },
+            SrBar { open: 11.5, high: 13.0, low: 10.5, close: 12.0 },
+            SrBar { open: 12.0, high: 12.5, low: 10.0, close: 10.5 },
+            SrBar { open: 10.5, high: 11.0, low: 9.0, close: 9.5 },
+        ];
+        let res = compute_support_resistance(
+            &bars,
+            &SrOptions {
+                swing_length: usize::MAX - 1,
+                decimals: 2,
+                max_levels: usize::MAX / 2,
+                cluster_pct: 0.0008,
+                method: SrMethod::SwingCluster,
+            },
+        );
+        assert_eq!(res.method, "swing_cluster");
     }
 }

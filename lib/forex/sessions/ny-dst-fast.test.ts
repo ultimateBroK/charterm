@@ -56,25 +56,30 @@ describe("nyMinuteOfDay US-DST integer fast-path parity", () => {
     for (const year of [2007, 2016, 2024, 2026, 2035]) {
       const start = Date.UTC(year, 0, 1, 0, 0, 0);
       const end = Date.UTC(year + 1, 0, 1, 0, 0, 0);
-      // Step 3h across full year (2,920 samples/year) + every minute around midnight ET
+      // Step 3h across full year (2,920 samples/year)
       for (let ms = start; ms < end; ms += 3 * 3600_000) {
         expect(nyMinuteOfDay(ms)).toBe(intlNyMinuteOfDay(ms));
       }
     }
 
-    // Pre-2007 historical US DST dates fall back cleanly to cached Intl
-    const historical = [
+    // Outside 2007..=2099 (pre-2007 and post-2099) fall back cleanly to cached Intl
+    const outsideWindow = [
       Date.UTC(1995, 3, 2, 7, 0, 0),
       Date.UTC(2006, 9, 29, 5, 59, 59),
       Date.UTC(2006, 9, 29, 6, 0, 0),
+      Date.UTC(2105, 6, 1, 14, 0, 0),
     ];
-    for (const ms of historical) {
+    for (const ms of outsideWindow) {
       expect(nyDstUtcOffsetMinutes(ms)).toBeNull();
       expect(nyMinuteOfDay(ms)).toBe(intlNyMinuteOfDay(ms));
     }
 
-    // Non-finite guard
+    // Non-finite and > ECMAScript Date range (±8.64e15 ms) guards
     expect(nyDstUtcOffsetMinutes(Number.NaN)).toBeNull();
     expect(Number.isNaN(nyMinuteOfDay(Number.NaN))).toBe(true);
+    expect(nyDstUtcOffsetMinutes(1e20)).toBeNull();
+    expect(nyDstUtcOffsetMinutes(-1e20)).toBeNull();
+    expect(Number.isNaN(nyMinuteOfDay(1e20))).toBe(true);
+    expect(Number.isNaN(nyMinuteOfDay(-1e20))).toBe(true);
   });
 });
