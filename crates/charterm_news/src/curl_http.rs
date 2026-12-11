@@ -17,6 +17,7 @@ const CURLOPT_NOSIGNAL: c_int = 99;
 const CURLOPT_ACCEPT_ENCODING: c_int = 10102;
 const CURLOPT_TIMEOUT_MS: c_int = 155;
 const CURLOPT_CONNECTTIMEOUT_MS: c_int = 156;
+const CURLOPT_NOPROXY: c_int = 10177;
 const CURLOPT_WRITEFUNCTION: c_int = 20011;
 const CURLOPT_MAXFILESIZE_LARGE: c_int = 30117;
 
@@ -55,6 +56,7 @@ pub struct CurlClient {
     easy_getinfo_long: unsafe extern "C" fn(*mut c_void, c_int, ...) -> c_int,
     easy_strerror: unsafe extern "C" fn(c_int) -> *const c_char,
     ca_bundle: Option<CString>,
+    no_proxy: Option<CString>,
 }
 
 // `libcurl` global init executes once on the loading thread and each `get()` creates an isolated easy handle.
@@ -71,6 +73,15 @@ unsafe fn load_sym<T>(handle: *mut c_void, name: &str) -> Result<T, String> {
 }
 
 fn find_ca_bundle() -> Option<CString> {
+    for env_key in ["CURL_CA_BUNDLE", "SSL_CERT_FILE"] {
+        if let Ok(val) = std::env::var(env_key) {
+            if !val.trim().is_empty() && Path::new(&val).exists() {
+                if let Ok(cs) = CString::new(val) {
+                    return Some(cs);
+                }
+            }
+        }
+    }
     const CA_PATHS: &[&str] = &[
         "/etc/ssl/certs/ca-certificates.crt",
         "/etc/pki/tls/certs/ca-bundle.crt",
@@ -84,6 +95,21 @@ fn find_ca_bundle() -> Option<CString> {
         }
     }
     None
+}
+
+fn build_noproxy_cstr() -> Option<CString> {
+    let mut list = std::env::var("NO_PROXY")
+        .or_else(|_| std::env::var("no_proxy"))
+        .unwrap_or_default();
+    for host in ["127.0.0.1", "localhost", "::1"] {
+        if !list.split(',').any(|p| p.trim().eq_ignore_ascii_case(host)) {
+            if !list.trim().is_empty() {
+                list.push(',');
+            }
+            list.push_str(host);
+        }
+    }
+    CString::new(list).ok()
 }
 
 unsafe extern "C" fn write_callback(
@@ -178,6 +204,7 @@ impl CurlClient {
                     easy_getinfo_long: load_sym(handle, "curl_easy_getinfo")?,
                     easy_strerror: load_sym(handle, "curl_easy_strerror")?,
                     ca_bundle: find_ca_bundle(),
+                    no_proxy: build_noproxy_cstr(),
                 });
             }
         }
@@ -220,6 +247,9 @@ impl CurlClient {
             }
             if let Some(ref ca) = self.ca_bundle {
                 (self.easy_setopt_ptr)(easy_guard.easy, CURLOPT_CAINFO, ca.as_ptr());
+            }
+            if let Some(ref np) = self.no_proxy {
+                (self.easy_setopt_ptr)(easy_guard.easy, CURLOPT_NOPROXY, np.as_ptr());
             }
             (self.easy_setopt_ptr)(easy_guard.easy, CURLOPT_ERRORBUFFER, err_buf.as_mut_ptr());
             (self.easy_setopt_long)(easy_guard.easy, CURLOPT_NOSIGNAL, 1 as c_long);
