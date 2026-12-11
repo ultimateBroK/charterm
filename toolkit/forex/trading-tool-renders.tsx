@@ -78,15 +78,15 @@ export const RiskExposureRender = createToolRenderer<
         <div
           className={cn(
             "flex items-center justify-between rounded-xl border p-3 shadow-2xs backdrop-blur-md transition-colors",
-            riskLevel === "HEALTHY" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-            riskLevel === "WARNING" && "border-yellow-500/30 bg-yellow-500/10 text-yellow-300",
-            riskLevel === "CRITICAL" && "border-rose-500/30 bg-rose-500/10 text-rose-300",
+            riskLevel === "HEALTHY" && "border-bull/35 bg-bull/10 text-bull",
+            riskLevel === "WARNING" && "border-warn/35 bg-warn/10 text-warn",
+            riskLevel === "CRITICAL" && "border-bear/35 bg-bear/10 text-bear",
           )}
         >
           <div className="flex items-center gap-2.5">
-            {riskLevel === "HEALTHY" && <ShieldCheckIcon className="size-5 text-emerald-400 shrink-0" />}
-            {riskLevel === "WARNING" && <AlertTriangleIcon className="size-5 text-yellow-400 shrink-0" />}
-            {riskLevel === "CRITICAL" && <ShieldAlertIcon className="size-5 text-rose-400 shrink-0" />}
+            {riskLevel === "HEALTHY" && <ShieldCheckIcon className="size-5 text-bull shrink-0" />}
+            {riskLevel === "WARNING" && <AlertTriangleIcon className="size-5 text-warn shrink-0" />}
+            {riskLevel === "CRITICAL" && <ShieldAlertIcon className="size-5 text-bear shrink-0" />}
             <div>
               <div className="text-xs font-bold uppercase tracking-wider">
                 {isVi
@@ -97,7 +97,7 @@ export const RiskExposureRender = createToolRenderer<
                     : "Rủi ro Nguy hiểm!"
                   : `Account Status: ${riskLevel}`}
               </div>
-              <div className="text-[11px] opacity-80">
+              <div className="text-[11px] text-foreground/80">
                 {acc ? `Balance: $${(acc.balance ?? 0).toLocaleString()} · Equity: $${(acc.equity ?? 0).toLocaleString()}` : ""}
               </div>
             </div>
@@ -116,14 +116,14 @@ export const RiskExposureRender = createToolRenderer<
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
               <div className="text-[10px] text-muted-foreground uppercase font-semibold">Margin Level</div>
-              <div className={cn("text-base font-extrabold tabular-nums", (acc.marginLevel ?? 0) < 150 ? "text-rose-400" : (acc.marginLevel ?? 0) < 300 ? "text-yellow-400" : "text-emerald-400")}>
+              <div className={cn("text-base font-extrabold tabular-nums", (acc.marginLevel ?? 0) < 150 ? "text-bear" : (acc.marginLevel ?? 0) < 300 ? "text-warn" : "text-bull")}>
                 {(acc.marginLevel ?? 0) > 0 ? `${(acc.marginLevel ?? 0).toFixed(1)}%` : "N/A"}
               </div>
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
               <div className="text-[10px] text-muted-foreground uppercase font-semibold">Floating PnL</div>
-              <div className={cn("text-base font-extrabold tabular-nums", (acc.floatingProfit ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400")}>
+              <div className={cn("text-base font-extrabold tabular-nums", (acc.floatingProfit ?? 0) >= 0 ? "text-bull" : "text-bear")}>
                 {(acc.floatingProfit ?? 0) >= 0 ? "+" : ""}${(acc.floatingProfit ?? 0).toFixed(2)}
               </div>
             </div>
@@ -137,7 +137,7 @@ export const RiskExposureRender = createToolRenderer<
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
               <div className="text-[10px] text-muted-foreground uppercase font-semibold">Drawdown (%)</div>
-              <div className={cn("text-base font-extrabold tabular-nums", Math.abs(res.floatingDdPercent ?? 0) > 10 ? "text-rose-400" : "text-foreground")}>
+              <div className={cn("text-base font-extrabold tabular-nums", Math.abs(res.floatingDdPercent ?? 0) > 10 ? "text-bear" : "text-foreground")}>
                 {res.floatingDdPercent ?? 0}%
               </div>
             </div>
@@ -160,7 +160,7 @@ export const RiskExposureRender = createToolRenderer<
                         ({s.count ?? 0} lệnh · {s.totalLots ?? 0} Lot)
                       </span>
                     </div>
-                    <div className={cn("font-semibold tabular-nums", isPos ? "text-emerald-400" : "text-rose-400")}>
+                    <div className={cn("font-semibold tabular-nums", isPos ? "text-bull" : "text-bear")}>
                       {isPos ? "+" : ""}${pnl.toFixed(2)}
                     </div>
                   </div>
@@ -199,7 +199,7 @@ export const RiskExposureRender = createToolRenderer<
                           <span
                             className={cn(
                               "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
-                              p.type === "BUY" ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400",
+                              p.type === "BUY" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
                             )}
                           >
                             {p.type}
@@ -210,7 +210,7 @@ export const RiskExposureRender = createToolRenderer<
                         <td className="py-2 px-2 text-right font-mono text-[10px] text-muted-foreground tabular-nums">
                           {(p.sl ?? 0) > 0 ? p.sl : "—"} / {(p.tp ?? 0) > 0 ? p.tp : "—"}
                         </td>
-                        <td className={cn("py-2 px-3 text-right font-bold tabular-nums", isPos ? "text-emerald-400" : "text-rose-400")}>
+                        <td className={cn("py-2 px-3 text-right font-bold tabular-nums", isPos ? "text-bull" : "text-bear")}>
                           {isPos ? "+" : ""}${prof.toFixed(2)}
                         </td>
                       </tr>
@@ -224,7 +224,7 @@ export const RiskExposureRender = createToolRenderer<
 
         {/* Warnings list */}
         {warnings.length > 0 && (
-          <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/5 p-2.5 space-y-1 text-xs text-yellow-200/90">
+          <div className="rounded-lg border border-warn/30 bg-warn/10 p-2.5 space-y-1 text-xs text-warn">
             {warnings.map((w, i) => (
               <div key={i} className="flex items-center gap-1.5">
                 <span className="shrink-0">•</span>
@@ -244,6 +244,9 @@ export const RiskExposureRender = createToolRenderer<
 export const CalculatePositionSizeRender = createToolRenderer<
   {
     symbol?: string;
+    direction?: "BUY" | "SELL";
+    entryPrice?: number;
+    slPrice?: number;
     accountBalance?: number;
     riskPercent?: number;
     targetRiskDollars?: number;
@@ -251,6 +254,20 @@ export const CalculatePositionSizeRender = createToolRenderer<
     actualRiskUsd?: number;
     lossPerLot?: number;
     distancePips?: number;
+    scenarios?: Array<{
+      label?: string;
+      direction?: "BUY" | "SELL";
+      entryPrice: number;
+      slPrice: number;
+      riskPercent: number;
+      lossPerLot: number;
+      recommendedLot: number;
+      targetRiskDollars: number;
+      actualRiskUsd: number;
+      actualRiskPercent: number;
+      distancePips: number;
+      unitLabel?: string;
+    }>;
   },
   {
     symbol?: string;
@@ -261,34 +278,106 @@ export const CalculatePositionSizeRender = createToolRenderer<
     accountBalance?: number;
   }
 >({
-  title: ({ isVi }) =>
-    isVi
-      ? "Tính toán Khối lượng Lệnh (Lot Size Calculator)"
-      : "Position Size & Risk Calculator",
-  badge: ({ isVi }) => (isVi ? "Quản lý Vốn" : "Position Sizing"),
+  title: ({ isVi, data, args }) => {
+    const sym = (data?.symbol || args?.symbol || "").toUpperCase();
+    const base = isVi
+      ? "Tính toán Khối lượng Lệnh"
+      : "Position Size & Risk Calculator";
+    if (data?.scenarios && data.scenarios.length > 1 && sym) {
+      return `${base} · ${sym} (${data.scenarios.length})`;
+    }
+    const dir =
+      data?.direction ||
+      (args?.entryPrice != null && args?.slPrice != null && args.entryPrice !== args.slPrice
+        ? args.entryPrice > args.slPrice
+          ? "BUY"
+          : "SELL"
+        : "");
+    return sym ? `${base} · ${sym}${dir ? ` ${dir}` : ""}` : base;
+  },
+  badge: ({ isVi, data }) => {
+    if (data?.scenarios && data.scenarios.length > 1) {
+      return isVi ? `${data.scenarios.length} Kịch bản` : `${data.scenarios.length} Scenarios`;
+    }
+    if (data?.distancePips != null) {
+      return `${data.distancePips} pips`;
+    }
+    return isVi ? "Quản lý Vốn" : "Position Sizing";
+  },
   loadingMessage: ({ isVi }) =>
     isVi
       ? "Đang tính toán khối lượng lot tối ưu…"
       : "Calculating recommended position lot size…",
-  render: ({ data: res }) => {
+  render: ({ data: res, isVi }) => {
+    const scenarios = res.scenarios && res.scenarios.length > 1 ? res.scenarios : null;
+    if (scenarios) {
+      return (
+        <div className="space-y-2.5 p-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {scenarios.map((sc, idx) => {
+              const isSell = sc.direction === "SELL";
+              return (
+                <div
+                  key={`${sc.label ?? sc.direction}-${idx}`}
+                  className={cn(
+                    "rounded-xl border p-3.5 space-y-2",
+                    isSell ? "border-bear/35 bg-bear/[0.07]" : "border-bull/35 bg-bull/[0.07]",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={cn("text-[11px] font-bold uppercase tracking-wider", isSell ? "text-bear" : "text-bull")}>
+                      {sc.label || sc.direction} · {res.symbol || "—"}
+                    </span>
+                    <Badge variant={isSell ? "destructive" : "success"} size="sm" className="font-mono text-[10px]">
+                      {sc.distancePips} pips
+                    </Badge>
+                  </div>
+                  <div className="flex items-baseline gap-1.5 tabular-nums">
+                    <span className={cn("text-2xl font-black tracking-tight", isSell ? "text-bear" : "text-bull")}>
+                      {sc.recommendedLot.toFixed(2)}
+                    </span>
+                    <span className="text-xs font-semibold text-muted-foreground">Lot</span>
+                  </div>
+                  <div className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                    {sc.entryPrice} → {sc.slPrice} · {isVi ? "Rủi ro" : "Risk"}:{" "}
+                    <strong className="text-foreground">-${sc.actualRiskUsd.toFixed(2)}</strong> ({sc.riskPercent}%)
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="text-[11px] text-muted-foreground px-1">
+            {isVi ? "Số dư tính toán:" : "Account balance:"}{" "}
+            <strong className="text-foreground">${(res.accountBalance ?? 0).toLocaleString()}</strong> ·{" "}
+            {isVi ? "Rủi ro / 1 Lot" : "Risk / 1 Lot"}:{" "}
+            <strong className="text-foreground">${(res.lossPerLot ?? 0).toLocaleString()}</strong>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="space-y-3 p-1">
         {/* Recommended Lot Size Highlight Hero */}
-        <div className="rounded-xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent p-4 flex items-center justify-between shadow-xs">
+        <div className="rounded-xl border border-bull/35 bg-bull/[0.08] p-4 flex items-center justify-between shadow-xs">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Khối lượng lệnh đề xuất</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-bull">
+              {isVi ? "Khối lượng lệnh đề xuất" : "Recommended Position Size"}
+            </div>
             <div className="text-3xl font-black tabular-nums text-foreground tracking-tight flex items-baseline gap-1.5 mt-0.5">
-              <span className="bg-gradient-to-r from-emerald-300 to-teal-200 bg-clip-text text-transparent">
+              <span className="text-bull">
                 {(res.recommendedLot ?? 0).toFixed(2)}
               </span>
               <span className="text-sm font-semibold text-muted-foreground">Lot</span>
             </div>
             <div className="text-xs text-muted-foreground mt-1">
-              Rủi ro: <strong className="text-foreground">${(res.actualRiskUsd ?? 0).toFixed(2)}</strong> ({res.riskPercent ?? 0}% số dư ${(res.accountBalance ?? 0).toLocaleString()})
+              {isVi ? "Rủi ro:" : "Risk:"}{" "}
+              <strong className="text-foreground">${(res.actualRiskUsd ?? 0).toFixed(2)}</strong> ({res.riskPercent ?? 0}%{" "}
+              {isVi ? "số dư" : "of"} ${(res.accountBalance ?? 0).toLocaleString()})
             </div>
           </div>
-          <div className="size-12 rounded-full border border-emerald-500/30 bg-emerald-500/20 flex items-center justify-center shrink-0">
-            <CalculatorIcon className="size-6 text-emerald-400" />
+          <div className="size-12 rounded-full border border-bull/30 bg-bull/15 flex items-center justify-center shrink-0">
+            <CalculatorIcon className="size-6 text-bull" />
           </div>
         </div>
 
@@ -308,7 +397,7 @@ export const CalculatePositionSizeRender = createToolRenderer<
           </div>
           <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
             <div className="text-[10px] text-muted-foreground uppercase font-semibold">Mức lỗ tối đa</div>
-            <div className="text-sm font-bold tabular-nums text-rose-400">-${(res.targetRiskDollars ?? 0).toFixed(2)}</div>
+            <div className="text-sm font-bold tabular-nums text-bear">-${(res.targetRiskDollars ?? 0).toFixed(2)}</div>
           </div>
         </div>
       </div>
@@ -374,9 +463,9 @@ export const TradeAnalyticsRender = createToolRenderer<
       <div className="space-y-3 p-1">
         {/* PnL & Winrate Banner */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div className={cn("rounded-xl border p-3 flex flex-col justify-between", isProfitable ? "border-emerald-500/30 bg-emerald-500/10" : "border-rose-500/30 bg-rose-500/10")}>
+          <div className={cn("rounded-xl border p-3 flex flex-col justify-between", isProfitable ? "border-bull/30 bg-bull/10" : "border-bear/30 bg-bear/10")}>
             <div className="text-[10px] uppercase font-bold text-muted-foreground">Tổng Lợi Nhuận (Net PnL)</div>
-            <div className={cn("text-2xl font-black tabular-nums mt-1", isProfitable ? "text-emerald-400" : "text-rose-400")}>
+            <div className={cn("text-2xl font-black tabular-nums mt-1", isProfitable ? "text-bull" : "text-bear")}>
               {isProfitable ? "+" : ""}${totalPnl.toFixed(2)}
             </div>
             <div className="text-[10px] text-muted-foreground mt-1">
@@ -394,8 +483,8 @@ export const TradeAnalyticsRender = createToolRenderer<
             </div>
             {/* Mini Progress bar */}
             <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mt-1 flex">
-              <div className="bg-emerald-400 h-full" style={{ width: `${winRate}%` }} />
-              <div className="bg-rose-400 h-full flex-1" />
+              <div className="bg-bull h-full" style={{ width: `${winRate}%` }} />
+              <div className="bg-bear h-full flex-1" />
             </div>
           </div>
 
@@ -405,7 +494,7 @@ export const TradeAnalyticsRender = createToolRenderer<
               {st?.profitFactor && st.profitFactor > 0 ? st.profitFactor.toFixed(2) : "—"}
             </div>
             <div className="text-[10px] text-muted-foreground mt-1">
-              Tổng thắng: <strong className="text-emerald-400">+${(st?.grossProfit ?? 0).toFixed(0)}</strong> · Lỗ: <strong className="text-rose-400">-${Math.abs(st?.grossLoss ?? 0).toFixed(0)}</strong>
+              Tổng thắng: <strong className="text-bull">+${(st?.grossProfit ?? 0).toFixed(0)}</strong> · Lỗ: <strong className="text-bear">-${Math.abs(st?.grossLoss ?? 0).toFixed(0)}</strong>
             </div>
           </div>
         </div>
@@ -421,22 +510,22 @@ export const TradeAnalyticsRender = createToolRenderer<
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
                 <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thắng TB</div>
-                <div className="font-bold text-emerald-400 tabular-nums">+${(st.avgWin ?? 0).toFixed(2)}</div>
+                <div className="font-bold text-bull tabular-nums">+${(st.avgWin ?? 0).toFixed(2)}</div>
               </div>
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
                 <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thua TB</div>
-                <div className="font-bold text-rose-400 tabular-nums">-${Math.abs(st.avgLoss ?? 0).toFixed(2)}</div>
+                <div className="font-bold text-bear tabular-nums">-${Math.abs(st.avgLoss ?? 0).toFixed(2)}</div>
               </div>
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
                 <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thắng lớn nhất</div>
-                <div className="font-bold text-emerald-400 tabular-nums">
+                <div className="font-bold text-bull tabular-nums">
                   +${bestVal.toFixed(2)}
                   {bestSym ? <span className="text-[9px] font-normal text-muted-foreground ml-1">({bestSym})</span> : null}
                 </div>
               </div>
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
                 <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thua lớn nhất</div>
-                <div className="font-bold text-rose-400 tabular-nums">
+                <div className="font-bold text-bear tabular-nums">
                   -${Math.abs(worstVal).toFixed(2)}
                   {worstSym ? <span className="text-[9px] font-normal text-muted-foreground ml-1">({worstSym})</span> : null}
                 </div>
@@ -461,7 +550,7 @@ export const TradeAnalyticsRender = createToolRenderer<
                       <span className="font-bold text-foreground">{sb.symbol}</span>
                       <span className="text-[10px] text-muted-foreground ml-1.5">({tradeCount} lệnh · Win {winRatio})</span>
                     </div>
-                    <div className={cn("font-semibold tabular-nums", isPos ? "text-emerald-400" : "text-rose-400")}>
+                    <div className={cn("font-semibold tabular-nums", isPos ? "text-bull" : "text-bear")}>
                       {isPos ? "+" : ""}${pnl.toFixed(2)}
                     </div>
                   </div>
@@ -524,10 +613,10 @@ export const ExportTradeJournalRender = createToolRenderer<
           <div>
             <div className="text-[10px] text-muted-foreground uppercase font-bold">Tổng kết Nhật ký ({res.period || "Kỳ"})</div>
             <div className="text-sm font-semibold text-foreground mt-0.5">
-              Đã ghi nhận <strong className="text-primary">{totalTrades}</strong> giao dịch · Winrate: <strong className="text-emerald-400">{res.winRate ?? 0}%</strong>
+              Đã ghi nhận <strong className="text-primary">{totalTrades}</strong> giao dịch · Winrate: <strong className="text-bull">{res.winRate ?? 0}%</strong>
             </div>
           </div>
-          <div className={cn("text-lg font-black tabular-nums", isProfitable ? "text-emerald-400" : "text-rose-400")}>
+          <div className={cn("text-lg font-black tabular-nums", isProfitable ? "text-bull" : "text-bear")}>
             {isProfitable ? "+" : ""}${totalPnl.toFixed(2)}
           </div>
         </div>
@@ -559,7 +648,7 @@ export const ExportTradeJournalRender = createToolRenderer<
                         <span
                           className={cn(
                             "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
-                            t.type === "BUY" ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400",
+                            t.type === "BUY" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
                           )}
                         >
                           {t.type}
@@ -572,7 +661,7 @@ export const ExportTradeJournalRender = createToolRenderer<
                       <td className="py-2 px-2 text-right font-mono text-[11px] tabular-nums">
                         {t.pips != null ? `${t.pips > 0 ? "+" : ""}${t.pips}` : "—"}
                       </td>
-                      <td className={cn("py-2 px-3 text-right font-bold tabular-nums", isPos ? "text-emerald-400" : "text-rose-400")}>
+                      <td className={cn("py-2 px-3 text-right font-bold tabular-nums", isPos ? "text-bull" : "text-bear")}>
                         {isPos ? "+" : ""}${prof.toFixed(2)}
                       </td>
                     </tr>
@@ -682,15 +771,15 @@ export const EvaluatePlanRender = createToolRenderer<
         <div
           className={cn(
             "flex items-center justify-between rounded-xl border p-3.5 shadow-2xs backdrop-blur-md transition-colors",
-            isTpHit && "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-            isSlHit && "border-rose-500/30 bg-rose-500/10 text-rose-300",
-            isOpen && "border-sky-500/30 bg-sky-500/10 text-sky-300",
+            isTpHit && "border-bull/35 bg-bull/10 text-bull",
+            isSlHit && "border-bear/35 bg-bear/10 text-bear",
+            isOpen && "border-info/35 bg-info/10 text-info",
           )}
         >
           <div className="flex items-center gap-3">
-            {isTpHit && <CheckCircle2Icon className="size-6 text-emerald-400 shrink-0" />}
-            {isSlHit && <XCircleIcon className="size-6 text-rose-400 shrink-0" />}
-            {isOpen && <ClockIcon className="size-6 text-sky-400 shrink-0" />}
+            {isTpHit && <CheckCircle2Icon className="size-6 text-bull shrink-0" />}
+            {isSlHit && <XCircleIcon className="size-6 text-bear shrink-0" />}
+            {isOpen && <ClockIcon className="size-6 text-info shrink-0" />}
             <div>
               <div className="text-sm font-bold uppercase tracking-wider">
                 {isTpHit
@@ -705,7 +794,7 @@ export const EvaluatePlanRender = createToolRenderer<
                   ? "Kế Hoạch Đang Chạy (Running)"
                   : "Position Running"}
               </div>
-              <div className="text-xs opacity-85 mt-0.5">
+              <div className="text-xs text-foreground/80 mt-0.5">
                 {res.symbol?.toUpperCase()} {res.timeframe ? `· ${res.timeframe.toUpperCase()}` : ""}{" "}
                 {pos?.currentPrice != null ? `· Giá hiện tại: ${pos.currentPrice}` : ""}
                 {pos?.hitPrice != null ? ` (Chạm tại: ${pos.hitPrice})` : ""}
@@ -733,7 +822,7 @@ export const EvaluatePlanRender = createToolRenderer<
               <div
                 className={cn(
                   "text-sm font-bold tabular-nums mt-0.5",
-                  (pos.pipsGained ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400",
+                  (pos.pipsGained ?? 0) >= 0 ? "text-bull" : "text-bear",
                 )}
               >
                 {pipsFormatted ?? "—"}
@@ -743,8 +832,8 @@ export const EvaluatePlanRender = createToolRenderer<
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
               <div className="text-[10px] text-muted-foreground uppercase font-semibold">Cực Trị High / Low</div>
               <div className="text-xs font-bold tabular-nums text-foreground mt-0.5">
-                <span className="text-emerald-400 font-mono">{pos.highestHigh}</span> /{" "}
-                <span className="text-rose-400 font-mono">{pos.lowestLow}</span>
+                <span className="text-bull font-mono">{pos.highestHigh}</span> /{" "}
+                <span className="text-bear font-mono">{pos.lowestLow}</span>
               </div>
             </div>
 
@@ -779,8 +868,8 @@ export const EvaluatePlanRender = createToolRenderer<
                     key={idx}
                     className={cn(
                       "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border",
-                      p.type === "bullish" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-                      p.type === "bearish" && "border-rose-500/30 bg-rose-500/10 text-rose-300",
+                      p.type === "bullish" && "border-bull/35 bg-bull/10 text-bull",
+                      p.type === "bearish" && "border-bear/35 bg-bear/10 text-bear",
                       p.type === "neutral" && "border-border/60 bg-muted/50 text-muted-foreground",
                     )}
                   >

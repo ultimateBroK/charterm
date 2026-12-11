@@ -2,6 +2,8 @@
 
 import React, { memo } from "react";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
+import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
+import { cn } from "@/lib/utils";
 import { LoadingRow, ErrorCard } from "./common";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -76,29 +78,29 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
         {/* Tầng 1: Header Stats Ký Ức Thực Chiến */}
         {data.kind === "trade_memory_overview" && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="glass-inset flex flex-col p-2.5 rounded-xl border border-border/50">
+            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
               <span className="text-[10px] text-muted-foreground">Tổng Ký Ức</span>
               <span className="text-base font-bold text-foreground mt-0.5">
                 {data.totalMemories ?? 0} <span className="text-xs font-normal text-muted-foreground">lệnh</span>
               </span>
             </div>
-            <div className="glass-inset flex flex-col p-2.5 rounded-xl border border-border/50">
+            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
               <span className="text-[10px] text-muted-foreground">Thắng / Thua</span>
               <span className="text-base font-bold mt-0.5 flex items-center gap-1.5">
-                <span className="text-emerald-500 font-semibold">{data.winCount ?? 0}W</span>
+                <span className="text-bull font-semibold">{data.winCount ?? 0}W</span>
                 <span className="text-muted-foreground/50">/</span>
-                <span className="text-rose-500 font-semibold">{data.lossCount ?? 0}L</span>
+                <span className="text-bear font-semibold">{data.lossCount ?? 0}L</span>
               </span>
             </div>
-            <div className="glass-inset flex flex-col p-2.5 rounded-xl border border-border/50">
+            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
               <span className="text-[10px] text-muted-foreground">Win Rate Lịch Sử</span>
               <span className="text-base font-bold text-primary mt-0.5">
                 {data.winRate != null ? `${data.winRate}%` : "Chưa có"}
               </span>
             </div>
-            <div className="glass-inset flex flex-col p-2.5 rounded-xl border border-border/50">
+            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
               <span className="text-[10px] text-muted-foreground">Cơ Chế Học Hỏi</span>
-              <span className="text-xs font-semibold text-indigo-400 mt-1 flex items-center gap-1">
+              <span className="text-xs font-semibold text-info mt-1 flex items-center gap-1">
                 <BrainIcon className="size-3.5" /> Auto-Reflection
               </span>
             </div>
@@ -109,7 +111,7 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
         {Array.isArray(data.memories) && data.memories.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
-              <SparklesIcon className="size-3 text-amber-400" />
+              <SparklesIcon className="size-3 text-warn" />
               <span>Ký Ức Lệnh & Bài Học Rút Ra Gần Nhất (Tầng 1)</span>
             </div>
             <div className="space-y-1.5">
@@ -119,20 +121,20 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
                 return (
                   <div
                     key={m.id}
-                    className="p-2.5 rounded-xl bg-muted/30 border border-border/40 hover:bg-muted/50 transition-colors space-y-1"
+                    className={cn("p-2.5 rounded-xl hover:bg-muted/50 transition-colors space-y-1", FROSTED_PANEL_SUBCARD)}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         {isWin ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-bull/15 text-bull text-[10px] font-bold">
                             <CheckCircle2Icon className="size-3" /> WIN ({m.pnlPips > 0 ? `+${m.pnlPips}p` : ""})
                           </span>
                         ) : isLoss ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-500 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-bear/15 text-bear text-[10px] font-bold">
                             <XCircleIcon className="size-3" /> LOSS ({m.pnlPips}p)
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-warn/15 text-warn text-[10px] font-bold">
                             <ClockIcon className="size-3" /> PENDING
                           </span>
                         )}
@@ -169,14 +171,14 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
         {Array.isArray(data.patterns) && data.patterns.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
-              <TrendingUpIcon className="size-3 text-sky-400" />
+              <TrendingUpIcon className="size-3 text-info" />
               <span>Xác Suất Mẫu Hình Định Lượng Đa Phiên (Tầng 2)</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {data.patterns.map((p: any) => (
                 <div
                   key={p.patternId}
-                  className="p-2.5 rounded-xl bg-muted/20 border border-border/40 space-y-1.5 flex flex-col justify-between"
+                  className={cn("p-2.5 rounded-xl space-y-1.5 flex flex-col justify-between", FROSTED_PANEL_SUBCARD)}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1">
@@ -189,9 +191,9 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/30">
-                    <span className="text-emerald-500 font-bold">Win Rate: {p.winRate}%</span>
+                    <span className="text-bull font-bold">Win Rate: {p.winRate}%</span>
                     <span className="text-muted-foreground">Avg R:R: 1:{p.avgRr}</span>
-                    <span className="font-semibold text-sky-400">+{p.expectancy}R</span>
+                    <span className="font-semibold text-info">+{p.expectancy}R</span>
                   </div>
                 </div>
               ))}
@@ -203,15 +205,15 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
         {data.profile && (
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
-              <FlameIcon className="size-3 text-amber-500" />
+              <FlameIcon className="size-3 text-warn" />
               <span>Hồ Sơ Đặc Tính & Cạm Bẫy Cặp Tiền (Tầng 3)</span>
             </div>
-            <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-2">
+            <div className="p-3 rounded-xl bg-warn/10 border border-warn/25 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-foreground">
                   {data.profile.symbol} - {data.profile.name}
                 </span>
-                <span className="text-[10px] text-amber-500 font-medium">
+                <span className="text-[10px] text-warn font-medium">
                   Đệm SL khuyến nghị: ≥ {data.profile.minSlBufferPips} pips
                 </span>
               </div>
@@ -219,8 +221,8 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
                 {data.profile.personalityRules}
               </p>
               {Array.isArray(data.profile.knownTraps) && data.profile.knownTraps.length > 0 && (
-                <div className="space-y-1 pt-1 border-t border-amber-500/15">
-                  <span className="text-[10px] font-semibold text-rose-400 flex items-center gap-1">
+                <div className="space-y-1 pt-1 border-t border-warn/20">
+                  <span className="text-[10px] font-semibold text-bear flex items-center gap-1">
                     <ShieldAlertIcon className="size-3" /> Cạm bẫy cần tránh:
                   </span>
                   <ul className="list-disc list-inside text-[10px] text-muted-foreground space-y-0.5">

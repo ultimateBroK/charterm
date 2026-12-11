@@ -137,9 +137,9 @@ export const ProprAccountRender = createToolRenderer<
             <ToneIcon
               className={cn(
                 "size-4 shrink-0",
-                risk.statusTone === "danger" && "text-rose-400",
-                risk.statusTone === "warn" && "text-amber-400",
-                risk.statusTone === "safe" && "text-emerald-400",
+                risk.statusTone === "danger" && "text-bear",
+                risk.statusTone === "warn" && "text-warn",
+                risk.statusTone === "safe" && "text-bull",
               )}
             />
             <div>
@@ -183,7 +183,7 @@ export const ProprAccountRender = createToolRenderer<
             <div
               className={cn(
                 "text-sm font-bold",
-                risk.totalUnrealizedPnl >= 0 ? "text-emerald-400" : "text-rose-400",
+                risk.totalUnrealizedPnl >= 0 ? "text-bull" : "text-bear",
               )}
             >
               {risk.totalUnrealizedPnl >= 0 ? "+" : ""}${risk.totalUnrealizedPnl.toFixed(2)}
@@ -193,7 +193,7 @@ export const ProprAccountRender = createToolRenderer<
             <div className="text-[10px] text-muted-foreground">
               {risk.profitTargetEquity != null ? "Profit Target" : "Available"}
             </div>
-            <div className="text-sm font-bold text-cyan-400">
+            <div className="text-sm font-bold text-info">
               {risk.profitTargetEquity != null
                 ? `${risk.profitTargetPct.toFixed(2)}% / ${sel.profitTargetPercent}%`
                 : `$${risk.availableBalance.toFixed(2)}`}
@@ -215,7 +215,7 @@ export const ProprAccountRender = createToolRenderer<
               <div
                 className={cn(
                   "h-full transition-all",
-                  dailyPct >= 80 ? "bg-rose-500" : dailyPct >= 50 ? "bg-amber-400" : "bg-emerald-500",
+                  dailyPct >= 80 ? "bg-bear" : dailyPct >= 50 ? "bg-warn" : "bg-bull",
                 )}
                 style={{ width: `${dailyPct}%` }}
               />
@@ -235,7 +235,7 @@ export const ProprAccountRender = createToolRenderer<
               <div
                 className={cn(
                   "h-full transition-all",
-                  ddPct >= 80 ? "bg-rose-500" : ddPct >= 50 ? "bg-amber-400" : "bg-emerald-500",
+                  ddPct >= 80 ? "bg-bear" : ddPct >= 50 ? "bg-warn" : "bg-bull",
                 )}
                 style={{ width: `${ddPct}%` }}
               />
@@ -266,8 +266,8 @@ export const ProprAccountRender = createToolRenderer<
                         className={cn(
                           "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
                           p.positionSide === "long"
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-rose-500/15 text-rose-400",
+                            ? "bg-bull/15 text-bull"
+                            : "bg-bear/15 text-bear",
                         )}
                       >
                         {p.positionSide} {p.leverage}x
@@ -280,13 +280,13 @@ export const ProprAccountRender = createToolRenderer<
                     <td
                       className={cn(
                         "p-1.5 font-bold",
-                        p.unrealizedPnl >= 0 ? "text-emerald-400" : "text-rose-400",
+                        p.unrealizedPnl >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
                       {p.unrealizedPnl >= 0 ? "+" : ""}${p.unrealizedPnl.toFixed(2)}
                     </td>
-                    <td className="p-1.5 text-amber-300">{p.liquidationPrice.toFixed(2)}</td>
-                    <td className="p-1.5 text-rose-300">
+                    <td className="p-1.5 text-warn">{p.liquidationPrice.toFixed(2)}</td>
+                    <td className="p-1.5 text-bear">
                       {p.dailyBreachPrice != null ? p.dailyBreachPrice.toFixed(2) : "—"} /{" "}
                       {p.drawdownBreachPrice != null ? p.drawdownBreachPrice.toFixed(2) : "—"}
                     </td>
@@ -307,7 +307,7 @@ export const ProprAccountRender = createToolRenderer<
               <span>
                 {isVi ? "Đã đóng" : "Closed"}: <strong className="text-foreground">{ts.closedCount}</strong> · WR{" "}
                 <strong className="text-foreground">{ts.winRate}%</strong> · Realized{" "}
-                <strong className={ts.totalRealizedPnl >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                <strong className={ts.totalRealizedPnl >= 0 ? "text-bull" : "text-bear"}>
                   ${ts.totalRealizedPnl.toFixed(2)}
                 </strong>
               </span>

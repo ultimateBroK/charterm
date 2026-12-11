@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { ChevronDownIcon, LoaderIcon } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useScrollLock } from "@assistant-ui/react";
@@ -12,6 +12,9 @@ import {
 import { cn } from "@/lib/utils";
 
 const ANIMATION_DURATION = 200;
+
+type ToolGroupVariant = NonNullable<VariantProps<typeof toolGroupVariants>["variant"]>;
+const ToolGroupVariantContext = createContext<ToolGroupVariant>("outline");
 
 const toolGroupVariants = cva("aui-tool-group-root group/tool-group w-full", {
   variants: {
@@ -66,27 +69,31 @@ function ToolGroupRoot({
     [lockScroll, isControlled, controlledOnOpenChange],
   );
 
+  const resolvedVariant: ToolGroupVariant = variant ?? "outline";
+
   return (
-    <Collapsible
-      ref={collapsibleRef}
-      data-slot="tool-group-root"
-      data-variant={variant ?? "outline"}
-      open={isOpen}
-      onOpenChange={handleOpenChange}
-      className={cn(
-        toolGroupVariants({ variant }),
-        "group/tool-group-root",
-        className,
-      )}
-      style={
-        {
-          "--animation-duration": `${ANIMATION_DURATION}ms`,
-        } as React.CSSProperties
-      }
-      {...props}
-    >
-      {children}
-    </Collapsible>
+    <ToolGroupVariantContext.Provider value={resolvedVariant}>
+      <Collapsible
+        ref={collapsibleRef}
+        data-slot="tool-group-root"
+        data-variant={resolvedVariant}
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        className={cn(
+          toolGroupVariants({ variant }),
+          "group/tool-group-root",
+          className,
+        )}
+        style={
+          {
+            "--animation-duration": `${ANIMATION_DURATION}ms`,
+          } as React.CSSProperties
+        }
+        {...props}
+      >
+        {children}
+      </Collapsible>
+    </ToolGroupVariantContext.Provider>
   );
 }
 
@@ -105,6 +112,7 @@ function ToolGroupTrigger({
   active?: boolean;
 }) {
   const { t } = useI18n();
+  const variant = useContext(ToolGroupVariantContext);
   const label = `${count} ${count === 1 ? t.chat.toolCallsSingular : t.chat.toolCallsPlural}`;
 
   return (
@@ -112,9 +120,14 @@ function ToolGroupTrigger({
       data-slot="tool-group-trigger"
       className={cn(
         "aui-tool-group-trigger group/trigger flex origin-left items-center justify-between text-sm transition-colors duration-150",
-        "group-data-[variant=ghost]/tool-group-root:text-muted-foreground group-data-[variant=ghost]/tool-group-root:hover:text-foreground group-data-[variant=ghost]/tool-group-root:py-1.5",
-        `group-data-[variant=outline]/tool-group-root:w-full group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-2.5 group-data-[variant=outline]/tool-group-root:rounded-xl group-data-[variant=outline]/tool-group-root:${FROSTED_CARD_SURFACE} hover:group-data-[variant=outline]/tool-group-root:border-primary/30`,
-        "group-data-[variant=muted]/tool-group-root:w-full group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:py-2.5 group-data-[variant=muted]/tool-group-root:rounded-xl group-data-[variant=muted]/tool-group-root:border group-data-[variant=muted]/tool-group-root:border-border/50 group-data-[variant=muted]/tool-group-root:bg-muted/40",
+        variant === "ghost" && "text-muted-foreground hover:text-foreground py-1.5",
+        variant === "outline" &&
+          cn(
+            "w-full px-4 py-2.5 rounded-xl hover:border-primary/30",
+            FROSTED_CARD_SURFACE,
+          ),
+        variant === "muted" &&
+          "w-full px-4 py-2.5 rounded-xl border border-border/50 bg-muted/40",
         className,
       )}
       {...props}

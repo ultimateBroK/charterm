@@ -667,20 +667,20 @@ export const BatchScanWorkflowRender = createToolRenderer<
                         <span
                           className={cn(
                             "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
-                            isBull && "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
-                            isBear && "bg-rose-500/15 text-rose-400 border border-rose-500/30",
+                            isBull && "bg-bull/15 text-bull border border-bull/30",
+                            isBear && "bg-bear/15 text-bear border border-bear/30",
                             !isBull && !isBear && "bg-muted text-muted-foreground",
                           )}
                         >
                           {s.bias}
                         </span>
                       </td>
-                      <td className="p-2 font-bold text-cyan-400">{s.confluenceScore}%</td>
+                      <td className="p-2 font-bold text-info">{s.confluenceScore}%</td>
                       <td className="p-2 text-muted-foreground truncate max-w-[140px]">{s.keyZone}</td>
                       <td className="p-2 font-semibold text-foreground">{s.entryPrice.toFixed(5)}</td>
-                      <td className="p-2 text-rose-400">{s.stopLoss.toFixed(5)}</td>
-                      <td className="p-2 text-emerald-400">{s.takeProfit.toFixed(5)}</td>
-                      <td className="p-2 font-bold text-amber-300">{s.riskReward}</td>
+                      <td className="p-2 text-bear">{s.stopLoss.toFixed(5)}</td>
+                      <td className="p-2 text-bull">{s.takeProfit.toFixed(5)}</td>
+                      <td className="p-2 font-bold text-warn">{s.riskReward}</td>
                     </tr>
                   );
                 })}
@@ -906,7 +906,7 @@ export const MarketPlaybookRender = createToolRenderer<
             </div>
             <div className="rounded-lg border border-border/40 bg-card/60 p-2">
               <div className="text-[10px] text-muted-foreground">Win Rate (95% CI)</div>
-              <div className="font-bold text-emerald-400">
+              <div className="font-bold text-bull">
                 {a.winRatePct ?? 0}%{" "}
                 {a.wilsonCi ? (
                   <span className="text-[10px] text-muted-foreground">
@@ -917,13 +917,13 @@ export const MarketPlaybookRender = createToolRenderer<
             </div>
             <div className="rounded-lg border border-border/40 bg-card/60 p-2">
               <div className="text-[10px] text-muted-foreground">Expectancy / PF</div>
-              <div className="font-bold text-cyan-400">
+              <div className="font-bold text-info">
                 {a.expectancyR ?? 0}R · PF {a.profitFactor ?? 0}
               </div>
             </div>
             <div className="rounded-lg border border-border/40 bg-card/60 p-2">
               <div className="text-[10px] text-muted-foreground">SQN / Max DD</div>
-              <div className="font-bold text-amber-300">
+              <div className="font-bold text-warn">
                 {a.sqn ?? 0} ({a.sqnGrade ?? "—"}) · -{a.maxDrawdownPct ?? 0}%
               </div>
             </div>
@@ -947,7 +947,7 @@ export const MarketPlaybookRender = createToolRenderer<
                       <td className="p-1.5 text-foreground">{s.nameVi || s.setup}</td>
                       <td className="p-1.5">{s.tradesCount}</td>
                       <td className="p-1.5">{s.winRate}%</td>
-                      <td className={cn("p-1.5 font-semibold", s.expectancyR >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                      <td className={cn("p-1.5 font-semibold", s.expectancyR >= 0 ? "text-bull" : "text-bear")}>
                         {s.expectancyR}R
                       </td>
                       <td className="p-1.5">{s.profitFactor}</td>
@@ -969,8 +969,8 @@ export const MarketPlaybookRender = createToolRenderer<
             <div className="flex flex-wrap gap-3 rounded-lg border border-border/40 bg-card/60 px-3 py-2 text-[11px]">
               <span>Total: <strong>{data.stats.totalSignals ?? 0}</strong></span>
               <span>Closed: <strong>{data.stats.closedTradesCount ?? 0}</strong></span>
-              <span>WR: <strong className="text-emerald-400">{data.stats.winRatePct ?? 0}%</strong></span>
-              <span>Net R: <strong className="text-cyan-400">{data.stats.totalPnlR ?? 0}R</strong></span>
+              <span>WR: <strong className="text-bull">{data.stats.winRatePct ?? 0}%</strong></span>
+              <span>Net R: <strong className="text-info">{data.stats.totalPnlR ?? 0}R</strong></span>
             </div>
           )}
           {sigs.length > 0 ? (
@@ -992,8 +992,8 @@ export const MarketPlaybookRender = createToolRenderer<
                       <td className="p-1.5 font-bold">{s.status}</td>
                       <td className="p-1.5">{s.stance.toUpperCase()} · {s.setupNameVi}</td>
                       <td className="p-1.5">{s.entryPrice.toFixed(d)}</td>
-                      <td className="p-1.5 text-rose-400">{s.stopLoss.toFixed(d)}</td>
-                      <td className="p-1.5 text-emerald-400">{s.takeProfit1.toFixed(d)}</td>
+                      <td className="p-1.5 text-bear">{s.stopLoss.toFixed(d)}</td>
+                      <td className="p-1.5 text-bull">{s.takeProfit1.toFixed(d)}</td>
                       <td className="p-1.5">{s.scoreTotal}/9</td>
                     </tr>
                   ))}
@@ -1014,11 +1014,11 @@ export const MarketPlaybookRender = createToolRenderer<
       return (
         <div className="space-y-2 font-mono text-xs">
           <div className="flex flex-wrap gap-3 rounded-lg border border-border/40 bg-card/60 px-3 py-2">
-            <span>Phase: <strong className="text-cyan-400">{data.liveState.phase}</strong></span>
+            <span>Phase: <strong className="text-info">{data.liveState.phase}</strong></span>
             <span>OR High: <strong>{data.liveState.orHigh ?? "—"}</strong></span>
             <span>OR Low: <strong>{data.liveState.orLow ?? "—"}</strong></span>
             {data.stats && (
-              <span>WR: <strong className="text-emerald-400">{data.stats.winRatePct ?? 0}%</strong> ({data.stats.totalTrades ?? 0} trades)</span>
+              <span>WR: <strong className="text-bull">{data.stats.winRatePct ?? 0}%</strong> ({data.stats.totalTrades ?? 0} trades)</span>
             )}
           </div>
           {sig && (
@@ -1045,8 +1045,8 @@ export const MarketPlaybookRender = createToolRenderer<
                 className={cn(
                   "px-1.5 py-0.5 rounded text-[10px] font-bold border",
                   tv.executable
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                    : "bg-amber-500/15 text-amber-300 border-amber-500/30",
+                    ? "bg-bull/15 text-bull border-bull/30"
+                    : "bg-warn/15 text-warn border-warn/30",
                 )}
               >
                 {tv.grade} · {tv.totalScore}/{tv.maxScore}
@@ -1077,9 +1077,9 @@ export const MarketPlaybookRender = createToolRenderer<
                       {m.nameVi} {m.recommended ? "★" : ""}
                     </td>
                     <td className="p-1.5">{m.entryPrice.toFixed(d)}</td>
-                    <td className="p-1.5 text-rose-400">{m.stopLoss.toFixed(d)}</td>
-                    <td className="p-1.5 text-emerald-400">{m.takeProfit1.toFixed(d)}</td>
-                    <td className="p-1.5 text-amber-300">1:{m.rrRatio.toFixed(2)}</td>
+                    <td className="p-1.5 text-bear">{m.stopLoss.toFixed(d)}</td>
+                    <td className="p-1.5 text-bull">{m.takeProfit1.toFixed(d)}</td>
+                    <td className="p-1.5 text-warn">1:{m.rrRatio.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
