@@ -217,10 +217,20 @@ pub struct IctSmcResult {
     pub extremes: IctExtremes,
 }
 
+/// Hardware fast rounding to `decimals` (clamped 0..=10).
+/// Guards against non-finite inputs and `val * 10^d` overflow. Note: rare
+/// exact `.xx5` IEEE-754 float midpoints can differ by 1 ULP-step vs JS `toFixed`.
 #[inline]
 fn round_dec(val: f64, decimals: u32) -> f64 {
+    if !val.is_finite() {
+        return val;
+    }
     let factor = 10f64.powi(decimals.min(10) as i32);
-    let r = (val * factor).round() / factor;
+    let scaled = val * factor;
+    if !scaled.is_finite() {
+        return val;
+    }
+    let r = scaled.round() / factor;
     if r == 0.0 {
         0.0
     } else {
@@ -263,7 +273,7 @@ pub fn format_iso_utc(ts_ms: f64) -> String {
 fn detect_swings_ict(bars: &[IctBar], swing_length: usize) -> Vec<IctSwingPoint> {
     let l = swing_length.max(1);
     let n = bars.len();
-    if n <= 2 * l {
+    if n <= l.saturating_mul(2) {
         return Vec::new();
     }
 
@@ -1264,8 +1274,8 @@ pub unsafe extern "C" fn charterm_ict_smc_binary(
         Vec::new()
     } else {
         let total = match bar_count.checked_mul(BAR_STRIDE) {
-            Some(n) => n,
-            None => {
+            Some(n) if n.checked_mul(std::mem::size_of::<f64>()).is_some_and(|b| b <= isize::MAX as usize) => n,
+            _ => {
                 return CString::new("{\"error\":\"Bar count overflow\"}")
                     .unwrap_or_default()
                     .into_raw()
@@ -1292,7 +1302,12 @@ pub unsafe extern "C" fn charterm_ict_smc_binary(
     };
     let res = analyze_ict_smc(&bars, &opts);
     match serde_json::to_string(&res) {
-        Ok(s) => CString::new(s).unwrap_or_default().into_raw(),
+        Ok(s) => CString::new(s)
+            .unwrap_or_else(|_| {
+                CString::new("{\"error\":\"Interior NUL byte in serialized result\"}")
+                    .unwrap_or_default()
+            })
+            .into_raw(),
         Err(e) => {
             let err =
                 serde_json::json!({ "error": format!("Serialization failed: {}", e) }).to_string();

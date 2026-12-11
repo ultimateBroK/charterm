@@ -34,4 +34,26 @@ describe("VN Day/Week integer ID parity", () => {
       }
     }
   });
+
+  it("matches exact 21:59:59 vs 22:00:00 UTC transitions, negative pre-1970 timestamps, and 53-week ISO years", () => {
+    // 2020 had 53 ISO weeks (2020-W53 runs Mon Dec 28 -> Sun Jan 3, 2021)
+    const probes = [
+      Math.floor(Date.UTC(2026, 6, 1, 21, 59, 59) / 1000),
+      Math.floor(Date.UTC(2026, 6, 1, 22, 0, 0) / 1000),
+      Math.floor(Date.UTC(2026, 6, 1, 22, 0, 1) / 1000),
+      // Pre-1970 negative epochs across 22:00 UTC boundary
+      Math.floor(Date.UTC(1969, 11, 31, 21, 59, 59) / 1000),
+      Math.floor(Date.UTC(1969, 11, 31, 22, 0, 0) / 1000),
+      // 53-week ISO year boundary (2020-W53 -> 2021-W01)
+      Math.floor(Date.UTC(2020, 11, 27, 22, 0, 0) / 1000),
+      Math.floor(Date.UTC(2021, 0, 3, 21, 59, 59) / 1000),
+      Math.floor(Date.UTC(2021, 0, 3, 22, 0, 0) / 1000),
+    ];
+    for (let i = 1; i < probes.length; i++) {
+      const a = probes[i - 1]!;
+      const b = probes[i]!;
+      expect(getVnDayId(a) === getVnDayId(b)).toBe(getVnDayKey(a) === getVnDayKey(b));
+      expect(getVnWeekId(a) === getVnWeekId(b)).toBe(getVnWeekKey(a) === getVnWeekKey(b));
+    }
+  });
 });
