@@ -31,6 +31,15 @@ export interface ChartermCoreSymbols {
     decimals: number,
     flags: number,
   ) => unknown;
+  charterm_support_resistance_binary: (
+    ptr: unknown,
+    barCount: bigint,
+    swingLength: bigint,
+    decimals: number,
+    maxLevels: bigint,
+    clusterPct: number,
+    methodFlag: number,
+  ) => unknown;
   charterm_correlation_matrix: (ptr: unknown, len: bigint) => unknown;
   charterm_free_string: (ptr: unknown) => void;
 }
@@ -86,6 +95,10 @@ export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols }
           },
           charterm_ict_smc_binary: {
             args: ["ptr", "u64", "u64", "u32", "u32"],
+            returns: "ptr",
+          },
+          charterm_support_resistance_binary: {
+            args: ["ptr", "u64", "u64", "u32", "u64", "f64", "u32"],
             returns: "ptr",
           },
           charterm_correlation_matrix: { args: ["ptr", "u64"], returns: "ptr" },

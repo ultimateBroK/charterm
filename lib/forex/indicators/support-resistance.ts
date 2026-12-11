@@ -1,4 +1,5 @@
 import type { OhlcBar } from "../analyze";
+import { callRustJsonFree, getChartermCore, packBarsToFloat64 } from "../native-core";
 
 export type SupportResistanceLevel = {
   price: number;
@@ -825,25 +826,85 @@ function computeSwingClusterSr(
   };
 }
 
+type SupportResistanceOptions = {
+  swingLength?: number;
+  decimals?: number;
+  maxLevels?: number;
+  clusterPct?: number;
+  method?: "aio_pattern" | "swing_cluster";
+};
+
+function normalizeSupportResistanceOptions(options?: SupportResistanceOptions) {
+  const rawSwing = options?.swingLength;
+  const rawDecimals = options?.decimals;
+  const rawMax = options?.maxLevels;
+  const rawCluster = options?.clusterPct;
+  return {
+    swingLength:
+      typeof rawSwing === "number" && Number.isFinite(rawSwing)
+        ? Math.max(1, Math.trunc(rawSwing))
+        : 5,
+    decimals:
+      typeof rawDecimals === "number" && Number.isFinite(rawDecimals)
+        ? Math.min(10, Math.max(0, Math.trunc(rawDecimals)))
+        : 5,
+    maxLevels:
+      typeof rawMax === "number" && Number.isFinite(rawMax)
+        ? Math.max(1, Math.trunc(rawMax))
+        : 3,
+    clusterPct:
+      typeof rawCluster === "number" && Number.isFinite(rawCluster) && rawCluster > 0
+        ? rawCluster
+        : 0.0008,
+    method: options?.method === "swing_cluster" ? ("swing_cluster" as const) : ("aio_pattern" as const),
+  };
+}
+
 /**
  * Support/Resistance — combines AIO institutional breakouts with focal swing-cluster
  * reaction/flip zones, falling back to pure swing clustering when no AIO zones exist.
+ * Dispatches to native Rust FFI (`charterm_support_resistance_binary`) under Bun,
+ * falling back transparently to `computeSupportResistanceTs`.
  */
 export function computeSupportResistance(
   bars: OhlcBar[],
-  options?: {
-    swingLength?: number;
-    decimals?: number;
-    maxLevels?: number;
-    clusterPct?: number;
-    method?: "aio_pattern" | "swing_cluster";
-  },
+  options?: SupportResistanceOptions,
 ): SupportResistanceResult {
-  const swingLength = options?.swingLength ?? 5;
-  const decimals = options?.decimals ?? 5;
-  const maxLevels = options?.maxLevels ?? 3;
-  const clusterPct = options?.clusterPct ?? 0.0008;
-  const method = options?.method ?? "aio_pattern";
+  const core = getChartermCore();
+  if (core && bars.length > 0) {
+    try {
+      const norm = normalizeSupportResistanceOptions(options);
+      const packed = packBarsToFloat64(bars);
+      return callRustJsonFree<SupportResistanceResult & { error?: string }>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () =>
+          core.symbols.charterm_support_resistance_binary(
+            core.ffi.ptr(packed),
+            BigInt(bars.length),
+            BigInt(norm.swingLength),
+            norm.decimals,
+            BigInt(norm.maxLevels),
+            norm.clusterPct,
+            norm.method === "swing_cluster" ? 1 : 0,
+          ),
+      );
+    } catch {
+      // Fall back silently to pure TypeScript implementation
+    }
+  }
+  return computeSupportResistanceTs(bars, options);
+}
+
+/**
+ * Pure TypeScript reference implementation of Support/Resistance detection.
+ */
+export function computeSupportResistanceTs(
+  bars: OhlcBar[],
+  options?: SupportResistanceOptions,
+): SupportResistanceResult {
+  const { swingLength, decimals, maxLevels, clusterPct, method } =
+    normalizeSupportResistanceOptions(options);
 
   if (method === "swing_cluster") {
     return computeSwingClusterSr(bars, {
