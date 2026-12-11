@@ -55,6 +55,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=rust-builder /app/target/release/libcharterm_core.so ./target/release/libcharterm_core.so
 COPY --from=rust-builder /app/target/release/charterm_ws_bridge ./target/release/charterm_ws_bridge
+COPY --from=rust-builder /app/target/release/charterm_news ./target/release/charterm_news
 
 # Runtime dirs for SQLite + OHLC cache
 RUN mkdir -p data .cache/forex \
