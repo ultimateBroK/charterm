@@ -19,6 +19,47 @@ pub struct CorrelationInput {
     pub tolerance_ms: f64,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FfiSeriesInput {
+    symbol: String,
+    timestamps: Vec<Option<f64>>,
+    closes: Vec<Option<f64>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FfiCorrelationInput {
+    series: Vec<FfiSeriesInput>,
+    #[serde(default)]
+    tolerance_ms: Option<f64>,
+}
+
+impl From<FfiCorrelationInput> for CorrelationInput {
+    fn from(raw: FfiCorrelationInput) -> Self {
+        Self {
+            series: raw
+                .series
+                .into_iter()
+                .map(|s| SeriesInput {
+                    symbol: s.symbol,
+                    timestamps: s
+                        .timestamps
+                        .into_iter()
+                        .map(|t| t.unwrap_or(f64::NAN))
+                        .collect(),
+                    closes: s
+                        .closes
+                        .into_iter()
+                        .map(|c| c.unwrap_or(f64::NAN))
+                        .collect(),
+                })
+                .collect(),
+            tolerance_ms: raw.tolerance_ms.unwrap_or(0.0),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CorrelationPairOut {
@@ -145,7 +186,7 @@ pub fn compute_correlation_matrix(input: &CorrelationInput) -> CorrelationResult
         for i in 0..len {
             let raw_t = s.timestamps[i];
             let c = s.closes[i];
-            if raw_t.is_finite() && c.is_finite() {
+            if raw_t.is_finite() {
                 let t = if raw_t == 0.0 { 0.0 } else { raw_t };
                 m.insert(t.to_bits(), c);
             }
@@ -271,25 +312,25 @@ pub unsafe extern "C" fn charterm_correlation_matrix(
     input_len: usize,
 ) -> *mut c_char {
     if input_ptr.is_null() || input_len == 0 {
-        return CString::new("{\"error\":\"Empty or null correlation input\"}")
+        return CString::new("{\"ffiError\":\"Empty or null correlation input\"}")
             .unwrap_or_default()
             .into_raw();
     }
     let slice = std::slice::from_raw_parts(input_ptr, input_len);
-    let parsed: CorrelationInput = match serde_json::from_slice(slice) {
+    let parsed: FfiCorrelationInput = match serde_json::from_slice(slice) {
         Ok(v) => v,
         Err(e) => {
-            let escaped = e.to_string().replace('\\', "\\\\").replace('"', "\\\"");
-            let msg = format!("{{\"error\":\"Invalid correlation JSON: {}\"}}", escaped);
-            return CString::new(msg).unwrap_or_default().into_raw();
+            let err = serde_json::json!({ "ffiError": format!("Invalid correlation JSON: {}", e) }).to_string();
+            return CString::new(err).unwrap_or_default().into_raw();
         }
     };
-    let out = compute_correlation_matrix(&parsed);
+    let input: CorrelationInput = parsed.into();
+    let out = compute_correlation_matrix(&input);
     match serde_json::to_string(&out) {
         Ok(s) => CString::new(s).unwrap_or_default().into_raw(),
         Err(e) => {
-            let msg = format!("{{\"error\":\"Serialization failed: {}\"}}", e);
-            CString::new(msg).unwrap_or_default().into_raw()
+            let err = serde_json::json!({ "ffiError": format!("Serialization failed: {}", e) }).to_string();
+            CString::new(err).unwrap_or_default().into_raw()
         }
     }
 }

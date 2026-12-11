@@ -26,7 +26,9 @@ function logReturns(closes: number[]): number[] {
   for (let i = 1; i < closes.length; i++) {
     const prev = closes[i - 1]!;
     const cur = closes[i]!;
-    if (prev > 0 && cur > 0) out.push(Math.log(cur / prev));
+    if (Number.isFinite(prev) && Number.isFinite(cur) && prev > 0 && cur > 0) {
+      out.push(Math.log(cur / prev));
+    }
   }
   return out;
 }
@@ -222,7 +224,14 @@ export function computeCorrelationMatrix(
         } finally {
           core.symbols.charterm_free_string(ptr);
         }
-        return JSON.parse(raw) as CorrelationMatrix | { error: string };
+        const parsed = JSON.parse(raw) as
+          | CorrelationMatrix
+          | { error: string }
+          | { ffiError: string };
+        if (parsed && typeof parsed === "object" && "ffiError" in parsed) {
+          throw new Error(parsed.ffiError);
+        }
+        return parsed;
       }
     } catch {
       // Fall back silently to TypeScript implementation

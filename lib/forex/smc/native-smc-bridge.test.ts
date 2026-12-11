@@ -1,6 +1,14 @@
 import { describe, it, expect } from "../../test-compat";
-import { packBarsToFloat64, callRustJsonFree } from "../native-core";
-import { runNativeSmcScan, runNativeSmcBacktest } from "./native-smc-bridge";
+import {
+  packBarsToFloat64,
+  callRustJsonFree,
+  getChartermCore,
+} from "../native-core";
+import {
+  runNativeSmcScan,
+  runNativeSmcBacktest,
+  isNativeSmcAvailable,
+} from "./native-smc-bridge";
 import type { OhlcBar } from "../analyze";
 
 describe("native-core binary FFI & SMC bridge", () => {
@@ -48,27 +56,81 @@ describe("native-core binary FFI & SMC bridge", () => {
     expect(freedPtr).toBe(999);
   });
 
-  it("runs binary FFI SMC scan and backtest on canonical timestamp bars", async () => {
+  it("runs binary FFI SMC scan (or TS fallback under Node) and matches legacy JSON FFI", async () => {
+    const hasNative = isNativeSmcAvailable();
     const scan = await runNativeSmcScan(canonicalBars, 5);
     expect(scan.success).toBe(true);
     expect(scan.totalBars).toBe(80);
-    expect(scan._engine).toBe("rust-ffi");
+    expect(scan._engine).toBe(hasNative ? "rust-ffi" : "typescript-fallback");
 
-    const bt = await runNativeSmcBacktest(canonicalBars, {
-      initialBalance: 10000,
-      riskPercent: 1.0,
-      rrRatio: 2.0,
-      swingLength: 5,
-    });
-    expect(bt.success).toBe(true);
-    expect(bt._engine).toBe("rust-ffi");
-    expect(bt.equityCurve.length).toBeGreaterThan(0);
+    const core = getChartermCore();
+    if (core) {
+      const legacyBuf = Buffer.from(JSON.stringify({ bars: canonicalBars, swing_length: 5 }));
+      const legacyRes = callRustJsonFree<typeof scan>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () => core.symbols.charterm_smc_scan(core.ffi.ptr(legacyBuf), BigInt(legacyBuf.length)),
+      );
+      expect(scan.fvg).toEqual(legacyRes.fvg);
+      expect(scan.orderBlocks).toEqual(legacyRes.orderBlocks);
+      expect(scan.bosChoch).toEqual(legacyRes.bosChoch);
+      expect(scan.liquidity).toEqual(legacyRes.liquidity);
+
+      const bt = await runNativeSmcBacktest(canonicalBars, {
+        initialBalance: 10000,
+        riskPercent: 1.0,
+        rrRatio: 2.0,
+        swingLength: 5,
+      });
+      expect(bt.success).toBe(true);
+      expect(bt._engine).toBe("rust-ffi");
+      expect(bt.equityCurve.length).toBeGreaterThan(0);
+
+      const btBuf = Buffer.from(
+        JSON.stringify({
+          bars: canonicalBars,
+          initialBalance: 10000,
+          riskPercent: 1.0,
+          rrRatio: 2.0,
+          swingLength: 5,
+        }),
+      );
+      const legacyBt = callRustJsonFree<typeof bt>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () => core.symbols.charterm_smc_backtest(core.ffi.ptr(btBuf), BigInt(btBuf.length)),
+      );
+      expect(bt.trades).toEqual(legacyBt.trades);
+      expect(bt.equityCurve).toEqual(legacyBt.equityCurve);
+    }
   });
 
-  it("handles empty bars and NaN values gracefully via TS fallback without crashing", async () => {
-    const empty = await runNativeSmcScan([], 5);
-    expect(empty.success).toBe(true);
-    expect(empty.totalBars).toBe(0);
+  it("falls back to typescript-fallback when Bun.FFI is unavailable", async () => {
+    const bunGlobal = (globalThis as unknown as { Bun?: { FFI?: unknown } }).Bun;
+    const origFfi = bunGlobal?.FFI;
+    try {
+      if (bunGlobal) bunGlobal.FFI = undefined;
+      expect(isNativeSmcAvailable()).toBe(false);
+      const res = await runNativeSmcScan(canonicalBars, 5);
+      expect(res.success).toBe(true);
+      expect(res._engine).toBe("typescript-fallback");
+    } finally {
+      if (bunGlobal) bunGlobal.FFI = origFfi;
+    }
+  });
+
+  it("returns clean empty results on [] without spawning Python and handles NaN values", async () => {
+    const emptyScan = await runNativeSmcScan([], 5);
+    expect(emptyScan.success).toBe(true);
+    expect(emptyScan.totalBars).toBe(0);
+
+    const emptyBt = await runNativeSmcBacktest([], { initialBalance: 5000 });
+    expect(emptyBt.success).toBe(false);
+    expect(emptyBt.initialBalance).toBe(5000);
+    expect(emptyBt.finalBalance).toBe(5000);
+    expect(emptyBt.totalTrades).toBe(0);
+    expect(emptyBt.equityCurve).toEqual([]);
+    expect(emptyBt.trades).toEqual([]);
 
     const poisoned: OhlcBar[] = [
       { timestamp: 1, open: Number.NaN, high: 2, low: 1, close: 1.5 },

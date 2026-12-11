@@ -141,6 +141,33 @@ export async function runNativeSmcBacktest(
   options: PythonSmcBacktestOptions = {},
 ): Promise<PythonSmcBacktestResult & { _engine: SmcEngineType; _latencyMs: number }> {
   const t0 = performance.now();
+  if (bars.length === 0) {
+    const initialBalance =
+      typeof options.initialBalance === "number" &&
+      Number.isFinite(options.initialBalance) &&
+      options.initialBalance > 0
+        ? options.initialBalance
+        : 10000.0;
+    return {
+      success: false,
+      initialBalance,
+      finalBalance: initialBalance,
+      netProfit: 0,
+      netProfitPercent: 0,
+      totalTrades: 0,
+      winningTrades: 0,
+      losingTrades: 0,
+      winRate: 0,
+      profitFactor: 0,
+      maxDrawdownPercent: 0,
+      maxDrawdownDollars: 0,
+      equityCurve: [],
+      trades: [],
+      _engine: isNativeSmcAvailable() ? "rust-ffi" : "typescript-fallback",
+      _latencyMs: Number((performance.now() - t0).toFixed(3)),
+    };
+  }
+
   const core = getChartermCore();
 
   if (core && bars.length > 0) {

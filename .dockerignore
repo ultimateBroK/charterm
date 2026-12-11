@@ -8,7 +8,6 @@ dist-meta
 .tanstack
 .pixi
 target
-crates
 models
 docs
 coverage
