@@ -10,9 +10,50 @@ export const CHART_APPEARANCE_PREF_KEY = "desk_chart_appearance_v1";
 
 export type ChartAppearanceTemplateId = "default" | "monochrome_paper" | "custom";
 
+export type UiTextScale = "compact" | "standard" | "large";
+
+export const UI_TEXT_SCALE_CONFIG: Record<
+  UiTextScale,
+  {
+    rootFontPx: number;
+    canvasScale: number;
+    labelVi: string;
+    labelEn: string;
+    badge: string;
+  }
+> = {
+  compact: {
+    rootFontPx: 16,
+    canvasScale: 1.0,
+    labelVi: "Nhỏ (Gốc)",
+    labelEn: "Compact (100%)",
+    badge: "100%",
+  },
+  standard: {
+    rootFontPx: 17,
+    canvasScale: 1.09,
+    labelVi: "Chuẩn (Rõ nét)",
+    labelEn: "Standard (Crisp)",
+    badge: "108%",
+  },
+  large: {
+    rootFontPx: 18,
+    canvasScale: 1.18,
+    labelVi: "Lớn (Dễ đọc)",
+    labelEn: "Large (115%)",
+    badge: "115%",
+  },
+};
+
+export function normalizeUiTextScale(raw?: unknown): UiTextScale {
+  if (raw === "compact" || raw === "standard" || raw === "large") return raw;
+  return "standard";
+}
+
 export type ChartAppearanceConfig = {
   template: ChartAppearanceTemplateId;
   showGrid: boolean;
+  textScale?: UiTextScale;
   /** null = follow app light/dark theme */
   background: string | null;
   bullColor: string | null;
@@ -27,6 +68,7 @@ export type ChartAppearanceConfig = {
 export const DEFAULT_CHART_APPEARANCE: ChartAppearanceConfig = {
   template: "default",
   showGrid: true,
+  textScale: "standard",
   background: null,
   bullColor: null,
   bearColor: null,
@@ -110,6 +152,7 @@ export function applyChartAppearanceTemplate(
   return {
     ...CHART_APPEARANCE_TEMPLATES[templateId].config,
     showGrid: current.showGrid ?? true,
+    textScale: normalizeUiTextScale(current.textScale),
   };
 }
 
@@ -168,6 +211,7 @@ export function resolveChartTheme(
     showGrid: appearance?.showGrid ?? true,
     livePriceBull,
     livePriceBear,
+    textScale: UI_TEXT_SCALE_CONFIG[normalizeUiTextScale(appearance?.textScale)].canvasScale,
   };
 }
 
@@ -193,6 +237,7 @@ export function loadChartAppearancePrefs(): ChartAppearanceConfig {
     const normalized: ChartAppearanceConfig = {
       template: "default",
       showGrid: typeof parsed.showGrid === "boolean" ? parsed.showGrid : true,
+      textScale: normalizeUiTextScale(parsed.textScale),
       background: normalizeHexColor(parsed.background),
       bullColor: normalizeHexColor(parsed.bullColor),
       bearColor: normalizeHexColor(parsed.bearColor),

@@ -576,6 +576,16 @@ export function scanOrbHistoricalSignals(
 
   if (bars.length < 25) return [];
 
+  // Infer median bar interval to detect sub-timeframe inputs (e.g. M1 passed to an M5 symbol)
+  const deltas: number[] = [];
+  for (let k = 1; k < Math.min(bars.length, 25); k++) {
+    const d = bars[k]!.timestamp - bars[k - 1]!.timestamp;
+    if (d > 0) deltas.push(d);
+  }
+  deltas.sort((x, y) => x - y);
+  const barStepMs = deltas.length > 0 ? deltas[Math.floor(deltas.length / 2)]! : getOrbTimeframeMs(cfg.timeframe);
+  const isSubTimeframe = barStepMs > 0 && barStepMs < getOrbTimeframeMs(cfg.timeframe);
+
   const atr = computeOrbAtrSeries(bars, 14);
   const signals: OrbSignalRecord[] = [];
   let curDay = "";
@@ -609,12 +619,26 @@ export function scanOrbHistoricalSignals(
 
     const prev2 = bars[i - 2]!;
     const mid1 = bars[i - 1]!;
+    const prev2Ny = getNyCalendarParts(prev2.timestamp);
+    const mid1Ny = getNyCalendarParts(mid1.timestamp);
+    if (prev2Ny.nyDate !== ny.nyDate || mid1Ny.nyDate !== ny.nyDate) continue;
+    // On sub-timeframe bars (e.g. M1/M3), require all 3 FVG bars strictly after 10:00 NY OR lock
+    if (isSubTimeframe && (prev2Ny.minutesSinceMidnight < 600 || mid1Ny.minutesSinceMidnight < 600)) {
+      continue;
+    }
+
     const a = atr[i] || cfg.minRisk;
     const round = (v: number) => Number(v.toFixed(cfg.decimals));
 
     let candidate: OrbSignalRecord | null = null;
 
-    if (mid1.close > mid1.open && prev2.high < b.low && b.close > orHigh && prev2.low <= orHigh * 1.005) {
+    if (
+      mid1.close > mid1.open &&
+      prev2.high < b.low &&
+      b.low - prev2.high >= cfg.spread &&
+      b.close > orHigh &&
+      prev2.low <= orHigh * 1.005
+    ) {
       const entry = round(b.low);
       const sl = round(Math.min(prev2.low, mid1.low) - Math.max(cfg.spread, a * 0.25));
       const risk = entry - sl;
@@ -655,7 +679,13 @@ export function scanOrbHistoricalSignals(
           updatedAt: new Date(b.timestamp).toISOString(),
         };
       }
-    } else if (mid1.close < mid1.open && prev2.low > b.high && b.close < orLow && prev2.high >= orLow * 0.995) {
+    } else if (
+      mid1.close < mid1.open &&
+      prev2.low > b.high &&
+      prev2.low - b.high >= cfg.spread &&
+      b.close < orLow &&
+      prev2.high >= orLow * 0.995
+    ) {
       const entry = round(b.high);
       const sl = round(Math.max(prev2.high, mid1.high) + Math.max(cfg.spread, a * 0.25));
       const risk = sl - entry;

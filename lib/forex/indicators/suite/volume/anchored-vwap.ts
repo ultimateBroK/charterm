@@ -78,24 +78,49 @@ export type EmaPackResult = {
   ema89: Array<{ time: number; value: number }>;
 };
 
+export type EmaPriceSource = "close" | "hl2" | "hlc3" | "ohlc4";
+
+function getSourcePrice(c: SuiteBar, source: EmaPriceSource): number {
+  switch (source) {
+    case "hl2":
+      return (c.high + c.low) / 2;
+    case "hlc3":
+      return (c.high + c.low + c.close) / 3;
+    case "ohlc4":
+      return (c.open + c.high + c.low + c.close) / 4;
+    case "close":
+    default:
+      return c.close;
+  }
+}
+
 /**
- * Port of EMA 89 Engine (indicator.pine lines 452-462)
+ * Port of EMA 89 Engine (indicator.pine lines 452-462) with configurable period and price source
  */
-export function computeEmaPack(candles: SuiteBar[]): EmaPackResult {
+export function computeEmaPack(
+  candles: SuiteBar[],
+  options?: { period?: number; source?: EmaPriceSource },
+): EmaPackResult {
   const n = candles.length;
   if (n === 0) {
     return { ema89: [] };
   }
 
+  const period =
+    typeof options?.period === "number" && Number.isFinite(options.period)
+      ? Math.max(2, Math.min(500, Math.round(options.period)))
+      : 89;
+  const source = options?.source ?? "close";
+
   const ema89 = new Array<{ time: number; value: number }>(n);
-  const k = 2 / (89 + 1);
+  const k = 2 / (period + 1);
   const oneMinusK = 1 - k;
-  let prevEma = candles[0]!.close;
+  let prevEma = getSourcePrice(candles[0]!, source);
   ema89[0] = { time: getBarTime(candles[0]!), value: Math.round(prevEma * 1e5) / 1e5 };
 
   for (let i = 1; i < n; i++) {
     const c = candles[i]!;
-    const curEma = c.close * k + prevEma * oneMinusK;
+    const curEma = getSourcePrice(c, source) * k + prevEma * oneMinusK;
     prevEma = curEma;
     ema89[i] = { time: getBarTime(c), value: Math.round(curEma * 1e5) / 1e5 };
   }

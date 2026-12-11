@@ -9,6 +9,7 @@ import type {
   TradingSegment,
 } from "@/lib/charts/types";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import type { IndicatorParams } from "@/lib/desk/indicator-params";
 import { applyAnalysisRailBudget, mergeConfluentAnalysisRays } from "./level-confluence";
 import type { DeskIndicatorSuite, DeskSeriesIndicators } from "@/lib/desk/types";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
@@ -161,6 +162,7 @@ export type CleanBoxesOptions = {
   nowMs?: number;
   activePositionPrices?: number[];
   isDark?: boolean;
+  indicatorParams?: IndicatorParams;
 };
 
 /**
@@ -780,7 +782,19 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         }))
         : null;
 
-    const swingLen = defaultSwingLength(options.timeframe ?? "h1");
+    const srParam = options.indicatorParams?.sr;
+    const customSrActive = Boolean(
+      srParam &&
+        (srParam.swingLength > 0 ||
+          srParam.method !== "aio_pattern" ||
+          srParam.maxLevels !== 20),
+    );
+    const srMaxLevels = srParam?.maxLevels ?? 20;
+    const srMethod = srParam?.method ?? "aio_pattern";
+    const swingLen =
+      srParam && srParam.swingLength > 0
+        ? srParam.swingLength
+        : defaultSwingLength(options.timeframe ?? "h1");
     const srMlModel =
       ohlcForSr && ohlcForSr.length >= 28
         ? fitSrReactionModel(ohlcForSr, {
@@ -791,24 +805,27 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         })
         : null;
 
-    const combinedRawLevels = [...(options.srData?.levels ?? [])];
+    const combinedRawLevels = customSrActive && ohlcForSr ? [] : [...(options.srData?.levels ?? [])];
     if (ohlcForSr) {
       if (combinedRawLevels.length === 0) {
         const aioSr = computeSupportResistance(ohlcForSr, {
           swingLength: swingLen,
           decimals: options.decimals ?? 5,
-          maxLevels: 20,
+          maxLevels: srMaxLevels,
+          method: srMethod,
         });
         combinedRawLevels.push(...aioSr.levels);
       }
-      // Supplement with focal swing-cluster + polarity-flip S/R
-      const swingSr = computeSupportResistance(ohlcForSr, {
-        swingLength: swingLen,
-        decimals: options.decimals ?? 5,
-        maxLevels: 20,
-        method: "swing_cluster",
-      });
-      combinedRawLevels.push(...swingSr.levels);
+      if (!customSrActive || srMethod === "aio_pattern") {
+        // Supplement with focal swing-cluster + polarity-flip S/R
+        const swingSr = computeSupportResistance(ohlcForSr, {
+          swingLength: swingLen,
+          decimals: options.decimals ?? 5,
+          maxLevels: srMaxLevels,
+          method: "swing_cluster",
+        });
+        combinedRawLevels.push(...swingSr.levels);
+      }
     }
 
     type NormalizedSrZone = {
@@ -867,7 +884,14 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         };
       });
 
-    const MAX_FOCAL_SR_PER_SIDE = 4;
+    const srHighReactionOnly = Boolean(srParam?.highReactionOnly);
+    const srShowSupport = srParam?.showSupport !== false;
+    const srShowResistance = srParam?.showResistance !== false;
+    const srShowLabels = srParam?.showLabels !== false;
+
+    const MAX_FOCAL_SR_PER_SIDE = customSrActive
+      ? Math.max(1, Math.min(8, Math.round(srMaxLevels / 5)))
+      : 4;
 
     const mergeAndRankSrSide = (kind: "support" | "resistance") => {
       const dir = kind === "support" ? "bull" : "bear";
@@ -943,7 +967,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             refPrice > 0 && refPrice >= zone.bottom && refPrice <= zone.top;
           return { zone, grade, priceInside };
         })
-        .filter(({ grade }) => grade.shouldRender)
+        .filter(({ grade }) => grade.shouldRender && (!srHighReactionOnly || grade.isHighReaction))
         .sort((a, b) => {
           if (b.grade.score !== a.grade.score) return b.grade.score - a.grade.score;
           const distA = refPrice > 0 ? Math.abs(a.zone.center - refPrice) : 0;
@@ -982,8 +1006,8 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       return selected;
     };
 
-    const supports = mergeAndRankSrSide("support");
-    const resistances = mergeAndRankSrSide("resistance");
+    const supports = srShowSupport ? mergeAndRankSrSide("support") : [];
+    const resistances = srShowResistance ? mergeAndRankSrSide("resistance") : [];
     const srEndTime = currentChartTime + barStepSec * 10;
 
     supports.forEach(({ zone: z, grade, priceInside }, idx) => {
@@ -1026,8 +1050,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               : "rgba(15, 118, 110, 0.38)",
         borderStyle: grade.isHighReaction ? "solid" : "dashed",
         borderWidth: grade.isInstitutional ? 1.6 : grade.isHighReaction ? 1.3 : 1,
-        label: textMeta.label,
-        compactLabel: textMeta.compactLabel,
+        ...(srShowLabels
+          ? {
+              label: textMeta.label,
+              compactLabel: textMeta.compactLabel,
+            }
+          : {}),
         hoverLabel: textMeta.hoverLabel,
         labelColor: isDark ? "#5EEAD4" : "#0F766E",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.86)" }),
@@ -1085,8 +1113,12 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               : "rgba(190, 18, 60, 0.38)",
         borderStyle: grade.isHighReaction ? "solid" : "dashed",
         borderWidth: grade.isInstitutional ? 1.6 : grade.isHighReaction ? 1.3 : 1,
-        label: textMeta.label,
-        compactLabel: textMeta.compactLabel,
+        ...(srShowLabels
+          ? {
+              label: textMeta.label,
+              compactLabel: textMeta.compactLabel,
+            }
+          : {}),
         hoverLabel: textMeta.hoverLabel,
         labelColor: isDark ? "#FDA4AF" : "#9F1239",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.86)" }),
@@ -1221,8 +1253,14 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
       return { midlineVisibility, proximity, grade, priceInZone };
     };
 
+    const obParam = options.indicatorParams?.ob;
+    const showSmcOb = obParam?.showOb !== false;
+    const showSmcBreaker = obParam?.showBreaker !== false;
+    const showSmcFvg = obParam?.showFvg !== false;
+    const showSmcMidline = obParam?.showMidline !== false;
+
     // Bullish OB (+OB Demand / Cầu)
-    bullObs.forEach((ob, idx) => {
+    (showSmcOb ? bullObs : []).forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
       const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(ob, "ob");
       const midPrice = (ob.top + ob.bottom) / 2;
@@ -1278,7 +1316,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: isDark ? "#6EE7B7" : "#065F46",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
         labelAlign: "bottom-left",
-        midline: true,
+        midline: showSmcMidline,
         midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isDark
@@ -1302,7 +1340,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     });
 
     // Bearish OB (-OB Supply / Cung)
-    bearObs.forEach((ob, idx) => {
+    (showSmcOb ? bearObs : []).forEach((ob, idx) => {
       const isMit = isDimmedSmc(ob);
       const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(ob, "ob");
       const midPrice = (ob.top + ob.bottom) / 2;
@@ -1358,7 +1396,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: isDark ? "#FDA4AF" : "#881337",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
         labelAlign: "top-left",
-        midline: true,
+        midline: showSmcMidline,
         midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isDark
@@ -1382,7 +1420,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     });
 
     // Bullish Breakers (+BB Support / Đỡ)
-    bullBbs.forEach((bb, idx) => {
+    (showSmcBreaker ? bullBbs : []).forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
       const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(bb, "breaker");
       const midPrice = (bb.top + bb.bottom) / 2;
@@ -1426,7 +1464,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: isDark ? "#7DD3FC" : "#1E40AF",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-left",
-        midline: true,
+        midline: showSmcMidline,
         midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isDark
@@ -1446,7 +1484,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     });
 
     // Bearish Breakers (-BB Resist / Cản)
-    bearBbs.forEach((bb, idx) => {
+    (showSmcBreaker ? bearBbs : []).forEach((bb, idx) => {
       const isMit = isDimmedSmc(bb);
       const { midlineVisibility, proximity, grade, priceInZone } = resolveSmcZoneMeta(bb, "breaker");
       const midPrice = (bb.top + bb.bottom) / 2;
@@ -1490,7 +1528,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: isDark ? "#FCD34D" : "#92400E",
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "bottom-left",
-        midline: true,
+        midline: showSmcMidline,
         midlineVisibility,
         midlineLabel: "50% MT",
         midlineColor: isDark
@@ -1510,7 +1548,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     });
 
     // Qualified Fair Value Gaps (+FVG / -FVG with 50% Consequent Encroachment) — unlimited reachable FVGs
-    if (options.smcData?.fvg && options.smcData.fvg.length > 0) {
+    if (showSmcFvg && options.smcData?.fvg && options.smcData.fvg.length > 0) {
       const smcProBias = resolveSmcProBias(suite, options.currentPrice, options.smcData);
       const existingBullBlocks: SmcTaggedBlock[] = [...bullObs, ...bullBbs];
       const existingBearBlocks: SmcTaggedBlock[] = [...bearObs, ...bearBbs];
@@ -1674,7 +1712,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
                 : "#881337",
             ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.82)" }),
             labelAlign: isBull ? "bottom-left" : "top-left",
-            midline: true,
+            midline: showSmcMidline,
             midlineVisibility,
             midlineLabel: "CE 50%",
             midlineColor: isDark
@@ -1707,7 +1745,17 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
     isKillzoneVisibleTimeframe(options.timeframe) &&
     !isCrypto247
   ) {
+    const kzParam = options.indicatorParams?.kz;
+    const allowAsia = kzParam?.showAsia !== false;
+    const allowLondon = kzParam?.showLondon !== false;
+    const allowNy = kzParam?.showNy !== false;
+    const kzMidline = kzParam?.showMidline !== false;
+    const kzDisplayMode = kzParam?.displayMode ?? "box";
+
     for (const kz of suite.killzones) {
+      if (kz.name === "Asia" && !allowAsia) continue;
+      if (kz.name === "London" && !allowLondon) continue;
+      if ((kz.name === "NY AM" || kz.name === "NY PM") && !allowNy) continue;
       let col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.12)";
       let borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.55)";
       let txtCol = isDark ? "#93C5FD" : "#1D4ED8";
@@ -1771,11 +1819,11 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         labelColor: txtCol,
         ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
         labelAlign: "top-center",
-        midline: true,
+        midline: kzMidline,
         midlineLabel: "50%",
         midlineColor: txtCol,
         glassStyle: true,
-        displayMode: "box",
+        displayMode: kzDisplayMode,
         kind: "session",
         subKind: "killzone",
         sessionTag: kz.name,
@@ -1812,7 +1860,13 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         const nowSec = Math.floor(refNowMs / 1000);
         const effectiveEndSec = Math.max(lastCandle.time, nowSec);
 
+        const breaksParam = options.indicatorParams?.breaks;
+        const breaksShowLabels = breaksParam?.showLabels !== false;
+        const breaksShowHist = breaksParam?.showHistoricalGaps !== false;
+        const breaksShowLive = breaksParam?.showLiveHalt !== false;
+
         // A. Historical Weekend / Holiday Breaks between adjacent candles
+        if (breaksShowHist) {
         for (let i = 0; i < candles.length - 1; i++) {
           const cPrev = candles[i]!;
           const cNext = candles[i + 1]!;
@@ -1865,7 +1919,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               gapPips: gap.gapPips,
               gapDirection: gap.gapDirection,
               gapText: isDaily ? undefined : gap.gapText,
-              label,
+              ...(breaksShowLabels ? { label } : {}),
               labelColor: isHoliday
                 ? (isDark ? "#C084FC" : "#7E22CE")
                 : (isDark ? "#94A3B8" : "#475569"),
@@ -1874,6 +1928,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               locale: options.locale ?? "vi",
             });
           }
+        }
         }
 
         // B. Live Active Market Closure (if closed right now AND feed isn't visibly printing live candles)
@@ -1892,7 +1947,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
           marketStatus.status === "holiday_closed" &&
           tfStepSec <= 3600 &&
           nowSec - lastCandle.time < Math.max(tfStepSec * 2, 600);
-        if (marketStatus.isClosed && !isHolidayFeedVisiblyLive) {
+        if (breaksShowLive && marketStatus.isClosed && !isHolidayFeedVisiblyLive) {
           const isHoliday = marketStatus.status === "holiday_closed";
           const isDailyHalt = marketStatus.status === "daily_break";
           const tag = isHoliday ? "Holiday Break" : isDailyHalt ? "Daily Break" : "Weekend Break";
@@ -1939,7 +1994,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             kind: "session",
             subKind: "live_halt",
             sessionTag: tag,
-            label,
+            ...(breaksShowLabels ? { label, reopenTimeStr } : {}),
             labelColor: isHoliday
               ? (isDark ? "#C084FC" : "#7E22CE")
               : isDailyHalt
@@ -2023,6 +2078,7 @@ export type CleanLinesOptions = {
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
   isDark?: boolean;
+  indicatorParams?: IndicatorParams;
 };
 
 /**
@@ -2044,21 +2100,30 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
 
   // 2. Anchored VWAP & StdDev Bands
   if (indicators.vwap && suite?.vwap) {
-    if (suite.vwap.vwap.length > 0) {
+    const vwapParam = options.indicatorParams?.vwap;
+    const vwapColor = vwapParam?.color?.trim() || "";
+    const showVwapLine = vwapParam?.showVwapLine !== false;
+    const showVwapBands = vwapParam?.showBands !== false;
+    const showBand2 = Boolean(vwapParam?.showBand2) && showVwapBands;
+    const stdevMult1 = vwapParam?.stdevMult ?? 1.5;
+    const stdevMult2 = vwapParam?.stdevMult2 ?? 2.5;
+    const vwapLineWidth = vwapParam?.lineWidth ?? 2;
+
+    if (showVwapLine && suite.vwap.vwap.length > 0) {
       lines.push({
         key: "vwap",
-        color: isDark ? "#2962FF" : "#1D4ED8",
+        color: vwapColor || (isDark ? "#2962FF" : "#1D4ED8"),
         data: suite.vwap.vwap,
-        lineWidth: 2,
+        lineWidth: vwapLineWidth,
         lineStyle: 0,
         priceLineVisible: false,
         lastValueVisible: true,
       });
     }
-    if (suite.vwap.upperBand.length > 0) {
+    if (showVwapBands && suite.vwap.upperBand.length > 0) {
       lines.push({
         key: "vwap-upper",
-        color: isDark ? "rgba(41, 98, 255, 0.65)" : "rgba(37, 99, 235, 0.58)",
+        color: vwapColor ? `${vwapColor}a6` : (isDark ? "rgba(41, 98, 255, 0.65)" : "rgba(37, 99, 235, 0.58)"),
         data: suite.vwap.upperBand,
         lineWidth: 1,
         lineStyle: 2, // Dashed
@@ -2066,10 +2131,10 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
         lastValueVisible: false,
       });
     }
-    if (suite.vwap.lowerBand.length > 0) {
+    if (showVwapBands && suite.vwap.lowerBand.length > 0) {
       lines.push({
         key: "vwap-lower",
-        color: isDark ? "rgba(41, 98, 255, 0.65)" : "rgba(37, 99, 235, 0.58)",
+        color: vwapColor ? `${vwapColor}a6` : (isDark ? "rgba(41, 98, 255, 0.65)" : "rgba(37, 99, 235, 0.58)"),
         data: suite.vwap.lowerBand,
         lineWidth: 1,
         lineStyle: 2, // Dashed
@@ -2077,19 +2142,62 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
         lastValueVisible: false,
       });
     }
+    if (
+      showBand2 &&
+      stdevMult1 > 0 &&
+      suite.vwap.vwap.length > 0 &&
+      suite.vwap.upperBand.length === suite.vwap.vwap.length &&
+      suite.vwap.lowerBand.length === suite.vwap.vwap.length
+    ) {
+      const ratio = stdevMult2 / stdevMult1;
+      lines.push({
+        key: "vwap-upper-2",
+        color: vwapColor ? `${vwapColor}66` : (isDark ? "rgba(41, 98, 255, 0.38)" : "rgba(37, 99, 235, 0.36)"),
+        data: suite.vwap.vwap.map((pt, i) => ({
+          time: pt.time,
+          value: pt.value + (suite.vwap.upperBand[i]!.value - pt.value) * ratio,
+        })),
+        lineWidth: 1,
+        lineStyle: 1, // Dotted
+        priceLineVisible: false,
+        lastValueVisible: false,
+      });
+      lines.push({
+        key: "vwap-lower-2",
+        color: vwapColor ? `${vwapColor}66` : (isDark ? "rgba(41, 98, 255, 0.38)" : "rgba(37, 99, 235, 0.36)"),
+        data: suite.vwap.vwap.map((pt, i) => ({
+          time: pt.time,
+          value: pt.value - (pt.value - suite.vwap.lowerBand[i]!.value) * ratio,
+        })),
+        lineWidth: 1,
+        lineStyle: 1, // Dotted
+        priceLineVisible: false,
+        lastValueVisible: false,
+      });
+    }
   }
 
-  // 2. EMA 89 (Xu Hướng Dài Hạn)
+  // 2. EMA (Xu Hướng Dài Hạn)
   if (indicators.ema && suite?.ema) {
     if (suite.ema.ema89 && suite.ema.ema89.length > 0) {
+      const emaParam = options.indicatorParams?.ema;
+      const emaPeriod = emaParam?.period ?? 89;
+      const emaColor = emaParam?.color?.trim() || "";
+      const emaLineWidth = emaParam?.lineWidth;
+      const emaLineStyleNum =
+        emaParam?.lineStyle === "dashed"
+          ? 2
+          : emaParam?.lineStyle === "dotted"
+            ? 1
+            : 0;
       lines.push({
-        key: "ema-89",
-        color: isDark ? "rgba(203, 213, 225, 0.58)" : "#EF4444",
+        key: `ema-${emaPeriod}`,
+        color: emaColor || (isDark ? "rgba(203, 213, 225, 0.58)" : "#EF4444"),
         data: suite.ema.ema89,
-        lineWidth: isDark ? 1 : 1.5,
-        lineStyle: 0,
+        lineWidth: emaLineWidth && emaLineWidth > 0 ? emaLineWidth : isDark ? 1 : 1.5,
+        lineStyle: emaLineStyleNum,
         priceLineVisible: false,
-        lastValueVisible: true,
+        lastValueVisible: emaParam?.showPriceLine !== false,
       });
     }
   }
@@ -2125,6 +2233,7 @@ export type CleanSegmentsOptions = {
   locale?: "vi" | "en";
   activePositionPrices?: number[];
   isDark?: boolean;
+  indicatorParams?: IndicatorParams;
 };
 
 function formatSweepSourceTag(source: LiquidityPoolSource): string {
@@ -2163,6 +2272,23 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
 
   // Pivot Points MTF Fibonacci Segments (TradingView-standard P, R1-R3, S1-S3 + dynamic R4-R5/S4-S5)
   if (indicators.pp && pivot) {
+    const ppParam = options.indicatorParams?.pp;
+    const ppLevels = ppParam?.levels;
+    const ppAutoRevealExtended = ppParam?.autoRevealExtended !== false;
+    const ppShowHistory = ppParam?.showHistory !== false;
+    const ppMaxHistory = ppParam?.maxHistory ?? 60;
+    const ppShowDividers = ppParam?.showDividers !== false;
+    const ppShowLabels = ppParam?.showLabels !== false;
+    const ppShowPrices = ppParam?.showPrices !== false;
+    const ppLineStyle = ppParam?.lineStyle ?? "solid";
+    const ppLineWidth = ppParam?.lineWidth ?? 1;
+
+    const formatPpLabel = (name: string, priceText: string) => {
+      if (ppShowLabels && ppShowPrices) return `${name} ${priceText}`;
+      if (ppShowLabels) return name;
+      if (ppShowPrices) return priceText;
+      return undefined;
+    };
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
     const firstCandle = candles && candles.length > 0 ? candles[0] : undefined;
     const candleStep =
@@ -2251,7 +2377,13 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         periodLow <= levels.s4;
 
       return PIVOT_LEVELS_SPEC.filter((spec) => {
+        if (ppLevels && ppLevels[spec.key as keyof typeof ppLevels] === false) {
+          return false;
+        }
         if (PIVOT_CORE_KEYS.has(spec.key)) return true;
+        if (!ppAutoRevealExtended) {
+          return spec.key === "R4" || spec.key === "R5" || spec.key === "S4" || spec.key === "S5";
+        }
         if (spec.key === "R4") return showR4;
         if (spec.key === "R5") return showR5;
         if (spec.key === "S4") return showS4;
@@ -2262,7 +2394,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
 
     // Render full pivot history cleanly: uniform thin solid lines, vertical period dividers, current ends at candle close
     if (pivot.history && pivot.history.length > 0) {
-      const historyToRender = pivot.history;
+      const historyToRender = ppShowHistory
+        ? pivot.history.slice(-Math.max(1, ppMaxHistory))
+        : [pivot.history[pivot.history.length - 1]!];
       for (let i = 0; i < historyToRender.length; i++) {
         const h = historyToRender[i]!;
         const nextH = historyToRender[i + 1];
@@ -2291,6 +2425,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             const pivotColor = resolvePivotColor(spec, isDark);
             const priceText = formatPivotPrice(val, options.decimals);
             const opacity = pivotTierOpacity(spec.key, isCurrent);
+            const currentLabel = formatPpLabel(spec.name, priceText);
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -2298,20 +2433,20 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
               y1: val,
               y2: val,
               color: pivotColor,
-              lineWidth: 1,
-              lineStyle: "solid",
+              lineWidth: ppLineWidth,
+              lineStyle: ppLineStyle,
               opacity,
               fadeStart: false,
               glow: false,
               ...(isCurrent ? { labelLane: "inline" as const } : {}),
-              label: isCurrent ? `${spec.name} ${priceText}` : undefined,
+              label: isCurrent ? currentLabel : undefined,
               ...(!isCurrent
                 ? {
                   hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
-                  inlineTag: spec.name,
+                  ...(ppShowLabels ? { inlineTag: spec.name } : {}),
                 }
                 : {}),
-              ...(isCurrent ? { compactLabel: spec.name } : {}),
+              ...(isCurrent && ppShowLabels ? { compactLabel: spec.name } : {}),
               labelPosition: "right",
               labelColor: pivotColor,
               labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -2321,7 +2456,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           }
         }
 
-        if (periodVals.length >= 2) {
+        if (ppShowDividers && periodVals.length >= 2) {
           const minY = Math.min(...periodVals);
           const maxY = Math.max(...periodVals);
           if (maxY > minY) {
@@ -2363,6 +2498,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         if (typeof val === "number" && !isNaN(val)) {
           periodVals.push(val);
           const pivotColor = resolvePivotColor(spec, isDark);
+          const priceText = formatPivotPrice(val, options.decimals);
           segments.push({
             id: `pp-${periodKey}-${spec.key}`,
             t1,
@@ -2370,14 +2506,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
             y1: val,
             y2: val,
             color: pivotColor,
-            lineWidth: 1,
-            lineStyle: "solid",
+            lineWidth: ppLineWidth,
+            lineStyle: ppLineStyle,
             opacity: pivotTierOpacity(spec.key, true),
             fadeStart: false,
             glow: false,
             labelLane: "inline",
-            label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
-            compactLabel: spec.name,
+            label: formatPpLabel(spec.name, priceText),
+            ...(ppShowLabels ? { compactLabel: spec.name } : {}),
             labelPosition: "right",
             labelColor: pivotColor,
             labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -2431,13 +2567,28 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     const startTs = lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000);
     const endTs = startTs + candleStep * 6;
 
+    const htfParam = options.indicatorParams?.htf;
+    const allowPd = htfParam?.showPdhPdl !== false;
+    const allow2d = htfParam?.show2d !== false;
+    const allowPw = htfParam?.showPwhPwl !== false;
+    const htfShowLabels = htfParam?.showLabels !== false;
+    const htfLineStyle = htfParam?.lineStyle ?? "dashed";
+
     const htfItems: Array<{ key: string; name: string; val: number | undefined; color: string }> = [
-      ...(skipPdh ? [] : [{ key: "pdh", name: "PDH", val: pdh, color: isDark ? "#D99B38" : "#D97706" }]),
-      ...(skipPdl ? [] : [{ key: "pdl", name: "PDL", val: pdl, color: isDark ? "#D99B38" : "#D97706" }]),
-      { key: "d2High", name: "2D High", val: d2High, color: isDark ? "#A78BFA" : "#9333EA" },
-      { key: "d2Low", name: "2D Low", val: d2Low, color: isDark ? "#A78BFA" : "#9333EA" },
-      { key: "pwh", name: "PWH", val: pwh, color: isDark ? "#60A5FA" : "#2563EB" },
-      { key: "pwl", name: "PWL", val: pwl, color: isDark ? "#60A5FA" : "#2563EB" },
+      ...(skipPdh || !allowPd ? [] : [{ key: "pdh", name: "PDH", val: pdh, color: isDark ? "#D99B38" : "#D97706" }]),
+      ...(skipPdl || !allowPd ? [] : [{ key: "pdl", name: "PDL", val: pdl, color: isDark ? "#D99B38" : "#D97706" }]),
+      ...(allow2d
+        ? [
+            { key: "d2High", name: "2D High", val: d2High, color: isDark ? "#A78BFA" : "#9333EA" },
+            { key: "d2Low", name: "2D Low", val: d2Low, color: isDark ? "#A78BFA" : "#9333EA" },
+          ]
+        : []),
+      ...(allowPw
+        ? [
+            { key: "pwh", name: "PWH", val: pwh, color: isDark ? "#60A5FA" : "#2563EB" },
+            { key: "pwl", name: "PWL", val: pwl, color: isDark ? "#60A5FA" : "#2563EB" },
+          ]
+        : []),
     ];
 
     for (const item of htfItems) {
@@ -2457,15 +2608,19 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
           y2: item.val,
           color: item.color,
           lineWidth: htfProx !== undefined && htfProx >= 0.85 ? 1.5 : 1,
-          lineStyle: "dashed",
+          lineStyle: htfLineStyle,
           opacity: htfOpacity,
           fadeStart: true,
           glow: htfProx !== undefined && htfProx >= 0.85,
           ...(htfProx !== undefined ? { proximity: htfProx } : {}),
           extend: "right",
           labelLane: "analysis",
-          label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
-          compactLabel: item.name,
+          ...(htfShowLabels
+            ? {
+                label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
+                compactLabel: item.name,
+              }
+            : {}),
           labelPosition: "right",
           labelColor: item.color,
           labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
@@ -2478,6 +2633,12 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
 
   // Liquidity Pools (Unswept BSL/SSL SL-Trap rays) & Confirmed/Live Sweeps
   if (indicators.liq && options.liquiditySweeps) {
+    const liqParam = options.indicatorParams?.liq;
+    const allowBsl = liqParam?.showBsl !== false;
+    const allowSsl = liqParam?.showSsl !== false;
+    const allowLiveSweeps = liqParam?.showLiveSweeps !== false;
+    const allowSweptTrails = liqParam?.showSweptTrails !== false;
+
     const { unsweptBsl, unsweptSsl, liveSweeps, recentSweeps } = options.liquiditySweeps;
     const isEn = options.locale === "en";
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
@@ -2488,7 +2649,10 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     const rayStartFloor = lastCandle ? lastCandle.time - candleStep * 48 : 0;
     const rayEndTs = (lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000)) + candleStep * 6;
 
-    for (const pool of [...unsweptBsl, ...unsweptSsl]) {
+    for (const pool of [
+      ...(allowBsl ? unsweptBsl : []),
+      ...(allowSsl ? unsweptSsl : []),
+    ]) {
       const isBsl = pool.side === "buy_side";
       if (!isZoneReachable(pool.level, pool.level, segCorridor, isBsl ? "bear" : "bull")) {
         continue;
@@ -2544,8 +2708,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       });
     }
 
-    for (const live of liveSweeps) {
+    for (const live of (allowLiveSweeps ? liveSweeps : [])) {
       const isBsl = live.side === "buy_side";
+      if ((isBsl && !allowBsl) || (!isBsl && !allowSsl)) continue;
       const sideTag = isBsl ? "BSL" : "SSL";
       segments.push({
         id: `${live.id}-live`,
@@ -2571,10 +2736,11 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       });
     }
 
-    const sweptTrails = recentSweeps.slice(0, 2);
+    const sweptTrails = allowSweptTrails ? recentSweeps.slice(0, 2) : [];
     for (const swept of sweptTrails) {
       if (swept.sweepTime == null) continue;
       const isBsl = swept.side === "buy_side";
+      if ((isBsl && !allowBsl) || (!isBsl && !allowSsl)) continue;
       segments.push({
         id: `${swept.id}-swept`,
         t1: swept.originTime,
@@ -2604,9 +2770,13 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         : 300;
     const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
 
-    let structEvents = options.structureEvents ?? [];
-    let swings = options.swings ?? [];
-    let pd = options.premiumDiscount ?? null;
+    const structParam = options.indicatorParams?.structure;
+    const customStructActive = Boolean(
+      structParam && (structParam.swingLen > 0 || structParam.maxEvents !== 10),
+    );
+    let structEvents = customStructActive ? [] : (options.structureEvents ?? []);
+    let swings = customStructActive ? [] : (options.swings ?? []);
+    let pd = customStructActive ? null : (options.premiumDiscount ?? null);
 
     if (structEvents.length === 0 && candles && candles.length >= 20) {
       const ohlc = candles.map((c) => ({
@@ -2617,12 +2787,15 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
         close: c.close,
         volume: c.volume,
       }));
-      const swingLen = defaultSwingLength(options.timeframe ?? "h1");
+      const swingLen =
+        structParam && structParam.swingLen > 0
+          ? structParam.swingLen
+          : defaultSwingLength(options.timeframe ?? "h1");
       const computedSwings = detectSwings(ohlc, swingLen);
       swings = computedSwings;
       structEvents = detectBosChoch(ohlc, computedSwings, {
         decimals: options.decimals ?? 5,
-        maxEvents: 10,
+        maxEvents: structParam?.maxEvents ?? 10,
       }).map((ev) => ({
         type: ev.type,
         direction: ev.direction,
@@ -2709,6 +2882,9 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       const isBull = ev.direction === "bull";
       const isMss = ev.type === "mss";
       const isChoch = ev.type === "choch";
+      if (isMss && structParam?.showMss === false) continue;
+      if (isChoch && structParam?.showChoch === false) continue;
+      if (!isMss && !isChoch && structParam?.showBos === false) continue;
       const color = isMss
         ? isDark
           ? isBull ? "#22D3EE" : "#F59E0B"
@@ -2740,7 +2916,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
       });
     }
 
-    if (pd && typeof pd.equilibrium === "number" && Number.isFinite(pd.equilibrium) && pd.equilibrium > 0 && lastCandle) {
+    if (structParam?.showEq50 !== false && pd && typeof pd.equilibrium === "number" && Number.isFinite(pd.equilibrium) && pd.equilibrium > 0 && lastCandle) {
       const eq = pd.equilibrium;
       const eqColor = isDark ? "#A78BFA" : "#7C3AED";
       const eqProx = proxScale ? computePriceProximity(eq, eq, proxScale) : 0.7;
@@ -2801,15 +2977,17 @@ export type CleanBandsOptions = {
   }>;
   indicators?: IndicatorVisibility;
   isDark?: boolean;
+  indicatorParams?: IndicatorParams;
 };
 
 export function buildCleanBands(options: CleanBandsOptions): TradingBand[] {
   const { lines } = options;
   const isDark = options.isDark ?? true;
   if (!lines || lines.length === 0) return [];
+  if (options.indicatorParams?.vwap?.showCloud === false) return [];
 
-  const upper = lines.find((l) => l.key.includes("vwap-upper"));
-  const lower = lines.find((l) => l.key.includes("vwap-lower"));
+  const upper = lines.find((l) => l.key === "vwap-upper");
+  const lower = lines.find((l) => l.key === "vwap-lower");
 
   if (upper?.data && lower?.data && upper.data.length >= 2 && lower.data.length >= 2) {
     return [

@@ -192,4 +192,20 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
     expect(s1Seg.color).toBe("#DC2626");
     expect(pSeg.labelBgColor).toBe("rgba(255, 255, 255, 0.88)");
   });
+
+  it("propagates textScale (compact / standard / large) to AuroraTheme and preserves it across template switches", () => {
+    const compact = resolveChartTheme(true, { ...DEFAULT_CHART_APPEARANCE, textScale: "compact" });
+    const standard = resolveChartTheme(true, { ...DEFAULT_CHART_APPEARANCE, textScale: "standard" });
+    const large = resolveChartTheme(true, { ...DEFAULT_CHART_APPEARANCE, textScale: "large" });
+
+    expect(compact.textScale).toBe(1.0);
+    expect(standard.textScale).toBe(1.09);
+    expect(large.textScale).toBe(1.18);
+
+    const switched = applyChartAppearanceTemplate(
+      { ...DEFAULT_CHART_APPEARANCE, textScale: "large" },
+      "monochrome_paper",
+    );
+    expect(switched.textScale).toBe("large");
+  });
 });
