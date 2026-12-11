@@ -37,6 +37,10 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
+  FROSTED_POPOVER_SURFACE,
+  FROSTED_TOOLTIP_SURFACE,
+} from '@/components/panelui/frosted-surface';
+import {
   clamp,
   coverSize,
   dragFade,
@@ -1781,7 +1785,8 @@ function ViewerOverlay({
               onClick={onRequestClose}
               aria-label={closeLabel}
               className={cn(
-                'inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-background/85 text-foreground backdrop-blur-md hover:bg-background transition-colors cursor-pointer',
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-card/90 dark:hover:bg-popover/90 transition-colors cursor-pointer',
+                FROSTED_TOOLTIP_SURFACE,
                 open ? 'pointer-events-auto' : 'pointer-events-none',
               )}
             >
@@ -1795,7 +1800,8 @@ function ViewerOverlay({
             <div
               data-viewer-chrome=""
               className={cn(
-                'rounded-full border border-border-subtle bg-background/85 px-3 py-1.5 text-xs sm:text-sm font-mono font-medium tabular-nums text-foreground backdrop-blur-md',
+                'rounded-full px-3 py-1.5 text-xs sm:text-sm font-mono font-medium tabular-nums',
+                FROSTED_TOOLTIP_SURFACE,
                 open ? 'pointer-events-auto' : 'pointer-events-none',
               )}
             >
@@ -1808,7 +1814,8 @@ function ViewerOverlay({
           <div
             data-viewer-chrome=""
             className={cn(
-              'inline-flex items-center gap-0.5 rounded-full border border-border-subtle bg-background/85 p-1 text-foreground backdrop-blur-md',
+              'inline-flex items-center gap-0.5 rounded-full p-1',
+              FROSTED_TOOLTIP_SURFACE,
               open ? 'pointer-events-auto' : 'pointer-events-none',
             )}
           >
@@ -1855,7 +1862,8 @@ function ViewerOverlay({
               disabled={sign === 1 ? page <= 0 : page >= count - 1}
               aria-label="Ảnh trước"
               className={cn(
-                'absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-full border border-border-subtle bg-background/85 text-foreground backdrop-blur-md hover:bg-background disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer',
+                'absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-full hover:bg-card/90 dark:hover:bg-popover/90 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer',
+                FROSTED_TOOLTIP_SURFACE,
                 open ? 'pointer-events-auto' : 'pointer-events-none',
               )}
             >
@@ -1872,7 +1880,8 @@ function ViewerOverlay({
               disabled={sign === 1 ? page >= count - 1 : page <= 0}
               aria-label="Ảnh tiếp theo"
               className={cn(
-                'absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-full border border-border-subtle bg-background/85 text-foreground backdrop-blur-md hover:bg-background disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer',
+                'absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-full hover:bg-card/90 dark:hover:bg-popover/90 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer',
+                FROSTED_TOOLTIP_SURFACE,
                 open ? 'pointer-events-auto' : 'pointer-events-none',
               )}
             >
@@ -1891,7 +1900,10 @@ function ViewerOverlay({
           <div
             ref={captionRef}
             data-viewer-chrome=""
-            className="absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-background/85 px-4 py-3 text-center text-sm leading-relaxed text-foreground backdrop-blur-md text-balance pointer-events-auto"
+            className={cn(
+              'absolute inset-x-4 bottom-4 mx-auto max-w-2xl rounded-2xl px-4 py-3 text-center text-sm leading-relaxed text-balance pointer-events-auto',
+              FROSTED_POPOVER_SURFACE,
+            )}
           >
             {currentItem?.caption}
           </div>

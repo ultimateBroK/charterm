@@ -58,6 +58,13 @@
  */
 import type { ComponentProps, MouseEventHandler, ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_INSET_PANEL_SURFACE,
+  FROSTED_INSET_SHELL_SURFACE,
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CHROME,
+} from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -99,13 +106,13 @@ const frameVariants = tv({
     action: 'col-start-2 row-span-2 row-start-1 text-sm text-muted-foreground',
     // The panel's shape follows the root's variant, read from its data attribute.
     panel: [
-      'flex flex-col divide-y overflow-hidden bg-card text-card-foreground',
+      'flex flex-col divide-y overflow-hidden text-card-foreground',
       // A band holds one figure, not a list of rows, so nothing in it is ruled off.
       'group-data-[variant=band]/frame:divide-y-0',
-      'group-data-[variant=default]/frame:rounded-t-xl group-data-[variant=default]/frame:border-t',
-      'group-data-[variant=plain]/frame:rounded-xl group-data-[variant=plain]/frame:border group-data-[variant=plain]/frame:shadow-xs',
-      'group-data-[variant=inset]/frame:rounded-xl group-data-[variant=inset]/frame:bg-popover group-data-[variant=inset]/frame:text-popover-foreground group-data-[variant=inset]/frame:shadow-xs',
-      'group-data-[variant=band]/frame:rounded-xl group-data-[variant=band]/frame:border group-data-[variant=band]/frame:shadow-xs',
+      'group-data-[variant=default]/frame:rounded-t-xl group-data-[variant=default]/frame:border-t group-data-[variant=default]/frame:border-border/75 group-data-[variant=default]/frame:bg-card/82 dark:group-data-[variant=default]/frame:bg-white/[0.045]',
+      `group-data-[variant=plain]/frame:rounded-xl ${FROSTED_CARD_SURFACE}`,
+      `group-data-[variant=inset]/frame:rounded-xl group-data-[variant=inset]/frame:text-popover-foreground ${FROSTED_INSET_PANEL_SURFACE}`,
+      `group-data-[variant=band]/frame:rounded-xl ${FROSTED_PANEL_CARD}`,
     ],
     row: 'flex w-full items-center gap-3 px-3.5 py-2.5 text-start',
     rowPressable: [
@@ -131,20 +138,17 @@ const frameVariants = tv({
     variant: {
       default: {
         // `overflow-hidden` is what gives the panel the shell's bottom corners.
-        root: 'overflow-hidden rounded-2xl border bg-muted',
+        root: `overflow-hidden rounded-2xl border border-border/80 ${FROSTED_PANEL_CHROME}`,
       },
       plain: {},
       band: {
-        root: 'rounded-2xl bg-muted p-1 dark:bg-secondary/70 dark:ring-1 dark:ring-border/50',
+        root: `rounded-2xl p-1 border border-border/75 ${FROSTED_PANEL_CHROME}`,
       },
       inset: {
-        // The band is the popover surface with black mixed in, so it is the
+        // The band is the frosted surface with black mixed in, so it is the
         // darker of the two in either theme, which a step on a grey scale
         // cannot promise: those run darker one way and lighter the other.
-        root: [
-          'rounded-2xl p-1.5 ring-1 ring-foreground/[0.06]',
-          'bg-[color-mix(in_oklab,var(--popover),black_5%)] dark:bg-[color-mix(in_oklab,var(--popover),black_14%)]',
-        ],
+        root: `rounded-2xl p-1.5 ${FROSTED_INSET_SHELL_SURFACE}`,
       },
     },
   },

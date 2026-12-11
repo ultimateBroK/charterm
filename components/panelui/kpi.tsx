@@ -48,6 +48,7 @@ import { tv } from '@/lib/utils';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
+import { FROSTED_CARD_SURFACE } from '@/components/panelui/frosted-surface';
 import { Progress, type ProgressSize } from './progress';
 
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */
@@ -84,8 +85,8 @@ const kpiVariants = tv({
   variants: {
     surface: {
       true: {
-        root: 'rounded-xl border bg-card p-3.5 text-card-foreground',
-        group: 'rounded-xl border bg-card p-3.5 text-card-foreground',
+        root: `rounded-xl p-3.5 ${FROSTED_CARD_SURFACE}`,
+        group: `rounded-xl p-3.5 ${FROSTED_CARD_SURFACE}`,
       },
     },
     color: {

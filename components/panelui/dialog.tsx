@@ -130,7 +130,7 @@ const dialogVariants = tv({
     // side, and a heading or a row reaching into it shows through the thumb.
     list: '-mx-2 flex flex-col outline-none',
     listGroup: 'flex flex-col [&+&]:mt-2',
-    listGroupLabel: 'sticky top-0 z-10 bg-card/95 dark:bg-card/95 px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
+    listGroupLabel: 'sticky top-0 z-10 bg-card/72 dark:bg-popover/68 backdrop-blur-md px-2 pb-1.5 pt-2 text-xs font-medium text-muted-foreground',
     listItem: [
       'flex h-10 shrink-0 cursor-pointer select-none items-center gap-3 rounded-xl px-2 text-sm outline-none',
       // Room for the pinned heading above it when the arrow keys scroll it into view.

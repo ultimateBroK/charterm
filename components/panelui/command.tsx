@@ -62,6 +62,7 @@ import {
 } from 'react';
 import { tv } from '@/lib/utils';
 import {
+  FROSTED_CARD_SURFACE,
   FROSTED_POPOVER_SURFACE,
   FROSTED_WINDOW_SURFACE,
 } from '@/components/panelui/frosted-surface';
@@ -213,7 +214,7 @@ const commandVariants = tv({
         footer: 'h-11 bg-muted/30 px-3',
       },
       inline: {
-        root: 'rounded-2xl border bg-card shadow-xs',
+        root: `rounded-2xl ${FROSTED_CARD_SURFACE}`,
         inputRow: 'h-12 px-4',
         inputIcon: 'size-4',
         input: 'text-sm',

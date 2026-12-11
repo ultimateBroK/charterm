@@ -60,7 +60,10 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
-import { FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_POPOVER_SURFACE,
+} from '@/components/panelui/frosted-surface';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/panelui/spinner';
 
@@ -106,7 +109,7 @@ const comboboxVariants = tv({
       'data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
       'motion-reduce:transition-none',
     ],
-    inline: 'mt-2 flex flex-col max-h-80 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-sm',
+    inline: `mt-2 flex flex-col max-h-80 overflow-hidden rounded-xl ${FROSTED_CARD_SURFACE}`,
     list: 'min-h-0 flex-1 max-h-[min(20rem,calc(var(--available-height,20rem)-2px))] scroll-py-1 overflow-y-auto overscroll-contain p-1.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
     item: [
       'flex min-h-10 cursor-default items-center gap-2.5 rounded-lg px-3 py-2 outline-none select-none',

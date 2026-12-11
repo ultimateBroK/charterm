@@ -31,6 +31,9 @@ import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { createContext, useContext, useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import {
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -46,11 +49,11 @@ const choiceCardsVariants = tv({
   slots: {
     root: 'grid w-full grid-cols-(--choice-columns) gap-2 data-disabled:opacity-50',
     item: [
-      'group/choice relative flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-[18px] p-1.5 text-start outline-none select-none',
-      'bg-muted/60 transition-[background-color,box-shadow] duration-200 hover:bg-muted',
+      `group/choice relative flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-[18px] p-1.5 text-start outline-none select-none ${FROSTED_PANEL_CARD_INTERACTIVE}`,
+      'transition-[background-color,border-color,box-shadow] duration-200',
       // The ring stands clear of the card, so it never sits on the picture. It
       // is an outline, whose gap is see-through on whatever surface holds it.
-      'outline-offset-2 data-checked:bg-muted data-checked:outline-2 data-checked:outline-solid data-checked:outline-(--choice)',
+      'outline-offset-2 data-checked:border-primary/45 data-checked:bg-primary/[0.09] dark:data-checked:bg-primary/[0.12] data-checked:outline-2 data-checked:outline-solid data-checked:outline-(--choice)',
       'focus-visible:ring-2 focus-visible:ring-ring',
       'data-disabled:cursor-not-allowed data-disabled:opacity-50',
     ],

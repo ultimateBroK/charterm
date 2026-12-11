@@ -42,7 +42,7 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
 import type { ComponentProps, ReactNode } from 'react';
 import { tv } from '@/lib/utils';
-import { FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
+import { FROSTED_GLASS_FILL, FROSTED_POPOVER_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -93,7 +93,7 @@ const selectVariants = tv({
     variant: {
       default: {
         trigger:
-          'rounded-lg border border-border bg-card/75 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:bg-accent/65 hover:border-border-strong data-popup-open:border-ring dark:bg-input/30 dark:hover:bg-input/48',
+          `rounded-lg border border-border ${FROSTED_GLASS_FILL} shadow-[var(--btn-frosted-shadow)] hover:bg-accent/65 hover:border-border-strong data-popup-open:border-ring dark:hover:bg-input/48`,
       },
       ghost: {
         trigger:
@@ -101,7 +101,7 @@ const selectVariants = tv({
       },
       pill: {
         trigger:
-          'rounded-full border border-border bg-card/75 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:bg-accent/75 hover:border-border-strong data-popup-open:bg-accent/80 dark:bg-input/30 dark:hover:bg-input/48',
+          `rounded-full border border-border ${FROSTED_GLASS_FILL} shadow-[var(--btn-frosted-shadow)] hover:bg-accent/75 hover:border-border-strong data-popup-open:bg-accent/80 dark:hover:bg-input/48`,
       },
     },
     size: {

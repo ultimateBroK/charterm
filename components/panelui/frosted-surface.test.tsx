@@ -3,11 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
+import { Card } from "./card";
 import { Dialog } from "./dialog";
 import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_DOCK_SURFACE,
   FROSTED_GLASS_FILL,
   FROSTED_INSET_PANEL_SURFACE,
   FROSTED_INSET_SHELL_SURFACE,
+  FROSTED_NAVRAIL_FLYOUT_SURFACE,
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CARD_ACTIVE,
   FROSTED_PANEL_CARD_BULL_ACTIVE,
@@ -16,6 +20,7 @@ import {
   FROSTED_PANEL_CHIP,
   FROSTED_PANEL_CHIP_ACTIVE,
   FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_SUBCARD,
   FROSTED_POPOVER_SURFACE,
   FROSTED_TOOLTIP_SURFACE,
   FROSTED_TS_CHART_TOOLTIP_VARS,
@@ -38,6 +43,47 @@ const SHARED_OVERLAY_PRIMITIVES = [
   "components/panelui/avatar.tsx",
   "components/panelui/inspector.tsx",
   "components/panelui/popover.tsx",
+  "components/panelui/card.tsx",
+  "components/panelui/tilt-card.tsx",
+  "components/panelui/frame.tsx",
+  "components/panelui/choice-cards.tsx",
+  "components/panelui/dot-matrix.tsx",
+  "components/panelui/image-viewer/index.tsx",
+  "components/panelui/nav-rail/index.tsx",
+  "components/panelui/toolbar.tsx",
+  "components/panelui/kpi.tsx",
+  "components/panelui/pagination/index.tsx",
+  "components/panelui/line-chart/index.tsx",
+  "components/panelui/area-chart.tsx",
+  "components/panelui/bar-chart.tsx",
+  "components/panelui/mirror-area-chart/index.tsx",
+  "components/panelui/radar-chart/index.tsx",
+  "components/panelui/heatmap-chart/index.tsx",
+  "components/panelui/candlestick-chart/index.tsx",
+  "components/gauge/tooltip.tsx",
+  "components/shell/rail-nav.tsx",
+] as const;
+
+const CONSUMER_FROSTED_SURFACE_FILES = [
+  "components/desk/orb/orb-indicator-hud.tsx",
+  "components/desk/mtf-hud.tsx",
+  "components/panels/terminal-canvas/replay-toolbar.tsx",
+  "components/charts/aurora/drawing-toolbar.tsx",
+  "components/desk/playbook/playbook-funnel-view.tsx",
+  "components/desk/playbook/playbook-command-deck.tsx",
+  "components/desk/playbook/audit-live-deck.tsx",
+  "components/desk/trade-journal-page.tsx",
+  "components/desk/correlation-panel.tsx",
+  "components/desk/session-timeline.tsx",
+  "components/mt5/open-positions-table.tsx",
+  "components/mt5/mt5-dashboard.tsx",
+  "components/shell/desk-shell.tsx",
+  "components/shell/command-bar.tsx",
+  "components/assistant-ui/tool-group.tsx",
+  "components/assistant-ui/composer-queue.tsx",
+  "toolkit/forex/propr-render.tsx",
+  "toolkit/forex/trading-tool-renders.tsx",
+  "toolkit/forex/panels/levels-panel.tsx",
 ] as const;
 
 const CONSUMER_WINDOW_FILES = [
@@ -67,7 +113,10 @@ describe("Shared frosted-glass window surface framework", () => {
 
   it("exports semantic frosted surface tokens and tv() helper without legacy glass-* names", () => {
     const tokens = [
+      FROSTED_DOCK_SURFACE,
+      FROSTED_CARD_SURFACE,
       FROSTED_GLASS_FILL,
+      FROSTED_NAVRAIL_FLYOUT_SURFACE,
       FROSTED_WINDOW_SURFACE,
       FROSTED_INSET_SHELL_SURFACE,
       FROSTED_INSET_PANEL_SURFACE,
@@ -75,6 +124,7 @@ describe("Shared frosted-glass window surface framework", () => {
       FROSTED_TOOLTIP_SURFACE,
       FROSTED_PANEL_CHROME,
       FROSTED_PANEL_CARD,
+      FROSTED_PANEL_SUBCARD,
       FROSTED_PANEL_CARD_INTERACTIVE,
       FROSTED_PANEL_CARD_ACTIVE,
       FROSTED_PANEL_CARD_BULL_ACTIVE,
@@ -87,12 +137,29 @@ describe("Shared frosted-glass window surface framework", () => {
       expect(token.length).toBeGreaterThan(0);
       expect(token).not.toMatch(/glass-surface|glass-inset|glass-elevated|liquid-glass/);
     }
+    for (const dockMatched of [
+      FROSTED_DOCK_SURFACE,
+      FROSTED_CARD_SURFACE,
+      FROSTED_GLASS_FILL,
+      FROSTED_POPOVER_SURFACE,
+      FROSTED_TOOLTIP_SURFACE,
+    ]) {
+      expect(dockMatched).toContain("bg-card/72 dark:bg-popover/68");
+      expect(dockMatched).toContain("backdrop-blur-md");
+      expect(dockMatched).toContain("backdrop-saturate-150");
+    }
+    expect(FROSTED_WINDOW_SURFACE).toContain("frosted-host");
+    expect(FROSTED_WINDOW_SURFACE).toContain("backdrop-blur-2xl");
+    expect(FROSTED_CARD_SURFACE).toContain("frosted-card");
+    expect(frostedSurfaceVariants({ tier: "dock" })).toContain("ring-border-strong/75");
+    expect(frostedSurfaceVariants({ tier: "card" })).toContain("backdrop-blur-md");
     expect(frostedSurfaceVariants({ tier: "window" })).toContain("backdrop-blur-2xl");
     expect(frostedSurfaceVariants({ tier: "popover" })).toContain("var(--popover-frosted-shadow)");
     expect(frostedSurfaceVariants({ tier: "tooltip" })).toContain("backdrop-blur-md");
 
     for (const cardToken of [
       FROSTED_PANEL_CARD,
+      FROSTED_PANEL_SUBCARD,
       FROSTED_PANEL_CARD_INTERACTIVE,
       FROSTED_PANEL_CARD_ACTIVE,
       FROSTED_PANEL_CARD_BULL_ACTIVE,
@@ -114,7 +181,20 @@ describe("Shared frosted-glass window surface framework", () => {
     }
   });
 
-  it("renders Dialog.Content inset and plain variants with frosted window surface classes", () => {
+  it("renders Card and Dialog.Content inset and plain variants with unified dock frosted surface classes", () => {
+    const cardHtml = renderToString(
+      <Card>
+        <Card.Header>
+          <Card.Title>Frosted Card</Card.Title>
+        </Card.Header>
+        <Card.Content>Body</Card.Content>
+      </Card>,
+    );
+    expect(cardHtml).toContain("bg-card/72");
+    expect(cardHtml).toContain("dark:bg-popover/68");
+    expect(cardHtml).toContain("backdrop-blur-md");
+    expect(cardHtml).toContain("backdrop-saturate-150");
+
     const insetHtml = renderToString(
       <Dialog>
         <Dialog.Content inline variant="inset">
@@ -135,9 +215,20 @@ describe("Shared frosted-glass window surface framework", () => {
         </Dialog.Content>
       </Dialog>,
     );
+    expect(plainHtml).toContain("bg-card/84");
+    expect(plainHtml).toContain("dark:bg-popover/82");
     expect(plainHtml).toContain("backdrop-blur-2xl");
     expect(plainHtml).toContain("backdrop-saturate-150");
     expect(plainHtml).toContain("var(--window-frosted-shadow)");
+  });
+
+  it("ensures Toast does not override FROSTED_POPOVER_SURFACE with opaque bg-card/96", () => {
+    const toastSrc = readFileSync(
+      join(process.cwd(), "components/panelui/toast/index.tsx"),
+      "utf8",
+    );
+    expect(toastSrc).not.toContain("bg-card/96");
+    expect(toastSrc).not.toContain("dark:bg-popover/96");
   });
 
   it("wires inner-card frosted surface tokens in ChartSettingsDialog and ChartTemplateButton", () => {
@@ -148,6 +239,28 @@ describe("Shared frosted-glass window surface framework", () => {
       const src = readFileSync(join(process.cwd(), rel), "utf8");
       expect(src).toContain("@/components/panelui/frosted-surface");
     }
+  });
+
+  it("wires consumer HUDs, cards, and toolkit panels to frosted-surface tokens without opaque overrides", () => {
+    for (const rel of CONSUMER_FROSTED_SURFACE_FILES) {
+      const src = readFileSync(join(process.cwd(), rel), "utf8");
+      expect(src, `${rel} must import @/components/panelui/frosted-surface`).toContain(
+        "@/components/panelui/frosted-surface",
+      );
+    }
+    const lineChartSrc = readFileSync(
+      join(process.cwd(), "components/panelui/line-chart/index.tsx"),
+      "utf8",
+    );
+    expect(lineChartSrc).toContain("FROSTED_TS_CHART_TOOLTIP_VARS");
+    expect(lineChartSrc).not.toContain("[--ts-chart-tooltip-background:var(--popover)]");
+
+    const threadListSrc = readFileSync(
+      join(process.cwd(), "components/assistant-ui/thread-list.tsx"),
+      "utf8",
+    );
+    expect(threadListSrc).toContain("backdrop-blur-md");
+    expect(threadListSrc).not.toContain("bg-card/95");
   });
 
   it("contains zero manual duplicated frosted-window strings or opaque bg-popover/bg-background overrides on overlay tags in consumer windows", () => {

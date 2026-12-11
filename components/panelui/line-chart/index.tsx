@@ -70,6 +70,7 @@ import { tv } from 'tailwind-variants';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
+import { FROSTED_TS_CHART_TOOLTIP_VARS } from '@/components/panelui/frosted-surface';
 import { lineDomain, readValue, tickIndexes } from './line-scale';
 
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */
@@ -135,7 +136,7 @@ const lineChartVariants = tv({
     plot: 'relative col-start-1 row-start-2 w-full',
     // `pan-y` hands a vertical drag to the page and a sideways one to the chart.
     chart:
-      'absolute! inset-0 touch-pan-y rounded-lg text-xs [--ts-chart-tooltip-background:var(--popover)] [--ts-chart-tooltip-border-radius:var(--radius-xl)] [--ts-chart-tooltip-border:1px_solid_var(--border)] [--ts-chart-tooltip-color:var(--popover-foreground)] [--ts-chart-tooltip-shadow:var(--shadow-lg)] [&_svg]:rounded-lg [&_svg]:outline-none [&_svg:focus-visible]:ring-2 [&_svg:focus-visible]:ring-ring',
+      `absolute! inset-0 touch-pan-y rounded-lg text-xs ${FROSTED_TS_CHART_TOOLTIP_VARS} [&_svg]:rounded-lg [&_svg]:outline-none [&_svg:focus-visible]:ring-2 [&_svg:focus-visible]:ring-ring`,
     skeleton: 'pointer-events-none absolute overflow-hidden rounded-full bg-muted',
     sweep:
       'absolute inset-y-0 left-0 w-2/5 bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--chart-1)_55%,transparent),transparent)] motion-reduce:hidden',

@@ -37,6 +37,7 @@
  */
 import type { ComponentProps } from 'react';
 import { tv } from '@/lib/utils';
+import { FROSTED_CARD_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -46,7 +47,7 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 
 const cardVariants = tv({
   slots: {
-    root: 'group/card flex flex-col rounded-xl border bg-card text-card-foreground shadow-xs',
+    root: `group/card flex flex-col rounded-xl ${FROSTED_CARD_SURFACE}`,
     header: [
       'grid auto-rows-min grid-cols-[minmax(0,1fr)] items-start gap-x-4 gap-y-1 p-4',
       'has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]',
@@ -76,7 +77,7 @@ const cardVariants = tv({
        */
       panel: {
         footer:
-          'mt-auto rounded-b-[calc(var(--radius-xl)-1px)] border-t bg-muted/60 px-4 py-3 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:py-2.5',
+          'mt-auto rounded-b-[calc(var(--radius-xl)-1px)] border-t border-border/75 bg-muted/45 dark:bg-white/[0.03] px-4 py-3 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:py-2.5',
       },
     },
   },

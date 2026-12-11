@@ -70,6 +70,7 @@
 import { Children, createContext, useCallback, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
 import { cn } from '@/lib/utils';
+import { FROSTED_GLASS_FILL } from '@/components/panelui/frosted-surface';
 import {
   clampPage,
   paginationRange,
@@ -102,8 +103,8 @@ const paginationVariants = tv({
     ],
     nav: [
       'relative inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap px-2 font-medium tabular-nums outline-none select-none',
-      'border border-border-subtle/80 bg-card/65 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none',
-      'hover:border-border-strong hover:bg-accent/75 hover:text-accent-foreground dark:bg-input/25 dark:hover:bg-input/45',
+      `border border-border-subtle/80 ${FROSTED_GLASS_FILL} text-foreground shadow-[var(--btn-frosted-shadow)] transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none`,
+      'hover:border-border-strong hover:bg-accent/75 hover:text-accent-foreground dark:hover:bg-input/45',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       'aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-border-subtle/80 aria-disabled:hover:bg-card/65 aria-disabled:hover:text-foreground',
       '[&_svg]:pointer-events-none [&_svg]:shrink-0',

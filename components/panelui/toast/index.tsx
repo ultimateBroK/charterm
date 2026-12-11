@@ -81,7 +81,7 @@ const toastVariants = tv({
       'group/toast absolute z-[calc(100-var(--toast-index))] transform-gpu select-none',
       'w-fit min-w-[min(14rem,100%)] max-w-full',
       'data-[position$=right]:right-0 data-[position$=left]:left-0 data-[position$=center]:inset-x-0 data-[position$=center]:mx-auto',
-      `rounded-xl ${FROSTED_POPOVER_SURFACE} bg-card/96 dark:bg-popover/96`,
+      `rounded-xl ${FROSTED_POPOVER_SURFACE}`,
       '[--gap:0.5rem] [--peek:0.45rem] [--shrink:calc(var(--toast-index)*0.045)]',
       // Frontmost and expanded toasts size to their content so text is never height-clamped or clipped;
       // collapsed behind-toasts match the frontmost box cleanly.

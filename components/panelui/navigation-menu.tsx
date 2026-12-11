@@ -62,7 +62,10 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
-import { FROSTED_GLASS_FILL } from '@/components/panelui/frosted-surface';
+import {
+  FROSTED_DOCK_SURFACE,
+  FROSTED_GLASS_FILL,
+} from '@/components/panelui/frosted-surface';
 
 /** How the menu is drawn: a floating pill, a full header, or a dock. */
 export type NavigationMenuVariant = 'island' | 'bar' | 'dock';
@@ -181,7 +184,7 @@ const navigationMenuVariants = tv({
     // It overlaps the bar's lower edge by a pixel, over the bar's border, so the two
     // read as one surface; tucking it away clips it from the bottom up into that edge.
     status: [
-      'absolute top-[calc(var(--navigation-menu-bar-h)-1px)] left-1/2 z-20 flex h-9 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-b-2xl bg-popover px-3.5 text-[13px] whitespace-nowrap text-foreground',
+      `absolute top-[calc(var(--navigation-menu-bar-h)-1px)] left-1/2 z-20 flex h-9 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-b-2xl px-3.5 text-[13px] whitespace-nowrap text-foreground ${FROSTED_GLASS_FILL}`,
       'border-x border-b border-foreground/[0.07] dark:border-foreground/10',
       "before:pointer-events-none before:absolute before:top-0 before:right-full before:size-3 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.7rem,var(--popover)_calc(0.7rem+0.5px))] before:content-['']",
       "after:pointer-events-none after:absolute after:top-0 after:left-full after:size-3 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.7rem,var(--popover)_calc(0.7rem+0.5px))] after:content-['']",
@@ -242,10 +245,9 @@ const navigationMenuVariants = tv({
         root: 'w-fit max-w-full flex-col items-center',
         positioner: 'drop-shadow-[0_6px_14px_rgb(0_0_0/0.12)]',
         bar: [
-          'h-14 gap-1.5 rounded-[28px] bg-popover p-2 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_4px_12px_-6px_rgb(0_0_0/0.14)]',
-          'ring-1 ring-foreground/[0.07] dark:ring-foreground/10',
+          `h-14 gap-1.5 rounded-[28px] p-2 ${FROSTED_DOCK_SURFACE}`,
           // Open, the popup underneath is the surface, so the bar gives up its own.
-          'group-data-open/navigation-menu:bg-transparent group-data-open/navigation-menu:shadow-none group-data-open/navigation-menu:ring-0',
+          'group-data-open/navigation-menu:bg-transparent group-data-open/navigation-menu:shadow-none group-data-open/navigation-menu:ring-0 group-data-open/navigation-menu:backdrop-blur-none',
         ],
         link: 'h-10 px-4 text-[15px]',
         // A trigger is a control rather than a destination, so it keeps a fill of its own.
@@ -263,9 +265,8 @@ const navigationMenuVariants = tv({
         root: 'w-fit max-w-full flex-col items-center',
         positioner: 'drop-shadow-[0_6px_14px_rgb(0_0_0/0.12)]',
         bar: [
-          'h-16 gap-1 rounded-[24px] bg-popover p-2 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_4px_12px_-6px_rgb(0_0_0/0.14)]',
-          'ring-1 ring-foreground/[0.07] dark:ring-foreground/10',
-          'group-data-open/navigation-menu:bg-transparent group-data-open/navigation-menu:shadow-none group-data-open/navigation-menu:ring-0',
+          `h-16 gap-1 rounded-[24px] p-2 ${FROSTED_DOCK_SURFACE}`,
+          'group-data-open/navigation-menu:bg-transparent group-data-open/navigation-menu:shadow-none group-data-open/navigation-menu:ring-0 group-data-open/navigation-menu:backdrop-blur-none',
         ],
         highlight: 'rounded-[16px]',
         // Never scrolled, so the labels floating above the icons are not clipped.

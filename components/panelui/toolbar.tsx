@@ -55,6 +55,10 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import {
+  FROSTED_DOCK_SURFACE,
+  FROSTED_TOOLTIP_SURFACE,
+} from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -107,17 +111,17 @@ const toolbarVariants = tv({
       'only:me-0 only:opacity-100 motion-reduce:transition-none',
     ],
     tooltip: [
-      'flex origin-(--transform-origin) items-center gap-2 rounded-lg bg-foreground px-2 py-1 text-xs font-medium text-background shadow-md',
+      `flex origin-(--transform-origin) items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium ${FROSTED_TOOLTIP_SURFACE}`,
       'transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:opacity-0',
       'data-instant:duration-0 motion-reduce:transition-none',
     ],
-    kbd: 'rounded bg-background/15 px-1 font-sans text-[11px] tabular-nums text-background/80',
+    kbd: 'rounded border border-border/70 bg-muted/70 px-1 font-sans text-[11px] tabular-nums text-muted-foreground',
   },
   variants: {
     variant: {
       floating: {
         root: [
-          'rounded-[calc(var(--toolbar-radius)+var(--toolbar-pad))] border border-border bg-card/82 backdrop-blur-md p-(--toolbar-pad) text-popover-foreground shadow-[var(--btn-frosted-shadow)] dark:bg-input/30',
+          `rounded-[calc(var(--toolbar-radius)+var(--toolbar-pad))] p-(--toolbar-pad) ${FROSTED_DOCK_SURFACE}`,
         ],
       },
       inline: {},

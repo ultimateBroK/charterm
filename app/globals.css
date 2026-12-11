@@ -1413,3 +1413,15 @@ main[data-chart-fullscreen="true"],
   }
 }
 
+/* Prevent double backdrop-filter compositing artifacts and color blotches when
+   standalone cards/frames sit inside a frosted window (Sheet, Dialog, Popover). */
+.frosted-host .frosted-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  background-color: color-mix(in oklab, var(--card) 82%, transparent);
+}
+.dark .frosted-host .frosted-card {
+  background-color: oklch(1 0 0 / 0.045);
+}
+

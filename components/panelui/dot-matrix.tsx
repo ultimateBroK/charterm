@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 
 const GRID = 5;
 const CENTER = (GRID - 1) / 2;
@@ -315,7 +316,8 @@ export function DeskLoadingState({
   return (
     <div
       className={cn(
-        "border border-border/70 bg-card flex min-h-48 flex-col items-center justify-center gap-3.5 rounded-2xl p-8 shadow-xs transition-colors duration-150",
+        "flex min-h-48 flex-col items-center justify-center gap-3.5 rounded-2xl p-8 transition-colors duration-150",
+        FROSTED_CARD_SURFACE,
         className,
       )}
       role="status"

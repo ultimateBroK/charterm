@@ -4,6 +4,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/panelui/alert";
 import { Frame } from "@/components/panelui/frame";
+import {
+  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import { Switch } from "@/components/panelui/switch";
 
 export type ConfigTone = "primary" | "info" | "bull" | "warn";
@@ -144,5 +148,50 @@ export function ConfigCard({
         {children}
       </Frame.Panel>
     </Frame>
+  );
+}
+
+export interface ConfigSubPanelProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+  title?: React.ReactNode;
+  headerRight?: React.ReactNode;
+  headerClassName?: string;
+  bodyClassName?: string;
+}
+
+/**
+ * Shared nested sub-card inside ConfigCard / Settings panels so every grouped
+ * control block shares uniform frosted luminance and hairline border tokens.
+ */
+export function ConfigSubPanel({
+  title,
+  headerRight,
+  headerClassName,
+  bodyClassName,
+  className,
+  children,
+  ...props
+}: ConfigSubPanelProps) {
+  const hasHeader = Boolean(title || headerRight);
+  return (
+    <div
+      className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_SUBCARD, className)}
+      {...props}
+    >
+      {hasHeader && (
+        <div
+          className={cn(
+            "px-3 py-2 border-b border-border/75 flex flex-wrap items-center justify-between gap-2",
+            FROSTED_PANEL_CHROME,
+            headerClassName,
+          )}
+        >
+          <div className="text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
+            {title}
+          </div>
+          {headerRight ? <div className="shrink-0">{headerRight}</div> : null}
+        </div>
+      )}
+      <div className={cn(hasHeader ? "p-2.5" : "p-3", bodyClassName)}>{children}</div>
+    </div>
   );
 }
