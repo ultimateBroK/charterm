@@ -130,7 +130,7 @@ export function ChartTemplateButton({
         )}
       </div>
 
-      {/* Presets Grid (2 cols x 3 rows) */}
+      {/* Presets Grid (2 cols, Clean full-width footer option) */}
       <div className="grid grid-cols-2 gap-2">
         {INDICATOR_PRESET_ORDER.map((id) => {
           const meta = INDICATOR_PRESETS_META[id];
@@ -144,6 +144,7 @@ export function ChartTemplateButton({
               onClick={() => handleSelectPreset(id)}
               className={cn(
                 "min-w-0 h-auto flex-col items-start justify-start gap-1 whitespace-normal text-left p-2.5 group",
+                id === "clean" && "col-span-2",
                 isSelected
                   ? cn(FROSTED_PANEL_CARD_ACTIVE, "text-primary")
                   : FROSTED_PANEL_CARD_INTERACTIVE,

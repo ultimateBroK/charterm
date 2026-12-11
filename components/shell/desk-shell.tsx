@@ -23,6 +23,7 @@ import { ContextRail } from "./context-rail";
 import { PageTransitionStage, RouteProgressBar } from "./page-transition-stage";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { Sheet } from "@/components/panelui/sheet";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
@@ -332,7 +333,8 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
         aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
         className={cn(
-          "group absolute inset-y-0.5 right-1 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl border border-border bg-card hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity motion-reduce:transition-none",
+          "group absolute inset-y-0.5 right-1 z-10 flex flex-col items-center justify-between w-[34px] rounded-xl hover:border-primary/50 hover:bg-muted cursor-pointer select-none py-2.5 shrink-0 transition-opacity motion-reduce:transition-none",
+          FROSTED_CARD_SURFACE,
           isSidebarCollapsed
             ? "opacity-100 delay-100 duration-180"
             : "opacity-0 duration-120 pointer-events-none",

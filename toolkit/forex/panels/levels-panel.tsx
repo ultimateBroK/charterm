@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { FROSTED_PANEL_CARD, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 
 export type LevelsPanelProps = {
   pivot?: {
@@ -78,7 +79,7 @@ export function LevelsPanel({
       ) : null}
       {/* PIVOT FIBONACCI GRID */}
       {pivot ? (
-        <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2">
+        <div className={cn("rounded-xl p-3 space-y-2", FROSTED_PANEL_SUBCARD)}>
           <div className="flex flex-wrap items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
             <span>
               Pivot Fib · Auto {pivot.anchor ? `→ ${pivot.anchor}` : ""}
@@ -123,7 +124,7 @@ export function LevelsPanel({
 
       {/* SWING SUPPORTS & RESISTANCES */}
       {supports?.length || resistances?.length ? (
-        <div className="rounded-xl border border-border/50 bg-background p-3 space-y-2">
+        <div className={cn("rounded-xl p-3 space-y-2", FROSTED_PANEL_CARD)}>
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
             Swing Support & Resistance (S/R)
           </div>

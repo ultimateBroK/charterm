@@ -19,6 +19,7 @@ import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { FROSTED_CARD_SURFACE, FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
 import { Inspector } from "@/components/panelui/inspector";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
@@ -396,7 +397,7 @@ export function PlaybookFunnelView({
             }}
             className="flex-1 min-h-0 w-full flex-col items-stretch gap-1.5"
           >
-            <div className="@container/inspector flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
+            <div className={cn("@container/inspector flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl", FROSTED_CARD_SURFACE)}>
               <Inspector.Panel className="flex-1 min-h-0 min-w-0 w-auto flex flex-col rounded-none border-0 bg-transparent shadow-none ring-0">
                 {marketStages.map((stage) => {
                   const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];
@@ -531,7 +532,7 @@ export function PlaybookFunnelView({
               </Inspector.Panel>
 
               {/* Compact Action Footer inside the inspector card */}
-              <footer className="shrink-0 border-t border-border/65 bg-muted/25 px-2.5 py-[clamp(5px,0.7dvh,7px)] flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+              <footer className={cn("shrink-0 border-t border-border/65 px-2.5 py-[clamp(5px,0.7dvh,7px)] flex flex-wrap items-center justify-between gap-1.5 min-w-0", FROSTED_PANEL_CHROME)}>
                 <Badge
                   variant={passCount === marketStages.length ? "success" : "outline"}
                   size="sm"
@@ -602,7 +603,7 @@ export function PlaybookFunnelView({
             {/* Bottom Sidebar Navigation Dock: 5 Market-Read Gates */}
             <Inspector.Rail
               aria-label={isVi ? "5 tầng đọc thị trường Price Action" : "5 Price Action market read gates"}
-              className="w-full flex-row justify-between rounded-2xl border border-border/80 bg-card shadow-none ring-0 px-1.5 py-1.5 gap-1"
+              className={cn("w-full flex-row justify-between rounded-2xl px-1.5 py-1.5 gap-1", FROSTED_CARD_SURFACE)}
             >
               {marketStages.map((stage) => {
                 const meta = GATE_META[stage.stageNumber] ?? GATE_META[1];

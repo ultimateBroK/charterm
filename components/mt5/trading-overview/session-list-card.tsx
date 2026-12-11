@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
+import { Card } from "@/components/panelui/card";
 import { cn } from "@/lib/utils";
 
 export interface SessionListCardProps {
@@ -34,7 +35,7 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
   const emptySessions = allSessions.filter((s) => s.trades === 0);
 
   return (
-    <section className="bg-card/80 border border-border rounded-xl overflow-hidden min-w-0">
+    <Card as="section" className="overflow-hidden min-w-0">
       <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/75">
         <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
           {isVi ? "Phiên · UTC+7" : "Sessions · UTC+7"}
@@ -82,6 +83,6 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
           </div>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -31,6 +31,10 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_PANEL_CARD,
+} from "@/components/panelui/frosted-surface";
 import { Frame } from "@/components/panelui/frame";
 import { FunnelChart, type FunnelDatum } from "@/components/panelui/funnel-chart";
 import { Kpi } from "@/components/panelui/kpi";
@@ -158,7 +162,7 @@ export function PlaybookBacktestView({
       {/* Dedicated Historical Audit Command Bar */}
       <div
         data-testid="audit-command-bar"
-        className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-card/95 px-2.5 py-1.5 min-w-0"
+        className={cn("shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-2.5 py-1.5 min-w-0", FROSTED_CARD_SURFACE)}
       >
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-2.5 h-7 text-[12.5px] font-semibold text-primary shrink-0">
@@ -420,22 +424,22 @@ export function PlaybookBacktestView({
                   />
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono tabular-nums">
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Entry</div>
                       <div className="text-[13px] font-semibold text-foreground">{formatPlaybookPrice(selectedTrade.entryPrice, report.decimals)}</div>
                       <div className="text-[10px] text-muted-foreground">{formatSignalClock(selectedTrade.entryTimestamp)}</div>
                     </div>
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Stop Loss</div>
                       <div className="text-[13px] font-semibold text-bear">{formatPlaybookPrice(selectedTrade.stopLoss, report.decimals)}</div>
                       <div className="text-[10px] text-muted-foreground">{selectedTrade.lotSize} lot</div>
                     </div>
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">TP1 · 50%</div>
                       <div className="text-[13px] font-semibold text-bull">{formatPlaybookPrice(selectedTrade.takeProfit1, report.decimals)}</div>
                       <div className="text-[10px] text-muted-foreground">+BE</div>
                     </div>
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">TP2 · 50%</div>
                       <div className="text-[13px] font-semibold text-bull">{formatPlaybookPrice(selectedTrade.takeProfit2, report.decimals)}</div>
                       <div className="text-[10px] text-muted-foreground">{isVi ? "Thoát" : "Exit"} {formatPlaybookPrice(selectedTrade.exitPrice, report.decimals)}</div>
@@ -443,7 +447,7 @@ export function PlaybookBacktestView({
                   </div>
 
                   <div className="grid grid-cols-3 gap-1.5 font-mono tabular-nums">
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{isVi ? "Kết quả" : "Result"}</div>
                       <div className={cn("text-[13px] font-bold", selectedTrade.pnlR >= 0 ? "text-bull" : "text-bear")}>
                         {formatSignedR(selectedTrade.pnlR)}
@@ -452,7 +456,7 @@ export function PlaybookBacktestView({
                         {selectedTrade.pnlUsd >= 0 ? "+" : ""}{selectedTrade.pnlUsd.toFixed(2)} USD
                       </div>
                     </div>
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">MFE / MAE</div>
                       <div className="text-[12px] font-semibold text-bull">
                         +{formatPlaybookPrice(selectedTrade.mfePoints, report.decimals)}
@@ -467,7 +471,7 @@ export function PlaybookBacktestView({
                         ) : null}
                       </div>
                     </div>
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-1.5", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{isVi ? "Thời gian giữ" : "Hold"}</div>
                       <div className="text-[13px] font-semibold text-foreground">{btHold || `${selectedTrade.barsHeld}b`}</div>
                       <div className="text-[10px] text-muted-foreground">

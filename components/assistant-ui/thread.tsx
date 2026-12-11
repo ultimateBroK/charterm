@@ -32,7 +32,11 @@ import {
 import { Usage } from "@/components/panelui/usage";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { cn } from "@/lib/utils";
-import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_DOCK_SURFACE,
+  FROSTED_POPOVER_SURFACE,
+} from "@/components/panelui/frosted-surface";
 import { formatDateTimeSeparated } from "@/lib/time/display";
 import {
   PROVIDERS,
@@ -230,7 +234,10 @@ const ThreadScrollToBottom: FC = () => {
         tooltip={t.chat.scrollToBottom}
         variant="outline"
         size="icon"
-        className="aui-thread-scroll-to-bottom bg-popover border border-border shadow-md absolute -top-12 z-10 self-center transform-gpu transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:not-disabled:bg-accent/40 motion-reduce:transition-none"
+        className={cn(
+          "aui-thread-scroll-to-bottom absolute -top-12 z-10 self-center transform-gpu transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none motion-reduce:transition-none",
+          FROSTED_DOCK_SURFACE,
+        )}
       >
         <ArrowDownIcon className="size-4" />
       </TooltipIconButton>
@@ -771,7 +778,10 @@ const AssistantWorkingIndicator: FC = () => {
     return (
       <span
         data-slot="aui_assistant-message-indicator"
-        className="text-muted-foreground inline-flex items-center gap-2.5 py-1.5 px-3 rounded-full border border-border bg-card align-middle"
+        className={cn(
+          "text-muted-foreground inline-flex items-center gap-2.5 py-1.5 px-3 rounded-full align-middle",
+          FROSTED_CARD_SURFACE,
+        )}
       >
         <DotMatrixLoader
           pattern="loading"
@@ -1018,7 +1028,12 @@ const EditComposer: FC = () => {
       data-slot="aui_edit-composer-wrapper"
       className="mx-auto flex w-full max-w-(--thread-max-width) flex-col px-2"
     >
-      <ComposerPrimitive.Root className="aui-edit-composer-root bg-popover border border-border shadow-md ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius)">
+      <ComposerPrimitive.Root
+        className={cn(
+          "aui-edit-composer-root ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius)",
+          FROSTED_CARD_SURFACE,
+        )}
+      >
         <ComposerPrimitive.Input
           className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none"
           autoFocus

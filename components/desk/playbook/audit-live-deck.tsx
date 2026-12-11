@@ -11,6 +11,7 @@ import type { ExecutionModel } from "@/lib/signals/price-action-engine";
 import type { SignalStatsSummary, TrackedSignalView } from "@/lib/signals/signal-lifecycle";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
@@ -112,7 +113,10 @@ export function AuditLiveHeroTelemetry({
     <section
       data-testid="audit-live-hero-kpi"
       aria-label={isVi ? "Chỉ số hiệu suất Live SQLite" : "Live SQLite performance telemetry"}
-      className="shrink-0 grid grid-cols-1 @[1100px]/audit:grid-cols-[minmax(15rem,1.25fr)_minmax(0,2.75fr)] divide-y @[1100px]/audit:divide-y-0 @[1100px]/audit:divide-x divide-border/60 overflow-hidden rounded-2xl border border-border/80 bg-card"
+      className={cn(
+        "shrink-0 grid grid-cols-1 @[1100px]/audit:grid-cols-[minmax(15rem,1.25fr)_minmax(0,2.75fr)] divide-y @[1100px]/audit:divide-y-0 @[1100px]/audit:divide-x divide-border/60 overflow-hidden rounded-2xl",
+        FROSTED_CARD_SURFACE,
+      )}
     >
       {/* Left Hero Wing: Edge & Outcome Composition */}
       <div className="relative flex flex-col justify-between gap-2 overflow-hidden pl-3.5 pr-3 py-2.5">

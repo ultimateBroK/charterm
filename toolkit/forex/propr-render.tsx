@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldAlertIcon, ShieldCheckIcon, AlertTriangleIcon, WalletIcon } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
+import { FROSTED_PANEL_CARD, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 import { cn } from "@/lib/utils";
 
@@ -131,7 +132,7 @@ export const ProprAccountRender = createToolRenderer<
 
     return (
       <div className="space-y-3 font-mono text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/50 bg-card/60 p-3">
+        <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl p-3", FROSTED_PANEL_CARD)}>
           <div className="flex items-center gap-2">
             <ToneIcon
               className={cn(
@@ -169,15 +170,15 @@ export const ProprAccountRender = createToolRenderer<
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-border/40 bg-card/40 p-2.5">
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
             <div className="text-[10px] text-muted-foreground">Balance</div>
             <div className="text-sm font-bold text-foreground">${risk.balance.toFixed(2)}</div>
           </div>
-          <div className="rounded-lg border border-border/40 bg-card/40 p-2.5">
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
             <div className="text-[10px] text-muted-foreground">Equity</div>
             <div className="text-sm font-bold text-foreground">${risk.equity.toFixed(2)}</div>
           </div>
-          <div className="rounded-lg border border-border/40 bg-card/40 p-2.5">
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
             <div className="text-[10px] text-muted-foreground">Unrealized PnL</div>
             <div
               className={cn(
@@ -188,7 +189,7 @@ export const ProprAccountRender = createToolRenderer<
               {risk.totalUnrealizedPnl >= 0 ? "+" : ""}${risk.totalUnrealizedPnl.toFixed(2)}
             </div>
           </div>
-          <div className="rounded-lg border border-border/40 bg-card/40 p-2.5">
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
             <div className="text-[10px] text-muted-foreground">
               {risk.profitTargetEquity != null ? "Profit Target" : "Available"}
             </div>
@@ -201,7 +202,7 @@ export const ProprAccountRender = createToolRenderer<
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="rounded-lg border border-border/40 bg-card/40 p-2.5 space-y-1.5">
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_SUBCARD)}>
             <div className="flex justify-between text-[11px]">
               <span className="text-muted-foreground">
                 Daily Loss ({risk.dailyLossUsedPct.toFixed(2)}% / {sel.maxDailyLossPercent}%)
@@ -221,7 +222,7 @@ export const ProprAccountRender = createToolRenderer<
             </div>
           </div>
 
-          <div className="rounded-lg border border-border/40 bg-card/40 p-2.5 space-y-1.5">
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_SUBCARD)}>
             <div className="flex justify-between text-[11px]">
               <span className="text-muted-foreground">
                 Max DD ({risk.drawdownUsedPct.toFixed(2)}% / {sel.maxDrawdownPercent}%)
@@ -243,7 +244,7 @@ export const ProprAccountRender = createToolRenderer<
         </div>
 
         {positions.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-border/40 bg-card/50 p-2">
+          <div className={cn("overflow-x-auto rounded-xl p-2", FROSTED_PANEL_CARD)}>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">

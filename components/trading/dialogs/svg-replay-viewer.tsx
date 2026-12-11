@@ -17,6 +17,7 @@ import {
 } from "@/components/panelui/candlestick-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { cn } from "@/lib/utils";
@@ -251,7 +252,8 @@ export function SvgReplayViewer({
     <div
       data-slot="svg-replay-viewer"
       className={cn(
-        "bg-card relative rounded-2xl border border-border/40 overflow-hidden h-full flex flex-col",
+        "relative rounded-2xl overflow-hidden h-full flex flex-col",
+        FROSTED_CARD_SURFACE,
         className,
       )}
     >

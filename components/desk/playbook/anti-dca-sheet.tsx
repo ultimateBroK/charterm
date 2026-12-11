@@ -10,6 +10,7 @@ import { Button } from "@/components/panelui/button";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Sheet } from "@/components/panelui/sheet";
 import { Slider } from "@/components/panelui/slider";
+import { FROSTED_PANEL_CARD } from "@/components/panelui/frosted-surface";
 import {
   Table,
   TableBody,
@@ -169,7 +170,7 @@ export function AntiDcaSheet({
             </Slider>
           </div>
 
-          <div className="rounded-xl border border-border/70 bg-card/60 p-3 space-y-2">
+          <div className={cn("rounded-xl p-3 space-y-2", FROSTED_PANEL_CARD)}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground">
                 {isVi ? "Đường tăng lỗ theo số lần nhồi" : "Account loss curve per add"}
@@ -201,7 +202,7 @@ export function AntiDcaSheet({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="rounded-xl border border-border/70 bg-card/60 px-3 py-2">
+            <div className={cn("rounded-xl px-3 py-2", FROSTED_PANEL_CARD)}>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {isVi ? "Lãi cần để về bờ" : "Gain to recover"}
               </div>
@@ -213,7 +214,7 @@ export function AntiDcaSheet({
                   : `+${recovery.gainNeededPct.toFixed(2)}%`}
               </div>
             </div>
-            <div className="rounded-xl border border-border/70 bg-card/60 px-3 py-2">
+            <div className={cn("rounded-xl px-3 py-2", FROSTED_PANEL_CARD)}>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {isVi ? "Lệnh thắng 2R cần gỡ" : "2R wins to recover"}
               </div>
@@ -225,7 +226,7 @@ export function AntiDcaSheet({
                     : `${recovery.winsNeededAt2R} straight wins`}
               </div>
             </div>
-            <div className="rounded-xl border border-border/70 bg-card/60 px-3 py-2">
+            <div className={cn("rounded-xl px-3 py-2", FROSTED_PANEL_CARD)}>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
                 {isVi ? "So với Daily Guard 2%" : "vs 2% Daily Guard"}
               </div>

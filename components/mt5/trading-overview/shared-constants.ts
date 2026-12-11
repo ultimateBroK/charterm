@@ -1,4 +1,5 @@
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 
 export const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
 export const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] };
@@ -41,4 +42,4 @@ export const WIN_LOSS_CONFIG = {
 } satisfies ChartConfig;
 
 export const CARD =
-  "bg-card border border-border rounded-2xl p-5 shadow-xs transition-[border-color,box-shadow] duration-200 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden";
+  `${FROSTED_CARD_SURFACE} rounded-2xl p-5 transition-[border-color,box-shadow] duration-200 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden`;

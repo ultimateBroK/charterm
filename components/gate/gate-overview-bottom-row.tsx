@@ -270,7 +270,7 @@ export function GateOverviewBottomRow({
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 lg:flex-[54] lg:min-h-0">
       {/* Left: Active Positions Table */}
-      <Card className="lg:col-span-7 rounded-2xl border bg-card p-3 shadow-none flex flex-col min-h-0 lg:h-full overflow-hidden">
+      <Card className="lg:col-span-7 rounded-2xl p-3 flex flex-col min-h-0 lg:h-full overflow-hidden">
         <div className="mb-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <LandmarkIcon className="size-4 text-muted-foreground shrink-0" />
@@ -310,7 +310,7 @@ export function GateOverviewBottomRow({
       </Card>
 
       {/* Right: Wallets Strip + Recent Activity Ledger */}
-      <Card className="lg:col-span-5 rounded-2xl border bg-card p-3 shadow-none flex flex-col min-h-0 lg:h-full overflow-hidden">
+      <Card className="lg:col-span-5 rounded-2xl p-3 flex flex-col min-h-0 lg:h-full overflow-hidden">
         <div className="mb-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <CoinsIcon className="size-4 text-muted-foreground shrink-0" />

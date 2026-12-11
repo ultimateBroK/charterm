@@ -26,6 +26,7 @@ import { RiskGuardCard } from "@/components/mt5/risk-guard-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import { LiveAccountOverview } from "@/components/mt5/trading-overview";
 import { StrategyFingerprintCard } from "@/components/mt5/strategy-fingerprint-card";
@@ -962,7 +963,7 @@ export function Mt5Dashboard({
             <div className="xl:col-span-4 min-w-0 flex flex-col gap-3">
               <McpConfigPanel onConnected={handleRefresh} className="h-full" />
               {shared && (
-                <div className="rounded-xl border border-border/80 bg-card/70 p-3.5 space-y-2.5">
+                <div className={cn("rounded-xl p-3.5 space-y-2.5", FROSTED_CARD_SURFACE)}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <KeyRoundIcon className="size-4 text-primary shrink-0" />

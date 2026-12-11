@@ -262,7 +262,7 @@ export const CandlestickChart = memo(function CandlestickChart({
 
   return (
     <Card
-      className={cn("bg-card w-full min-w-0", className)}
+      className={cn("w-full min-w-0", className)}
       data-tool-ui-id={id}
       data-slot="candlestick-chart"
     >

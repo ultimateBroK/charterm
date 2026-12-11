@@ -30,6 +30,7 @@ import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   Table,
@@ -425,7 +426,7 @@ export function TradeJournalPage() {
   return (
     <div className="w-full text-foreground flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* Compact Journal Toolbar (<= 5 filter controls) */}
-      <div className="shrink-0 border border-border/70 bg-card rounded-xl p-1.5 space-y-1.5">
+      <div className={cn("shrink-0 rounded-xl p-1.5 space-y-1.5", FROSTED_CARD_SURFACE)}>
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Control 1: Category Segmented Pills */}
           <ButtonGroup
@@ -807,7 +808,7 @@ export function TradeJournalPage() {
       {/* Main Surface Content */}
       {viewMode === "calendar" && calendarData ? (
         /* 4-State Day Calendar View (§6.7) */
-        <div className="border border-border/70 bg-card rounded-xl p-3 space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
+        <div className={cn("rounded-xl p-3 space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin", FROSTED_CARD_SURFACE)}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <Button
@@ -940,7 +941,7 @@ export function TradeJournalPage() {
           </div>
         </div>
       ) : filteredTrades.length === 0 ? (
-        <div className="border border-dashed border-border/60 bg-card p-10 text-center rounded-xl space-y-2">
+        <div className={cn("border-dashed p-10 text-center rounded-xl space-y-2", FROSTED_CARD_SURFACE)}>
           <BookOpenIcon className="size-7 text-muted-foreground/60 mx-auto" />
           <div className="text-sm font-medium text-foreground">
             {isVi ? "Không tìm thấy lệnh nào phù hợp" : "No matching trades found"}
@@ -987,7 +988,7 @@ export function TradeJournalPage() {
                     key={trade.ticket}
                     data-trade-card="true"
                     onClick={() => handleOpenTradeReview(trade)}
-                    className="border border-border/60 bg-card hover:border-primary/50 rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors"
+                    className={cn("hover:border-primary/50 rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors", FROSTED_CARD_SURFACE)}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs font-mono">
                       <div className="flex items-center gap-2 min-w-0">
@@ -1038,7 +1039,7 @@ export function TradeJournalPage() {
         </div>
       ) : (
         /* DESKTOP GROUPED TABLE VIEW (>= 768px) — zero data-trade-card */
-        <div className="border border-border/70 bg-card rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
+        <div className={cn("rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-0", FROSTED_CARD_SURFACE)}>
           <Table
             density="compact"
             framed

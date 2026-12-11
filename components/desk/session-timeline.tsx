@@ -4,7 +4,10 @@ import { useMemo, useRef, useState } from "react";
 import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 
 import { Button } from "@/components/panelui/button";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_POPOVER_SURFACE,
+  FROSTED_TOOLTIP_SURFACE,
+} from "@/components/panelui/frosted-surface";
 import { Slider } from "@/components/panelui/slider";
 import {
   buildTimelineNewsPins,
@@ -105,9 +108,9 @@ function FloatingCanvasHud({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1 text-[11px] font-mono select-none",
-        "bg-popover/68 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] transition-colors duration-150",
-        isPinned ? "border-info/45" : "border-border/60",
+        "pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-2.5 py-1 text-[11px] font-mono select-none transition-colors duration-150",
+        FROSTED_POPOVER_SURFACE,
+        isPinned && "border-info/45",
       )}
     >
       <span className={cn("inline-flex items-center gap-1.5 font-bold tabular-nums", activeTone)}>
@@ -792,10 +795,10 @@ function HourAxis({
         {isInspecting ? (
           <div
             className={cn(
-              "pointer-events-none absolute top-1.5 z-30 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums shadow-sm",
+              "pointer-events-none absolute top-1.5 z-30 rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums",
               isPinned
-                ? "border-info/60 bg-info text-info-foreground"
-                : "border-border bg-popover text-foreground",
+                ? "border border-info/60 bg-info text-info-foreground shadow-sm"
+                : FROSTED_TOOLTIP_SURFACE,
             )}
             style={{ left: `${activePct}%`, transform: badgeTransform }}
           >
@@ -916,7 +919,7 @@ function RightLiquidityScale({
             isInspecting
               ? isPinned
                 ? "bg-info text-info-foreground"
-                : "border border-border bg-popover text-foreground"
+                : FROSTED_TOOLTIP_SURFACE
               : isClosed
                 ? "border border-border/60 bg-muted/60 text-muted-foreground"
                 : "bg-primary text-primary-foreground",

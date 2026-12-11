@@ -63,6 +63,14 @@ describe("ChartTemplateButton Component", () => {
       />
     );
     expect(goldHtml).toContain("Chuyên Vàng");
+
+    const orbFvgHtml = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.orb_fvg}
+        onIndicatorsChange={() => {}}
+      />
+    );
+    expect(orbFvgHtml).toContain("ORB · FVG");
   });
 
   it("keeps active preset label when breaks is toggled independently", () => {

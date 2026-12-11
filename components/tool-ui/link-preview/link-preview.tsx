@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ExternalLink, Globe, Newspaper, Check, Copy } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
@@ -73,7 +74,8 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
       data-tool-ui-id={article.id}
       data-slot="link-preview-card"
       className={cn(
-        "group relative flex flex-col justify-between rounded-lg border border-border/80 bg-card p-3.5 transition-colors duration-200 hover:border-primary/40 hover:bg-card",
+        "group relative flex flex-col justify-between rounded-xl p-3.5 transition-colors duration-200 hover:border-primary/40",
+        FROSTED_CARD_SURFACE,
         className,
       )}
     >

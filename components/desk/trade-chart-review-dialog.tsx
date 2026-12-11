@@ -13,6 +13,10 @@ import { Kpi } from "@/components/panelui/kpi";
 import { Label } from "@/components/panelui/label";
 import { Progress } from "@/components/panelui/progress";
 import { Textarea } from "@/components/panelui/textarea";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CHROME,
+} from "@/components/panelui/frosted-surface";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
@@ -613,8 +617,8 @@ export function TradeChartReviewDialog({
                     mobileTab !== "journal" && "hidden lg:flex"
                   )}
                 >
-                  <Frame className="flex-1 min-h-0 rounded-2xl border border-border bg-card/85">
-                    <Frame.Header className="px-4 py-2.5 border-b border-border/60 bg-muted/40">
+                  <Frame className={cn("flex-1 min-h-0 rounded-2xl", FROSTED_PANEL_CARD)}>
+                    <Frame.Header className={cn("px-4 py-2.5 border-b border-border/60", FROSTED_PANEL_CHROME)}>
                       <Frame.Title className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
                         <FileTextIcon className="size-3.5 text-info" />
                         <span>{isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}</span>
@@ -907,7 +911,7 @@ export function TradeChartReviewDialog({
                       </Frame.Section>
                     </Frame.Panel>
 
-                    <Frame.Footer className="justify-between gap-3 px-4 py-2.5 border-t border-border/60 bg-muted/30">
+                    <Frame.Footer className={cn("justify-between gap-3 px-4 py-2.5 border-t border-border/60", FROSTED_PANEL_CHROME)}>
                       <div className="flex items-center gap-2.5 flex-1 min-w-0">
                         <span className="text-[11px] text-muted-foreground shrink-0">
                           {isVi ? "Hoàn thiện" : "Review"} <span className="font-mono tabular-nums">{completedCount}/4</span>

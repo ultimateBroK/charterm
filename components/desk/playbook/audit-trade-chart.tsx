@@ -15,6 +15,7 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import { Spinner } from "@/components/panelui/spinner";
 import { Tabs } from "@/components/panelui/tabs";
 import type { TradingCandle } from "@/lib/charts/types";
@@ -791,7 +792,10 @@ export function AuditTradeChart({
               <Badge
                 variant="outline"
                 size="sm"
-                className="pointer-events-none absolute right-2 top-1.5 z-20 gap-1 bg-card/95 font-mono text-[10px] text-muted-foreground"
+                className={cn(
+                  "pointer-events-none absolute right-2 top-1.5 z-20 gap-1 font-mono text-[10px] text-muted-foreground",
+                  FROSTED_TOOLTIP_SURFACE,
+                )}
               >
                 <Spinner size="sm" variant="ring" className="size-3 text-primary" aria-hidden="true" />
                 {activeTf.toUpperCase()}

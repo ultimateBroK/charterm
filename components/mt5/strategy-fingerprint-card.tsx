@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatFullDateTimeParts } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   Table,
   TableBody,
@@ -61,7 +62,7 @@ function DimensionList({
   isVi: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-card/30 p-3 flex flex-col gap-2">
+    <div className={cn("rounded-xl p-3 flex flex-col gap-2", FROSTED_CARD_SURFACE)}>
       <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {title}
       </div>
@@ -137,7 +138,7 @@ export function StrategyFingerprintCard({
 
   if (loading && !report) {
     return (
-      <div className={cn("rounded-xl border border-border/60 bg-card/30 p-6 text-xs text-muted-foreground animate-pulse", className)}>
+      <div className={cn("rounded-xl p-6 text-xs text-muted-foreground animate-pulse", FROSTED_CARD_SURFACE, className)}>
         {isVi
           ? "Đang giải mã chiến thuật từ lịch sử lệnh MT5 & nến đa khung..."
           : "Reverse-engineering strategy fingerprint from MT5 history & multi-TF candles..."}
@@ -158,7 +159,7 @@ export function StrategyFingerprintCard({
 
   if (!report || report.totalTrades === 0) {
     return (
-      <div className={cn("rounded-xl border border-border/60 bg-card/30 p-6 text-xs text-muted-foreground", className)}>
+      <div className={cn("rounded-xl p-6 text-xs text-muted-foreground", FROSTED_CARD_SURFACE, className)}>
         {isVi
           ? "Chưa có lịch sử lệnh MT5 để nhận diện chiến thuật."
           : "No MT5 trade history available to fingerprint."}
@@ -257,7 +258,7 @@ export function StrategyFingerprintCard({
       </div>
 
       {/* 2. Setup Archetype Clusters */}
-      <div className="rounded-xl border border-border/60 bg-card/30 p-3">
+      <div className={cn("rounded-xl p-3", FROSTED_CARD_SURFACE)}>
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <LayersIcon className="size-3.5 text-primary" />
@@ -369,7 +370,7 @@ export function StrategyFingerprintCard({
 
       {/* 5. Open Position Context (if any) */}
       {openPositions.length > 0 && (
-        <div className="rounded-xl border border-border/60 bg-card/30 p-3 flex flex-col gap-2">
+        <div className={cn("rounded-xl p-3 flex flex-col gap-2", FROSTED_CARD_SURFACE)}>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <CrosshairIcon className="size-3.5 text-primary" />
             <span>{isVi ? "Vị thế đang mở trên biểu đồ" : "Live Open Position Context"}</span>
@@ -410,7 +411,7 @@ export function StrategyFingerprintCard({
       )}
 
       {/* 6. Classified Trades Ledger */}
-      <div className="rounded-xl border border-border/60 bg-card/30 p-3 flex flex-col gap-2">
+      <div className={cn("rounded-xl p-3 flex flex-col gap-2", FROSTED_CARD_SURFACE)}>
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <ClockIcon className="size-3.5 text-primary" />

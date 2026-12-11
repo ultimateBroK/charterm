@@ -25,6 +25,8 @@ import { AuroraChart } from "@/components/charts/aurora-chart";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import type { TimelineMark } from "@/lib/charts/types";
 import { PerformanceHud } from "@/components/desk/mtf-hud";
+import { OrbIndicatorHud } from "@/components/desk/orb/orb-indicator-hud";
+import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   DEFAULT_TRADE_OVERLAY_CONFIG,
   isMatchingSymbol,
@@ -101,6 +103,7 @@ import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_DOCK_SURFACE } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { appToaster } from "@/lib/ui/toaster";
@@ -1270,6 +1273,7 @@ export function TerminalCanvas({
     currentPrice,
     liquiditySweeps,
     slWarnings,
+    orbIndicatorStats,
     chartLines,
     chartBoxes,
     chartPolylines,
@@ -1535,7 +1539,7 @@ export function TerminalCanvas({
         "items-center gap-1 border border-info/30 pl-1.5 pr-1 font-mono text-[11px] leading-none tabular-nums text-[color-mix(in_oklab,var(--info),var(--foreground)_25%)] whitespace-nowrap",
         variant === "inline"
           ? `hidden @[1160px]/chart:inline-flex h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg bg-info/[0.08] shrink-0`
-          : "@[1160px]/chart:hidden pointer-events-auto inline-flex h-6 rounded-full bg-card/90 backdrop-blur-md shadow-sm",
+          : cn("@[1160px]/chart:hidden pointer-events-auto inline-flex h-6 rounded-full", FROSTED_DOCK_SURFACE, "ring-info/35"),
       )}
     >
       <span className="inline-flex items-center gap-1">
@@ -2088,7 +2092,10 @@ export function TerminalCanvas({
                       return (
                         <div
                           key={`chart-pos-hud-${pos.ticket}`}
-                          className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none"
+                          className={cn(
+                            "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-popover/82 text-xs font-mono select-none",
+                            FROSTED_POPOVER_SURFACE,
+                          )}
                         >
                           <Badge
                             variant={isBuy ? "success" : "destructive"}
@@ -2157,7 +2164,12 @@ export function TerminalCanvas({
                       return (
                         <div className="flex flex-col gap-1">
                           {/* Summary Pill */}
-                          <div className="inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-xs font-mono select-none">
+                          <div
+                            className={cn(
+                              "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-popover/82 text-xs font-mono select-none",
+                              FROSTED_POPOVER_SURFACE,
+                            )}
+                          >
                             <Badge
                               variant="outline"
                               size="sm"
@@ -2246,7 +2258,10 @@ export function TerminalCanvas({
                               return (
                                 <div
                                   key={`chart-pos-hud-${pos.ticket}`}
-                                  className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg border border-border/60 bg-popover/68 hover:bg-popover/82 backdrop-blur-xl backdrop-saturate-150 shadow-[var(--hud-glass-shadow)] text-[11px] font-mono select-none"
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg hover:bg-card/85 dark:hover:bg-popover/82 text-[11px] font-mono select-none",
+                                    FROSTED_POPOVER_SURFACE,
+                                  )}
                                 >
                                   <Badge
                                     variant={isBuy ? "success" : "destructive"}
@@ -2345,6 +2360,15 @@ export function TerminalCanvas({
                       topOffset={showChartPositionHud}
                       leftOffset={playbookOverlayEnabled}
                       className=""
+                    />
+
+                    <OrbIndicatorHud
+                      stats={orbIndicatorStats}
+                      visible={Boolean(indicators.orb_fvg)}
+                      isVi={isVi}
+                      topOffset={showChartPositionHud}
+                      leftOffset={playbookOverlayEnabled}
+                      onSelectTimeframe={handleTimeframeChange}
                     />
 
                     {/* Vela Replay Toolbar (Docked top-center) */}

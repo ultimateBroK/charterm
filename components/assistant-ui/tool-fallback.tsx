@@ -24,6 +24,7 @@ import {
 } from "@/components/panelui/collapsible";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 
 const ANIMATION_DURATION = 200;
 
@@ -184,7 +185,8 @@ function ToolFallbackTrigger({
     <CollapsibleTrigger
       data-slot="tool-fallback-trigger"
       className={cn(
-        "aui-tool-fallback-trigger group/trigger border border-border/70 bg-card/80 hover:bg-card hover:border-primary/30 rounded-xl px-3.5 py-2 text-sm shadow-2xs transition-colors duration-150 flex items-center justify-between w-full gap-3",
+        "aui-tool-fallback-trigger group/trigger hover:border-primary/30 rounded-xl px-3.5 py-2 text-sm transition-colors duration-150 flex items-center justify-between w-full gap-3",
+        FROSTED_CARD_SURFACE,
         className,
       )}
       {...props}

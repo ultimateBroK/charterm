@@ -271,7 +271,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     <Fragment key={group.key}>
       <div
         data-slot="aui_thread-list-group-label"
-        className="sticky top-0 z-10 bg-card/95 text-foreground/70 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/20 mb-1"
+        className="sticky top-0 z-10 bg-card/72 dark:bg-popover/68 backdrop-blur-md text-foreground/70 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/20 mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
         <span className="text-[10px] font-medium text-muted-foreground">

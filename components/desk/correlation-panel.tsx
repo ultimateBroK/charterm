@@ -16,6 +16,7 @@ import { Progress } from "@/components/panelui/progress";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Badge } from "@/components/panelui/badge";
+import { FROSTED_CARD_SURFACE, FROSTED_PANEL_CARD } from "@/components/panelui/frosted-surface";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import { useI18n } from "@/lib/i18n";
 import { formatDateTimeSeparated, LABEL_UTC7 } from "@/lib/time/display";
@@ -1360,7 +1361,7 @@ export function CorrelationPanel({
       className={cn(
         "w-full space-y-3",
         !isDesk &&
-          "bg-card max-w-(--thread-max-width) rounded-lg px-3 py-2",
+          cn("max-w-(--thread-max-width) rounded-lg px-3 py-2", FROSTED_CARD_SURFACE),
         className,
       )}
       data-slot="forex-correlation"
@@ -1437,7 +1438,7 @@ export function CorrelationPanel({
         </div>
 
         {/* Card 3: Average Matrix Coupling */}
-        <div className="bg-card flex flex-col justify-between rounded-xl border border-border/40 p-2 sm:p-2.5">
+        <div className={cn("flex flex-col justify-between rounded-xl p-2 sm:p-2.5", isDesk ? FROSTED_CARD_SURFACE : FROSTED_PANEL_CARD)}>
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase truncate">
               {isVi ? "Ghép Nối (|r|)" : "Mean |r|"}
@@ -1627,7 +1628,7 @@ export function CorrelationPanel({
 
       {/* Interactive Cell Inspector */}
       {selectedPair && (
-        <div className="bg-card animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl border border-primary/40 p-2.5 sm:p-3">
+        <div className={cn("animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl p-2.5 sm:p-3", isDesk ? FROSTED_CARD_SURFACE : FROSTED_PANEL_CARD, "border-primary/40")}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <div className="flex size-7.5 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">

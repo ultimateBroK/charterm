@@ -38,6 +38,7 @@ import { TradingRadarCards } from "./trading-radar-cards";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import { CARD as SHARED_CARD } from "./trading-overview/shared-constants";
 import {
   calculateCumulativeAnalytics,
   resolveChartDotLabelProps,
@@ -74,9 +75,8 @@ const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] }; // overview-tab accent
 const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] }; // integrations accent
 const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 
-// Shared card surface — the desk glass pattern (see account-summary-cards)
-const CARD =
-  "bg-card border border-border rounded-xl p-2.5 sm:p-3 shadow-xs transition-[border-color,box-shadow] duration-200 hover:ring-1 hover:ring-primary/35 hover:border-primary/45 relative overflow-hidden";
+// Shared card surface — reuses the frosted overview card pattern
+const CARD = SHARED_CARD;
 
 const DAILY_CHART_MARGIN = { margin: { top: 24, right: 20, left: 4, bottom: 10 } };
 const DAILY_X_PADDING = { left: 8, right: 12 };

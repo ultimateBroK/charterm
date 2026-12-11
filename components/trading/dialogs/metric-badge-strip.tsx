@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { MetricCell } from "@/components/trading/trading-atoms";
 
@@ -34,7 +35,8 @@ export function MetricBadgeStrip({
     <div
       data-slot="metric-badge-strip"
       className={cn(
-        "grid gap-2 p-2.5 rounded-xl border border-border/40 bg-card",
+        "grid gap-2 p-2.5 rounded-xl",
+        FROSTED_CARD_SURFACE,
         colClass,
         className,
       )}

@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { Card } from "@/components/panelui/card";
 import { Kpi } from "@/components/panelui/kpi";
 import { LineChart } from "@/components/panelui/line-chart";
 import { Progress } from "@/components/panelui/progress";
@@ -249,7 +250,7 @@ export function AccountSpine({
           : "max left";
 
     return (
-      <div className="rounded-xl border border-border bg-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-border/60 text-caption tabular-nums min-w-0">
+      <Card className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-border/60 text-caption tabular-nums min-w-0">
           {/* 1. Balance & Equity */}
           <div className="flex items-center justify-between gap-2 min-w-0 px-3 py-2 lg:py-1.5 sm:border-r sm:border-border/60 lg:border-r-0">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -365,7 +366,7 @@ export function AccountSpine({
               </span>
             )}
           </div>
-      </div>
+      </Card>
     );
   };
 

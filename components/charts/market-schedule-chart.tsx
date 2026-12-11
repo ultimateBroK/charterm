@@ -20,7 +20,11 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_PANEL_CARD,
+  FROSTED_TOOLTIP_SURFACE,
+} from "@/components/panelui/frosted-surface";
 import {
   getSymbolProfile,
   getSymbolMarketStatus,
@@ -159,7 +163,8 @@ export function MarketScheduleChart({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-2xl border border-border bg-card p-2.5 sm:p-3 text-foreground",
+        "flex flex-col rounded-2xl p-2.5 sm:p-3 text-foreground",
+        FROSTED_CARD_SURFACE,
         className,
       )}
     >
@@ -272,7 +277,7 @@ export function MarketScheduleChart({
       {/* ── 2. 2-COLUMN COCKPIT BODY: 7-DAY GANTT (LEFT) | STATUS & HOLIDAYS (RIGHT) ─ */}
       <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_290px] xl:grid-cols-[minmax(0,1fr)_330px] gap-2.5 pt-2">
         {/* LEFT: 7-DAY VISUAL GANTT TIMELINE CHART */}
-        <div className="flex flex-col justify-between lg:min-h-0 rounded-xl border border-border/50 bg-background/60 p-2.5 sm:p-3">
+        <div className={cn("flex flex-col justify-between lg:min-h-0 rounded-xl p-2.5 sm:p-3", FROSTED_PANEL_CARD)}>
           <div className="overflow-x-auto scrollbar-thin lg:min-h-0">
             <div className="space-y-1.5 min-w-[440px] sm:min-w-0">
               {/* Time Axis Header */}
@@ -430,7 +435,7 @@ export function MarketScheduleChart({
         {/* RIGHT RAIL: LIVE STATUS + UPCOMING HOLIDAYS */}
         <div className="flex flex-col gap-2 lg:min-h-0">
           {/* Live Status & Countdown */}
-          <div className="rounded-xl border border-border/50 bg-background/60 p-3 shrink-0 space-y-2">
+          <div className={cn("rounded-xl p-3 shrink-0 space-y-2", FROSTED_PANEL_CARD)}>
             <div className="flex items-center justify-between gap-2">
               <StatusBadge status={status.status} isVi={isVi} />
               <span className="font-mono text-[10px] tabular-nums text-muted-foreground truncate">
@@ -485,7 +490,7 @@ export function MarketScheduleChart({
           </div>
 
           {/* Upcoming Holidays */}
-          <div className="flex flex-col lg:flex-1 lg:min-h-0 rounded-xl border border-border/50 bg-background/60 p-3">
+          <div className={cn("flex flex-col lg:flex-1 lg:min-h-0 rounded-xl p-3", FROSTED_PANEL_CARD)}>
             <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
               <div className="flex items-center gap-1.5 min-w-0">
                 <CalendarIcon className="size-3.5 text-info shrink-0" />

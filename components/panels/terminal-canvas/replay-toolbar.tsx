@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Slider } from "@/components/panelui/slider";
 import { useI18n } from "@/lib/i18n";
@@ -62,7 +63,9 @@ export const ReplayToolbar = memo(function ReplayToolbar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[calc(100%-1rem)] rounded-xl border border-warning/40 bg-popover/72 backdrop-blur-xl backdrop-saturate-150 px-2.5 sm:px-3 py-1.5 shadow-[var(--hud-glass-shadow)] text-xs text-popover-foreground animate-in slide-in-from-top-2 duration-150",
+        "flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-[calc(100%-1rem)] rounded-xl px-2.5 sm:px-3 py-1.5 text-xs animate-in slide-in-from-top-2 duration-150",
+        FROSTED_POPOVER_SURFACE,
+        "border-warning/40",
         className,
       )}
     >

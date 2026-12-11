@@ -92,6 +92,7 @@ function ToolGroupRoot({
 
 import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 import { Badge } from "@/components/panelui/badge";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 
 function ToolGroupTrigger({
@@ -112,7 +113,7 @@ function ToolGroupTrigger({
       className={cn(
         "aui-tool-group-trigger group/trigger flex origin-left items-center justify-between text-sm transition-colors duration-150",
         "group-data-[variant=ghost]/tool-group-root:text-muted-foreground group-data-[variant=ghost]/tool-group-root:hover:text-foreground group-data-[variant=ghost]/tool-group-root:py-1.5",
-        "group-data-[variant=outline]/tool-group-root:w-full group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-2.5 group-data-[variant=outline]/tool-group-root:rounded-xl group-data-[variant=outline]/tool-group-root:border group-data-[variant=outline]/tool-group-root:border-border/70 group-data-[variant=outline]/tool-group-root:bg-card/70 hover:group-data-[variant=outline]/tool-group-root:border-primary/30",
+        `group-data-[variant=outline]/tool-group-root:w-full group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-2.5 group-data-[variant=outline]/tool-group-root:rounded-xl group-data-[variant=outline]/tool-group-root:${FROSTED_CARD_SURFACE} hover:group-data-[variant=outline]/tool-group-root:border-primary/30`,
         "group-data-[variant=muted]/tool-group-root:w-full group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:py-2.5 group-data-[variant=muted]/tool-group-root:rounded-xl group-data-[variant=muted]/tool-group-root:border group-data-[variant=muted]/tool-group-root:border-border/50 group-data-[variant=muted]/tool-group-root:bg-muted/40",
         className,
       )}

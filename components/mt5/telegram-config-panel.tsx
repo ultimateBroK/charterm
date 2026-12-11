@@ -36,7 +36,7 @@ import { Switch } from "@/components/panelui/switch";
 import { Tabs } from "@/components/panelui/tabs";
 import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
-import { ConfigCard } from "@/components/ui/config-card";
+import { ConfigCard, ConfigSubPanel } from "@/components/ui/config-card";
 import { IconMorph } from "@/components/ui/icon-morph";
 
 const STORAGE_KEY = "charterm:telegram-config";
@@ -513,7 +513,7 @@ export function TelegramConfigPanel({
       </div>
 
       {/* Test & Demo Alerts (Compact) */}
-      <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
+      <ConfigSubPanel bodyClassName="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
@@ -560,7 +560,7 @@ export function TelegramConfigPanel({
             <span className="truncate">{demoPosLoading ? "..." : "Demo"}</span>
           </Button>
         </div>
-      </div>
+      </ConfigSubPanel>
     </div>
   );
 
@@ -568,12 +568,14 @@ export function TelegramConfigPanel({
   const displaySettingsSection = (
     <div className="@container space-y-3 min-w-0">
       {/* Group 1: Notification Triggers */}
-      <div className="rounded-xl border border-border bg-muted/25 overflow-hidden">
-        <div className="px-3 py-2 bg-muted/45 border-b border-border flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+      <ConfigSubPanel
+        title={
+          <>
             <BellIcon className="size-3.5 text-info shrink-0" />
             <span>{m.tgSectionEvents}</span>
-          </span>
+          </>
+        }
+        headerRight={
           <Select
             value={config.language}
             onValueChange={(val) => {
@@ -593,89 +595,87 @@ export function TelegramConfigPanel({
               <Select.Item value="en">English</Select.Item>
             </Select.Content>
           </Select>
-        </div>
-
-        <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5">
-          <ToggleRow
-            label={m.tgNotifyOpening}
-            checked={config.notifyTradeOpening}
-            onChange={(val) => updateConfig("notifyTradeOpening", val)}
-          />
-          <ToggleRow
-            label={m.tgNotifyClosing}
-            checked={config.notifyTradeClosing}
-            onChange={(val) => updateConfig("notifyTradeClosing", val)}
-          />
-          <ToggleRow
-            label={m.tgNotifyTpMod}
-            checked={config.notifyTpModifications}
-            onChange={(val) => updateConfig("notifyTpModifications", val)}
-          />
-          <ToggleRow
-            label={m.tgNotifySlMod}
-            checked={config.notifySlModifications}
-            onChange={(val) => updateConfig("notifySlModifications", val)}
-          />
-        </div>
-      </div>
+        }
+        bodyClassName="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5"
+      >
+        <ToggleRow
+          label={m.tgNotifyOpening}
+          checked={config.notifyTradeOpening}
+          onChange={(val) => updateConfig("notifyTradeOpening", val)}
+        />
+        <ToggleRow
+          label={m.tgNotifyClosing}
+          checked={config.notifyTradeClosing}
+          onChange={(val) => updateConfig("notifyTradeClosing", val)}
+        />
+        <ToggleRow
+          label={m.tgNotifyTpMod}
+          checked={config.notifyTpModifications}
+          onChange={(val) => updateConfig("notifyTpModifications", val)}
+        />
+        <ToggleRow
+          label={m.tgNotifySlMod}
+          checked={config.notifySlModifications}
+          onChange={(val) => updateConfig("notifySlModifications", val)}
+        />
+      </ConfigSubPanel>
 
       {/* Group 2: Message Content Elements */}
-      <div className="rounded-xl border border-border bg-muted/25 overflow-hidden">
-        <div className="px-3 py-2 bg-muted/45 border-b border-border flex items-center gap-1.5">
-          <EyeIcon className="size-3.5 text-primary" />
-          <span className="text-xs font-semibold text-foreground">
-            {m.tgSectionDisplay}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5">
-          <ToggleRow
-            label={m.tgShowStopLoss}
-            checked={config.showStopLoss}
-            onChange={(val) => updateConfig("showStopLoss", val)}
-          />
-          <ToggleRow
-            label={m.tgShowTakeProfit}
-            checked={config.showTakeProfit}
-            onChange={(val) => updateConfig("showTakeProfit", val)}
-          />
-          <ToggleRow
-            label={m.tgShowVolume}
-            checked={config.showVolume}
-            onChange={(val) => updateConfig("showVolume", val)}
-          />
-          <ToggleRow
-            label={m.tgShowTradeId}
-            checked={config.showTradeId}
-            onChange={(val) => updateConfig("showTradeId", val)}
-          />
-          <ToggleRow
-            label={m.tgShowComment}
-            checked={config.showComment}
-            onChange={(val) => updateConfig("showComment", val)}
-          />
-          <ToggleRow
-            label={m.tgShowAccountSummaryOnClose}
-            checked={config.showAccountSummaryOnClose}
-            onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
-          />
-          <ToggleRow
-            label={m.tgShowTotalAccountPnl}
-            checked={config.showTotalAccountPnl}
-            onChange={(val) => updateConfig("showTotalAccountPnl", val)}
-          />
-          <ToggleRow
-            label={m.tgShowEmoji}
-            checked={config.showEmoji}
-            onChange={(val) => updateConfig("showEmoji", val)}
-          />
-          <ToggleRow
-            label={m.tgShowPositionChart}
-            checked={config.showPositionChart !== false}
-            onChange={(val) => updateConfig("showPositionChart", val)}
-          />
-        </div>
-      </div>
+      <ConfigSubPanel
+        title={
+          <>
+            <EyeIcon className="size-3.5 text-primary" />
+            <span>{m.tgSectionDisplay}</span>
+          </>
+        }
+        bodyClassName="grid grid-cols-1 @md:grid-cols-2 gap-x-2 p-1.5"
+      >
+        <ToggleRow
+          label={m.tgShowStopLoss}
+          checked={config.showStopLoss}
+          onChange={(val) => updateConfig("showStopLoss", val)}
+        />
+        <ToggleRow
+          label={m.tgShowTakeProfit}
+          checked={config.showTakeProfit}
+          onChange={(val) => updateConfig("showTakeProfit", val)}
+        />
+        <ToggleRow
+          label={m.tgShowVolume}
+          checked={config.showVolume}
+          onChange={(val) => updateConfig("showVolume", val)}
+        />
+        <ToggleRow
+          label={m.tgShowTradeId}
+          checked={config.showTradeId}
+          onChange={(val) => updateConfig("showTradeId", val)}
+        />
+        <ToggleRow
+          label={m.tgShowComment}
+          checked={config.showComment}
+          onChange={(val) => updateConfig("showComment", val)}
+        />
+        <ToggleRow
+          label={m.tgShowAccountSummaryOnClose}
+          checked={config.showAccountSummaryOnClose}
+          onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
+        />
+        <ToggleRow
+          label={m.tgShowTotalAccountPnl}
+          checked={config.showTotalAccountPnl}
+          onChange={(val) => updateConfig("showTotalAccountPnl", val)}
+        />
+        <ToggleRow
+          label={m.tgShowEmoji}
+          checked={config.showEmoji}
+          onChange={(val) => updateConfig("showEmoji", val)}
+        />
+        <ToggleRow
+          label={m.tgShowPositionChart}
+          checked={config.showPositionChart !== false}
+          onChange={(val) => updateConfig("showPositionChart", val)}
+        />
+      </ConfigSubPanel>
     </div>
   );
 

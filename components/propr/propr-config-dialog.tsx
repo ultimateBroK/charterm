@@ -7,6 +7,12 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
+import {
+  FROSTED_PANEL_CARD_ACTIVE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
 
@@ -87,7 +93,7 @@ export function ProprConfigDialog({
         />
         <form onSubmit={handleSubmit} className="contents">
           <Dialog.Body className="space-y-3 py-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs">
+            <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs", FROSTED_PANEL_SUBCARD)}>
               <div className="flex items-center gap-2 min-w-0">
                 <KeyRoundIcon className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="text-muted-foreground">
@@ -141,11 +147,12 @@ export function ProprConfigDialog({
                     key={item}
                     type="button"
                     onClick={() => setEnv(item)}
-                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-left text-xs transition-colors",
                       env === item
-                        ? "border-foreground bg-foreground/10 text-foreground font-semibold"
-                        : "border-border bg-muted/20 text-muted-foreground hover:text-foreground"
-                    }`}
+                        ? FROSTED_PANEL_CARD_ACTIVE
+                        : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
+                    )}
                   >
                     <div className="font-mono uppercase">{item}</div>
                     <div className="text-[11px] opacity-70 truncate">

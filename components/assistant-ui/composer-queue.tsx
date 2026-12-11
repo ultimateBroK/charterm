@@ -5,6 +5,7 @@ import type { FC } from "react";
 
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import type { MessageQueue } from "@/lib/chat/message-queue-state";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,7 @@ export const ComposerQueue: FC<ComposerQueueProps> = ({
   return (
     <div
       data-slot="aui_composer-queue"
-      className="mb-1 flex flex-col gap-1 rounded-(--composer-radius) border border-border/35 bg-card/40 px-2 py-1.5"
+      className={cn("mb-1 flex flex-col gap-1 rounded-(--composer-radius) px-2 py-1.5", FROSTED_CARD_SURFACE)}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">

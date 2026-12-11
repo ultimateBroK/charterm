@@ -23,6 +23,7 @@ import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
   Table,
@@ -760,7 +761,7 @@ export function ShadowAuditDashboard({
         {/* ═══ 1. HERO SECTION: Per-Trade Shadow Divergence Table ═══ */}
         <section
           data-shadow-hero-table
-          className="rounded-xl border border-border/80 bg-card overflow-hidden flex flex-col lg:min-h-0"
+          className={cn("rounded-xl overflow-hidden flex flex-col lg:min-h-0", FROSTED_CARD_SURFACE)}
         >
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-border/35 bg-muted/10">
             <div className="flex items-center gap-2 min-w-0">
@@ -1072,7 +1073,7 @@ export function ShadowAuditDashboard({
         {/* ═══ 2. RIGHT RAIL: Curve + $ Bias Ranking + Priority Prescription ═══ */}
         <aside className="min-w-0 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 space-y-2.5">
           {/* Card 2A: Compact Counterfactual Equity Curve */}
-          <div className="rounded-xl border border-border/80 bg-card p-3 space-y-2">
+          <div className={cn("rounded-xl p-3 space-y-2", FROSTED_CARD_SURFACE)}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 min-w-0">
                 <BarChart3 className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -1143,7 +1144,7 @@ export function ShadowAuditDashboard({
           </div>
 
           {/* Card 2B: Biases Ranked by $ Impact */}
-          <div className="rounded-xl border border-border/80 bg-card p-3 space-y-2">
+          <div className={cn("rounded-xl p-3 space-y-2", FROSTED_CARD_SURFACE)}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-foreground">
                 {isVi ? "Xếp hạng bias theo $" : "Biases Ranked by $"}
@@ -1260,7 +1261,7 @@ export function ShadowAuditDashboard({
 
           {/* Card 2C: Priority Behavioral Prescription (1-line + Expand) */}
           {primaryRecommendation && (
-            <div className="rounded-xl border border-border/80 bg-card p-3 space-y-1.5">
+            <div className={cn("rounded-xl p-3 space-y-1.5", FROSTED_CARD_SURFACE)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Lightbulb className="h-3.5 w-3.5 text-warn shrink-0" />

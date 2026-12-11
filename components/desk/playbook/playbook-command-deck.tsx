@@ -18,6 +18,7 @@ import type { PlaybookTelemetryReport } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { RadioGroup } from "@/components/panelui/radio-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
@@ -208,7 +209,7 @@ export function PlaybookCommandDeck({
     <div className="@container/deck shrink-0 min-w-0">
       <header
         aria-label={`${isVi ? "Playbook Price Action 2026" : "Price Action Playbook 2026"} · ${activeSubPageLabel}`}
-        className="relative min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card"
+        className={cn("relative min-w-0 overflow-hidden rounded-xl", FROSTED_CARD_SURFACE)}
       >
         <div className={cn("h-[1.5px] w-full transition-colors duration-200", topRailClass)} aria-hidden="true" />
 

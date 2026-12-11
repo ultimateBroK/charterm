@@ -7,6 +7,8 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
+import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { GateConfigStatus } from "@/lib/gate/types";
 
@@ -82,7 +84,7 @@ export function GateConfigDialog({
         />
         <form onSubmit={handleSubmit} className="contents">
           <Dialog.Body className="space-y-3 py-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs">
+            <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs", FROSTED_PANEL_SUBCARD)}>
               <div className="flex items-center gap-2 min-w-0">
                 <KeyRoundIcon className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="text-muted-foreground">

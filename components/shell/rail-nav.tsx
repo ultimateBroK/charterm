@@ -18,13 +18,14 @@ import { preloadHubRoute } from "@/lib/shell/preload-hub";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
+import {
+  FROSTED_DOCK_SURFACE,
+  FROSTED_GLASS_FILL,
+} from "@/components/panelui/frosted-surface";
 import { NavAnchor } from "./nav-anchor";
 
 export const NAV_DOCK_PINNED_KEY = "charterm:nav-dock-pinned";
 export const NAV_DOCK_PINNED_EVENT = "charterm:nav-dock-pinned-changed";
-
-const DOCK_FROSTED_SURFACE =
-  "bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[var(--btn-frosted-shadow)]";
 
 const PIN_TRANSITION_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const PIN_FLIP_DURATION_MS = 300;
@@ -431,7 +432,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             "transition-[border-color,background-color,color] duration-150",
             embedded
               ? "h-5 px-2.5 border border-border-subtle/70 bg-foreground/[0.035] shadow-none hover:border-border-strong/80 hover:bg-foreground/[0.06] hover:text-foreground"
-              : "mb-1 h-5.5 px-2.5 border border-border/75 bg-card/95 shadow-sm hover:border-primary/60 hover:bg-muted/70 hover:text-foreground",
+              : cn("mb-1 h-5.5 px-2.5", FROSTED_DOCK_SURFACE, "hover:ring-primary/60 hover:text-foreground"),
             isRevealed ? "pointer-events-none" : "pointer-events-auto",
           )}
         >
@@ -554,15 +555,18 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
               "transition-[box-shadow,ring-color] duration-150 ease-out motion-reduce:transition-none",
               isDockedVisual
                 ? "h-[30px] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]"
-                : cn("h-[52px] gap-1 rounded-[24px] p-1.5", DOCK_FROSTED_SURFACE),
+                : cn("h-[52px] gap-1 rounded-[24px] p-1.5", FROSTED_DOCK_SURFACE),
               "group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:bg-transparent! dark:group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:bg-transparent! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:shadow-none! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:ring-0! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:backdrop-blur-none! group-has-[[data-slot=navigation-menu-positioner]:not([hidden])]/navigation-menu:backdrop-saturate-100!",
             )}
             positionerClassName="drop-shadow-none"
             popupClassName={cn(
-              "backdrop-blur-md backdrop-saturate-150 ring-inset shadow-[inset_0_1px_0_oklch(1_0_0/0.85)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.12)]",
+              "ring-inset shadow-[inset_0_1px_0_oklch(1_0_0/0.85)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.12)]",
               isDockedVisual
-                ? "rounded-t-[18px] rounded-b-[15px] [clip-path:inset(0_round_18px_18px_15px_15px)] bg-card/96 dark:bg-popover/94 ring-1 ring-border-strong/85 dark:ring-white/[0.14]"
-                : "rounded-[24px] bg-card/72 dark:bg-popover/68 ring-1 ring-border-strong/75",
+                ? cn(
+                    "rounded-t-[18px] rounded-b-[15px] [clip-path:inset(0_round_18px_18px_15px_15px)] ring-1 ring-border-strong/85 dark:ring-white/[0.14]",
+                    FROSTED_GLASS_FILL,
+                  )
+                : cn("rounded-[24px] ring-1 ring-border-strong/75", FROSTED_GLASS_FILL),
               isRevealed ? "opacity-100" : "opacity-0",
             )}
           >
@@ -770,7 +774,7 @@ export function MobileBottomNav({ className }: RailNavProps) {
         "md:hidden w-full shrink-0 bg-transparent px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] select-none z-20",
         className,
       )}
-      barClassName="h-[52px] w-full justify-between gap-0 rounded-2xl border border-border/80 bg-card/78 dark:bg-popover/72 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] p-1 ring-0"
+      barClassName={cn("h-[52px] w-full justify-between gap-0 rounded-2xl p-1", FROSTED_DOCK_SURFACE)}
     >
       <NavigationMenu.List className="m-0 p-0 flex-1 min-w-0 justify-around gap-0.5 overflow-visible [&_[data-slot=navigation-menu-highlight]]:rounded-xl">
         {SHELL_HUBS.map((hub) => {

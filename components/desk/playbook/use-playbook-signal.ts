@@ -480,6 +480,8 @@ export function usePlaybookSignal({
     const voiceCtx = {
       symbol: effectiveReport?.symbol ?? nextSnapshot.symbol,
       stance: trackedSig?.stance ?? nextSnapshot.verdictStance,
+      executionModel: nextSnapshot.executionModel,
+      voiceAnnounceOrderType: tradingPrefs?.voiceAnnounceOrderType,
       entry: trackedSig?.entryFilledPrice ?? trackedSig?.entryPrice ?? sizing?.entryPrice,
       sl: trackedSig?.activeStopLoss ?? trackedSig?.stopLoss ?? sizing?.stopLoss,
       tp1: trackedSig?.takeProfit1 ?? sizing?.takeProfit1,

@@ -4,6 +4,7 @@ import type { SyntaxHighlighterProps } from "@assistant-ui/react-streamdown";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { type FC, memo, useEffect, useMemo, useState } from "react";
 import { CandlestickChart, type CandleDatum } from "@/components/charts/candlestick-chart";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   computeSmartYDomain,
   mapSpecToChartOverlays,
@@ -38,7 +39,7 @@ function LevelsFallbackCard({
   );
 
   return (
-    <div className="my-2 rounded-xl border border-border-subtle bg-card/70 p-3.5 text-xs">
+    <div className={cn("my-2 rounded-xl p-3.5 text-xs", FROSTED_CARD_SURFACE)}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="font-semibold text-foreground">
           {spec.symbol} · {spec.tf.toUpperCase()}
@@ -306,7 +307,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
   };
 
   return (
-    <div className="my-2 overflow-hidden rounded-xl border border-border-subtle bg-card/90 shadow-2xs">
+    <div className={cn("my-2 overflow-hidden rounded-xl", FROSTED_CARD_SURFACE)}>
       {/* Top Toolbar: Symbol + Window + Scale Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle/70 bg-muted/20 px-3.5 py-2">
         <div className="flex items-center gap-2">

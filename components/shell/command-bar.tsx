@@ -26,6 +26,7 @@ import { SettingsSheet } from "@/components/layout/settings-sheet";
 import { Badge } from "@/components/panelui/badge";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_GLASS_FILL } from "@/components/panelui/frosted-surface";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -266,7 +267,10 @@ export function CommandBar({
             size="xs"
             shape="pill"
             onClick={onOpenMobileCockpit}
-            className="xl:hidden gap-1 h-8 pointer-fine:h-7 px-2.5 min-w-8 font-medium border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/85 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground touch-manipulation"
+            className={cn(
+              "xl:hidden gap-1 h-8 pointer-fine:h-7 px-2.5 min-w-8 font-medium border-border/80 shadow-[var(--btn-frosted-shadow)] text-foreground/85 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground touch-manipulation",
+              FROSTED_GLASS_FILL,
+            )}
             title={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
             aria-label={isVi ? "Mở Thanh Ngữ Cảnh & Khiên Quỹ" : "Open Trading Cockpit"}
           >
@@ -316,7 +320,7 @@ export function CommandBar({
             "transition-[color,background-color,border-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             commandPaletteOpen
               ? "border-foreground/30 bg-foreground/[0.12] text-foreground"
-              : "border-border/80 bg-card/65 dark:bg-input/28 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground",
+              : cn("border-border/80 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground", FROSTED_GLASS_FILL),
           )}
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
@@ -343,7 +347,7 @@ export function CommandBar({
         </Button>
 
         {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
-        <div className="inline-flex items-center h-7 pointer-fine:h-6 gap-0.5 rounded-full border border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] p-0.5">
+        <div className={cn("inline-flex items-center h-7 pointer-fine:h-6 gap-0.5 rounded-full border border-border/80 shadow-[var(--btn-frosted-shadow)] p-0.5", FROSTED_GLASS_FILL)}>
           {!isChatHub && (
             <ChatDrawer className="size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-3.5" />
           )}

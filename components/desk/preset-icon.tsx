@@ -32,6 +32,8 @@ export function renderPresetIcon(preset: IndicatorPreset | string, className = "
       return <GitForkIcon className={cn(className, "text-info")} />;
     case "xau_session_edge":
       return <ClockIcon className={cn(className, "text-warn")} />;
+    case "orb_fvg":
+      return <TargetIcon className={cn(className, "text-warn")} />;
     case "clean":
       return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
     default:
@@ -53,6 +55,8 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
       return <TargetIcon className={className} />;
     case "kz":
       return <ClockIcon className={className} />;
+    case "orb_fvg":
+      return <TargetIcon className={className} />;
     case "ema":
       return <TrendingUpIcon className={className} />;
     case "mtf_dash":

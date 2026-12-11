@@ -12,83 +12,27 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
+import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";
+import {
+  HUD_POSITIONS,
+  getHudPositionClasses,
+  getHudPositionLabel,
+  isHudPosition,
+  HudPositionGrid,
+  HudPositionMiniIcon,
+  type HudPosition,
+} from "@/components/desk/hud-position";
 
-export type MtfHudPosition =
-  | "top-left"
-  | "top-center"
-  | "top-right"
-  | "bottom-left"
-  | "bottom-center"
-  | "bottom-right";
-
-export const MTF_HUD_POSITIONS: readonly MtfHudPosition[] = [
-  "top-left",
-  "top-center",
-  "top-right",
-  "bottom-left",
-  "bottom-center",
-  "bottom-right",
-] as const;
+export type MtfHudPosition = HudPosition;
+export const MTF_HUD_POSITIONS = HUD_POSITIONS;
+export const isMtfHudPosition = isHudPosition;
+export const getMtfHudPositionLabel = getHudPositionLabel;
+export const getMtfHudPositionClasses = getHudPositionClasses;
 
 const MTF_HUD_POSITION_KEY = "charterm:mtf-hud-position";
-
-export function isMtfHudPosition(v: unknown): v is MtfHudPosition {
-  return (
-    v === "top-left" ||
-    v === "top-center" ||
-    v === "top-right" ||
-    v === "bottom-left" ||
-    v === "bottom-center" ||
-    v === "bottom-right"
-  );
-}
-
-export function getMtfHudPositionLabel(pos: MtfHudPosition, isVi: boolean): string {
-  switch (pos) {
-    case "top-left":
-      return isVi ? "Trên trái" : "Top Left";
-    case "top-center":
-      return isVi ? "Trên giữa" : "Top Center";
-    case "top-right":
-      return isVi ? "Trên phải" : "Top Right";
-    case "bottom-left":
-      return isVi ? "Dưới trái" : "Bottom Left";
-    case "bottom-center":
-      return isVi ? "Dưới giữa" : "Bottom Center";
-    case "bottom-right":
-      return isVi ? "Dưới phải" : "Bottom Right";
-  }
-}
-
-export function getMtfHudPositionClasses(
-  pos: MtfHudPosition,
-  opts: { topOffset?: boolean; leftOffset?: boolean } = {},
-): string {
-  const { topOffset = false, leftOffset = false } = opts;
-  switch (pos) {
-    case "top-left":
-      return cn(
-        "left-2.5 right-auto bottom-auto",
-        leftOffset ? "top-[3.75rem] @[1160px]/chart:top-8" : "top-8",
-      );
-    case "top-center":
-      return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-7 @[1040px]/chart:top-2.5";
-    case "top-right":
-      return cn(
-        "left-auto right-[64px] sm:right-[74px] bottom-auto",
-        topOffset ? "top-11" : "top-7 @[1040px]/chart:top-2.5",
-      );
-    case "bottom-left":
-      return "left-2.5 right-auto bottom-[54px] top-auto";
-    case "bottom-center":
-      return "left-1/2 -translate-x-1/2 right-auto bottom-[54px] top-auto";
-    case "bottom-right":
-      return "left-auto right-[64px] sm:right-[74px] bottom-[54px] top-auto";
-  }
-}
 
 export function mapScaleToTimeframe(tf?: string, name?: string): string {
   const key = (name || tf || "").trim().toLowerCase();
@@ -388,7 +332,8 @@ function MtfHudImpl({
       ref={hudRef}
       data-chart-theme={chartTheme}
       className={cn(
-        "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] border border-border/60 bg-popover/65 hover:bg-popover/85 backdrop-blur-xl backdrop-saturate-150 text-popover-foreground shadow-[var(--hud-glass-shadow)] overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        FROSTED_POPOVER_SURFACE,
         getMtfHudPositionClasses(position, { topOffset, leftOffset }),
         isOpen
           ? "w-[232px] rounded-xl"
@@ -505,7 +450,7 @@ function MtfHudImpl({
               title={`${isVi ? "Vị trí" : "Position"}: ${getMtfHudPositionLabel(position, isVi)}`}
               aria-label={isVi ? "Chọn vị trí bảng MTF" : "Select MTF panel position"}
             >
-              <MtfPositionMiniIcon position={position} />
+              <HudPositionMiniIcon position={position} />
             </Button>
           </div>
           <Button
@@ -605,126 +550,22 @@ function MtfHudImpl({
           </div>
 
           {/* Inline Morphing Chart Position Selector (inherits light/dark chart theme) */}
-          <div
-            aria-hidden={!posMenuOpen || undefined}
+          <HudPositionGrid
+            position={position}
+            isVi={isVi}
+            visible={posMenuOpen}
+            ariaLabel={isVi ? "Lưới vị trí bảng MTF" : "MTF position grid"}
+            onSelect={handleSelectPosition}
             className={cn(
-              "absolute inset-0 flex flex-col justify-between p-1.5 transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              "absolute inset-0 p-1.5 transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               posMenuOpen
                 ? "opacity-100 scale-100"
                 : "opacity-0 scale-[0.97] pointer-events-none",
             )}
-          >
-            <div className="flex items-center justify-between px-0.5 text-[9.5px] font-mono leading-none">
-              <span className="uppercase tracking-wider text-muted-foreground">
-                {isVi ? "Vị trí neo" : "Dock Anchor"}
-              </span>
-              <span className="font-semibold text-primary">
-                {getMtfHudPositionLabel(position, isVi)}
-              </span>
-            </div>
-
-            <div
-              role="group"
-              aria-label={isVi ? "Lưới vị trí bảng MTF" : "MTF position grid"}
-              className="mt-1 flex-1 min-h-0 grid grid-cols-3 grid-rows-2 gap-1 rounded-lg border border-border/55 bg-foreground/[0.03] p-1"
-            >
-              {MTF_HUD_POSITIONS.map((pos) => {
-                const active = position === pos;
-                const posLabel = getMtfHudPositionLabel(pos, isVi);
-                return (
-                  <button
-                    key={pos}
-                    type="button"
-                    tabIndex={posMenuOpen ? 0 : -1}
-                    aria-pressed={active}
-                    aria-label={posLabel}
-                    title={posLabel}
-                    onClick={() => handleSelectPosition(pos)}
-                    className={cn(
-                      "min-h-[20px] rounded-[5px] border flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                      active
-                        ? "border-primary/50 bg-primary/14 text-primary shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
-                        : "border-border/35 bg-background/55 text-muted-foreground hover:bg-background/85 hover:border-border/75 hover:text-foreground",
-                    )}
-                  >
-                    <MtfPositionCellGlyph position={pos} active={active} />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          />
         </div>
       </CollapsibleContent>
     </div>
-  );
-}
-
-function MtfPositionMiniIcon({ position }: { position: MtfHudPosition }) {
-  const isBottom = position.startsWith("bottom-");
-  const isCenter = position.endsWith("-center");
-  const isRight = position.endsWith("-right");
-  const dotX = isCenter ? 4.5 : isRight ? 7.5 : 1.5;
-  const dotY = isBottom ? 6.5 : 1.5;
-
-  return (
-    <svg
-      viewBox="0 0 12 10"
-      className="size-3 shrink-0"
-      aria-hidden="true"
-      fill="none"
-    >
-      <rect
-        x="0.75"
-        y="0.75"
-        width="10.5"
-        height="8.5"
-        rx="1.75"
-        stroke="currentColor"
-        strokeOpacity="0.45"
-        strokeWidth="1"
-      />
-      <rect
-        x={dotX}
-        y={dotY}
-        width="3"
-        height="2"
-        rx="0.75"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function MtfPositionCellGlyph({
-  position,
-  active,
-}: {
-  position: MtfHudPosition;
-  active: boolean;
-}) {
-  const alignRow = position.startsWith("bottom-") ? "items-end" : "items-start";
-  const alignCol = position.endsWith("-center")
-    ? "justify-center"
-    : position.endsWith("-right")
-      ? "justify-end"
-      : "justify-start";
-
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex w-full h-full p-1 rounded-[4px]",
-        alignRow,
-        alignCol,
-      )}
-    >
-      <span
-        className={cn(
-          "h-1.5 w-3 rounded-[2px] transition-colors",
-          active ? "bg-primary" : "bg-current opacity-55",
-        )}
-      />
-    </span>
   );
 }
 

@@ -10,6 +10,8 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { cn } from "@/lib/utils";
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import type { TradingCandle } from "@/lib/charts/types";
 import { formatPlaybookPrice } from "./format";
 
@@ -600,7 +602,10 @@ export function TradeSnapshotSvg({
         {hoveredBar ? (
           <div
             aria-live="off"
-            className="pointer-events-none absolute left-2 top-1 z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-border bg-card/95 px-2 py-0.5 font-mono text-[11px] tabular-nums shadow-xs"
+            className={cn(
+              "pointer-events-none absolute left-2 top-1 z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-0.5 font-mono text-[11px] tabular-nums",
+              FROSTED_TOOLTIP_SURFACE,
+            )}
           >
             <span className="text-muted-foreground">{formatFullTime(hoveredBar.time)}</span>
             <span>

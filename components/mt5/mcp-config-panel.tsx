@@ -27,7 +27,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
-import { ConfigCard } from "@/components/ui/config-card";
+import { ConfigCard, ConfigSubPanel } from "@/components/ui/config-card";
 import { IconMorph } from "@/components/ui/icon-morph";
 
 const STORAGE_KEY = "charterm:mt5-mcp-config";
@@ -293,7 +293,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         </div>
 
         {/* Interactive Candidate Ports Matrix (always populated, zero dead cave) */}
-        <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
+        <ConfigSubPanel bodyClassName="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <RadioIcon className="size-3.5 text-primary" />
@@ -348,10 +348,10 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
               );
             })}
           </div>
-        </div>
+        </ConfigSubPanel>
 
         {/* Auto-Refresh Rate Selector */}
-        <div className="p-3 rounded-xl border border-border bg-muted/30 space-y-2">
+        <ConfigSubPanel bodyClassName="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <TimerIcon className="size-3.5 text-primary" />
@@ -374,7 +374,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
               </Button>
             ))}
           </div>
-        </div>
+        </ConfigSubPanel>
 
         {/* Bridge Spec & Test CTA */}
         <div className="mt-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-border">

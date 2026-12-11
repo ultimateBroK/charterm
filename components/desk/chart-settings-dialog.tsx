@@ -15,6 +15,7 @@ import {
   FROSTED_PANEL_CHIP,
   FROSTED_PANEL_CHIP_ACTIVE,
   FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
@@ -287,7 +288,7 @@ export function ChartSettingsDialog({
                 variant="ghost"
                 size="icon-sm"
                 aria-label={isVi ? "Đóng cấu hình biểu đồ" : "Close chart configuration"}
-                className="size-8 rounded-lg border border-border bg-muted/40 text-muted-foreground hover:not-disabled:text-foreground shrink-0"
+                className={cn("size-8 rounded-lg shrink-0", FROSTED_PANEL_CHIP)}
               />
             }
           >
@@ -481,7 +482,7 @@ export function ChartSettingsDialog({
 
                 <div className={cn("p-3 rounded-xl space-y-2.5", FROSTED_PANEL_CARD)}>
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
+                    <div className={cn("min-w-0 p-2 rounded-lg", FROSTED_PANEL_SUBCARD)}>
                       <div className="text-[10px] text-muted-foreground">Gate TradFi</div>
                       <div className="text-xs font-mono font-bold text-foreground mt-0.5 tabular-nums">
                         {chartLastPrice != null ? (
@@ -493,7 +494,7 @@ export function ChartSettingsDialog({
                         ) : "—"}
                       </div>
                     </div>
-                    <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
+                    <div className={cn("min-w-0 p-2 rounded-lg", FROSTED_PANEL_SUBCARD)}>
                       <div className="text-[10px] text-muted-foreground">MT5 Broker</div>
                       <div className="text-xs font-mono font-bold text-foreground mt-0.5 tabular-nums">
                         {mt5LivePrice != null ? (
@@ -505,7 +506,7 @@ export function ChartSettingsDialog({
                         ) : "—"}
                       </div>
                     </div>
-                    <div className="min-w-0 p-2 rounded-lg bg-muted/40 border border-border/70">
+                    <div className={cn("min-w-0 p-2 rounded-lg", FROSTED_PANEL_SUBCARD)}>
                       <div className="text-[10px] text-muted-foreground">ΔMT5</div>
                       <div className={cn("text-xs font-mono font-bold mt-0.5 tabular-nums", brokerDeltaStr ? "text-bull" : "text-muted-foreground")}>
                         {chartLastPrice != null && mt5LivePrice != null ? (

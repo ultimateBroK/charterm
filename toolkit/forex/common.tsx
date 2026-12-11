@@ -7,10 +7,12 @@ import { LevelsPanel } from "./panels/levels-panel";
 import { Chart } from "@/components/tool-ui/chart";
 import { safeParseSerializableChart } from "@/components/tool-ui/chart/schema";
 import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import { cn } from "@/lib/utils";
 
 export function LoadingRow({ label }: { label: string }) {
   return (
-    <div className="my-2 flex items-center gap-3 rounded-xl border border-border bg-card/80 px-4 py-3 text-sm text-muted-foreground">
+    <div className={cn("my-2 flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-muted-foreground", FROSTED_CARD_SURFACE)}>
       <DotMatrixLoader
         pattern="stream"
         className="size-7 shrink-0 text-primary"

@@ -286,7 +286,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
   );
 
   return (
-    <Card className="flex flex-col min-h-0 lg:flex-1 lg:h-full overflow-hidden rounded-2xl border bg-card p-3 shadow-none">
+    <Card className="flex flex-col min-h-0 lg:flex-1 lg:h-full overflow-hidden rounded-2xl p-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex size-7 items-center justify-center rounded-lg bg-secondary text-foreground shrink-0">

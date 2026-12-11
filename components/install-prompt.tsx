@@ -77,7 +77,7 @@ export function InstallAppSection() {
   }, []);
 
   return (
-    <div className="bg-muted/50 border border-border flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+    <div className="flex items-center justify-between gap-3">
       <div className="space-y-0.5 min-w-0">
         <div className="flex items-center gap-1.5">
           <DownloadIcon className="size-3.5 text-primary shrink-0" />

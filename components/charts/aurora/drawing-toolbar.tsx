@@ -277,7 +277,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                           aria-pressed={active}
                           className={cn(
                             "size-3.5 rounded-full border transition-transform hover:scale-110",
-                            active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-white/20",
+                            active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-foreground/20",
                           )}
                           style={{ backgroundColor: preset }}
                         />

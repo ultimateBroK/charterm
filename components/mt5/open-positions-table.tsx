@@ -15,6 +15,7 @@ import { getProprBaseUnit, isProprAccount, summarizeVenueVolume } from "@/lib/pr
 import { parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { FOREX_PAIRS, resolveForexSymbol } from "@/lib/forex/instruments";
 import { cn } from "@/lib/utils";
@@ -882,7 +883,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   return (
     <div
       className={cn(
-        "bg-card border border-border rounded-2xl p-3 sm:p-4 shadow-xs transition-colors duration-200 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
+        "rounded-2xl p-3 sm:p-4 transition-colors duration-200 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
+        FROSTED_CARD_SURFACE,
         className,
       )}
     >

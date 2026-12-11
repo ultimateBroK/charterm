@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom"
 
 import { cn } from "@/lib/utils"
+import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface"
 import { foldValue } from "./math"
 
 import { useGauge } from "./context"
@@ -393,7 +394,8 @@ export const GaugeTooltip = ({
               data-slot="gauge-tooltip"
               style={style}
               className={cn(
-                "w-max max-w-xs animate-in rounded-lg bg-foreground px-3 py-1.5 text-xs text-background shadow-md fade-in-0 zoom-in-95",
+                "w-max max-w-xs animate-in rounded-lg px-3 py-1.5 text-xs fade-in-0 zoom-in-95",
+                FROSTED_TOOLTIP_SURFACE,
                 className
               )}
             >

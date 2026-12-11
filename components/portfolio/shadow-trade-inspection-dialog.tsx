@@ -2,6 +2,10 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { Sheet } from "@/components/panelui/sheet";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_TINTED,
+} from "@/components/panelui/frosted-surface";
 import { Button } from "@/components/panelui/button";
 import { Progress } from "@/components/panelui/progress";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
@@ -535,7 +539,7 @@ export function ShadowTradeInspectionDialog({
               />
             </div>
             {/* Execution Delta Visualizer */}
-            <div className="bg-card rounded-2xl border border-border/40 p-3 space-y-2 shrink-0 shadow-xs">
+            <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Sparkles className="h-3.5 w-3.5 text-bull shrink-0" />
@@ -668,7 +672,7 @@ export function ShadowTradeInspectionDialog({
           {!isFullscreenChart && (
             <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-2.5 overflow-visible lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 shrink-0 lg:shrink">
               {/* 1. Comparative Execution Table */}
-              <div className="bg-card rounded-2xl border border-border/40 overflow-hidden shadow-xs shrink-0">
+              <div className={cn("rounded-2xl overflow-hidden shrink-0", FROSTED_PANEL_CARD)}>
                 <div className="px-3.5 py-2 border-b border-border/40 bg-muted/40 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground/90 truncate">
                     {isVi ? "Bảng Đối Soát Chi Tiết" : "Comparative Execution Audit"}
@@ -753,7 +757,7 @@ export function ShadowTradeInspectionDialog({
               </div>
 
               {/* 2. Behavioral Forensic Audit Card */}
-              <div className="bg-card rounded-2xl border border-primary/25 bg-primary/5 p-3 space-y-2 shadow-xs shrink-0">
+              <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD_TINTED)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Brain className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -806,7 +810,7 @@ export function ShadowTradeInspectionDialog({
               </div>
 
               {/* 3. Context-Matched Actionable Prescription (Compact, No Scroll Needed) */}
-              <div className="bg-card rounded-2xl border border-border/40 p-3 space-y-2 shadow-xs shrink-0">
+              <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD)}>
                 <div className="flex items-center gap-1.5">
                   <ShieldAlert className="h-3.5 w-3.5 text-bull shrink-0" />
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground/90">

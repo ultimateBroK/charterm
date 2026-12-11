@@ -144,7 +144,7 @@ export function GateChartsRow({
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 lg:flex-[46] lg:min-h-0">
       {/* Allocation Donut + Live Share Breakdown */}
-      <Card className="lg:col-span-5 rounded-2xl border bg-card p-3 shadow-none flex flex-col min-h-0 lg:h-full overflow-hidden">
+      <Card className="lg:col-span-5 rounded-2xl p-3 flex flex-col min-h-0 lg:h-full overflow-hidden">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
@@ -272,7 +272,7 @@ export function GateChartsRow({
       </Card>
 
       {/* Equity & Dividend Curve + Inline Range Telemetry */}
-      <Card className="lg:col-span-7 rounded-2xl border bg-card p-3 shadow-none flex flex-col min-h-0 lg:h-full overflow-hidden">
+      <Card className="lg:col-span-7 rounded-2xl p-3 flex flex-col min-h-0 lg:h-full overflow-hidden">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold tracking-tight text-foreground">

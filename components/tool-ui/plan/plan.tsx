@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Progress } from "@/components/panelui/progress";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { SerializablePlan, SerializablePlanStep } from "./schema";
@@ -41,7 +42,8 @@ export function PlanView({ plan, className }: PlanProps) {
       data-tool-ui-id={plan.id}
       data-slot="plan-tracker"
       className={cn(
-        "my-3 rounded-xl border border-border/80 bg-card p-3.5 sm:p-4 shadow-xs transition-colors duration-200",
+        "my-3 rounded-xl p-3.5 sm:p-4 transition-colors duration-200",
+        FROSTED_CARD_SURFACE,
         className,
       )}
     >

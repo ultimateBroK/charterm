@@ -25,6 +25,7 @@ import { formatCurrency } from "@/lib/mt5/format";
 import { formatDateTimeSeparated } from "@/lib/time/display";
 import { Badge } from "@/components/panelui/badge";
 import { Card } from "@/components/panelui/card";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { HeatmapChart, buildHeatmapCalendar, type HeatmapCell } from "@/components/panelui/heatmap-chart";
 import { Dialog } from "@/components/panelui/dialog";
 import { Button } from "@/components/panelui/button";
@@ -419,7 +420,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
       {/* Main Split: Left Calendar (flex-stretching rows) | Right Distribution + Trading Cadence */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch lg:flex-1 lg:min-h-0">
         {/* Left: Main calendar container */}
-        <div className="lg:col-span-8 bg-card border border-border relative overflow-hidden rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-col gap-2 min-h-0">
+        <div className={cn("lg:col-span-8 relative overflow-hidden rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2 min-h-0", FROSTED_CARD_SURFACE)}>
           {/* Calendar Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/75 pb-2 shrink-0">
             <div className="flex items-center gap-2">
@@ -637,7 +638,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
 
         {/* Right: Cohesive Distribution + Compact Stat Strip + Trading Cadence */}
         <div className="lg:col-span-4 flex flex-col gap-2.5">
-          <div className="bg-card/60 border border-border rounded-2xl p-2.5 sm:p-3 grow shrink-0 flex flex-col justify-between gap-2">
+          <div className={cn("rounded-2xl p-2.5 sm:p-3 grow shrink-0 flex flex-col justify-between gap-2", FROSTED_CARD_SURFACE)}>
             {/* Top: Section Header */}
             <div className="flex items-center justify-between border-b border-border/75 pb-1.5 shrink-0">
               <div className="flex items-center gap-1.5">

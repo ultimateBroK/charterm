@@ -4,6 +4,7 @@ import React, { memo, useState } from "react";
 import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -37,8 +38,9 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
   return (
     <div
       className={cn(
-        "my-2.5 overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs transition-colors duration-200",
-        status === "running" && "border-primary/40 bg-primary/5",
+        "my-2.5 overflow-hidden rounded-xl transition-colors duration-200",
+        FROSTED_CARD_SURFACE,
+        status === "running" && "border-primary/40",
         className,
       )}
     >

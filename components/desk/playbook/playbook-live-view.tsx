@@ -36,6 +36,10 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_PANEL_CARD,
+} from "@/components/panelui/frosted-surface";
 import { FunnelChart, type FunnelDatum } from "@/components/panelui/funnel-chart";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 import { Progress, type ProgressSegment } from "@/components/panelui/progress";
@@ -323,7 +327,7 @@ export function PlaybookLiveView({
       {/* Unified Multi-Pair Live Command Bar */}
       <div
         data-testid="audit-command-bar"
-        className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-card/95 px-2.5 py-1.5 min-w-0"
+        className={cn("shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-2.5 py-1.5 min-w-0", FROSTED_CARD_SURFACE)}
       >
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
 
@@ -786,7 +790,7 @@ export function PlaybookLiveView({
 
                   {/* 2. Price Levels 4-Tile Bento Widget */}
                   <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono tabular-nums">
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5 min-w-0">
+                    <div className={cn("rounded-xl px-2.5 py-1.5 min-w-0", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Entry</div>
                       <div className="truncate text-[13px] font-semibold text-foreground">
                         {formatPlaybookPrice(selectedLiveSignal.entryFilledPrice ?? selectedLiveSignal.entryPrice, dec)}
@@ -798,7 +802,7 @@ export function PlaybookLiveView({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5 min-w-0">
+                    <div className={cn("rounded-xl px-2.5 py-1.5 min-w-0", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
                         {beActive ? "Active BE" : "Stop Loss"}
                       </div>
@@ -812,7 +816,7 @@ export function PlaybookLiveView({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5 min-w-0">
+                    <div className={cn("rounded-xl px-2.5 py-1.5 min-w-0", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">TP1 · 50%</div>
                       <div className="truncate text-[13px] font-semibold text-bull">
                         {formatPlaybookPrice(selectedLiveSignal.takeProfit1, dec)}
@@ -822,7 +826,7 @@ export function PlaybookLiveView({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5 min-w-0">
+                    <div className={cn("rounded-xl px-2.5 py-1.5 min-w-0", FROSTED_PANEL_CARD)}>
                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">TP2 · 50%</div>
                       <div className="truncate text-[13px] font-semibold text-bull">
                         {formatPlaybookPrice(selectedLiveSignal.takeProfit2, dec)}
@@ -835,7 +839,7 @@ export function PlaybookLiveView({
 
                   {/* 3. Result/Excursion + Lifecycle Horizontal Stepper (2-column widget row) */}
                   <div className="shrink-0 grid grid-cols-1 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-1.5">
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-2 flex flex-col justify-between gap-1.5 font-mono tabular-nums">
+                    <div className={cn("rounded-xl px-2.5 py-2 flex flex-col justify-between gap-1.5 font-mono tabular-nums", FROSTED_PANEL_CARD)}>
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                           {isVi ? "Kết quả & Biên độ" : "Outcome & Excursion"}
@@ -862,7 +866,7 @@ export function PlaybookLiveView({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border/70 bg-card/70 px-2.5 py-2 flex flex-col justify-between gap-1.5">
+                    <div className={cn("rounded-xl px-2.5 py-2 flex flex-col justify-between gap-1.5", FROSTED_PANEL_CARD)}>
                       <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                         <span>{isVi ? "Dòng thời gian" : "Lifecycle"}</span>
                         {holdDur ? <span className="font-mono text-foreground/80 normal-case">{isVi ? "Giữ" : "Hold"} {holdDur}</span> : null}
@@ -898,7 +902,7 @@ export function PlaybookLiveView({
                   {/* 4. Compact 9-Point Scorecard Chip Widget — inline detail expands smoothly while chart flex-shrinks to fit */}
                   {parsedSc.items.length > 0 ? (
                     <div
-                      className="shrink-0 rounded-xl border border-border/70 bg-card/70 px-2.5 py-1.5 space-y-1.5"
+                      className={cn("shrink-0 rounded-xl px-2.5 py-1.5 space-y-1.5", FROSTED_PANEL_CARD)}
                       onKeyDown={(e) => {
                         if (e.key === "Escape" && expandedScoreId) {
                           e.stopPropagation();
