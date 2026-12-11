@@ -114,6 +114,128 @@ async function queryJuliaDaemon(
   }
 }
 
+export async function queryJevApi(
+  input: JevMarketStateInput,
+  apiKey: string,
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+  baseUrl?: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<JevDecisionResult> {
+  const root = (baseUrl || process.env.TYPESAFE_BASE_URL || "https://api.typesafe.ai")
+    .trim()
+    .replace(/\/+$/, "");
+  const model = (process.env.TYPESAFE_DEFAULT_MODEL || "jev-latest").trim() || "jev-latest";
+  const symbol = input.symbol || "FOREX";
+  const timeframe = input.timeframe || "m15";
+  const stance = (input.stance || "buy").toLowerCase();
+
+  const body = {
+    state: input,
+    model,
+    questions: {
+      should_dispatch: {
+        type: "noul",
+        instructions: `Evaluate if this ${stance.toUpperCase()} signal for ${symbol} on ${timeframe} has a high probability (>= 65%) to reach Take Profit 1 before Stop Loss.`,
+        criteria: {
+          true: "High probability trade with clean momentum, structural alignment, and clear liquidity path.",
+          false: "Low probability, choppy, counter-trend, or high risk of false breakout / immediate reversal.",
+        },
+      },
+      regime: {
+        type: "choice",
+        instructions: `Classify the current market regime for ${symbol}.`,
+        criteria: {
+          TRENDING: "Directional expansion with strong momentum and structural trend.",
+          RANGING_CHOP: "Sideways, overlapping candles, low momentum or consolidation range.",
+          LIQUIDITY_HUNT: "Wick-heavy volatility sweeping session highs/lows or news spikes.",
+        },
+      },
+      quality_score: {
+        type: "score",
+        instructions: `Rate the overall technical setup quality for this ${stance.toUpperCase()} signal from 0 to 4.`,
+        criteria: [
+          "Grade F (0): Contradictory signals, severe chop, poor risk-reward.",
+          "Grade C (1): Weak confluence, mixed indicators, marginal edge.",
+          "Grade B (2): Standard setup, reasonable confluence and structure.",
+          "Grade A (3): High quality setup with aligned multi-timeframe confirmation.",
+          "Grade A+ (4): Prime institutional-grade setup with high confluence.",
+        ],
+      },
+    },
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+  try {
+    const res = await fetchImpl(`${root}/v1/systemone`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "User-Agent": "charterm-jev-client/1.0",
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return {
+        available: false,
+        decision: null,
+        winProbability: null,
+        regime: null,
+        regimeConfidence: null,
+        qualityScore: null,
+        reason: `Jev API HTTP ${res.status}`,
+      };
+    }
+
+    const parsed = (await res.json()) as {
+      model?: string;
+      answers?: {
+        should_dispatch?: { noul?: number };
+        regime?: { choice?: JevDecisionResult["regime"]; confidence?: number };
+        quality_score?: { score?: number };
+      };
+    };
+
+    const noulRaw = parsed.answers?.should_dispatch?.noul;
+    const winProb = typeof noulRaw === "number" ? Number(noulRaw.toFixed(4)) : 0.5;
+    const regime = parsed.answers?.regime?.choice ?? "RANGING_CHOP";
+    const confRaw = parsed.answers?.regime?.confidence;
+    const regimeConf = typeof confRaw === "number" ? Number(confRaw.toFixed(4)) : 0;
+    const scoreRaw = parsed.answers?.quality_score?.score;
+    const rawScore = typeof scoreRaw === "number" ? scoreRaw : 2.0;
+    const normalizedScore = Math.round(Math.min(Math.max(rawScore * 25, 0), 100));
+    const decision = winProb >= 0.65 && regime !== "RANGING_CHOP" && normalizedScore >= 60;
+
+    return {
+      available: true,
+      decision,
+      winProbability: winProb,
+      regime,
+      regimeConfidence: regimeConf,
+      qualityScore: normalizedScore,
+      model: parsed.model ?? model,
+    };
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    return {
+      available: false,
+      decision: null,
+      winProbability: null,
+      regime: null,
+      regimeConfidence: null,
+      qualityScore: null,
+      reason: isAbort
+        ? `Execution timed out (>${timeoutMs}ms)`
+        : `Jev API call error: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Evaluates trade setup with Decision AI (Julia 1 Local or Jev TypeSafe AI).
  * Defaults to local Julia 1 (no API key required).
@@ -157,9 +279,7 @@ export async function evaluateJevSignal(
         reason: "TYPESAFE_API_KEY is not configured",
       };
     }
-    const res = await runPythonSubprocess("scripts/jev_meta_filter.py", input, timeoutMs, {
-      TYPESAFE_API_KEY: apiKey,
-    });
+    const res = await queryJevApi(input, apiKey, timeoutMs);
     if (res.available) {
       setCachedJuliaDecision(input, res);
     }
@@ -204,9 +324,7 @@ export async function evaluateJevSignal(
   // 4. Fallback to Jev if Julia model files are missing but Jev API key is present
   const apiKey = process.env.TYPESAFE_API_KEY?.trim();
   if (apiKey) {
-    const res = await runPythonSubprocess("scripts/jev_meta_filter.py", input, timeoutMs, {
-      TYPESAFE_API_KEY: apiKey,
-    });
+    const res = await queryJevApi(input, apiKey, timeoutMs);
     if (res.available) {
       setCachedJuliaDecision(input, res);
     }
