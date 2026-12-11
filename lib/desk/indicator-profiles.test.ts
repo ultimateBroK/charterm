@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe("Indicator presets & constants", () => {
-  it("preserves all 11 indicator keys, single-source metadata, and clean Reaction S/R default preset", () => {
+  it("preserves all 12 indicator keys, single-source metadata, and clean Reaction S/R default preset", () => {
     for (const k of [
       "sr",
       "structure",
@@ -53,6 +53,7 @@ describe("Indicator presets & constants", () => {
       "liq",
       "htf",
       "kz",
+      "orb_fvg",
       "mtf_dash",
       "ema",
       "vwap",
@@ -62,13 +63,14 @@ describe("Indicator presets & constants", () => {
       assert.ok(INDICATOR_KEYS.includes(k));
       assert.equal(INDICATOR_META[k].key, k);
     }
-    assert.equal(INDICATOR_KEYS.length, 11);
-    assert.equal(INDICATOR_META_LIST.length, 11);
-    assert.equal(Object.keys(PRESETS).length, 6);
-    assert.equal(Object.keys(INDICATOR_PRESETS_META).length, 6);
+    assert.equal(INDICATOR_KEYS.length, 12);
+    assert.equal(INDICATOR_META_LIST.length, 12);
+    assert.equal(Object.keys(PRESETS).length, 7);
+    assert.equal(Object.keys(INDICATOR_PRESETS_META).length, 7);
 
     assert.deepEqual(DEFAULT_INDICATORS, PRESETS.pa_sr);
     assert.equal(DEFAULT_INDICATORS.sr, true);
+    assert.equal(DEFAULT_INDICATORS.orb_fvg, false);
     assert.equal(DEFAULT_INDICATORS.ema, false);
     assert.equal(DEFAULT_INDICATORS.vwap, false);
     assert.equal(DEFAULT_INDICATORS.pp, false);
@@ -120,7 +122,21 @@ describe("Indicator presets & constants", () => {
     assert.equal(p.htf, true);
     assert.equal(p.liq, true);
     assert.equal(p.kz, true);
+    assert.equal(p.orb_fvg, false);
     assert.equal(p.ob, false);
+    assert.equal(p.pp, false);
+    assert.equal(p.vwap, false);
+    assert.equal(p.ema, false);
+  });
+
+  it("orb_fvg preset isolates NY ORB+FVG Orderflow without S/R clutter", () => {
+    const p = PRESETS.orb_fvg;
+    assert.equal(p.sr, false);
+    assert.equal(p.orb_fvg, true);
+    assert.equal(p.structure, false);
+    assert.equal(p.ob, false);
+    assert.equal(p.liq, false);
+    assert.equal(p.kz, false);
     assert.equal(p.pp, false);
     assert.equal(p.vwap, false);
     assert.equal(p.ema, false);
@@ -155,7 +171,13 @@ describe("detectPreset", () => {
     assert.equal(detectPreset(PRESETS.smc_core), "smc_core");
     assert.equal(detectPreset(PRESETS.price_structure), "price_structure");
     assert.equal(detectPreset(PRESETS.xau_session_edge), "xau_session_edge");
+    assert.equal(detectPreset(PRESETS.orb_fvg), "orb_fvg");
     assert.equal(detectPreset(PRESETS.clean), "clean");
+
+    assert.equal(
+      detectPreset({ ...PRESETS.orb_fvg, breaks: true }),
+      "orb_fvg",
+    );
 
     assert.equal(
       detectPreset({ ...PRESETS.xau_session_edge, breaks: true }),

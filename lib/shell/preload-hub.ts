@@ -44,11 +44,6 @@ export function preloadHubRoute(href: string): void {
     return;
   }
 
-  if (pathPart === "/orb" || pathPart.startsWith("/orb/")) {
-    preloadOnce("hub:/orb", () => import("@/components/desk/orb-strategy-page"));
-    return;
-  }
-
   if (pathPart === "/playbook" || pathPart.startsWith("/playbook/")) {
     preloadOnce("hub:/playbook", () => import("@/components/desk/playbook-page"));
     return;

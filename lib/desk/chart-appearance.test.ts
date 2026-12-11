@@ -19,6 +19,8 @@ import {
 import { type IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 
 const ALL_INDICATORS_ON: IndicatorVisibility = {
+  sr: false,
+  structure: false,
   mtf_dash: true,
   ema: true,
   vwap: true,
@@ -26,6 +28,7 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   liq: true,
   htf: true,
   kz: true,
+  orb_fvg: false,
   breaks: true,
   pp: true,
 };

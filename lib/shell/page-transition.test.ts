@@ -18,8 +18,6 @@ describe("page-transition directional geometry", () => {
     expect(resolveHubKey("/chat/thread-123")).toBe("ai");
     expect(resolveHubKey("/chat/thread-456")).toBe("ai");
     expect(resolveHubKey("/blog")).toBe("blog");
-    expect(resolveHubKey("/orb")).toBe("orb");
-    expect(resolveHubKey("/orb?tab=history")).toBe("orb");
   });
 
   it("computes spatial forward/backward direction along the 6-hub dock order", () => {
@@ -29,7 +27,6 @@ describe("page-transition directional geometry", () => {
     expect(resolveHubIndex("/playbook")).toBe(3);
     expect(resolveHubIndex("/chat/xyz")).toBe(4);
     expect(resolveHubIndex("/blog")).toBe(5);
-    expect(resolveHubIndex("/orb")).toBe(6);
 
     expect(computeHubDirection("terminal", "macro")).toBe("forward");
     expect(computeHubDirection("playbook", "terminal")).toBe("backward");
@@ -51,6 +48,5 @@ describe("page-transition directional geometry", () => {
     expect(() => preloadHubRoute("/macro?tab=calendar")).not.toThrow();
     expect(() => preloadHubRoute("/macro?tab=calendar")).not.toThrow();
     expect(() => preloadHubRoute("/playbook")).not.toThrow();
-    expect(() => preloadHubRoute("/orb")).not.toThrow();
   });
 });

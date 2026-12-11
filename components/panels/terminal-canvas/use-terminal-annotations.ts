@@ -32,6 +32,10 @@ import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
 import {
+  buildOrbChartIndicator,
+  type OrbIndicatorStats,
+} from "@/lib/orb/orb-chart-indicator";
+import {
   checkPositionSlExposure,
   computeAnchoredVwap,
   computeEmaPack,
@@ -400,8 +404,19 @@ export function useTerminalAnnotations({
 
   const srData = seriesData?.indicators?.sr ?? null;
 
+  const orbIndicator = useMemo(() => {
+    if (!indicators.orb_fvg) return null;
+    return buildOrbChartIndicator({
+      candles: indicatorCandles,
+      symbol,
+      timeframe,
+      decimals,
+      isDark,
+    });
+  }, [indicators.orb_fvg, indicatorCandles, symbol, timeframe, decimals, isDark]);
+
   const chartBoxes: TradingBox[] = useMemo(() => {
-    return buildCleanBoxes({
+    const clean = buildCleanBoxes({
       suite: effectiveSuite,
       smcData,
       srData,
@@ -418,6 +433,8 @@ export function useTerminalAnnotations({
       activePositionPrices,
       isDark,
     });
+    const extra = orbIndicator?.boxes ?? [];
+    return extra.length > 0 ? [...clean, ...extra] : clean;
   }, [
     effectiveSuite,
     smcData,
@@ -434,32 +451,38 @@ export function useTerminalAnnotations({
     decimals,
     activePositionPrices,
     isDark,
+    orbIndicator,
   ]);
 
   const chartLevels: TradingLevel[] = useMemo(() => {
-    return buildCleanLevels({
+    const clean = buildCleanLevels({
       suite: effectiveSuite,
       pivot: effectivePivot,
       indicators,
     });
-  }, [effectiveSuite, effectivePivot, indicators]);
+    const extra = orbIndicator?.levels ?? [];
+    return extra.length > 0 ? [...clean, ...extra] : clean;
+  }, [effectiveSuite, effectivePivot, indicators, orbIndicator]);
 
   const chartMarkers: TradingMarker[] = useMemo(() => {
-    return buildCleanMarkers({
+    const clean = buildCleanMarkers({
       suite: effectiveSuite,
       indicators,
       liquiditySweeps,
       isDark,
     });
+    const extra = orbIndicator?.markers ?? [];
+    return extra.length > 0 ? [...clean, ...extra] : clean;
   }, [
     effectiveSuite,
     indicators,
     liquiditySweeps,
     isDark,
+    orbIndicator,
   ]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
-    return buildCleanSegments({
+    const clean = buildCleanSegments({
       suite: effectiveSuite,
       pivot: effectivePivot,
       indicators,
@@ -476,6 +499,8 @@ export function useTerminalAnnotations({
       activePositionPrices,
       isDark,
     });
+    const extra = orbIndicator?.segments ?? [];
+    return extra.length > 0 ? [...clean, ...extra] : clean;
   }, [
     effectiveSuite,
     effectivePivot,
@@ -492,6 +517,7 @@ export function useTerminalAnnotations({
     locale,
     activePositionPrices,
     isDark,
+    orbIndicator,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {
@@ -525,11 +551,14 @@ export function useTerminalAnnotations({
     return [...chartSegments, ...tradeOverlays.segments];
   }, [chartSegments, tradeOverlays.segments]);
 
+  const orbIndicatorStats: OrbIndicatorStats | null = orbIndicator?.stats ?? null;
+
   return {
     indicatorCandles,
     currentPrice,
     liquiditySweeps,
     slWarnings,
+    orbIndicatorStats,
     chartLines,
     chartBoxes,
     chartLevels,

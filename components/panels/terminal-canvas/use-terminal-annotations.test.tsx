@@ -17,6 +17,7 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   liq: true,
   htf: true,
   kz: true,
+  orb_fvg: true,
   breaks: true,
   pp: true,
 };

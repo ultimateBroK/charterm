@@ -8,7 +8,8 @@
  * 3. smc_core: Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones)
  * 4. price_structure: Chuyên Cấu Trúc Giá (BOS/CHoCH + EQ 50% + HTF PDH/PDL/PWH/PWL + MTF Matrix)
  * 5. xau_session_edge: Chuyên Vàng XAUUSD (S/R Flip + HTF + Liquidity Sweeps + Asia Q25/Q75 KZ)
- * 6. clean: Nến Trơn (0/11 Naked Candlesticks)
+ * 6. orb_fvg: NY ORB(30m) + FVG Orderflow (pure ORB + FVG without S/R)
+ * 7. clean: Nến Trơn (0/12 Naked Candlesticks)
  */
 
 export type IndicatorKey =
@@ -18,6 +19,7 @@ export type IndicatorKey =
   | "liq"
   | "htf"
   | "kz"
+  | "orb_fvg"
   | "mtf_dash"
   | "ema"
   | "vwap"
@@ -32,6 +34,7 @@ export type IndicatorPresetId =
   | "smc_core"
   | "price_structure"
   | "xau_session_edge"
+  | "orb_fvg"
   | "clean";
 
 export const INDICATOR_PRESET_ORDER: readonly IndicatorPresetId[] = [
@@ -40,6 +43,7 @@ export const INDICATOR_PRESET_ORDER: readonly IndicatorPresetId[] = [
   "smc_core",
   "price_structure",
   "xau_session_edge",
+  "orb_fvg",
   "clean",
 ] as const;
 
@@ -50,6 +54,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "liq",
   "htf",
   "kz",
+  "orb_fvg",
   "mtf_dash",
   "ema",
   "vwap",
@@ -103,7 +108,12 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     liq: true,
     kz: true,
   },
-  /** 6. Nến Trơn (0/11 indicators) */
+  /** 6. NY ORB(30m) + FVG Orderflow (pure Opening Range + FVG without S/R clutter) */
+  orb_fvg: {
+    ...allOff(),
+    orb_fvg: true,
+  },
+  /** 7. Nến Trơn (0/12 indicators) */
   clean: allOff(),
 };
 
@@ -174,14 +184,23 @@ export const INDICATOR_PRESETS_META: Record<
     descVi: "Tối ưu cho Vàng từ nghiên cứu định lượng: S/R Flip + HTF + Quét phiên Á (Q25/Q75)",
     descEn: "Research-backed Gold setup: S/R Flip + HTF + Judas Sweeps + Asia Q25/Q75 Killzones",
   },
+  orb_fvg: {
+    icon: "Target",
+    labelVi: "ORB + FVG",
+    labelEn: "ORB + FVG",
+    shortLabelVi: "ORB · FVG",
+    shortLabelEn: "ORB · FVG",
+    descVi: "Chiến thuật NY ORB(30m) + FVG Orderflow thuần túy & bảng thống kê kết quả",
+    descEn: "Pure NY ORB(30m) + FVG Orderflow strategy & live causal stats HUD",
+  },
   clean: {
     icon: "Sparkles",
     labelVi: "Nến Trơn",
     labelEn: "Clean Chart",
     shortLabelVi: "Nến Trơn",
     shortLabelEn: "Clean",
-    descVi: "Biểu đồ nến sạch 0/11 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
-    descEn: "100% naked candlesticks (0/11) for manual structure reading and Set & Forget discipline",
+    descVi: "Biểu đồ nến sạch 0/12 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
+    descEn: "100% naked candlesticks (0/12) for manual structure reading and Set & Forget discipline",
   },
 };
 
@@ -254,6 +273,15 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     descVi: "Khung giá phiên Á (kèm phân vị Q25/Q75), London, NY Open ≤ M30 (tự ẩn trên Crypto 24/7)",
     descEn: "Asia (with Q25/Q75 range quantile), London & NY session boxes ≤ M30 (auto-hidden on 24/7 Crypto)",
     color: "#A855F7",
+  },
+  orb_fvg: {
+    key: "orb_fvg",
+    group: "smc_session",
+    labelVi: "NY ORB(30m) + FVG Orderflow",
+    labelEn: "NY ORB(30m) + FVG Orderflow",
+    descVi: "Hộp Opening Range 30p (09:30–10:00 NY), vùng FVG phá biên, Entry/SL/TP 2R & bảng thống kê kết quả",
+    descEn: "30m NY Opening Range box (09:30–10:00 NY), breakout FVG zone, Entry/SL/TP 2R & live stats HUD",
+    color: "#F59E0B",
   },
   pp: {
     key: "pp",

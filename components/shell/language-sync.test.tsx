@@ -120,7 +120,7 @@ describe("UI Language & Settings Synchronization", () => {
 
   it("INDICATOR_PRESETS_META and INDICATOR_META_LIST have complete bilingual metadata", () => {
     const presetKeys = Object.keys(INDICATOR_PRESETS_META) as (keyof typeof INDICATOR_PRESETS_META)[];
-    expect(presetKeys.length).toBe(6);
+    expect(presetKeys.length).toBe(8);
 
     for (const key of presetKeys) {
       const meta = INDICATOR_PRESETS_META[key];
@@ -132,7 +132,7 @@ describe("UI Language & Settings Synchronization", () => {
       expect(meta.descEn).toBeTruthy();
     }
 
-    expect(INDICATOR_META_LIST.length).toBe(11);
+    expect(INDICATOR_META_LIST.length).toBe(13);
     for (const item of INDICATOR_META_LIST) {
       expect(item.labelVi).toBeTruthy();
       expect(item.labelEn).toBeTruthy();
@@ -479,7 +479,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).not.toContain("Settings");
   });
 
-  it("keeps /algo removed while including dedicated standalone /orb hub in SHELL_HUBS and HUB_SUBTABS", () => {
+  it("removes /algo and /orb from SHELL_HUBS and HUB_SUBTABS while keeping 6 top-level hubs", () => {
     expect(SHELL_HUBS.map((h) => h.key)).toEqual([
       "terminal",
       "macro",
@@ -487,9 +487,8 @@ describe("UI Language & Settings Synchronization", () => {
       "playbook",
       "ai",
       "blog",
-      "orb",
     ]);
     expect(HUB_SUBTABS["/algo"]).toBeUndefined();
-    expect(HUB_SUBTABS["/orb"]?.map((t) => t.id)).toEqual(["live", "history"]);
+    expect(HUB_SUBTABS["/orb"]).toBeUndefined();
   });
 });

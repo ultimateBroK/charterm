@@ -12,7 +12,6 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import {
   advanceOrbSignal,
   computeOrbPortfolioStats,
-  evaluateOrbLiveState,
   getNyCalendarParts,
   scanOrbHistoricalSignals,
 } from "./orb-engine";
@@ -22,8 +21,10 @@ import {
   listOrbSignalsInDb,
   syncOrbSignalsForSymbol,
 } from "./orb-repository";
-import type { OrbTelemetryPayload } from "./orb-service";
-import { OrbStrategyPage } from "@/components/desk/orb-strategy-page";
+import {
+  buildOrbChartIndicator,
+} from "./orb-chart-indicator";
+import { OrbIndicatorHud } from "@/components/desk/orb/orb-indicator-hud";
 
 function makeSyntheticDayBars(): OhlcBar[] {
   // NY EST day: 2026-12-10 (UTC-5). 08:00 NY = 13:00 UTC, 09:30 NY = 14:30 UTC
@@ -149,46 +150,75 @@ describe("lib/orb/orb-engine & repository", () => {
     expect(stats.winRatePct).toBe(100);
   });
 
-  it("renders OrbStrategyPage cleanly under SSR for both Live and History tabs", async () => {
+  it("builds chart indicator overlays, causal stats, and renders OrbIndicatorHud cleanly", async () => {
     const bars = makeSyntheticDayBars();
-    const signals = scanOrbHistoricalSignals(bars, "XAUUSD");
-    const telemetry: OrbTelemetryPayload = {
+    const tradingCandles = bars.map((b) => ({
+      time: Math.floor(b.timestamp / 1000),
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      volume: b.volume ?? 0,
+    }));
+
+    const res = buildOrbChartIndicator({
+      candles: tradingCandles,
       symbol: "XAUUSD",
       timeframe: "m5",
-      accountBalance: 10_000,
-      riskPercent: 0.5,
-      liveState: evaluateOrbLiveState(bars, "XAUUSD", bars[32]!.timestamp),
-      candles: bars,
-      openSignal: null,
-      latestSignal: signals[0] ?? null,
-      signals,
-      stats: computeOrbPortfolioStats(signals, 10_000),
-      dataSource: "gate_tradfi",
-      generatedAt: new Date().toISOString(),
-    };
+      decimals: 2,
+      isDark: true,
+    });
 
-    const rootLive = createRootRoute({
-      component: () => React.createElement(OrbStrategyPage, { initialTelemetry: telemetry }),
-    });
-    const routerLive = createRouter({
-      routeTree: rootLive,
-      history: createMemoryHistory({ initialEntries: ["/orb"] }),
-    });
-    await routerLive.load();
-    const htmlLive = renderToString(React.createElement(RouterProvider, { router: routerLive }));
-    expect(htmlLive).toContain("NY ORB(30m) + FVG");
-    expect(htmlLive).toContain("XAUUSD");
-    expect(htmlLive).toContain("3704.00");
+    expect(res.stats.unsupportedTimeframe).toBe(false);
+    expect(res.stats.sessionsScanned).toBe(1);
+    expect(res.stats.closedTrades).toBe(1);
+    expect(res.stats.wins).toBe(1);
+    expect(res.stats.winRatePct).toBe(100);
+    expect(res.stats.totalPnlR).toBeGreaterThanOrEqual(1.9);
+    expect(res.boxes.some((b) => b.id.startsWith("orb-ind-or-"))).toBe(true);
+    expect(res.boxes.some((b) => b.id.startsWith("orb-ind-fvg-"))).toBe(true);
+    expect(res.markers.some((m) => m.text === "ORB BUY")).toBe(true);
+    expect(res.segments.length).toBeGreaterThanOrEqual(3);
 
-    const rootHist = createRootRoute({
-      component: () => React.createElement(OrbStrategyPage, { initialTelemetry: telemetry }),
+    const resH1 = buildOrbChartIndicator({
+      candles: tradingCandles,
+      symbol: "US30",
+      timeframe: "h1",
+      decimals: 2,
     });
-    const routerHist = createRouter({
-      routeTree: rootHist,
-      history: createMemoryHistory({ initialEntries: ["/orb?tab=history"] }),
+    expect(resH1.stats.unsupportedTimeframe).toBe(true);
+    expect(resH1.stats.recommendedTimeframe).toBe("m15");
+    expect(resH1.boxes.length).toBe(0);
+
+    // SSR render OrbIndicatorHud for both active M5 stats and H1 prompt
+    const rootHud = createRootRoute({
+      component: () =>
+        React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(OrbIndicatorHud, {
+            stats: res.stats,
+            visible: true,
+            isVi: true,
+          }),
+          React.createElement(OrbIndicatorHud, {
+            stats: resH1.stats,
+            visible: true,
+            isVi: true,
+            onSelectTimeframe: () => {},
+          }),
+        ),
     });
-    await routerHist.load();
-    const htmlHist = renderToString(React.createElement(RouterProvider, { router: routerHist }));
-    expect(htmlHist).toContain("CHỐT TP 2R");
+    const routerHud = createRouter({
+      routeTree: rootHud,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    await routerHud.load();
+    const htmlHud = renderToString(React.createElement(RouterProvider, { router: routerHud }));
+    expect(htmlHud).toContain("ORB + FVG");
+    expect(htmlHud).toContain('data-hud-position="bottom-right"');
+    expect(htmlHud).toContain("Chọn vị trí bảng ORB");
+    expect(htmlHud).toContain("100%");
+    expect(htmlHud).toContain("Chuyển M15");
   });
 });
