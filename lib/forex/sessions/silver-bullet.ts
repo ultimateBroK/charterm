@@ -39,16 +39,50 @@ export const SILVER_BULLET_WINDOWS: SilverBulletWindow[] = [
   },
 ];
 
+const nyTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+const usDstWindowCache = new Map<number, readonly [number, number]>();
+
+function nthSundayDayOfMonth(year: number, monthZeroBased: number, nth: number): number {
+  const firstDow = new Date(Date.UTC(year, monthZeroBased, 1)).getUTCDay();
+  const firstSunday = 1 + ((7 - firstDow) % 7);
+  return firstSunday + (nth - 1) * 7;
+}
+
+/**
+ * Exact America/New_York UTC offset in minutes (`-240` EDT or `-300` EST)
+ * under post-2007 US DST law (2nd Sunday March 07:00 UTC .. 1st Sunday Nov 06:00 UTC).
+ * Returns `null` outside `2007..=2099` or on non-finite timestamps so callers fall back to `Intl`.
+ */
+export function nyDstUtcOffsetMinutes(ms: number): -240 | -300 | null {
+  if (!Number.isFinite(ms)) return null;
+  const year = new Date(ms).getUTCFullYear();
+  if (year < 2007 || year > 2099) return null;
+  let window = usDstWindowCache.get(year);
+  if (!window) {
+    const marStart = Date.UTC(year, 2, nthSundayDayOfMonth(year, 2, 2), 7, 0, 0, 0);
+    const novEnd = Date.UTC(year, 10, nthSundayDayOfMonth(year, 10, 1), 6, 0, 0, 0);
+    window = [marStart, novEnd] as const;
+    usDstWindowCache.set(year, window);
+  }
+  return ms >= window[0] && ms < window[1] ? -240 : -300;
+}
+
 /** Minute-of-day in America/New_York for a UTC timestamp. */
 export function nyMinuteOfDay(ts: number | Date): number {
-  const d = typeof ts === "number" ? new Date(ts) : ts;
-  // en-US with America/New_York → hour/minute local
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(d);
+  const ms = typeof ts === "number" ? ts : ts.getTime();
+  if (!Number.isFinite(ms)) return Number.NaN;
+  const offsetMin = nyDstUtcOffsetMinutes(ms);
+  if (offsetMin !== null) {
+    const totalMin = Math.floor(ms / 60_000) + offsetMin;
+    return ((totalMin % 1440) + 1440) % 1440;
+  }
+  const parts = nyTimeFormatter.formatToParts(typeof ts === "number" ? new Date(ms) : ts);
   const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
   // Intl may return "24" for midnight in some engines
