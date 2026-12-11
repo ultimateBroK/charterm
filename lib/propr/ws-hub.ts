@@ -27,9 +27,27 @@ const BRIDGE_PREF_TTL_MS = 5 * 60_000;
 const WS_STALE_CHECK_INTERVAL_MS = 10_000;
 const WS_STALE_TIMEOUT_MS = 25_000;
 
-function resolveWsBridgeScriptPath(): string | null {
-  const candidate = path.join(process.cwd(), "scripts", "propr_ws_bridge.py");
-  return existsSync(candidate) ? candidate : null;
+export function resolveWsBridgeCommand(rootDir: string = process.cwd()): {
+  cmd: string;
+  args: string[];
+  kind: "rust" | "python";
+} | null {
+  const binName =
+    process.platform === "win32" ? "charterm_ws_bridge.exe" : "charterm_ws_bridge";
+  const binCandidates = [
+    path.join(rootDir, "target", "release", binName),
+    path.join(rootDir, "target", "debug", binName),
+  ];
+  for (const bin of binCandidates) {
+    if (existsSync(bin)) {
+      return { cmd: bin, args: [], kind: "rust" };
+    }
+  }
+  const pyScript = path.join(rootDir, "scripts", "propr_ws_bridge.py");
+  if (existsSync(pyScript)) {
+    return { cmd: "python3", args: [pyScript], kind: "python" };
+  }
+  return null;
 }
 
 export class ProprWsHub {
@@ -324,7 +342,7 @@ export class ProprWsHub {
       socket.addEventListener("close", () => {
         if (this.ws !== socket) return;
         this.ws = null;
-        if (!opened && !this.isBridgePreferred() && resolveWsBridgeScriptPath()) {
+        if (!opened && !this.isBridgePreferred() && resolveWsBridgeCommand()) {
           this.connecting = false;
           this.connected = false;
           this.bridgePreferredUntil = Date.now() + BRIDGE_PREF_TTL_MS;
@@ -337,7 +355,7 @@ export class ProprWsHub {
       });
     } catch {
       this.connecting = false;
-      if (!this.isBridgePreferred() && resolveWsBridgeScriptPath()) {
+      if (!this.isBridgePreferred() && resolveWsBridgeCommand()) {
         this.bridgePreferredUntil = Date.now() + BRIDGE_PREF_TTL_MS;
         this.connectViaBridge(wsUrl, headers);
         return;
@@ -349,8 +367,8 @@ export class ProprWsHub {
   }
 
   private connectViaBridge(wsUrl: string, headers: Record<string, string>): void {
-    const scriptPath = resolveWsBridgeScriptPath();
-    if (!scriptPath) {
+    const bridgeCmd = resolveWsBridgeCommand();
+    if (!bridgeCmd) {
       this.connecting = false;
       if (this.subscribers.size > 0) {
         this.scheduleReconnect();
@@ -360,7 +378,7 @@ export class ProprWsHub {
 
     this.connecting = true;
     try {
-      const proc = spawn("python3", [scriptPath], {
+      const proc = spawn(bridgeCmd.cmd, bridgeCmd.args, {
         stdio: ["pipe", "pipe", "pipe"],
       });
       this.bridgeProc = proc;

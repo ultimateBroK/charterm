@@ -11,7 +11,7 @@ import {
   proprFetch,
   resetProprTransportCache,
 } from "./transport";
-import { ProprWsHub } from "./ws-hub";
+import { ProprWsHub, resolveWsBridgeCommand } from "./ws-hub";
 
 describe("Propr Cloudflare-resilient transport", () => {
   const origNoProxy = process.env.NO_PROXY;
@@ -181,6 +181,31 @@ describe("ProprWsHub libcurl bridge fallback", () => {
       srv = null;
     }
     if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test("resolveWsBridgeCommand prefers native Rust charterm_ws_bridge binary and falls back to Python/null", () => {
+    const cmd = resolveWsBridgeCommand();
+    expect(cmd).not.toBeNull();
+    expect(cmd?.kind).toBe("rust");
+
+    const pyOnlyDir = mkdtempSync(path.join(os.tmpdir(), "charterm-ws-py-only-"));
+    try {
+      const pyDir = path.join(pyOnlyDir, "scripts");
+      require("node:fs").mkdirSync(pyDir, { recursive: true });
+      require("node:fs").writeFileSync(path.join(pyDir, "propr_ws_bridge.py"), "# stub\n");
+      const pyCmd = resolveWsBridgeCommand(pyOnlyDir);
+      expect(pyCmd?.kind).toBe("python");
+      expect(pyCmd?.cmd).toBe("python3");
+
+      const emptyDir = mkdtempSync(path.join(os.tmpdir(), "charterm-ws-empty-"));
+      try {
+        expect(resolveWsBridgeCommand(emptyDir)).toBeNull();
+      } finally {
+        rmSync(emptyDir, { recursive: true, force: true });
+      }
+    } finally {
+      rmSync(pyOnlyDir, { recursive: true, force: true });
+    }
   });
 
   test("falls back to python libcurl bridge when native WS upgrade gets 403", async () => {
