@@ -3,6 +3,7 @@ pub mod bos_choch;
 pub mod correlation;
 pub mod ffi_binary;
 pub mod fvg;
+pub mod ict_smc;
 pub mod liquidity;
 pub mod order_block;
 pub mod swing;
