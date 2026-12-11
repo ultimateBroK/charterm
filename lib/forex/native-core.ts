@@ -24,6 +24,7 @@ export interface ChartermCoreSymbols {
     rrRatio: number,
     swingLength: bigint,
   ) => unknown;
+  charterm_correlation_matrix: (ptr: unknown, len: bigint) => unknown;
   charterm_free_string: (ptr: unknown) => void;
 }
 
@@ -76,6 +77,7 @@ export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols }
             args: ["ptr", "u64", "f64", "f64", "f64", "u64"],
             returns: "ptr",
           },
+          charterm_correlation_matrix: { args: ["ptr", "u64"], returns: "ptr" },
           charterm_free_string: { args: ["ptr"], returns: "void" },
         });
         cachedSymbols = symbols;
