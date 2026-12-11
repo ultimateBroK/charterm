@@ -1,0 +1,136 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { OhlcBar } from "./analyze";
+
+export interface BunFfi {
+  dlopen: (
+    path: string,
+    symbols: Record<string, { args: string[]; returns: string }>,
+  ) => { symbols: ChartermCoreSymbols };
+  ptr: (buf: Buffer | Uint8Array | Float64Array) => unknown;
+  CString: new (ptr: unknown) => { toString: () => string };
+}
+
+export interface ChartermCoreSymbols {
+  charterm_smc_scan: (ptr: unknown, len: bigint) => unknown;
+  charterm_smc_backtest: (ptr: unknown, len: bigint) => unknown;
+  charterm_smc_scan_binary: (ptr: unknown, barCount: bigint, swingLength: bigint) => unknown;
+  charterm_smc_backtest_binary: (
+    ptr: unknown,
+    barCount: bigint,
+    initialBalance: number,
+    riskPercent: number,
+    rrRatio: number,
+    swingLength: bigint,
+  ) => unknown;
+  charterm_free_string: (ptr: unknown) => void;
+}
+
+export type LegacyBarLike = OhlcBar & { time?: number };
+
+export function getBunFfi(): BunFfi | null {
+  const bun = (globalThis as unknown as { Bun?: { FFI?: BunFfi } }).Bun;
+  return bun?.FFI ?? null;
+}
+
+let cachedSymbols: ChartermCoreSymbols | null = null;
+let loadAttempted = false;
+
+export function resolveChartermCoreLibPath(): string | null {
+  const libName =
+    process.platform === "win32"
+      ? "charterm_core.dll"
+      : process.platform === "darwin"
+      ? "libcharterm_core.dylib"
+      : "libcharterm_core.so";
+
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(process.cwd(), "target/release", libName),
+    path.resolve(process.cwd(), "target/debug", libName),
+    path.resolve(currentDir, "../../target/release", libName),
+    path.resolve(currentDir, "../../target/debug", libName),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols } | null {
+  const ffi = getBunFfi();
+  if (!ffi) return null;
+
+  if (!loadAttempted) {
+    loadAttempted = true;
+    const libPath = resolveChartermCoreLibPath();
+    if (libPath) {
+      try {
+        const { symbols } = ffi.dlopen(libPath, {
+          charterm_smc_scan: { args: ["ptr", "u64"], returns: "ptr" },
+          charterm_smc_backtest: { args: ["ptr", "u64"], returns: "ptr" },
+          charterm_smc_scan_binary: { args: ["ptr", "u64", "u64"], returns: "ptr" },
+          charterm_smc_backtest_binary: {
+            args: ["ptr", "u64", "f64", "f64", "f64", "u64"],
+            returns: "ptr",
+          },
+          charterm_free_string: { args: ["ptr"], returns: "void" },
+        });
+        cachedSymbols = symbols;
+      } catch (err) {
+        console.warn("[ChartermCore] Failed to dlopen native library:", err);
+        cachedSymbols = null;
+      }
+    }
+  }
+
+  return cachedSymbols ? { ffi, symbols: cachedSymbols } : null;
+}
+
+/**
+ * Packs OHLC bars into a contiguous 6-lane Float64Array:
+ * `[time, open, high, low, close, volume]` per bar.
+ */
+export function packBarsToFloat64(bars: ReadonlyArray<LegacyBarLike>): Float64Array {
+  const out = new Float64Array(bars.length * 6);
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i]!;
+    const base = i * 6;
+    const rawTime = typeof b.timestamp === "number" ? b.timestamp : b.time;
+    out[base] = typeof rawTime === "number" ? rawTime : i;
+    out[base + 1] = b.open;
+    out[base + 2] = b.high;
+    out[base + 3] = b.low;
+    out[base + 4] = b.close;
+    out[base + 5] = typeof b.volume === "number" ? b.volume : 100.0;
+  }
+  return out;
+}
+
+/**
+ * Invokes a Rust FFI function returning a heap-allocated JSON `*mut c_char`
+ * and guarantees `freeFn(ptr)` runs even if JSON parsing or validation throws.
+ */
+export function callRustJsonFree<T extends { error?: string }>(
+  ffi: Pick<BunFfi, "CString">,
+  freeFn: (ptr: unknown) => void,
+  invoke: () => unknown,
+): T {
+  const ptr = invoke();
+  if (!ptr) {
+    throw new Error("Rust FFI returned null pointer");
+  }
+  let raw: string;
+  try {
+    raw = new ffi.CString(ptr).toString();
+  } finally {
+    freeFn(ptr);
+  }
+  const parsed = JSON.parse(raw) as T;
+  if (parsed && typeof parsed === "object" && parsed.error) {
+    throw new Error(parsed.error);
+  }
+  return parsed;
+}

@@ -9,9 +9,12 @@
  * Fallback tier 2: Python subprocess via Pixi (`scripts/smc_scanner.py`) in ~600 ms.
  */
 
-import fs from "node:fs";
-import path from "node:path";
 import type { OhlcBar } from "../analyze";
+import {
+  callRustJsonFree,
+  getChartermCore,
+  packBarsToFloat64,
+} from "../native-core";
 import {
   type PythonSmcBacktestOptions,
   type PythonSmcBacktestResult,
@@ -22,144 +25,43 @@ import { analyzeSmc } from "./run";
 
 export type SmcEngineType = "rust-ffi" | "typescript-fallback" | "python-process";
 
-interface NativeSymbols {
-  charterm_smc_scan: (ptr: any, len: bigint) => any;
-  charterm_smc_backtest: (ptr: any, len: bigint) => any;
-  charterm_free_string: (ptr: any) => void;
-}
-interface BunFfi {
-  dlopen: (
-    path: string,
-    symbols: Record<string, { args: string[]; returns: string }>,
-  ) => { symbols: NativeSymbols };
-  ptr: (buf: Buffer | Uint8Array) => any;
-  CString: new (ptr: any) => { toString: () => string };
-}
-
-function getBunFfi(): BunFfi | null {
-  const bun = (globalThis as any).Bun;
-  if (!bun || !bun.FFI) {
-    return null;
-  }
-  return bun.FFI as BunFfi;
-}
-
-let nativeSymbols: NativeSymbols | null = null;
-let nativeEngineLoaded = false;
-let nativeLoadAttempted = false;
-
-function resolveLibPath(): string | null {
-  const isDarwin = process.platform === "darwin";
-  const isWindows = process.platform === "win32";
-  const libName = isWindows
-    ? "charterm_core.dll"
-    : isDarwin
-    ? "libcharterm_core.dylib"
-    : "libcharterm_core.so";
-
-  const candidates = [
-    path.resolve(process.cwd(), "target/release", libName),
-    path.resolve(process.cwd(), "target/debug", libName),
-    path.resolve(import.meta.dir, "../../../target/release", libName),
-    path.resolve(import.meta.dir, "../../../target/debug", libName),
-  ];
-
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
-function initNativeSymbols(): NativeSymbols | null {
-  if (nativeLoadAttempted) {
-    return nativeSymbols;
-  }
-  nativeLoadAttempted = true;
-
-  try {
-    const ffi = getBunFfi();
-    if (!ffi) {
-      return null;
-    }
-
-    const libPath = resolveLibPath();
-    if (!libPath) {
-      return null;
-    }
-
-    const { symbols } = ffi.dlopen(libPath, {
-      charterm_smc_scan: {
-        args: ["ptr", "u64"],
-        returns: "ptr",
-      },
-      charterm_smc_backtest: {
-        args: ["ptr", "u64"],
-        returns: "ptr",
-      },
-      charterm_free_string: {
-        args: ["ptr"],
-        returns: "void",
-      },
-    });
-
-    nativeSymbols = symbols as NativeSymbols;
-    nativeEngineLoaded = true;
-    return nativeSymbols;
-  } catch (err) {
-    console.warn("[NativeSmcBridge] Failed to load native Rust FFI library:", err);
-    nativeSymbols = null;
-    nativeEngineLoaded = false;
-    return null;
-  }
-}
-
 /**
  * Returns whether the native Rust FFI library is available and loaded.
  */
 export function isNativeSmcAvailable(): boolean {
-  return initNativeSymbols() !== null;
+  return getChartermCore() !== null;
 }
 
 /**
  * Returns current active SMC engine type.
  */
 export function getActiveSmcEngineType(): SmcEngineType {
-  if (initNativeSymbols() !== null) {
-    return "rust-ffi";
-  }
-  return "typescript-fallback";
+  return getChartermCore() !== null ? "rust-ffi" : "typescript-fallback";
 }
 
 /**
- * High-performance SMC scan using Rust FFI, falling back to TypeScript in-memory analysis.
+ * High-performance SMC scan using Rust binary FFI, falling back to TypeScript in-memory analysis.
  */
 export async function runNativeSmcScan(
   bars: OhlcBar[],
   swingLength = 5,
 ): Promise<PythonSmcScanResult & { _engine: SmcEngineType; _latencyMs: number }> {
   const t0 = performance.now();
-  const symbols = initNativeSymbols();
+  const core = getChartermCore();
 
-  const ffi = getBunFfi();
-  if (symbols && ffi) {
+  if (core && bars.length > 0) {
     try {
-      const payload = JSON.stringify({ bars, swing_length: swingLength });
-      const buf = Buffer.from(payload);
-
-      const resPtr = symbols.charterm_smc_scan(ffi.ptr(buf), BigInt(buf.length));
-      if (!resPtr) {
-        throw new Error("Rust FFI returned null pointer");
-      }
-
-      const resStr = new ffi.CString(resPtr).toString();
-      symbols.charterm_free_string(resPtr);
-      const parsed = JSON.parse(resStr);
-      if (parsed.error) {
-        throw new Error(parsed.error);
-      }
-
+      const packed = packBarsToFloat64(bars);
+      const parsed = callRustJsonFree<PythonSmcScanResult & { error?: string }>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () =>
+          core.symbols.charterm_smc_scan_binary(
+            core.ffi.ptr(packed),
+            BigInt(bars.length),
+            BigInt(Math.max(1, Math.trunc(swingLength))),
+          ),
+      );
       const elapsed = performance.now() - t0;
       return {
         ...parsed,
@@ -167,7 +69,10 @@ export async function runNativeSmcScan(
         _latencyMs: Number(elapsed.toFixed(3)),
       };
     } catch (ffiErr) {
-      console.warn("[NativeSmcBridge] Rust FFI scan failed, dropping to TypeScript fallback:", ffiErr);
+      console.warn(
+        "[NativeSmcBridge] Rust binary FFI scan failed, dropping to TypeScript fallback:",
+        ffiErr,
+      );
     }
   }
 
@@ -236,32 +141,24 @@ export async function runNativeSmcBacktest(
   options: PythonSmcBacktestOptions = {},
 ): Promise<PythonSmcBacktestResult & { _engine: SmcEngineType; _latencyMs: number }> {
   const t0 = performance.now();
-  const symbols = initNativeSymbols();
+  const core = getChartermCore();
 
-  const ffi = getBunFfi();
-  if (symbols && ffi) {
+  if (core && bars.length > 0) {
     try {
-      const payload = JSON.stringify({
-        bars,
-        initialBalance: options.initialBalance ?? 10000.0,
-        riskPercent: options.riskPercent ?? 1.0,
-        rrRatio: options.rrRatio ?? 2.5,
-        swingLength: options.swingLength ?? 5,
-      });
-      const buf = Buffer.from(payload);
-
-      const resPtr = symbols.charterm_smc_backtest(ffi.ptr(buf), BigInt(buf.length));
-      if (!resPtr) {
-        throw new Error("Rust FFI returned null pointer");
-      }
-
-      const resStr = new ffi.CString(resPtr).toString();
-      symbols.charterm_free_string(resPtr);
-      const parsed = JSON.parse(resStr);
-      if (parsed.error) {
-        throw new Error(parsed.error);
-      }
-
+      const packed = packBarsToFloat64(bars);
+      const parsed = callRustJsonFree<PythonSmcBacktestResult & { error?: string }>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () =>
+          core.symbols.charterm_smc_backtest_binary(
+            core.ffi.ptr(packed),
+            BigInt(bars.length),
+            options.initialBalance ?? 10000.0,
+            options.riskPercent ?? 1.0,
+            options.rrRatio ?? 2.5,
+            BigInt(Math.max(1, Math.trunc(options.swingLength ?? 5))),
+          ),
+      );
       const elapsed = performance.now() - t0;
       return {
         ...parsed,
@@ -269,7 +166,7 @@ export async function runNativeSmcBacktest(
         _latencyMs: Number(elapsed.toFixed(3)),
       };
     } catch (ffiErr) {
-      console.warn("[NativeSmcBridge] Rust FFI backtest failed:", ffiErr);
+      console.warn("[NativeSmcBridge] Rust binary FFI backtest failed:", ffiErr);
     }
   }
 
