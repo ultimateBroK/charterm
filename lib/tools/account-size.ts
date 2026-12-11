@@ -10,12 +10,24 @@ import {
 
 export { calculateLossPerLot };
 
+export const AccountSizeScenarioSchema = z.object({
+  label: z.string().optional().describe("Nhãn kịch bản tùy chọn (vd: SELL, BUY)."),
+  entryPrice: z.number().describe("Mức giá dự định vào lệnh (Entry Price)."),
+  slPrice: z.number().describe("Mức giá cắt lỗ (Stop Loss Price)."),
+  riskPercent: z.number().optional().describe("Phần trăm rủi ro cho kịch bản này."),
+  riskAmountUsd: z.number().optional().describe("Số tiền rủi ro USD cố định cho kịch bản này."),
+});
+
 export const AccountSizeInputSchema = z.object({
   symbol: z
     .string()
     .describe("Sản phẩm giao dịch (vd: XAUUSD, EURUSD, GBPUSD, BTCUSD, USDJPY)."),
-  entryPrice: z.number().describe("Mức giá dự định vào lệnh (Entry Price)."),
-  slPrice: z.number().describe("Mức giá cắt lỗ (Stop Loss Price)."),
+  entryPrice: z.number().optional().describe("Mức giá dự định vào lệnh (Entry Price)."),
+  slPrice: z.number().optional().describe("Mức giá cắt lỗ (Stop Loss Price)."),
+  scenarios: z
+    .array(AccountSizeScenarioSchema)
+    .optional()
+    .describe("Danh sách nhiều kịch bản (vd: SELL và BUY) để tính trong 1 lần gọi duy nhất."),
   riskPercent: z
     .number()
     .optional()
@@ -41,6 +53,7 @@ export async function runAccountSize({
   symbol: rawSymbol,
   entryPrice,
   slPrice,
+  scenarios,
   riskPercent = 0.5,
   riskAmountUsd,
   accountBalance: customBalance,
@@ -49,11 +62,24 @@ export async function runAccountSize({
 }: AccountSizeInput) {
   const symbol = resolveForexSymbol(rawSymbol) || rawSymbol.toUpperCase();
 
-  if (entryPrice <= 0 || slPrice <= 0) {
-    return { error: "Mức giá Entry và Stop Loss phải là số dương hợp lệ." };
+  const scenarioList =
+    Array.isArray(scenarios) && scenarios.length > 0
+      ? scenarios
+      : entryPrice != null && slPrice != null
+        ? [{ entryPrice, slPrice, riskPercent, riskAmountUsd }]
+        : [];
+
+  if (scenarioList.length === 0) {
+    return { error: "Cần truyền entryPrice & slPrice hoặc danh sách scenarios hợp lệ." };
   }
-  if (entryPrice === slPrice) {
-    return { error: "Giá Entry và Stop Loss không thể bằng nhau." };
+
+  for (const item of scenarioList) {
+    if (item.entryPrice <= 0 || item.slPrice <= 0) {
+      return { error: "Mức giá Entry và Stop Loss phải là số dương hợp lệ." };
+    }
+    if (item.entryPrice === item.slPrice) {
+      return { error: "Giá Entry và Stop Loss không thể bằng nhau." };
+    }
   }
 
   let balance = customBalance || 0;
@@ -88,62 +114,99 @@ export async function runAccountSize({
     balanceSource = "mặc định $10,000 (do chưa lấy được số dư live)";
   }
 
-  const targetRiskDollars =
-    riskAmountUsd && riskAmountUsd > 0
-      ? riskAmountUsd
-      : (balance * Math.max(riskPercent, 0.01)) / 100;
+  const computedScenarios = scenarioList.map((item) => {
+    const itemRiskPct = item.riskPercent ?? riskPercent;
+    const itemRiskUsdOverride = item.riskAmountUsd ?? riskAmountUsd;
+    const targetRiskDollars =
+      itemRiskUsdOverride && itemRiskUsdOverride > 0
+        ? itemRiskUsdOverride
+        : (balance * Math.max(itemRiskPct, 0.01)) / 100;
 
-  const { lossPerLot, distancePips, unitLabel } = calculateLossPerLot(
-    symbol,
-    entryPrice,
-    slPrice,
-  );
+    const { lossPerLot, distancePips, unitLabel } = calculateLossPerLot(
+      symbol,
+      item.entryPrice,
+      item.slPrice,
+    );
+    if (lossPerLot <= 0) {
+      return null;
+    }
 
-  if (lossPerLot <= 0) {
+    const rawLot = targetRiskDollars / lossPerLot;
+    const recommendedLot = Math.max(0.01, Math.floor(rawLot * 100) / 100);
+    const actualRiskUsd = parseFloat((recommendedLot * lossPerLot).toFixed(2));
+    const actualRiskPercent = parseFloat(((actualRiskUsd / balance) * 100).toFixed(2));
+    const direction = item.entryPrice > item.slPrice ? "BUY" : "SELL";
+
+    return {
+      label: item.label || direction,
+      direction,
+      entryPrice: item.entryPrice,
+      slPrice: item.slPrice,
+      riskPercent: itemRiskPct,
+      lossPerLot,
+      recommendedLot,
+      targetRiskDollars: parseFloat(targetRiskDollars.toFixed(2)),
+      actualRiskUsd,
+      actualRiskPercent,
+      distancePips,
+      unitLabel,
+    };
+  });
+
+  if (computedScenarios.some((s) => s === null)) {
     return { error: "Không tính được khoảng cách cắt lỗ hợp lệ." };
   }
 
-  const rawLot = targetRiskDollars / lossPerLot;
-  const recommendedLot = Math.max(0.01, Math.floor(rawLot * 100) / 100);
-  const actualRiskUsd = parseFloat((recommendedLot * lossPerLot).toFixed(2));
-  const actualRiskPercent = parseFloat(((actualRiskUsd / balance) * 100).toFixed(2));
-  const direction = entryPrice > slPrice ? "BUY" : "SELL";
+  const validScenarios = computedScenarios.filter(
+    (s): s is NonNullable<typeof s> => s !== null,
+  );
+  const primary = validScenarios[0]!;
 
   const proprNote =
-    proprBindingBuffer != null && actualRiskUsd > proprBindingBuffer * 0.5
-      ? `\n• ⚠️ Cảnh báo quỹ Propr: Risk $${actualRiskUsd} chiếm >50% buffer còn lại ($${proprBindingBuffer.toFixed(2)}).`
+    proprBindingBuffer != null && primary.actualRiskUsd > proprBindingBuffer * 0.5
+      ? `\n• ⚠️ Cảnh báo quỹ Propr: Risk $${primary.actualRiskUsd} chiếm >50% buffer còn lại ($${proprBindingBuffer.toFixed(2)}).`
       : "";
 
   const summaryVi =
-    `Khối lượng đề xuất cho lệnh ${direction} ${symbol}: **${recommendedLot.toFixed(2)} Lot**.\n` +
-    `• Giá Entry: ${entryPrice} | SL: ${slPrice} (Khoảng cách: ${unitLabel}).\n` +
-    `• Mức rủi ro chấp nhận: $${targetRiskDollars.toFixed(2)} (${riskPercent}% của $${balance.toLocaleString()}).\n` +
-    `• Rủi ro thực tế khi cắn SL: -$${actualRiskUsd.toFixed(2)} (${actualRiskPercent}% tài khoản).\n` +
-    `• Nguồn số dư: ${balanceSource}.${proprNote}`;
+    validScenarios.length === 1
+      ? `Khối lượng đề xuất cho lệnh ${primary.direction} ${symbol}: **${primary.recommendedLot.toFixed(2)} Lot**.\n` +
+        `• Giá Entry: ${primary.entryPrice} | SL: ${primary.slPrice} (Khoảng cách: ${primary.unitLabel}).\n` +
+        `• Mức rủi ro chấp nhận: $${primary.targetRiskDollars.toFixed(2)} (${primary.riskPercent}% của $${balance.toLocaleString()}).\n` +
+        `• Rủi ro thực tế khi cắn SL: -$${primary.actualRiskUsd.toFixed(2)} (${primary.actualRiskPercent}% tài khoản).\n` +
+        `• Nguồn số dư: ${balanceSource}.${proprNote}`
+      : `Khối lượng đề xuất cho ${symbol} (${validScenarios.length} kịch bản, nguồn: ${balanceSource}):\n` +
+        validScenarios
+          .map(
+            (s) =>
+              `• ${s.label} (${s.direction}) Entry ${s.entryPrice} → SL ${s.slPrice} (${s.unitLabel}): **${s.recommendedLot.toFixed(2)} Lot** (Risk thực: -$${s.actualRiskUsd.toFixed(2)} / ${s.actualRiskPercent}%)`,
+          )
+          .join("\n") +
+        proprNote;
 
   return {
     symbol,
     provider: providerLabel,
-    direction,
-    entryPrice,
-    slPrice,
-    riskPercent,
-    lossPerLot,
-    recommendedLot,
-    targetRiskDollars: parseFloat(targetRiskDollars.toFixed(2)),
-    actualRiskUsd,
-    actualRiskPercent,
+    direction: primary.direction,
+    entryPrice: primary.entryPrice,
+    slPrice: primary.slPrice,
+    riskPercent: primary.riskPercent,
+    lossPerLot: primary.lossPerLot,
+    recommendedLot: primary.recommendedLot,
+    targetRiskDollars: primary.targetRiskDollars,
+    actualRiskUsd: primary.actualRiskUsd,
+    actualRiskPercent: primary.actualRiskPercent,
     accountBalance: balance,
     balanceSource,
-    distancePips,
-    unitLabel,
+    distancePips: primary.distancePips,
+    unitLabel: primary.unitLabel,
+    ...(validScenarios.length > 1 ? { scenarios: validScenarios } : {}),
     summaryVi,
   };
 }
 
 export const accountSizeTool = tool({
   description:
-    "Tính khối lượng lệnh (Lot size) theo % rủi ro hoặc USD cố định và khoảng cách SL. Tự động lấy Equity từ MT5 hoặc quỹ Propr.",
+    "Tính khối lượng lệnh (Lot size) theo % rủi ro hoặc USD cố định và khoảng cách SL. Tự động lấy Equity từ MT5 hoặc quỹ Propr. Hỗ trợ truyền mảng `scenarios` để tính nhiều kịch bản (BUY + SELL) trong 1 lần gọi duy nhất — KHÔNG gọi tool lặp lại cho từng kịch bản.",
   inputSchema: zodSchema(AccountSizeInputSchema),
   execute: async (args: AccountSizeInput) => runAccountSize(args),
   toModelOutput: ({ output }) =>

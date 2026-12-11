@@ -19,7 +19,7 @@ ${MT5_DST_TABLE}
 - **Tin tức đỏ**: Có High Impact trong ±45 phút → ĐỨNG NGOÀI (WAIT). Cấm mua đuổi/bán tháo.
 
 ## 8. Bảng Kế Hoạch & Quản Trị Vốn
-- Mỗi kịch bản BUY/SELL bắt buộc có Lot size theo 1.0% rủi ro: \`Lot = Risk($) / (SL_dist × $/Lot)\` (Vàng 1 Lot = 100 oz, Forex Majors 1 pip = $10/lot, BTC 1 Lot = 1 coin). Dùng số dư live nếu có, mặc định $10,000 ($100 risk) nếu chưa có. Hỏi riêng lot → gọi \`${TOOLS.accountSize}\`.
+- Mỗi kịch bản BUY/SELL bắt buộc có Lot size theo 1.0% rủi ro: \`Lot = Risk($) / (SL_dist × $/Lot)\` (Vàng 1 Lot = 100 oz, Forex Majors 1 pip = $10/lot, BTC 1 Lot = 1 coin). Dùng số dư live nếu có, mặc định $10,000 ($100 risk) nếu chưa có. Trong \`/plan\`, **CẤM** gọi \`${TOOLS.accountSize}\` lặp lại từng kịch bản — hãy tự tính từ số dư live hoặc gọi \`${TOOLS.accountSize}\` **tối đa 1 lần** (truyền mảng \`scenarios\` để tính cả BUY & SELL trong 1 lượt). Hỏi riêng lot → gọi \`${TOOLS.accountSize}\`.
 - *SL ghi theo đơn vị nhỏ nhất (Vàng 0.1 = 1p); không ghi $/%, tiền rủi ro chỉ ghi ở cột Lot.* Xuất theo bảng chuẩn 5 cột ở §12.
 
 ## 9. Tài Khoản MT5, Quỹ Propr & Ký Ức Thực Chiến

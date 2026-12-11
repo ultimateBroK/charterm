@@ -55,6 +55,31 @@ describe("Risk, Journal & Propr Tools", () => {
       assert.ok(res.summaryVi.includes("0.10 Lot"));
     });
 
+    it("computes multiple scenarios (SELL + BUY) in a single call", async () => {
+      const res = (await accountSizeTool.execute!(
+        {
+          symbol: "XAUUSD",
+          riskPercent: 1.0,
+          accountBalance: 5000,
+          source: "auto",
+          scenarios: [
+            { label: "SELL", entryPrice: 3745, slPrice: 3759 },
+            { label: "BUY", entryPrice: 3720, slPrice: 3708 },
+          ],
+        },
+        EXEC_OPTS,
+      )) as any;
+
+      assert.equal(res.symbol, "XAUUSD");
+      assert.equal(res.scenarios?.length, 2);
+      assert.equal(res.scenarios[0].direction, "SELL");
+      assert.equal(res.scenarios[0].recommendedLot, 0.03);
+      assert.equal(res.scenarios[1].direction, "BUY");
+      assert.equal(res.scenarios[1].recommendedLot, 0.04);
+      assert.ok(res.summaryVi.includes("SELL"));
+      assert.ok(res.summaryVi.includes("BUY"));
+    });
+
     it("returns error if Entry and SL are equal", async () => {
       const res = (await accountSizeTool.execute!(
         {
