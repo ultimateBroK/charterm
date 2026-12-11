@@ -38,3 +38,19 @@ export function getVnWeekKey(tsSec: number): string {
   const week = Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
   return `${tmp.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
+
+/**
+ * Allocation-free integer day ID aligned to 05:00 AM Vietnam time (UTC+7).
+ * Produces the exact same day-boundary transitions as `getVnDayKey`.
+ */
+export function getVnDayId(tsSec: number): number {
+  return Math.floor((tsSec + 7200) / 86400);
+}
+
+/**
+ * Allocation-free integer ISO week ID aligned to 05:00 AM Vietnam time (UTC+7).
+ * Jan 1, 1970 was Thursday (ISO weekday 4 -> index 3), so `+ 3` aligns Monday = 0 mod 7.
+ */
+export function getVnWeekId(tsSec: number): number {
+  return Math.floor((Math.floor((tsSec + 7200) / 86400) + 3) / 7);
+}

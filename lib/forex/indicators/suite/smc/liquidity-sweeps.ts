@@ -1,5 +1,5 @@
 import type { SuiteBar } from "../types";
-import { getBarTime, getVnDayKey } from "../types";
+import { getBarTime, getVnDayId } from "../types";
 import type { IctKillzone } from "../sessions/ict-killzones";
 import type { HtfLevels } from "../levels/htf-levels";
 
@@ -330,9 +330,9 @@ export function computeLiquiditySweeps(
 
   // 5. Previous Day High / Low (PDH / PDL) anchored to actual start of current trading day
   if (options?.htf) {
-    const todayKey = getVnDayKey(getBarTime(candles[n - 1]!));
+    const todayKey = getVnDayId(getBarTime(candles[n - 1]!));
     let dayStartIdx = n - 1;
-    while (dayStartIdx > 0 && getVnDayKey(getBarTime(candles[dayStartIdx - 1]!)) === todayKey) {
+    while (dayStartIdx > 0 && getVnDayId(getBarTime(candles[dayStartIdx - 1]!)) === todayKey) {
       dayStartIdx--;
     }
     const anchorIdx =
