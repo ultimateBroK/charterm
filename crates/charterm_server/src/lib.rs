@@ -27,6 +27,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/api/models", get(routes::models::get_models))
         .route(
+            "/api/desk/cache",
+            get(routes::desk_cache::get_cache_stats).delete(routes::desk_cache::delete_cache),
+        )
+        .route(
             "/api/desk/candle-stream",
             get(routes::candle_stream::get_candle_stream),
         )

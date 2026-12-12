@@ -1,5 +1,6 @@
 use crate::db::candle_db::CandleDb;
 use crate::db::main_db::MainDb;
+use crate::market::cache::ForexCache;
 use crate::market::feed_hub::MarketFeedHub;
 use crate::mt5::worker::Mt5BackgroundWorker;
 use flate2::write::GzEncoder;
@@ -73,6 +74,7 @@ pub struct AppState {
     pub http: reqwest::Client,
     pub mt5_worker: Arc<Mt5BackgroundWorker>,
     pub feed_hub: Arc<MarketFeedHub>,
+    pub forex_cache: Arc<ForexCache>,
 }
 
 impl AppState {
@@ -86,6 +88,7 @@ impl AppState {
     ) -> Self {
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
         let feed_hub = MarketFeedHub::new(mt5_worker.clone(), http.clone());
+        let forex_cache = Arc::new(ForexCache::new());
         Self {
             main_db,
             candle_db,
@@ -95,6 +98,7 @@ impl AppState {
             http,
             mt5_worker,
             feed_hub,
+            forex_cache,
         }
     }
 
