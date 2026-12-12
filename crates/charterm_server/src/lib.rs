@@ -60,6 +60,16 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .post(routes::desk_smc_quant::post_desk_smc_quant),
         )
         .route(
+            "/api/desk/price-action-signal",
+            get(routes::desk_price_action::get_price_action_signal)
+                .post(routes::desk_price_action::post_price_action_signal),
+        )
+        .route(
+            "/api/desk/price-action-backtest",
+            get(routes::desk_price_action::get_price_action_backtest)
+                .post(routes::desk_price_action::post_price_action_backtest),
+        )
+        .route(
             "/api/audio/tts",
             get(routes::tts::get_tts).post(routes::tts::post_tts),
         )
