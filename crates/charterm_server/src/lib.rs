@@ -17,6 +17,13 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .put(routes::storage::put_storage)
                 .delete(routes::storage::delete_storage),
         )
+        .route(
+            "/api/desk/prefs",
+            get(routes::prefs::get_prefs)
+                .put(routes::prefs::update_prefs)
+                .post(routes::prefs::update_prefs),
+        )
+        .route("/api/models", get(routes::models::get_models))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)
