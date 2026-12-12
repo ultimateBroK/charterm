@@ -3,10 +3,13 @@ use crate::mt5::types::{
 };
 use parking_lot::Mutex;
 use std::collections::HashMap;
+use std::sync::Arc;
+use tokio::sync::Mutex as AsyncMutex;
 
 pub struct Mt5McpClient {
     http: reqwest::Client,
     sessions: Mutex<HashMap<String, String>>,
+    handshake_locks: Mutex<HashMap<String, Arc<AsyncMutex<()>>>>,
 }
 
 const DEFAULT_PORTS: &[u16] = &[22345, 22346, 22347, 22348, 22349, 22350];
@@ -44,9 +47,53 @@ fn val_i64(v: &serde_json::Value, fallback: i64) -> i64 {
         .unwrap_or(fallback)
 }
 
+fn parse_mt5_side(v: &serde_json::Value) -> String {
+    if let Some(n) = v["action"].as_i64().or_else(|| v["type"].as_i64()) {
+        return if n == 0 { "BUY" } else { "SELL" }.to_string();
+    }
+    let raw = v["action"].as_str().or(v["type"].as_str()).unwrap_or("BUY").trim().to_uppercase();
+    if raw.contains("BUY") || raw == "0" {
+        "BUY".to_string()
+    } else {
+        "SELL".to_string()
+    }
+}
+
+fn extract_mcp_result(val: &serde_json::Value) -> Result<serde_json::Value, (bool, String)> {
+    if let Some(msg) = val["error"]["message"].as_str() {
+        let lower = msg.to_ascii_lowercase();
+        let is_session = lower.contains("session") || lower.contains("invalid") || lower.contains("expired");
+        return Err((is_session, msg.to_string()));
+    }
+    if val["result"]["isError"].as_bool() == Some(true) {
+        let msg = val["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap_or("MT5 MCP tool reported error")
+            .to_string();
+        let lower = msg.to_ascii_lowercase();
+        return Err((lower.contains("session"), msg));
+    }
+    let Some(txt) = val["result"]["content"][0]["text"].as_str() else {
+        return Err((false, "Empty MT5 MCP tool payload".to_string()));
+    };
+    serde_json::from_str(txt).map_err(|e| (false, e.to_string()))
+}
+
 impl Mt5McpClient {
     pub fn new(http: reqwest::Client) -> Self {
-        Self { http, sessions: Mutex::new(HashMap::new()) }
+        Self {
+            http,
+            sessions: Mutex::new(HashMap::new()),
+            handshake_locks: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn endpoint_lock(&self, ep: &str) -> Arc<AsyncMutex<()>> {
+        self.handshake_locks
+            .lock()
+            .entry(ep.to_string())
+            .or_insert_with(|| Arc::new(AsyncMutex::new(())))
+            .clone()
     }
 
     async fn perform_handshake(&self, endpoint: &str, api_key: &str, timeout_ms: u64) -> Result<Option<String>, String> {
@@ -133,40 +180,40 @@ impl Mt5McpClient {
     ) -> Result<serde_json::Value, String> {
         let ep = endpoint.trim();
         let key = api_key.trim();
-        let mut sid = self.sessions.lock().get(ep).cloned();
+        let sid = self.sessions.lock().get(ep).cloned();
         if let Some(ref s) = sid {
             if let Ok((status, val)) = self.send_tool_raw(ep, key, Some(s), tool, args.clone(), timeout_ms).await {
                 if (200..300).contains(&status) {
-                    if let Some(txt) = val["result"]["content"][0]["text"].as_str() {
-                        if let Ok(parsed) = serde_json::from_str(txt) {
-                            return Ok(parsed);
-                        }
+                    match extract_mcp_result(&val) {
+                        Ok(parsed) => return Ok(parsed),
+                        Err((false, msg)) => return Err(msg),
+                        Err((true, _)) => {}
                     }
-                    return Ok(val);
-                }
-                if status != 400 && status != 404 {
+                } else if status != 400 && status != 404 {
                     return Err(format!("MT5 MCP HTTP {}", status));
                 }
             }
             self.sessions.lock().remove(ep);
-            sid = None;
         }
-        if sid.is_none() {
-            sid = self.perform_handshake(ep, key, timeout_ms).await?;
-        }
+
+        let lock = self.endpoint_lock(ep);
+        let active_sid = {
+            let _guard = lock.lock().await;
+            let existing = self.sessions.lock().get(ep).cloned();
+            if let Some(s) = existing {
+                Some(s)
+            } else {
+                self.perform_handshake(ep, key, timeout_ms).await?
+            }
+        };
+
         let (status, val) = self
-            .send_tool_raw(ep, key, sid.as_deref(), tool, args, timeout_ms)
+            .send_tool_raw(ep, key, active_sid.as_deref(), tool, args, timeout_ms)
             .await?;
         if !(200..300).contains(&status) {
             return Err(format!("MT5 MCP tool error HTTP {}", status));
         }
-        if let Some(msg) = val["error"]["message"].as_str() {
-            return Err(msg.to_string());
-        }
-        let txt = val["result"]["content"][0]["text"]
-            .as_str()
-            .ok_or_else(|| "Empty MT5 MCP tool payload".to_string())?;
-        serde_json::from_str(txt).map_err(|e| e.to_string())
+        extract_mcp_result(&val).map_err(|(_, msg)| msg)
     }
 
     pub async fn fetch_mt5_snapshot(
@@ -184,7 +231,8 @@ impl Mt5McpClient {
         }
         let acc_fut = self.call_tool(endpoint, api_key, "get_trading_account_info", serde_json::json!({}), timeout_ms);
         let pos_fut = self.call_tool(endpoint, api_key, "get_trading_open_positions", serde_json::json!({}), timeout_ms);
-        let acc_val = match acc_fut.await {
+        let (acc_res, pos_res) = tokio::join!(acc_fut, pos_fut);
+        let acc_val = match acc_res {
             Ok(v) => v,
             Err(e) => {
                 return Mt5FetchResult {
@@ -192,7 +240,16 @@ impl Mt5McpClient {
                 };
             }
         };
-        let raw_acc = &acc_val["account"];
+        let raw_acc = if acc_val["account"].is_object() {
+            &acc_val["account"]
+        } else if acc_val.is_object() && !acc_val["login"].is_null() {
+            &acc_val
+        } else {
+            return Mt5FetchResult {
+                success: false, account: None, positions: vec![], history: vec![], history_fetched: false,
+                error: Some("Missing MT5 account object in MCP response".into()),
+            };
+        };
         let equity = val_f64(&raw_acc["equity"]);
         let margin = val_f64(&raw_acc["margin"]);
         let margin_level = if margin > 0.0 {
@@ -223,14 +280,13 @@ impl Mt5McpClient {
         };
 
         let mut positions = Vec::new();
-        if let Ok(pos_val) = pos_fut.await {
+        if let Ok(pos_val) = pos_res {
             let arr = pos_val.as_array().cloned()
                 .or_else(|| pos_val["positions"].as_array().cloned())
                 .or_else(|| pos_val["open_positions"].as_array().cloned())
                 .unwrap_or_default();
             for (idx, p) in arr.iter().enumerate() {
-                let side_raw = p["action"].as_str().or(p["type"].as_str()).unwrap_or("BUY").to_uppercase();
-                let side = if side_raw.contains("BUY") || side_raw == "0" { "BUY" } else { "SELL" }.to_string();
+                let side = parse_mt5_side(p);
                 let ticket = val_i64(&p["position_id"], val_i64(&p["ticket"], (idx + 1) as i64));
                 positions.push(Mt5Position {
                     ticket,
@@ -271,8 +327,7 @@ impl Mt5McpClient {
                 if close_t.is_empty() || close_t == open_t || close_px <= 0.0 {
                     continue;
                 }
-                let side_raw = h["action"].as_str().or(h["type"].as_str()).unwrap_or("BUY").to_uppercase();
-                let side = if side_raw.contains("BUY") || side_raw == "0" { "BUY" } else { "SELL" }.to_string();
+                let side = parse_mt5_side(h);
                 history.push(Mt5HistoryTrade {
                     ticket: val_i64(&h["position_id"], val_i64(&h["ticket"], (idx + 1) as i64)),
                     symbol: h["symbol"].as_str().unwrap_or("").to_string(),
@@ -306,9 +361,19 @@ impl Mt5McpClient {
         let raw = self.call_tool(endpoint, api_key, "get_marketwatch_symbols", serde_json::json!({ "symbol": symbol }), 1500).await.ok()?;
         let arr = raw.as_array().cloned().or_else(|| raw["symbols"].as_array().cloned())?;
         let upper = symbol.trim().to_uppercase();
-        let entry = arr.iter().find(|s| {
-            s["symbol"].as_str().map(|sym| sym.to_uppercase().starts_with(&upper)).unwrap_or(false)
-        }).or_else(|| arr.first())?;
+        let stripped = upper.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
+        let entry = arr
+            .iter()
+            .find(|s| s["symbol"].as_str().map(|sym| sym.trim().eq_ignore_ascii_case(&upper)).unwrap_or(false))
+            .or_else(|| {
+                arr.iter().find(|s| {
+                    s["symbol"]
+                        .as_str()
+                        .map(|sym| sym.trim().to_uppercase().starts_with(stripped))
+                        .unwrap_or(false)
+                })
+            })
+            .or_else(|| if arr.len() == 1 && arr[0]["symbol"].is_null() { arr.first() } else { None })?;
         let sym_name = entry["symbol"].as_str().unwrap_or(symbol).to_string();
         let bid = val_f64(&entry["bid"]);
         let ask = val_f64(&entry["ask"]);
@@ -413,5 +478,48 @@ mod tests {
         assert_eq!(snap.positions[0].ticket, 101);
         assert_eq!(snap.history.len(), 1);
         assert_eq!(snap.history[0].ticket, 99);
+    }
+
+    #[tokio::test]
+    async fn test_mcp_jsonrpc_error_and_strict_tick_symbol_match() {
+        let app = Router::new().route(
+            "/mcp",
+            post(|headers: HeaderMap, Json(body): Json<serde_json::Value>| async move {
+                let method = body["method"].as_str().unwrap_or("");
+                if method == "initialize" {
+                    return (StatusCode::OK, [("Mcp-Session-Id", "s-ok")], Json(json!({"jsonrpc":"2.0","id":1,"result":{}}))).into_response();
+                }
+                if method == "notifications/initialized" {
+                    return StatusCode::OK.into_response();
+                }
+                let sid = headers.get("mcp-session-id").and_then(|v| v.to_str().ok()).unwrap_or("");
+                if sid == "s-bad" {
+                    return (StatusCode::OK, Json(json!({"jsonrpc":"2.0","id":2,"error":{"code":-32000,"message":"Invalid session"}}))).into_response();
+                }
+                let tool = body["params"]["name"].as_str().unwrap_or("");
+                let text = match tool {
+                    "get_trading_account_info" => r#"{"account":{"login":555,"broker":"B","balance":100,"equity":100,"margin":0,"margin_free":100,"profit":0,"leverage":100,"type":"demo"}}"#,
+                    "get_trading_open_positions" => r#"{"positions":[{"position_id":7,"symbol":"XAUUSD","type":1,"volume":0.1,"price_open":3200,"price_current":3199,"stop_loss":3210,"take_profit":3180,"profit":10,"open_time":"2026-12-12T10:00:00Z"}]}"#,
+                    _ => r#"[{"symbol":"EURUSD","bid":1.085,"ask":1.0852}]"#,
+                };
+                (StatusCode::OK, Json(json!({"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":text}]}}))).into_response()
+            }),
+        );
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let endpoint = format!("http://{}/mcp", addr);
+
+        let client = Mt5McpClient::new(reqwest::Client::builder().no_proxy().build().unwrap());
+        client.sessions.lock().insert(endpoint.clone(), "s-bad".into());
+
+        // HTTP 200 JSON-RPC "Invalid session" must recover instead of parsing null account as login=0
+        let snap = client.fetch_mt5_snapshot(&endpoint, "", false, 3000).await;
+        assert!(snap.success, "expected session error recovery: {:?}", snap.error);
+        assert_eq!(snap.account.unwrap().login, 555);
+        assert_eq!(snap.positions[0].side, "SELL");
+
+        // MarketWatch missing XAUUSD must return None instead of EURUSD 1.085
+        assert_eq!(client.fetch_live_tick(&endpoint, "", "XAUUSD").await, None);
     }
 }

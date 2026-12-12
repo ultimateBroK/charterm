@@ -9,6 +9,7 @@ use axum::Json;
 use futures_util::stream::{self, Stream};
 use serde::Deserialize;
 use serde_json::json;
+use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,6 +24,8 @@ pub struct Mt5ConfigUpdateBody {
     pub api_key: Option<String>,
     pub mt_market_data_key: Option<String>,
     pub leverage: Option<i64>,
+    pub port_keys: Option<HashMap<String, String>>,
+    pub telegram_config: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -30,6 +33,8 @@ pub struct Mt5ConfigUpdateBody {
 pub struct Mt5AccountQuery {
     pub mcp_endpoint: Option<String>,
     pub history: Option<String>,
+    pub include_history: Option<String>,
+    pub force_detect: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -38,10 +43,19 @@ pub struct Mt5PriceQuery {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Mt5EventsQuery {
-    pub since: Option<u64>,
+    #[serde(rename = "sinceSeq", alias = "since")]
+    pub since_seq: Option<u64>,
+    #[serde(rename = "bootId", alias = "boot_id")]
     pub boot_id: Option<String>,
+}
+
+fn is_telegram_bot_token(raw: &str) -> bool {
+    let Some((left, right)) = raw.split_once(':') else { return false };
+    (8..=11).contains(&left.len())
+        && left.bytes().all(|b| b.is_ascii_digit())
+        && right.len() >= 35
+        && right.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 pub async fn get_mt5_config(
@@ -53,20 +67,14 @@ pub async fn get_mt5_config(
         return forbidden_response(None);
     }
     let cfg = state.mt5_worker.config_store().load();
-    let (_, statuses) = state
-        .mt5_worker
-        .mcp_client()
-        .detect_active_endpoint(&cfg.endpoint, &cfg.api_key, &cfg.port_keys)
-        .await;
     Json(json!({
-        "config": {
-            "mcpEndpoint": cfg.endpoint,
-            "hasApiKey": !cfg.api_key.is_empty(),
-            "hasMarketDataKey": cfg.mt_market_data_key.as_ref().map(|k| !k.is_empty()).unwrap_or(false),
-            "leverage": cfg.leverage.unwrap_or(400),
-            "portKeysCount": cfg.port_keys.len(),
-        },
-        "endpoints": statuses,
+        "ok": true,
+        "mcpEndpoint": cfg.endpoint,
+        "hasApiKey": !cfg.api_key.is_empty(),
+        "leverage": cfg.leverage.unwrap_or(400),
+        "mtMarketDataKey": cfg.mt_market_data_key,
+        "portKeys": cfg.port_keys,
+        "telegramConfig": cfg.telegram_config,
     }))
     .into_response()
 }
@@ -81,16 +89,19 @@ pub async fn put_mt5_config(
         return forbidden_response(None);
     }
     let mut cfg = state.mt5_worker.config_store().load();
+    let mut endpoint_changed = false;
     if let Some(ep) = body.mcp_endpoint.or(body.endpoint) {
         let trimmed = ep.trim();
-        if !trimmed.is_empty() {
+        if !trimmed.is_empty() && trimmed != cfg.endpoint {
             cfg.endpoint = trimmed.to_string();
+            endpoint_changed = true;
         }
     }
     if let Some(k) = body.api_key {
         let trimmed = k.trim();
-        if !trimmed.is_empty() {
+        if !trimmed.is_empty() && !is_telegram_bot_token(trimmed) {
             cfg.api_key = trimmed.to_string();
+            endpoint_changed = true;
         }
     }
     if let Some(mk) = body.mt_market_data_key {
@@ -102,11 +113,22 @@ pub async fn put_mt5_config(
     if let Some(lev) = body.leverage {
         cfg.leverage = Some(lev.clamp(1, 2000));
     }
+    if let Some(pk) = body.port_keys {
+        cfg.port_keys = pk;
+        endpoint_changed = true;
+    }
+    if let Some(tg) = body.telegram_config {
+        cfg.telegram_config = Some(tg);
+    }
     if let Err(e) = state.mt5_worker.config_store().save(cfg.clone()) {
         return api_error(StatusCode::INTERNAL_SERVER_ERROR, "CONFIG_SAVE_FAILED", &e);
     }
+    if endpoint_changed {
+        state.mt5_worker.invalidate_endpoint().await;
+    }
     Json(json!({
         "ok": true,
+        "saved": true,
         "mcpEndpoint": cfg.endpoint,
         "leverage": cfg.leverage.unwrap_or(400),
     }))
@@ -122,17 +144,32 @@ pub async fn get_mt5_account(
     if !verify_lan_access_req(&headers, peer_ip).authorized {
         return forbidden_response(None);
     }
-    let include_history = q.history.as_deref() != Some("0");
+    let include_history = q.history.as_deref() != Some("0")
+        && q.include_history.as_deref() != Some("0")
+        && q.include_history.as_deref() != Some("false");
+    let force_detect = matches!(q.force_detect.as_deref(), Some("1") | Some("true"));
+    let header_key = headers
+        .get("x-mcp-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !is_telegram_bot_token(s));
+
     if let Some(custom_ep) = q.mcp_endpoint.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        let key = state.mt5_worker.config_store().resolve_key_for_endpoint(custom_ep);
+        let key = header_key
+            .map(str::to_string)
+            .unwrap_or_else(|| state.mt5_worker.config_store().resolve_key_for_endpoint(custom_ep));
         let res = state
             .mt5_worker
             .mcp_client()
             .fetch_mt5_snapshot(custom_ep, &key, include_history, 4000)
             .await;
+        let detected = state.mt5_worker.latest_snapshot().endpoint_statuses;
         return Json(json!({
+            "success": res.success,
+            "source": if res.success { "mt5-mcp" } else { "cached" },
             "connected": res.success,
-            "endpoint": custom_ep,
+            "activeEndpoint": custom_ep,
+            "detectedEndpoints": detected,
             "account": res.account,
             "positions": res.positions,
             "history": res.history,
@@ -141,11 +178,18 @@ pub async fn get_mt5_account(
         .into_response();
     }
 
+    if force_detect {
+        state.mt5_worker.invalidate_endpoint().await;
+    }
+
     let snap = state.mt5_worker.latest_snapshot();
-    if snap.connected {
+    if snap.connected && !force_detect {
         return Json(json!({
+            "success": true,
+            "source": "mt5-mcp",
             "connected": true,
-            "endpoint": snap.endpoint,
+            "activeEndpoint": snap.endpoint,
+            "detectedEndpoints": snap.endpoint_statuses,
             "account": snap.account,
             "positions": snap.positions,
             "history": if include_history { snap.history } else { vec![] },
@@ -157,13 +201,15 @@ pub async fn get_mt5_account(
     state.mt5_worker.poll_once().await;
     let fresh = state.mt5_worker.latest_snapshot();
     Json(json!({
+        "success": fresh.connected,
+        "source": if fresh.connected { "mt5-mcp" } else { "cached" },
         "connected": fresh.connected,
-        "endpoint": fresh.endpoint,
+        "activeEndpoint": fresh.endpoint,
+        "detectedEndpoints": fresh.endpoint_statuses,
         "account": fresh.account,
         "positions": fresh.positions,
         "history": if include_history { fresh.history } else { vec![] },
         "error": fresh.last_error,
-        "endpoints": fresh.endpoint_statuses,
     }))
     .into_response()
 }
@@ -177,19 +223,34 @@ pub async fn get_mt5_price(
     if !verify_lan_access_req(&headers, peer_ip).authorized {
         return forbidden_response(None);
     }
-    let symbol = q.symbol.unwrap_or_else(|| "XAUUSD".into()).trim().to_uppercase();
+    let symbol = q
+        .symbol
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("XAUUSD")
+        .to_uppercase();
     let Some((ep, key)) = state.mt5_worker.active_endpoint() else {
-        return api_error(StatusCode::SERVICE_UNAVAILABLE, "MT5_OFFLINE", "MT5 bridge offline");
+        return Json(json!({
+            "connected": false,
+            "price": null,
+        }))
+        .into_response();
     };
     match state.mt5_worker.mcp_client().fetch_live_tick(&ep, &key, &symbol).await {
         Some((resolved, price)) => Json(json!({
-            "ok": true,
-            "symbol": resolved,
+            "connected": true,
+            "symbol": symbol,
+            "brokerSymbol": resolved,
             "price": price,
             "timestamp": chrono::Utc::now().timestamp_millis(),
         }))
         .into_response(),
-        None => api_error(StatusCode::BAD_GATEWAY, "PRICE_UNAVAILABLE", "No tick returned from MT5"),
+        None => Json(json!({
+            "connected": true,
+            "price": null,
+        }))
+        .into_response(),
     }
 }
 
@@ -215,7 +276,7 @@ pub async fn get_mt5_events(
 
     let missed = match q.boot_id.as_deref() {
         Some(bid) if bid != boot_id => vec![],
-        _ => q.since.map(|s| bus.events_since(s)).unwrap_or_default(),
+        _ => q.since_seq.map(|s| bus.events_since(s)).unwrap_or_default(),
     };
 
     let hello = Event::default().event("hello").data(
@@ -339,17 +400,31 @@ mod tests {
         assert_eq!(put_1.status(), reqwest::StatusCode::OK);
 
         let put_2 = client
-            .put(format!("{}/api/mt5/config", base))
-            .json(&serde_json::json!({ "leverage": 500 }))
+            .post(format!("{}/api/mt5/config", base))
+            .json(&serde_json::json!({ "leverage": 500, "portKeys": { "22346": "k46" } }))
             .send()
             .await
             .unwrap();
         assert_eq!(put_2.status(), reqwest::StatusCode::OK);
         assert_eq!(state.mt5_worker.config_store().load().api_key, "secret-123");
 
+        let get_cfg = client.get(format!("{}/api/mt5/config", base)).send().await.unwrap();
+        assert_eq!(get_cfg.status(), reqwest::StatusCode::OK);
+        let cfg_json: serde_json::Value = get_cfg.json().await.unwrap();
+        assert_eq!(cfg_json["mcpEndpoint"], mock_ep);
+        assert_eq!(cfg_json["hasApiKey"], true);
+        assert_eq!(cfg_json["portKeys"]["22346"], "k46");
+
+        // /api/mt5/price offline must still return HTTP 200 { connected: false, price: null }
+        let price_off = client.get(format!("{}/api/mt5/price?symbol=XAUUSD", base)).send().await.unwrap();
+        assert_eq!(price_off.status(), reqwest::StatusCode::OK);
+        let price_json: serde_json::Value = price_off.json().await.unwrap();
+        assert_eq!(price_json["connected"], false);
+        assert!(price_json["price"].is_null());
+
         let acc = client
             .get(format!(
-                "{}/api/mt5/account?mcpEndpoint={}",
+                "{}/api/mt5/account?mcpEndpoint={}&includeHistory=0",
                 base,
                 mock_ep.replace(':', "%3A").replace('/', "%2F")
             ))
@@ -358,6 +433,8 @@ mod tests {
             .unwrap();
         assert_eq!(acc.status(), reqwest::StatusCode::OK);
         let json: serde_json::Value = acc.json().await.unwrap();
+        assert_eq!(json["success"], true);
+        assert_eq!(json["source"], "mt5-mcp");
         assert_eq!(json["connected"], true);
         assert_eq!(json["account"]["login"], 9001234);
     }
@@ -427,5 +504,24 @@ mod tests {
         let trade_txt = String::from_utf8_lossy(&trade_chunk);
         assert!(trade_txt.contains("event: trade"), "got: {}", trade_txt);
         assert!(trade_txt.contains("\"ticket\":777"), "got: {}", trade_txt);
+
+        // Verify ?sinceSeq=0&bootId=<matching> replays seq=1, while mismatched bootId suppresses replay
+        let boot_id = state.mt5_worker.event_bus().boot_id().to_string();
+        let replay_resp = client
+            .get(format!("http://{}/api/mt5/events?sinceSeq=0&bootId={}", addr, boot_id))
+            .send()
+            .await
+            .unwrap();
+        let mut r_stream = replay_resp.bytes_stream();
+        let mut replay_buf = String::new();
+        for _ in 0..2 {
+            if let Ok(Some(Ok(c))) = tokio::time::timeout(std::time::Duration::from_millis(500), r_stream.next()).await {
+                replay_buf.push_str(&String::from_utf8_lossy(&c));
+                if replay_buf.contains("\"ticket\":777") {
+                    break;
+                }
+            }
+        }
+        assert!(replay_buf.contains("\"ticket\":777"), "expected sinceSeq replay: {}", replay_buf);
     }
 }

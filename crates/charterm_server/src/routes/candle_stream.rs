@@ -1,3 +1,4 @@
+use crate::market::aggregator::CandleSource;
 use crate::market::feed_hub::PreferredDataSource;
 use crate::market::schedule::{is_candle_interval_hard_closed, normalize_timeframe, timeframe_ms, to_unix_millis};
 use crate::state::AppState;
@@ -24,8 +25,20 @@ pub async fn get_candle_stream(
     State(state): State<Arc<AppState>>,
     Query(q): Query<CandleStreamQuery>,
 ) -> Response {
-    let symbol = q.symbol.unwrap_or_else(|| "XAUUSD".into()).trim().to_uppercase();
-    let timeframe = normalize_timeframe(&q.timeframe.unwrap_or_else(|| "m1".into()));
+    let symbol = q
+        .symbol
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("XAUUSD")
+        .to_uppercase();
+    let timeframe = normalize_timeframe(
+        q.timeframe
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("m1"),
+    );
     let preferred = match q.source.as_deref() {
         Some("propr") => Some(PreferredDataSource::Propr),
         Some("gate") => Some(PreferredDataSource::Gate),
@@ -36,14 +49,16 @@ pub async fn get_candle_stream(
 
     let sub = state.feed_hub.subscribe(&symbol, &timeframe, preferred);
     let step_ms = timeframe_ms(&timeframe);
-    let initial = sub
-        .initial_candle
-        .clone()
-        .filter(|c| !is_candle_interval_hard_closed(&symbol, to_unix_millis(c.time), step_ms));
+    let initial = sub.initial_candle.clone().filter(|c| {
+        c.source == CandleSource::ProprWs
+            || !is_candle_interval_hard_closed(&symbol, to_unix_millis(c.time), step_ms)
+    });
 
     let rx_stream = BroadcastStream::new(sub.rx).filter_map(move |item| {
         let candle = item.ok()?;
-        if is_candle_interval_hard_closed(&candle.symbol, to_unix_millis(candle.time), step_ms) {
+        if candle.source != CandleSource::ProprWs
+            && is_candle_interval_hard_closed(&candle.symbol, to_unix_millis(candle.time), step_ms)
+        {
             return None;
         }
         serde_json::to_string(&candle).ok().map(|json| Ok::<Event, Infallible>(Event::default().data(json)))

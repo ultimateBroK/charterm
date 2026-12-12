@@ -1,5 +1,7 @@
-use crate::market::aggregator::{CandleSource, LiveCandle, LiveCandleAggregator, LiveTick, M1Bar};
-use crate::market::schedule::{is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe};
+use crate::market::aggregator::{
+    get_bucket_times, CandleSource, LiveCandle, LiveCandleAggregator, LiveTick, M1Bar,
+};
+use crate::market::schedule::{is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, to_unix_millis};
 use crate::mt5::worker::Mt5BackgroundWorker;
 use futures_util::{SinkExt, StreamExt};
 use parking_lot::Mutex;
@@ -90,7 +92,12 @@ pub fn is_plausible_live_price_move(
     ratio <= limit
 }
 
-pub fn is_plausible_incoming_m1_bar(prev_close: Option<f64>, bar: &M1Bar, symbol: &str) -> bool {
+pub fn is_plausible_incoming_m1_bar(
+    prev_close: Option<f64>,
+    bar: &M1Bar,
+    symbol: &str,
+    elapsed_sec: i64,
+) -> bool {
     if !bar.open.is_finite()
         || !bar.high.is_finite()
         || !bar.low.is_finite()
@@ -106,7 +113,10 @@ pub fn is_plausible_incoming_m1_bar(prev_close: Option<f64>, bar: &M1Bar, symbol
         return false;
     }
     if let Some(prev) = prev_close {
-        return is_plausible_live_price_move(prev, bar.close, symbol, 60);
+        return is_plausible_live_price_move(prev, bar.open, symbol, elapsed_sec)
+            && is_plausible_live_price_move(prev, bar.high, symbol, elapsed_sec)
+            && is_plausible_live_price_move(prev, bar.low, symbol, elapsed_sec)
+            && is_plausible_live_price_move(prev, bar.close, symbol, elapsed_sec);
     }
     true
 }
@@ -117,6 +127,7 @@ struct SymbolRegistry {
     tf_counts: HashMap<(String, String), usize>,
     channels: HashMap<(String, String), broadcast::Sender<LiveCandle>>,
     workers: HashMap<String, JoinHandle<()>>,
+    worker_source: HashMap<String, Option<PreferredDataSource>>,
     idle_timers: HashMap<String, JoinHandle<()>>,
     last_family: HashMap<String, SourceFamily>,
     last_tick_meta: HashMap<String, (f64, i64)>,
@@ -168,7 +179,95 @@ fn gate_spot_pair(symbol: &str) -> String {
 }
 
 fn gate_tradfi_symbol(symbol: &str) -> String {
-    symbol.trim().to_uppercase()
+    let clean: String = symbol
+        .trim()
+        .to_uppercase()
+        .chars()
+        .filter(|c| !matches!(c, '.' | '_' | '-' | '/'))
+        .collect();
+    for suffix in ["RAW", "PRO", "ECN", "M"] {
+        if clean.len() > suffix.len() && clean.ends_with(suffix) {
+            return clean[..clean.len() - suffix.len()].to_string();
+        }
+    }
+    clean
+}
+
+fn parse_json_num(v: &serde_json::Value) -> Option<f64> {
+    v.as_str().and_then(|s| s.parse::<f64>().ok()).or_else(|| v.as_f64())
+}
+
+fn extract_gate_rest_price(v: &serde_json::Value, crypto: bool) -> Option<f64> {
+    if crypto {
+        let first = v.as_array().and_then(|a| a.first())?;
+        parse_json_num(&first["last"])
+    } else {
+        parse_json_num(&v["data"]["last_price"]).or_else(|| parse_json_num(&v["data"]["last"]))
+    }
+}
+
+fn resolve_hyperliquid_coin(symbol: &str) -> Option<String> {
+    let trimmed = symbol.trim();
+    if trimmed.contains(':') {
+        return Some(trimmed.to_string());
+    }
+    let u = gate_tradfi_symbol(trimmed);
+    let mapped = match u.as_str() {
+        "XAUUSD" | "GOLD" => "xyz:GOLD",
+        "XAGUSD" | "SILVER" => "xyz:SILVER",
+        "XPTUSD" | "PLATINUM" => "xyz:PLATINUM",
+        "XPDUSD" | "PALLADIUM" => "xyz:PALLADIUM",
+        "EURUSD" => "xyz:EUR",
+        "GBPUSD" => "xyz:GBP",
+        "USDJPY" => "xyz:JPY",
+        "USIDX" | "DXY" => "xyz:DXY",
+        "NAS100" | "USTEC" => "xyz:XYZ100",
+        "US500" | "SPX500" => "xyz:SP500",
+        "JPN225" | "JP225" => "xyz:JP225",
+        "KR200" => "xyz:KR200",
+        "XTIUSD" => "xyz:CL",
+        "XBRUSD" => "xyz:BRENTOIL",
+        "NG" | "NATGAS" => "xyz:NATGAS",
+        "BTCUSD" | "BTCUSDT" | "BTC" => "BTC",
+        "ETHUSD" | "ETHUSDT" | "ETH" => "ETH",
+        "SOLUSD" | "SOLUSDT" | "SOL" => "SOL",
+        _ => return None,
+    };
+    Some(mapped.to_string())
+}
+
+fn load_propr_ws_config() -> Option<(String, String)> {
+    if let Ok(key) = std::env::var("PROPR_API_KEY") {
+        let trimmed = key.trim();
+        if !trimmed.is_empty() {
+            let ws_url = std::env::var("PROPR_WS_URL")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "wss://api.propr.xyz/ws".into());
+            return Some((ws_url, trimmed.to_string()));
+        }
+    }
+    let path = std::env::var("PROPR_CONFIG_PATH")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::path::PathBuf::from("data/propr/propr-server-config.json"));
+    let raw = std::fs::read_to_string(path).ok()?;
+    let json: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let key = json["apiKey"].as_str()?.trim();
+    if key.is_empty() {
+        return None;
+    }
+    let env = json["env"].as_str().unwrap_or("live");
+    let default_ws = if env == "beta" {
+        "wss://api.beta.propr.xyz/ws"
+    } else {
+        "wss://api.propr.xyz/ws"
+    };
+    let ws_url = json["wsUrl"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(default_ws);
+    Some((ws_url.to_string(), key.to_string()))
 }
 
 fn propr_bridge_binary() -> Option<String> {
@@ -179,10 +278,6 @@ fn propr_bridge_binary() -> Option<String> {
             let candidate = std::path::Path::new("target/release/charterm_ws_bridge");
             candidate.exists().then(|| candidate.to_string_lossy().into_owned())
         })
-}
-
-fn parse_json_num(v: &serde_json::Value) -> Option<f64> {
-    v.as_str().and_then(|s| s.parse::<f64>().ok()).or_else(|| v.as_f64())
 }
 
 impl MarketFeedHub {
@@ -209,6 +304,7 @@ impl MarketFeedHub {
     ) -> HubSubscription {
         let sym = symbol.trim().to_uppercase();
         let tf = normalize_timeframe(timeframe);
+        let mut switched_source = false;
         let rx = {
             let mut reg = self.reg.lock();
             if let Some(timer) = reg.idle_timers.remove(&sym) {
@@ -222,12 +318,22 @@ impl MarketFeedHub {
                 .or_insert_with(|| broadcast::channel(64).0);
             let rx = tx.subscribe();
 
-            let has_worker = reg
-                .workers
-                .get(&sym)
-                .map(|h| !h.is_finished())
-                .unwrap_or(false);
-            if !has_worker {
+            let running_src = reg.worker_source.get(&sym).copied().flatten();
+            let wants_switch = preferred.is_some()
+                && preferred != Some(PreferredDataSource::Auto)
+                && running_src != preferred;
+            let has_worker = reg.workers.get(&sym).map(|h| !h.is_finished()).unwrap_or(false);
+
+            if !has_worker || wants_switch {
+                if let Some(old) = reg.workers.remove(&sym) {
+                    old.abort();
+                }
+                if wants_switch {
+                    reg.last_tick_meta.remove(&sym);
+                    reg.last_family.remove(&sym);
+                    switched_source = true;
+                }
+                reg.worker_source.insert(sym.clone(), preferred);
                 let hub_clone = Arc::clone(self);
                 let sym_clone = sym.clone();
                 let handle = tokio::spawn(async move {
@@ -238,7 +344,18 @@ impl MarketFeedHub {
             rx
         };
 
-        let initial_candle = self.aggregator.lock().get_candle(&sym, &tf);
+        if switched_source {
+            self.aggregator.lock().clear(Some(&sym));
+        }
+
+        let (_, cur_bucket_sec) =
+            get_bucket_times(chrono::Utc::now().timestamp_millis(), &tf, Some(&sym));
+        let initial_candle = self
+            .aggregator
+            .lock()
+            .get_candle(&sym, &tf)
+            .filter(|c| c.time == cur_bucket_sec);
+
         HubSubscription {
             initial_candle,
             rx,
@@ -267,19 +384,26 @@ impl MarketFeedHub {
                 reg.subscribers.remove(&sym);
                 let hub_weak = Arc::downgrade(self);
                 let sym_idle = sym.clone();
-                let handle = tokio::spawn(async move {
-                    tokio::time::sleep(Duration::from_millis(IDLE_SHUTDOWN_DELAY_MS)).await;
-                    if let Some(hub) = hub_weak.upgrade() {
-                        let mut r = hub.reg.lock();
-                        if r.subscribers.get(&sym_idle).copied().unwrap_or(0) == 0 {
-                            if let Some(worker) = r.workers.remove(&sym_idle) {
-                                worker.abort();
+                if let Ok(rt) = tokio::runtime::Handle::try_current() {
+                    let handle = rt.spawn(async move {
+                        tokio::time::sleep(Duration::from_millis(IDLE_SHUTDOWN_DELAY_MS)).await;
+                        if let Some(hub) = hub_weak.upgrade() {
+                            let mut r = hub.reg.lock();
+                            if r.subscribers.get(&sym_idle).copied().unwrap_or(0) == 0 {
+                                if let Some(worker) = r.workers.remove(&sym_idle) {
+                                    worker.abort();
+                                }
+                                r.worker_source.remove(&sym_idle);
+                                r.last_family.remove(&sym_idle);
+                                r.last_tick_meta.remove(&sym_idle);
+                                r.idle_timers.remove(&sym_idle);
+                                drop(r);
+                                hub.aggregator.lock().clear(Some(&sym_idle));
                             }
-                            r.idle_timers.remove(&sym_idle);
                         }
-                    }
-                });
-                reg.idle_timers.insert(sym, handle);
+                    });
+                    reg.idle_timers.insert(sym, handle);
+                }
             }
         }
     }
@@ -303,6 +427,7 @@ impl MarketFeedHub {
         let mut reg = self.reg.lock();
         if reg.last_family.get(symbol) != Some(&fam) {
             reg.last_family.insert(symbol.to_string(), fam);
+            reg.last_tick_meta.remove(symbol);
             drop(reg);
             self.aggregator.lock().clear(Some(symbol));
         }
@@ -313,20 +438,20 @@ impl MarketFeedHub {
             return;
         }
         let sym = symbol.trim().to_uppercase();
-        if is_symbol_hard_closed(&sym, timestamp_ms) {
+        if source != CandleSource::ProprWs && is_symbol_hard_closed(&sym, timestamp_ms) {
             return;
         }
+        self.switch_family_if_needed(&sym, source);
         {
             let mut reg = self.reg.lock();
             if let Some(&(prev_px, prev_ms)) = reg.last_tick_meta.get(&sym) {
-                let dt_sec = (timestamp_ms - prev_ms) / 1000;
-                if !is_plausible_live_price_move(prev_px, price, &sym, dt_sec.max(0)) {
+                let dt_sec = (timestamp_ms - prev_ms).div_euclid(1000).max(0);
+                if !is_plausible_live_price_move(prev_px, price, &sym, dt_sec) {
                     return;
                 }
             }
             reg.last_tick_meta.insert(sym.clone(), (price, timestamp_ms));
         }
-        self.switch_family_if_needed(&sym, source);
 
         let tfs = self.active_timeframes(&sym);
         let tick = LiveTick {
@@ -354,24 +479,20 @@ impl MarketFeedHub {
 
     pub fn ingest_m1_bar(&self, symbol: &str, mut bar: M1Bar, source: CandleSource) {
         let sym = symbol.trim().to_uppercase();
-        let ts_ms = bar.time * 1000;
-        if is_symbol_hard_closed(&sym, ts_ms) {
+        let ts_ms = to_unix_millis(bar.time);
+        if source != CandleSource::ProprWs && is_symbol_hard_closed(&sym, ts_ms) {
             return;
         }
-        let prev_close = self
-            .reg
-            .lock()
-            .last_tick_meta
-            .get(&sym)
-            .map(|(px, _)| *px);
-        if !is_plausible_incoming_m1_bar(prev_close, &bar, &sym) {
-            return;
-        }
-        self.reg
-            .lock()
-            .last_tick_meta
-            .insert(sym.clone(), (bar.close, chrono::Utc::now().timestamp_millis()));
         self.switch_family_if_needed(&sym, source);
+        let meta = self.reg.lock().last_tick_meta.get(&sym).copied();
+        let (prev_close, elapsed_sec) = match meta {
+            Some((px, prev_ms)) => (Some(px), (ts_ms - prev_ms).div_euclid(1000).max(0)),
+            None => (None, 60),
+        };
+        if !is_plausible_incoming_m1_bar(prev_close, &bar, &sym, elapsed_sec) {
+            return;
+        }
+        self.reg.lock().last_tick_meta.insert(sym.clone(), (bar.close, ts_ms));
         bar.source = Some(source);
 
         let tfs = self.active_timeframes(&sym);
@@ -404,15 +525,20 @@ impl MarketFeedHub {
         let src = preferred.unwrap_or(PreferredDataSource::Auto);
         match src {
             PreferredDataSource::Propr => self.run_propr_or_hyperliquid(&symbol).await,
-            PreferredDataSource::Gate => self.run_gate_ws_with_rest_fallback(&symbol).await,
+            PreferredDataSource::Gate => self.run_gate_ws_loop(&symbol, false).await,
             _ if is_crypto_symbol(&symbol) && src != PreferredDataSource::Mt5 => {
-                self.run_gate_ws_with_rest_fallback(&symbol).await
+                self.run_gate_ws_loop(&symbol, false).await
             }
             _ => self.run_mt5_with_gate_failover(&symbol).await,
         }
     }
 
     async fn run_mt5_with_gate_failover(&self, symbol: &str) {
+        let mut grace = 0u32;
+        while !self.mt5_worker.has_resolved_startup() && grace < 16 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            grace += 1;
+        }
         let mut fails = 0u32;
         let mut last_px: Option<f64> = None;
         loop {
@@ -435,16 +561,58 @@ impl MarketFeedHub {
             }
             fails += 1;
             if fails >= 3 {
-                self.run_gate_ws_with_rest_fallback(symbol).await;
+                self.run_gate_ws_loop(symbol, true).await;
                 fails = 0;
+                last_px = None;
             } else {
                 tokio::time::sleep(Duration::from_millis(750)).await;
             }
         }
     }
 
-    async fn run_gate_ws_with_rest_fallback(&self, symbol: &str) {
+    fn process_gate_ws_payload(&self, symbol: &str, txt: &str, src: CandleSource) {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(txt) else { return };
+        let result = &v["result"];
+        let items: Vec<&serde_json::Value> = if let Some(arr) = result.as_array() {
+            arr.iter().collect()
+        } else if result.is_object() {
+            vec![result]
+        } else {
+            return;
+        };
+        for r in items {
+            let t = r["t"].as_str().and_then(|s| s.parse::<i64>().ok()).or_else(|| r["t"].as_i64());
+            let (Some(t), Some(o), Some(h), Some(l), Some(c)) = (
+                t,
+                parse_json_num(&r["o"]),
+                parse_json_num(&r["h"]),
+                parse_json_num(&r["l"]),
+                parse_json_num(&r["c"]),
+            ) else {
+                continue;
+            };
+            self.ingest_m1_bar(
+                symbol,
+                M1Bar {
+                    time: t,
+                    open: o,
+                    high: h,
+                    low: l,
+                    close: c,
+                    volume: parse_json_num(&r["v"]),
+                    source: Some(src),
+                    is_closed: r["w"].as_bool(),
+                },
+                src,
+            );
+        }
+    }
+
+    async fn run_gate_ws_loop(&self, symbol: &str, stop_when_mt5_recovers: bool) {
         loop {
+            if stop_when_mt5_recovers && self.mt5_worker.is_connected() {
+                return;
+            }
             let crypto = is_crypto_symbol(symbol);
             let url = if crypto {
                 "wss://api.gateio.ws/ws/v4/"
@@ -453,6 +621,7 @@ impl MarketFeedHub {
             };
             if let Ok((mut ws, _)) = tokio_tungstenite::connect_async(url).await {
                 let channel = if crypto { "spot.candlesticks" } else { "tradfi.candlesticks" };
+                let ping_channel = if crypto { "spot.ping" } else { "tradfi.ping" };
                 let pair = if crypto { gate_spot_pair(symbol) } else { gate_tradfi_symbol(symbol) };
                 let sub = serde_json::json!({
                     "time": chrono::Utc::now().timestamp(),
@@ -462,36 +631,37 @@ impl MarketFeedHub {
                 });
                 if ws.send(Message::Text(sub.to_string().into())).await.is_ok() {
                     let src = if crypto { CandleSource::GateWs } else { CandleSource::GateTradFiWs };
-                    while let Some(Ok(msg)) = ws.next().await {
-                        let Message::Text(txt) = msg else { continue };
-                        let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) else { continue };
-                        let r = &v["result"];
-                        let t = r["t"].as_str().and_then(|s| s.parse::<i64>().ok()).or_else(|| r["t"].as_i64());
-                        let (Some(t), Some(o), Some(h), Some(l), Some(c)) = (
-                            t,
-                            parse_json_num(&r["o"]),
-                            parse_json_num(&r["h"]),
-                            parse_json_num(&r["l"]),
-                            parse_json_num(&r["c"]),
-                        ) else {
-                            continue;
-                        };
-                        self.ingest_m1_bar(
-                            symbol,
-                            M1Bar {
-                                time: t,
-                                open: o,
-                                high: h,
-                                low: l,
-                                close: c,
-                                volume: parse_json_num(&r["v"]),
-                                source: Some(src),
-                                is_closed: r["w"].as_bool(),
-                            },
-                            src,
-                        );
+                    let mut ping_iv = tokio::time::interval(Duration::from_secs(12));
+                    let mut health_iv = tokio::time::interval(Duration::from_secs(15));
+                    ping_iv.tick().await;
+                    health_iv.tick().await;
+                    loop {
+                        tokio::select! {
+                            _ = ping_iv.tick() => {
+                                let ping_msg = serde_json::json!({ "time": chrono::Utc::now().timestamp(), "channel": ping_channel });
+                                if ws.send(Message::Text(ping_msg.to_string().into())).await.is_err() {
+                                    break;
+                                }
+                            }
+                            _ = health_iv.tick(), if stop_when_mt5_recovers => {
+                                if self.mt5_worker.is_connected() {
+                                    return;
+                                }
+                            }
+                            frame = tokio::time::timeout(Duration::from_secs(15), ws.next()) => {
+                                match frame {
+                                    Ok(Some(Ok(Message::Text(txt)))) => self.process_gate_ws_payload(symbol, &txt, src),
+                                    Ok(Some(Ok(Message::Ping(p)))) => { let _ = ws.send(Message::Pong(p)).await; }
+                                    Ok(Some(Ok(Message::Pong(_)))) => {}
+                                    _ => break,
+                                }
+                            }
+                        }
                     }
                 }
+            }
+            if stop_when_mt5_recovers && self.mt5_worker.is_connected() {
+                return;
             }
             self.poll_gate_rest_ticker(symbol).await;
             tokio::time::sleep(Duration::from_secs(2)).await;
@@ -508,49 +678,71 @@ impl MarketFeedHub {
         };
         let Ok(resp) = self.http.get(&url).send().await else { return };
         let Ok(v) = resp.json::<serde_json::Value>().await else { return };
-        let last_str = v.as_array().and_then(|a| a.first()).and_then(|o| o["last"].as_str())
-            .or_else(|| v["data"]["last"].as_str());
-        if let Some(px) = last_str.and_then(|s| s.parse::<f64>().ok()) {
+        if let Some(px) = extract_gate_rest_price(&v, crypto) {
             self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::Gate);
         }
     }
 
     async fn run_propr_or_hyperliquid(&self, symbol: &str) {
-        let child_opt = propr_bridge_binary().and_then(|bin| {
-            Command::new(&bin)
+        let coin = resolve_hyperliquid_coin(symbol);
+        if let (Some((ws_url, api_key)), Some(bin), Some(ref target_coin)) =
+            (load_propr_ws_config(), propr_bridge_binary(), coin.as_ref())
+        {
+            if let Ok(mut child) = Command::new(&bin)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
                 .spawn()
-                .ok()
-        });
-        if let Some(mut child) = child_opt {
-            if let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) {
-                let init = serde_json::json!({ "symbols": [symbol] }).to_string();
-                let _ = stdin.write_all(init.as_bytes()).await;
-                let _ = stdin.write_all(b"\n").await;
-                let _ = stdin.shutdown().await;
-                let mut lines = BufReader::new(stdout).lines();
-                while let Ok(Some(line)) = lines.next_line().await {
-                    let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
-                    if let Some(px) = v["price"].as_f64() {
-                        self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
+            {
+                if let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) {
+                    let init = serde_json::json!({
+                        "url": ws_url,
+                        "headers": {
+                            "Accept-Language": "en",
+                            "X-API-Key": api_key,
+                        }
+                    })
+                    .to_string();
+                    let _ = stdin.write_all(init.as_bytes()).await;
+                    let _ = stdin.write_all(b"\n").await;
+                    let _ = stdin.shutdown().await;
+                    let mut lines = BufReader::new(stdout).lines();
+                    while let Ok(Some(line)) = lines.next_line().await {
+                        let Ok(evt) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
+                        if evt["type"].as_str() != Some("message") {
+                            continue;
+                        }
+                        let Some(raw) = evt["data"].as_str() else { continue };
+                        let Ok(inner) = serde_json::from_str::<serde_json::Value>(raw) else { continue };
+                        if inner["type"].as_str() != Some("mark.updated") {
+                            continue;
+                        }
+                        let mark_val = &inner["data"]["marks"]["hyperliquid"][target_coin];
+                        if let Some(px) = parse_json_num(mark_val) {
+                            self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
+                        }
                     }
                 }
+                let _ = child.kill().await;
             }
-            let _ = child.kill().await;
         }
 
+        let Some(target_coin) = coin else { return };
+        let body = if let Some((dex, _)) = target_coin.split_once(':') {
+            serde_json::json!({ "type": "allMids", "dex": dex })
+        } else {
+            serde_json::json!({ "type": "allMids" })
+        };
+
         loop {
-            let res = self
+            if let Ok(resp) = self
                 .http
                 .post("https://api.hyperliquid.xyz/info")
-                .json(&serde_json::json!({ "type": "allMids" }))
+                .json(&body)
                 .send()
-                .await;
-            if let Ok(resp) = res {
-                let mids: HashMap<String, String> = resp.json().await.unwrap_or_default();
-                let key = symbol.trim_end_matches("USDT").trim_end_matches("USD");
-                if let Some(px) = mids.get(key).and_then(|s| s.parse::<f64>().ok()) {
+                .await
+            {
+                let mids: HashMap<String, serde_json::Value> = resp.json().await.unwrap_or_default();
+                if let Some(px) = mids.get(&target_coin).and_then(parse_json_num) {
                     self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
                 }
             }
@@ -621,5 +813,50 @@ mod tests {
         drop(s_m1);
         drop(s_h1);
         assert_eq!(hub.get_subscriber_count("XAUUSD"), 0);
+    }
+
+    #[test]
+    fn test_m1_post_gap_jump_and_gate_tradfi_last_price_parse() {
+        // Friday 3200 -> Monday >3% gap to 3320 after >15m (901s) must be accepted for M1 bar too
+        let fri_ms = 1_781_200_000_000_i64;
+        let mon_sec = (fri_ms / 1000) + 1200;
+        let bar = M1Bar {
+            time: mon_sec,
+            open: 3320.0,
+            high: 3325.0,
+            low: 3315.0,
+            close: 3322.0,
+            volume: Some(10.0),
+            source: Some(CandleSource::GateTradFiWs),
+            is_closed: Some(false),
+        };
+        assert!(is_plausible_incoming_m1_bar(Some(3200.0), &bar, "XAUUSD", 1200));
+
+        // TradFi REST extracts data.last_price cleanly
+        let tradfi_json = serde_json::json!({ "data": { "last_price": "3255.75" } });
+        assert_eq!(extract_gate_rest_price(&tradfi_json, false), Some(3255.75));
+        assert_eq!(gate_tradfi_symbol("XAUUSD.m"), "XAUUSD");
+    }
+
+    #[tokio::test]
+    async fn test_initial_candle_stale_check_and_source_family_switch() {
+        let dir = std::env::temp_dir().join(format!("charterm_feed_stale_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let worker = Arc::new(Mt5BackgroundWorker::new(dir, http.clone()));
+        let hub = MarketFeedHub::new(worker, http);
+
+        // Seed an old-bucket candle (>2h ago)
+        hub.ingest_tick("BTCUSD", 88000.0, 1_700_000_000_000, CandleSource::GateWs);
+        let sub_stale = hub.subscribe("BTCUSD", "m1", Some(PreferredDataSource::Gate));
+        assert!(sub_stale.initial_candle.is_none(), "stale old-bucket initial_candle must not be pushed");
+
+        // Weekend tick via ProprWs must not be rejected as hard-closed on XAUUSD
+        let sat_ms = 1_797_076_800_000_i64;
+        let mut s_propr = hub.subscribe("XAUUSD", "m1", Some(PreferredDataSource::Propr));
+        hub.ingest_tick("XAUUSD", 3300.0, sat_ms, CandleSource::ProprWs);
+        let c = tokio::time::timeout(Duration::from_secs(1), s_propr.rx.recv()).await.unwrap().unwrap();
+        assert_eq!(c.close, 3300.0);
     }
 }

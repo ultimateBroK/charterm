@@ -32,7 +32,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route(
             "/api/mt5/config",
-            get(routes::mt5::get_mt5_config).put(routes::mt5::put_mt5_config),
+            get(routes::mt5::get_mt5_config)
+                .post(routes::mt5::put_mt5_config)
+                .put(routes::mt5::put_mt5_config),
         )
         .route("/api/mt5/account", get(routes::mt5::get_mt5_account))
         .route("/api/mt5/price", get(routes::mt5::get_mt5_price))

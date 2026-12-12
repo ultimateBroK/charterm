@@ -29,6 +29,7 @@ pub struct WorkerSnapshot {
 struct WorkerLoopState {
     active_endpoint: Option<String>,
     active_api_key: String,
+    last_login: Option<i64>,
     consecutive_failures: u32,
     next_detect_at_ms: i64,
     prev_positions: Option<Vec<Mt5Position>>,
@@ -48,6 +49,7 @@ pub struct Mt5BackgroundWorker {
     snapshot: RwLock<WorkerSnapshot>,
     loop_state: AsyncMutex<WorkerLoopState>,
     started: AtomicBool,
+    startup_resolved: AtomicBool,
 }
 
 impl Mt5BackgroundWorker {
@@ -59,6 +61,7 @@ impl Mt5BackgroundWorker {
             snapshot: RwLock::new(WorkerSnapshot::default()),
             loop_state: AsyncMutex::new(WorkerLoopState::default()),
             started: AtomicBool::new(false),
+            startup_resolved: AtomicBool::new(false),
         }
     }
 
@@ -82,6 +85,10 @@ impl Mt5BackgroundWorker {
         self.snapshot.read().connected
     }
 
+    pub fn has_resolved_startup(&self) -> bool {
+        self.startup_resolved.load(Ordering::SeqCst)
+    }
+
     pub fn active_endpoint(&self) -> Option<(String, String)> {
         let snap = self.snapshot.read();
         if snap.connected && !snap.endpoint.is_empty() {
@@ -89,6 +96,17 @@ impl Mt5BackgroundWorker {
         } else {
             None
         }
+    }
+
+    pub async fn invalidate_endpoint(&self) {
+        let mut inner = self.loop_state.lock().await;
+        inner.active_endpoint = None;
+        inner.active_api_key.clear();
+        inner.consecutive_failures = 0;
+        inner.next_detect_at_ms = 0;
+        inner.prev_positions = None;
+        inner.diff_state = TradeDiffState::default();
+        self.snapshot.write().connected = false;
     }
 
     pub fn ensure_started(self: &Arc<Self>) {
@@ -107,6 +125,7 @@ impl Mt5BackgroundWorker {
     pub async fn poll_once(&self) -> bool {
         let cfg = self.config_store.load();
         if !cfg.enabled {
+            self.startup_resolved.store(true, Ordering::SeqCst);
             return false;
         }
         let now_ms = chrono::Utc::now().timestamp_millis();
@@ -121,8 +140,13 @@ impl Mt5BackgroundWorker {
                 .mcp_client
                 .detect_active_endpoint(&cfg.endpoint, &cfg.api_key, &cfg.port_keys)
                 .await;
+            self.startup_resolved.store(true, Ordering::SeqCst);
             if let Some(ep) = detected {
                 let key = self.config_store.resolve_key_for_endpoint(&ep);
+                if inner.active_endpoint.as_deref() != Some(&ep) {
+                    inner.prev_positions = None;
+                    inner.diff_state = TradeDiffState::default();
+                }
                 inner.active_endpoint = Some(ep);
                 inner.active_api_key = key;
                 inner.consecutive_failures = 0;
@@ -146,18 +170,25 @@ impl Mt5BackgroundWorker {
 
         if !fetch.success {
             inner.consecutive_failures = inner.consecutive_failures.saturating_add(1);
+            let mut snap = self.snapshot.write();
+            snap.last_checked = now_iso;
+            snap.last_error = fetch.error;
             if inner.consecutive_failures >= 3 {
                 inner.active_endpoint = None;
                 inner.next_detect_at_ms = now_ms + offline_backoff_ms(inner.consecutive_failures);
+                snap.connected = false;
             }
-            let mut snap = self.snapshot.write();
-            snap.connected = false;
-            snap.last_checked = now_iso;
-            snap.last_error = fetch.error;
             return false;
         }
 
         inner.consecutive_failures = 0;
+        let next_login = fetch.account.as_ref().map(|a| a.login);
+        if inner.last_login.is_some() && next_login.is_some() && inner.last_login != next_login {
+            inner.prev_positions = None;
+            inner.diff_state = TradeDiffState::default();
+        }
+        inner.last_login = next_login;
+
         let prev_positions = inner.prev_positions.take();
         let events = detect_mt5_trade_events(
             prev_positions.as_deref(),

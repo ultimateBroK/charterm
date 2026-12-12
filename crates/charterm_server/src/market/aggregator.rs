@@ -66,12 +66,13 @@ const SESSION_ALIGNED_TFS: &[&str] = &["h2", "h3", "h4", "h8", "h12", "d1"];
 
 pub fn get_tradfi_session_start_ms(timestamp_ms: i64) -> i64 {
     let day_start_utc_ms = timestamp_ms.div_euclid(86_400_000) * 86_400_000;
-    let today_rollover_ms = day_start_utc_ms + i64::from(ny_rollover_utc_hour(day_start_utc_ms)) * 3_600_000;
+    let today_rollover_ms =
+        day_start_utc_ms + i64::from(ny_rollover_utc_hour(day_start_utc_ms + 18 * 3_600_000)) * 3_600_000;
     if timestamp_ms >= today_rollover_ms {
         return today_rollover_ms;
     }
     let prev_day_ms = day_start_utc_ms - 86_400_000;
-    prev_day_ms + i64::from(ny_rollover_utc_hour(prev_day_ms)) * 3_600_000
+    prev_day_ms + i64::from(ny_rollover_utc_hour(prev_day_ms + 18 * 3_600_000)) * 3_600_000
 }
 
 pub fn get_bucket_times(timestamp_ms: i64, timeframe: &str, symbol: Option<&str>) -> (i64, i64) {
@@ -433,5 +434,18 @@ mod tests {
         assert_eq!(r.current.volume, 25.0);
         agg.clear_timeframe("XAUUSD", "h1");
         assert!(agg.get_candle("XAUUSD", "h1").is_none());
+    }
+
+    #[test]
+    fn test_tradfi_dst_transition_day_18utc_probe() {
+        // 2026-03-08 23:00:00Z is after US DST spring-forward (07:00Z): NY rollover moved from 22:00Z to 21:00Z!
+        let spring_ms = 1_773_010_800_000_i64;
+        let (_, d1_spring) = get_bucket_times(spring_ms, "d1", Some("XAUUSD"));
+        assert_eq!(d1_spring, 1_773_003_600); // 2026-03-08 21:00:00Z (EDT)
+
+        // 2026-11-01 23:00:00Z is after US DST fall-back (06:00Z): NY rollover moved from 21:00Z to 22:00Z!
+        let fall_ms = 1_793_574_000_000_i64;
+        let (_, d1_fall) = get_bucket_times(fall_ms, "d1", Some("XAUUSD"));
+        assert_eq!(d1_fall, 1_793_570_400); // 2026-11-01 22:00:00Z (EST)
     }
 }
