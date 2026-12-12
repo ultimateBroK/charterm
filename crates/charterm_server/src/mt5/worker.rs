@@ -1,0 +1,185 @@
+use crate::mt5::config::Mt5RuntimeConfigStore;
+use crate::mt5::events::{detect_mt5_trade_events, Mt5TradeEventBus, TradeDiffState};
+use crate::mt5::mcp::Mt5McpClient;
+use crate::mt5::types::{McpEndpointStatus, Mt5AccountSummary, Mt5HistoryTrade, Mt5Position};
+use parking_lot::RwLock;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::Mutex as AsyncMutex;
+
+const OPEN_POLL_INTERVAL_MS: u64 = 1_500;
+const BASE_OFFLINE_BACKOFF_MS: i64 = 10_000;
+const MAX_OFFLINE_BACKOFF_MS: i64 = 60_000;
+
+#[derive(Clone, Default)]
+pub struct WorkerSnapshot {
+    pub account: Option<Mt5AccountSummary>,
+    pub positions: Vec<Mt5Position>,
+    pub history: Vec<Mt5HistoryTrade>,
+    pub connected: bool,
+    pub endpoint: String,
+    pub last_checked: String,
+    pub endpoint_statuses: Vec<McpEndpointStatus>,
+    pub last_error: Option<String>,
+}
+
+#[derive(Default)]
+struct WorkerLoopState {
+    active_endpoint: Option<String>,
+    active_api_key: String,
+    consecutive_failures: u32,
+    next_detect_at_ms: i64,
+    prev_positions: Option<Vec<Mt5Position>>,
+    diff_state: TradeDiffState,
+}
+
+fn offline_backoff_ms(consecutive_failures: u32) -> i64 {
+    let shift = (consecutive_failures / 3).min(3);
+    let backoff = BASE_OFFLINE_BACKOFF_MS * (1_i64 << shift);
+    backoff.min(MAX_OFFLINE_BACKOFF_MS)
+}
+
+pub struct Mt5BackgroundWorker {
+    config_store: Arc<Mt5RuntimeConfigStore>,
+    mcp_client: Arc<Mt5McpClient>,
+    event_bus: Arc<Mt5TradeEventBus>,
+    snapshot: RwLock<WorkerSnapshot>,
+    loop_state: AsyncMutex<WorkerLoopState>,
+    started: AtomicBool,
+}
+
+impl Mt5BackgroundWorker {
+    pub fn new(root_dir: PathBuf, http: reqwest::Client) -> Self {
+        Self {
+            config_store: Arc::new(Mt5RuntimeConfigStore::new(root_dir)),
+            mcp_client: Arc::new(Mt5McpClient::new(http)),
+            event_bus: Arc::new(Mt5TradeEventBus::new()),
+            snapshot: RwLock::new(WorkerSnapshot::default()),
+            loop_state: AsyncMutex::new(WorkerLoopState::default()),
+            started: AtomicBool::new(false),
+        }
+    }
+
+    pub fn config_store(&self) -> &Mt5RuntimeConfigStore {
+        &self.config_store
+    }
+
+    pub fn mcp_client(&self) -> &Arc<Mt5McpClient> {
+        &self.mcp_client
+    }
+
+    pub fn event_bus(&self) -> &Arc<Mt5TradeEventBus> {
+        &self.event_bus
+    }
+
+    pub fn latest_snapshot(&self) -> WorkerSnapshot {
+        self.snapshot.read().clone()
+    }
+
+    pub fn is_connected(&self) -> bool {
+        self.snapshot.read().connected
+    }
+
+    pub fn active_endpoint(&self) -> Option<(String, String)> {
+        let snap = self.snapshot.read();
+        if snap.connected && !snap.endpoint.is_empty() {
+            Some((snap.endpoint.clone(), self.config_store.resolve_key_for_endpoint(&snap.endpoint)))
+        } else {
+            None
+        }
+    }
+
+    pub fn ensure_started(self: &Arc<Self>) {
+        if self.started.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let worker = Arc::clone(self);
+        tokio::spawn(async move {
+            loop {
+                worker.poll_once().await;
+                tokio::time::sleep(Duration::from_millis(OPEN_POLL_INTERVAL_MS)).await;
+            }
+        });
+    }
+
+    pub async fn poll_once(&self) -> bool {
+        let cfg = self.config_store.load();
+        if !cfg.enabled {
+            return false;
+        }
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let mut inner = self.loop_state.lock().await;
+
+        if inner.active_endpoint.is_none() {
+            if now_ms < inner.next_detect_at_ms {
+                return false;
+            }
+            let (detected, statuses) = self
+                .mcp_client
+                .detect_active_endpoint(&cfg.endpoint, &cfg.api_key, &cfg.port_keys)
+                .await;
+            if let Some(ep) = detected {
+                let key = self.config_store.resolve_key_for_endpoint(&ep);
+                inner.active_endpoint = Some(ep);
+                inner.active_api_key = key;
+                inner.consecutive_failures = 0;
+                inner.next_detect_at_ms = 0;
+                self.snapshot.write().endpoint_statuses = statuses;
+            } else {
+                inner.consecutive_failures = inner.consecutive_failures.saturating_add(1);
+                inner.next_detect_at_ms = now_ms + offline_backoff_ms(inner.consecutive_failures);
+                let mut snap = self.snapshot.write();
+                snap.connected = false;
+                snap.last_checked = now_iso;
+                snap.endpoint_statuses = statuses;
+                snap.last_error = Some("No reachable MT5 MCP endpoint".into());
+                return false;
+            }
+        }
+
+        let ep = inner.active_endpoint.clone().unwrap_or_default();
+        let key = inner.active_api_key.clone();
+        let fetch = self.mcp_client.fetch_mt5_snapshot(&ep, &key, true, 4000).await;
+
+        if !fetch.success {
+            inner.consecutive_failures = inner.consecutive_failures.saturating_add(1);
+            if inner.consecutive_failures >= 3 {
+                inner.active_endpoint = None;
+                inner.next_detect_at_ms = now_ms + offline_backoff_ms(inner.consecutive_failures);
+            }
+            let mut snap = self.snapshot.write();
+            snap.connected = false;
+            snap.last_checked = now_iso;
+            snap.last_error = fetch.error;
+            return false;
+        }
+
+        inner.consecutive_failures = 0;
+        let prev_positions = inner.prev_positions.take();
+        let events = detect_mt5_trade_events(
+            prev_positions.as_deref(),
+            &fetch.positions,
+            &fetch.history,
+            &mut inner.diff_state,
+            now_ms,
+        );
+        inner.prev_positions = Some(fetch.positions.clone());
+
+        if !events.is_empty() {
+            self.event_bus.publish(events);
+        }
+
+        let mut snap = self.snapshot.write();
+        snap.connected = true;
+        snap.endpoint = ep;
+        snap.account = fetch.account;
+        snap.positions = fetch.positions;
+        snap.history = fetch.history;
+        snap.last_checked = now_iso;
+        snap.last_error = None;
+        true
+    }
+}

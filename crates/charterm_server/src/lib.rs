@@ -26,6 +26,13 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .post(routes::prefs::update_prefs),
         )
         .route("/api/models", get(routes::models::get_models))
+        .route(
+            "/api/mt5/config",
+            get(routes::mt5::get_mt5_config).put(routes::mt5::put_mt5_config),
+        )
+        .route("/api/mt5/account", get(routes::mt5::get_mt5_account))
+        .route("/api/mt5/price", get(routes::mt5::get_mt5_price))
+        .route("/api/mt5/events", get(routes::mt5::get_mt5_events))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)

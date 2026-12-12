@@ -1,5 +1,6 @@
 use crate::db::candle_db::CandleDb;
 use crate::db::main_db::MainDb;
+use crate::mt5::worker::Mt5BackgroundWorker;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use parking_lot::Mutex;
@@ -69,4 +70,42 @@ pub struct AppState {
     pub public_dir: PathBuf,
     pub gzip_cache: Mutex<GzipLruCache>,
     pub http: reqwest::Client,
+    pub mt5_worker: Arc<Mt5BackgroundWorker>,
+}
+
+impl AppState {
+    pub fn new(
+        main_db: MainDb,
+        candle_db: CandleDb,
+        client_dir: PathBuf,
+        public_dir: PathBuf,
+        root_dir: PathBuf,
+        http: reqwest::Client,
+    ) -> Self {
+        let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
+        Self {
+            main_db,
+            candle_db,
+            client_dir,
+            public_dir,
+            gzip_cache: Mutex::new(GzipLruCache::new()),
+            http,
+            mt5_worker,
+        }
+    }
+
+    pub fn for_test(
+        main_db: MainDb,
+        candle_db: CandleDb,
+        client_dir: PathBuf,
+        public_dir: PathBuf,
+        root_dir: PathBuf,
+    ) -> Self {
+        let http = reqwest::Client::builder()
+            .no_proxy()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+            .expect("test reqwest client");
+        Self::new(main_db, candle_db, client_dir, public_dir, root_dir, http)
+    }
 }

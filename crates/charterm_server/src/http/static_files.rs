@@ -211,10 +211,8 @@ mod tests {
     use super::*;
     use crate::db::candle_db::CandleDb;
     use crate::db::main_db::MainDb;
-    use crate::state::GzipLruCache;
     use axum::routing::get;
     use axum::Router;
-    use parking_lot::Mutex;
     use std::fs;
     use tokio::net::TcpListener;
 
@@ -233,14 +231,13 @@ mod tests {
         fs::write(root.join("secret.txt"), "top-secret").unwrap();
 
         let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
-        let state = Arc::new(AppState {
-            main_db: MainDb::open_in_memory(&drizzle_dir).unwrap(),
-            candle_db: CandleDb::open_in_memory().unwrap(),
+        let state = Arc::new(AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
             client_dir,
             public_dir,
-            gzip_cache: Mutex::new(GzipLruCache::new()),
-            http: reqwest::Client::new(),
-        });
+            root.clone(),
+        ));
 
         let app = Router::new()
             .route("/healthz", get(healthz_handler))

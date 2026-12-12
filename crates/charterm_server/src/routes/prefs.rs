@@ -241,22 +241,19 @@ mod tests {
     use super::*;
     use crate::db::candle_db::CandleDb;
     use crate::db::main_db::MainDb;
-    use crate::state::GzipLruCache;
-    use parking_lot::Mutex;
     use serde_json::json;
     use std::path::Path;
     use tokio::net::TcpListener;
 
     async fn spawn_server() -> String {
         let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
-        let state = Arc::new(AppState {
-            main_db: MainDb::open_in_memory(&drizzle_dir).unwrap(),
-            candle_db: CandleDb::open_in_memory().unwrap(),
-            client_dir: std::env::temp_dir(),
-            public_dir: std::env::temp_dir(),
-            gzip_cache: Mutex::new(GzipLruCache::new()),
-            http: reqwest::Client::new(),
-        });
+        let state = Arc::new(AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
+            std::env::temp_dir(),
+            std::env::temp_dir(),
+            std::env::temp_dir(),
+        ));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move {

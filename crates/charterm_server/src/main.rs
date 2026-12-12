@@ -1,7 +1,6 @@
 use charterm_server::db::candle_db::CandleDb;
 use charterm_server::db::main_db::MainDb;
-use charterm_server::state::{AppState, GzipLruCache};
-use parking_lot::Mutex;
+use charterm_server::state::AppState;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::net::TcpListener;
@@ -17,17 +16,18 @@ async fn main() {
     let main_db = MainDb::open(&data_dir, &drizzle_dir).expect("Failed to open main SQLite");
     let candle_db = CandleDb::open(&data_dir).expect("Failed to open candle SQLite");
 
-    let state = Arc::new(AppState {
+    let state = Arc::new(AppState::new(
         main_db,
         candle_db,
         client_dir,
         public_dir,
-        gzip_cache: Mutex::new(GzipLruCache::new()),
-        http: reqwest::Client::builder()
+        cwd,
+        reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(10))
             .build()
             .expect("reqwest client"),
-    });
+    ));
+    state.mt5_worker.ensure_started();
 
     let maintenance_state = state.clone();
     tokio::spawn(async move {
