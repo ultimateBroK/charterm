@@ -225,23 +225,31 @@ pub async fn fetch_forex_series(
                 .unwrap_or(true));
 
     if needs_refresh {
-        let fetched = if let Some(base_tf) = resample_source_tf(&tf) {
-            let base_bars = gate
-                .fetch_klines(&symbol, base_tf, Some(start_ms), Some(end_ms), limit * 3)
-                .await?;
-            aggregate_bars(&base_bars, &tf)
+        let fetched_res = if let Some(base_tf) = resample_source_tf(&tf) {
+            gate.fetch_klines(&symbol, base_tf, Some(start_ms), Some(end_ms), limit * 3)
+                .await
+                .map(|base_bars| aggregate_bars(&base_bars, &tf))
         } else {
             gate.fetch_klines(&symbol, &tf, Some(start_ms), Some(end_ms), limit)
-                .await?
+                .await
         };
-        if !fetched.is_empty() {
-            let _ = candle_db.save_candles_batch(&symbol, &tf, &fetched, now);
-            bars = if fetched.len() > limit {
-                fetched[fetched.len() - limit..].to_vec()
-            } else {
-                fetched
-            };
-            was_cached = false;
+        match fetched_res {
+            Ok(fetched) if !fetched.is_empty() => {
+                let _ = candle_db.save_candles_batch(&symbol, &tf, &fetched, now);
+                bars = if fetched.len() > limit {
+                    fetched[fetched.len() - limit..].to_vec()
+                } else {
+                    fetched
+                };
+                was_cached = false;
+            }
+            Ok(_) => {}
+            Err(err) => {
+                if bars.len() < 20 || params.bypass_cache {
+                    return Err(err);
+                }
+                was_cached = true;
+            }
         }
     }
 
