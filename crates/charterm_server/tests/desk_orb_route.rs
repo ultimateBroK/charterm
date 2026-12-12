@@ -97,4 +97,57 @@ async fn desk_orb_scans_syncs_and_guards_cancel_status() {
         .await
         .unwrap();
     assert_eq!(not_found.status(), reqwest::StatusCode::NOT_FOUND);
+
+    // 4. Persisted ACTIVE signal re-synced against fill bar alone (high spikes >= TP on fill bar) must stay ACTIVE and NOT re-trigger TP on its own fill bar
+    let active_db = MainDb::open_in_memory(&drizzle).unwrap();
+    let active_candle_db = CandleDb::open_in_memory().unwrap();
+    let partial_bars: Vec<CandleBar> = bars[..=40]
+        .iter()
+        .enumerate()
+        .map(|(idx, b)| {
+            let mut copy = b.clone();
+            if idx == 40 {
+                // Fill bar touches entry 2656.5 AND spikes high 2672.0; on fill transition it stays ACTIVE
+                copy.high = 2672.0;
+            }
+            copy
+        })
+        .collect();
+    active_candle_db
+        .save_candles_batch("XAUUSD", "m5", &partial_bars, start_ts + 24 * 3_600_000)
+        .unwrap();
+    let ob_bars: Vec<charterm_core::orb_engine::OrbBar> = partial_bars
+        .iter()
+        .map(|b| charterm_core::orb_engine::OrbBar {
+            ts_ms: b.timestamp as f64,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+        })
+        .collect();
+    charterm_server::db::orb_repo::sync_orb_signals_for_symbol(
+        &active_db,
+        "XAUUSD",
+        &ob_bars,
+        None,
+        10_000.0,
+        0.5,
+        (start_ts + 40 * 300_000 + 60_000) as f64,
+    )
+    .unwrap();
+    // Second sync on same closed bars must NOT re-evaluate fill bar 40 as TP_HIT!
+    charterm_server::db::orb_repo::sync_orb_signals_for_symbol(
+        &active_db,
+        "XAUUSD",
+        &ob_bars,
+        None,
+        10_000.0,
+        0.5,
+        (start_ts + 40 * 300_000 + 120_000) as f64,
+    )
+    .unwrap();
+    let active_sigs = charterm_server::db::orb_repo::list_orb_signals_in_db(&active_db, Some("XAUUSD"), 10).unwrap();
+    assert_eq!(active_sigs.len(), 1);
+    assert_eq!(active_sigs[0].status, "ACTIVE", "Re-sync on same bars must skip b.ts <= entry_filled_at for ACTIVE signal");
 }

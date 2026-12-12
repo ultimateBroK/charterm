@@ -34,9 +34,7 @@ pub async fn get_mt5_shadow_counterfactuals(
     let snap = state.mt5_worker.latest_snapshot();
     let end = snap.history.len().min(MAX_BATCH_TRADES);
     let result = evaluate_batch_counterfactuals(
-        &state.main_db,
-        &state.candle_db,
-        &state.gate_rest,
+        Arc::clone(&state),
         &snap.history[..end],
         snap.server_offset_hours,
         force_refresh,
@@ -78,9 +76,7 @@ pub async fn post_mt5_shadow_counterfactuals(
         .or(snap.server_offset_hours);
 
     let result = evaluate_batch_counterfactuals(
-        &state.main_db,
-        &state.candle_db,
-        &state.gate_rest,
+        Arc::clone(&state),
         &trades_slice[..end],
         offset,
         body.force_refresh.unwrap_or(false),

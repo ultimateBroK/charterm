@@ -102,7 +102,7 @@ impl Mt5BackgroundWorker {
 
     pub fn active_endpoint(&self) -> Option<(String, String)> {
         let snap = self.snapshot.read();
-        if snap.connected && !snap.endpoint.is_empty() {
+        if snap.connected && !snap.endpoint.is_empty() && snap.endpoint != "webhook" {
             Some((snap.endpoint.clone(), self.config_store.resolve_key_for_endpoint(&snap.endpoint)))
         } else {
             None
@@ -236,13 +236,41 @@ impl Mt5BackgroundWorker {
         let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let mut inner = self.loop_state.lock().await;
 
-        let effective_history = {
+        let (same_login, prev_account, prev_history) = {
             let prev_snap = self.snapshot.read();
-            if !history.is_empty() {
-                history
-            } else {
-                prev_snap.history.clone()
+            let same = prev_snap
+                .account
+                .as_ref()
+                .is_some_and(|a| a.login == account.login);
+            (same, prev_snap.account.clone(), prev_snap.history.clone())
+        };
+
+        if same_login {
+            if let Some(prev) = prev_account {
+                if account.name.is_none() {
+                    account.name = prev.name;
+                }
+                if account.broker == "MetaTrader 5" && prev.broker != "MetaTrader 5" && !prev.broker.is_empty() {
+                    account.broker = prev.broker;
+                }
+                if account.server.is_empty() && !prev.server.is_empty() {
+                    account.server = prev.server;
+                }
+                if account.leverage == 400 && prev.leverage != 400 && prev.leverage > 0 {
+                    account.leverage = prev.leverage;
+                }
+                if account.currency == "USD" && !prev.currency.is_empty() && prev.currency != "USD" {
+                    account.currency = prev.currency;
+                }
             }
+        }
+
+        let effective_history = if !history.is_empty() {
+            history
+        } else if same_login {
+            prev_history
+        } else {
+            Vec::new()
         };
 
         if !effective_history.is_empty() {
@@ -280,16 +308,16 @@ impl Mt5BackgroundWorker {
 
         let mut snap = self.snapshot.write();
         snap.connected = true;
-        if snap.endpoint.is_empty() {
-            snap.endpoint = "webhook".to_string();
-        }
+        snap.endpoint = "webhook".to_string();
         snap.account = Some(account);
         snap.positions = positions;
         snap.history = effective_history;
         snap.last_checked = now_iso;
         snap.last_error = None;
-        if server_offset_hours.is_some() {
-            snap.server_offset_hours = server_offset_hours;
+        if let Some(off) = server_offset_hours {
+            snap.server_offset_hours = Some(off);
+        } else if !same_login {
+            snap.server_offset_hours = None;
         }
 
         WebhookApplyStats {

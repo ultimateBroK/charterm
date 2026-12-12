@@ -387,7 +387,7 @@ pub fn evaluate_orb_live_state(
 }
 
 async fn load_orb_bars_for_symbol(
-    state: &AppState,
+    state: &Arc<AppState>,
     symbol: &str,
     full_backfill: bool,
 ) -> (Vec<CandleBar>, Option<f64>, String) {
@@ -395,18 +395,23 @@ async fn load_orb_bars_for_symbol(
     let tf = orb_timeframe_for(canon);
     let now_ms = chrono::Utc::now().timestamp_millis();
 
-    let local_bars = state
-        .candle_db
-        .query_historical_candles(&QueryCandlesFilter {
-            symbol: canon,
-            timeframe: tf,
-            from_ts: None,
-            to_ts: Some(now_ms),
-            before_ts: None,
-            limit: Some(15_000),
-            now_ms,
-        })
-        .unwrap_or_default();
+    let st_read = Arc::clone(state);
+    let local_bars = tokio::task::spawn_blocking(move || {
+        st_read
+            .candle_db
+            .query_historical_candles(&QueryCandlesFilter {
+                symbol: canon,
+                timeframe: tf,
+                from_ts: None,
+                to_ts: Some(now_ms),
+                before_ts: None,
+                limit: Some(15_000),
+                now_ms,
+            })
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default();
 
     let need_backfill = full_backfill || local_bars.len() < 1500;
     let mut gate_bars = Vec::new();
@@ -417,7 +422,7 @@ async fn load_orb_bars_for_symbol(
     }
     .to_string();
 
-    if need_backfill && full_backfill {
+    if need_backfill {
         let from_ms = now_ms - ORB_BACKFILL_DAYS * 86_400_000;
         if let Ok(b) = state
             .gate_rest
@@ -429,23 +434,26 @@ async fn load_orb_bars_for_symbol(
                 gate_bars = b;
             }
         }
-    } else if local_bars.len() < 200 {
-        if let Ok(b) = state
-            .gate_rest
-            .fetch_klines(canon, tf, None, Some(now_ms), 160)
-            .await
-        {
-            if !b.is_empty() {
-                source = "gate_tradfi".into();
-                gate_bars = b;
-            }
+    } else if let Ok(b) = state
+        .gate_rest
+        .fetch_klines(canon, tf, None, Some(now_ms), 160)
+        .await
+    {
+        if !b.is_empty() {
+            source = "gate_tradfi".into();
+            gate_bars = b;
         }
     }
 
     if !gate_bars.is_empty() {
-        let _ = state
-            .candle_db
-            .save_candles_batch(canon, tf, &gate_bars, now_ms);
+        let st_save = Arc::clone(state);
+        let save_bars = gate_bars.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            let _ = st_save
+                .candle_db
+                .save_candles_batch(canon, tf, &save_bars, now_ms);
+        })
+        .await;
     }
 
     let mut merged: HashMap<i64, CandleBar> = HashMap::new();
@@ -468,7 +476,7 @@ async fn load_orb_bars_for_symbol(
 }
 
 async fn build_orb_telemetry(
-    state: &AppState,
+    state: &Arc<AppState>,
     symbol_input: &str,
     account_balance: f64,
     risk_percent: f64,
@@ -484,7 +492,12 @@ async fn build_orb_telemetry(
         }
     }
 
-    let existing = crate::db::orb_repo::list_orb_signals_in_db(&state.main_db, None, 10)?;
+    let st_chk = Arc::clone(state);
+    let existing = tokio::task::spawn_blocking(move || {
+        crate::db::orb_repo::list_orb_signals_in_db(&st_chk.main_db, None, 10)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     let should_scan_all = scan_all || existing.is_empty();
     let now_ms = chrono::Utc::now().timestamp_millis();
 
@@ -495,16 +508,21 @@ async fn build_orb_telemetry(
     if should_scan_all {
         for sym in ORB_SYMBOLS {
             let (bars, lp, src) = load_orb_bars_for_symbol(state, sym, scan_all).await;
-            let ob = to_orb_bars(&bars);
-            sync_orb_signals_for_symbol(
-                &state.main_db,
-                sym,
-                &ob,
-                lp,
-                account_balance,
-                risk_percent,
-                now_ms as f64,
-            )?;
+            let st_sync = Arc::clone(state);
+            let sync_bars = to_orb_bars(&bars);
+            tokio::task::spawn_blocking(move || {
+                sync_orb_signals_for_symbol(
+                    &st_sync.main_db,
+                    sym,
+                    &sync_bars,
+                    lp,
+                    account_balance,
+                    risk_percent,
+                    now_ms as f64,
+                )
+            })
+            .await
+            .map_err(|e| e.to_string())??;
             if sym == symbol {
                 active_bars = bars;
                 active_live_price = lp;
@@ -513,23 +531,38 @@ async fn build_orb_telemetry(
         }
     } else {
         let (bars, lp, src) = load_orb_bars_for_symbol(state, symbol, false).await;
-        let ob = to_orb_bars(&bars);
-        sync_orb_signals_for_symbol(
-            &state.main_db,
-            symbol,
-            &ob,
-            lp,
-            account_balance,
-            risk_percent,
-            now_ms as f64,
-        )?;
+        let st_sync = Arc::clone(state);
+        let sync_bars = to_orb_bars(&bars);
+        tokio::task::spawn_blocking(move || {
+            sync_orb_signals_for_symbol(
+                &st_sync.main_db,
+                symbol,
+                &sync_bars,
+                lp,
+                account_balance,
+                risk_percent,
+                now_ms as f64,
+            )
+        })
+        .await
+        .map_err(|e| e.to_string())??;
         active_bars = bars;
         active_live_price = lp;
         active_source = src;
     }
 
-    let live_state = evaluate_orb_live_state(&active_bars, symbol, now_ms, active_live_price);
-    let (all_signals, stats) = get_orb_portfolio_snapshot(&state.main_db, None, account_balance)?;
+    let bars_for_live = active_bars.clone();
+    let live_state = tokio::task::spawn_blocking(move || {
+        evaluate_orb_live_state(&bars_for_live, symbol, now_ms, active_live_price)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let st_snap = Arc::clone(state);
+    let (all_signals, stats) = tokio::task::spawn_blocking(move || {
+        get_orb_portfolio_snapshot(&st_snap.main_db, None, account_balance)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     let sym_sigs: Vec<&OrbSignalOut> = all_signals.iter().filter(|s| s.symbol == symbol).collect();
     let open_signal = sym_sigs
         .iter()
@@ -590,21 +623,26 @@ pub async fn get_desk_orb_signals(
     State(state): State<Arc<AppState>>,
     Query(q): Query<OrbSignalsQuery>,
 ) -> Response {
-    let sym_filter = q.symbol.as_deref().unwrap_or("ALL");
+    let sym_filter = q.symbol.clone().unwrap_or_else(|| "ALL".to_string());
     if matches!(q.scan.as_deref(), Some("true") | Some("1")) {
         state.forex_cache.purge(Some("orb:telemetry:"));
         let target = if sym_filter.eq_ignore_ascii_case("ALL") {
             "XAUUSD"
         } else {
-            sym_filter
+            &sym_filter
         };
         if let Err(e) = build_orb_telemetry(&state, target, 10_000.0, 0.5, true, true).await {
             return api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_LIST_ERROR", &e);
         }
     }
 
-    match get_orb_portfolio_snapshot(&state.main_db, Some(sym_filter), 10_000.0) {
-        Ok((signals, stats)) => {
+    let st = Arc::clone(&state);
+    match tokio::task::spawn_blocking(move || {
+        get_orb_portfolio_snapshot(&st.main_db, Some(&sym_filter), 10_000.0)
+    })
+    .await
+    {
+        Ok(Ok((signals, stats))) => {
             let mut resp = (
                 StatusCode::OK,
                 Json(json!({
@@ -619,7 +657,8 @@ pub async fn get_desk_orb_signals(
                 .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
             resp
         }
-        Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_LIST_ERROR", &e),
+        Ok(Err(e)) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_LIST_ERROR", &e),
+        Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_LIST_ERROR", &e.to_string()),
     }
 }
 
@@ -629,19 +668,28 @@ pub async fn post_desk_orb_signals(
 ) -> Response {
     let action = body.action.as_deref().unwrap_or("");
     if action == "cancel" {
-        let Some(id) = body.id.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
+        let Some(id) = body.id.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string) else {
             return api_error(StatusCode::BAD_REQUEST, "ORB_BAD_ACTION", "Missing signal id");
         };
-        match cancel_orb_pending_signal_in_db(&state.main_db, id) {
-            Ok(Some(updated)) => {
+        let st = Arc::clone(&state);
+        let cancel_res = tokio::task::spawn_blocking(move || cancel_orb_pending_signal_in_db(&st.main_db, &id)).await;
+        match cancel_res {
+            Ok(Ok(Some(updated))) => {
                 state.forex_cache.purge(Some("orb:telemetry:"));
-                match get_orb_portfolio_snapshot(&state.main_db, None, 10_000.0) {
-                    Ok((_, stats)) => Json(json!({ "signal": updated, "stats": stats })).into_response(),
-                    Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_ACTION_ERROR", &e),
+                let st_snap = Arc::clone(&state);
+                match tokio::task::spawn_blocking(move || {
+                    get_orb_portfolio_snapshot(&st_snap.main_db, None, 10_000.0)
+                })
+                .await
+                {
+                    Ok(Ok((_, stats))) => Json(json!({ "signal": updated, "stats": stats })).into_response(),
+                    Ok(Err(e)) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_ACTION_ERROR", &e),
+                    Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_ACTION_ERROR", &e.to_string()),
                 }
             }
-            Ok(None) => api_error(StatusCode::NOT_FOUND, "ORB_NOT_FOUND", "Signal not found"),
-            Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_ACTION_ERROR", &e),
+            Ok(Ok(None)) => api_error(StatusCode::NOT_FOUND, "ORB_NOT_FOUND", "Signal not found"),
+            Ok(Err(e)) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_ACTION_ERROR", &e),
+            Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "ORB_ACTION_ERROR", &e.to_string()),
         }
     } else if action == "scan" {
         state.forex_cache.purge(Some("orb:telemetry:"));

@@ -1,12 +1,12 @@
-use crate::db::candle_db::{CandleBar, CandleDb, QueryCandlesFilter};
-use crate::db::main_db::MainDb;
-use crate::market::gate_client::GateRestClient;
+use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
 use crate::market::instruments::{resolve_symbol, round_dec};
 use crate::market::pa_config::get_symbol_spec;
 use crate::mt5::types::Mt5HistoryTrade;
-use chrono::{NaiveDateTime, TimeZone, Utc};
+use crate::state::AppState;
+use chrono::{Datelike, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Instant;
 
 const COUNTERFACTUAL_CACHE_KEY: &str = "shadow:counterfactuals:v2";
@@ -93,6 +93,32 @@ pub fn normalize_mt5_symbol(sym: &str) -> String {
     s
 }
 
+pub fn default_eet_offset_hours(approx_utc_ms: i64) -> f64 {
+    let year = chrono::DateTime::from_timestamp_millis(approx_utc_ms)
+        .map(|dt| dt.year())
+        .unwrap_or(2026);
+    let last_sun = |month: u32| -> i64 {
+        for day in (25..=31).rev() {
+            if let Some(d) = NaiveDate::from_ymd_opt(year, month, day) {
+                if d.weekday() == chrono::Weekday::Sun {
+                    return d
+                        .and_hms_opt(1, 0, 0)
+                        .map(|ndt| Utc.from_utc_datetime(&ndt).timestamp_millis())
+                        .unwrap_or(0);
+                }
+            }
+        }
+        0
+    };
+    let dst_start = last_sun(3);
+    let dst_end = last_sun(10);
+    if approx_utc_ms >= dst_start && approx_utc_ms < dst_end {
+        3.0
+    } else {
+        2.0
+    }
+}
+
 pub fn parse_trade_date_ms(raw: &str, server_offset_hours: Option<f64>) -> i64 {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -110,12 +136,31 @@ pub fn parse_trade_date_ms(raw: &str, server_offset_hours: Option<f64>) -> i64 {
     if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(trimmed) {
         return dt.timestamp_millis();
     }
-    let norm = trimmed.replace('.', "-");
-    for fmt in ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S"] {
+    let norm = if trimmed.len() >= 10
+        && trimmed.as_bytes()[4] == b'.'
+        && trimmed.as_bytes()[7] == b'.'
+    {
+        let mut s = trimmed.to_string();
+        s.replace_range(4..5, "-");
+        s.replace_range(7..8, "-");
+        s
+    } else {
+        trimmed.to_string()
+    };
+    for fmt in [
+        "%Y-%m-%d %H:%M:%S%.f",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+        "%Y-%m-%dT%H:%M:%S%.f",
+        "%Y-%m-%dT%H:%M:%S",
+    ] {
         if let Ok(ndt) = NaiveDateTime::parse_from_str(&norm, fmt) {
-            let utc_ms = Utc.from_utc_datetime(&ndt).timestamp_millis();
-            let offset_ms = (server_offset_hours.unwrap_or(0.0) * 3_600_000.0).round() as i64;
-            return utc_ms - offset_ms;
+            let naive_utc_ms = Utc.from_utc_datetime(&ndt).timestamp_millis();
+            let offset_hrs = server_offset_hours
+                .filter(|v| v.is_finite())
+                .unwrap_or_else(|| default_eet_offset_hours(naive_utc_ms));
+            let offset_ms = (offset_hrs * 3_600_000.0).round() as i64;
+            return naive_utc_ms - offset_ms;
         }
     }
     0
@@ -511,9 +556,7 @@ fn merge_sorted_bars(existing: &mut Vec<CandleBar>, incoming: Vec<CandleBar>) {
 }
 
 pub async fn evaluate_batch_counterfactuals(
-    main_db: &MainDb,
-    candle_db: &CandleDb,
-    gate_rest: &GateRestClient,
+    state: Arc<AppState>,
     trades: &[Mt5HistoryTrade],
     server_offset_hours: Option<f64>,
     force_refresh: bool,
@@ -521,8 +564,9 @@ pub async fn evaluate_batch_counterfactuals(
     let started = Instant::now();
     let now_ms = chrono::Utc::now().timestamp_millis();
 
-    let mut cache: HashMap<i64, CachedCounterfactualEntry> =
-        if let Ok(Some(raw)) = main_db.kv_get(COUNTERFACTUAL_CACHE_KEY) {
+    let st_cache = Arc::clone(&state);
+    let mut cache: HashMap<i64, CachedCounterfactualEntry> = tokio::task::spawn_blocking(move || {
+        if let Ok(Some(raw)) = st_cache.main_db.kv_get(COUNTERFACTUAL_CACHE_KEY) {
             serde_json::from_str::<HashMap<String, CachedCounterfactualEntry>>(&raw)
                 .unwrap_or_default()
                 .into_iter()
@@ -535,7 +579,10 @@ pub async fn evaluate_batch_counterfactuals(
                 .collect()
         } else {
             HashMap::new()
-        };
+        }
+    })
+    .await
+    .unwrap_or_default();
 
     let mut out_map: HashMap<String, MarketCounterfactualOutcome> = HashMap::new();
     let mut unverifiable = Vec::new();
@@ -556,22 +603,18 @@ pub async fn evaluate_batch_counterfactuals(
             unverifiable.push(t.ticket);
             continue;
         }
-        let open_ts = t
+        let close_ts_raw = parse_trade_date_ms(&t.close_time, server_offset_hours);
+        let open_ts_raw = t
             .open_time
             .as_deref()
             .map(|s| parse_trade_date_ms(s, server_offset_hours))
             .filter(|&v| v > 0)
             .unwrap_or(0);
-        let close_ts = parse_trade_date_ms(&t.close_time, server_offset_hours);
-        let eff_open = if open_ts > 0 {
-            open_ts
-        } else {
-            now_ms - 3 * 3_600_000
-        };
-        let eff_close = if close_ts > 0 {
-            close_ts.max(eff_open)
-        } else {
-            now_ms.min(eff_open + 90 * 60_000)
+        let (eff_open, eff_close) = match (open_ts_raw > 0, close_ts_raw > 0) {
+            (true, true) => (open_ts_raw, close_ts_raw.max(open_ts_raw)),
+            (false, true) => ((close_ts_raw - 90 * 60_000).max(0), close_ts_raw),
+            (true, false) => (open_ts_raw, now_ms.min(open_ts_raw + 90 * 60_000)),
+            (false, false) => (now_ms - 3 * 3_600_000, now_ms - 90 * 60_000),
         };
         let fp = fingerprint_trade(t);
 
@@ -616,37 +659,67 @@ pub async fn evaluate_batch_counterfactuals(
         });
     }
 
-    let mut bars_by_sym: HashMap<String, Vec<CandleBar>> = HashMap::new();
+    // Separate per-timeframe candle storage & bounded time-window queries in spawn_blocking
+    let mut bounds_by_sym: HashMap<String, (i64, i64)> = HashMap::new();
     for item in &pending {
-        if bars_by_sym.contains_key(&item.canon_sym) {
-            continue;
-        }
-        let mut loaded = Vec::new();
-        for tf in ["m30", "m15", "m5"] {
-            if let Ok(b) = candle_db.query_historical_candles(&QueryCandlesFilter {
-                symbol: &item.canon_sym,
-                timeframe: tf,
-                from_ts: None,
-                to_ts: Some(now_ms),
-                before_ts: None,
-                limit: Some(5000),
-                now_ms,
-            }) {
-                if b.len() > loaded.len() {
-                    loaded = b;
-                }
-            }
-        }
-        bars_by_sym.insert(item.canon_sym.clone(), loaded);
+        let f = item.open_ts - PRE_OPEN_WINDOW_MS;
+        let t = (item.close_ts + POST_EXIT_WINDOW_MS).min(now_ms);
+        bounds_by_sym
+            .entry(item.canon_sym.clone())
+            .and_modify(|(min_f, max_t)| {
+                *min_f = (*min_f).min(f);
+                *max_t = (*max_t).max(t);
+            })
+            .or_insert((f, t));
     }
+
+    let st_read = Arc::clone(&state);
+    let (mut m30_by_sym, m15_by_sym): (
+        HashMap<String, Vec<CandleBar>>,
+        HashMap<String, Vec<CandleBar>>,
+    ) = tokio::task::spawn_blocking(move || {
+        let mut m30 = HashMap::new();
+        let mut m15 = HashMap::new();
+        for (sym, (f, t)) in bounds_by_sym {
+            let b30 = st_read
+                .candle_db
+                .query_historical_candles(&QueryCandlesFilter {
+                    symbol: &sym,
+                    timeframe: "m30",
+                    from_ts: Some(f),
+                    to_ts: Some(t),
+                    before_ts: None,
+                    limit: Some(5000),
+                    now_ms,
+                })
+                .unwrap_or_default();
+            let b15 = st_read
+                .candle_db
+                .query_historical_candles(&QueryCandlesFilter {
+                    symbol: &sym,
+                    timeframe: "m15",
+                    from_ts: Some(f),
+                    to_ts: Some(t),
+                    before_ts: None,
+                    limit: Some(5000),
+                    now_ms,
+                })
+                .unwrap_or_default();
+            m30.insert(sym.clone(), b30);
+            m15.insert(sym, b15);
+        }
+        (m30, m15)
+    })
+    .await
+    .unwrap_or_default();
 
     let mut missing_by_sym: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
     for item in &pending {
-        let local = bars_by_sym
-            .get(&item.canon_sym)
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        if !has_trade_coverage(local, item.open_ts, item.close_ts, now_ms) {
+        let b30 = m30_by_sym.get(&item.canon_sym).map(Vec::as_slice).unwrap_or(&[]);
+        let b15 = m15_by_sym.get(&item.canon_sym).map(Vec::as_slice).unwrap_or(&[]);
+        if !has_trade_coverage(b30, item.open_ts, item.close_ts, now_ms)
+            && !has_trade_coverage(b15, item.open_ts, item.close_ts, now_ms)
+        {
             missing_by_sym
                 .entry(item.canon_sym.clone())
                 .or_default()
@@ -670,27 +743,41 @@ pub async fn evaluate_batch_counterfactuals(
             merged_spans.push((f, t));
         }
         for (f, t) in merged_spans.into_iter().take(4) {
-            if let Ok(remote) = gate_rest
+            if let Ok(remote) = state
+                .gate_rest
                 .fetch_klines(&sym, "m30", Some(f), Some(t), 900)
                 .await
             {
                 if !remote.is_empty() {
-                    let _ = candle_db.save_candles_batch(&sym, "m30", &remote, now_ms);
-                    merge_sorted_bars(bars_by_sym.entry(sym.clone()).or_default(), remote);
+                    let st_save = Arc::clone(&state);
+                    let sym_save = sym.clone();
+                    let remote_save = remote.clone();
+                    let _ = tokio::task::spawn_blocking(move || {
+                        let _ = st_save
+                            .candle_db
+                            .save_candles_batch(&sym_save, "m30", &remote_save, now_ms);
+                    })
+                    .await;
+                    merge_sorted_bars(m30_by_sym.entry(sym.clone()).or_default(), remote);
                 }
             }
         }
     }
 
     for item in pending {
-        let sym_bars = bars_by_sym
-            .get(&item.canon_sym)
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        if !has_trade_coverage(sym_bars, item.open_ts, item.close_ts, now_ms) {
+        let b30 = m30_by_sym.get(&item.canon_sym).map(Vec::as_slice).unwrap_or(&[]);
+        let b15 = m15_by_sym.get(&item.canon_sym).map(Vec::as_slice).unwrap_or(&[]);
+        let chosen: Option<&[CandleBar]> = if has_trade_coverage(b30, item.open_ts, item.close_ts, now_ms) {
+            Some(b30)
+        } else if has_trade_coverage(b15, item.open_ts, item.close_ts, now_ms) {
+            Some(b15)
+        } else {
+            None
+        };
+        let Some(sym_bars) = chosen else {
             unverifiable.push(item.trade.ticket);
             continue;
-        }
+        };
         let window = slice_bars(
             sym_bars,
             item.open_ts - PRE_OPEN_WINDOW_MS,
@@ -729,7 +816,11 @@ pub async fn evaluate_batch_counterfactuals(
             cache.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
         if let Ok(json_str) = serde_json::to_string(&string_keyed) {
             let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-            let _ = main_db.kv_set(COUNTERFACTUAL_CACHE_KEY, &json_str, &now_iso);
+            let st_write = Arc::clone(&state);
+            let _ = tokio::task::spawn_blocking(move || {
+                let _ = st_write.main_db.kv_set(COUNTERFACTUAL_CACHE_KEY, &json_str, &now_iso);
+            })
+            .await;
         }
     }
 

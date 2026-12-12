@@ -63,25 +63,74 @@ async fn strategy_fingerprint_normalizes_dominant_symbol_and_analyzes_6_tfs() {
         total_realized_profit: Some(200.0),
         last_updated: "2026-12-10T00:00:00Z".into(),
     };
-    let history = vec![Mt5HistoryTrade {
-        ticket: 42,
-        symbol: "XAUUSDm".into(),
+    let history = vec![
+        Mt5HistoryTrade {
+            ticket: 44,
+            symbol: "XAUUSD".into(),
+            side: "BUY".into(),
+            volume: 0.2,
+            open_price: 2642.0,
+            close_price: 2649.0,
+            sl: Some(2635.0),
+            tp: Some(2655.0),
+            profit: 140.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: Some("2026.12.08 17:00:00".into()),
+            close_time: "2026.12.08 18:30:00".into(),
+            comment: None,
+        },
+        Mt5HistoryTrade {
+            ticket: 43,
+            symbol: "EURUSD".into(),
+            side: "SELL".into(),
+            volume: 0.5,
+            open_price: 1.085,
+            close_price: 1.080,
+            sl: Some(1.090),
+            tp: Some(1.075),
+            profit: 250.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: Some("2026.12.08 18:00:00".into()),
+            close_time: "2026.12.08 19:00:00".into(),
+            comment: None,
+        },
+        Mt5HistoryTrade {
+            ticket: 42,
+            symbol: "XAUUSDm".into(),
+            side: "BUY".into(),
+            volume: 0.1,
+            open_price: 2635.0,
+            close_price: 2648.0,
+            sl: Some(2628.0),
+            tp: Some(2650.0),
+            profit: 130.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: Some("2026.12.08 14:00:00".into()),
+            close_time: "2026.12.08 16:30:00".into(),
+            comment: None,
+        },
+    ];
+    let positions = vec![charterm_server::mt5::types::Mt5Position {
+        ticket: 99,
+        symbol: "EURUSD".into(),
         side: "BUY".into(),
-        volume: 0.1,
-        open_price: 2635.0,
-        close_price: 2648.0,
-        sl: Some(2628.0),
-        tp: Some(2650.0),
-        profit: 130.0,
+        volume: 0.2,
+        open_price: 1.082,
+        current_price: 1.083,
+        sl: 1.078,
+        tp: 1.090,
+        profit: 20.0,
         swap: 0.0,
         commission: 0.0,
-        open_time: Some("2026.12.08 14:00:00".into()),
-        close_time: "2026.12.08 16:30:00".into(),
+        open_time: "2026.12.09 09:00:00".into(),
         comment: None,
     }];
     state
         .mt5_worker
-        .apply_webhook_payload(account, vec![], history, Some(0.0))
+        .apply_webhook_payload(account, positions, history, Some(0.0))
         .await;
 
     let app = build_router(state);
@@ -104,7 +153,10 @@ async fn strategy_fingerprint_normalizes_dominant_symbol_and_analyzes_6_tfs() {
     assert_eq!(resp["success"], true);
     assert_eq!(resp["account"]["login"], 100200);
     assert_eq!(resp["report"]["symbol"], "XAUUSD");
-    assert_eq!(resp["report"]["totalTrades"], 1);
-    assert!(resp["report"]["trades"].is_array());
-    assert_eq!(resp["report"]["trades"].as_array().unwrap().len(), 1);
+    assert_eq!(resp["report"]["totalTrades"], 2, "Must exclude non-target EURUSD trades");
+    assert_eq!(resp["report"]["openPositions"].as_array().unwrap().len(), 0);
+    let trades = resp["report"]["trades"].as_array().unwrap();
+    assert_eq!(trades.len(), 2);
+    assert_eq!(trades[0]["ticket"], 42, "Must sort target trades ascending by open time");
+    assert_eq!(trades[1]["ticket"], 44);
 }

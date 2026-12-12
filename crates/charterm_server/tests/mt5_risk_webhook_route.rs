@@ -157,7 +157,7 @@ async fn risk_guard_crud_and_webhook_inject_preserve_invariants() {
     assert_eq!(snap1.account.as_ref().unwrap().total_realized_profit, Some(147.0));
     assert_eq!(snap1.account.as_ref().unwrap().initial_balance, Some(10003.0));
 
-    // Empty history glitch must NOT wipe existing history
+    // Empty history glitch on SAME login must preserve prior history AND preserve omitted account metadata + force endpoint="webhook"
     let wh2 = client
         .post(format!("http://{addr}/api/mt5/webhook"))
         .header("Host", "localhost:3000")
@@ -176,4 +176,33 @@ async fn risk_guard_crud_and_webhook_inject_preserve_invariants() {
     assert_eq!(wh2.status(), reqwest::StatusCode::OK);
     let snap2 = state.mt5_worker.latest_snapshot();
     assert_eq!(snap2.history.len(), 1, "Empty webhook history must not erase cached history");
+    assert_eq!(snap2.endpoint, "webhook");
+    assert!(state.mt5_worker.active_endpoint().is_none(), "Webhook endpoint is not an MCP endpoint");
+    let acc2 = snap2.account.as_ref().unwrap();
+    assert_eq!(acc2.name.as_deref(), Some("Demo"), "Incremental webhook tick must preserve omitted account name");
+    assert_eq!(acc2.server, "Broker-Live");
+    assert_eq!(acc2.leverage, 500);
+
+    // Switching to a NEW account login with empty history must NOT leak prior account's history
+    let wh3 = client
+        .post(format!("http://{addr}/api/mt5/webhook"))
+        .header("Host", "localhost:3000")
+        .json(&json!({
+            "account": {
+                "login": 666222,
+                "server": "Other-Broker",
+                "balance": 5000.0,
+                "equity": 5000.0
+            },
+            "positions": [],
+            "history": []
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(wh3.status(), reqwest::StatusCode::OK);
+    let snap3 = state.mt5_worker.latest_snapshot();
+    assert_eq!(snap3.account.as_ref().unwrap().login, 666222);
+    assert!(snap3.history.is_empty(), "Login switch must not leak previous account history");
+    assert!(snap3.account.as_ref().unwrap().initial_balance.is_none());
 }

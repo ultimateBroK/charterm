@@ -215,15 +215,21 @@ fn calculate_orb_lot_size(
 }
 
 fn advance_orb_signal(mut sig: OrbSignalOut, bars: &[OrbBar], cfg: OrbConfig, now_ms: f64) -> OrbSignalOut {
+    if sig.status != "PENDING" && sig.status != "ACTIVE" {
+        return sig;
+    }
     let spread = cfg.spread;
     let slippage = cfg.slippage;
     let mut status = sig.status;
-    let mut bars_elapsed = 0usize;
+    let mut bars_elapsed = sig.bars_elapsed;
     let mut entry_filled_at = sig.entry_filled_at;
     let mut entry_filled_price = sig.entry_filled_price;
 
     for b in bars {
         if b.ts_ms <= sig.confirmed_bar_time {
+            continue;
+        }
+        if status == "ACTIVE" && entry_filled_at.is_some_and(|ft| b.ts_ms <= ft) {
             continue;
         }
         sig.current_price = Some(b.close);
@@ -532,15 +538,21 @@ pub fn advance_orb_signal_pub(
     let cfg = orb_config_by_code(orb_symbol_code(symbol));
     let mut owned;
     let eval_bars: &[OrbBar] = match live_price.filter(|p| p.is_finite() && *p > 0.0) {
-        Some(lp) if !bars.is_empty() => {
+        Some(lp) => {
             owned = bars.to_vec();
-            let last = owned.last_mut().unwrap();
-            last.high = last.high.max(lp);
-            last.low = last.low.min(lp);
-            last.close = lp;
+            let last_ts = owned.last().map(|b| b.ts_ms).unwrap_or(0.0);
+            let live_ts = if now_ms > last_ts { now_ms } else { last_ts + cfg.tf_ms };
+            let open_px = owned.last().map(|b| b.close).unwrap_or(lp);
+            owned.push(OrbBar {
+                ts_ms: live_ts,
+                open: open_px,
+                high: open_px.max(lp),
+                low: open_px.min(lp),
+                close: lp,
+            });
             &owned
         }
-        _ => bars,
+        None => bars,
     };
     advance_orb_signal(sig, eval_bars, cfg, now_ms)
 }

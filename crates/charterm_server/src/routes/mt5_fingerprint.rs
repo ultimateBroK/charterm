@@ -1,6 +1,6 @@
 use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
 use crate::http::guard::api_error;
-use crate::mt5::counterfactual::{normalize_mt5_symbol, parse_trade_date_ms};
+use crate::mt5::counterfactual::{default_eet_offset_hours, normalize_mt5_symbol, parse_trade_date_ms};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
@@ -73,19 +73,21 @@ pub async fn get_mt5_strategy_fingerprint(
     });
 
     let dominant_symbol_count = counts.get(&target_symbol).copied().unwrap_or(0);
-    let offset = snap.server_offset_hours.unwrap_or(0.0);
     let now_ms = chrono::Utc::now().timestamp_millis() + 60_000;
+    let offset_opt = snap.server_offset_hours;
+    let offset = offset_opt.unwrap_or_else(|| default_eet_offset_hours(now_ms));
 
-    let trade_inputs: Vec<FingerprintTradeInput> = history
+    let mut trade_inputs: Vec<FingerprintTradeInput> = history
         .into_iter()
+        .filter(|h| normalize_mt5_symbol(&h.symbol) == target_symbol)
         .map(|h| {
             let open_ms = h
                 .open_time
                 .as_deref()
-                .map(|s| parse_trade_date_ms(s, Some(offset)))
+                .map(|s| parse_trade_date_ms(s, offset_opt))
                 .filter(|&v| v > 0)
                 .unwrap_or(0) as f64;
-            let close_ms = parse_trade_date_ms(&h.close_time, Some(offset)) as f64;
+            let close_ms = parse_trade_date_ms(&h.close_time, offset_opt) as f64;
             let duration_min = if open_ms > 0.0 && close_ms > open_ms {
                 ((close_ms - open_ms) / 60_000.0).max(1.0)
             } else {
@@ -93,7 +95,7 @@ pub async fn get_mt5_strategy_fingerprint(
             };
             FingerprintTradeInput {
                 ticket: h.ticket,
-                symbol: normalize_mt5_symbol(&h.symbol),
+                symbol: target_symbol.clone(),
                 trade_type: h.side,
                 volume: h.volume,
                 open_price: h.open_price,
@@ -108,13 +110,20 @@ pub async fn get_mt5_strategy_fingerprint(
         })
         .collect();
 
+    trade_inputs.sort_by(|a, b| {
+        a.open_time_utc_ms
+            .total_cmp(&b.open_time_utc_ms)
+            .then_with(|| a.close_time_utc_ms.total_cmp(&b.close_time_utc_ms))
+    });
+
     let pos_inputs: Vec<FingerprintPositionInput> = positions
         .into_iter()
+        .filter(|p| normalize_mt5_symbol(&p.symbol) == target_symbol)
         .map(|p| {
-            let open_ms = parse_trade_date_ms(&p.open_time, Some(offset)) as f64;
+            let open_ms = parse_trade_date_ms(&p.open_time, offset_opt) as f64;
             FingerprintPositionInput {
                 ticket: p.ticket,
-                symbol: normalize_mt5_symbol(&p.symbol),
+                symbol: target_symbol.clone(),
                 trade_type: p.side,
                 volume: p.volume,
                 open_price: p.open_price,
