@@ -82,6 +82,8 @@ pub struct AppState {
     pub calendar_stale: Mutex<HashMap<String, CalendarUpstreamResult>>,
     pub calendar_endpoints: CalendarEndpoints,
     pub tts: Arc<TtsManager>,
+    pub interpret_llm_base: Option<String>,
+    pub interpret_llm_key: Option<String>,
 }
 
 impl AppState {
@@ -112,6 +114,8 @@ impl AppState {
             calendar_stale: Mutex::new(HashMap::new()),
             calendar_endpoints: CalendarEndpoints::default(),
             tts,
+            interpret_llm_base: None,
+            interpret_llm_key: None,
         }
     }
 

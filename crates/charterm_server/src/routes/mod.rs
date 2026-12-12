@@ -2,6 +2,7 @@ pub mod candle_stream;
 pub mod desk_cache;
 pub mod desk_calendar;
 pub mod desk_correlation;
+pub mod desk_interpret;
 pub mod desk_price_action;
 pub mod desk_series;
 pub mod desk_session;

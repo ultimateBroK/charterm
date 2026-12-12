@@ -6,7 +6,7 @@ pub mod routes;
 pub mod state;
 pub mod tts;
 
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::Router;
 use state::AppState;
 use std::sync::Arc;
@@ -68,6 +68,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/price-action-backtest",
             get(routes::desk_price_action::get_price_action_backtest)
                 .post(routes::desk_price_action::post_price_action_backtest),
+        )
+        .route(
+            "/api/desk/interpret",
+            post(routes::desk_interpret::post_desk_interpret),
         )
         .route(
             "/api/audio/tts",

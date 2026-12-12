@@ -6,6 +6,7 @@ pub mod feed_hub;
 pub mod gate_client;
 pub mod indicators;
 pub mod instruments;
+pub mod interpret;
 pub mod pa_config;
 pub mod schedule;
 pub mod series_fetcher;
