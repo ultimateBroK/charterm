@@ -649,51 +649,60 @@ function buildLocalizedCandidateCopy(
   }
 }
 
-function finalizeRustSignalCandidate(
-  c: RustPaCandidateRaw,
-  rawMeta: RustPaSignalRaw,
-  ctx: {
-    symbol: string;
-    timeframe: string;
-    htfTimeframe: string;
-    executionModel: ExecutionModel;
-    accountBalance: number;
-    riskPercent: number;
-    decimals: number;
-    confirmedBarTime: number;
-    currentPrice: number;
-    now: number;
-    rawLastBarTs: number;
-    exitBarIndex: number;
-    barsSinceConfirmation?: number;
-    maxBarsValid?: number;
-  },
-): PriceActionSignal {
-  const { symbol, timeframe, htfTimeframe, executionModel, accountBalance, riskPercent, decimals, currentPrice, now } = ctx;
-  const copy = buildLocalizedCandidateCopy(c, executionModel, decimals);
-  const scorecard = scorePriceActionSetup({
-    direction: c.direction,
-    htfBias: rawMeta.htfBias,
-    zoneFreshness: c.zoneFreshness,
-    candle: {
-      relativeAtr: rawMeta.relativeAtr,
-      closeThird: rawMeta.closeThird,
-      isDisplacement: rawMeta.isDisplacement,
-    },
-    hasLiquiditySweepOrDol: c.hasLiqOrDol,
-    isInKillzone: rawMeta.isInKz,
-    hasHighImpactNewsSoon: rawMeta.hasNews,
-    riskRewardRatio: c.rrRatio,
-  });
-  const htfScore = scorecard.items.find((i) => i.id === "htf_structure")?.score ?? 0;
+type FinalizeSignalInput = {
+  setup: PriceActionSetupType;
+  direction: "buy" | "sell";
+  entryPrice: number;
+  entryMin: number;
+  entryMax: number;
+  stopLoss: number;
+  takeProfit1: number;
+  takeProfit2: number;
+  invalidationEn: string;
+  invalidationVi: string;
+  notesVi: string[];
+  notesEn: string[];
+  scorecard: PriceActionScorecardResult;
+  htfBias: "bullish" | "bearish" | "neutral";
+  hasHighImpactNewsSoon: boolean;
+  symbol: string;
+  timeframe: string;
+  htfTimeframe: string;
+  executionModel: ExecutionModel;
+  accountBalance: number;
+  riskPercent: number;
+  decimals: number;
+  confirmedBarTime: number;
+  currentPrice: number;
+  now: number;
+  rawLastBarTs: number;
+  exitBarIndex: number;
+  barsSinceConfirmation?: number;
+  maxBarsValid?: number;
+};
 
-  const direction = c.direction;
-  const entryPrice = c.entryPrice;
-  const stopLoss = c.stopLoss;
-  const tp1 = c.takeProfit1;
-  const tp2 = c.takeProfit2;
-  const entryMin = c.entryMin;
-  const entryMax = c.entryMax;
+function finalizeSignalCandidate(params: FinalizeSignalInput): PriceActionSignal {
+  const {
+    symbol,
+    timeframe,
+    htfTimeframe,
+    executionModel,
+    accountBalance,
+    riskPercent,
+    decimals,
+    currentPrice,
+    now,
+    direction,
+    entryPrice,
+    entryMin,
+    entryMax,
+    stopLoss,
+    takeProfit1: tp1,
+    takeProfit2: tp2,
+    scorecard,
+  } = params;
+
+  const htfScore = scorecard.items.find((i) => i.id === "htf_structure")?.score ?? 0;
   const slDist = Math.abs(entryPrice - stopLoss);
   const tpDist = Math.abs(tp1 - entryPrice);
   const actualRr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
@@ -705,19 +714,20 @@ function finalizeRustSignalCandidate(
     scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
     htfScore >= 1 &&
     actualRr >= 1.95 &&
-    !rawMeta.hasNews;
+    !params.hasHighImpactNewsSoon;
 
   let executionStatus: ExecutionStatus = "none";
   let statusReasonVi = "";
   let statusReasonEn = "";
-  const maxBars = ctx.maxBarsValid ?? 4;
-  const isExpired = typeof ctx.barsSinceConfirmation === "number" && ctx.barsSinceConfirmation > maxBars;
+  const maxBars = params.maxBarsValid ?? 4;
+  const isExpired =
+    typeof params.barsSinceConfirmation === "number" && params.barsSinceConfirmation > maxBars;
 
   if (isAQualified) {
     if (isExpired) {
       executionStatus = "expired";
-      statusReasonVi = `Setup đã hết hạn (${ctx.barsSinceConfirmation}/${maxBars} nến sau khi đóng)`;
-      statusReasonEn = `Setup expired (${ctx.barsSinceConfirmation}/${maxBars} bars since confirmation)`;
+      statusReasonVi = `Setup đã hết hạn (${params.barsSinceConfirmation}/${maxBars} nến sau khi đóng)`;
+      statusReasonEn = `Setup expired (${params.barsSinceConfirmation}/${maxBars} bars since confirmation)`;
     } else if (direction === "buy") {
       if (currentPrice <= stopLoss) {
         executionStatus = "invalidated";
@@ -767,8 +777,8 @@ function finalizeRustSignalCandidate(
 
   let isExecutable = false;
   let stance: "buy" | "sell" | "wait" = "wait";
-  const notesVi = [...copy.notesVi];
-  const notesEn = [...copy.notesEn];
+  const notesVi = [...params.notesVi];
+  const notesEn = [...params.notesEn];
 
   if (isAQualified) {
     if (executionStatus === "in_zone" || executionStatus === "pending") {
@@ -784,31 +794,37 @@ function finalizeRustSignalCandidate(
   const { pipMultiplier } = getPipMetrics(symbol);
   let outcome: SignalOutcome | undefined = undefined;
   if (isAQualified) {
-    const hitTime = ctx.rawLastBarTs;
-    const exitBarIndex = ctx.exitBarIndex;
+    const hitTime = params.rawLastBarTs;
+    const exitBarIndex = params.exitBarIndex;
     if (executionStatus === "in_profit") {
-      const pips = direction === "buy"
-        ? Number(((tp1 - entryPrice) * pipMultiplier).toFixed(1))
-        : Number(((entryPrice - tp1) * pipMultiplier).toFixed(1));
+      const pips =
+        direction === "buy"
+          ? Number(((tp1 - entryPrice) * pipMultiplier).toFixed(1))
+          : Number(((entryPrice - tp1) * pipMultiplier).toFixed(1));
       outcome = { status: "TP1_HIT", direction, hitPrice: tp1, hitTime, pnlR: actualRr, pips, exitBarIndex };
     } else if (executionStatus === "invalidated") {
-      const pips = direction === "buy"
-        ? Number(((stopLoss - entryPrice) * pipMultiplier).toFixed(1))
-        : Number(((entryPrice - stopLoss) * pipMultiplier).toFixed(1));
+      const pips =
+        direction === "buy"
+          ? Number(((stopLoss - entryPrice) * pipMultiplier).toFixed(1))
+          : Number(((entryPrice - stopLoss) * pipMultiplier).toFixed(1));
       outcome = { status: "SL_HIT", direction, hitPrice: stopLoss, pnlR: -1.0, pips, exitBarIndex };
     } else if (executionStatus === "chased") {
       outcome = { status: "CHASED", direction, hitTime, exitBarIndex };
     } else if (executionStatus === "expired") {
       outcome = { status: "EXPIRED", direction, hitTime, pnlR: 0, exitBarIndex };
     } else if (executionStatus === "in_zone") {
-      const currentDeltaPips = direction === "buy"
-        ? Number(((currentPrice - entryPrice) * pipMultiplier).toFixed(1))
-        : Number(((entryPrice - currentPrice) * pipMultiplier).toFixed(1));
+      const currentDeltaPips =
+        direction === "buy"
+          ? Number(((currentPrice - entryPrice) * pipMultiplier).toFixed(1))
+          : Number(((entryPrice - currentPrice) * pipMultiplier).toFixed(1));
       outcome = {
         status: "ACTIVE",
         direction,
         hitPrice: currentPrice,
-        pnlR: slDist > 0 ? Number((((currentPrice - entryPrice) / slDist) * (direction === "buy" ? 1 : -1)).toFixed(2)) : 0,
+        pnlR:
+          slDist > 0
+            ? Number((((currentPrice - entryPrice) / slDist) * (direction === "buy" ? 1 : -1)).toFixed(2))
+            : 0,
         pips: currentDeltaPips,
         exitBarIndex,
       };
@@ -817,18 +833,18 @@ function finalizeRustSignalCandidate(
     }
   }
 
-  const setupMeta = SETUP_METADATA[c.setup];
+  const setupMeta = SETUP_METADATA[params.setup];
   return {
     symbol,
     timeframe,
     htfTimeframe,
     stance,
-    setup: c.setup,
+    setup: params.setup,
     setupNameVi: setupMeta.vi,
     setupNameEn: setupMeta.en,
     executionModel,
     executionStatus,
-    confirmedBarTime: ctx.confirmedBarTime,
+    confirmedBarTime: params.confirmedBarTime,
     entryPrice,
     entryMin,
     entryMax,
@@ -836,8 +852,8 @@ function finalizeRustSignalCandidate(
     takeProfit1: tp1,
     takeProfit2: tp2,
     rrRatio: actualRr,
-    invalidation: executionStatus === "invalidated" && statusReasonEn ? statusReasonEn : copy.invalidationEn,
-    invalidationVi: executionStatus === "invalidated" && statusReasonVi ? statusReasonVi : copy.invalidationVi,
+    invalidation: executionStatus === "invalidated" && statusReasonEn ? statusReasonEn : params.invalidationEn,
+    invalidationVi: executionStatus === "invalidated" && statusReasonVi ? statusReasonVi : params.invalidationVi,
     lotSize,
     riskUsd,
     riskPercent,
@@ -850,7 +866,7 @@ function finalizeRustSignalCandidate(
       takeProfit: tp1,
       riskRewardRatio: actualRr,
       htfTimeframe,
-      htfBias: rawMeta.htfBias,
+      htfBias: params.htfBias,
       executable: isExecutable,
     },
     executable: isExecutable,
@@ -859,6 +875,62 @@ function finalizeRustSignalCandidate(
     timestamp: now,
     outcome,
   };
+}
+
+function finalizeRustSignalCandidate(
+  c: RustPaCandidateRaw,
+  rawMeta: RustPaSignalRaw,
+  ctx: {
+    symbol: string;
+    timeframe: string;
+    htfTimeframe: string;
+    executionModel: ExecutionModel;
+    accountBalance: number;
+    riskPercent: number;
+    decimals: number;
+    confirmedBarTime: number;
+    currentPrice: number;
+    now: number;
+    rawLastBarTs: number;
+    exitBarIndex: number;
+    barsSinceConfirmation?: number;
+    maxBarsValid?: number;
+  },
+): PriceActionSignal {
+  const copy = buildLocalizedCandidateCopy(c, ctx.executionModel, ctx.decimals);
+  const scorecard = scorePriceActionSetup({
+    direction: c.direction,
+    htfBias: rawMeta.htfBias,
+    zoneFreshness: c.zoneFreshness,
+    candle: {
+      relativeAtr: rawMeta.relativeAtr,
+      closeThird: rawMeta.closeThird,
+      isDisplacement: rawMeta.isDisplacement,
+    },
+    hasLiquiditySweepOrDol: c.hasLiqOrDol,
+    isInKillzone: rawMeta.isInKz,
+    hasHighImpactNewsSoon: rawMeta.hasNews,
+    riskRewardRatio: c.rrRatio,
+  });
+
+  return finalizeSignalCandidate({
+    ...ctx,
+    setup: c.setup,
+    direction: c.direction,
+    entryPrice: c.entryPrice,
+    entryMin: c.entryMin,
+    entryMax: c.entryMax,
+    stopLoss: c.stopLoss,
+    takeProfit1: c.takeProfit1,
+    takeProfit2: c.takeProfit2,
+    invalidationEn: copy.invalidationEn,
+    invalidationVi: copy.invalidationVi,
+    notesVi: copy.notesVi,
+    notesEn: copy.notesEn,
+    scorecard,
+    htfBias: rawMeta.htfBias,
+    hasHighImpactNewsSoon: rawMeta.hasNews,
+  });
 }
 
 function tryNativePriceActionSignal(params: {
@@ -1519,12 +1591,10 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     return emptySignal("Không chọn được setup phù hợp", "Unable to select a valid setup", htfBias);
   }
 
-  // 7. Apply verified structural/ATR-adaptive 1R : 2R : 3R levels and balance-scaled volume
+  // 7-8. Apply verified structural/ATR-adaptive 1R : 2R : 3R levels and gatekeeper evaluation
   const direction = bestCandidate.direction;
   const entryPrice = bestCandidate.entryPrice;
   const stopLoss = bestLevels.stopLoss;
-  const tp1 = bestLevels.takeProfit1;
-  const tp2 = bestLevels.takeProfit2;
   const entryMin =
     direction === "buy"
       ? Number(Math.max(stopLoss, Math.min(bestCandidate.entryMin, entryPrice)).toFixed(decimals))
@@ -1534,212 +1604,38 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
       ? Number(Math.min(stopLoss, Math.max(bestCandidate.entryMax, entryPrice)).toFixed(decimals))
       : Number(Math.max(bestCandidate.entryMax, entryPrice).toFixed(decimals));
 
-  const slDist = Math.abs(entryPrice - stopLoss);
-  const tpDist = Math.abs(tp1 - entryPrice);
-  const actualRr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
-
-  const riskUsd = (accountBalance * riskPercent) / 100;
-  const lotSize = computeRiskBasedLotSize(symbol, entryPrice, stopLoss, riskUsd);
-
-  // 8. Gatekeeper & real-time execution status evaluation (Section 7.1, 8.2, 9.2)
-  // Blocks strictly counter-trend signals (htfScore === 0) and sub-8/9 setups from becoming executable
-  const isAQualified =
-    bestScorecard.grade === "A" &&
-    bestScorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
-    bestHtfScore >= 1 &&
-    actualRr >= 1.95 &&
-    !hasHighImpactNewsSoon;
-
-  let executionStatus: ExecutionStatus = "none";
-  let statusReasonVi = "";
-  let statusReasonEn = "";
-
-  const maxBars = input.maxBarsValid ?? 4;
-  const isExpired = typeof input.barsSinceConfirmation === "number" && input.barsSinceConfirmation > maxBars;
-
-  if (isAQualified) {
-    if (isExpired) {
-      executionStatus = "expired";
-      statusReasonVi = `Setup đã hết hạn (${input.barsSinceConfirmation}/${maxBars} nến sau khi đóng)`;
-      statusReasonEn = `Setup expired (${input.barsSinceConfirmation}/${maxBars} bars since confirmation)`;
-    } else if (direction === "buy") {
-      if (currentPrice <= stopLoss) {
-        executionStatus = "invalidated";
-        statusReasonVi = `Đã chạm mức cắt lỗ cấu trúc (${stopLoss.toFixed(decimals)})`;
-        statusReasonEn = `Structural stop loss breached (${stopLoss.toFixed(decimals)})`;
-      } else if (currentPrice >= tp1) {
-        executionStatus = "in_profit";
-        statusReasonVi = `Đã đạt mục tiêu lợi nhuận TP1 (${tp1.toFixed(decimals)})`;
-        statusReasonEn = `Take profit 1 target reached (${tp1.toFixed(decimals)})`;
-      } else if (currentPrice > entryMax + tpDist * 0.65) {
-        executionStatus = "chased";
-        statusReasonVi = "Không đuổi giá: nến đã chạy quá 65% quãng đường tới TP1 per Playbook 7.1";
-        statusReasonEn = "No chasing: price moved > 65% of the distance to TP1 per Playbook 7.1";
-      } else if (executionModel !== "confirmation" && currentPrice > entryMax) {
-        executionStatus = "pending";
-        statusReasonVi = "Đang chờ giá hồi về vùng Limit/Retest";
-        statusReasonEn = "Pending price pullback to Limit/Retest zone";
-      } else {
-        executionStatus = "in_zone";
-        statusReasonVi = "Giá hiện tại đang nằm trong vùng vào lệnh";
-        statusReasonEn = "Current price is inside valid entry zone";
-      }
-    } else {
-      // direction === "sell"
-      if (currentPrice >= stopLoss) {
-        executionStatus = "invalidated";
-        statusReasonVi = `Đã chạm mức cắt lỗ cấu trúc (${stopLoss.toFixed(decimals)})`;
-        statusReasonEn = `Structural stop loss breached (${stopLoss.toFixed(decimals)})`;
-      } else if (currentPrice <= tp1) {
-        executionStatus = "in_profit";
-        statusReasonVi = `Đã đạt mục tiêu lợi nhuận TP1 (${tp1.toFixed(decimals)})`;
-        statusReasonEn = `Take profit 1 target reached (${tp1.toFixed(decimals)})`;
-      } else if (currentPrice < entryMin - tpDist * 0.65) {
-        executionStatus = "chased";
-        statusReasonVi = "Không đuổi giá: nến đã chạy quá 65% quãng đường tới TP1 per Playbook 7.1";
-        statusReasonEn = "No chasing: price moved > 65% of the distance to TP1 per Playbook 7.1";
-      } else if (executionModel !== "confirmation" && currentPrice < entryMin) {
-        executionStatus = "pending";
-        statusReasonVi = "Đang chờ giá hồi về vùng Limit/Retest";
-        statusReasonEn = "Pending price pullback to Limit/Retest zone";
-      } else {
-        executionStatus = "in_zone";
-        statusReasonVi = "Giá hiện tại đang nằm trong vùng vào lệnh";
-        statusReasonEn = "Current price is inside valid entry zone";
-      }
-    }
-  }
-
-  let isExecutable = false;
-  let stance: "buy" | "sell" | "wait" = "wait";
-
-  if (isAQualified) {
-    if (executionStatus === "in_zone" || executionStatus === "pending") {
-      isExecutable = true;
-      stance = bestCandidate.direction;
-    } else {
-      // chased, invalidated, in_profit, expired
-      isExecutable = false;
-      stance = "wait";
-    }
-    if (statusReasonVi) {
-      bestCandidate.notesVi.unshift(statusReasonVi);
-      bestCandidate.notesEn.unshift(statusReasonEn);
-    }
-  }
-
-  const { pipMultiplier } = getPipMetrics(symbol);
-  let outcome: SignalOutcome | undefined = undefined;
-
-  if (isAQualified) {
-    const hitTime = rawLastBar ? rawLastBar.timestamp : now;
-    const exitBarIndex = rawBars.length - 1;
-
-    if (executionStatus === "in_profit") {
-      const pips = direction === "buy"
-        ? Number(((tp1 - entryPrice) * pipMultiplier).toFixed(1))
-        : Number(((entryPrice - tp1) * pipMultiplier).toFixed(1));
-      outcome = {
-        status: "TP1_HIT",
-        direction,
-        hitPrice: tp1,
-        hitTime,
-        pnlR: actualRr,
-        pips,
-        exitBarIndex,
-      };
-    } else if (executionStatus === "invalidated") {
-      const pips = direction === "buy"
-        ? Number(((stopLoss - entryPrice) * pipMultiplier).toFixed(1))
-        : Number(((entryPrice - stopLoss) * pipMultiplier).toFixed(1));
-      outcome = {
-        status: "SL_HIT",
-        direction,
-        hitPrice: stopLoss,
-        pnlR: -1.0,
-        pips,
-        exitBarIndex,
-      };
-    } else if (executionStatus === "chased") {
-      outcome = {
-        status: "CHASED",
-        direction,
-        hitTime,
-        exitBarIndex,
-      };
-    } else if (executionStatus === "expired") {
-      outcome = {
-        status: "EXPIRED",
-        direction,
-        hitTime,
-        pnlR: 0,
-        exitBarIndex,
-      };
-    } else if (executionStatus === "in_zone") {
-      const currentDeltaPips = direction === "buy"
-        ? Number(((currentPrice - entryPrice) * pipMultiplier).toFixed(1))
-        : Number(((entryPrice - currentPrice) * pipMultiplier).toFixed(1));
-      outcome = {
-        status: "ACTIVE",
-        direction,
-        hitPrice: currentPrice,
-        pnlR: slDist > 0 ? Number((((currentPrice - entryPrice) / slDist) * (direction === "buy" ? 1 : -1)).toFixed(2)) : 0,
-        pips: currentDeltaPips,
-        exitBarIndex,
-      };
-    } else if (executionStatus === "pending") {
-      outcome = {
-        status: "PENDING",
-        direction,
-        pnlR: 0,
-      };
-    }
-  }
-
-  const setupMeta = SETUP_METADATA[bestCandidate.setup];
-
   const winnerSetup = bestCandidate.setup;
-  const result: PriceActionSignal = {
-    symbol,
-    timeframe,
-    htfTimeframe,
-    stance,
+  const result = finalizeSignalCandidate({
     setup: bestCandidate.setup,
-    setupNameVi: setupMeta.vi,
-    setupNameEn: setupMeta.en,
-    executionModel,
-    executionStatus,
-    confirmedBarTime,
+    direction,
     entryPrice,
     entryMin,
     entryMax,
     stopLoss,
-    takeProfit1: tp1,
-    takeProfit2: tp2,
-    rrRatio: actualRr,
-    invalidation: executionStatus === "invalidated" && statusReasonEn ? statusReasonEn : bestCandidate.invalidationEn,
-    invalidationVi: executionStatus === "invalidated" && statusReasonVi ? statusReasonVi : bestCandidate.invalidationVi,
-    lotSize,
-    riskUsd,
-    riskPercent,
-    accountBalance,
-    scorecard: {
-      ...bestScorecard,
-      setupName: setupMeta.en,
-      entryPrice,
-      stopLoss,
-      takeProfit: tp1,
-      riskRewardRatio: actualRr,
-      htfTimeframe,
-      htfBias,
-      executable: isExecutable,
-    },
-    executable: isExecutable,
+    takeProfit1: bestLevels.takeProfit1,
+    takeProfit2: bestLevels.takeProfit2,
+    invalidationEn: bestCandidate.invalidationEn,
+    invalidationVi: bestCandidate.invalidationVi,
     notesVi: bestCandidate.notesVi,
     notesEn: bestCandidate.notesEn,
-    timestamp: now,
-    outcome,
-  };
+    scorecard: bestScorecard,
+    htfBias,
+    hasHighImpactNewsSoon,
+    symbol,
+    timeframe,
+    htfTimeframe,
+    executionModel,
+    accountBalance,
+    riskPercent,
+    decimals,
+    confirmedBarTime,
+    currentPrice,
+    now,
+    rawLastBarTs: rawLastBar ? rawLastBar.timestamp : now,
+    exitBarIndex: rawBars.length - 1,
+    barsSinceConfirmation: input.barsSinceConfirmation,
+    maxBarsValid: input.maxBarsValid,
+  });
 
   if (!input.onlySetup) {
     const losers = [...new Set(candidates.map((c) => c.setup))].filter((x) => x !== winnerSetup);
