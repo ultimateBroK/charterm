@@ -107,6 +107,14 @@ fn infer_bias(smc: &IctSmcResult) -> &'static str {
             _ => "neutral",
         };
     }
+    if let Some(ref pd) = smc.premium_discount {
+        if pd.zone == "discount" && pd.position < 0.4 {
+            return "bullish";
+        }
+        if pd.zone == "premium" && pd.position > 0.6 {
+            return "bearish";
+        }
+    }
     "neutral"
 }
 
@@ -118,12 +126,14 @@ fn compute_mtf_summary(
 ) -> MtfSummary {
     let htf_bias = infer_bias(htf);
     let ltf_bias = infer_bias(ltf);
-    let confluence = if htf_bias == "neutral" || ltf_bias == "neutral" {
-        "partial"
-    } else if htf_bias == ltf_bias {
-        "aligned"
+    let confluence = if htf_bias == "bullish" && ltf_bias == "bullish" {
+        "aligned_bull"
+    } else if htf_bias == "bearish" && ltf_bias == "bearish" {
+        "aligned_bear"
+    } else if htf_bias == "neutral" && ltf_bias == "neutral" {
+        "neutral"
     } else {
-        "conflicting"
+        "mixed"
     };
     let htf_zone = htf.premium_discount.as_ref().map(|p| p.zone.to_string());
     let htf_position = htf.premium_discount.as_ref().map(|p| p.position);
@@ -204,13 +214,7 @@ pub async fn get_desk_smc(
     let htf_fut = async {
         if let Some(ref h) = htf_tf {
             if need_htf {
-                let htf_lb = if h == "d1" {
-                    60
-                } else if h == "h4" {
-                    30
-                } else {
-                    21
-                };
+                let htf_lb = desk_analyze_lookback(h);
                 return fetch_forex_series(
                     &state.forex_cache,
                     &state.candle_db,

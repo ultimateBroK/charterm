@@ -1,3 +1,4 @@
+use crate::market::instruments::resolve_symbol;
 use crate::market::interpret::{run_interpret, InterpretInput};
 use crate::state::AppState;
 use axum::extract::State;
@@ -11,17 +12,24 @@ pub async fn post_desk_interpret(
     State(state): State<Arc<AppState>>,
     Json(input): Json<InterpretInput>,
 ) -> Response {
-    let valid_symbol = input.symbol.as_deref().is_some_and(|s| !s.trim().is_empty());
+    let valid_symbol = input
+        .symbol
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.len() <= 32)
+        .and_then(resolve_symbol)
+        .is_some();
     let valid_tf = input
         .timeframe
         .as_deref()
-        .is_some_and(|s| !s.trim().is_empty());
-    let valid_last = input.last.is_some_and(f64::is_finite);
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty() && s.len() <= 16);
+    let valid_last = input.last.is_some_and(|v| v.is_finite() && v > 0.0);
     if !valid_symbol || !valid_tf || !valid_last || input.smc.is_none() {
         return (
             StatusCode::BAD_REQUEST,
             Json(json!({
-                "error": "Missing symbol, timeframe, last, or smc payload",
+                "error": "Missing or invalid symbol, timeframe, last, or smc payload",
                 "code": "VALIDATION"
             })),
         )

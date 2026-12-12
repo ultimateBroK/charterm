@@ -73,7 +73,13 @@ async fn price_action_signal_and_backtest_work_on_get_and_post() {
     assert_eq!(sig_resp.status(), reqwest::StatusCode::OK);
     let sig: serde_json::Value = sig_resp.json().await.unwrap();
     assert_eq!(sig["success"], true);
-    assert!(sig["data"]["htfBias"].is_string());
+    assert_eq!(sig["data"]["symbol"], "XAUUSD");
+    assert!(matches!(sig["data"]["stance"].as_str(), Some("buy" | "sell" | "wait")));
+    assert!(sig["data"]["setupNameVi"].is_string());
+    assert!(sig["data"]["executionStatus"].is_string());
+    assert_eq!(sig["data"]["scorecard"]["maxPossibleScore"], 9);
+    assert_eq!(sig["data"]["scorecard"]["items"].as_array().unwrap().len(), 7);
+    assert!(sig["data"]["executable"].is_boolean());
 
     let bt_get: serde_json::Value = client
         .get(format!(
@@ -86,8 +92,27 @@ async fn price_action_signal_and_backtest_work_on_get_and_post() {
         .await
         .unwrap();
     assert_eq!(bt_get["success"], true);
+    assert_eq!(bt_get["data"]["symbol"], "XAUUSD");
     assert!(bt_get["data"]["totalCandles"].as_u64().unwrap() >= 50);
     assert!(bt_get["data"]["equityCurve"].is_array());
+    if let Some(first_sb) = bt_get["data"]["setupBreakdown"].as_array().and_then(|a| a.first()) {
+        assert!(first_sb["nameVi"].is_string());
+    }
+
+    // Asset-class sizing & engine parameters parity (XAGUSD, ETHUSD, US500)
+    let eth_cfg = charterm_server::market::pa_config::build_pa_config(
+        "ETHUSD",
+        "m15",
+        "h4",
+        10_000.0,
+        0.5,
+        charterm_core::price_action::ExecModel::Confirmation,
+        false,
+    );
+    assert!((eth_cfg.spread_points - 0.5).abs() < 1e-6);
+    assert!((eth_cfg.early_be_r - 1.2).abs() < 1e-6);
+    assert_eq!(eth_cfg.min_window_size, 20);
+    assert_eq!(eth_cfg.ltf_swing_len, 5);
 
     let bt_post: serde_json::Value = client
         .post(format!("http://{addr}/api/desk/price-action-backtest"))

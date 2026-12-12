@@ -76,11 +76,17 @@ async fn desk_smc_returns_in_process_ict_analysis_and_mtf_confluence() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["kind"], "forex_smc");
     assert_eq!(body["symbol"], "XAUUSD");
+    assert_eq!(body["swingLength"], 10);
     assert!(body["structure"].is_array());
     assert!(body["fvg"].is_array());
     assert!(body["orderBlocks"].is_array());
     assert!(body["liquidity"].is_array());
     assert!(body["premiumDiscount"]["zone"].is_string());
     assert_eq!(body["mtf"]["htfTimeframe"], "h4");
+    let conf = body["mtf"]["confluence"].as_str().unwrap();
+    assert!(
+        matches!(conf, "aligned_bull" | "aligned_bear" | "mixed" | "neutral"),
+        "unexpected confluence: {conf}"
+    );
     assert!(body["modelBrief"].as_str().unwrap().contains("XAUUSD"));
 }

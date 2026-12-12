@@ -78,7 +78,7 @@ async fn smc_quant_get_and_post_scan_and_backtest_with_custom_bars() {
             "symbol": "XAUUSD",
             "action": "backtest",
             "bars": custom_bars,
-            "options": { "rrRatio": 2.5, "riskPercent": 1.0 }
+            "options": { "rrRatio": 2.5, "riskPercent": 1.0, "initialBalance": 0 }
         }))
         .send()
         .await
@@ -87,4 +87,22 @@ async fn smc_quant_get_and_post_scan_and_backtest_with_custom_bars() {
     let bt_json: serde_json::Value = bt_resp.json().await.unwrap();
     assert_eq!(bt_json["success"], true);
     assert!(bt_json["data"]["equityCurve"].is_array());
+    assert!(bt_json["data"]["netProfitPercent"].is_f64());
+
+    // Too few custom bars (< 20) rejected with 400; top-level swingLength respected on scan
+    let short_err = client
+        .post(format!("http://{addr}/api/desk/smc-quant"))
+        .json(&json!({ "action": "scan", "bars": custom_bars[..5] }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(short_err.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    let top_sl = client
+        .post(format!("http://{addr}/api/desk/smc-quant"))
+        .json(&json!({ "action": "scan", "swingLength": 8, "bars": custom_bars }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(top_sl.status(), reqwest::StatusCode::OK);
 }

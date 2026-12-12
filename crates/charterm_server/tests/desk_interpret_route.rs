@@ -11,8 +11,9 @@ use tokio::net::TcpListener;
 #[tokio::test]
 async fn interpret_validates_payload_calls_llm_and_falls_back_gracefully() {
     let llm_mock = Router::new().route(
-        "/chat/completions",
+        "/v1/chat/completions",
         post(|| async {
+            // Return markdown fenced JSON + active tradePlan while preScore coerces signal to wait
             let content = json!({
                 "signal": "buy",
                 "confidence": "high",
@@ -35,7 +36,7 @@ async fn interpret_validates_payload_calls_llm_and_falls_back_gracefully() {
                 }
             });
             Json(json!({
-                "choices": [{ "message": { "content": content.to_string() } }]
+                "choices": [{ "message": { "content": format!("```json\n{}\n```", content) } }]
             }))
         }),
     );
@@ -62,12 +63,13 @@ async fn interpret_validates_payload_calls_llm_and_falls_back_gracefully() {
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let bad = client
         .post(format!("http://{addr}/api/desk/interpret"))
-        .json(&json!({ "symbol": "XAUUSD" }))
+        .json(&json!({ "symbol": "XAUUSD", "timeframe": "h1", "last": -1.0, "smc": {} }))
         .send()
         .await
         .unwrap();
     assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
 
+    // Case A: strong bullish net >= 1.5 + score >= 65 -> buy with active plan & full InterpretSignalResult fields
     let ok = client
         .post(format!("http://{addr}/api/desk/interpret"))
         .json(&json!({
@@ -80,7 +82,8 @@ async fn interpret_validates_payload_calls_llm_and_falls_back_gracefully() {
             "smc": {
                 "structure": [{ "type": "bos", "direction": "bull", "level": 2650.0 }],
                 "fvg": [{ "direction": "bull", "top": 2648.0, "bottom": 2642.0, "mitigated": false }],
-                "premiumDiscount": { "zone": "discount", "position": 0.32 }
+                "premiumDiscount": { "zone": "discount", "position": 0.32 },
+                "mtf": { "htfTimeframe": "h4", "htfBias": "bullish", "ltfBias": "bullish", "confluence": "aligned_bull" }
             }
         }))
         .send()
@@ -89,9 +92,44 @@ async fn interpret_validates_payload_calls_llm_and_falls_back_gracefully() {
     assert_eq!(ok.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = ok.json().await.unwrap();
     assert_eq!(body["signal"], "buy");
-    assert_eq!(body["headline"], "XAUUSD Bullish MTF Alignment");
+    assert_eq!(body["symbol"], "XAUUSD");
+    assert!(body["tierInfo"]["tier"].is_string());
+    assert!(body["priceActionScorecard"]["maxPossibleScore"] == 9);
+    assert!(body["preScore"]["factors"].is_array());
     assert_eq!(body["fallback"], false);
-    assert!(body["preScore"]["score"].as_i64().is_some());
+
+    // Case B: pre.net >= 1.5 in weak_buy band (score ~60) overrides LLM "buy" to "wait" AND clears active tradePlan targets
+    let coerced = client
+        .post(format!("http://{addr}/api/desk/interpret"))
+        .json(&json!({
+            "symbol": "XAUUSD",
+            "timeframe": "h1",
+            "last": 2652.5,
+            "trend": "up",
+            "locale": "vi",
+            "indicators": {
+                "pivot": { "pivot": 2645.0 },
+                "sr": { "supports": [2640.0], "resistances": [2660.0] }
+            },
+            "sessions": { "active": "london" },
+            "smc": {
+                "structure": [{ "type": "mss", "direction": "bull", "level": 2650.0 }],
+                "fvg": [{ "direction": "bull", "mitigated": false }],
+                "orderBlocks": [{ "status": "active", "direction": "bull" }],
+                "premiumDiscount": { "zone": "premium", "position": 0.72 },
+                "mtf": { "htfTimeframe": "h4", "htfBias": "bearish", "ltfBias": "bearish", "confluence": "aligned_bear" }
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json::<serde_json::Value>()
+        .await
+        .unwrap();
+    assert_eq!(coerced["signal"], "wait");
+    assert_eq!(coerced["tradePlan"]["entryZone"], "N/A");
+    assert_eq!(coerced["tradePlan"]["invalidation"], "N/A");
+    assert_eq!(coerced["tradePlan"]["targets"].as_array().unwrap().len(), 0);
 
     // Fallback when LLM upstream is unreachable
     let mut state2 = AppState::for_test(
