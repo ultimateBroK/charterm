@@ -37,6 +37,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             get(routes::desk_session::get_desk_session),
         )
         .route(
+            "/api/desk/calendar",
+            get(routes::desk_calendar::get_desk_calendar),
+        )
+        .route(
             "/api/desk/candle-stream",
             get(routes::candle_stream::get_candle_stream),
         )

@@ -1,5 +1,6 @@
 pub mod candle_stream;
 pub mod desk_cache;
+pub mod desk_calendar;
 pub mod desk_series;
 pub mod desk_session;
 pub mod models;

@@ -1,6 +1,7 @@
 use crate::db::candle_db::CandleDb;
 use crate::db::main_db::MainDb;
 use crate::market::cache::ForexCache;
+use crate::market::calendar::{CalendarEndpoints, CalendarUpstreamResult};
 use crate::market::feed_hub::MarketFeedHub;
 use crate::market::gate_client::GateRestClient;
 use crate::mt5::worker::Mt5BackgroundWorker;
@@ -77,6 +78,8 @@ pub struct AppState {
     pub feed_hub: Arc<MarketFeedHub>,
     pub forex_cache: Arc<ForexCache>,
     pub gate_rest: GateRestClient,
+    pub calendar_stale: Mutex<HashMap<String, CalendarUpstreamResult>>,
+    pub calendar_endpoints: CalendarEndpoints,
 }
 
 impl AppState {
@@ -103,6 +106,8 @@ impl AppState {
             feed_hub,
             forex_cache,
             gate_rest,
+            calendar_stale: Mutex::new(HashMap::new()),
+            calendar_endpoints: CalendarEndpoints::default(),
         }
     }
 
