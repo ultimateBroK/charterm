@@ -5,6 +5,7 @@ use crate::market::calendar::{CalendarEndpoints, CalendarUpstreamResult};
 use crate::market::feed_hub::MarketFeedHub;
 use crate::market::gate_client::GateRestClient;
 use crate::mt5::worker::Mt5BackgroundWorker;
+use crate::tts::TtsManager;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use parking_lot::Mutex;
@@ -80,6 +81,7 @@ pub struct AppState {
     pub gate_rest: GateRestClient,
     pub calendar_stale: Mutex<HashMap<String, CalendarUpstreamResult>>,
     pub calendar_endpoints: CalendarEndpoints,
+    pub tts: Arc<TtsManager>,
 }
 
 impl AppState {
@@ -91,6 +93,7 @@ impl AppState {
         root_dir: PathBuf,
         http: reqwest::Client,
     ) -> Self {
+        let tts = Arc::new(TtsManager::discover(&root_dir));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
         let feed_hub = MarketFeedHub::new(mt5_worker.clone(), http.clone());
         let forex_cache = Arc::new(ForexCache::new());
@@ -108,6 +111,7 @@ impl AppState {
             gate_rest,
             calendar_stale: Mutex::new(HashMap::new()),
             calendar_endpoints: CalendarEndpoints::default(),
+            tts,
         }
     }
 
