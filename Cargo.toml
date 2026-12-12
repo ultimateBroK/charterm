@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/charterm_core", "crates/charterm_ws_bridge", "crates/charterm_news", "crates/charterm_tts", "crates/charterm_julia"]
+members = ["crates/charterm_core", "crates/charterm_ws_bridge", "crates/charterm_news", "crates/charterm_tts", "crates/charterm_julia", "crates/charterm_server"]
 resolver = "2"
 
 [profile.release]
