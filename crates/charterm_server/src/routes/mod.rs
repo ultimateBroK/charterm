@@ -11,6 +11,8 @@ pub mod desk_smc_quant;
 pub mod desk_watchlist;
 pub mod models;
 pub mod mt5;
+pub mod mt5_risk_guard;
+pub mod mt5_webhook;
 pub mod prefs;
 pub mod storage;
 pub mod tts;

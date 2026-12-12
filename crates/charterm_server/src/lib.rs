@@ -90,6 +90,15 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/mt5/account", get(routes::mt5::get_mt5_account))
         .route("/api/mt5/price", get(routes::mt5::get_mt5_price))
         .route("/api/mt5/events", get(routes::mt5::get_mt5_events))
+        .route(
+            "/api/mt5/risk-guard",
+            get(routes::mt5_risk_guard::get_mt5_risk_guard)
+                .post(routes::mt5_risk_guard::post_mt5_risk_guard),
+        )
+        .route(
+            "/api/mt5/webhook",
+            post(routes::mt5_webhook::post_mt5_webhook),
+        )
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)

@@ -151,6 +151,40 @@ pub fn forbidden_response(message: Option<&str>) -> Response {
     api_error(StatusCode::FORBIDDEN, "FORBIDDEN", msg)
 }
 
+pub fn verify_webhook_secret_with_pin(
+    headers: &HeaderMap,
+    peer_ip: Option<IpAddr>,
+    secret_env: Option<&str>,
+) -> bool {
+    let expected = secret_env.map(str::trim).filter(|s| !s.is_empty());
+    let Some(secret) = expected else {
+        let env_pin = std::env::var("LAN_ACCESS_PIN").ok();
+        return verify_lan_access_with_peer(headers, peer_ip, env_pin.as_deref()).authorized;
+    };
+    let header_secret = headers
+        .get("x-webhook-secret")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let bearer_secret = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .and_then(|s| s.strip_prefix("Bearer ").map(str::trim))
+        .filter(|s| !s.is_empty());
+    header_secret.or(bearer_secret) == Some(secret)
+}
+
+pub fn verify_webhook_secret_req(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> bool {
+    let secret = std::env::var("MT5_WEBHOOK_SECRET").ok();
+    verify_webhook_secret_with_pin(headers, peer_ip, secret.as_deref())
+}
+
+pub fn unauthorized_response(message: Option<&str>) -> Response {
+    let msg = message.unwrap_or("Invalid webhook secret or unauthorized request.");
+    api_error(StatusCode::UNAUTHORIZED, "UNAUTHORIZED", msg)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

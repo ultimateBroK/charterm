@@ -23,6 +23,17 @@ pub struct WorkerSnapshot {
     pub last_checked: String,
     pub endpoint_statuses: Vec<McpEndpointStatus>,
     pub last_error: Option<String>,
+    pub server_offset_hours: Option<f64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WebhookApplyStats {
+    pub success: bool,
+    pub opened_trades_notified: usize,
+    pub closed_trades_notified: usize,
+    pub sl_tp_modified_notified: usize,
+    pub margin_call_notified: bool,
 }
 
 #[derive(Default)]
@@ -212,5 +223,81 @@ impl Mt5BackgroundWorker {
         snap.last_checked = now_iso;
         snap.last_error = None;
         true
+    }
+
+    pub async fn apply_webhook_payload(
+        &self,
+        mut account: Mt5AccountSummary,
+        positions: Vec<Mt5Position>,
+        history: Vec<Mt5HistoryTrade>,
+        server_offset_hours: Option<f64>,
+    ) -> WebhookApplyStats {
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let mut inner = self.loop_state.lock().await;
+
+        let effective_history = {
+            let prev_snap = self.snapshot.read();
+            if !history.is_empty() {
+                history
+            } else {
+                prev_snap.history.clone()
+            }
+        };
+
+        if !effective_history.is_empty() {
+            let total_realized: f64 = effective_history
+                .iter()
+                .map(|h| h.profit + h.swap + h.commission)
+                .sum();
+            let realized_round = (total_realized * 100.0).round() / 100.0;
+            account.total_realized_profit = Some(realized_round);
+            account.initial_balance =
+                Some(((account.balance - total_realized) * 100.0).round() / 100.0);
+        }
+        account.last_updated = now_iso.clone();
+
+        let next_login = Some(account.login);
+        if inner.last_login.is_some() && inner.last_login != next_login {
+            inner.prev_positions = None;
+            inner.diff_state = TradeDiffState::default();
+        }
+        inner.last_login = next_login;
+
+        let prev_positions = inner.prev_positions.take();
+        let events = detect_mt5_trade_events(
+            prev_positions.as_deref(),
+            &positions,
+            &effective_history,
+            &mut inner.diff_state,
+            now_ms,
+        );
+        inner.prev_positions = Some(positions.clone());
+
+        if !events.is_empty() {
+            self.event_bus.publish(events);
+        }
+
+        let mut snap = self.snapshot.write();
+        snap.connected = true;
+        if snap.endpoint.is_empty() {
+            snap.endpoint = "webhook".to_string();
+        }
+        snap.account = Some(account);
+        snap.positions = positions;
+        snap.history = effective_history;
+        snap.last_checked = now_iso;
+        snap.last_error = None;
+        if server_offset_hours.is_some() {
+            snap.server_offset_hours = server_offset_hours;
+        }
+
+        WebhookApplyStats {
+            success: true,
+            opened_trades_notified: 0,
+            closed_trades_notified: 0,
+            sl_tp_modified_notified: 0,
+            margin_call_notified: false,
+        }
     }
 }
