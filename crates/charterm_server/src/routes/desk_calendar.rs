@@ -13,10 +13,12 @@ use std::sync::Arc;
 pub struct DeskCalendarQuery {
     pub scope: Option<String>,
     pub currencies: Option<String>,
+    #[serde(alias = "impact")]
     pub min_impact: Option<String>,
     pub limit: Option<usize>,
     pub source: Option<String>,
     pub refresh: Option<String>,
+    pub bypass_cache: Option<String>,
     pub week_offset: Option<i32>,
 }
 
@@ -33,7 +35,8 @@ pub async fn get_desk_calendar(
         .filter(|s| !s.is_empty())
         .map(str::to_string)
         .collect();
-    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
+    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
+        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
 
     match build_desk_calendar(
         &state.http,

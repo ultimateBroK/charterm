@@ -66,8 +66,24 @@ pub fn gate_interval(tf: &str) -> &'static str {
         "h12" => "12h",
         "d1" => "1d",
         "w1" => "7d",
+        "mn" => "30d",
         _ => "1h",
     }
+}
+
+fn chunk_is_hard_closed(symbol: &str, start_ms: i64, end_ms: i64, step_ms: i64) -> bool {
+    if end_ms <= start_ms || step_ms > 14_400_000 {
+        return false;
+    }
+    let probe_step = step_ms.clamp(60_000, 3_600_000);
+    let mut cursor = start_ms;
+    while cursor < end_ms {
+        if !is_candle_interval_hard_closed(symbol, cursor, step_ms) {
+            return false;
+        }
+        cursor += probe_step;
+    }
+    true
 }
 
 impl GateRestClient {
@@ -96,14 +112,70 @@ impl GateRestClient {
         limit: usize,
     ) -> Result<Vec<CandleBar>, String> {
         let info = pair_info(symbol);
+        let tf = normalize_timeframe(timeframe);
+        let step_ms = timeframe_ms(&tf).max(60_000);
+
+        if let (Some(f), Some(t)) = (from_ms, to_ms) {
+            if t > f {
+                let max_bars_per_chunk: i64 = if info.is_crypto && info.gate_spot_pair.is_some() {
+                    900
+                } else {
+                    450
+                };
+                let span_ms = step_ms.saturating_mul(max_bars_per_chunk);
+                if t - f > span_ms {
+                    let mut all = Vec::new();
+                    let mut cursor = f;
+                    while cursor < t {
+                        let chunk_end = (cursor + span_ms).min(t);
+                        let chunk = if info.is_crypto {
+                            if let Some(spot_pair) = info.gate_spot_pair {
+                                self.fetch_spot_klines(
+                                    spot_pair,
+                                    &tf,
+                                    Some(cursor),
+                                    Some(chunk_end),
+                                    limit,
+                                )
+                                .await?
+                            } else {
+                                self.fetch_tradfi_klines(
+                                    &info.symbol,
+                                    &tf,
+                                    Some(cursor),
+                                    Some(chunk_end),
+                                    limit,
+                                )
+                                .await?
+                            }
+                        } else {
+                            self.fetch_tradfi_klines(
+                                &info.symbol,
+                                &tf,
+                                Some(cursor),
+                                Some(chunk_end),
+                                limit,
+                            )
+                            .await?
+                        };
+                        all.extend(chunk);
+                        cursor = chunk_end;
+                    }
+                    all.sort_by_key(|b| b.timestamp);
+                    all.dedup_by_key(|b| b.timestamp);
+                    return Ok(all);
+                }
+            }
+        }
+
         if info.is_crypto {
             if let Some(spot_pair) = info.gate_spot_pair {
                 return self
-                    .fetch_spot_klines(spot_pair, timeframe, from_ms, to_ms, limit)
+                    .fetch_spot_klines(spot_pair, &tf, from_ms, to_ms, limit)
                     .await;
             }
         }
-        self.fetch_tradfi_klines(&info.symbol, timeframe, from_ms, to_ms, limit)
+        self.fetch_tradfi_klines(&info.symbol, &tf, from_ms, to_ms, limit)
             .await
     }
 
@@ -157,6 +229,9 @@ impl GateRestClient {
             if let (Some(ts), Some(o), Some(h), Some(l), Some(c)) =
                 (ts_raw, open, high, low, close)
             {
+                if ts <= 0 {
+                    continue;
+                }
                 if let Some((ro, rh, rl, rc)) = sanitize_ohlc_values(o, h, l, c) {
                     out.push(CandleBar {
                         timestamp: to_unix_millis(ts),
@@ -185,7 +260,7 @@ impl GateRestClient {
         let tf = normalize_timeframe(timeframe);
         let step_ms = timeframe_ms(&tf);
         if let (Some(f), Some(t)) = (from_ms, to_ms) {
-            if t > f && t - f <= step_ms && is_candle_interval_hard_closed(symbol, f, step_ms) {
+            if chunk_is_hard_closed(symbol, f, t, step_ms) {
                 return Ok(Vec::new());
             }
         }
@@ -223,6 +298,11 @@ impl GateRestClient {
             .json()
             .await
             .map_err(|e| format!("Gate TradFi parse failed: {e}"))?;
+        if let Some(label) = val.get("label").and_then(|v| v.as_str()) {
+            if !label.is_empty() {
+                return Err(format!("Gate TradFi API error: {label}"));
+            }
+        }
         let items_val = if val.is_array() {
             val
         } else if let Some(list) = val.get("list") {
@@ -236,6 +316,9 @@ impl GateRestClient {
             .map_err(|e| format!("Gate TradFi items decode failed: {e}"))?;
         let mut out = Vec::with_capacity(items.len());
         for item in items {
+            if item.time <= 0 {
+                continue;
+            }
             if let (Some(o), Some(h), Some(l), Some(c)) = (
                 item.open.as_f64(),
                 item.high.as_f64(),

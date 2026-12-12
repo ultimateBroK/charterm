@@ -14,12 +14,14 @@ use std::sync::Arc;
 #[serde(rename_all = "camelCase")]
 pub struct DeskSeriesQuery {
     pub symbol: Option<String>,
+    #[serde(alias = "tf")]
     pub timeframe: Option<String>,
     pub lookback_days: Option<i64>,
     pub limit: Option<usize>,
     pub before_ts: Option<i64>,
     pub source: Option<String>,
     pub refresh: Option<String>,
+    pub bypass_cache: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -147,7 +149,8 @@ pub async fn get_desk_series(
 ) -> Response {
     let symbol = q.symbol.unwrap_or_else(|| "XAUUSD".to_string());
     let timeframe = q.timeframe.unwrap_or_else(|| "h1".to_string());
-    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
+    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
+        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
 
     match fetch_forex_series(
         &state.forex_cache,

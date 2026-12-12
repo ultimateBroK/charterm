@@ -1,14 +1,18 @@
 use crate::market::cache::ForexCache;
-use crate::market::instruments::all_known_pairs;
+use crate::market::instruments::{all_known_pairs, to_gate_tradfi_symbol};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CatalogItem {
+pub struct SourceSymbolItem {
     pub symbol: String,
+    pub provider_symbol: String,
     pub label: String,
-    pub category: String,
+    pub asset_class: String,
     pub decimals: u32,
+    pub source: String,
+    pub market_type: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -16,11 +20,13 @@ pub struct CatalogItem {
 pub struct SourceCatalogResponse {
     pub source: String,
     pub total: usize,
-    pub items: Vec<CatalogItem>,
-    pub fetched_at: String,
+    pub counts_by_class: HashMap<String, usize>,
+    pub symbols: Vec<SourceSymbolItem>,
+    pub scanned_at: String,
+    pub cached: bool,
 }
 
-fn categorize(symbol: &str, is_crypto: bool) -> &'static str {
+fn asset_class_of(symbol: &str, is_crypto: bool) -> &'static str {
     if is_crypto {
         "crypto"
     } else if symbol.starts_with("XAU")
@@ -28,14 +34,14 @@ fn categorize(symbol: &str, is_crypto: bool) -> &'static str {
         || symbol.starts_with("XPT")
         || symbol.starts_with("XPD")
     {
-        "metals"
+        "metal"
     } else if symbol.starts_with("XTI") || symbol.starts_with("XBR") {
-        "commodities"
+        "commodity"
     } else if matches!(
         symbol,
-        "NAS100" | "US30" | "SPX500" | "GER40" | "UK100" | "JPN225" | "USIDX"
+        "NAS100" | "US30" | "US500" | "GER40" | "UK100" | "JPN225" | "USIDX"
     ) {
-        "indices"
+        "index"
     } else {
         "forex"
     }
@@ -49,25 +55,54 @@ pub fn build_source_catalog(
     let key = format!("catalog:{source}");
     if !force_refresh {
         if let Some(hit) = cache.get(&key) {
-            if let Ok(parsed) = serde_json::from_value::<SourceCatalogResponse>(hit) {
+            if let Ok(mut parsed) = serde_json::from_value::<SourceCatalogResponse>(hit) {
+                parsed.cached = true;
                 return parsed;
             }
         }
     }
-    let items: Vec<CatalogItem> = all_known_pairs()
+
+    let mut counts_by_class: HashMap<String, usize> = [
+        ("metal", 0),
+        ("forex", 0),
+        ("index", 0),
+        ("commodity", 0),
+        ("equity", 0),
+        ("crypto", 0),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), v))
+    .collect();
+
+    let symbols: Vec<SourceSymbolItem> = all_known_pairs()
         .iter()
-        .map(|p| CatalogItem {
-            symbol: p.symbol.to_string(),
-            label: p.label.to_string(),
-            category: categorize(p.symbol, p.is_crypto).to_string(),
-            decimals: p.decimals,
+        .map(|p| {
+            let ac = asset_class_of(p.symbol, p.is_crypto);
+            *counts_by_class.entry(ac.to_string()).or_insert(0) += 1;
+            let provider_symbol = p
+                .gate_spot_pair
+                .map(str::to_string)
+                .unwrap_or_else(|| to_gate_tradfi_symbol(p.symbol));
+            let market_type = if p.is_crypto { "spot" } else { "tradfi" };
+            SourceSymbolItem {
+                symbol: p.symbol.to_string(),
+                provider_symbol,
+                label: p.label.to_string(),
+                asset_class: ac.to_string(),
+                decimals: p.decimals,
+                source: source.to_string(),
+                market_type: market_type.to_string(),
+            }
         })
         .collect();
+
     let res = SourceCatalogResponse {
         source: source.to_string(),
-        total: items.len(),
-        items,
-        fetched_at: chrono::Utc::now().to_rfc3339(),
+        total: symbols.len(),
+        counts_by_class,
+        symbols,
+        scanned_at: chrono::Utc::now().to_rfc3339(),
+        cached: false,
     };
     if let Ok(val) = serde_json::to_value(&res) {
         cache.set(key, val, 120_000);

@@ -76,7 +76,7 @@ async fn desk_calendar_fetches_tradingview_and_serves_stale_on_outage() {
     fail.store(true, Ordering::SeqCst);
     let stale: serde_json::Value = client
         .get(format!(
-            "http://{addr}/api/desk/calendar?scope=week&refresh=true"
+            "http://{addr}/api/desk/calendar?scope=week&bypassCache=true"
         ))
         .send()
         .await
@@ -86,4 +86,92 @@ async fn desk_calendar_fetches_tradingview_and_serves_stale_on_outage() {
         .unwrap();
     assert_eq!(stale["stale"], true);
     assert_eq!(stale["events"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn desk_calendar_biquote_importance_and_fxempire_pagination() {
+    use axum::extract::Query;
+    use std::collections::HashMap;
+    let mock = Router::new()
+        .route(
+            "/biq",
+            get(|Query(q): Query<HashMap<String, String>>| async move {
+                assert!(q.contains_key("from") && q.contains_key("to"));
+                let at = chrono::Utc::now().to_rfc3339();
+                Json(json!({
+                    "data": [{
+                        "name": "NFP Payrolls",
+                        "countryCode": "US",
+                        "time": at,
+                        "importance": "high",
+                        "actual": 250,
+                        "multiplier": "thousands"
+                    }]
+                }))
+            }),
+        )
+        .route(
+            "/fxe",
+            get(|Query(q): Query<HashMap<String, String>>| async move {
+                let page = q.get("page").map(String::as_str).unwrap_or("1");
+                let at = chrono::Utc::now().to_rfc3339();
+                if page == "1" {
+                    Json(json!({
+                        "last": false,
+                        "calendar": [{"events": [{"name": "F1", "country": "us", "date": at, "impact": 3}]}]
+                    }))
+                } else {
+                    Json(json!({
+                        "last": true,
+                        "calendar": [{"events": [{"name": "F2", "country": "eu", "date": at, "impact": 3}]}]
+                    }))
+                }
+            }),
+        );
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mock_addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
+
+    let drizzle = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let tmp = std::env::temp_dir();
+    let mut inner = AppState::for_test(
+        MainDb::open_in_memory(&drizzle).unwrap(),
+        CandleDb::open_in_memory().unwrap(),
+        tmp.clone(),
+        tmp.clone(),
+        tmp,
+    );
+    inner.calendar_endpoints = CalendarEndpoints {
+        tradingview: format!("http://{mock_addr}/down/tv"),
+        fxempire: format!("http://{mock_addr}/fxe"),
+        biquote: format!("http://{mock_addr}/biq"),
+    };
+    let app = build_router(Arc::new(inner));
+    let srv = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = srv.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(srv, app).await.unwrap() });
+
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let biq: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/calendar?source=biquote&scope=week&impact=high"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(biq["events"].as_array().unwrap().len(), 1);
+    assert_eq!(biq["events"][0]["currency"], "USD");
+    assert_eq!(biq["events"][0]["actual"], "250K");
+
+    let fxe: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/calendar?source=fxempire&scope=week"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(fxe["events"].as_array().unwrap().len(), 2);
 }

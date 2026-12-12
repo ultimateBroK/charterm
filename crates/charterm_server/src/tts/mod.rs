@@ -1,11 +1,12 @@
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
@@ -33,7 +34,7 @@ pub enum TtsError {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct TtsIpcRequest<'a> {
-    id: u64,
+    id: &'a str,
     op: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     lang: Option<&'a str>,
@@ -48,7 +49,7 @@ struct TtsIpcRequest<'a> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TtsIpcResponse {
-    id: u64,
+    id: String,
     ok: bool,
     mime: Option<String>,
     engine_used: Option<String>,
@@ -90,18 +91,57 @@ impl AudioCache {
     }
 }
 
+type PendingMap = Arc<Mutex<HashMap<String, oneshot::Sender<TtsIpcResponse>>>>;
+
 struct WorkerProc {
     child: Child,
     stdin: ChildStdin,
+    pending: PendingMap,
+    reader_alive: Arc<AtomicBool>,
     last_used: Instant,
+}
+
+struct PendingCleanupGuard {
+    pending: Option<(PendingMap, String)>,
+}
+
+impl PendingCleanupGuard {
+    fn new(pending: PendingMap, id: String) -> Self {
+        Self {
+            pending: Some((pending, id)),
+        }
+    }
+
+    fn disarm(&mut self) {
+        self.pending = None;
+    }
+}
+
+impl Drop for PendingCleanupGuard {
+    fn drop(&mut self) {
+        if let Some((pending, id)) = self.pending.take() {
+            if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                handle.spawn(async move {
+                    pending.lock().await.remove(&id);
+                });
+            }
+        }
+    }
 }
 
 pub struct TtsManager {
     bin_path: PathBuf,
     next_id: AtomicU64,
     cache: Mutex<AudioCache>,
-    pending: Arc<Mutex<HashMap<u64, oneshot::Sender<TtsIpcResponse>>>>,
-    worker: Mutex<Option<WorkerProc>>,
+    worker: Arc<Mutex<Option<WorkerProc>>>,
+    reaper_started: AtomicBool,
+}
+
+pub fn normalize_tts_lang(raw: Option<&str>) -> &'static str {
+    match raw.map(str::trim) {
+        Some(s) if s.eq_ignore_ascii_case("vi") => "vi",
+        _ => "en",
+    }
 }
 
 impl TtsManager {
@@ -123,8 +163,8 @@ impl TtsManager {
             bin_path,
             next_id: AtomicU64::new(1),
             cache: Mutex::new(AudioCache::new()),
-            pending: Arc::new(Mutex::new(HashMap::new())),
-            worker: Mutex::new(None),
+            worker: Arc::new(Mutex::new(None)),
+            reaper_started: AtomicBool::new(false),
         }
     }
 
@@ -133,91 +173,189 @@ impl TtsManager {
             bin_path,
             next_id: AtomicU64::new(1),
             cache: Mutex::new(AudioCache::new()),
-            pending: Arc::new(Mutex::new(HashMap::new())),
-            worker: Mutex::new(None),
+            worker: Arc::new(Mutex::new(None)),
+            reaper_started: AtomicBool::new(false),
         }
     }
 
-    async fn ensure_worker_and_send(
-        &self,
-        line: String,
-        id: u64,
-    ) -> Result<oneshot::Receiver<TtsIpcResponse>, TtsError> {
-        let (tx, rx) = oneshot::channel();
-        self.pending.lock().await.insert(id, tx);
+    fn ensure_reaper_started(&self) {
+        if self
+            .reaper_started
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            let weak: Weak<Mutex<Option<WorkerProc>>> = Arc::downgrade(&self.worker);
+            tokio::spawn(async move {
+                let mut ticker = tokio::time::interval(Duration::from_secs(60));
+                loop {
+                    ticker.tick().await;
+                    let Some(worker_arc) = weak.upgrade() else {
+                        break;
+                    };
+                    let mut guard = worker_arc.lock().await;
+                    let should_reap = if let Some(w) = guard.as_ref() {
+                        !w.reader_alive.load(Ordering::SeqCst)
+                            || (w.last_used.elapsed() > TTS_IDLE_TIMEOUT
+                                && w.pending.lock().await.is_empty())
+                    } else {
+                        false
+                    };
+                    if should_reap {
+                        if let Some(mut old) = guard.take() {
+                            let _ = old.child.kill().await;
+                        }
+                    }
+                }
+            });
+        }
+    }
 
+    async fn send_ipc_line(
+        &self,
+        id: &str,
+        line: &str,
+    ) -> Result<(oneshot::Receiver<TtsIpcResponse>, PendingMap), TtsError> {
+        self.ensure_reaper_started();
         let mut guard = self.worker.lock().await;
         if let Some(w) = guard.as_mut() {
-            if w.child.try_wait().ok().flatten().is_some()
-                || w.last_used.elapsed() > TTS_IDLE_TIMEOUT
-            {
+            let dead = !w.reader_alive.load(Ordering::SeqCst)
+                || w.child.try_wait().ok().flatten().is_some()
+                || (w.last_used.elapsed() > TTS_IDLE_TIMEOUT && w.pending.lock().await.is_empty());
+            if dead {
                 let _ = w.child.kill().await;
+                w.pending.lock().await.clear();
                 *guard = None;
             }
         }
 
         if guard.is_none() {
             let mut cmd = Command::new(&self.bin_path);
-            cmd.stdin(Stdio::piped())
+            cmd.kill_on_drop(true)
+                .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::inherit());
-            let mut child = match cmd.spawn() {
-                Ok(c) => c,
-                Err(e) => {
-                    self.pending.lock().await.remove(&id);
-                    return Err(TtsError::Unavailable(format!(
-                        "Failed to launch charterm_tts ({}): {e}",
-                        self.bin_path.display()
-                    )));
-                }
-            };
+            let mut child = cmd.spawn().map_err(|e| {
+                TtsError::Unavailable(format!(
+                    "Failed to launch charterm_tts ({}): {e}",
+                    self.bin_path.display()
+                ))
+            })?;
             let Some(stdin) = child.stdin.take() else {
                 let _ = child.kill().await;
-                self.pending.lock().await.remove(&id);
                 return Err(TtsError::Unavailable(
                     "charterm_tts missing piped stdin".to_string(),
                 ));
             };
             let Some(stdout) = child.stdout.take() else {
                 let _ = child.kill().await;
-                self.pending.lock().await.remove(&id);
                 return Err(TtsError::Unavailable(
                     "charterm_tts missing piped stdout".to_string(),
                 ));
             };
-            let pending = self.pending.clone();
+
+            let worker_pending: PendingMap = Arc::new(Mutex::new(HashMap::new()));
+            let reader_alive = Arc::new(AtomicBool::new(true));
+            let pending_for_reader = worker_pending.clone();
+            let alive_for_reader = reader_alive.clone();
             tokio::spawn(async move {
-                let mut reader = BufReader::new(stdout).lines();
-                while let Ok(Some(raw)) = reader.next_line().await {
-                    let trimmed = raw.trim();
-                    if trimmed.is_empty() {
-                        continue;
-                    }
-                    if let Ok(msg) = serde_json::from_str::<TtsIpcResponse>(trimmed) {
-                        if let Some(waiter) = pending.lock().await.remove(&msg.id) {
-                            let _ = waiter.send(msg);
+                let mut reader = BufReader::new(stdout);
+                let mut buf = Vec::new();
+                loop {
+                    buf.clear();
+                    match reader.read_until(b'\n', &mut buf).await {
+                        Ok(0) | Err(_) => break,
+                        Ok(_) => {
+                            let line_str = String::from_utf8_lossy(&buf);
+                            let trimmed = line_str.trim();
+                            if trimmed.is_empty() {
+                                continue;
+                            }
+                            if let Ok(msg) = serde_json::from_str::<TtsIpcResponse>(trimmed) {
+                                if let Some(waiter) =
+                                    pending_for_reader.lock().await.remove(&msg.id)
+                                {
+                                    let _ = waiter.send(msg);
+                                }
+                            }
                         }
                     }
                 }
-                pending.lock().await.clear();
+                alive_for_reader.store(false, Ordering::SeqCst);
+                pending_for_reader.lock().await.clear();
             });
+
             *guard = Some(WorkerProc {
                 child,
                 stdin,
+                pending: worker_pending,
+                reader_alive,
                 last_used: Instant::now(),
             });
         }
 
         let w = guard.as_mut().expect("worker spawned");
+        let (tx, rx) = oneshot::channel();
+        let pending_ref = w.pending.clone();
+        pending_ref.lock().await.insert(id.to_string(), tx);
         w.last_used = Instant::now();
-        if let Err(e) = w.stdin.write_all(format!("{line}\n").as_bytes()).await {
+
+        let write_res = async {
+            w.stdin
+                .write_all(format!("{line}\n").as_bytes())
+                .await?;
+            w.stdin.flush().await
+        }
+        .await;
+
+        if let Err(e) = write_res {
+            pending_ref.lock().await.remove(id);
             let _ = w.child.kill().await;
             *guard = None;
-            self.pending.lock().await.remove(&id);
-            return Err(TtsError::Unavailable(format!("TTS write failed: {e}")));
+            return Err(TtsError::Unavailable(format!("TTS write/flush failed: {e}")));
         }
-        let _ = w.stdin.flush().await;
-        Ok(rx)
+
+        Ok((rx, pending_ref))
+    }
+
+    async fn roundtrip_ipc(&self, id: &str, payload: &str) -> Result<TtsIpcResponse, TtsError> {
+        let mut guard = PendingCleanupGuard::new(Arc::new(Mutex::new(HashMap::new())), String::new());
+        guard.disarm();
+
+        let (rx, pending_map) =
+            tokio::time::timeout(TTS_REQUEST_TIMEOUT, self.send_ipc_line(id, payload))
+                .await
+                .map_err(|_| TtsError::Unavailable("charterm_tts send timed out".to_string()))??;
+        let mut cleanup = PendingCleanupGuard::new(pending_map.clone(), id.to_string());
+        let res = match tokio::time::timeout(TTS_REQUEST_TIMEOUT, rx).await {
+            Ok(Ok(r)) => Ok(r),
+            Ok(Err(_)) => Err(TtsError::Unavailable(
+                "charterm_tts exited before replying".to_string(),
+            )),
+            Err(_) => Err(TtsError::Unavailable(
+                "charterm_tts request timed out".to_string(),
+            )),
+        };
+        if res.is_ok() {
+            cleanup.disarm();
+        }
+        res
+    }
+
+    pub async fn status(&self) -> serde_json::Value {
+        let guard = self.worker.lock().await;
+        let worker_alive = guard
+            .as_ref()
+            .map(|w| w.reader_alive.load(Ordering::SeqCst))
+            .unwrap_or(false);
+        drop(guard);
+        let cached_count = self.cache.lock().await.map.len();
+        json!({
+            "ok": true,
+            "workerAlive": worker_alive,
+            "engine": "kokoro+piper",
+            "cachedCount": cached_count,
+            "binaryPath": self.bin_path.display().to_string(),
+        })
     }
 
     pub async fn speak(
@@ -227,53 +365,40 @@ impl TtsManager {
         voice: Option<&str>,
         speed: Option<f64>,
     ) -> Result<TtsAudio, TtsError> {
-        let trimmed: String = raw_text.trim().chars().take(MAX_TEXT_CHARS).collect();
-        if trimmed.is_empty() {
+        let sanitized: String = raw_text
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control() || *c == ' ')
+            .take(MAX_TEXT_CHARS)
+            .collect();
+        if sanitized.is_empty() {
             return Err(TtsError::BadInput("Missing text".to_string()));
         }
-        let eff_lang = lang
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .unwrap_or("vi");
+        let eff_lang = normalize_tts_lang(lang);
         let eff_voice = voice.map(str::trim).filter(|s| !s.is_empty());
-        let eff_speed = speed.map(|v| v.clamp(0.5, 2.0));
-        let cache_key = format!(
-            "{eff_lang}:{}:{}:{trimmed}",
-            eff_voice.unwrap_or("default"),
-            eff_speed.unwrap_or(1.0)
-        );
+        let eff_speed = speed
+            .filter(|v| v.is_finite())
+            .map(|v| (v.clamp(0.5, 2.0) * 100.0).round() / 100.0);
+        let speed_hundredths = eff_speed.map(|s| (s * 100.0).round() as i64).unwrap_or(100);
+        let cache_key = serde_json::to_string(&(eff_lang, eff_voice, speed_hundredths, &sanitized))
+            .unwrap_or_else(|_| sanitized.clone());
+
         if let Some(hit) = self.cache.lock().await.get(&cache_key) {
             return Ok(hit);
         }
 
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst).to_string();
         let payload = serde_json::to_string(&TtsIpcRequest {
-            id,
+            id: &id,
             op: "speak",
             lang: Some(eff_lang),
-            text: Some(&trimmed),
+            text: Some(&sanitized),
             voice: eff_voice,
             speed: eff_speed,
         })
         .map_err(|e| TtsError::Unavailable(e.to_string()))?;
 
-        let rx = self.ensure_worker_and_send(payload, id).await?;
-        let resp = match tokio::time::timeout(TTS_REQUEST_TIMEOUT, rx).await {
-            Ok(Ok(r)) => r,
-            Ok(Err(_)) => {
-                self.pending.lock().await.remove(&id);
-                return Err(TtsError::Unavailable(
-                    "charterm_tts exited before replying".to_string(),
-                ));
-            }
-            Err(_) => {
-                self.pending.lock().await.remove(&id);
-                return Err(TtsError::Unavailable(
-                    "charterm_tts request timed out".to_string(),
-                ));
-            }
-        };
-
+        let resp = self.roundtrip_ipc(&id, &payload).await?;
         if !resp.ok {
             return Err(TtsError::Unavailable(
                 resp.error
@@ -296,33 +421,19 @@ impl TtsManager {
         Ok(audio)
     }
 
-    pub async fn warm(&self) -> Result<(), TtsError> {
-        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+    pub async fn warm(&self, lang: Option<&str>) -> Result<(), TtsError> {
+        let eff_lang = normalize_tts_lang(lang);
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst).to_string();
         let payload = serde_json::to_string(&TtsIpcRequest {
-            id,
+            id: &id,
             op: "warm",
-            lang: None,
+            lang: Some(eff_lang),
             text: None,
             voice: None,
             speed: None,
         })
         .map_err(|e| TtsError::Unavailable(e.to_string()))?;
-        let rx = self.ensure_worker_and_send(payload, id).await?;
-        let resp = match tokio::time::timeout(TTS_REQUEST_TIMEOUT, rx).await {
-            Ok(Ok(r)) => r,
-            Ok(Err(_)) => {
-                self.pending.lock().await.remove(&id);
-                return Err(TtsError::Unavailable(
-                    "charterm_tts exited during warm".to_string(),
-                ));
-            }
-            Err(_) => {
-                self.pending.lock().await.remove(&id);
-                return Err(TtsError::Unavailable(
-                    "charterm_tts warm timed out".to_string(),
-                ));
-            }
-        };
+        let resp = self.roundtrip_ipc(&id, &payload).await?;
         if resp.ok {
             Ok(())
         } else {

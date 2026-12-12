@@ -41,6 +41,14 @@ async fn desk_cache_get_and_delete_by_key_and_prefix() {
         .set("calendar:week:0".to_string(), json!({"v": 3}), 60_000);
 
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let denied = client
+        .delete(format!("{base}/api/desk/cache?key=calendar:week:0"))
+        .header("x-forwarded-for", "203.0.113.5")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), reqwest::StatusCode::FORBIDDEN);
+
     let stats: serde_json::Value = client
         .get(format!("{base}/api/desk/cache"))
         .send()

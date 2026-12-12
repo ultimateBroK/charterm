@@ -11,11 +11,11 @@ async fn desk_series_returns_snapshot_candles_and_gate6_safe_indicators() {
     let main_db = MainDb::open_in_memory(&drizzle).unwrap();
     let candle_db = CandleDb::open_in_memory().unwrap();
     let now = chrono::Utc::now().timestamp_millis();
-    let bars: Vec<CandleBar> = (0..120)
+    let bars: Vec<CandleBar> = (0..180)
         .map(|i| {
             let b = 2600.0 + (i as f64) * 0.4 + ((i % 5) as f64 - 2.0) * 1.1;
             CandleBar {
-                timestamp: now - (120 - i) * 3_600_000,
+                timestamp: now - (180 - i) * 3_600_000,
                 open: b,
                 high: b + 3.0,
                 low: b - 2.5,
@@ -46,7 +46,7 @@ async fn desk_series_returns_snapshot_candles_and_gate6_safe_indicators() {
         .build()
         .unwrap()
         .get(format!(
-            "http://{addr}/api/desk/series?symbol=XAUUSD&timeframe=h1&limit=120"
+            "http://{addr}/api/desk/series?symbol=XAUUSD&tf=h1&limit=120"
         ))
         .send()
         .await
@@ -61,4 +61,6 @@ async fn desk_series_returns_snapshot_candles_and_gate6_safe_indicators() {
     assert!(body["indicators"]["atr"]["value"].as_f64().is_some());
     assert!(body["indicators"]["pivot"]["pivot"].as_f64().is_some());
     assert!(body["indicators"]["sr"]["levels"].is_array());
+    assert!(body["indicators"]["suite"]["vwap"]["vwap"].is_array());
+    assert!(body["indicators"]["suite"]["ema"]["ema89"].is_array());
 }

@@ -61,7 +61,7 @@ static PAIRS: &[PairMeta] = &[
     PairMeta { symbol: "XBRUSD", label: "Brent Crude Oil", decimals: 2, is_crypto: false, gate_spot_pair: None },
     PairMeta { symbol: "NAS100", label: "Nasdaq 100", decimals: 2, is_crypto: false, gate_spot_pair: None },
     PairMeta { symbol: "US30", label: "Dow Jones 30", decimals: 2, is_crypto: false, gate_spot_pair: None },
-    PairMeta { symbol: "SPX500", label: "S&P 500", decimals: 2, is_crypto: false, gate_spot_pair: None },
+    PairMeta { symbol: "US500", label: "S&P 500", decimals: 2, is_crypto: false, gate_spot_pair: None },
     PairMeta { symbol: "GER40", label: "DAX 40", decimals: 2, is_crypto: false, gate_spot_pair: None },
     PairMeta { symbol: "UK100", label: "FTSE 100", decimals: 2, is_crypto: false, gate_spot_pair: None },
     PairMeta { symbol: "JPN225", label: "Nikkei 225", decimals: 2, is_crypto: false, gate_spot_pair: None },
@@ -69,11 +69,17 @@ static PAIRS: &[PairMeta] = &[
     PairMeta { symbol: "BTCUSD", label: "Bitcoin / USD", decimals: 2, is_crypto: true, gate_spot_pair: Some("BTC_USDT") },
     PairMeta { symbol: "ETHUSD", label: "Ethereum / USD", decimals: 2, is_crypto: true, gate_spot_pair: Some("ETH_USDT") },
     PairMeta { symbol: "SOLUSD", label: "Solana / USD", decimals: 2, is_crypto: true, gate_spot_pair: Some("SOL_USDT") },
+    PairMeta { symbol: "XRPUSD", label: "Ripple / USD", decimals: 4, is_crypto: true, gate_spot_pair: Some("XRP_USDT") },
+    PairMeta { symbol: "DOGEUSD", label: "Dogecoin / USD", decimals: 5, is_crypto: true, gate_spot_pair: Some("DOGE_USDT") },
 ];
 
 pub fn resolve_symbol(raw: &str) -> Option<String> {
-    let clean: String = raw
-        .trim()
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let before_dot = trimmed.split('.').next().unwrap_or(trimmed);
+    let clean: String = before_dot
         .to_uppercase()
         .chars()
         .filter(|c| c.is_ascii_alphanumeric())
@@ -81,13 +87,26 @@ pub fn resolve_symbol(raw: &str) -> Option<String> {
     if clean.is_empty() {
         return None;
     }
-    let aliased = match clean.as_str() {
+    let stripped = if PAIRS.iter().any(|p| p.symbol == clean) {
+        clean.as_str()
+    } else if clean.len() > 6 && (clean.ends_with('M') || clean.ends_with('C') || clean.ends_with('I')) {
+        let prefix = &clean[..clean.len() - 1];
+        if PAIRS.iter().any(|p| p.symbol == prefix) {
+            prefix
+        } else {
+            clean.as_str()
+        }
+    } else {
+        clean.as_str()
+    };
+
+    let aliased = match stripped {
         "GOLD" | "XAU" => "XAUUSD",
         "SILVER" | "XAG" => "XAGUSD",
         "WTI" | "USOIL" => "XTIUSD",
         "BRENT" | "UKOIL" => "XBRUSD",
         "US100" | "USTEC" | "NDX" => "NAS100",
-        "US500" => "SPX500",
+        "SPX500" | "SP500" => "US500",
         "DAX" | "DE40" => "GER40",
         "FTSE" => "UK100",
         "JP225" | "NIKKEI" => "JPN225",
@@ -95,6 +114,8 @@ pub fn resolve_symbol(raw: &str) -> Option<String> {
         "BTC" | "BTCUSDT" => "BTCUSD",
         "ETH" | "ETHUSDT" => "ETHUSD",
         "SOL" | "SOLUSDT" => "SOLUSD",
+        "XRP" | "XRPUSDT" => "XRPUSD",
+        "DOGE" | "DOGEUSDT" => "DOGEUSD",
         other => other,
     };
     Some(aliased.to_string())
@@ -132,14 +153,11 @@ pub fn all_known_pairs() -> &'static [PairMeta] {
 }
 
 pub fn to_gate_tradfi_symbol(symbol: &str) -> String {
-    let canonical = resolve_symbol(symbol).unwrap_or_else(|| symbol.trim().to_uppercase());
-    match canonical.as_str() {
-        "USIDX" => "DXY".to_string(),
-        _ => canonical,
-    }
+    resolve_symbol(symbol).unwrap_or_else(|| symbol.trim().to_uppercase())
 }
 
 pub fn round_dec(val: f64, decimals: u32) -> f64 {
     let factor = 10f64.powi(decimals.min(10) as i32);
-    (val * factor).round() / factor
+    let r = (val * factor).round() / factor;
+    if r == 0.0 { 0.0 } else { r }
 }

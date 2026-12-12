@@ -6,7 +6,7 @@ pub mod routes;
 pub mod state;
 pub mod tts;
 
-use axum::routing::{get, post};
+use axum::routing::get;
 use axum::Router;
 use state::AppState;
 use std::sync::Arc;
@@ -53,7 +53,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/correlation",
             get(routes::desk_correlation::get_desk_correlation),
         )
-        .route("/api/audio/tts", post(routes::tts::post_tts))
+        .route(
+            "/api/audio/tts",
+            get(routes::tts::get_tts).post(routes::tts::post_tts),
+        )
         .route(
             "/api/desk/candle-stream",
             get(routes::candle_stream::get_candle_stream),

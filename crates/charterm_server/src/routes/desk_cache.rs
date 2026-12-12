@@ -1,6 +1,7 @@
+use crate::http::guard::{forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::state::AppState;
 use axum::extract::{Query, State};
-use axum::http::{HeaderValue, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::{Deserialize, Serialize};
@@ -35,8 +36,14 @@ pub async fn get_cache_stats(State(state): State<Arc<AppState>>) -> Response {
 
 pub async fn delete_cache(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     Query(q): Query<DeleteCacheQuery>,
 ) -> Response {
+    let auth = verify_lan_access_req(&headers, peer_ip);
+    if !auth.authorized {
+        return forbidden_response(auth.reason.as_deref());
+    }
     let removed = if let Some(key) = q.key.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         usize::from(state.forex_cache.delete(key))
     } else if let Some(prefix) = q.prefix.as_deref().map(str::trim).filter(|s| !s.is_empty()) {

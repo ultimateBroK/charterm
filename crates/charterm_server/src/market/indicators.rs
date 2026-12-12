@@ -103,14 +103,18 @@ pub struct DisplayEmaBlock {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DeskIndicatorSuite {
+    pub vwap: DisplayVwapBlock,
+    pub ema: DisplayEmaBlock,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DeskSeriesIndicators {
     pub atr: AtrBlock,
     pub pivot: Option<PivotBlock>,
     pub sr: SupportResistanceResult,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub vwap: Option<DisplayVwapBlock>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ema: Option<DisplayEmaBlock>,
+    pub suite: DeskIndicatorSuite,
 }
 
 fn auto_pivot_anchor(timeframe: &str) -> &'static str {
@@ -356,7 +360,9 @@ pub fn build_desk_series_indicators(
         },
         pivot,
         sr,
-        vwap: Some(compute_daily_anchored_vwap(bars, decimals)),
-        ema: Some(compute_display_ema89(bars, decimals)),
+        suite: DeskIndicatorSuite {
+            vwap: compute_daily_anchored_vwap(bars, decimals),
+            ema: compute_display_ema89(bars, decimals),
+        },
     }
 }

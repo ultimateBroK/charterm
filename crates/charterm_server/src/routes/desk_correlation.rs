@@ -20,10 +20,12 @@ use tokio::task::JoinSet;
 #[serde(rename_all = "camelCase")]
 pub struct CorrelationQuery {
     pub symbols: Option<String>,
+    #[serde(alias = "tf")]
     pub timeframe: Option<String>,
     pub lookback_days: Option<i64>,
     pub source: Option<String>,
     pub refresh: Option<String>,
+    pub bypass_cache: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -80,7 +82,8 @@ pub async fn get_desk_correlation(
     let symbols = parse_corr_symbols(q.symbols.as_deref());
     let tf = normalize_timeframe(q.timeframe.as_deref().unwrap_or("h1"));
     let lookback_days = q.lookback_days.unwrap_or(30).clamp(2, 365);
-    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
+    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
+        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
     let cache_key = format!("desk_corr:{}:{}:{}", symbols.join("_"), tf, lookback_days);
 
     if !bypass {

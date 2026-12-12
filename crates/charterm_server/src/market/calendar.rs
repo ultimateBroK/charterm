@@ -1,5 +1,5 @@
 use crate::market::cache::{now_ms, ForexCache};
-use chrono::{DateTime, Datelike, Duration, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDateTime, Utc};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -7,6 +7,10 @@ use std::collections::HashMap;
 pub const DESK_MAJOR_CURRENCIES: &[&str] = &[
     "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "NZD", "CHF", "CNY",
 ];
+
+const CALENDAR_COUNTRIES: &str = "US,EU,DE,FR,IT,ES,GB,JP,CA,AU,NZ,CH,CN";
+const MAX_STALE_ENTRIES: usize = 64;
+const STALE_MAX_AGE_MS: i64 = 12 * 3_600_000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +36,8 @@ pub struct CalendarUpstreamResult {
     pub source: String,
     pub cached: bool,
     pub stale: bool,
+    #[serde(default)]
+    pub stored_at_ms: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -77,6 +83,14 @@ pub struct CalendarFilterParams<'a> {
     pub week_offset: i32,
 }
 
+pub fn normalize_calendar_source(raw: Option<&str>) -> &'static str {
+    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        Some("fxempire") => "fxempire",
+        Some("biquote") => "biquote",
+        _ => "tradingview",
+    }
+}
+
 pub fn parse_calendar_scope(raw: Option<&str>) -> String {
     match raw.unwrap_or("next_24h").trim().to_ascii_lowercase().as_str() {
         "week" | "today" | "tomorrow" | "next_24h" | "upcoming_high" => {
@@ -104,12 +118,35 @@ fn normalize_impact_num(n: Option<i64>) -> String {
     }
 }
 
+fn parse_event_timestamp_ms(raw: &str) -> Option<i64> {
+    let trimmed = raw.trim();
+    if let Ok(dt) = DateTime::parse_from_rfc3339(trimmed) {
+        return Some(dt.timestamp_millis());
+    }
+    if let Ok(naive) = NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%dT%H:%M:%S") {
+        return Some(naive.and_utc().timestamp_millis());
+    }
+    if let Ok(naive) = NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S") {
+        return Some(naive.and_utc().timestamp_millis());
+    }
+    None
+}
+
+fn normalize_event_at(raw: &str) -> Option<String> {
+    let ms = parse_event_timestamp_ms(raw)?;
+    DateTime::from_timestamp_millis(ms).map(|dt| dt.to_rfc3339())
+}
+
 fn clean_opt_str(v: Option<&serde_json::Value>) -> Option<String> {
     let val = v?;
     let s = if let Some(st) = val.as_str() {
         st.trim().to_string()
     } else {
-        val.as_f64()?.to_string()
+        let n = val.as_f64()?;
+        if !n.is_finite() {
+            return None;
+        }
+        n.to_string()
     };
     let lower = s.to_ascii_lowercase();
     if s.is_empty() || matches!(lower.as_str(), "null" | "none" | "undefined" | "-" | "—") {
@@ -117,6 +154,36 @@ fn clean_opt_str(v: Option<&serde_json::Value>) -> Option<String> {
     } else {
         Some(s)
     }
+}
+
+fn format_metric_with_unit(
+    v: Option<&serde_json::Value>,
+    unit: Option<&serde_json::Value>,
+    scale_or_mult: Option<&serde_json::Value>,
+) -> Option<String> {
+    let num_str = clean_opt_str(v)?;
+    let u = unit.and_then(|x| x.as_str()).map(str::trim).unwrap_or("");
+    let u_lower = u.to_ascii_lowercase();
+    if u_lower == "%" || u_lower == "percent" {
+        return Some(format!("{num_str}%"));
+    }
+    let scale = scale_or_mult
+        .and_then(|x| x.as_str())
+        .map(str::trim)
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let suffix = match scale.as_str() {
+        "thousands" | "k" => "K",
+        "millions" | "m" => "M",
+        "billions" | "b" => "B",
+        _ => "",
+    };
+    let prefix = if u_lower == "$" || u_lower == "usd" {
+        "$"
+    } else {
+        ""
+    };
+    Some(format!("{prefix}{num_str}{suffix}"))
 }
 
 fn week_window(week_offset: i32, now: DateTime<Utc>) -> (DateTime<Utc>, DateTime<Utc>) {
@@ -131,50 +198,6 @@ fn week_window(week_offset: i32, now: DateTime<Utc>) -> (DateTime<Utc>, DateTime
         sunday - Duration::hours(12),
         sunday + Duration::days(7) + Duration::hours(12),
     )
-}
-
-fn parse_tradingview_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
-    let Some(arr) = val
-        .get("result")
-        .and_then(|v| v.as_array())
-        .or_else(|| val.as_array())
-    else {
-        return Vec::new();
-    };
-    let mut out = Vec::with_capacity(arr.len());
-    for item in arr {
-        let Some(title) = item.get("title").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        let Some(at) = item.get("date").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        let currency = item
-            .get("currency")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .trim()
-            .to_ascii_uppercase();
-        if currency.is_empty() {
-            continue;
-        }
-        let imp = match item.get("importance").and_then(|v| v.as_i64()) {
-            Some(1) => "high",
-            Some(0) => "medium",
-            Some(-1) => "low",
-            _ => "unknown",
-        };
-        out.push(CalendarEvent {
-            title: title.trim().to_string(),
-            currency,
-            at: at.to_string(),
-            impact: imp.to_string(),
-            forecast: clean_opt_str(item.get("forecast")),
-            previous: clean_opt_str(item.get("previous")),
-            actual: clean_opt_str(item.get("actual")),
-        });
-    }
-    out
 }
 
 fn country_to_currency(raw: &str) -> String {
@@ -192,10 +215,64 @@ fn country_to_currency(raw: &str) -> String {
     }
 }
 
-fn parse_fxempire_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
+fn parse_tradingview_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
+    let Some(arr) = val
+        .get("result")
+        .and_then(|v| v.as_array())
+        .or_else(|| val.as_array())
+    else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(arr.len());
+    for item in arr {
+        let Some(title) = item.get("title").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Some(at) = item
+            .get("date")
+            .and_then(|v| v.as_str())
+            .and_then(normalize_event_at)
+        else {
+            continue;
+        };
+        let currency = item
+            .get("currency")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_ascii_uppercase)
+            .unwrap_or_else(|| {
+                country_to_currency(item.get("country").and_then(|v| v.as_str()).unwrap_or(""))
+            });
+        if currency.is_empty() {
+            continue;
+        }
+        let imp = match item.get("importance").and_then(|v| v.as_i64()) {
+            Some(1) => "high",
+            Some(0) => "medium",
+            Some(-1) => "low",
+            _ => "unknown",
+        };
+        let unit = item.get("unit");
+        let scale = item.get("scale");
+        out.push(CalendarEvent {
+            title: title.trim().to_string(),
+            currency,
+            at,
+            impact: imp.to_string(),
+            forecast: format_metric_with_unit(item.get("forecast"), unit, scale),
+            previous: format_metric_with_unit(item.get("previous"), unit, scale),
+            actual: format_metric_with_unit(item.get("actual"), unit, scale),
+        });
+    }
+    out
+}
+
+fn parse_fxempire_json(val: &serde_json::Value) -> (Vec<CalendarEvent>, bool) {
     let mut out = Vec::new();
+    let is_last = val.get("last").and_then(|v| v.as_bool()).unwrap_or(true);
     let Some(days) = val.get("calendar").and_then(|v| v.as_array()) else {
-        return out;
+        return (out, true);
     };
     for day in days {
         let Some(events) = day.get("events").and_then(|v| v.as_array()) else {
@@ -205,7 +282,11 @@ fn parse_fxempire_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
             let Some(title) = ev.get("name").and_then(|v| v.as_str()) else {
                 continue;
             };
-            let Some(at) = ev.get("date").and_then(|v| v.as_str()) else {
+            let Some(at) = ev
+                .get("date")
+                .and_then(|v| v.as_str())
+                .and_then(normalize_event_at)
+            else {
                 continue;
             };
             let currency = ev
@@ -216,7 +297,7 @@ fn parse_fxempire_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
             out.push(CalendarEvent {
                 title: title.trim().to_string(),
                 currency,
-                at: at.to_string(),
+                at,
                 impact: normalize_impact_num(ev.get("impact").and_then(|v| v.as_i64())),
                 forecast: clean_opt_str(ev.get("forecast")),
                 previous: clean_opt_str(ev.get("previous")),
@@ -224,7 +305,7 @@ fn parse_fxempire_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
             });
         }
     }
-    out
+    (out, is_last)
 }
 
 fn parse_biquote_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
@@ -245,31 +326,43 @@ fn parse_biquote_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
             continue;
         };
         let Some(at) = item
-            .get("date")
-            .or_else(|| item.get("time"))
+            .get("time")
+            .or_else(|| item.get("date"))
             .and_then(|v| v.as_str())
+            .and_then(normalize_event_at)
         else {
             continue;
         };
         let currency = item
             .get("currency")
             .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .trim()
-            .to_ascii_uppercase();
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_ascii_uppercase)
+            .unwrap_or_else(|| {
+                country_to_currency(
+                    item.get("countryCode")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(""),
+                )
+            });
         let imp = item
-            .get("impact")
+            .get("importance")
+            .or_else(|| item.get("impact"))
             .and_then(|v| v.as_str())
             .map(|s| s.trim().to_ascii_lowercase())
+            .map(|s| if s == "med" { "medium".to_string() } else { s })
             .unwrap_or_else(|| "unknown".to_string());
+        let unit = item.get("unit");
+        let mult = item.get("multiplier");
         out.push(CalendarEvent {
             title: title.trim().to_string(),
             currency,
-            at: at.to_string(),
+            at,
             impact: imp,
-            forecast: clean_opt_str(item.get("forecast")),
-            previous: clean_opt_str(item.get("previous")),
-            actual: clean_opt_str(item.get("actual")),
+            forecast: format_metric_with_unit(item.get("forecast"), unit, mult),
+            previous: format_metric_with_unit(item.get("previous"), unit, mult),
+            actual: format_metric_with_unit(item.get("actual"), unit, mult),
         });
     }
     out
@@ -286,7 +379,11 @@ async fn fetch_single_calendar_source(
         "tradingview" => {
             let resp = http
                 .get(&endpoints.tradingview)
-                .query(&[("from", from.to_rfc3339()), ("to", to.to_rfc3339())])
+                .query(&[
+                    ("from", from.to_rfc3339()),
+                    ("to", to.to_rfc3339()),
+                    ("countries", CALENDAR_COUNTRIES.to_string()),
+                ])
                 .header("Origin", "https://www.tradingview.com")
                 .header("Referer", "https://www.tradingview.com/")
                 .send()
@@ -300,27 +397,47 @@ async fn fetch_single_calendar_source(
             Ok(parse_tradingview_json(&json))
         }
         "fxempire" => {
-            let resp = http
-                .get(&endpoints.fxempire)
-                .query(&[
-                    ("dateFrom", from.format("%Y-%m-%d").to_string()),
-                    ("dateTo", to.format("%Y-%m-%d").to_string()),
-                    ("page", "1".to_string()),
-                ])
-                .header("Referer", "https://www.fxempire.com/en/economic-calendar")
-                .send()
-                .await
-                .map_err(|e| format!("fxempire failed: {e}"))?;
-            if !resp.status().is_success() {
-                return Err(format!("fxempire HTTP {}", resp.status()));
+            let mut all = Vec::new();
+            let from_s = from.format("%Y-%m-%d").to_string();
+            let to_s = to.format("%Y-%m-%d").to_string();
+            for page in 1..=16 {
+                let resp = http
+                    .get(&endpoints.fxempire)
+                    .query(&[
+                        ("dateFrom", from_s.clone()),
+                        ("dateTo", to_s.clone()),
+                        ("page", page.to_string()),
+                    ])
+                    .header("Referer", "https://www.fxempire.com/en/economic-calendar")
+                    .send()
+                    .await
+                    .map_err(|e| format!("fxempire failed: {e}"))?;
+                if !resp.status().is_success() {
+                    if !all.is_empty() {
+                        break;
+                    }
+                    return Err(format!("fxempire HTTP {}", resp.status()));
+                }
+                let json: serde_json::Value =
+                    resp.json().await.map_err(|e| format!("fxe json: {e}"))?;
+                let (page_events, is_last) = parse_fxempire_json(&json);
+                let empty = page_events.is_empty();
+                all.extend(page_events);
+                if is_last || empty {
+                    break;
+                }
             }
-            let json: serde_json::Value =
-                resp.json().await.map_err(|e| format!("fxe json: {e}"))?;
-            Ok(parse_fxempire_json(&json))
+            Ok(all)
         }
         _ => {
             let resp = http
                 .get(&endpoints.biquote)
+                .query(&[
+                    ("from", from.format("%Y-%m-%d").to_string()),
+                    ("to", to.format("%Y-%m-%d").to_string()),
+                    ("countries", CALENDAR_COUNTRIES.to_string()),
+                    ("limit", "300".to_string()),
+                ])
                 .send()
                 .await
                 .map_err(|e| format!("biquote failed: {e}"))?;
@@ -351,14 +468,15 @@ pub async fn build_desk_calendar(
         .limit
         .unwrap_or(if week_offset != 0 { 200 } else { 60 })
         .clamp(1, 500);
-    let pref = params
-        .preferred_source
-        .unwrap_or("tradingview")
-        .trim()
-        .to_ascii_lowercase();
-    let cache_key = format!("calendar:{pref}:{week_offset}");
+    let pref = normalize_calendar_source(params.preferred_source);
     let now = Utc::now();
     let (from_dt, to_dt) = week_window(week_offset, now);
+    let window_key = format!(
+        "{}:{}",
+        from_dt.format("%Y-%m-%d"),
+        to_dt.format("%Y-%m-%d")
+    );
+    let cache_key = format!("calendar:{pref}:{window_key}");
 
     let mut upstream: Option<CalendarUpstreamResult> = if !params.bypass_cache {
         cache
@@ -381,7 +499,8 @@ pub async fn build_desk_calendar(
         let mut errors = Vec::new();
         for src in order {
             match fetch_single_calendar_source(http, endpoints, src, from_dt, to_dt).await {
-                Ok(events) => {
+                Ok(mut events) if !events.is_empty() => {
+                    events.sort_by_key(|ev| parse_event_timestamp_ms(&ev.at).unwrap_or(0));
                     let res = CalendarUpstreamResult {
                         events,
                         from: from_dt.to_rfc3339(),
@@ -389,23 +508,39 @@ pub async fn build_desk_calendar(
                         source: src.to_string(),
                         cached: false,
                         stale: false,
+                        stored_at_ms: now_ms(),
                     };
                     if let Ok(val) = serde_json::to_value(&res) {
                         cache.set(cache_key.clone(), val, 10 * 60_000);
                     }
-                    stale_store.lock().insert(cache_key.clone(), res.clone());
+                    let mut guard = stale_store.lock();
+                    if guard.len() >= MAX_STALE_ENTRIES && !guard.contains_key(&cache_key) {
+                        if let Some(oldest_k) = guard
+                            .iter()
+                            .min_by_key(|(_, v)| v.stored_at_ms)
+                            .map(|(k, _)| k.clone())
+                        {
+                            guard.remove(&oldest_k);
+                        }
+                    }
+                    guard.insert(cache_key.clone(), res.clone());
                     upstream = Some(res);
                     break;
                 }
+                Ok(_) => errors.push(format!("{src} returned 0 events")),
                 Err(e) => errors.push(e),
             }
         }
         if upstream.is_none() {
-            if let Some(mut stale) = stale_store.lock().get(&cache_key).cloned() {
-                stale.stale = true;
-                stale.cached = true;
-                upstream = Some(stale);
-            } else {
+            let stale_opt = stale_store.lock().get(&cache_key).cloned();
+            if let Some(mut stale) = stale_opt {
+                if now_ms() - stale.stored_at_ms <= STALE_MAX_AGE_MS {
+                    stale.stale = true;
+                    stale.cached = true;
+                    upstream = Some(stale);
+                }
+            }
+            if upstream.is_none() {
                 return Err(format!("Calendar upstreams failed: {}", errors.join(" | ")));
             }
         }
@@ -439,11 +574,8 @@ pub async fn build_desk_calendar(
         .timestamp_millis();
     let now_ms_val = now_ms();
     let event_in_range = |ev: &CalendarEvent, s: i64, e: i64| -> bool {
-        DateTime::parse_from_rfc3339(&ev.at)
-            .map(|d| {
-                let ts = d.timestamp_millis();
-                ts >= s && ts < e
-            })
+        parse_event_timestamp_ms(&ev.at)
+            .map(|ts| ts >= s && ts < e)
             .unwrap_or(false)
     };
     filtered = match scope.as_str() {
@@ -477,8 +609,8 @@ pub async fn build_desk_calendar(
                 .into_iter()
                 .filter(|ev| {
                     ev.impact == "high"
-                        && DateTime::parse_from_rfc3339(&ev.at)
-                            .map(|d| d.timestamp_millis() >= s)
+                        && parse_event_timestamp_ms(&ev.at)
+                            .map(|ts| ts >= s)
                             .unwrap_or(false)
                 })
                 .take(20)

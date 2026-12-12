@@ -8,12 +8,33 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 
 #[test]
-fn weekend_closed_for_xauusd_open_for_btcusd() {
+fn weekend_and_holiday_reopen_respects_holidays_and_suppresses_windows() {
     let saturday = Utc.with_ymd_and_hms(2026, 12, 12, 14, 0, 0).unwrap();
     let xau = build_desk_session(Some("XAUUSD"), saturday);
     assert!(xau.is_closed);
     assert_eq!(xau.market_status, "weekend_closed");
     assert!(xau.reopen_time_vn.is_some());
+    assert!(xau.sessions.is_empty());
+    assert!(xau.killzones.is_empty());
+    assert!(xau.silver_bullets.iter().all(|s| !s.active));
+
+    // Dec 25, 2026 (Friday): must advance past holiday to next open trading session (not +1m on Dec 25)
+    let xmas = Utc.with_ymd_and_hms(2026, 12, 25, 10, 0, 0).unwrap();
+    let xmas_sess = build_desk_session(Some("XAUUSD"), xmas);
+    assert!(xmas_sess.is_closed);
+    assert_eq!(xmas_sess.market_status, "holiday_closed");
+    let reopen_vn = xmas_sess.reopen_time_vn.unwrap();
+    assert!(
+        !reopen_vn.contains("25/12"),
+        "reopen must skip Dec 25 holiday, got {reopen_vn}"
+    );
+
+    // Open London window (Tuesday 07:30 UTC in Dec -> EST) matches definitions.ts IDs & hours
+    let tuesday = Utc.with_ymd_and_hms(2026, 12, 15, 7, 30, 0).unwrap();
+    let open_sess = build_desk_session(Some("EURUSD"), tuesday);
+    assert!(!open_sess.is_closed);
+    assert!(open_sess.sessions.iter().any(|s| s.id == "london"));
+    assert!(open_sess.killzones.iter().any(|k| k.id == "london_kz"));
 
     let btc = build_desk_session(Some("BTCUSD"), saturday);
     assert!(!btc.is_closed);

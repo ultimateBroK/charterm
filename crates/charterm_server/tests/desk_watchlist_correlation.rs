@@ -13,11 +13,11 @@ async fn symbols_watchlist_and_correlation_work_in_process() {
     let now = chrono::Utc::now().timestamp_millis();
 
     for (sym, base, slope) in [("XAUUSD", 2600.0, 0.8), ("EURUSD", 1.08, 0.0004)] {
-        let bars: Vec<CandleBar> = (0..60)
+        let bars: Vec<CandleBar> = (0..140)
             .map(|i| {
                 let c = base + (i as f64) * slope + ((i % 4) as f64 - 1.5) * slope * 0.5;
                 CandleBar {
-                    timestamp: now - (60 - i) * 3_600_000,
+                    timestamp: now - (140 - i) * 3_600_000,
                     open: c - slope * 0.2,
                     high: c + slope.abs() * 2.0,
                     low: c - slope.abs() * 2.0,
@@ -51,10 +51,27 @@ async fn symbols_watchlist_and_correlation_work_in_process() {
     assert_eq!(syms_resp.status(), reqwest::StatusCode::OK);
     let syms: serde_json::Value = syms_resp.json().await.unwrap();
     assert!(syms["total"].as_u64().unwrap() >= 40);
+    let symbol_items = syms["symbols"].as_array().unwrap();
+    assert!(!symbol_items.is_empty());
+    assert!(symbol_items[0]["providerSymbol"].is_string());
+    assert!(syms["countsByClass"]["forex"].is_number());
+    assert_eq!(
+        charterm_server::market::instruments::resolve_symbol("EURUSD.pro").as_deref(),
+        Some("EURUSD")
+    );
+    assert_eq!(
+        charterm_server::market::instruments::to_gate_tradfi_symbol("USIDX"),
+        "USIDX"
+    );
+    assert_eq!(
+        charterm_server::market::instruments::to_gate_tradfi_symbol("US500"),
+        "US500"
+    );
+    assert!(charterm_server::market::instruments::pair_info("XRPUSD").is_crypto);
 
     let wl: serde_json::Value = client
         .get(format!(
-            "http://{addr}/api/desk/watchlist?symbols=XAUUSD,EURUSD&timeframe=h1"
+            "http://{addr}/api/desk/watchlist?symbols=XAUUSD,EURUSD&tf=h1"
         ))
         .send()
         .await

@@ -1,8 +1,9 @@
 use crate::db::candle_db::{CandleBar, CandleDb, QueryCandlesFilter};
+use crate::market::aggregator::get_bucket_times;
 use crate::market::cache::{now_ms, ttl_for_timeframe_ms, ForexCache};
 use crate::market::gate_client::GateRestClient;
 use crate::market::instruments::{pair_info, resolve_symbol, round_dec};
-use crate::market::schedule::{normalize_timeframe, timeframe_ms};
+use crate::market::schedule::{is_symbol_hard_closed, normalize_timeframe, timeframe_ms};
 use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -66,14 +67,11 @@ pub fn format_iso_ms(ts_ms: i64) -> String {
         .unwrap_or_default()
 }
 
-pub fn aggregate_bars(bars: &[CandleBar], target_tf: &str) -> Vec<CandleBar> {
-    let step = timeframe_ms(&normalize_timeframe(target_tf));
-    if step <= 0 {
-        return bars.to_vec();
-    }
+pub fn aggregate_bars(bars: &[CandleBar], target_tf: &str, symbol: Option<&str>) -> Vec<CandleBar> {
+    let tf = normalize_timeframe(target_tf);
     let mut buckets: BTreeMap<i64, CandleBar> = BTreeMap::new();
     for bar in bars {
-        let bucket_ts = bar.timestamp - bar.timestamp.rem_euclid(step);
+        let (bucket_ts, _) = get_bucket_times(bar.timestamp, &tf, symbol);
         buckets
             .entry(bucket_ts)
             .and_modify(|acc| {
@@ -157,9 +155,11 @@ fn round2(v: f64) -> f64 {
 
 fn resample_source_tf(tf: &str) -> Option<&'static str> {
     match normalize_timeframe(tf).as_str() {
-        "m2" | "m10" => Some("m1"),
+        "m2" => Some("m1"),
+        "m10" => Some("m5"),
         "m45" => Some("m15"),
-        "h3" => Some("h1"),
+        "h2" | "h3" => Some("h1"),
+        "h8" | "h12" => Some("h4"),
         _ => None,
     }
 }
@@ -174,14 +174,19 @@ pub async fn fetch_forex_series(
         .ok_or_else(|| format!("Invalid symbol: {}", params.symbol))?;
     let info = pair_info(&symbol);
     let tf = normalize_timeframe(&params.timeframe);
-    let source = params.source.unwrap_or_else(|| "gate".to_string());
+    let source = params
+        .source
+        .unwrap_or_else(|| "gate".to_string())
+        .trim()
+        .to_ascii_lowercase();
     let lookback_days = params
         .lookback_days
         .unwrap_or_else(|| default_lookback_days(&tf))
         .clamp(1, 3650);
     let limit = params.limit.unwrap_or(500).clamp(20, 5000);
     let cache_key = format!(
-        "series:{}:{}:{}:{}:{}",
+        "series:{}:{}:{}:{}:{}:{}",
+        source,
         symbol,
         tf,
         lookback_days,
@@ -215,20 +220,27 @@ pub async fn fetch_forex_series(
         .unwrap_or_default();
 
     let mut was_cached = !bars.is_empty();
-    let stale_threshold_ms = ttl_for_timeframe_ms(&tf) * 2;
+    let mut degraded_fallback = false;
+    let step_ms = timeframe_ms(&tf).max(60_000);
+    let closed_now = is_symbol_hard_closed(&symbol, now);
+    let stale_window_ms = if closed_now {
+        step_ms.saturating_mul(12).max(48 * 3_600_000)
+    } else {
+        step_ms.saturating_mul(2)
+    };
     let needs_refresh = params.bypass_cache
         || bars.len() < 30
         || (params.before_ts.is_none()
             && bars
                 .last()
-                .map(|b| now - b.timestamp > stale_threshold_ms)
+                .map(|b| now - b.timestamp > stale_window_ms)
                 .unwrap_or(true));
 
     if needs_refresh {
         let fetched_res = if let Some(base_tf) = resample_source_tf(&tf) {
-            gate.fetch_klines(&symbol, base_tf, Some(start_ms), Some(end_ms), limit * 3)
+            gate.fetch_klines(&symbol, base_tf, Some(start_ms), Some(end_ms), limit * 4)
                 .await
-                .map(|base_bars| aggregate_bars(&base_bars, &tf))
+                .map(|base_bars| aggregate_bars(&base_bars, &tf, Some(&symbol)))
         } else {
             gate.fetch_klines(&symbol, &tf, Some(start_ms), Some(end_ms), limit)
                 .await
@@ -236,10 +248,25 @@ pub async fn fetch_forex_series(
         match fetched_res {
             Ok(fetched) if !fetched.is_empty() => {
                 let _ = candle_db.save_candles_batch(&symbol, &tf, &fetched, now);
-                bars = if fetched.len() > limit {
-                    fetched[fetched.len() - limit..].to_vec()
+                let requeried = candle_db
+                    .query_historical_candles(&QueryCandlesFilter {
+                        symbol: &symbol,
+                        timeframe: &tf,
+                        from_ts: Some(start_ms),
+                        to_ts: None,
+                        before_ts: params.before_ts,
+                        limit: Some(limit),
+                        now_ms: now,
+                    })
+                    .unwrap_or_default();
+                bars = if requeried.is_empty() {
+                    if fetched.len() > limit {
+                        fetched[fetched.len() - limit..].to_vec()
+                    } else {
+                        fetched
+                    }
                 } else {
-                    fetched
+                    requeried
                 };
                 was_cached = false;
             }
@@ -249,6 +276,7 @@ pub async fn fetch_forex_series(
                     return Err(err);
                 }
                 was_cached = true;
+                degraded_fallback = true;
             }
         }
     }
@@ -272,8 +300,10 @@ pub async fn fetch_forex_series(
         bars,
         analysis,
     };
-    if let Ok(v) = serde_json::to_value(&data) {
-        cache.set(cache_key, v, ttl_for_timeframe_ms(&tf));
+    if !degraded_fallback {
+        if let Ok(v) = serde_json::to_value(&data) {
+            cache.set(cache_key, v, ttl_for_timeframe_ms(&tf));
+        }
     }
     Ok(data)
 }

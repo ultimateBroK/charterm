@@ -44,6 +44,10 @@ pub struct DeskSessionResponse {
     pub fetched_at: String,
 }
 
+fn is_global_holiday(dt: DateTime<Utc>) -> bool {
+    matches!((dt.month(), dt.day()), (12, 25) | (1, 1))
+}
+
 fn window_active(minute: u32, start: u32, end: u32) -> bool {
     if start < end {
         minute >= start && minute < end
@@ -52,11 +56,18 @@ fn window_active(minute: u32, start: u32, end: u32) -> bool {
     }
 }
 
+fn et_window_to_utc(start_et: u32, end_et: u32, edt: bool) -> (u32, u32) {
+    let shift = if edt { 4 * 60 } else { 5 * 60 };
+    ((start_et + shift) % 1440, (end_et + shift) % 1440)
+}
+
 fn find_next_open(sym: &str, from_ms: i64) -> Option<DateTime<Utc>> {
     let mut probe = from_ms + 60_000;
-    for _ in 0..(96 * 12) {
-        if !is_symbol_hard_closed(sym, probe) {
-            return DateTime::from_timestamp_millis(probe);
+    for _ in 0..(96 * 24) {
+        if let Some(dt) = DateTime::from_timestamp_millis(probe) {
+            if !is_symbol_hard_closed(sym, probe) && !is_global_holiday(dt) {
+                return Some(dt);
+            }
         }
         probe += 300_000;
     }
@@ -80,88 +91,27 @@ pub fn build_desk_session(symbol: Option<&str>, now: DateTime<Utc>) -> DeskSessi
     let now_ms = now.timestamp_millis();
     let minute = now.hour() * 60 + now.minute();
     let edt = is_us_edt(now);
-    let ny_shift = if edt { 0 } else { 60 };
+    let ny_now = now - Duration::hours(if edt { 4 } else { 5 });
+    let ny_min = ny_now.hour() * 60 + ny_now.minute();
 
     let all_sessions = [
-        DeskActiveWindow {
-            id: "sydney",
-            label: "Sydney",
-            kind: "session",
-            start_min: 22 * 60,
-            end_min: 7 * 60,
-        },
-        DeskActiveWindow {
-            id: "tokyo",
-            label: "Tokyo",
-            kind: "session",
-            start_min: 0,
-            end_min: 9 * 60,
-        },
-        DeskActiveWindow {
-            id: "london",
-            label: "London",
-            kind: "session",
-            start_min: 8 * 60,
-            end_min: 17 * 60,
-        },
-        DeskActiveWindow {
-            id: "newyork",
-            label: "New York",
-            kind: "session",
-            start_min: 13 * 60,
-            end_min: 22 * 60,
-        },
+        DeskActiveWindow { id: "sydney", label: "Sydney", kind: "session", start_min: 21 * 60, end_min: 6 * 60 },
+        DeskActiveWindow { id: "tokyo", label: "Tokyo", kind: "session", start_min: 0, end_min: 9 * 60 },
+        DeskActiveWindow { id: "london", label: "London", kind: "session", start_min: 7 * 60, end_min: 16 * 60 },
+        DeskActiveWindow { id: "new_york", label: "New York", kind: "session", start_min: 13 * 60, end_min: 22 * 60 },
     ];
-    let all_killzones = [
-        DeskActiveWindow {
-            id: "asia_kz",
-            label: "Asian Range",
-            kind: "killzone",
-            start_min: 0,
-            end_min: 4 * 60,
-        },
-        DeskActiveWindow {
-            id: "london_kz",
-            label: "London Open KZ",
-            kind: "killzone",
-            start_min: 7 * 60,
-            end_min: 10 * 60,
-        },
-        DeskActiveWindow {
-            id: "ny_am_kz",
-            label: "NY AM Killzone",
-            kind: "killzone",
-            start_min: 12 * 60 + ny_shift,
-            end_min: 15 * 60 + ny_shift,
-        },
-        DeskActiveWindow {
-            id: "london_close_kz",
-            label: "London Close KZ",
-            kind: "killzone",
-            start_min: 15 * 60 + ny_shift,
-            end_min: 17 * 60 + ny_shift,
-        },
-    ];
-    let silver_bullets = vec![
-        SilverBulletWindow {
-            id: "sb_london",
-            label: "London Silver Bullet",
-            active: window_active(minute, 7 * 60, 8 * 60),
-        },
-        SilverBulletWindow {
-            id: "sb_ny_am",
-            label: "NY AM Silver Bullet",
-            active: window_active(minute, 14 * 60 + ny_shift, 15 * 60 + ny_shift),
-        },
-        SilverBulletWindow {
-            id: "sb_ny_pm",
-            label: "NY PM Silver Bullet",
-            active: window_active(minute, 18 * 60 + ny_shift, 19 * 60 + ny_shift),
-        },
+
+    let kz_defs: [(&'static str, &'static str, u32, u32); 6] = [
+        ("asia", "Asia", 20 * 60, 24 * 60),
+        ("london_kz", "London Open", 2 * 60, 5 * 60),
+        ("ny_am", "NY AM", 8 * 60 + 30, 11 * 60),
+        ("london_close", "London Close", 10 * 60, 12 * 60),
+        ("ny_lunch", "NY Lunch", 12 * 60, 13 * 60),
+        ("ny_pm", "NY PM", 13 * 60 + 30, 16 * 60),
     ];
 
     let md = (now.month(), now.day());
-    let holiday_notice = if md == (12, 25) || md == (1, 1) {
+    let holiday_notice = if is_global_holiday(now) {
         Some((
             "Nghỉ lễ toàn cầu — thị trường đóng cửa",
             "Global Market Holiday — closed",
@@ -177,7 +127,7 @@ pub fn build_desk_session(symbol: Option<&str>, now: DateTime<Utc>) -> DeskSessi
 
     let crypto = is_crypto_symbol(check_sym);
     let hard_closed = !crypto && is_symbol_hard_closed(check_sym, now_ms);
-    let is_holiday_closed = !crypto && (md == (12, 25) || md == (1, 1));
+    let is_holiday_closed = !crypto && is_global_holiday(now);
     let is_closed = hard_closed || is_holiday_closed;
 
     let (market_status, closed_reason, closed_reason_en) = if is_holiday_closed {
@@ -224,6 +174,43 @@ pub fn build_desk_session(symbol: Option<&str>, now: DateTime<Utc>) -> DeskSessi
         (None, None, None)
     };
 
+    let (sessions, killzones, silver_bullets) = if is_closed {
+        (
+            Vec::new(),
+            Vec::new(),
+            vec![
+                SilverBulletWindow { id: "london_sb", label: "London Silver Bullet", active: false },
+                SilverBulletWindow { id: "ny_am_sb", label: "NY AM Silver Bullet", active: false },
+                SilverBulletWindow { id: "ny_pm_sb", label: "NY PM Silver Bullet", active: false },
+            ],
+        )
+    } else {
+        let sess = all_sessions
+            .into_iter()
+            .filter(|w| window_active(minute, w.start_min, w.end_min))
+            .collect();
+        let kz = kz_defs
+            .into_iter()
+            .filter(|&(_, _, s, e)| ny_min >= s && ny_min < e)
+            .map(|(id, label, s, e)| {
+                let (us, ue) = et_window_to_utc(s, e, edt);
+                DeskActiveWindow {
+                    id,
+                    label,
+                    kind: "killzone",
+                    start_min: us,
+                    end_min: ue,
+                }
+            })
+            .collect();
+        let sb = vec![
+            SilverBulletWindow { id: "london_sb", label: "London Silver Bullet", active: (3 * 60..4 * 60).contains(&ny_min) },
+            SilverBulletWindow { id: "ny_am_sb", label: "NY AM Silver Bullet", active: (10 * 60..11 * 60).contains(&ny_min) },
+            SilverBulletWindow { id: "ny_pm_sb", label: "NY PM Silver Bullet", active: (14 * 60..15 * 60).contains(&ny_min) },
+        ];
+        (sess, kz, sb)
+    };
+
     DeskSessionResponse {
         now_utc: now.to_rfc3339(),
         minute_of_day: minute,
@@ -237,14 +224,8 @@ pub fn build_desk_session(symbol: Option<&str>, now: DateTime<Utc>) -> DeskSessi
         reopen_countdown_vi,
         reopen_countdown_en,
         symbol: resolved_sym,
-        sessions: all_sessions
-            .into_iter()
-            .filter(|w| window_active(minute, w.start_min, w.end_min))
-            .collect(),
-        killzones: all_killzones
-            .into_iter()
-            .filter(|w| window_active(minute, w.start_min, w.end_min))
-            .collect(),
+        sessions,
+        killzones,
         silver_bullets,
         fetched_at: now.to_rfc3339(),
     }

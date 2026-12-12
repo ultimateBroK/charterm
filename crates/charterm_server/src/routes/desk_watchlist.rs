@@ -13,11 +13,14 @@ use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WatchlistQuery {
     pub symbols: Option<String>,
+    #[serde(alias = "tf")]
     pub timeframe: Option<String>,
     pub source: Option<String>,
     pub refresh: Option<String>,
+    pub bypass_cache: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -116,7 +119,8 @@ pub async fn get_desk_watchlist(
 ) -> Response {
     let symbols = parse_watchlist_symbols(q.symbols.as_deref());
     let tf = normalize_timeframe(q.timeframe.as_deref().unwrap_or("h1"));
-    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
+    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
+        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
     let lookback_days = default_lookback_days(&tf);
     let sem = Arc::new(Semaphore::new(4));
     let mut join_set = JoinSet::new();
