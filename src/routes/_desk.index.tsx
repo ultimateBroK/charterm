@@ -1,25 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
 import { TerminalCanvas } from "@/components/panels/terminal-canvas";
 import { DEFAULT_ANALYZE_SYMBOL, DEFAULT_ANALYZE_TF } from "@/lib/desk/defaults";
 import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
-
-type DeskSeriesInput = {
-  symbol: string;
-  timeframe: string;
-};
-
-const fetchDeskSeriesServer = createServerFn({ method: "GET" })
-  .validator((input: DeskSeriesInput) => input)
-  .handler(async ({ data }) => {
-    // Server-only boundary: dynamic import inside handler prevents native node modules (sqlite, sharp) from leaking into client bundle
-    const { buildDeskSeries } = await import("@/lib/desk/series");
-    return buildDeskSeries({
-      symbol: data.symbol,
-      timeframe: data.timeframe,
-      source: DEFAULT_FOREX_DATA_SOURCE,
-    });
-  });
 
 export const Route = createFileRoute("/_desk/")({
   loaderDeps: ({ search }: { search: Record<string, unknown> }) => {
@@ -36,11 +18,16 @@ export const Route = createFileRoute("/_desk/")({
     };
   },
   loader: async ({ context: { queryClient }, deps }) => {
-    const url = `/api/desk/series?symbol=${deps.symbol}&timeframe=${deps.timeframe}&source=${DEFAULT_FOREX_DATA_SOURCE}`;
+    if (typeof window === "undefined") return;
+    const url = `/api/desk/series?symbol=${encodeURIComponent(deps.symbol)}&timeframe=${encodeURIComponent(deps.timeframe)}&source=${DEFAULT_FOREX_DATA_SOURCE}`;
     await queryClient
       .query({
         queryKey: [url],
-        queryFn: () => fetchDeskSeriesServer({ data: deps }),
+        queryFn: async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        },
       })
       .catch(() => {});
   },

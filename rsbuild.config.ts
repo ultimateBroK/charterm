@@ -47,7 +47,11 @@ export default defineConfig({
   plugins: [
     pluginReact(),
     pluginTailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      spa: {
+        enabled: true,
+      },
+    }),
   ],
   source: {
     define: {
