@@ -223,7 +223,7 @@ pub struct PaBacktestResultOut {
 }
 
 #[inline]
-fn round_dec(v: f64, decimals: u32) -> f64 {
+pub(crate) fn round_dec(v: f64, decimals: u32) -> f64 {
     if !v.is_finite() {
         return 0.0;
     }
@@ -248,7 +248,7 @@ fn classify_session_utc(ts_ms: f64) -> &'static str {
 }
 
 #[inline]
-fn ny_total_minutes(t_sec: i64) -> i64 {
+pub(crate) fn ny_total_minutes(t_sec: i64) -> i64 {
     // Guard against i64 overflow on extreme timestamps (outside ~1970..9999 CE)
     let clamped_sec = t_sec.clamp(-62_167_219_200, 253_402_300_799);
     // Civil date to check US DST (2nd Sun of Mar 07:00 UTC .. 1st Sun of Nov 06:00 UTC)
@@ -874,6 +874,8 @@ struct CandidateSetup {
     structural_sl: f64,
     zone_freshness: ZoneFreshness,
     has_liq_or_dol: bool,
+    ref_a: f64,
+    ref_b: f64,
 }
 
 #[inline]
@@ -997,34 +999,66 @@ struct EvaluatedBarSignal {
     risk_usd: f64,
 }
 
-fn evaluate_rolling_bar(
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaCandidateSignalOut {
+    pub setup: &'static str,
+    pub direction: &'static str,
+    pub entry_price: f64,
+    pub entry_min: f64,
+    pub entry_max: f64,
+    pub stop_loss: f64,
+    pub take_profit1: f64,
+    pub take_profit2: f64,
+    pub structural_sl: f64,
+    pub rr_ratio: f64,
+    pub lot_size: f64,
+    pub risk_usd: f64,
+    pub zone_freshness: &'static str,
+    pub has_liq_or_dol: bool,
+    pub total_score: i32,
+    pub htf_score: i32,
+    pub grade: &'static str,
+    pub ref_a: f64,
+    pub ref_b: f64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaSingleSignalOut {
+    pub ok: bool,
+    pub htf_bias: &'static str,
+    pub relative_atr: f64,
+    pub close_third: &'static str,
+    pub is_displacement: bool,
+    pub is_in_kz: bool,
+    pub has_news: bool,
+    pub winner: Option<PaCandidateSignalOut>,
+    pub alternatives: Vec<PaCandidateSignalOut>,
+}
+
+struct BarCandidatesEval {
+    ltf_pa: PaSummary,
+    htf_bias: StructureBias,
+    atr: f64,
+    in_kz: bool,
+    has_news: bool,
+    signal_candle_close: f64,
+    candidates: Vec<CandidateSetup>,
+}
+
+fn analyze_candidates_for_bar(
     confirmed: &[PaBar],
     htf_slice: &[PaBar],
-    account_balance: f64,
     cfg: &PaBacktestConfig,
     news_blocked_ms: &[f64],
-) -> EvaluatedBarSignal {
-    let mut none_sig = EvaluatedBarSignal {
-        executable: false,
-        grade: 'C',
-        stance_buy: true,
-        setup: PaSetupType::None,
-        entry_price: 0.0,
-        stop_loss: 0.0,
-        take_profit1: 0.0,
-        take_profit2: 0.0,
-        rr_ratio: 0.0,
-        lot_size: 0.0,
-        risk_usd: (account_balance * cfg.risk_percent) / 100.0,
-    };
+    override_kz_news: Option<(bool, bool)>,
+) -> Option<BarCandidatesEval> {
     if confirmed.len() < 10 {
-        return none_sig;
+        return None;
     }
 
-    let ltf_pa = match analyze_pa_bars(confirmed, cfg.decimals) {
-        Some(p) => p,
-        None => return none_sig,
-    };
+    let ltf_pa = analyze_pa_bars(confirmed, cfg.decimals)?;
     let signal_candle = confirmed[confirmed.len() - 1];
     let prev_bar = confirmed[confirmed.len() - 2];
 
@@ -1081,20 +1115,24 @@ fn evaluate_rolling_bar(
         ltf_pa.bias
     };
 
-    let now_ms = signal_candle.ts_ms;
-    let in_kz = if cfg.require_killzone {
-        let ny_min = ny_total_minutes((now_ms / 1000.0).floor() as i64);
-        ny_min >= 1200 || (120..300).contains(&ny_min) || (510..660).contains(&ny_min) || (810..960).contains(&ny_min)
+    let (in_kz, has_news) = if let Some((kz, news)) = override_kz_news {
+        (kz, news)
     } else {
-        true
-    };
-
-    let win_ms = 30.0 * 60_000.0;
-    let has_news = if news_blocked_ms.is_empty() {
-        false
-    } else {
-        let pos = news_blocked_ms.partition_point(|&t| t < now_ms - win_ms);
-        pos < news_blocked_ms.len() && news_blocked_ms[pos] <= now_ms + win_ms
+        let now_ms = signal_candle.ts_ms;
+        let kz = if cfg.require_killzone {
+            let ny_min = ny_total_minutes((now_ms / 1000.0).floor() as i64);
+            ny_min >= 1200 || (120..300).contains(&ny_min) || (510..660).contains(&ny_min) || (810..960).contains(&ny_min)
+        } else {
+            true
+        };
+        let win_ms = 30.0 * 60_000.0;
+        let news = if news_blocked_ms.is_empty() {
+            false
+        } else {
+            let pos = news_blocked_ms.partition_point(|&t| t < now_ms - win_ms);
+            pos < news_blocked_ms.len() && news_blocked_ms[pos] <= now_ms + win_ms
+        };
+        (kz, news)
     };
 
     let recent_start = confirmed.len().saturating_sub(20);
@@ -1312,6 +1350,8 @@ fn evaluate_rolling_bar(
                     structural_sl: sl,
                     zone_freshness: measure_freshness(fvg.or(ob)),
                     has_liq_or_dol: true,
+                    ref_a: poi_bottom,
+                    ref_b: poi_top,
                 });
             }
         }
@@ -1337,6 +1377,8 @@ fn evaluate_rolling_bar(
                     structural_sl: sl,
                     zone_freshness: measure_freshness(fvg.or(ob)),
                     has_liq_or_dol: true,
+                    ref_a: poi_bottom,
+                    ref_b: poi_top,
                 });
             }
         }
@@ -1374,6 +1416,8 @@ fn evaluate_rolling_bar(
             structural_sl: round_dec(sw_low - atr_buffer, cfg.decimals),
             zone_freshness: ZoneFreshness::TestedOnce,
             has_liq_or_dol: true,
+            ref_a: sw_low,
+            ref_b: 0.0,
         });
     }
     if has_high_sweep
@@ -1401,6 +1445,8 @@ fn evaluate_rolling_bar(
             structural_sl: round_dec(sw_high + atr_buffer, cfg.decimals),
             zone_freshness: ZoneFreshness::TestedOnce,
             has_liq_or_dol: true,
+            ref_a: sw_high,
+            ref_b: 0.0,
         });
     }
 
@@ -1452,6 +1498,8 @@ fn evaluate_rolling_bar(
             structural_sl: sl,
             zone_freshness: if has_fvg { ZoneFreshness::Untested } else { ZoneFreshness::TestedOnce },
             has_liq_or_dol: true,
+            ref_a: sl,
+            ref_b: 0.0,
         });
     }
     if htf_bias == StructureBias::Bearish && is_premium && (is_bear_candle || ltf_pa.has_pinbar_bear) {
@@ -1471,6 +1519,8 @@ fn evaluate_rolling_bar(
             structural_sl: sl,
             zone_freshness: if has_fvg { ZoneFreshness::Untested } else { ZoneFreshness::TestedOnce },
             has_liq_or_dol: true,
+            ref_a: sl,
+            ref_b: 0.0,
         });
     }
 
@@ -1491,6 +1541,8 @@ fn evaluate_rolling_bar(
             structural_sl: round_dec(trap_low - atr_buffer, cfg.decimals),
             zone_freshness: ZoneFreshness::TestedOnce,
             has_liq_or_dol: true,
+            ref_a: trap_low,
+            ref_b: 0.0,
         });
     }
     if prev_bar.high > prior_trap_high && signal_candle.close < prior_trap_high && signal_candle.close < signal_candle.open {
@@ -1509,6 +1561,8 @@ fn evaluate_rolling_bar(
             structural_sl: round_dec(trap_high + atr_buffer, cfg.decimals),
             zone_freshness: ZoneFreshness::TestedOnce,
             has_liq_or_dol: true,
+            ref_a: trap_high,
+            ref_b: 0.0,
         });
     }
 
@@ -1529,6 +1583,8 @@ fn evaluate_rolling_bar(
             structural_sl: round_dec(prior_range_high - atr * 1.1, cfg.decimals),
             zone_freshness: ZoneFreshness::Untested,
             has_liq_or_dol: true,
+            ref_a: prior_range_high,
+            ref_b: 0.0,
         });
     }
     if is_disp_bar && signal_candle.close < prior_range_low {
@@ -1546,6 +1602,8 @@ fn evaluate_rolling_bar(
             structural_sl: round_dec(prior_range_low + atr * 1.1, cfg.decimals),
             zone_freshness: ZoneFreshness::Untested,
             has_liq_or_dol: true,
+            ref_a: prior_range_low,
+            ref_b: 0.0,
         });
     }
 
@@ -1569,6 +1627,8 @@ fn evaluate_rolling_bar(
                 structural_sl: round_dec(recent_low - atr_buffer, cfg.decimals),
                 zone_freshness: ZoneFreshness::TestedOnce,
                 has_liq_or_dol: false,
+                ref_a: recent_low,
+                ref_b: 0.0,
             });
         }
         if near_high && (signal_candle.close < signal_candle.open || ltf_pa.has_pinbar_bear) {
@@ -1586,6 +1646,8 @@ fn evaluate_rolling_bar(
                 structural_sl: round_dec(recent_high + atr_buffer, cfg.decimals),
                 zone_freshness: ZoneFreshness::TestedOnce,
                 has_liq_or_dol: false,
+                ref_a: recent_high,
+                ref_b: 0.0,
             });
         }
     }
@@ -1593,18 +1655,30 @@ fn evaluate_rolling_bar(
     // Silence unused imports when dol optional isn't needed elsewhere
     let _ = (bsl_target, ssl_target);
 
-    if candidates.is_empty() {
-        return none_sig;
-    }
+    Some(BarCandidatesEval {
+        ltf_pa,
+        htf_bias,
+        atr,
+        in_kz,
+        has_news,
+        signal_candle_close: signal_candle.close,
+        candidates,
+    })
+}
 
-    // Rank candidates using Section 9.2 priority rules
+fn score_and_pick_best<'a>(
+    cands: impl Iterator<Item = &'a CandidateSetup>,
+    eval: &BarCandidatesEval,
+    account_balance: f64,
+    cfg: &PaBacktestConfig,
+) -> Option<(CandidateSetup, i32, char, i32, f64, (f64, f64, f64))> {
     let mut best: Option<(CandidateSetup, i32, char, i32, f64, (f64, f64, f64))> = None;
-    for c in candidates {
+    for &c in cands {
         let levels = compute_adaptive_levels(
             c.direction,
             c.entry_price,
             c.structural_sl,
-            atr,
+            eval.atr,
             cfg.pip_size,
             cfg.decimals,
         );
@@ -1613,12 +1687,12 @@ fn evaluate_rolling_bar(
         let rr = if sl_dist > 0.0 { round_dec(tp_dist / sl_dist, 2) } else { 0.0 };
         let (total_score, htf_score) = score_setup(
             c.direction,
-            htf_bias,
+            eval.htf_bias,
             c.zone_freshness,
-            &ltf_pa,
+            &eval.ltf_pa,
             c.has_liq_or_dol,
-            in_kz,
-            has_news,
+            eval.in_kz,
+            eval.has_news,
             rr,
         );
         let grade = if total_score >= 7 { 'A' } else if total_score >= 5 { 'B' } else { 'C' };
@@ -1645,8 +1719,179 @@ fn evaluate_rolling_bar(
             best = Some((c, total_score, grade, htf_score, rr, levels));
         }
     }
+    let _ = account_balance;
+    best
+}
 
-    let (bc, total_score, grade, htf_score, _, levels) = match best {
+fn to_candidate_out(
+    bc: CandidateSetup,
+    total_score: i32,
+    grade: char,
+    htf_score: i32,
+    levels: (f64, f64, f64),
+    account_balance: f64,
+    cfg: &PaBacktestConfig,
+) -> PaCandidateSignalOut {
+    let entry = bc.entry_price;
+    let sl = levels.0;
+    let tp1 = levels.1;
+    let tp2 = levels.2;
+    let entry_min = match bc.direction {
+        Direction::Buy => round_dec(sl.max(bc.entry_min.min(entry)), cfg.decimals),
+        Direction::Sell => round_dec(bc.entry_min.min(entry), cfg.decimals),
+    };
+    let entry_max = match bc.direction {
+        Direction::Sell => round_dec(sl.min(bc.entry_max.max(entry)), cfg.decimals),
+        Direction::Buy => round_dec(bc.entry_max.max(entry), cfg.decimals),
+    };
+    let sl_dist = (entry - sl).abs();
+    let tp_dist = (tp1 - entry).abs();
+    let actual_rr = if sl_dist > 0.0 { round_dec(tp_dist / sl_dist, 2) } else { 0.0 };
+    let risk_usd = (account_balance * cfg.risk_percent) / 100.0;
+    let lot_size = compute_lot_size(cfg.symbol_class, entry, sl, risk_usd);
+    PaCandidateSignalOut {
+        setup: bc.setup.as_str(),
+        direction: if bc.direction == Direction::Buy { "buy" } else { "sell" },
+        entry_price: entry,
+        entry_min,
+        entry_max,
+        stop_loss: sl,
+        take_profit1: tp1,
+        take_profit2: tp2,
+        structural_sl: bc.structural_sl,
+        rr_ratio: actual_rr,
+        lot_size,
+        risk_usd,
+        zone_freshness: match bc.zone_freshness {
+            ZoneFreshness::Untested => "untested",
+            ZoneFreshness::TestedOnce => "tested_once",
+            ZoneFreshness::TestedMultiple => "tested_multiple",
+        },
+        has_liq_or_dol: bc.has_liq_or_dol,
+        total_score,
+        htf_score,
+        grade: match grade {
+            'A' => "A",
+            'B' => "B",
+            _ => "C",
+        },
+        ref_a: bc.ref_a,
+        ref_b: bc.ref_b,
+    }
+}
+
+pub fn evaluate_live_pa_signal(
+    confirmed: &[PaBar],
+    htf_slice: &[PaBar],
+    account_balance: f64,
+    cfg: &PaBacktestConfig,
+    in_kz: bool,
+    has_news: bool,
+    only_setup: Option<PaSetupType>,
+) -> PaSingleSignalOut {
+    let Some(eval) = analyze_candidates_for_bar(confirmed, htf_slice, cfg, &[], Some((in_kz, has_news))) else {
+        return PaSingleSignalOut {
+            ok: false,
+            htf_bias: "neutral",
+            relative_atr: 1.0,
+            close_third: "middle_third",
+            is_displacement: false,
+            is_in_kz: in_kz,
+            has_news,
+            winner: None,
+            alternatives: Vec::new(),
+        };
+    };
+
+    let htf_bias_str = match eval.htf_bias {
+        StructureBias::Bullish => "bullish",
+        StructureBias::Bearish => "bearish",
+        StructureBias::Neutral => "neutral",
+    };
+    let close_third_str = match eval.ltf_pa.close_third {
+        CloseThird::TopThird => "top_third",
+        CloseThird::BottomThird => "bottom_third",
+        CloseThird::MiddleThird => "middle_third",
+    };
+
+    let filtered_iter = eval
+        .candidates
+        .iter()
+        .filter(|c| only_setup.map_or(true, |target| c.setup == target));
+
+    let best = score_and_pick_best(filtered_iter, &eval, account_balance, cfg);
+    let winner = best.map(|(bc, total, grade, htf_sc, _rr, levels)| {
+        to_candidate_out(bc, total, grade, htf_sc, levels, account_balance, cfg)
+    });
+
+    let mut alternatives: Vec<PaCandidateSignalOut> = Vec::new();
+    if only_setup.is_none() {
+        if let Some(ref w) = winner {
+            let mut seen_setups: Vec<PaSetupType> = Vec::new();
+            for c in &eval.candidates {
+                if c.setup.as_str() == w.setup || seen_setups.contains(&c.setup) {
+                    continue;
+                }
+                seen_setups.push(c.setup);
+                if let Some((lc, ltotal, lgrade, lhtf, _lrr, llevels)) = score_and_pick_best(
+                    eval.candidates.iter().filter(|x| x.setup == c.setup),
+                    &eval,
+                    account_balance,
+                    cfg,
+                ) {
+                    alternatives.push(to_candidate_out(
+                        lc,
+                        ltotal,
+                        lgrade,
+                        lhtf,
+                        llevels,
+                        account_balance,
+                        cfg,
+                    ));
+                }
+            }
+        }
+    }
+
+    PaSingleSignalOut {
+        ok: true,
+        htf_bias: htf_bias_str,
+        relative_atr: eval.ltf_pa.relative_atr,
+        close_third: close_third_str,
+        is_displacement: eval.ltf_pa.is_displacement,
+        is_in_kz: eval.in_kz,
+        has_news: eval.has_news,
+        winner,
+        alternatives,
+    }
+}
+
+fn evaluate_rolling_bar(
+    confirmed: &[PaBar],
+    htf_slice: &[PaBar],
+    account_balance: f64,
+    cfg: &PaBacktestConfig,
+    news_blocked_ms: &[f64],
+) -> EvaluatedBarSignal {
+    let mut none_sig = EvaluatedBarSignal {
+        executable: false,
+        grade: 'C',
+        stance_buy: true,
+        setup: PaSetupType::None,
+        entry_price: 0.0,
+        stop_loss: 0.0,
+        take_profit1: 0.0,
+        take_profit2: 0.0,
+        rr_ratio: 0.0,
+        lot_size: 0.0,
+        risk_usd: (account_balance * cfg.risk_percent) / 100.0,
+    };
+
+    let Some(eval) = analyze_candidates_for_bar(confirmed, htf_slice, cfg, news_blocked_ms, None) else {
+        return none_sig;
+    };
+
+    let (bc, total_score, grade, htf_score, _, levels) = match score_and_pick_best(eval.candidates.iter(), &eval, account_balance, cfg) {
         Some(b) => b,
         None => return none_sig,
     };
@@ -1669,9 +1914,9 @@ fn evaluate_rolling_bar(
     let actual_rr = if sl_dist > 0.0 { round_dec(tp_dist / sl_dist, 2) } else { 0.0 };
     let risk_usd = (account_balance * cfg.risk_percent) / 100.0;
     let lot_size = compute_lot_size(cfg.symbol_class, entry, sl, risk_usd);
-    let current_price = signal_candle.close;
+    let current_price = eval.signal_candle_close;
 
-    let is_a_qualified = grade == 'A' && total_score >= 8 && htf_score >= 1 && actual_rr >= 1.95 && !has_news;
+    let is_a_qualified = grade == 'A' && total_score >= 8 && htf_score >= 1 && actual_rr >= 1.95 && !eval.has_news;
     let mut can_execute = false;
     if is_a_qualified {
         match bc.direction {
@@ -2378,6 +2623,79 @@ pub unsafe extern "C" fn charterm_pa_backtest_binary(
             .unwrap_or_else(|_| CString::new("{\"error\":\"Nul in JSON\"}").unwrap())
             .into_raw(),
         Err(e) => json_err_ptr(&format!("Serialize PA backtest failed: {e}")),
+    }
+}
+
+/// Scalar options buffer layout (`11` f64 values):
+/// `[symbolClass, decimals, pipSize, accountBalance, riskPercent, execModelCode, ltfSwingLen, isIntradayTf, inKzFlag, hasNewsFlag, onlySetupCode]`
+/// `onlySetupCode`: `-1` = all setups; `0..=5` = specific setup filter (`0=trend_pullback, 1=breakout_retest, 2=liquidity_sweep_reversal, 3=range_fade, 4=false_breakout, 5=smc_a_sequence`)
+#[no_mangle]
+pub unsafe extern "C" fn charterm_pa_signal_binary(
+    ltf_ptr: *const f64,
+    ltf_count: usize,
+    htf_ptr: *const f64,
+    htf_count: usize,
+    opts_ptr: *const f64,
+    opts_len: usize,
+) -> *mut c_char {
+    if opts_ptr.is_null() || opts_len < 11 {
+        return json_err_ptr("Missing PA signal scalar options buffer");
+    }
+    let opts = std::slice::from_raw_parts(opts_ptr, opts_len);
+    let ltf = match decode_pa_bars(ltf_ptr, ltf_count) {
+        Ok(b) => b,
+        Err(e) => return json_err_ptr(&e),
+    };
+    let htf = match decode_pa_bars(htf_ptr, htf_count) {
+        Ok(b) => b,
+        Err(e) => return json_err_ptr(&e),
+    };
+
+    let clean_pos = |v: f64, default: f64| -> f64 {
+        if v.is_finite() && v > 0.0 { v } else { default }
+    };
+
+    let account_balance = clean_pos(opts[3], 10_000.0);
+    let cfg = PaBacktestConfig {
+        symbol_class: if opts[0].is_finite() && opts[0] >= 0.0 { opts[0] as u32 } else { 0 },
+        decimals: if opts[1].is_finite() && opts[1] >= 0.0 { (opts[1] as u32).min(10) } else { 5 },
+        pip_size: clean_pos(opts[2], 0.0001),
+        spread_points: 0.0,
+        slippage_points: 0.0,
+        initial_balance: account_balance,
+        risk_percent: clean_pos(opts[4], 0.5),
+        exec_model: match opts[5] as i32 {
+            1 => ExecModel::Retest,
+            2 => ExecModel::LimitCe,
+            _ => ExecModel::Confirmation,
+        },
+        min_window_size: 10,
+        max_trades: 0,
+        max_pending_bars: 10,
+        early_be_r: 0.0,
+        require_killzone: false,
+        ltf_swing_len: if opts[6].is_finite() { (opts[6] as usize).clamp(2, 10) } else { 5 },
+        is_intraday_tf: opts[7].is_finite() && opts[7] >= 0.5,
+        htf_tf_ms: 14_400_000.0,
+    };
+    let in_kz = opts[8].is_finite() && opts[8] >= 0.5;
+    let has_news = opts[9].is_finite() && opts[9] >= 0.5;
+    let only_setup = match opts[10] as i32 {
+        0 => Some(PaSetupType::TrendPullback),
+        1 => Some(PaSetupType::BreakoutRetest),
+        2 => Some(PaSetupType::LiquiditySweepReversal),
+        3 => Some(PaSetupType::RangeFade),
+        4 => Some(PaSetupType::FalseBreakout),
+        5 => Some(PaSetupType::SmcASequence),
+        _ => None,
+    };
+
+    let result = evaluate_live_pa_signal(&ltf, &htf, account_balance, &cfg, in_kz, has_news, only_setup);
+    match serde_json::to_string(&result) {
+        Ok(s) => CString::new(s)
+            .unwrap_or_else(|_| CString::new("{\"error\":\"Nul in JSON\"}").unwrap())
+            .into_raw(),
+        Err(e) => json_err_ptr(&format!("Serialize PA signal failed: {e}")),
     }
 }
 
