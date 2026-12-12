@@ -291,6 +291,11 @@ impl MarketFeedHub {
         })
     }
 
+    pub fn active_candle_close(&self, symbol: &str, tf: &str) -> Option<(i64, f64)> {
+        let c = self.aggregator.lock().get_candle(symbol, tf)?;
+        (c.timestamp > 0 && c.close > 0.0).then_some((c.timestamp, c.close))
+    }
+
     pub fn get_subscriber_count(&self, symbol: &str) -> usize {
         let sym = symbol.trim().to_uppercase();
         self.reg.lock().subscribers.get(&sym).copied().unwrap_or(0)

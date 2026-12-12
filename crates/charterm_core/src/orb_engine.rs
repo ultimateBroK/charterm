@@ -74,7 +74,7 @@ fn orb_config_by_code(code: u32) -> OrbConfig {
     }
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrbSignalOut {
     pub id: String,
@@ -463,6 +463,86 @@ fn advance_orb_signal(mut sig: OrbSignalOut, bars: &[OrbBar], cfg: OrbConfig, no
     sig.entry_filled_price = entry_filled_price;
     sig.updated_at = format_iso_utc(now_ms);
     sig
+}
+
+pub const ORB_SYMBOLS: [&str; 4] = ["XAUUSD", "NAS100", "US500", "US30"];
+
+pub fn orb_symbol_code(symbol: &str) -> u32 {
+    let s = symbol.trim().to_ascii_uppercase();
+    if s.contains("NAS") || s.contains("NDX") || s.contains("USTEC") {
+        1
+    } else if s.contains("US500") || s.contains("SPX") {
+        2
+    } else if s.contains("US30") || s.contains("DJ30") || s.contains("DOW") {
+        3
+    } else {
+        0
+    }
+}
+
+pub fn canonical_orb_symbol(symbol: &str) -> &'static str {
+    orb_config_by_code(orb_symbol_code(symbol)).symbol
+}
+
+pub fn orb_timeframe_for(symbol: &str) -> &'static str {
+    orb_config_by_code(orb_symbol_code(symbol)).timeframe
+}
+
+pub fn orb_decimals_for(symbol: &str) -> u32 {
+    orb_config_by_code(orb_symbol_code(symbol)).decimals
+}
+
+pub fn orb_min_risk_for(symbol: &str) -> f64 {
+    orb_config_by_code(orb_symbol_code(symbol)).min_risk
+}
+
+pub fn ny_calendar_info(ts_ms: f64) -> (String, i64, bool) {
+    let clamped_ms = if ts_ms.is_finite() {
+        ts_ms.trunc().clamp(-6.21e13, 2.53e14) as i64
+    } else {
+        0
+    };
+    let sec = clamped_ms.div_euclid(1000);
+    let days = sec.div_euclid(86_400);
+    let (year, _, _) = civil_from_days(days);
+    let mar1 = days_from_civil(year, 3, 1);
+    let mar1_dow = (mar1 + 4).rem_euclid(7);
+    let second_sun_mar = mar1 + ((7 - mar1_dow) % 7) + 7;
+    let dst_start_ms = (second_sun_mar * 86_400 + 7 * 3600) * 1000;
+    let nov1 = days_from_civil(year, 11, 1);
+    let nov1_dow = (nov1 + 4).rem_euclid(7);
+    let first_sun_nov = nov1 + ((7 - nov1_dow) % 7);
+    let dst_end_ms = (first_sun_nov * 86_400 + 6 * 3600) * 1000;
+    let is_edt = clamped_ms >= dst_start_ms && clamped_ms < dst_end_ms;
+    let (ny_date, ny_min) = ny_date_and_minutes(ts_ms);
+    (ny_date, ny_min, is_edt)
+}
+
+pub fn compute_orb_atr14_last(bars: &[OrbBar]) -> f64 {
+    compute_orb_atr14(bars).last().copied().unwrap_or(0.0)
+}
+
+pub fn advance_orb_signal_pub(
+    sig: OrbSignalOut,
+    bars: &[OrbBar],
+    symbol: &str,
+    live_price: Option<f64>,
+    now_ms: f64,
+) -> OrbSignalOut {
+    let cfg = orb_config_by_code(orb_symbol_code(symbol));
+    let mut owned;
+    let eval_bars: &[OrbBar] = match live_price.filter(|p| p.is_finite() && *p > 0.0) {
+        Some(lp) if !bars.is_empty() => {
+            owned = bars.to_vec();
+            let last = owned.last_mut().unwrap();
+            last.high = last.high.max(lp);
+            last.low = last.low.min(lp);
+            last.close = lp;
+            &owned
+        }
+        _ => bars,
+    };
+    advance_orb_signal(sig, eval_bars, cfg, now_ms)
 }
 
 pub fn scan_orb_historical(

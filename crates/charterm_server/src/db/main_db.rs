@@ -276,6 +276,14 @@ impl MainDb {
             let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
         }
     }
+
+    pub(crate) fn with_conn<F, R>(&self, f: F) -> Result<R, String>
+    where
+        F: FnOnce(&mut Connection) -> Result<R, String>,
+    {
+        let mut conn = self.conn.lock();
+        f(&mut conn)
+    }
 }
 
 #[cfg(test)]

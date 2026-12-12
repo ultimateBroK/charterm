@@ -73,6 +73,12 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/interpret",
             post(routes::desk_interpret::post_desk_interpret),
         )
+        .route("/api/desk/orb", get(routes::desk_orb::get_desk_orb))
+        .route(
+            "/api/desk/orb/signals",
+            get(routes::desk_orb::get_desk_orb_signals)
+                .post(routes::desk_orb::post_desk_orb_signals),
+        )
         .route(
             "/api/audio/tts",
             get(routes::tts::get_tts).post(routes::tts::post_tts),
