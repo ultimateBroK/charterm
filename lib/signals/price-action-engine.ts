@@ -33,6 +33,7 @@ import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/s
 import { ICT_KILLZONES, isInSessionWindow } from "@/lib/forex/sessions";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
+import { callRustJsonFree, getChartermCore, packBarsToFloat64 } from "@/lib/forex/native-core";
 import {
   computeHtfLevels,
   computeIctKillzones,
@@ -408,6 +409,622 @@ function resolveDecimals(symbol: string, userDecimals?: number): number {
   return 5;
 }
 
+const DUMMY_PA_F64 = new Float64Array(1);
+
+const SETUP_CODE_MAP: Record<PriceActionSetupType, number> = {
+  trend_pullback: 0,
+  breakout_retest: 1,
+  liquidity_sweep_reversal: 2,
+  range_fade: 3,
+  false_breakout: 4,
+  smc_a_sequence: 5,
+  none: -1,
+};
+
+interface RustPaCandidateRaw {
+  setup: PriceActionSetupType;
+  direction: "buy" | "sell";
+  entryPrice: number;
+  entryMin: number;
+  entryMax: number;
+  stopLoss: number;
+  takeProfit1: number;
+  takeProfit2: number;
+  structuralSl: number;
+  rrRatio: number;
+  lotSize: number;
+  riskUsd: number;
+  zoneFreshness: ZoneFreshness;
+  hasLiqOrDol: boolean;
+  totalScore: number;
+  htfScore: number;
+  grade: "A" | "B" | "C";
+  refA: number;
+  refB: number;
+}
+
+interface RustPaSignalRaw {
+  error?: string;
+  ok: boolean;
+  htfBias: "bullish" | "bearish" | "neutral";
+  relativeAtr: number;
+  closeThird: "top_third" | "bottom_third" | "middle_third";
+  isDisplacement: boolean;
+  isInKz: boolean;
+  hasNews: boolean;
+  winner: RustPaCandidateRaw | null;
+  alternatives: RustPaCandidateRaw[];
+}
+
+function buildLocalizedCandidateCopy(
+  c: RustPaCandidateRaw,
+  executionModel: ExecutionModel,
+  decimals: number,
+): { invalidationEn: string; invalidationVi: string; notesVi: string[]; notesEn: string[] } {
+  const refAStr = c.refA.toFixed(decimals);
+  const refBStr = c.refB.toFixed(decimals);
+  const isBuy = c.direction === "buy";
+
+  switch (c.setup) {
+    case "smc_a_sequence":
+      return isBuy
+        ? {
+            invalidationEn: `LTF candle closes below root POI low ${refAStr}`,
+            invalidationVi: `Nến LTF đóng cửa phá vỡ dưới đáy vùng POI ${refAStr}`,
+            notesVi: [
+              "Quét thanh khoản Sell-Side (SSL) rõ rệt trước nhịp đảo chiều.",
+              "Xung lực Displacement tạo cấu trúc MSS kèm FVG/OB tươi đạt chuẩn biên độ.",
+              `Vào lệnh theo mô hình ${executionModel} tại vùng POI [${refAStr} - ${refBStr}].`,
+            ],
+            notesEn: [
+              "Clear Sell-Side Liquidity (SSL) raid prior to reversal.",
+              "Displacement impulse generated MSS leaving a qualified fresh FVG/OB.",
+              `Executed via ${executionModel} model inside POI [${refAStr} - ${refBStr}].`,
+            ],
+          }
+        : {
+            invalidationEn: `LTF candle closes above root POI high ${refBStr}`,
+            invalidationVi: `Nến LTF đóng cửa phá vỡ trên đỉnh vùng POI ${refBStr}`,
+            notesVi: [
+              "Quét thanh khoản Buy-Side (BSL) rõ rệt trước nhịp đảo chiều.",
+              "Xung lực Displacement tạo cấu trúc MSS kèm FVG/OB giảm tươi đạt chuẩn biên độ.",
+              `Vào lệnh theo mô hình ${executionModel} tại vùng POI [${refAStr} - ${refBStr}].`,
+            ],
+            notesEn: [
+              "Clear Buy-Side Liquidity (BSL) raid prior to reversal.",
+              "Displacement impulse generated MSS leaving a qualified bearish FVG/OB.",
+              `Executed via ${executionModel} model inside POI [${refAStr} - ${refBStr}].`,
+            ],
+          };
+    case "liquidity_sweep_reversal":
+      return isBuy
+        ? {
+            invalidationEn: `Price breaks below sweep wick low ${refAStr}`,
+            invalidationVi: `Giá phá thủng râu quét thanh khoản ${refAStr}`,
+            notesVi: [
+              "Quét sạch thanh khoản đáy (Sweep SSL) và đóng cửa rút chân vào trong.",
+              "Nến tín hiệu từ chối mạnh mẽ với bóng nến dưới dài.",
+              "Mục tiêu hướng tới vùng thanh khoản đối ứng (BSL).",
+            ],
+            notesEn: [
+              "Swept sell-side liquidity with a clean rejection wick.",
+              "Signal candle closed strongly back inside the level.",
+              "Targeting opposing buy-side liquidity (BSL).",
+            ],
+          }
+        : {
+            invalidationEn: `Price breaks above sweep wick high ${refAStr}`,
+            invalidationVi: `Giá phá đỉnh râu quét thanh khoản ${refAStr}`,
+            notesVi: [
+              "Quét sạch thanh khoản đỉnh (Sweep BSL) và đóng cửa ép xuống dưới.",
+              "Nến tín hiệu từ chối mạnh với bóng trên dài.",
+              "Mục tiêu hướng tới vùng thanh khoản đối ứng (SSL).",
+            ],
+            notesEn: [
+              "Swept buy-side liquidity with a clean rejection wick.",
+              "Signal candle closed strongly back below the level.",
+              "Targeting opposing sell-side liquidity (SSL).",
+            ],
+          };
+    case "trend_pullback":
+      return isBuy
+        ? {
+            invalidationEn: `Price breaks below pullback low ${refAStr}`,
+            invalidationVi: `Giá phá vỡ đáy nhịp hồi ${refAStr}`,
+            notesVi: [
+              "Thuận chiều xu hướng tăng HTF (HH-HL cấu trúc lớn).",
+              "Giá đã hồi sâu về vùng Discount (< 50% Dealing Range).",
+              "Nến tín hiệu phản ứng tại hỗ trợ đạt chuẩn biên độ và đóng cửa.",
+            ],
+            notesEn: [
+              "Aligned with HTF bullish trend (HH-HL structure).",
+              "Price retraced into Discount zone (< 50% Dealing Range).",
+              "Signal candle shows valid reaction at support.",
+            ],
+          }
+        : {
+            invalidationEn: `Price breaks above pullback high ${refAStr}`,
+            invalidationVi: `Giá phá vỡ đỉnh nhịp hồi ${refAStr}`,
+            notesVi: [
+              "Thuận chiều xu hướng giảm HTF (LH-LL cấu trúc lớn).",
+              "Giá đã hồi về vùng Premium (> 50% Dealing Range).",
+              "Nến tín hiệu phản ứng tại kháng cự đạt chuẩn biên độ và đóng cửa.",
+            ],
+            notesEn: [
+              "Aligned with HTF bearish trend (LH-LL structure).",
+              "Price retraced into Premium zone (> 50% Dealing Range).",
+              "Signal candle shows valid reaction at resistance.",
+            ],
+          };
+    case "false_breakout":
+      return isBuy
+        ? {
+            invalidationEn: `Price breaks below false break trap low ${refAStr}`,
+            invalidationVi: `Giá xuyên thủng đáy bẫy phá vỡ giả ${refAStr}`,
+            notesVi: [
+              "Bẫy phá vỡ giả đáy (Bear Trap): giá chọc thủng hỗ trợ nhưng bị kéo ngược đóng nến vào trong.",
+              "Nến tiếp theo phản công tăng giá dứt khoát.",
+              "Mục tiêu chốt lời tại Equilibrium và biên trên của range.",
+            ],
+            notesEn: [
+              "Bear Trap / False Breakdown: price breached support but closed back inside range.",
+              "Subsequent candle delivered bullish momentum.",
+              "Targeting Equilibrium and upper range boundary.",
+            ],
+          }
+        : {
+            invalidationEn: `Price breaks above false break trap high ${refAStr}`,
+            invalidationVi: `Giá xuyên thủng đỉnh bẫy phá vỡ giả ${refAStr}`,
+            notesVi: [
+              "Bẫy phá vỡ giả đỉnh (Bull Trap): giá vượt đỉnh nhưng bị từ chối đóng nến dưới biên.",
+              "Nến tiếp theo phản công giảm giá dứt khoát.",
+              "Mục tiêu chốt lời tại Equilibrium và biên dưới của range.",
+            ],
+            notesEn: [
+              "Bull Trap / False Breakout: price breached resistance but closed back inside range.",
+              "Subsequent candle delivered bearish momentum.",
+              "Targeting Equilibrium and lower range boundary.",
+            ],
+          };
+    case "breakout_retest":
+      return isBuy
+        ? {
+            invalidationEn: `Price closes back inside the broken range below ${refAStr}`,
+            invalidationVi: `Giá đóng cửa trở lại bên trong biên range dưới ${refAStr}`,
+            notesVi: [
+              "Xung lực phá vỡ biên trên (Breakout) với range nến > 1.2x ATR.",
+              "Kỳ vọng retest lại biên vừa phá để xác nhận hỗ trợ.",
+              "Mục tiêu measured move tương đương chiều cao range vừa phá.",
+            ],
+            notesEn: [
+              "Impulse breakout above range high with candle range > 1.2x ATR.",
+              "Retest of broken resistance now acting as support.",
+              "Measured move target equal to prior range height.",
+            ],
+          }
+        : {
+            invalidationEn: `Price closes back inside the broken range above ${refAStr}`,
+            invalidationVi: `Giá đóng cửa trở lại bên trong biên range trên ${refAStr}`,
+            notesVi: [
+              "Xung lực phá vỡ biên dưới (Breakdown) với range nến > 1.2x ATR.",
+              "Kỳ vọng retest lại biên vừa phá để xác nhận kháng cự.",
+              "Mục tiêu measured move tương đương chiều cao range vừa phá.",
+            ],
+            notesEn: [
+              "Impulse breakdown below range low with candle range > 1.2x ATR.",
+              "Retest of broken support now acting as resistance.",
+              "Measured move target equal to prior range height.",
+            ],
+          };
+    default:
+      return isBuy
+        ? {
+            invalidationEn: `Price closes below range low ${refAStr}`,
+            invalidationVi: `Giá đóng cửa thủng biên dưới của range ${refAStr}`,
+            notesVi: [
+              "Cấu trúc HTF đi ngang trong biên độ (Sideways / Neutral).",
+              "Giá chạm biên dưới range xuất hiện nến từ chối.",
+              "Mục tiêu chốt lời tại Equilibrium (50%) và biên trên của range.",
+            ],
+            notesEn: [
+              "HTF structure is ranging / sideways.",
+              "Price reached range low with rejection candle.",
+              "Targeting Equilibrium (50%) and opposite range high.",
+            ],
+          }
+        : {
+            invalidationEn: `Price closes above range high ${refAStr}`,
+            invalidationVi: `Giá đóng cửa vượt biên trên của range ${refAStr}`,
+            notesVi: [
+              "Cấu trúc HTF đi ngang trong biên độ (Sideways / Neutral).",
+              "Giá chạm biên trên range xuất hiện nến từ chối.",
+              "Mục tiêu chốt lời tại Equilibrium (50%) và biên dưới của range.",
+            ],
+            notesEn: [
+              "HTF structure is ranging / sideways.",
+              "Price reached range high with rejection candle.",
+              "Targeting Equilibrium (50%) and opposite range low.",
+            ],
+          };
+  }
+}
+
+function finalizeRustSignalCandidate(
+  c: RustPaCandidateRaw,
+  rawMeta: RustPaSignalRaw,
+  ctx: {
+    symbol: string;
+    timeframe: string;
+    htfTimeframe: string;
+    executionModel: ExecutionModel;
+    accountBalance: number;
+    riskPercent: number;
+    decimals: number;
+    confirmedBarTime: number;
+    currentPrice: number;
+    now: number;
+    rawLastBarTs: number;
+    exitBarIndex: number;
+    barsSinceConfirmation?: number;
+    maxBarsValid?: number;
+  },
+): PriceActionSignal {
+  const { symbol, timeframe, htfTimeframe, executionModel, accountBalance, riskPercent, decimals, currentPrice, now } = ctx;
+  const copy = buildLocalizedCandidateCopy(c, executionModel, decimals);
+  const scorecard = scorePriceActionSetup({
+    direction: c.direction,
+    htfBias: rawMeta.htfBias,
+    zoneFreshness: c.zoneFreshness,
+    candle: {
+      relativeAtr: rawMeta.relativeAtr,
+      closeThird: rawMeta.closeThird,
+      isDisplacement: rawMeta.isDisplacement,
+    },
+    hasLiquiditySweepOrDol: c.hasLiqOrDol,
+    isInKillzone: rawMeta.isInKz,
+    hasHighImpactNewsSoon: rawMeta.hasNews,
+    riskRewardRatio: c.rrRatio,
+  });
+  const htfScore = scorecard.items.find((i) => i.id === "htf_structure")?.score ?? 0;
+
+  const direction = c.direction;
+  const entryPrice = c.entryPrice;
+  const stopLoss = c.stopLoss;
+  const tp1 = c.takeProfit1;
+  const tp2 = c.takeProfit2;
+  const entryMin = c.entryMin;
+  const entryMax = c.entryMax;
+  const slDist = Math.abs(entryPrice - stopLoss);
+  const tpDist = Math.abs(tp1 - entryPrice);
+  const actualRr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
+  const riskUsd = (accountBalance * riskPercent) / 100;
+  const lotSize = computeRiskBasedLotSize(symbol, entryPrice, stopLoss, riskUsd);
+
+  const isAQualified =
+    scorecard.grade === "A" &&
+    scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
+    htfScore >= 1 &&
+    actualRr >= 1.95 &&
+    !rawMeta.hasNews;
+
+  let executionStatus: ExecutionStatus = "none";
+  let statusReasonVi = "";
+  let statusReasonEn = "";
+  const maxBars = ctx.maxBarsValid ?? 4;
+  const isExpired = typeof ctx.barsSinceConfirmation === "number" && ctx.barsSinceConfirmation > maxBars;
+
+  if (isAQualified) {
+    if (isExpired) {
+      executionStatus = "expired";
+      statusReasonVi = `Setup đã hết hạn (${ctx.barsSinceConfirmation}/${maxBars} nến sau khi đóng)`;
+      statusReasonEn = `Setup expired (${ctx.barsSinceConfirmation}/${maxBars} bars since confirmation)`;
+    } else if (direction === "buy") {
+      if (currentPrice <= stopLoss) {
+        executionStatus = "invalidated";
+        statusReasonVi = `Đã chạm mức cắt lỗ cấu trúc (${stopLoss.toFixed(decimals)})`;
+        statusReasonEn = `Structural stop loss breached (${stopLoss.toFixed(decimals)})`;
+      } else if (currentPrice >= tp1) {
+        executionStatus = "in_profit";
+        statusReasonVi = `Đã đạt mục tiêu lợi nhuận TP1 (${tp1.toFixed(decimals)})`;
+        statusReasonEn = `Take profit 1 target reached (${tp1.toFixed(decimals)})`;
+      } else if (currentPrice > entryMax + tpDist * 0.65) {
+        executionStatus = "chased";
+        statusReasonVi = "Không đuổi giá: nến đã chạy quá 65% quãng đường tới TP1 per Playbook 7.1";
+        statusReasonEn = "No chasing: price moved > 65% of the distance to TP1 per Playbook 7.1";
+      } else if (executionModel !== "confirmation" && currentPrice > entryMax) {
+        executionStatus = "pending";
+        statusReasonVi = "Đang chờ giá hồi về vùng Limit/Retest";
+        statusReasonEn = "Pending price pullback to Limit/Retest zone";
+      } else {
+        executionStatus = "in_zone";
+        statusReasonVi = "Giá hiện tại đang nằm trong vùng vào lệnh";
+        statusReasonEn = "Current price is inside valid entry zone";
+      }
+    } else {
+      if (currentPrice >= stopLoss) {
+        executionStatus = "invalidated";
+        statusReasonVi = `Đã chạm mức cắt lỗ cấu trúc (${stopLoss.toFixed(decimals)})`;
+        statusReasonEn = `Structural stop loss breached (${stopLoss.toFixed(decimals)})`;
+      } else if (currentPrice <= tp1) {
+        executionStatus = "in_profit";
+        statusReasonVi = `Đã đạt mục tiêu lợi nhuận TP1 (${tp1.toFixed(decimals)})`;
+        statusReasonEn = `Take profit 1 target reached (${tp1.toFixed(decimals)})`;
+      } else if (currentPrice < entryMin - tpDist * 0.65) {
+        executionStatus = "chased";
+        statusReasonVi = "Không đuổi giá: nến đã chạy quá 65% quãng đường tới TP1 per Playbook 7.1";
+        statusReasonEn = "No chasing: price moved > 65% of the distance to TP1 per Playbook 7.1";
+      } else if (executionModel !== "confirmation" && currentPrice < entryMin) {
+        executionStatus = "pending";
+        statusReasonVi = "Đang chờ giá hồi về vùng Limit/Retest";
+        statusReasonEn = "Pending price pullback to Limit/Retest zone";
+      } else {
+        executionStatus = "in_zone";
+        statusReasonVi = "Giá hiện tại đang nằm trong vùng vào lệnh";
+        statusReasonEn = "Current price is inside valid entry zone";
+      }
+    }
+  }
+
+  let isExecutable = false;
+  let stance: "buy" | "sell" | "wait" = "wait";
+  const notesVi = [...copy.notesVi];
+  const notesEn = [...copy.notesEn];
+
+  if (isAQualified) {
+    if (executionStatus === "in_zone" || executionStatus === "pending") {
+      isExecutable = true;
+      stance = direction;
+    }
+    if (statusReasonVi) {
+      notesVi.unshift(statusReasonVi);
+      notesEn.unshift(statusReasonEn);
+    }
+  }
+
+  const { pipMultiplier } = getPipMetrics(symbol);
+  let outcome: SignalOutcome | undefined = undefined;
+  if (isAQualified) {
+    const hitTime = ctx.rawLastBarTs;
+    const exitBarIndex = ctx.exitBarIndex;
+    if (executionStatus === "in_profit") {
+      const pips = direction === "buy"
+        ? Number(((tp1 - entryPrice) * pipMultiplier).toFixed(1))
+        : Number(((entryPrice - tp1) * pipMultiplier).toFixed(1));
+      outcome = { status: "TP1_HIT", direction, hitPrice: tp1, hitTime, pnlR: actualRr, pips, exitBarIndex };
+    } else if (executionStatus === "invalidated") {
+      const pips = direction === "buy"
+        ? Number(((stopLoss - entryPrice) * pipMultiplier).toFixed(1))
+        : Number(((entryPrice - stopLoss) * pipMultiplier).toFixed(1));
+      outcome = { status: "SL_HIT", direction, hitPrice: stopLoss, pnlR: -1.0, pips, exitBarIndex };
+    } else if (executionStatus === "chased") {
+      outcome = { status: "CHASED", direction, hitTime, exitBarIndex };
+    } else if (executionStatus === "expired") {
+      outcome = { status: "EXPIRED", direction, hitTime, pnlR: 0, exitBarIndex };
+    } else if (executionStatus === "in_zone") {
+      const currentDeltaPips = direction === "buy"
+        ? Number(((currentPrice - entryPrice) * pipMultiplier).toFixed(1))
+        : Number(((entryPrice - currentPrice) * pipMultiplier).toFixed(1));
+      outcome = {
+        status: "ACTIVE",
+        direction,
+        hitPrice: currentPrice,
+        pnlR: slDist > 0 ? Number((((currentPrice - entryPrice) / slDist) * (direction === "buy" ? 1 : -1)).toFixed(2)) : 0,
+        pips: currentDeltaPips,
+        exitBarIndex,
+      };
+    } else if (executionStatus === "pending") {
+      outcome = { status: "PENDING", direction, pnlR: 0 };
+    }
+  }
+
+  const setupMeta = SETUP_METADATA[c.setup];
+  return {
+    symbol,
+    timeframe,
+    htfTimeframe,
+    stance,
+    setup: c.setup,
+    setupNameVi: setupMeta.vi,
+    setupNameEn: setupMeta.en,
+    executionModel,
+    executionStatus,
+    confirmedBarTime: ctx.confirmedBarTime,
+    entryPrice,
+    entryMin,
+    entryMax,
+    stopLoss,
+    takeProfit1: tp1,
+    takeProfit2: tp2,
+    rrRatio: actualRr,
+    invalidation: executionStatus === "invalidated" && statusReasonEn ? statusReasonEn : copy.invalidationEn,
+    invalidationVi: executionStatus === "invalidated" && statusReasonVi ? statusReasonVi : copy.invalidationVi,
+    lotSize,
+    riskUsd,
+    riskPercent,
+    accountBalance,
+    scorecard: {
+      ...scorecard,
+      setupName: setupMeta.en,
+      entryPrice,
+      stopLoss,
+      takeProfit: tp1,
+      riskRewardRatio: actualRr,
+      htfTimeframe,
+      htfBias: rawMeta.htfBias,
+      executable: isExecutable,
+    },
+    executable: isExecutable,
+    notesVi,
+    notesEn,
+    timestamp: now,
+    outcome,
+  };
+}
+
+function tryNativePriceActionSignal(params: {
+  symbol: string;
+  timeframe: string;
+  htfTimeframe: string;
+  executionModel: ExecutionModel;
+  accountBalance: number;
+  riskPercent: number;
+  decimals: number;
+  now: number;
+  confirmedBars: OhlcBar[];
+  htfBars?: OhlcBar[];
+  confirmedBarTime: number;
+  currentPrice: number;
+  rawLastBarTs: number;
+  exitBarIndex: number;
+  isInKz: boolean;
+  hasHighImpactNewsSoon: boolean;
+  onlySetup?: PriceActionSetupType;
+  barsSinceConfirmation?: number;
+  maxBarsValid?: number;
+}): PriceActionSignal | null {
+  if (typeof process !== "undefined" && process.env?.CHARTERM_FORCE_TS === "1") {
+    return null;
+  }
+  const core = getChartermCore();
+  if (!core?.symbols.charterm_pa_signal_binary) return null;
+
+  try {
+    const clean = params.symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const symbolClass =
+      clean.includes("XAU") || clean.includes("GOLD")
+        ? 1
+        : clean.includes("BTC") || clean.includes("ETH")
+        ? 3
+        : clean.includes("JPY")
+        ? 2
+        : 0;
+    const pipSize = getPipSize(params.symbol);
+    const execCode = params.executionModel === "retest" ? 1 : params.executionModel === "limit_ce" ? 2 : 0;
+    const ltfSwingLen =
+      params.timeframe === "m1" ||
+      params.timeframe === "m2" ||
+      params.timeframe === "m3" ||
+      params.timeframe === "m5" ||
+      params.timeframe === "m10" ||
+      params.timeframe === "m15" ||
+      params.timeframe === "m30" ||
+      params.timeframe === "m45" ||
+      params.timeframe === "h1"
+        ? 5
+        : 6;
+    const isIntradayTf = params.timeframe.startsWith("m") || params.timeframe === "h1" || params.timeframe === "h2" || params.timeframe === "h4";
+    const onlyCode = params.onlySetup ? (SETUP_CODE_MAP[params.onlySetup] ?? -1) : -1;
+
+    const ltfPacked = packBarsToFloat64(params.confirmedBars);
+    const htfList = params.htfBars ?? [];
+    const htfPacked = htfList.length > 0 ? packBarsToFloat64(htfList) : DUMMY_PA_F64;
+    const optsBuf = new Float64Array([
+      symbolClass,
+      params.decimals,
+      pipSize,
+      params.accountBalance,
+      params.riskPercent,
+      execCode,
+      ltfSwingLen,
+      isIntradayTf ? 1 : 0,
+      params.isInKz ? 1 : 0,
+      params.hasHighImpactNewsSoon ? 1 : 0,
+      onlyCode,
+    ]);
+
+    const raw = callRustJsonFree<RustPaSignalRaw>(
+      core.ffi,
+      core.symbols.charterm_free_string,
+      () =>
+        core.symbols.charterm_pa_signal_binary(
+          core.ffi.ptr(ltfPacked),
+          BigInt(params.confirmedBars.length),
+          core.ffi.ptr(htfPacked),
+          BigInt(htfList.length),
+          core.ffi.ptr(optsBuf),
+          BigInt(optsBuf.length),
+        ),
+    );
+
+    if (!raw.ok) return null;
+
+    if (!raw.winner) {
+      const reasonVi = "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook) — Kiên nhẫn chờ";
+      const reasonEn = "No qualified setup detected from the 6 core playbook setups — Waiting patiently per SOP";
+      const baseScorecard = scorePriceActionSetup({
+        direction: "wait",
+        htfBias: raw.htfBias,
+        hasHighImpactNewsSoon: false,
+        riskRewardRatio: 0,
+      });
+      return {
+        symbol: params.symbol,
+        timeframe: params.timeframe,
+        htfTimeframe: params.htfTimeframe,
+        stance: "wait",
+        setup: "none",
+        setupNameVi: SETUP_METADATA.none.vi,
+        setupNameEn: SETUP_METADATA.none.en,
+        executionModel: params.executionModel,
+        executionStatus: "none",
+        confirmedBarTime: params.confirmedBarTime,
+        entryPrice: 0,
+        entryMin: 0,
+        entryMax: 0,
+        stopLoss: 0,
+        takeProfit1: 0,
+        takeProfit2: 0,
+        rrRatio: 0,
+        invalidation: reasonEn,
+        invalidationVi: reasonVi,
+        lotSize: 0,
+        riskUsd: (params.accountBalance * params.riskPercent) / 100,
+        riskPercent: params.riskPercent,
+        accountBalance: params.accountBalance,
+        scorecard: baseScorecard,
+        executable: false,
+        notesVi: [reasonVi],
+        notesEn: [reasonEn],
+        timestamp: params.now,
+      };
+    }
+
+    const finCtx = {
+      symbol: params.symbol,
+      timeframe: params.timeframe,
+      htfTimeframe: params.htfTimeframe,
+      executionModel: params.executionModel,
+      accountBalance: params.accountBalance,
+      riskPercent: params.riskPercent,
+      decimals: params.decimals,
+      confirmedBarTime: params.confirmedBarTime,
+      currentPrice: params.currentPrice,
+      now: params.now,
+      rawLastBarTs: params.rawLastBarTs,
+      exitBarIndex: params.exitBarIndex,
+      barsSinceConfirmation: params.barsSinceConfirmation,
+      maxBarsValid: params.maxBarsValid,
+    };
+
+    const result = finalizeRustSignalCandidate(raw.winner, raw, finCtx);
+    if (!params.onlySetup && raw.alternatives.length > 0) {
+      const alternatives = raw.alternatives
+        .map((alt) => finalizeRustSignalCandidate(alt, raw, finCtx))
+        .filter(
+          (a) =>
+            a.executable &&
+            a.scorecard.grade === "A" &&
+            a.scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
+            a.setup !== "none",
+        );
+      if (alternatives.length > 0) result.alternatives = alternatives;
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Main Pure Price Action Signal Engine.
  */
@@ -498,7 +1115,36 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     ? input.livePrice
     : (rawLastBar ?? signalCandle).close;
 
-  // 1. Analyze Price Action & SMC on confirmed LTF bars
+  // 1. Analyze Price Action & SMC on confirmed LTF bars (Rust fast path or TS fallback)
+  const earlyIsInKz =
+    input.isKillzone !== undefined
+      ? input.isKillzone
+      : ICT_KILLZONES.some((kz) => isInSessionWindow(now, kz));
+  const earlyNewsCheck = isNewsSuppressed(input.calendarEvents ?? [], currenciesForPair(symbol), now, 30);
+
+  const nativeSignal = tryNativePriceActionSignal({
+    symbol,
+    timeframe,
+    htfTimeframe,
+    executionModel,
+    accountBalance,
+    riskPercent,
+    decimals,
+    now,
+    confirmedBars,
+    htfBars: input.htfBars,
+    confirmedBarTime,
+    currentPrice,
+    rawLastBarTs: rawLastBar ? rawLastBar.timestamp : now,
+    exitBarIndex: rawBars.length - 1,
+    isInKz: earlyIsInKz,
+    hasHighImpactNewsSoon: earlyNewsCheck.suppressed,
+    onlySetup: input.onlySetup,
+    barsSinceConfirmation: input.barsSinceConfirmation,
+    maxBarsValid: input.maxBarsValid,
+  });
+  if (nativeSignal) return nativeSignal;
+
   const ltfPa = analyzePriceAction(confirmedBars, decimals);
   const ltfSmc = analyzeSmc(confirmedBars, { decimals, swingLength: 3 });
   if (!ltfPa) {

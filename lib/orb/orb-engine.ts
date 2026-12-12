@@ -1,5 +1,6 @@
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
+import { callRustJsonFree, getChartermCore, packBarsToFloat64 } from "@/lib/forex/native-core";
 
 export const ORB_SYMBOLS = ["XAUUSD", "NAS100", "US500", "US30"] as const;
 export type OrbSymbol = (typeof ORB_SYMBOLS)[number];
@@ -575,6 +576,34 @@ export function scanOrbHistoricalSignals(
   const maxPendingBars = opts?.maxPendingBars ?? 10;
 
   if (bars.length < 25) return [];
+
+  if (typeof process !== "undefined" && process.env?.CHARTERM_FORCE_TS !== "1") {
+    const core = getChartermCore();
+    if (core?.symbols.charterm_orb_scan_binary) {
+      try {
+        const symbolCode =
+          symbol === "NAS100" ? 1 : symbol === "US500" ? 2 : symbol === "US30" ? 3 : 0;
+        const packed = packBarsToFloat64(bars);
+        const res = callRustJsonFree<{ signals: OrbSignalRecord[]; error?: string }>(
+          core.ffi,
+          core.symbols.charterm_free_string,
+          () =>
+            core.symbols.charterm_orb_scan_binary(
+              core.ffi.ptr(packed),
+              BigInt(bars.length),
+              symbolCode,
+              accountBalance,
+              riskPercent,
+              BigInt(maxPendingBars),
+              Date.now(),
+            ),
+        );
+        return res.signals;
+      } catch {
+        // Fallback transparently to TypeScript implementation below
+      }
+    }
+  }
 
   // Infer median bar interval to detect sub-timeframe inputs (e.g. M1 passed to an M5 symbol)
   const deltas: number[] = [];
