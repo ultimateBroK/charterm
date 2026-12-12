@@ -6,3 +6,4 @@ pub mod indicators;
 pub mod instruments;
 pub mod schedule;
 pub mod series_fetcher;
+pub mod session;

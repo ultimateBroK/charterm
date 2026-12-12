@@ -31,6 +31,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             get(routes::desk_cache::get_cache_stats).delete(routes::desk_cache::delete_cache),
         )
         .route("/api/desk/series", get(routes::desk_series::get_desk_series))
+        .route("/api/desk/session", get(routes::desk_session::get_desk_session))
+        .route(
+            "/api/desk/market-schedule",
+            get(routes::desk_session::get_desk_session),
+        )
         .route(
             "/api/desk/candle-stream",
             get(routes::candle_stream::get_candle_stream),
