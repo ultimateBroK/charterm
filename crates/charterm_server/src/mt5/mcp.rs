@@ -1,0 +1,417 @@
+use crate::mt5::types::{
+    McpEndpointStatus, Mt5AccountSummary, Mt5FetchResult, Mt5HistoryTrade, Mt5Position,
+};
+use parking_lot::Mutex;
+use std::collections::HashMap;
+
+pub struct Mt5McpClient {
+    http: reqwest::Client,
+    sessions: Mutex<HashMap<String, String>>,
+}
+
+const DEFAULT_PORTS: &[u16] = &[22345, 22346, 22347, 22348, 22349, 22350];
+
+pub fn parse_port_from_endpoint(endpoint: &str) -> Option<u16> {
+    let after_scheme = endpoint.split("://").nth(1)?;
+    let host_port = after_scheme.split('/').next()?;
+    host_port.rsplit(':').next()?.parse::<u16>().ok()
+}
+
+pub fn build_candidate_endpoints(custom: &str) -> Vec<String> {
+    let mut list = Vec::new();
+    let trimmed = custom.trim();
+    if !trimmed.is_empty() {
+        list.push(trimmed.to_string());
+    }
+    for port in DEFAULT_PORTS {
+        let u = format!("http://127.0.0.1:{}/mcp", port);
+        if !list.contains(&u) {
+            list.push(u);
+        }
+    }
+    list
+}
+
+fn val_f64(v: &serde_json::Value) -> f64 {
+    v.as_f64()
+        .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+        .unwrap_or(0.0)
+}
+
+fn val_i64(v: &serde_json::Value, fallback: i64) -> i64 {
+    v.as_i64()
+        .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+        .unwrap_or(fallback)
+}
+
+impl Mt5McpClient {
+    pub fn new(http: reqwest::Client) -> Self {
+        Self { http, sessions: Mutex::new(HashMap::new()) }
+    }
+
+    async fn perform_handshake(&self, endpoint: &str, api_key: &str, timeout_ms: u64) -> Result<Option<String>, String> {
+        let dur = std::time::Duration::from_millis(timeout_ms);
+        let mut req = self.http.post(endpoint).timeout(dur).json(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": { "name": "charterm-mt5", "version": "1.0.0" }
+            }
+        }));
+        if !api_key.is_empty() {
+            req = req.header("Authorization", format!("Bearer {}", api_key));
+        }
+        let res = req.send().await.map_err(|e| format!("MCP init failed: {}", e))?;
+        if !res.status().is_success() {
+            return Err(format!("MT5 MCP initialize failed HTTP {}", res.status().as_u16()));
+        }
+        let sid = res
+            .headers()
+            .get("mcp-session-id")
+            .and_then(|v| v.to_str().ok())
+            .map(|s| s.to_string());
+        if let Some(ref id) = sid {
+            self.sessions.lock().insert(endpoint.to_string(), id.clone());
+        }
+
+        let mut notif = self.http.post(endpoint).timeout(dur).json(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "method": "notifications/initialized"
+        }));
+        if !api_key.is_empty() {
+            notif = notif.header("Authorization", format!("Bearer {}", api_key));
+        }
+        if let Some(ref id) = sid {
+            notif = notif.header("Mcp-Session-Id", id);
+        }
+        let _ = notif.send().await;
+        Ok(sid)
+    }
+
+    async fn send_tool_raw(
+        &self,
+        endpoint: &str,
+        api_key: &str,
+        sid: Option<&str>,
+        tool: &str,
+        args: serde_json::Value,
+        timeout_ms: u64,
+    ) -> Result<(u16, serde_json::Value), String> {
+        let mut req = self
+            .http
+            .post(endpoint)
+            .timeout(std::time::Duration::from_millis(timeout_ms))
+            .header("Accept", "application/json, text/event-stream")
+            .json(&serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": { "name": tool, "arguments": args }
+            }));
+        if !api_key.is_empty() {
+            req = req.header("Authorization", format!("Bearer {}", api_key));
+        }
+        if let Some(id) = sid {
+            req = req.header("Mcp-Session-Id", id);
+        }
+        let resp = req.send().await.map_err(|e| e.to_string())?;
+        let status = resp.status().as_u16();
+        let body: serde_json::Value = resp.json().await.unwrap_or(serde_json::Value::Null);
+        Ok((status, body))
+    }
+
+    pub async fn call_tool(
+        &self,
+        endpoint: &str,
+        api_key: &str,
+        tool: &str,
+        args: serde_json::Value,
+        timeout_ms: u64,
+    ) -> Result<serde_json::Value, String> {
+        let ep = endpoint.trim();
+        let key = api_key.trim();
+        let mut sid = self.sessions.lock().get(ep).cloned();
+        if let Some(ref s) = sid {
+            if let Ok((status, val)) = self.send_tool_raw(ep, key, Some(s), tool, args.clone(), timeout_ms).await {
+                if (200..300).contains(&status) {
+                    if let Some(txt) = val["result"]["content"][0]["text"].as_str() {
+                        if let Ok(parsed) = serde_json::from_str(txt) {
+                            return Ok(parsed);
+                        }
+                    }
+                    return Ok(val);
+                }
+                if status != 400 && status != 404 {
+                    return Err(format!("MT5 MCP HTTP {}", status));
+                }
+            }
+            self.sessions.lock().remove(ep);
+            sid = None;
+        }
+        if sid.is_none() {
+            sid = self.perform_handshake(ep, key, timeout_ms).await?;
+        }
+        let (status, val) = self
+            .send_tool_raw(ep, key, sid.as_deref(), tool, args, timeout_ms)
+            .await?;
+        if !(200..300).contains(&status) {
+            return Err(format!("MT5 MCP tool error HTTP {}", status));
+        }
+        if let Some(msg) = val["error"]["message"].as_str() {
+            return Err(msg.to_string());
+        }
+        let txt = val["result"]["content"][0]["text"]
+            .as_str()
+            .ok_or_else(|| "Empty MT5 MCP tool payload".to_string())?;
+        serde_json::from_str(txt).map_err(|e| e.to_string())
+    }
+
+    pub async fn fetch_mt5_snapshot(
+        &self,
+        endpoint: &str,
+        api_key: &str,
+        include_history: bool,
+        timeout_ms: u64,
+    ) -> Mt5FetchResult {
+        if endpoint.trim().is_empty() {
+            return Mt5FetchResult {
+                success: false, account: None, positions: vec![], history: vec![], history_fetched: false,
+                error: Some("MT5 MCP endpoint URL missing".into()),
+            };
+        }
+        let acc_fut = self.call_tool(endpoint, api_key, "get_trading_account_info", serde_json::json!({}), timeout_ms);
+        let pos_fut = self.call_tool(endpoint, api_key, "get_trading_open_positions", serde_json::json!({}), timeout_ms);
+        let acc_val = match acc_fut.await {
+            Ok(v) => v,
+            Err(e) => {
+                return Mt5FetchResult {
+                    success: false, account: None, positions: vec![], history: vec![], history_fetched: false, error: Some(e),
+                };
+            }
+        };
+        let raw_acc = &acc_val["account"];
+        let equity = val_f64(&raw_acc["equity"]);
+        let margin = val_f64(&raw_acc["margin"]);
+        let margin_level = if margin > 0.0 {
+            ((equity / margin) * 100.0 * 100.0).round() / 100.0
+        } else if equity > 0.0 {
+            9999.0
+        } else {
+            0.0
+        };
+        let balance = val_f64(&raw_acc["balance"]);
+        let mut account = Mt5AccountSummary {
+            login: val_i64(&raw_acc["login"], 0),
+            name: raw_acc["name"].as_str().map(|s| s.to_string()).or_else(|| Some("MT5 Account".into())),
+            broker: raw_acc["broker"].as_str().unwrap_or("MetaTrader 5 Broker").to_string(),
+            server: raw_acc["server"].as_str().unwrap_or("MT5 Live Server").to_string(),
+            currency: raw_acc["currency"].as_str().unwrap_or("USD").to_string(),
+            balance,
+            equity,
+            margin,
+            free_margin: val_f64(&raw_acc["margin_free"]),
+            margin_level,
+            floating_profit: val_f64(&raw_acc["profit"]),
+            leverage: val_i64(&raw_acc["leverage"], 100),
+            is_live: raw_acc["type"].as_str() != Some("demo"),
+            initial_balance: None,
+            total_realized_profit: None,
+            last_updated: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+        };
+
+        let mut positions = Vec::new();
+        if let Ok(pos_val) = pos_fut.await {
+            let arr = pos_val.as_array().cloned()
+                .or_else(|| pos_val["positions"].as_array().cloned())
+                .or_else(|| pos_val["open_positions"].as_array().cloned())
+                .unwrap_or_default();
+            for (idx, p) in arr.iter().enumerate() {
+                let side_raw = p["action"].as_str().or(p["type"].as_str()).unwrap_or("BUY").to_uppercase();
+                let side = if side_raw.contains("BUY") || side_raw == "0" { "BUY" } else { "SELL" }.to_string();
+                let ticket = val_i64(&p["position_id"], val_i64(&p["ticket"], (idx + 1) as i64));
+                positions.push(Mt5Position {
+                    ticket,
+                    symbol: p["symbol"].as_str().unwrap_or("").to_string(),
+                    side,
+                    volume: val_f64(&p["volume"]).max(val_f64(&p["open_volume"])),
+                    open_price: val_f64(&p["price_open"]).max(val_f64(&p["open_price"])),
+                    current_price: val_f64(&p["price_last"]).max(val_f64(&p["price_current"])),
+                    sl: val_f64(&p["stop_loss"]).max(val_f64(&p["sl"])),
+                    tp: val_f64(&p["take_profit"]).max(val_f64(&p["tp"])),
+                    profit: val_f64(&p["profit"]),
+                    swap: val_f64(&p["swap"]),
+                    commission: val_f64(&p["commission"]),
+                    open_time: p["create_time"].as_str().or(p["open_time"].as_str()).unwrap_or("").to_string(),
+                    comment: p["comment"].as_str().map(|s| s.to_string()),
+                });
+            }
+        }
+
+        let mut history = Vec::new();
+        let h_opt = if include_history {
+            self.call_tool(endpoint, api_key, "get_trading_history_positions", serde_json::json!({}), timeout_ms)
+                .await
+                .ok()
+        } else {
+            None
+        };
+        let history_fetched = h_opt.is_some();
+        if let Some(h_val) = h_opt {
+            let arr = h_val.as_array().cloned()
+                .or_else(|| h_val["positions"].as_array().cloned())
+                .or_else(|| h_val["history"].as_array().cloned())
+                .unwrap_or_default();
+            for (idx, h) in arr.iter().enumerate() {
+                let open_t = h["open_time"].as_str().or(h["create_time"].as_str()).unwrap_or("");
+                let close_t = h["close_time"].as_str().unwrap_or("");
+                let close_px = val_f64(&h["close_price"]);
+                if close_t.is_empty() || close_t == open_t || close_px <= 0.0 {
+                    continue;
+                }
+                let side_raw = h["action"].as_str().or(h["type"].as_str()).unwrap_or("BUY").to_uppercase();
+                let side = if side_raw.contains("BUY") || side_raw == "0" { "BUY" } else { "SELL" }.to_string();
+                history.push(Mt5HistoryTrade {
+                    ticket: val_i64(&h["position_id"], val_i64(&h["ticket"], (idx + 1) as i64)),
+                    symbol: h["symbol"].as_str().unwrap_or("").to_string(),
+                    side,
+                    volume: val_f64(&h["close_volume"]).max(val_f64(&h["volume"])),
+                    open_price: val_f64(&h["open_price"]),
+                    close_price: close_px,
+                    sl: Some(val_f64(&h["stop_loss"]).max(val_f64(&h["sl"]))).filter(|&v| v > 0.0),
+                    tp: Some(val_f64(&h["take_profit"]).max(val_f64(&h["tp"]))).filter(|&v| v > 0.0),
+                    profit: val_f64(&h["profit"]),
+                    swap: val_f64(&h["swap"]),
+                    commission: val_f64(&h["commission"]),
+                    open_time: Some(open_t.to_string()),
+                    close_time: close_t.to_string(),
+                    comment: h["comment"].as_str().map(|s| s.to_string()),
+                });
+            }
+        }
+
+        if !history.is_empty() {
+            let realized: f64 = history.iter().map(|h| h.profit + h.swap + h.commission).sum();
+            let rounded = (realized * 100.0).round() / 100.0;
+            account.total_realized_profit = Some(rounded);
+            account.initial_balance = Some(((balance - rounded) * 100.0).round() / 100.0);
+        }
+
+        Mt5FetchResult { success: true, account: Some(account), positions, history, history_fetched, error: None }
+    }
+
+    pub async fn fetch_live_tick(&self, endpoint: &str, api_key: &str, symbol: &str) -> Option<(String, f64)> {
+        let raw = self.call_tool(endpoint, api_key, "get_marketwatch_symbols", serde_json::json!({ "symbol": symbol }), 1500).await.ok()?;
+        let arr = raw.as_array().cloned().or_else(|| raw["symbols"].as_array().cloned())?;
+        let upper = symbol.trim().to_uppercase();
+        let entry = arr.iter().find(|s| {
+            s["symbol"].as_str().map(|sym| sym.to_uppercase().starts_with(&upper)).unwrap_or(false)
+        }).or_else(|| arr.first())?;
+        let sym_name = entry["symbol"].as_str().unwrap_or(symbol).to_string();
+        let bid = val_f64(&entry["bid"]);
+        let ask = val_f64(&entry["ask"]);
+        let px = if bid > 0.0 { bid } else { ask };
+        if px > 0.0 { Some((sym_name, px)) } else { None }
+    }
+
+    pub async fn probe_endpoint(&self, endpoint: &str, api_key: &str) -> McpEndpointStatus {
+        let port = parse_port_from_endpoint(endpoint);
+        let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let res = self.fetch_mt5_snapshot(endpoint, api_key, false, 2000).await;
+        if let Some(acc) = res.account.filter(|_| res.success) {
+            McpEndpointStatus {
+                endpoint: endpoint.to_string(), port, online: true, error: None,
+                account_login: Some(acc.login), broker: Some(acc.broker), server: Some(acc.server), last_checked: now,
+            }
+        } else {
+            McpEndpointStatus {
+                endpoint: endpoint.to_string(), port, online: false, error: res.error,
+                account_login: None, broker: None, server: None, last_checked: now,
+            }
+        }
+    }
+
+    pub async fn detect_active_endpoint(
+        &self,
+        custom_endpoint: &str,
+        default_api_key: &str,
+        port_keys: &HashMap<String, String>,
+    ) -> (Option<String>, Vec<McpEndpointStatus>) {
+        let candidates = build_candidate_endpoints(custom_endpoint);
+        let futs = candidates.into_iter().map(|ep| {
+            let key = parse_port_from_endpoint(&ep)
+                .and_then(|p| port_keys.get(&p.to_string()).cloned())
+                .unwrap_or_else(|| default_api_key.to_string());
+            async move { self.probe_endpoint(&ep, &key).await }
+        });
+        let statuses = futures_util::future::join_all(futs).await;
+        let active = statuses.iter().find(|s| s.online).map(|s| s.endpoint.clone());
+        (active, statuses)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::{HeaderMap, StatusCode};
+    use axum::response::IntoResponse;
+    use axum::routing::post;
+    use axum::{Json, Router};
+    use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use tokio::net::TcpListener;
+
+    #[tokio::test]
+    async fn test_mcp_handshake_404_rehandshake_and_snapshot_parse() {
+        let calls = Arc::new(AtomicUsize::new(1));
+        let calls_ref = calls.clone();
+        let app = Router::new().route(
+            "/mcp",
+            post(move |headers: HeaderMap, Json(body): Json<serde_json::Value>| {
+                let c = calls_ref.clone();
+                async move {
+                    let method = body["method"].as_str().unwrap_or("");
+                    if method == "initialize" {
+                        let sid = format!("sess-{}", c.fetch_add(1, Ordering::SeqCst) + 1);
+                        return (StatusCode::OK, [("Mcp-Session-Id", sid)], Json(json!({"jsonrpc":"2.0","id":1,"result":{}}))).into_response();
+                    }
+                    if method == "notifications/initialized" {
+                        return StatusCode::OK.into_response();
+                    }
+                    let sid = headers.get("mcp-session-id").and_then(|v| v.to_str().ok()).unwrap_or("");
+                    if sid == "sess-1" {
+                        return (StatusCode::NOT_FOUND, "session expired").into_response();
+                    }
+                    let tool = body["params"]["name"].as_str().unwrap_or("");
+                    let text = match tool {
+                        "get_trading_account_info" => r#"{"account":{"login":12345,"broker":"Exness","balance":10000,"equity":10050,"margin":100,"margin_free":9950,"profit":50,"leverage":400,"type":"real"}}"#,
+                        "get_trading_open_positions" => r#"{"positions":[{"position_id":101,"symbol":"XAUUSD.x","action":"BUY","volume":0.5,"price_open":3200,"price_current":3210,"stop_loss":3190,"take_profit":3230,"profit":50,"open_time":"2026-12-12T10:00:00Z"}]}"#,
+                        "get_trading_history_positions" => r#"{"positions":[{"position_id":99,"symbol":"EURUSD","action":"SELL","volume":1.0,"open_price":1.10,"close_price":1.095,"profit":500,"open_time":"2026-12-12T08:00:00Z","close_time":"2026-12-12T09:00:00Z","comment":"[tp]"},{"position_id":100,"symbol":"EURUSD","action":"BUY","volume":1.0,"open_price":1.10,"close_price":0,"profit":0,"open_time":"2026-12-12T09:30:00Z","close_time":""}]}"#,
+                        _ => "{}",
+                    };
+                    (StatusCode::OK, Json(json!({"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":text}]}}))).into_response()
+                }
+            }),
+        );
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let endpoint = format!("http://{}/mcp", addr);
+
+        let client = Mt5McpClient::new(reqwest::Client::builder().no_proxy().build().unwrap());
+        client.sessions.lock().insert(endpoint.clone(), "sess-1".into());
+
+        let snap = client.fetch_mt5_snapshot(&endpoint, "", true, 3000).await;
+        assert!(snap.success, "expected snapshot recovery: {:?}", snap.error);
+        let acc = snap.account.unwrap();
+        assert_eq!(acc.login, 12345);
+        assert!(acc.is_live);
+        assert_eq!(snap.positions.len(), 1);
+        assert_eq!(snap.positions[0].ticket, 101);
+        assert_eq!(snap.history.len(), 1);
+        assert_eq!(snap.history[0].ticket, 99);
+    }
+}

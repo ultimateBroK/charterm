@@ -1,6 +1,7 @@
 pub mod db;
 pub mod http;
 pub mod market;
+pub mod mt5;
 pub mod routes;
 pub mod state;
 
