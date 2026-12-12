@@ -1,1 +1,16 @@
 pub mod db;
+pub mod http;
+pub mod state;
+
+use axum::routing::get;
+use axum::Router;
+use state::AppState;
+use std::sync::Arc;
+
+pub fn build_router(state: Arc<AppState>) -> Router {
+    Router::new()
+        .route("/healthz", get(http::static_files::healthz_handler))
+        .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
+        .fallback(http::static_files::serve_public_or_spa_handler)
+        .with_state(state)
+}
