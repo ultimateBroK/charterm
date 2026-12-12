@@ -148,6 +148,12 @@ pub async fn serve_public_or_spa_handler(
     req: Request<Body>,
 ) -> Response {
     let pathname = req.uri().path();
+    if pathname == "/assets" || pathname.starts_with("/assets/") {
+        if safe_resolve(&state.client_dir, pathname).is_none() {
+            return (StatusCode::FORBIDDEN, "Forbidden").into_response();
+        }
+        return (StatusCode::NOT_FOUND, "Not Found").into_response();
+    }
     if pathname.starts_with("/api/") || pathname == "/api" {
         return (
             StatusCode::NOT_FOUND,
@@ -161,19 +167,20 @@ pub async fn serve_public_or_spa_handler(
     }
 
     if pathname != "/" {
-        if let Some(pub_path) = safe_resolve(&state.public_dir, pathname) {
-            if pub_path.is_file() {
-                if let Ok(bytes) = tokio::fs::read(&pub_path).await {
-                    let mime = mime_for_path(&pub_path);
-                    let mut res = Response::new(Body::from(bytes));
-                    res.headers_mut()
-                        .insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
-                    res.headers_mut().insert(
-                        header::CACHE_CONTROL,
-                        HeaderValue::from_static("public, max-age=86400"),
-                    );
-                    return res;
-                }
+        let Some(pub_path) = safe_resolve(&state.public_dir, pathname) else {
+            return (StatusCode::FORBIDDEN, "Forbidden").into_response();
+        };
+        if pub_path.is_file() {
+            if let Ok(bytes) = tokio::fs::read(&pub_path).await {
+                let mime = mime_for_path(&pub_path);
+                let mut res = Response::new(Body::from(bytes));
+                res.headers_mut()
+                    .insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
+                res.headers_mut().insert(
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, max-age=86400"),
+                );
+                return res;
             }
         }
     }
@@ -276,7 +283,12 @@ mod tests {
 
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let host_port = base.trim_start_matches("http://");
-        for trav_path in ["/assets/../../secret.txt", "/assets/%2e%2e/%2e%2e/secret.txt"] {
+        for trav_path in [
+            "/assets/../../secret.txt",
+            "/assets/%2e%2e/%2e%2e/secret.txt",
+            "/../../secret.txt",
+            "/%2e%2e/secret.txt",
+        ] {
             let mut stream = tokio::net::TcpStream::connect(host_port).await.unwrap();
             let raw_req = format!("GET {} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n", trav_path);
             stream.write_all(raw_req.as_bytes()).await.unwrap();
@@ -290,6 +302,13 @@ mod tests {
             );
             assert!(!resp_buf.contains("top-secret"));
         }
+
+        let bare_assets = client
+            .get(format!("{}/assets/", base))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bare_assets.status(), StatusCode::NOT_FOUND);
 
         let man = client
             .get(format!("{}/manifest.json", base))

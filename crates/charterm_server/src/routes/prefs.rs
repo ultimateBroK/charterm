@@ -1,4 +1,4 @@
-use crate::http::guard::{api_error, forbidden_response, verify_lan_access};
+use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
@@ -175,10 +175,11 @@ pub async fn get_prefs(State(state): State<Arc<AppState>>) -> Response {
 
 pub async fn update_prefs(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
     headers: HeaderMap,
     Json(body): Json<PrefsUpdateBody>,
 ) -> Response {
-    let auth = verify_lan_access(&headers);
+    let auth = verify_lan_access_req(&headers, peer_ip);
     if !auth.authorized {
         return forbidden_response(auth.reason.as_deref());
     }

@@ -49,7 +49,11 @@ async fn main() {
         .await
         .unwrap_or_else(|e| panic!("Bind {} failed: {}", bind_addr, e));
     println!("[charterm_server] listening on http://{}", bind_addr);
-    axum::serve(listener, charterm_server::build_router(state))
-        .await
-        .expect("axum serve failed");
+    axum::serve(
+        listener,
+        charterm_server::build_router(state)
+            .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .expect("axum serve failed");
 }

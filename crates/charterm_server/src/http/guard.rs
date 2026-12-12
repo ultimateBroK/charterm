@@ -1,12 +1,30 @@
+use axum::extract::{ConnectInfo, FromRequestParts};
+use axum::http::request::Parts;
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
+use std::convert::Infallible;
+use std::net::{IpAddr, SocketAddr};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthResult {
     pub authorized: bool,
     pub is_local: bool,
     pub reason: Option<String>,
+}
+
+pub struct OptionalPeerIp(pub Option<IpAddr>);
+
+impl<S: Send + Sync> FromRequestParts<S> for OptionalPeerIp {
+    type Rejection = Infallible;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        let ip = parts
+            .extensions
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|ci| ci.0.ip());
+        Ok(Self(ip))
+    }
 }
 
 fn is_loopback_ip_or_host(raw: &str) -> bool {
@@ -16,7 +34,13 @@ fn is_loopback_ip_or_host(raw: &str) -> bool {
     )
 }
 
-pub fn is_localhost(headers: &HeaderMap) -> bool {
+pub fn is_localhost(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> bool {
+    if let Some(ip) = peer_ip {
+        if !ip.is_loopback() {
+            return false;
+        }
+    }
+
     let clean_host = headers
         .get(header::HOST)
         .and_then(|v| v.to_str().ok())
@@ -47,8 +71,12 @@ pub fn is_localhost(headers: &HeaderMap) -> bool {
     is_loopback_ip_or_host(&clean_host)
 }
 
-pub fn verify_lan_access_with_pin(headers: &HeaderMap, lan_pin_env: Option<&str>) -> AuthResult {
-    if is_localhost(headers) {
+pub fn verify_lan_access_with_peer(
+    headers: &HeaderMap,
+    peer_ip: Option<IpAddr>,
+    lan_pin_env: Option<&str>,
+) -> AuthResult {
+    if is_localhost(headers, peer_ip) {
         return AuthResult {
             authorized: true,
             is_local: true,
@@ -60,12 +88,14 @@ pub fn verify_lan_access_with_pin(headers: &HeaderMap, lan_pin_env: Option<&str>
     let header_pin = headers
         .get("x-lan-pin")
         .and_then(|v| v.to_str().ok())
-        .map(|s| s.trim());
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty());
     let bearer_pin = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .map(|s| s.trim())
-        .and_then(|s| s.strip_prefix("Bearer ").map(|p| p.trim()));
+        .and_then(|s| s.strip_prefix("Bearer ").map(|p| p.trim()))
+        .filter(|s| !s.is_empty());
     let provided = header_pin.or(bearer_pin);
 
     if let Some(expected_pin) = trimmed_env {
@@ -90,9 +120,17 @@ pub fn verify_lan_access_with_pin(headers: &HeaderMap, lan_pin_env: Option<&str>
     }
 }
 
-pub fn verify_lan_access(headers: &HeaderMap) -> AuthResult {
+pub fn verify_lan_access_with_pin(headers: &HeaderMap, lan_pin_env: Option<&str>) -> AuthResult {
+    verify_lan_access_with_peer(headers, None, lan_pin_env)
+}
+
+pub fn verify_lan_access_req(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> AuthResult {
     let env_pin = std::env::var("LAN_ACCESS_PIN").ok();
-    verify_lan_access_with_pin(headers, env_pin.as_deref())
+    verify_lan_access_with_peer(headers, peer_ip, env_pin.as_deref())
+}
+
+pub fn verify_lan_access(headers: &HeaderMap) -> AuthResult {
+    verify_lan_access_req(headers, None)
 }
 
 pub fn api_error(status: StatusCode, code: &str, message: &str) -> Response {
@@ -140,5 +178,19 @@ mod tests {
         h.remove("x-lan-pin");
         h.insert(header::AUTHORIZATION, "Bearer secret123".parse().unwrap());
         assert!(verify_lan_access_with_pin(&h, Some("secret123")).authorized);
+
+        // Non-loopback peer IP must be blocked even with Host: localhost and NO forwarding headers
+        let mut spoof_host = HeaderMap::new();
+        spoof_host.insert(header::HOST, "localhost:3000".parse().unwrap());
+        let remote_peer = "192.168.1.50".parse::<std::net::IpAddr>().unwrap();
+        let peer_blocked = verify_lan_access_with_peer(&spoof_host, Some(remote_peer), None);
+        assert!(!peer_blocked.authorized);
+        assert!(!peer_blocked.is_local);
+
+        // Non-loopback peer IP WITH valid PIN is authorized as non-local
+        spoof_host.insert("x-lan-pin", "secret123".parse().unwrap());
+        let peer_with_pin = verify_lan_access_with_peer(&spoof_host, Some(remote_peer), Some("secret123"));
+        assert!(peer_with_pin.authorized);
+        assert!(!peer_with_pin.is_local);
     }
 }

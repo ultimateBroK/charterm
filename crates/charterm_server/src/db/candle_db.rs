@@ -78,8 +78,167 @@ pub fn timeframe_ms(canon_tf: &str) -> i64 {
 }
 
 fn is_crypto_symbol(sym: &str) -> bool {
+    let u = sym.trim().to_uppercase().replace(|c: char| !c.is_ascii_alphanumeric() && c != '_', "");
+    u.starts_with("BTC")
+        || u.starts_with("ETH")
+        || u.starts_with("SOL")
+        || u.starts_with("BNB")
+        || u.starts_with("XRP")
+        || u.starts_with("DOGE")
+        || u.contains("USDT")
+}
+
+#[derive(Clone, Copy)]
+enum ScheduleKind {
+    Crypto247,
+    CmeGlobex235,
+    Ger40,
+    Uk100,
+    Forex245,
+}
+
+fn classify_schedule(sym: &str) -> ScheduleKind {
+    if is_crypto_symbol(sym) {
+        return ScheduleKind::Crypto247;
+    }
     let u = sym.trim().to_uppercase();
-    u.starts_with("BTC") || u.starts_with("ETH") || u.ends_with("USDT")
+    if u.starts_with("GER40") || u.starts_with("GER") {
+        return ScheduleKind::Ger40;
+    }
+    if u.starts_with("UK100") {
+        return ScheduleKind::Uk100;
+    }
+    if u.starts_with("XAU")
+        || u.starts_with("XAG")
+        || u.starts_with("XPT")
+        || u.starts_with("XPD")
+        || u.contains("GOLD")
+        || u.contains("SILVER")
+        || u.starts_with("XTI")
+        || u.starts_with("XBR")
+        || u == "NG"
+        || u.contains("OIL")
+        || u.contains("NAS")
+        || u.contains("US30")
+        || u.contains("US500")
+        || u.contains("US2000")
+        || u.contains("SPX")
+        || u.contains("JPN")
+        || u.contains("JP225")
+        || u.contains("USIDX")
+        || u.contains("DXY")
+    {
+        return ScheduleKind::CmeGlobex235;
+    }
+    ScheduleKind::Forex245
+}
+
+fn last_sunday_day(year: i32, month: u32) -> u32 {
+    let last = chrono::NaiveDate::from_ymd_opt(year, month, 31).unwrap();
+    31 - last.weekday().num_days_from_sunday()
+}
+
+/// Returns true during EU CEST/BST (last Sunday of March 01:00 UTC to last Sunday of Oct 01:00 UTC).
+fn is_eu_dst(utc: DateTime<chrono::Utc>) -> bool {
+    let year = utc.year();
+    let dst_start = chrono::NaiveDate::from_ymd_opt(year, 3, last_sunday_day(year, 3))
+        .unwrap()
+        .and_hms_opt(1, 0, 0)
+        .unwrap()
+        .and_utc();
+    let dst_end = chrono::NaiveDate::from_ymd_opt(year, 10, last_sunday_day(year, 10))
+        .unwrap()
+        .and_hms_opt(1, 0, 0)
+        .unwrap()
+        .and_utc();
+    utc >= dst_start && utc < dst_end
+}
+
+fn local_weekday_and_minute(at_ms: i64, utc_offset_hours: i64) -> Option<(Weekday, u32)> {
+    let dt = DateTime::from_timestamp_millis(at_ms + utc_offset_hours * 3_600_000)?;
+    Some((dt.weekday(), dt.hour() * 60 + dt.minute()))
+}
+
+fn is_hard_closed_at(symbol: &str, at_ms: i64) -> bool {
+    let Some(utc) = DateTime::from_timestamp_millis(at_ms) else {
+        return false;
+    };
+    match classify_schedule(symbol) {
+        ScheduleKind::Crypto247 => false,
+        ScheduleKind::Forex245 => {
+            let off = if is_us_edt(utc) { -4 } else { -5 };
+            let Some((day, m)) = local_weekday_and_minute(at_ms, off) else {
+                return false;
+            };
+            match day {
+                Weekday::Sat => true,
+                Weekday::Fri => m >= 1020,
+                Weekday::Sun => m < 1020,
+                _ => false,
+            }
+        }
+        ScheduleKind::CmeGlobex235 => {
+            let off = if is_us_edt(utc) { -4 } else { -5 };
+            let Some((day, m)) = local_weekday_and_minute(at_ms, off) else {
+                return false;
+            };
+            match day {
+                Weekday::Sat => true,
+                Weekday::Fri => m >= 1020,
+                Weekday::Sun => m < 1080,
+                Weekday::Mon | Weekday::Tue | Weekday::Wed | Weekday::Thu => (1020..1080).contains(&m),
+            }
+        }
+        ScheduleKind::Ger40 => {
+            let off = if is_eu_dst(utc) { 2 } else { 1 };
+            let Some((day, m)) = local_weekday_and_minute(at_ms, off) else {
+                return false;
+            };
+            match day {
+                Weekday::Sat | Weekday::Sun => true,
+                Weekday::Fri => m >= 1320 || m < 135,
+                Weekday::Mon => m < 135 || m >= 1320,
+                Weekday::Tue | Weekday::Wed | Weekday::Thu => m < 135 || m >= 1320,
+            }
+        }
+        ScheduleKind::Uk100 => {
+            let off = if is_eu_dst(utc) { 1 } else { 0 };
+            let Some((day, m)) = local_weekday_and_minute(at_ms, off) else {
+                return false;
+            };
+            match day {
+                Weekday::Sat | Weekday::Sun => true,
+                Weekday::Fri => m >= 1260 || m < 60,
+                Weekday::Mon => m < 60 || m >= 1260,
+                Weekday::Tue | Weekday::Wed | Weekday::Thu => m < 60 || m >= 1260,
+            }
+        }
+    }
+}
+
+pub fn is_candle_interval_hard_closed(symbol: &str, bar_start_ms: i64, step_ms: i64) -> bool {
+    if is_crypto_symbol(symbol) || step_ms > 14_400_000 {
+        return false;
+    }
+    if !is_hard_closed_at(symbol, bar_start_ms) {
+        return false;
+    }
+    if step_ms <= 60_000 {
+        return true;
+    }
+    let bar_end_probe_ms = bar_start_ms + step_ms - 60_000;
+    if bar_end_probe_ms > bar_start_ms && !is_hard_closed_at(symbol, bar_end_probe_ms) {
+        return false;
+    }
+    let probe_step_ms = if step_ms <= 3_600_000 { 900_000 } else { 3_600_000 };
+    let mut probe = bar_start_ms + probe_step_ms;
+    while probe < bar_end_probe_ms {
+        if !is_hard_closed_at(symbol, probe) {
+            return false;
+        }
+        probe += probe_step_ms;
+    }
+    true
 }
 
 /// Returns true during US EDT (second Sunday of March 07:00 UTC to first Sunday of November 06:00 UTC).
@@ -137,33 +296,6 @@ pub fn is_canonical_session_bar(ts_ms: i64, timeframe: &str, symbol: &str) -> bo
         }
         _ => true,
     }
-}
-
-fn is_hard_closed_at(symbol: &str, at_ms: i64) -> bool {
-    if is_crypto_symbol(symbol) {
-        return false;
-    }
-    let Some(dt) = DateTime::from_timestamp_millis(at_ms) else {
-        return false;
-    };
-    let rollover_hour = ny_rollover_utc_hour(at_ms);
-    match dt.weekday() {
-        Weekday::Sat => true,
-        Weekday::Fri => dt.hour() >= rollover_hour,
-        Weekday::Sun => dt.hour() < rollover_hour,
-        _ => false,
-    }
-}
-
-pub fn is_candle_interval_hard_closed(symbol: &str, bar_start_ms: i64, step_ms: i64) -> bool {
-    if is_crypto_symbol(symbol) || step_ms > 14_400_000 {
-        return false;
-    }
-    let end_ms = bar_start_ms + step_ms - 1_000;
-    let mid_ms = bar_start_ms + step_ms / 2;
-    is_hard_closed_at(symbol, bar_start_ms)
-        && is_hard_closed_at(symbol, mid_ms)
-        && is_hard_closed_at(symbol, end_ms)
 }
 
 fn should_replace_overlapping_bar(
@@ -230,6 +362,7 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
         .map_err(|e| format!("CandleDb migration v2 failed: {}", e))?;
         if sanitize {
             sanitize_existing_candles(&conn)?;
+            sanitize_closed_market_candles(&conn)?;
         }
     }
 
@@ -296,6 +429,42 @@ fn sanitize_existing_candles(conn: &Connection) -> Result<(), String> {
     Ok(())
 }
 
+fn sanitize_closed_market_candles(conn: &Connection) -> Result<(), String> {
+    let rows: Vec<(String, String, i64)> = {
+        let mut stmt = conn
+            .prepare(
+                "SELECT symbol, timeframe, timestamp FROM historical_candles
+                 WHERE timeframe IN ('m1','m2','m3','m5','m15','m30','h1','h2','h4')
+                 ORDER BY timestamp ASC",
+            )
+            .map_err(|e| e.to_string())?;
+        let mapped = stmt
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map_err(|e| e.to_string())?;
+        mapped.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?
+    };
+
+    let mut to_del = Vec::new();
+    for (sym, tf, ts) in rows {
+        let step_ms = timeframe_ms(&normalize_timeframe(&tf));
+        if is_candle_interval_hard_closed(&sym, ts, step_ms) {
+            to_del.push((sym, tf, ts));
+        }
+    }
+
+    if !to_del.is_empty() {
+        conn.execute_batch("BEGIN").map_err(|e| e.to_string())?;
+        let mut del = conn
+            .prepare_cached("DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND timestamp = ?3")
+            .map_err(|e| e.to_string())?;
+        for (sym, tf, ts) in to_del {
+            del.execute(params![sym, tf, ts]).map_err(|e| e.to_string())?;
+        }
+        conn.execute_batch("COMMIT").map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 impl CandleDb {
     pub fn open(data_dir: &Path) -> Result<Self, String> {
         fs::create_dir_all(data_dir)
@@ -339,6 +508,9 @@ impl CandleDb {
                 || bar.close <= 0.0
                 || bar.high < bar.low
             {
+                continue;
+            }
+            if bar.timestamp <= 0 {
                 continue;
             }
             let ts = if bar.timestamp > 100_000_000_000_000 {
@@ -664,5 +836,72 @@ mod tests {
         let (total, series) = db.get_database_stats().unwrap();
         assert_eq!(total, 3);
         assert_eq!(series.len(), 2);
+    }
+
+    #[test]
+    fn test_negative_timestamps_cme_break_sol_crypto_and_startup_closed_purge() {
+        let db = CandleDb::open_in_memory().expect("open candle db");
+        // Thursday 2026-06-11 21:30:00Z = 17:30 NY (inside CME daily break 17:00-18:00 NY)
+        // Forex EURUSD is OPEN, Metals XAUUSD is HARD CLOSED
+        let cme_break_ms = 1_781_213_400_000_i64;
+        let now_ms = cme_break_ms + 3_600_000;
+
+        let saved_xau = db
+            .save_candles_batch(
+                "XAUUSD",
+                "m5",
+                &[
+                    CandleBar { timestamp: i64::MIN, open: 3200.0, high: 3205.0, low: 3199.0, close: 3202.0, volume: 1.0 },
+                    CandleBar { timestamp: -10_000_000_000_000_000, open: 3200.0, high: 3205.0, low: 3199.0, close: 3202.0, volume: 1.0 },
+                    CandleBar { timestamp: cme_break_ms, open: 3200.0, high: 3205.0, low: 3199.0, close: 3202.0, volume: 10.0 },
+                ],
+                now_ms,
+            )
+            .unwrap();
+        assert_eq!(saved_xau, 0, "XAUUSD during CME 17:30 NY daily break and negative timestamps must be rejected");
+
+        let saved_eur = db
+            .save_candles_batch(
+                "EURUSD",
+                "m5",
+                &[CandleBar { timestamp: cme_break_ms, open: 1.10, high: 1.11, low: 1.09, close: 1.105, volume: 10.0 }],
+                now_ms,
+            )
+            .unwrap();
+        assert_eq!(saved_eur, 1, "EURUSD during 17:30 NY is open");
+
+        // Saturday 2026-06-13 12:00:00Z -> SOL crypto accepted 24/7
+        let weekend_ms = 1_781_352_000_000_i64;
+        let saved_sol = db
+            .save_candles_batch(
+                "SOLUSD",
+                "m15",
+                &[CandleBar { timestamp: weekend_ms, open: 180.0, high: 182.0, low: 179.0, close: 181.0, volume: 50.0 }],
+                weekend_ms + 3_600_000,
+            )
+            .unwrap();
+        assert_eq!(saved_sol, 1, "SOLUSD is 24/7 crypto");
+
+        // Startup purge removes pre-existing Saturday bar when reopening DB with user_version < 2
+        let dir = std::env::temp_dir().join(format!("charterm_candle_purge_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let db_path = dir.join("market-history.sqlite");
+        {
+            let c = Connection::open(&db_path).unwrap();
+            c.execute_batch(&format!(
+                "CREATE TABLE historical_candles (symbol TEXT NOT NULL, timeframe TEXT NOT NULL, timestamp INTEGER NOT NULL, open REAL NOT NULL, high REAL NOT NULL, low REAL NOT NULL, close REAL NOT NULL, volume REAL DEFAULT 0, PRIMARY KEY (symbol, timeframe, timestamp));
+                 INSERT INTO historical_candles VALUES ('XAUUSD', 'h1', {}, 3200, 3210, 3195, 3205, 10);
+                 PRAGMA user_version = 1;",
+                weekend_ms
+            ))
+            .unwrap();
+        }
+        let reopened = CandleDb::open(&dir).unwrap();
+        let remaining = reopened
+            .query_historical_candles("XAUUSD", "h1", None, None, None, None, weekend_ms + 3_600_000)
+            .unwrap();
+        assert_eq!(remaining.len(), 0, "Startup migration v2 must purge closed Saturday intraday bar");
+        let _ = fs::remove_dir_all(&dir);
     }
 }

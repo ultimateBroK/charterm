@@ -1,4 +1,4 @@
-use crate::http::guard::{api_error, forbidden_response, verify_lan_access};
+use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -60,10 +60,11 @@ fn validate_key(raw: Option<String>) -> Result<String, Response> {
 
 pub async fn get_storage(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
     headers: HeaderMap,
     Query(query): Query<StorageKeyQuery>,
 ) -> Response {
-    if !verify_lan_access(&headers).authorized {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
         return forbidden_response(Some("Truy cập storage yêu cầu localhost hoặc LAN PIN."));
     }
     let key = match validate_key(query.key) {
@@ -115,10 +116,11 @@ pub async fn get_storage(
 
 pub async fn put_storage(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
     headers: HeaderMap,
     Json(body): Json<StoragePutBody>,
 ) -> Response {
-    if !verify_lan_access(&headers).authorized {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
         return forbidden_response(Some("Truy cập storage yêu cầu localhost hoặc LAN PIN."));
     }
     let key = match validate_key(body.key) {
@@ -139,10 +141,11 @@ pub async fn put_storage(
 
 pub async fn delete_storage(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
     headers: HeaderMap,
     Query(query): Query<StorageKeyQuery>,
 ) -> Response {
-    if !verify_lan_access(&headers).authorized {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
         return forbidden_response(Some("Truy cập storage yêu cầu localhost hoặc LAN PIN."));
     }
     let key = match validate_key(query.key) {
