@@ -24,6 +24,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "charterm_julia"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "charterm_news"
 version = "0.1.0"
 dependencies = [

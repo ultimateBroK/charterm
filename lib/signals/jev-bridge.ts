@@ -314,11 +314,23 @@ export async function evaluateJevSignal(
   const hasLocalJulia = fs.existsSync(localModelPath);
 
   if (hasLocalJulia) {
-    const res = await runPythonSubprocess("scripts/julia_meta_filter.py", input, timeoutMs);
-    if (res.available) {
-      setCachedJuliaDecision(input, res);
+    if (process.env.CHARTERM_JULIA_FORCE_PYTHON !== "1") {
+      const res = await runRustJuliaWorker(input, timeoutMs);
+      if (res && res.available) {
+        setCachedJuliaDecision(input, res);
+        return res;
+      }
+      // If Rust timed out cleanly, return timeout instead of spawning slower 7s Python;
+      // only fall back to Python when binary is missing or failed to spawn.
+      if (res && !res.available && !res.reason?.includes("failed to spawn") && !res.reason?.includes("exited")) {
+        return res;
+      }
     }
-    return res;
+    const pyRes = await runPythonSubprocess("scripts/julia_meta_filter.py", input, timeoutMs);
+    if (pyRes.available) {
+      setCachedJuliaDecision(input, pyRes);
+    }
+    return pyRes;
   }
 
   // 4. Fallback to Jev if Julia model files are missing but Jev API key is present
@@ -345,6 +357,185 @@ export async function evaluateJevSignal(
 // Alias for semantic clarity
 export const evaluateDecisionSignal = evaluateJevSignal;
 export const evaluateJuliaSignal = evaluateJevSignal;
+
+export function resolveRustJuliaBinaryPath(): string | null {
+  for (const rel of ["target/release/charterm_julia", "target/debug/charterm_julia"]) {
+    const candidate = path.resolve(process.cwd(), rel);
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+type JuliaNdjsonPending = {
+  resolve: (res: JevDecisionResult | null) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+
+let rustJuliaProc: import("node:child_process").ChildProcess | null = null;
+let rustJuliaBuf = "";
+let rustJuliaReqSeq = 0;
+const rustJuliaPending = new Map<string, JuliaNdjsonPending>();
+
+function rejectAllRustJuliaPending(reason: string): void {
+  for (const [id, entry] of rustJuliaPending.entries()) {
+    clearTimeout(entry.timer);
+    rustJuliaPending.delete(id);
+    entry.resolve({
+      available: false,
+      decision: null,
+      winProbability: null,
+      regime: null,
+      regimeConfidence: null,
+      qualityScore: null,
+      reason,
+    });
+  }
+}
+
+export async function shutdownRustJuliaWorker(): Promise<void> {
+  if (rustJuliaProc) {
+    try {
+      rustJuliaProc.kill("SIGTERM");
+    } catch {
+      /* ignore */
+    }
+    rustJuliaProc = null;
+  }
+  rustJuliaBuf = "";
+  rejectAllRustJuliaPending("Rust Julia worker stopped");
+}
+
+function parseJuliaJsonLine(parsed: any): JevDecisionResult {
+  if (!parsed || !parsed.available) {
+    return {
+      available: false,
+      decision: null,
+      winProbability: null,
+      regime: null,
+      regimeConfidence: null,
+      qualityScore: null,
+      reason: parsed?.reason || "Decision model returned unavailable",
+    };
+  }
+  return {
+    available: true,
+    decision: typeof parsed.decision === "boolean" ? parsed.decision : null,
+    winProbability: typeof parsed.win_probability === "number" ? parsed.win_probability : null,
+    regime: parsed.regime ?? null,
+    regimeConfidence:
+      typeof parsed.regime_confidence === "number" ? parsed.regime_confidence : null,
+    qualityScore: typeof parsed.quality_score === "number" ? parsed.quality_score : null,
+    model: parsed.model ?? "Julia-1-144M-Local",
+  };
+}
+
+let rustJuliaIdleTimer: ReturnType<typeof setTimeout> | null = null;
+
+function bumpRustJuliaIdleTimer(): void {
+  if (rustJuliaIdleTimer) clearTimeout(rustJuliaIdleTimer);
+  rustJuliaIdleTimer = setTimeout(() => {
+    void shutdownRustJuliaWorker();
+  }, 60_000);
+  (rustJuliaIdleTimer as unknown as { unref?: () => void }).unref?.();
+}
+
+async function ensureRustJuliaWorker(
+  binPath: string,
+): Promise<import("node:child_process").ChildProcess | null> {
+  if (rustJuliaProc && !rustJuliaProc.killed && rustJuliaProc.exitCode === null) {
+    bumpRustJuliaIdleTimer();
+    return rustJuliaProc;
+  }
+  let spawn: typeof import("node:child_process").spawn;
+  try {
+    ({ spawn } = await import("node:child_process"));
+  } catch {
+    return null;
+  }
+  const proc = spawn(binPath, ["--server"], {
+    stdio: ["pipe", "pipe", "pipe"],
+    env: process.env,
+  });
+  proc.unref();
+  (proc.stdout as unknown as { unref?: () => void } | null)?.unref?.();
+  (proc.stderr as unknown as { unref?: () => void } | null)?.unref?.();
+  (proc.stdin as unknown as { unref?: () => void } | null)?.unref?.();
+  rustJuliaProc = proc;
+  rustJuliaBuf = "";
+  bumpRustJuliaIdleTimer();
+
+  proc.stdout?.on("data", (chunk) => {
+    rustJuliaBuf += chunk.toString("utf8");
+    let nlIdx = rustJuliaBuf.indexOf("\n");
+    while (nlIdx !== -1) {
+      const line = rustJuliaBuf.slice(0, nlIdx).trim();
+      rustJuliaBuf = rustJuliaBuf.slice(nlIdx + 1);
+      if (line) {
+        try {
+          const parsed = JSON.parse(line);
+          if (parsed.ready) {
+            // Startup readiness banner
+          } else if (typeof parsed.id === "string" && rustJuliaPending.has(parsed.id)) {
+            const pending = rustJuliaPending.get(parsed.id)!;
+            rustJuliaPending.delete(parsed.id);
+            clearTimeout(pending.timer);
+            pending.resolve(parseJuliaJsonLine(parsed));
+          }
+        } catch {
+          /* ignore malformed NDJSON line */
+        }
+      }
+      nlIdx = rustJuliaBuf.indexOf("\n");
+    }
+  });
+
+  proc.on("error", () => {
+    rustJuliaProc = null;
+    rejectAllRustJuliaPending("Rust Julia worker failed to spawn");
+  });
+  proc.on("close", (code) => {
+    rustJuliaProc = null;
+    rejectAllRustJuliaPending(`Rust Julia worker exited with code ${code ?? "null"}`);
+  });
+
+  return proc;
+}
+
+async function runRustJuliaWorker(
+  input: JevMarketStateInput,
+  timeoutMs: number,
+): Promise<JevDecisionResult | null> {
+  const binPath = resolveRustJuliaBinaryPath();
+  if (!binPath) return null;
+
+  const proc = await ensureRustJuliaWorker(binPath);
+  if (!proc || !proc.stdin?.writable) return null;
+
+  const reqId = `j_${++rustJuliaReqSeq}`;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      rustJuliaPending.delete(reqId);
+      resolve({
+        available: false,
+        decision: null,
+        winProbability: null,
+        regime: null,
+        regimeConfidence: null,
+        qualityScore: null,
+        reason: `Rust Julia worker timed out (>${timeoutMs}ms)`,
+      });
+    }, timeoutMs);
+
+    rustJuliaPending.set(reqId, { resolve, timer });
+    try {
+      proc.stdin!.write(JSON.stringify({ id: reqId, payload: input }) + "\n");
+    } catch (err: any) {
+      rustJuliaPending.delete(reqId);
+      clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
 
 async function runPythonSubprocess(
   scriptPath: string,
