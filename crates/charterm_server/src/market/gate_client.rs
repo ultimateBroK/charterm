@@ -1,0 +1,266 @@
+use crate::db::candle_db::CandleBar;
+use crate::market::instruments::{pair_info, to_gate_tradfi_symbol};
+use crate::market::schedule::{
+    is_candle_interval_hard_closed, normalize_timeframe, sanitize_ohlc_values, timeframe_ms,
+    to_unix_millis,
+};
+use serde::Deserialize;
+use std::sync::Arc;
+use tokio::sync::Semaphore;
+
+pub const DEFAULT_GATE_BASE: &str = "https://api.gateio.ws/api/v4";
+
+#[derive(Clone)]
+pub struct GateRestClient {
+    http: reqwest::Client,
+    base_url: String,
+    tradfi_sem: Arc<Semaphore>,
+}
+
+#[derive(Deserialize)]
+struct TradFiKlineItem {
+    #[serde(default, alias = "t")]
+    time: i64,
+    #[serde(default, alias = "o")]
+    open: ValueOrNum,
+    #[serde(default, alias = "h")]
+    high: ValueOrNum,
+    #[serde(default, alias = "l")]
+    low: ValueOrNum,
+    #[serde(default, alias = "c")]
+    close: ValueOrNum,
+    #[serde(default, alias = "v")]
+    volume: Option<ValueOrNum>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(untagged)]
+enum ValueOrNum {
+    Num(f64),
+    Str(String),
+    #[default]
+    None,
+}
+
+impl ValueOrNum {
+    fn as_f64(&self) -> Option<f64> {
+        match self {
+            ValueOrNum::Num(v) => Some(*v),
+            ValueOrNum::Str(s) => s.trim().parse::<f64>().ok(),
+            ValueOrNum::None => None,
+        }
+    }
+}
+
+pub fn gate_interval(tf: &str) -> &'static str {
+    match normalize_timeframe(tf).as_str() {
+        "m1" => "1m",
+        "m3" => "3m",
+        "m5" => "5m",
+        "m15" => "15m",
+        "m30" => "30m",
+        "h1" => "1h",
+        "h2" => "2h",
+        "h4" => "4h",
+        "h8" => "8h",
+        "h12" => "12h",
+        "d1" => "1d",
+        "w1" => "7d",
+        _ => "1h",
+    }
+}
+
+impl GateRestClient {
+    pub fn new(http: reqwest::Client) -> Self {
+        let base = std::env::var("CHARTERM_GATE_BASE")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_GATE_BASE.to_string());
+        Self::with_base(http, base)
+    }
+
+    pub fn with_base(http: reqwest::Client, base_url: String) -> Self {
+        Self {
+            http,
+            base_url: base_url.trim_end_matches('/').to_string(),
+            tradfi_sem: Arc::new(Semaphore::new(3)),
+        }
+    }
+
+    pub async fn fetch_klines(
+        &self,
+        symbol: &str,
+        timeframe: &str,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+        limit: usize,
+    ) -> Result<Vec<CandleBar>, String> {
+        let info = pair_info(symbol);
+        if info.is_crypto {
+            if let Some(spot_pair) = info.gate_spot_pair {
+                return self
+                    .fetch_spot_klines(spot_pair, timeframe, from_ms, to_ms, limit)
+                    .await;
+            }
+        }
+        self.fetch_tradfi_klines(&info.symbol, timeframe, from_ms, to_ms, limit)
+            .await
+    }
+
+    async fn fetch_spot_klines(
+        &self,
+        currency_pair: &str,
+        timeframe: &str,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+        limit: usize,
+    ) -> Result<Vec<CandleBar>, String> {
+        let iv = gate_interval(timeframe);
+        let mut params = vec![
+            ("currency_pair", currency_pair.to_string()),
+            ("interval", iv.to_string()),
+        ];
+        if let (Some(f), Some(t)) = (from_ms, to_ms) {
+            params.push(("from", (f / 1000).to_string()));
+            params.push(("to", (t / 1000).to_string()));
+        } else {
+            params.push(("limit", limit.clamp(10, 1000).to_string()));
+        }
+        let resp = self
+            .http
+            .get(format!("{}/spot/candlesticks", self.base_url))
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| format!("Gate Spot request failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Gate Spot HTTP {}", resp.status()));
+        }
+        let rows: Vec<Vec<serde_json::Value>> = resp
+            .json()
+            .await
+            .map_err(|e| format!("Gate Spot parse failed: {e}"))?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            if row.len() < 6 {
+                continue;
+            }
+            let ts_raw = row[0]
+                .as_str()
+                .and_then(|s| s.parse::<i64>().ok())
+                .or_else(|| row[0].as_i64());
+            let vol = parse_json_f64(&row[1]).unwrap_or(0.0);
+            let close = parse_json_f64(&row[2]);
+            let high = parse_json_f64(&row[3]);
+            let low = parse_json_f64(&row[4]);
+            let open = parse_json_f64(&row[5]);
+            if let (Some(ts), Some(o), Some(h), Some(l), Some(c)) =
+                (ts_raw, open, high, low, close)
+            {
+                if let Some((ro, rh, rl, rc)) = sanitize_ohlc_values(o, h, l, c) {
+                    out.push(CandleBar {
+                        timestamp: to_unix_millis(ts),
+                        open: ro,
+                        high: rh,
+                        low: rl,
+                        close: rc,
+                        volume: vol.max(0.0),
+                    });
+                }
+            }
+        }
+        out.sort_by_key(|b| b.timestamp);
+        out.dedup_by_key(|b| b.timestamp);
+        Ok(out)
+    }
+
+    async fn fetch_tradfi_klines(
+        &self,
+        symbol: &str,
+        timeframe: &str,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+        limit: usize,
+    ) -> Result<Vec<CandleBar>, String> {
+        let tf = normalize_timeframe(timeframe);
+        let step_ms = timeframe_ms(&tf);
+        if let (Some(f), Some(t)) = (from_ms, to_ms) {
+            if t > f && t - f <= step_ms && is_candle_interval_hard_closed(symbol, f, step_ms) {
+                return Ok(Vec::new());
+            }
+        }
+
+        let _permit = self
+            .tradfi_sem
+            .acquire()
+            .await
+            .map_err(|e| format!("tradfi semaphore closed: {e}"))?;
+
+        let gate_sym = to_gate_tradfi_symbol(symbol);
+        let iv = gate_interval(&tf);
+        let mut params = vec![("kline_type", iv.to_string())];
+        if let (Some(f), Some(t)) = (from_ms, to_ms) {
+            params.push(("begin_time", (f / 1000).to_string()));
+            params.push(("end_time", (t / 1000).to_string()));
+        } else {
+            params.push(("limit", limit.clamp(10, 500).to_string()));
+        }
+
+        let url = format!("{}/tradfi/symbols/{gate_sym}/klines", self.base_url);
+        let resp = self
+            .http
+            .get(url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| format!("Gate TradFi request failed: {e}"))?;
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            return Err(format!("Gate TradFi HTTP {status}: {text}"));
+        }
+        let val: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| format!("Gate TradFi parse failed: {e}"))?;
+        let items_val = if val.is_array() {
+            val
+        } else if let Some(list) = val.get("list") {
+            list.clone()
+        } else if let Some(data) = val.get("data").and_then(|d| d.get("list").or(Some(d))) {
+            data.clone()
+        } else {
+            serde_json::Value::Array(Vec::new())
+        };
+        let items: Vec<TradFiKlineItem> = serde_json::from_value(items_val)
+            .map_err(|e| format!("Gate TradFi items decode failed: {e}"))?;
+        let mut out = Vec::with_capacity(items.len());
+        for item in items {
+            if let (Some(o), Some(h), Some(l), Some(c)) = (
+                item.open.as_f64(),
+                item.high.as_f64(),
+                item.low.as_f64(),
+                item.close.as_f64(),
+            ) {
+                if let Some((ro, rh, rl, rc)) = sanitize_ohlc_values(o, h, l, c) {
+                    out.push(CandleBar {
+                        timestamp: to_unix_millis(item.time),
+                        open: ro,
+                        high: rh,
+                        low: rl,
+                        close: rc,
+                        volume: item.volume.and_then(|v| v.as_f64()).unwrap_or(0.0).max(0.0),
+                    });
+                }
+            }
+        }
+        out.sort_by_key(|b| b.timestamp);
+        out.dedup_by_key(|b| b.timestamp);
+        Ok(out)
+    }
+}
+
+fn parse_json_f64(v: &serde_json::Value) -> Option<f64> {
+    v.as_f64()
+        .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+}

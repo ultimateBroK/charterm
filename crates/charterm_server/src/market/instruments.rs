@@ -138,3 +138,8 @@ pub fn to_gate_tradfi_symbol(symbol: &str) -> String {
         _ => canonical,
     }
 }
+
+pub fn round_dec(val: f64, decimals: u32) -> f64 {
+    let factor = 10f64.powi(decimals.min(10) as i32);
+    (val * factor).round() / factor
+}
