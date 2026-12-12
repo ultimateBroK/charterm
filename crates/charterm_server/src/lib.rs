@@ -27,6 +27,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/api/models", get(routes::models::get_models))
         .route(
+            "/api/desk/candle-stream",
+            get(routes::candle_stream::get_candle_stream),
+        )
+        .route(
             "/api/mt5/config",
             get(routes::mt5::get_mt5_config).put(routes::mt5::put_mt5_config),
         )

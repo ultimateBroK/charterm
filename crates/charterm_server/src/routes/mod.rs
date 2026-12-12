@@ -1,3 +1,4 @@
+pub mod candle_stream;
 pub mod models;
 pub mod mt5;
 pub mod prefs;
