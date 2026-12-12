@@ -65,6 +65,29 @@ export interface ChartermCoreSymbols {
     optsPtr: unknown,
     optsLen: bigint,
   ) => unknown;
+  charterm_pa_signal_binary: (
+    ltfPtr: unknown,
+    ltfCount: bigint,
+    htfPtr: unknown,
+    htfCount: bigint,
+    optsPtr: unknown,
+    optsLen: bigint,
+  ) => unknown;
+  charterm_strategy_fingerprint_binary: (
+    barsPtr: unknown,
+    countsPtr: unknown,
+    inputPtr: unknown,
+    inputLen: bigint,
+  ) => unknown;
+  charterm_orb_scan_binary: (
+    barsPtr: unknown,
+    barCount: bigint,
+    symbolCode: number,
+    accountBalance: number,
+    riskPercent: number,
+    maxPendingBars: bigint,
+    nowMs: number,
+  ) => unknown;
   charterm_free_string: (ptr: unknown) => void;
 }
 
@@ -146,6 +169,18 @@ export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols }
           },
           charterm_pa_backtest_binary: {
             args: ["ptr", "u64", "ptr", "u64", "ptr", "u64", "ptr", "u64"],
+            returns: "ptr",
+          },
+          charterm_pa_signal_binary: {
+            args: ["ptr", "u64", "ptr", "u64", "ptr", "u64"],
+            returns: "ptr",
+          },
+          charterm_strategy_fingerprint_binary: {
+            args: ["ptr", "ptr", "ptr", "u64"],
+            returns: "ptr",
+          },
+          charterm_orb_scan_binary: {
+            args: ["ptr", "u64", "u32", "f64", "f64", "u64", "f64"],
             returns: "ptr",
           },
           charterm_free_string: { args: ["ptr"], returns: "void" },
