@@ -35,11 +35,15 @@ pub struct Mt5HistoryTrade {
     pub sl: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tp: Option<f64>,
+    #[serde(default)]
     pub profit: f64,
+    #[serde(default)]
     pub swap: f64,
+    #[serde(default)]
     pub commission: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub open_time: Option<String>,
+    #[serde(default)]
     pub close_time: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,

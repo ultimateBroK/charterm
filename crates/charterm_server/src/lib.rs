@@ -99,6 +99,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/mt5/webhook",
             post(routes::mt5_webhook::post_mt5_webhook),
         )
+        .route(
+            "/api/mt5/shadow-counterfactuals",
+            get(routes::mt5_shadow::get_mt5_shadow_counterfactuals)
+                .post(routes::mt5_shadow::post_mt5_shadow_counterfactuals),
+        )
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)
