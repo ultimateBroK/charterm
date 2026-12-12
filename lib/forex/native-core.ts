@@ -1,7 +1,11 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { OhlcBar } from "./analyze";
+
+function getNodeBuiltin<T>(id: string): T | null {
+  if (typeof process === "undefined") return null;
+  const getter = (process as unknown as { getBuiltinModule?: (name: string) => T | undefined })
+    .getBuiltinModule;
+  return typeof getter === "function" ? (getter(id) ?? null) : null;
+}
 
 export interface BunFfi {
   dlopen: (
@@ -41,6 +45,26 @@ export interface ChartermCoreSymbols {
     methodFlag: number,
   ) => unknown;
   charterm_correlation_matrix: (ptr: unknown, len: bigint) => unknown;
+  charterm_bias_audit_binary: (ptr: unknown, tradeCount: bigint) => unknown;
+  charterm_trade_overview_binary: (
+    ptr: unknown,
+    tradeCount: bigint,
+    baseBalance: number,
+    serverOffsetHours: number,
+    nowMs: number,
+    openPosCommission: number,
+    openPosSwap: number,
+  ) => unknown;
+  charterm_pa_backtest_binary: (
+    ltfPtr: unknown,
+    ltfCount: bigint,
+    htfPtr: unknown,
+    htfCount: bigint,
+    newsPtr: unknown,
+    newsCount: bigint,
+    optsPtr: unknown,
+    optsLen: bigint,
+  ) => unknown;
   charterm_free_string: (ptr: unknown) => void;
 }
 
@@ -55,6 +79,13 @@ let cachedSymbols: ChartermCoreSymbols | null = null;
 let loadAttempted = false;
 
 export function resolveChartermCoreLibPath(): string | null {
+  if (typeof process === "undefined") return null;
+
+  const fs = getNodeBuiltin<typeof import("node:fs")>("node:fs");
+  const path = getNodeBuiltin<typeof import("node:path")>("node:path");
+  const url = getNodeBuiltin<typeof import("node:url")>("node:url");
+  if (!fs || !path) return null;
+
   const libName =
     process.platform === "win32"
       ? "charterm_core.dll"
@@ -62,13 +93,19 @@ export function resolveChartermCoreLibPath(): string | null {
       ? "libcharterm_core.dylib"
       : "libcharterm_core.so";
 
-  const currentDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(process.cwd(), "target/release", libName),
     path.resolve(process.cwd(), "target/debug", libName),
-    path.resolve(currentDir, "../../target/release", libName),
-    path.resolve(currentDir, "../../target/debug", libName),
   ];
+
+  const metaUrl = import.meta.url;
+  if (url && typeof metaUrl === "string" && metaUrl.startsWith("file:")) {
+    const currentDir = path.dirname(url.fileURLToPath(metaUrl));
+    candidates.push(
+      path.resolve(currentDir, "../../target/release", libName),
+      path.resolve(currentDir, "../../target/debug", libName),
+    );
+  }
 
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
@@ -102,6 +139,15 @@ export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols }
             returns: "ptr",
           },
           charterm_correlation_matrix: { args: ["ptr", "u64"], returns: "ptr" },
+          charterm_bias_audit_binary: { args: ["ptr", "u64"], returns: "ptr" },
+          charterm_trade_overview_binary: {
+            args: ["ptr", "u64", "f64", "f64", "f64", "f64", "f64"],
+            returns: "ptr",
+          },
+          charterm_pa_backtest_binary: {
+            args: ["ptr", "u64", "ptr", "u64", "ptr", "u64", "ptr", "u64"],
+            returns: "ptr",
+          },
           charterm_free_string: { args: ["ptr"], returns: "void" },
         });
         cachedSymbols = symbols;

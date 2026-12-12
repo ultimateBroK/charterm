@@ -3,6 +3,7 @@ import {
   packBarsToFloat64,
   callRustJsonFree,
   getChartermCore,
+  resolveChartermCoreLibPath,
 } from "../native-core";
 import {
   runNativeSmcScan,
@@ -139,5 +140,22 @@ describe("native-core binary FFI & SMC bridge", () => {
     const res = await runNativeSmcScan(poisoned, 5);
     expect(res.success).toBe(true);
     expect(res._engine).toBe("typescript-fallback");
+  });
+
+  it("stays client-bundle safe (no static node:* imports) and resolves libcharterm_core under Bun", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(path.resolve(process.cwd(), "lib/forex/native-core.ts"), "utf8");
+    expect(/from\s+["']node:/.test(src)).toBe(false);
+
+    // Under Bun server runtime, resolves native library even if window is mocked in tests
+    const origWin = (globalThis as any).window;
+    try {
+      (globalThis as any).window = {};
+      expect(typeof resolveChartermCoreLibPath()).toBe("string");
+    } finally {
+      if (origWin === undefined) delete (globalThis as any).window;
+      else (globalThis as any).window = origWin;
+    }
   });
 });
