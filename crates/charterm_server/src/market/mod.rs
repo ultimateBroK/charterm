@@ -1,6 +1,7 @@
 pub mod aggregator;
 pub mod cache;
 pub mod calendar;
+pub mod catalog;
 pub mod feed_hub;
 pub mod gate_client;
 pub mod indicators;
