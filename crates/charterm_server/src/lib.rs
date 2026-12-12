@@ -53,6 +53,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/correlation",
             get(routes::desk_correlation::get_desk_correlation),
         )
+        .route("/api/desk/smc", get(routes::desk_smc::get_desk_smc))
         .route(
             "/api/audio/tts",
             get(routes::tts::get_tts).post(routes::tts::post_tts),

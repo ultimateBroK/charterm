@@ -4,6 +4,7 @@ pub mod desk_calendar;
 pub mod desk_correlation;
 pub mod desk_series;
 pub mod desk_session;
+pub mod desk_smc;
 pub mod desk_watchlist;
 pub mod models;
 pub mod mt5;
