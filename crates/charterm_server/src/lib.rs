@@ -104,6 +104,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             get(routes::mt5_shadow::get_mt5_shadow_counterfactuals)
                 .post(routes::mt5_shadow::post_mt5_shadow_counterfactuals),
         )
+        .route(
+            "/api/mt5/strategy-fingerprint",
+            get(routes::mt5_fingerprint::get_mt5_strategy_fingerprint),
+        )
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)
