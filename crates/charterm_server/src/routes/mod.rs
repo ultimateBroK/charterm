@@ -20,4 +20,5 @@ pub mod mt5_trade_chart;
 pub mod mt5_webhook;
 pub mod prefs;
 pub mod storage;
+pub mod telegram;
 pub mod tts;

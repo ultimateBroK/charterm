@@ -5,6 +5,7 @@ pub mod market;
 pub mod mt5;
 pub mod routes;
 pub mod state;
+pub mod telegram;
 pub mod tts;
 
 use axum::routing::{get, post};
@@ -129,6 +130,12 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             get(routes::mt5_trade_chart::get_or_post_mt5_trade_chart)
                 .post(routes::mt5_trade_chart::get_or_post_mt5_trade_chart),
         )
+        .route("/api/telegram/test", post(routes::telegram::post_telegram_test))
+        .route("/api/telegram/test-chart", post(routes::telegram::post_telegram_test_chart))
+        .route("/api/telegram/send-positions", post(routes::telegram::post_telegram_send_positions))
+        .route("/api/telegram/send-direct-positions", post(routes::telegram::post_telegram_send_direct_positions))
+        .route("/api/telegram/send-position-charts", post(routes::telegram::post_telegram_send_position_charts))
+        .route("/api/telegram/send-account-growth", post(routes::telegram::post_telegram_send_account_growth))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)
