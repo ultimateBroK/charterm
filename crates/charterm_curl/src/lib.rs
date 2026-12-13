@@ -21,6 +21,7 @@ pub const CURLOPT_USERAGENT: c_int = 10018;
 pub const CURLOPT_HTTPHEADER: c_int = 10023;
 pub const CURLOPT_CUSTOMREQUEST: c_int = 10036;
 pub const CURLOPT_FOLLOWLOCATION: c_int = 52;
+pub const CURLOPT_NOBODY: c_int = 44;
 pub const CURLOPT_POSTFIELDSIZE: c_int = 60;
 pub const CURLOPT_CAINFO: c_int = 10065;
 pub const CURLOPT_MAXREDIRS: c_int = 68;
@@ -222,6 +223,9 @@ unsafe extern "C" fn write_body_callback(
     if state.max_bytes > 0 && state.buf.len().saturating_add(total) > state.max_bytes {
         return 0;
     }
+    if state.buf.try_reserve(total).is_err() {
+        return 0;
+    }
     let slice = std::slice::from_raw_parts(ptr as *const u8, total);
     state.buf.extend_from_slice(slice);
     total
@@ -244,6 +248,19 @@ impl Drop for CurlCleanup<'_> {
             }
         }
     }
+}
+
+unsafe fn check_setopt(lib: &LibCurlHttp, rc: c_int, option: &str) -> Result<(), String> {
+    if rc == CURLE_OK {
+        return Ok(());
+    }
+    let p = (lib.easy_strerror)(rc);
+    let detail = if p.is_null() {
+        format!("curl error {rc}")
+    } else {
+        CStr::from_ptr(p).to_string_lossy().into_owned()
+    };
+    Err(format!("libcurl setopt {option} failed ({rc}): {detail}"))
 }
 
 #[derive(Debug, Clone)]
@@ -299,13 +316,26 @@ pub fn request_bytes_blocking(opts: &HttpRequestOptions<'_>) -> Result<(u16, Vec
         };
 
         for (k, v) in opts.headers {
-            if let Ok(cs) = CString::new(format!("{k}: {v}")) {
-                cleanup.slist = (lib.slist_append)(cleanup.slist, cs.as_ptr());
-                header_cstrings.push(cs);
+            if k.contains('\0')
+                || k.contains('\r')
+                || k.contains('\n')
+                || v.contains('\0')
+                || v.contains('\r')
+                || v.contains('\n')
+            {
+                return Err("Invalid HTTP header containing NUL or CR/LF".to_string());
             }
+            let cs = CString::new(format!("{k}: {v}"))
+                .map_err(|_| "Invalid HTTP header containing NUL byte".to_string())?;
+            let next = (lib.slist_append)(cleanup.slist, cs.as_ptr());
+            if next.is_null() {
+                return Err("curl_slist_append failed".into());
+            }
+            cleanup.slist = next;
+            header_cstrings.push(cs);
         }
 
-        (lib.easy_setopt_ptr)(curl, CURLOPT_URL, url_cs.as_ptr());
+        check_setopt(lib, (lib.easy_setopt_ptr)(curl, CURLOPT_URL, url_cs.as_ptr()), "CURLOPT_URL")?;
         (lib.easy_setopt_ptr)(curl, CURLOPT_USERAGENT, ua_cs.as_ptr());
         (lib.easy_setopt_ptr)(curl, CURLOPT_ACCEPT_ENCODING, enc_cs.as_ptr());
         if let Some(ref ca) = lib.ca_bundle {
@@ -345,36 +375,81 @@ pub fn request_bytes_blocking(opts: &HttpRequestOptions<'_>) -> Result<(u16, Vec
             );
         }
 
-        (lib.easy_setopt_ptr)(
-            curl,
-            CURLOPT_WRITEFUNCTION,
-            write_body_callback as *const () as *const c_void,
-        );
-        (lib.easy_setopt_ptr)(
-            curl,
-            CURLOPT_WRITEDATA,
-            (&mut write_state as *mut WriteState) as *const c_void,
-        );
+        check_setopt(
+            lib,
+            (lib.easy_setopt_ptr)(
+                curl,
+                CURLOPT_WRITEFUNCTION,
+                write_body_callback as *const () as *const c_void,
+            ),
+            "CURLOPT_WRITEFUNCTION",
+        )?;
+        check_setopt(
+            lib,
+            (lib.easy_setopt_ptr)(
+                curl,
+                CURLOPT_WRITEDATA,
+                (&mut write_state as *mut WriteState) as *const c_void,
+            ),
+            "CURLOPT_WRITEDATA",
+        )?;
 
-        if method_upper != "GET" {
-            (lib.easy_setopt_ptr)(curl, CURLOPT_CUSTOMREQUEST, method_cs.as_ptr());
+        if method_upper == "HEAD" {
+            check_setopt(
+                lib,
+                (lib.easy_setopt_long)(curl, CURLOPT_NOBODY, 1 as c_long),
+                "CURLOPT_NOBODY",
+            )?;
+        } else if method_upper != "GET" || opts.body.is_some() {
+            check_setopt(
+                lib,
+                (lib.easy_setopt_ptr)(curl, CURLOPT_CUSTOMREQUEST, method_cs.as_ptr()),
+                "CURLOPT_CUSTOMREQUEST",
+            )?;
         }
         if let Some(b) = opts.body {
-            (lib.easy_setopt_ptr)(curl, CURLOPT_POSTFIELDS, b.as_ptr());
-            (lib.easy_setopt_long)(curl, CURLOPT_POSTFIELDSIZE, b.len() as c_long);
+            check_setopt(
+                lib,
+                (lib.easy_setopt_ptr)(curl, CURLOPT_POSTFIELDS, b.as_ptr()),
+                "CURLOPT_POSTFIELDS",
+            )?;
+            check_setopt(
+                lib,
+                (lib.easy_setopt_long)(curl, CURLOPT_POSTFIELDSIZE, b.len() as c_long),
+                "CURLOPT_POSTFIELDSIZE",
+            )?;
         } else if method_upper == "POST" {
-            if let Ok(cl) = CString::new("Content-Length: 0") {
-                cleanup.slist = (lib.slist_append)(cleanup.slist, cl.as_ptr());
-                header_cstrings.push(cl);
+            let cl = CString::new("Content-Length: 0").unwrap();
+            let next = (lib.slist_append)(cleanup.slist, cl.as_ptr());
+            if next.is_null() {
+                return Err("curl_slist_append failed".into());
             }
-            (lib.easy_setopt_ptr)(curl, CURLOPT_POSTFIELDS, "".as_ptr());
-            (lib.easy_setopt_long)(curl, CURLOPT_POSTFIELDSIZE, 0 as c_long);
+            cleanup.slist = next;
+            header_cstrings.push(cl);
+            check_setopt(
+                lib,
+                (lib.easy_setopt_ptr)(curl, CURLOPT_POSTFIELDS, "".as_ptr()),
+                "CURLOPT_POSTFIELDS",
+            )?;
+            check_setopt(
+                lib,
+                (lib.easy_setopt_long)(curl, CURLOPT_POSTFIELDSIZE, 0 as c_long),
+                "CURLOPT_POSTFIELDSIZE",
+            )?;
         }
 
         if !cleanup.slist.is_null() {
-            (lib.easy_setopt_ptr)(curl, CURLOPT_HTTPHEADER, cleanup.slist);
+            check_setopt(
+                lib,
+                (lib.easy_setopt_ptr)(curl, CURLOPT_HTTPHEADER, cleanup.slist),
+                "CURLOPT_HTTPHEADER",
+            )?;
         } else {
-            (lib.easy_setopt_ptr)(curl, CURLOPT_HTTPHEADER, null::<c_void>());
+            check_setopt(
+                lib,
+                (lib.easy_setopt_ptr)(curl, CURLOPT_HTTPHEADER, null::<c_void>()),
+                "CURLOPT_HTTPHEADER",
+            )?;
         }
 
         let rc = (lib.easy_perform)(curl);
@@ -418,7 +493,7 @@ pub fn request_text_blocking(
         headers,
         body,
         user_agent: "curl/8.23.0",
-        timeout_ms: timeout_secs.max(1) * 1000,
+        timeout_ms: timeout_secs.max(1).saturating_mul(1000),
         connect_timeout_ms: 5_000,
         follow_redirects: false,
         max_redirs: 0,
@@ -431,9 +506,12 @@ pub fn request_text_blocking(
 }
 
 pub mod ws {
-    use super::{dlclose, dlopen, load_sym, LIBCURL_CANDIDATES, RTLD_NOW};
+    use super::{
+        dlclose, dlopen, load_sym, CURL_GLOBAL_DEFAULT, CURL_GLOBAL_INIT_ONCE, LIBCURL_CANDIDATES,
+        RTLD_NOW,
+    };
     use std::ffi::{CStr, CString};
-    use std::os::raw::{c_char, c_int, c_longlong, c_uint, c_void};
+    use std::os::raw::{c_char, c_int, c_long, c_longlong, c_uint, c_void};
     use std::ptr;
 
     pub use super::{
@@ -539,6 +617,20 @@ pub mod ws {
         ) -> c_int,
     }
 
+    unsafe impl Send for LibCurl {}
+    unsafe impl Sync for LibCurl {}
+
+    impl Drop for LibCurl {
+        fn drop(&mut self) {
+            if !self._handle.is_null() {
+                unsafe {
+                    dlclose(self._handle);
+                }
+                self._handle = ptr::null_mut();
+            }
+        }
+    }
+
     impl LibCurl {
         pub fn load() -> Result<Self, String> {
             for cand in LIBCURL_CANDIDATES {
@@ -550,10 +642,11 @@ pub mod ws {
                     continue;
                 }
                 unsafe {
-                    let loaded = (|| -> Result<Self, String> {
+                    let loaded = (|| -> Result<(Self, unsafe extern "C" fn(c_long) -> c_int), String> {
+                        let global_init = load_sym(handle, "curl_global_init")?;
                         let ws_recv = load_sym(handle, "curl_ws_recv")?;
                         let ws_send = load_sym(handle, "curl_ws_send")?;
-                        Ok(Self {
+                        let lib = Self {
                             _handle: handle,
                             easy_init: load_sym(handle, "curl_easy_init")?,
                             easy_cleanup: load_sym(handle, "curl_easy_cleanup")?,
@@ -566,10 +659,21 @@ pub mod ws {
                             easy_strerror: load_sym(handle, "curl_easy_strerror")?,
                             ws_recv,
                             ws_send,
-                        })
+                        };
+                        Ok((lib, global_init))
                     })();
                     match loaded {
-                        Ok(lib) => return Ok(lib),
+                        Ok((lib, global_init)) => {
+                            let mut init_rc = CURLE_OK;
+                            CURL_GLOBAL_INIT_ONCE.call_once(|| {
+                                init_rc = global_init(CURL_GLOBAL_DEFAULT);
+                            });
+                            if init_rc != CURLE_OK {
+                                drop(lib);
+                                return Err(format!("curl_global_init failed with code {init_rc}"));
+                            }
+                            return Ok(lib);
+                        }
                         Err(_) => {
                             dlclose(handle);
                             continue;
@@ -607,6 +711,23 @@ mod tests {
     use super::*;
     use std::io::{Read, Write};
     use std::net::TcpListener;
+    use std::time::Duration;
+
+    fn spawn_loopback_server<F>(handler: F) -> (std::net::SocketAddr, std::thread::JoinHandle<()>)
+    where
+        F: FnOnce(std::net::TcpStream) + Send + 'static,
+    {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = std::thread::spawn(move || {
+            if let Ok((stream, _)) = listener.accept() {
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+                handler(stream);
+            }
+        });
+        (addr, handle)
+    }
 
     #[test]
     fn rejects_non_http_schemes_and_nul_bytes() {
@@ -620,21 +741,50 @@ mod tests {
     }
 
     #[test]
+    fn rejects_invalid_headers_with_crlf_or_nul() {
+        let crlf_val = request_text_blocking(
+            "http://127.0.0.1:9/unused",
+            "GET",
+            &[("X-Test".to_string(), "ok\r\nInjected: 1".to_string())],
+            None,
+            2,
+        );
+        assert!(crlf_val.is_err());
+        assert!(crlf_val.unwrap_err().contains("CR/LF"));
+
+        let lf_key = request_text_blocking(
+            "http://127.0.0.1:9/unused",
+            "GET",
+            &[("X-Bad\nName".to_string(), "val".to_string())],
+            None,
+            2,
+        );
+        assert!(lf_key.is_err());
+        assert!(lf_key.unwrap_err().contains("CR/LF"));
+
+        let nul_hdr = request_text_blocking(
+            "http://127.0.0.1:9/unused",
+            "GET",
+            &[("X-Null".to_string(), "a\0b".to_string())],
+            None,
+            2,
+        );
+        assert!(nul_hdr.is_err());
+        assert!(nul_hdr.unwrap_err().contains("NUL"));
+    }
+
+    #[test]
     fn enforces_max_response_bytes_on_loopback_http() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = listener.local_addr().unwrap();
-        let handle = std::thread::spawn(move || {
-            if let Ok((mut stream, _)) = listener.accept() {
-                let mut req_buf = [0u8; 1024];
-                let _ = stream.read(&mut req_buf);
-                let payload = "X".repeat(2048);
-                let resp = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                    payload.len(),
-                    payload
-                );
-                let _ = stream.write_all(resp.as_bytes());
-            }
+        let (addr, handle) = spawn_loopback_server(|mut stream| {
+            let mut req_buf = [0u8; 1024];
+            let _ = stream.read(&mut req_buf);
+            let payload = "X".repeat(2048);
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                payload.len(),
+                payload
+            );
+            let _ = stream.write_all(resp.as_bytes());
         });
 
         let opts = HttpRequestOptions {
@@ -651,26 +801,83 @@ mod tests {
             restrict_http_protocols: true,
         };
         let res = request_bytes_blocking(&opts);
-        let _ = handle.join();
+        handle.join().unwrap();
         assert!(res.is_err(), "expected error when body exceeds max_response_bytes");
     }
 
     #[test]
+    fn enforces_max_response_bytes_without_content_length_via_write_callback() {
+        let (addr, handle) = spawn_loopback_server(|mut stream| {
+            let mut req_buf = [0u8; 1024];
+            let _ = stream.read(&mut req_buf);
+            let payload = "Y".repeat(2048);
+            let resp = format!("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{payload}");
+            let _ = stream.write_all(resp.as_bytes());
+        });
+
+        let opts = HttpRequestOptions {
+            url: &format!("http://{addr}/stream"),
+            method: "GET",
+            headers: &[],
+            body: None,
+            user_agent: "charterm-test",
+            timeout_ms: 3_000,
+            connect_timeout_ms: 2_000,
+            follow_redirects: false,
+            max_redirs: 0,
+            max_response_bytes: 512,
+            restrict_http_protocols: true,
+        };
+        let res = request_bytes_blocking(&opts);
+        handle.join().unwrap();
+        assert!(
+            res.is_err(),
+            "expected write_body_callback to abort when chunked/unbounded body exceeds max_response_bytes"
+        );
+    }
+
+    #[test]
+    fn head_request_completes_without_hanging_on_content_length() {
+        let (addr, handle) = spawn_loopback_server(|mut stream| {
+            let mut req_buf = [0u8; 1024];
+            let n = stream.read(&mut req_buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&req_buf[..n]);
+            assert!(req.starts_with("HEAD /head "), "unexpected request: {req}");
+            let resp = "HTTP/1.1 200 OK\r\nContent-Length: 4096\r\nConnection: close\r\n\r\n";
+            let _ = stream.write_all(resp.as_bytes());
+        });
+
+        let opts = HttpRequestOptions {
+            url: &format!("http://{addr}/head"),
+            method: "HEAD",
+            headers: &[],
+            body: None,
+            user_agent: "charterm-test",
+            timeout_ms: 2_000,
+            connect_timeout_ms: 2_000,
+            follow_redirects: false,
+            max_redirs: 0,
+            max_response_bytes: 0,
+            restrict_http_protocols: true,
+        };
+        let (code, body) = request_bytes_blocking(&opts).unwrap();
+        handle.join().unwrap();
+        assert_eq!(code, 200);
+        assert!(body.is_empty());
+    }
+
+    #[test]
     fn performs_loopback_get_and_ws_frame_accumulation() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = listener.local_addr().unwrap();
-        let handle = std::thread::spawn(move || {
-            if let Ok((mut stream, _)) = listener.accept() {
-                let mut req_buf = [0u8; 1024];
-                let _ = stream.read(&mut req_buf);
-                let resp = "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\npong";
-                let _ = stream.write_all(resp.as_bytes());
-            }
+        let (addr, handle) = spawn_loopback_server(|mut stream| {
+            let mut req_buf = [0u8; 1024];
+            let _ = stream.read(&mut req_buf);
+            let resp = "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\npong";
+            let _ = stream.write_all(resp.as_bytes());
         });
 
         let (code, body) =
             request_text_blocking(&format!("http://{addr}/ping"), "GET", &[], None, 3).unwrap();
-        let _ = handle.join();
+        handle.join().unwrap();
         assert_eq!(code, 200);
         assert_eq!(body, "pong");
 
