@@ -1,0 +1,324 @@
+import type { TradingBox } from "@/lib/charts/types";
+import {
+  getSymbolMarketBreakBoxes,
+  getSymbolMarketStatus,
+  getSymbolProfile,
+  isPerp247Source,
+  isSymbolMarketClosed,
+} from "@/lib/forex/market-schedule";
+import { toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
+import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import type { BoxBuildContext } from "./types";
+import {
+  computePriceProximity,
+  formatKillzoneRange,
+  formatWeekendGap,
+  isDailyTimeframe,
+  isKillzoneVisibleTimeframe,
+  isMacroTimeframe,
+} from "./proximity-and-pivots";
+
+export function appendKillzoneBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
+  const {
+    options,
+    isDark,
+    lastCandle,
+    barStepSec,
+    currentChartTime,
+    proxScale,
+    corridor,
+    isEn,
+    confluenceLevels,
+    smcConfluenceBands,
+  } = ctx;
+  const { suite, indicators, candles } = options;
+  // 3. ICT Killzones (bounded by highest high / lowest low within each killzone window, max M30; auto-hidden on 24/7 Crypto)
+  const kzProfile = options.symbol ? getSymbolProfile(options.symbol, options.dataSource) : null;
+  const isCrypto247 = Boolean(
+    kzProfile && (kzProfile.assetClass === "crypto" || isPerp247Source(options.dataSource)),
+  );
+  if (
+    indicators.kz &&
+    suite?.killzones &&
+    isKillzoneVisibleTimeframe(options.timeframe) &&
+    !isCrypto247
+  ) {
+    const kzParam = options.indicatorParams?.kz;
+    const allowAsia = kzParam?.showAsia !== false;
+    const allowLondon = kzParam?.showLondon !== false;
+    const allowNy = kzParam?.showNy !== false;
+    const kzMidline = kzParam?.showMidline !== false;
+    const kzDisplayMode = kzParam?.displayMode ?? "box";
+
+    for (const kz of suite.killzones) {
+      if (kz.name === "Asia" && !allowAsia) continue;
+      if (kz.name === "London" && !allowLondon) continue;
+      if ((kz.name === "NY AM" || kz.name === "NY PM") && !allowNy) continue;
+      let col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.12)";
+      let borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.55)";
+      let txtCol = isDark ? "#93C5FD" : "#1D4ED8";
+
+      if (kz.name === "London") {
+        col = isDark ? "rgba(239, 68, 68, 0.035)" : "rgba(239, 68, 68, 0.11)";
+        borderCol = isDark ? "rgba(248, 113, 113, 0.42)" : "rgba(220, 38, 38, 0.55)";
+        txtCol = isDark ? "#FCA5A5" : "#B91C1C";
+      } else if (kz.name === "NY AM") {
+        col = isDark ? "rgba(16, 185, 129, 0.035)" : "rgba(16, 185, 129, 0.13)";
+        borderCol = isDark ? "rgba(52, 211, 153, 0.42)" : "rgba(5, 150, 105, 0.58)";
+        txtCol = isDark ? "#6EE7B7" : "#047857";
+      } else if (kz.name === "NY PM") {
+        col = isDark ? "rgba(168, 85, 247, 0.035)" : "rgba(147, 51, 234, 0.11)";
+        borderCol = isDark ? "rgba(192, 132, 252, 0.42)" : "rgba(126, 34, 206, 0.52)";
+        txtCol = isDark ? "#D8B4FE" : "#6D28D9";
+      }
+
+      let kzProx: number | undefined;
+      if (proxScale) {
+        const priceProx = computePriceProximity(kz.low, kz.high, proxScale);
+        const isRecent = currentChartTime - kz.endTime <= 86400;
+        kzProx = isRecent ? Math.max(0.75, priceProx) : Number((priceProx * 0.45).toFixed(3));
+      }
+
+      const kzRangeVal =
+        Number.isFinite(kz.high) && Number.isFinite(kz.low)
+          ? Math.max(0, kz.high - kz.low)
+          : kz.range;
+      const formattedRange = formatKillzoneRange(kzRangeVal, options.symbol, options.decimals);
+      const asiaQuantileTag =
+        kz.name === "Asia" && kz.asiaQuantile === "expanded"
+          ? "Q75+"
+          : kz.name === "Asia" && kz.asiaQuantile === "compressed"
+            ? "Q25-"
+            : null;
+      const baseLabel = formattedRange ? `${kz.name} · ${formattedRange.full}` : kz.name;
+      const fullLabel = asiaQuantileTag ? `${baseLabel} · ${asiaQuantileTag}` : baseLabel;
+      const quantileHover =
+        asiaQuantileTag === "Q75+"
+          ? isEn
+            ? `${fullLabel} (Expanded Asia — trend continuation edge)`
+            : `${fullLabel} (Á mở rộng — ưu thế tiếp diễn)`
+          : asiaQuantileTag === "Q25-"
+            ? isEn
+              ? `${fullLabel} (Compressed Asia — beware fakeouts)`
+              : `${fullLabel} (Á nén — cảnh báo nhiễu breakout)`
+            : undefined;
+
+      boxes.push({
+        id: `kz-${kz.name}-${kz.startTime}`,
+        top: kz.high,
+        bottom: kz.low,
+        startTime: kz.startTime,
+        endTime: kz.endTime,
+        color: col,
+        borderColor: borderCol,
+        borderWidth: 1.25,
+        label: fullLabel,
+        ...(quantileHover ? { hoverLabel: quantileHover } : {}),
+        labelColor: txtCol,
+        ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.84)" }),
+        labelAlign: "top-center",
+        midline: kzMidline,
+        midlineLabel: "50%",
+        midlineColor: txtCol,
+        glassStyle: true,
+        displayMode: kzDisplayMode,
+        kind: "session",
+        subKind: "killzone",
+        sessionTag: kz.name,
+        ...(formattedRange
+          ? { rangeText: formattedRange.full, compactRangeText: formattedRange.compact }
+          : {}),
+        ...(kzProx !== undefined ? { proximity: kzProx } : {}),
+      });
+    }
+  }
+}
+
+export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
+  const {
+    options,
+    isDark,
+    lastCandle,
+    barStepSec,
+    currentChartTime,
+    proxScale,
+    corridor,
+    isEn,
+    confluenceLevels,
+    smcConfluenceBands,
+  } = ctx;
+  const { suite, indicators, candles } = options;
+  // 4. Market Weekend & Holiday Break Overlays
+  if (indicators.breaks && options.symbol && candles && candles.length > 0) {
+    const profile = getSymbolProfile(options.symbol, options.dataSource);
+    const isAlwaysOpen =
+      Boolean(profile.isContinuous247) ||
+      profile.assetClass === "crypto" ||
+      isPerp247Source(options.dataSource);
+    const isMacro = isMacroTimeframe(options.timeframe);
+    const isDaily = isDailyTimeframe(options.timeframe);
+
+    if (!isAlwaysOpen && !isMacro) {
+      const firstCandle = candles[0];
+      const lastCandle = candles[candles.length - 1];
+      if (firstCandle && lastCandle) {
+        let minPrice = Infinity;
+        let maxPrice = -Infinity;
+        for (const c of candles) {
+          if (c.high > maxPrice) maxPrice = c.high;
+          if (c.low < minPrice) minPrice = c.low;
+        }
+
+        const refNowMs = options.nowMs ?? Date.now();
+        const nowSec = Math.floor(refNowMs / 1000);
+        const effectiveEndSec = Math.max(lastCandle.time, nowSec);
+
+        const breaksParam = options.indicatorParams?.breaks;
+        const breaksShowLabels = breaksParam?.showLabels !== false;
+        const breaksShowHist = breaksParam?.showHistoricalGaps !== false;
+        const breaksShowLive = breaksParam?.showLiveHalt !== false;
+
+        // A. Historical Weekend / Holiday Breaks between adjacent candles
+        if (breaksShowHist) {
+        for (let i = 0; i < candles.length - 1; i++) {
+          const cPrev = candles[i]!;
+          const cNext = candles[i + 1]!;
+          // Minimum gap of at least 12 hours required across genuine market session breaks
+          const deltaSec = cNext.time - cPrev.time;
+          if (deltaSec < 12 * 3600) continue;
+
+          // Midpoint sampling between consecutive candles
+          const midSec = Math.floor((cPrev.time + cNext.time) / 2);
+          const closedStatus = isSymbolMarketClosed(options.symbol, midSec * 1000, options.dataSource);
+
+          if (
+            closedStatus.status === "weekend_closed" ||
+            closedStatus.status === "holiday_closed"
+          ) {
+            const isHoliday = closedStatus.status === "holiday_closed";
+            const tag = isHoliday ? "Holiday Break" : "Weekend Break";
+            const deltaPrice = cNext.open - cPrev.close;
+            const gap = formatWeekendGap(deltaPrice, options.symbol, options.locale);
+
+            const label =
+              options.locale === "en"
+                ? isHoliday
+                  ? "Holiday Break"
+                  : gap.gapDirection !== "flat" && !isDaily
+                    ? `New Week · ${gap.gapText}`
+                    : "New Week"
+                : isHoliday
+                  ? "Nghỉ Lễ Sàn"
+                  : gap.gapDirection !== "flat" && !isDaily
+                    ? `Tuần Mới · ${gap.gapText}`
+                    : "Tuần Mới";
+
+            boxes.push({
+              id: `market-break-${options.symbol}-${cPrev.time}`,
+              startBarIndex: i,
+              endBarIndex: i + 1,
+              startTime: cPrev.time,
+              endTime: cNext.time,
+              top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
+              bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
+              color: isHoliday ? "rgba(168, 85, 247, 0.04)" : "rgba(148, 163, 184, 0.03)",
+              borderColor: isHoliday ? "rgba(168, 85, 247, 0.35)" : "rgba(148, 163, 184, 0.28)",
+              borderWidth: 1,
+              dashed: true,
+              kind: "session",
+              subKind: isHoliday ? "holiday_separator" : "weekend_separator",
+              isSeparator: true,
+              sessionTag: tag,
+              gapPips: gap.gapPips,
+              gapDirection: gap.gapDirection,
+              gapText: isDaily ? undefined : gap.gapText,
+              ...(breaksShowLabels ? { label } : {}),
+              labelColor: isHoliday
+                ? (isDark ? "#C084FC" : "#7E22CE")
+                : (isDark ? "#94A3B8" : "#475569"),
+              ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.88)" }),
+              labelAlign: "top-center",
+              locale: options.locale ?? "vi",
+            });
+          }
+        }
+        }
+
+        // B. Live Active Market Closure (if closed right now AND feed isn't visibly printing live candles)
+        const marketStatus = getSymbolMarketStatus(
+          options.symbol,
+          refNowMs,
+          options.locale ?? "vi",
+          options.dataSource,
+        );
+        const tfStepSec =
+          TIMEFRAME_SECONDS[normalizeTimeframe(options.timeframe || "m15")] ??
+          (candles.length >= 2
+            ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+            : 900);
+        const isHolidayFeedVisiblyLive =
+          marketStatus.status === "holiday_closed" &&
+          tfStepSec <= 3600 &&
+          nowSec - lastCandle.time < Math.max(tfStepSec * 2, 600);
+        if (breaksShowLive && marketStatus.isClosed && !isHolidayFeedVisiblyLive) {
+          const isHoliday = marketStatus.status === "holiday_closed";
+          const isDailyHalt = marketStatus.status === "daily_break";
+          const tag = isHoliday ? "Holiday Break" : isDailyHalt ? "Daily Break" : "Weekend Break";
+          const label =
+            options.locale === "en"
+              ? isHoliday
+                ? "Market Closed (Holiday Halt)"
+                : isDailyHalt
+                  ? "Market Closed (Daily Maintenance)"
+                  : "Market Closed (Weekend Break)"
+              : isHoliday
+                ? "Thị Trường Đóng Cửa (Nghỉ Lễ Sàn)"
+                : isDailyHalt
+                  ? "Thị Trường Đóng Cửa (Bảo Trì Giữa Ngày)"
+                  : "Thị Trường Đóng Cửa (Nghỉ Cuối Tuần)";
+
+          const isEn = options.locale === "en";
+          const reopenPrefix = isEn ? "Reopens" : "Mở lại";
+          const fallbackReopen = isEn ? "05:00 Monday (UTC+7)" : "05:00 Thứ Hai (VN · UTC+7)";
+          const timeTarget = marketStatus.countdown?.timeVN ?? fallbackReopen;
+          const reopenTimeStr = `${reopenPrefix}: ${timeTarget}`;
+          boxes.push({
+            id: `market-break-live-${lastCandle.time}`,
+            startTime: lastCandle.time,
+            endTime: effectiveEndSec + 7200,
+            startBarIndex: candles.length - 1,
+            extendRight: true,
+            isLiveHalt: true,
+            top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
+            bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
+            color: isHoliday
+              ? "rgba(168, 85, 247, 0.08)"
+              : isDailyHalt
+                ? "rgba(245, 158, 11, 0.08)"
+                : "rgba(244, 63, 94, 0.08)",
+            borderColor: isHoliday
+              ? "rgba(168, 85, 247, 0.6)"
+              : isDailyHalt
+                ? "rgba(245, 158, 11, 0.6)"
+                : "rgba(244, 63, 94, 0.6)",
+            borderWidth: 1.5,
+            borderStyle: "dashed",
+            dashed: true,
+            kind: "session",
+            subKind: "live_halt",
+            sessionTag: tag,
+            ...(breaksShowLabels ? { label, reopenTimeStr } : {}),
+            labelColor: isHoliday
+              ? (isDark ? "#C084FC" : "#7E22CE")
+              : isDailyHalt
+                ? (isDark ? "#FBBF24" : "#B45309")
+                : (isDark ? "#FB7185" : "#BE123C"),
+            labelAlign: "top-center",
+            reopenTimeStr,
+            locale: options.locale ?? "vi",
+          });
+        }
+      }
+    }
+  }
+}
