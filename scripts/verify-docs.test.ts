@@ -132,23 +132,31 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("README.md embeds hero showcase, hubs mosaic, light/dark split, and Mermaid architecture diagram", () => {
+  test("README.md embeds hero showcase, hubs mosaic, light/dark split, Rust comparison, and Mermaid architecture diagram", () => {
     const readme = readRepoFile("README.md");
     expect(readme).toContain("docs/assets/hero-showcase.png");
     expect(readme).toContain("docs/assets/hubs-showcase.png");
     expect(readme).toContain("docs/assets/theme-split.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
     expect(readme).toContain("docs/assets/screens/pretrade-gate.png");
-    expect(readme).toContain("54 PanelUI Primitives");
-    expect(readme).toContain("38 APIs");
+    expect(readme).toContain("66 PanelUI Primitives");
+    expect(readme).toContain("47 APIs");
+    expect(readme).toContain("13 Grounded AI Tools");
+    expect(readme).toContain("charterm_server");
+    expect(readme).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(readme).toContain("```mermaid");
     expect(readme).not.toContain("1386 tests");
     expect(readme).not.toContain("1,653");
+    expect(readme).not.toContain("1,806");
+    expect(readme).not.toContain("54 PanelUI");
     expect(readme).not.toContain("38 PanelUI");
+    expect(readme).not.toContain("38 APIs");
     expect(readme).not.toContain("34 APIs");
     expect(readme).not.toContain("34 REST");
     expect(readme).not.toContain("31 REST APIs");
     expect(readme).not.toContain("7 Telegram APIs");
+    expect(readme).not.toContain("17 Tools");
+    expect(readme).not.toContain("17 tools");
     expect(readme).not.toContain("price-action-strategy-dock.tsx");
   });
 
@@ -162,9 +170,14 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("tools-api.md documents all live REST API routes and zero removed endpoints", () => {
+  test("tools-api.md and charterm_server document all 47 live REST API routes and zero removed endpoints", () => {
     const liveRoutes = extractApiRoutesFromCode();
-    expect(liveRoutes.length).toBe(38);
+    expect(liveRoutes.length).toBe(47);
+
+    const rustLib = readRepoFile("crates/charterm_server/src/lib.rs");
+    for (const route of liveRoutes) {
+      expect(rustLib, `Missing route in charterm_server/src/lib.rs: ${route}`).toContain(`"${route}"`);
+    }
 
     const toolsApiDoc = readRepoFile("docs/2-architecture/tools-api.md");
     for (const route of liveRoutes) {
@@ -181,6 +194,10 @@ describe("Charterm docs integrity & live-codebase parity", () => {
         content,
         `Unresolved placeholder "? check route" still in ${docPath}`,
       ).not.toContain("? check route");
+      expect(
+        content,
+        `Removed Python TTS script referenced in ${docPath}`,
+      ).not.toContain("scripts/tts_worker.py");
     }
   });
 
@@ -200,9 +217,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("overview.md documents all 6 indicator presets and Playbook/Trading sound packs + neural TTS", () => {
+  test("overview.md documents all 7 indicator presets and Playbook/Trading sound packs + Rust neural TTS", () => {
     const presets = extractIndicatorPresetsFromCode();
-    expect(presets.length).toBe(6);
+    expect(presets.length).toBe(7);
 
     const overview = readRepoFile("docs/1-user-guide/overview.md");
     for (const preset of presets) {
@@ -212,48 +229,52 @@ describe("Charterm docs integrity & live-codebase parity", () => {
       expect(overview, `Missing sound pack "${pack}" in overview.md`).toContain(pack);
     }
     expect(overview).toContain("/api/audio/tts");
+    expect(overview).toContain("charterm_tts");
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (54) and includes Mermaid diagrams", () => {
+  test("system-spec.md matches live PanelUI primitive count (66), 47 APIs, Rust comparison, and Mermaid diagrams", () => {
     const primitiveCount = countPanelUiPrimitives();
-    expect(primitiveCount).toBe(54);
+    expect(primitiveCount).toBe(66);
 
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
     const docsIndex = readRepoFile("docs/README.md");
     expect(spec).toContain(`${primitiveCount}`);
     expect(spec).toContain("PanelUI");
+    expect(spec).toContain("charterm_server");
+    expect(spec).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(spec).toContain("```mermaid");
     expect(spec).toContain("/api/audio/tts");
-    expect(spec).toContain("38 REST");
+    expect(spec).toContain("47 REST");
+    expect(spec).not.toContain("38 REST");
+    expect(spec).not.toContain("38 Routes");
     expect(spec).not.toContain("34 REST");
     expect(spec).not.toContain("34 Routes");
+    expect(spec).not.toContain("54 primitives");
     expect(spec).not.toContain("38 primitives");
-    expect(docsIndex).toContain("38 REST");
-    expect(docsIndex).toContain("54 primitives");
-    expect(docsIndex).not.toContain("34 REST");
-    expect(docsIndex).not.toContain("34 APIs");
-    expect(docsIndex).not.toContain("38 primitives");
+    expect(docsIndex).toContain("47 REST");
+    expect(docsIndex).toContain("66 primitives");
+    expect(docsIndex).not.toContain("38 REST");
+    expect(docsIndex).not.toContain("38 APIs");
+    expect(docsIndex).not.toContain("54 primitives");
+    expect(docsIndex).not.toContain("17 Tools");
   });
 
-  test("database.md reflects 5-column trading_signals unique index and snapshot_json", () => {
+  test("database.md reflects 5-column trading_signals unique index, orb_fvg_signals, rusqlite, and snapshot_json", () => {
     const dbDoc = readRepoFile("docs/2-architecture/database.md");
     expect(dbDoc).toContain("snapshot_json");
     expect(dbDoc).toContain("active_stop_loss");
     expect(dbDoc).toContain("confirmed_bar_time");
     expect(dbDoc).toContain("source");
     expect(dbDoc).toContain("setup");
+    expect(dbDoc).toContain("orb_fvg_signals");
+    expect(dbDoc).toContain("rusqlite");
     expect(dbDoc).toContain("```mermaid");
   });
 
-  test("branding-packaging.md matches pixi.toml deps and drops stale packages", () => {
-    const pixiToml = readRepoFile("pixi.toml");
+  test("branding-packaging.md drops stale packages and matches current packaging workflow", () => {
     const opsDoc = readRepoFile("docs/3-operations/branding-packaging.md");
 
-    expect(pixiToml).toContain("kokoro-onnx");
-    expect(pixiToml).toContain("piper-tts");
-    expect(opsDoc).toContain("kokoro-onnx");
-    expect(opsDoc).toContain("piper-tts");
     expect(opsDoc).not.toContain("graphifyy");
     expect(opsDoc).not.toContain("pyarrow");
     expect(opsDoc).not.toContain("nltk");
@@ -286,12 +307,18 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(dbDoc).not.toContain("PRAGMA cache_size = -16000;");
   });
 
-  test("tools-api.md matches live REST handler methods and payloads", () => {
+  test("tools-api.md and prompts.md match live REST handler methods, MAX_TOOL_STEPS = 8, and 13 tools", () => {
     const toolsApi = readRepoFile("docs/2-architecture/tools-api.md");
+    const promptsDoc = readRepoFile("docs/1-user-guide/prompts.md");
     const readme = readRepoFile("README.md");
 
-    // /api/desk/cache is POST-only
-    expect(toolsApi).toMatch(/`\/api\/desk\/cache`\s*\|\s*`POST`\s*\|/);
+    // /api/desk/cache supports GET/DELETE in Rust charterm_server and POST in legacy TS
+    expect(toolsApi).toMatch(/`\/api\/desk\/cache`\s*\|\s*`GET`, `DELETE`.*`POST`/);
+    expect(toolsApi).toContain("MAX_TOOL_STEPS = 8");
+    expect(toolsApi).not.toContain("MAX_TOOL_STEPS = 10");
+    expect(toolsApi).not.toContain("17 tools");
+    expect(promptsDoc).toContain("13 Unified Tools");
+    expect(promptsDoc).not.toContain("17 Tools");
     // /api/desk/interpret payload requires symbol, timeframe, last, smc
     expect(toolsApi).toContain("{ symbol, timeframe, last, smc }");
     // /api/mt5/config accepts mcpEndpoint, portKeys, telegramConfig (not candidatePorts)
@@ -342,45 +369,50 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("SSR-prefetched `XAUUSD` `h1`");
   });
 
-  test("capture-docs-screenshots.py enforces chart-only WebGL2 blank detection and Charterm 404/HTTP guards", () => {
-    const script = readRepoFile("scripts/capture-docs-screenshots.py");
+  test("capture-docs-screenshots.ts enforces chart-only WebGL2 blank detection and Charterm 404/HTTP guards", async () => {
+    const script = readRepoFile("scripts/capture-docs-screenshots.ts");
     expect(script).toContain('getContext("webgl2")');
-    expect(script).toContain("resp is None or resp.status >= 400");
+    expect(script).toContain("docStatus === null || docStatus >= 400");
     expect(script).toContain("Không tìm thấy trang này");
     expect(script).toContain("Nothing lives at this address");
     expect(script).toContain("Mã lỗi 404");
-    expect(script).toContain("json.loads");
 
-    // Execute Python directly to prove a zeroed-out chart region fails even when bright ContextRail remains intact
-    const probe = Bun.spawnSync(
-      [
-        "pixi",
-        "run",
-        "python",
-        "-c",
-        [
-          "import tempfile, numpy as np",
-          "from pathlib import Path",
-          "from PIL import Image",
-          "import importlib.util",
-          "spec = importlib.util.spec_from_file_location('cap', 'scripts/capture-docs-screenshots.py')",
-          "mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)",
-          "img = Image.open('docs/assets/screens/terminal.png').convert('RGB')",
-          "arr = np.asarray(img, dtype=np.uint8).copy()",
-          "h, w, _ = arr.shape",
-          "arr[int(h*0.14):int(h*0.60), int(w*0.05):int(w*0.73), :] = 0",
-          "with tempfile.NamedTemporaryFile(suffix='.png') as tf:",
-          "    Image.fromarray(arr).save(tf.name)",
-          "    try:",
-          "        mod.assert_non_blank_png(Path(tf.name), chart_only=True)",
-          "        raise SystemExit('SHOULD_HAVE_FAILED')",
-          "    except RuntimeError as e:",
-          "        print('CAUGHT:', e)",
-        ].join("\n"),
-      ],
-      { cwd: ROOT },
-    );
-    expect(probe.exitCode, probe.stderr.toString() + probe.stdout.toString()).toBe(0);
-    expect(probe.stdout.toString()).toContain("CAUGHT:");
+    // Zero out the chart region of terminal.png and prove assertNonBlankPng rejects it even when ContextRail is intact
+    const sharp = (await import("sharp")).default;
+    const os = await import("node:os");
+    const { unlinkSync } = await import("node:fs");
+    const { assertNonBlankPng } = await import("./capture-docs-screenshots.ts");
+    const { data, info } = await sharp(path.join(ROOT, "docs/assets/screens/terminal.png"))
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const w = info.width;
+    const h = info.height;
+    const mut = Buffer.from(data);
+    for (let y = Math.floor(h * 0.14); y < Math.floor(h * 0.6); y++) {
+      for (let x = Math.floor(w * 0.05); x < Math.floor(w * 0.73); x++) {
+        const idx = (y * w + x) * 3;
+        mut[idx] = 0;
+        mut[idx + 1] = 0;
+        mut[idx + 2] = 0;
+      }
+    }
+    const tmpPng = path.join(os.tmpdir(), `charterm-blank-chart-${Date.now()}.png`);
+    await sharp(mut, { raw: { width: w, height: h, channels: 3 } }).png().toFile(tmpPng);
+    try {
+      let caught = "";
+      try {
+        await assertNonBlankPng(tmpPng, { chartOnly: true });
+      } catch (err) {
+        caught = err instanceof Error ? err.message : String(err);
+      }
+      expect(caught).toContain("appears blank (chart plot");
+    } finally {
+      try {
+        unlinkSync(tmpPng);
+      } catch {
+        // ignore cleanup
+      }
+    }
   });
 });
