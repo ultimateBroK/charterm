@@ -77,6 +77,28 @@ export function useMtfAnchorBars({
   );
 }
 
+function patchAnchorTail(
+  bars: MtfBarInput[],
+  last: MtfBarInput,
+  liveClose: number,
+): MtfBarInput[] {
+  if (
+    last.close === liveClose &&
+    last.high >= liveClose &&
+    last.low <= liveClose
+  ) {
+    return bars;
+  }
+  const copy = bars.slice();
+  copy[copy.length - 1] = {
+    ...last,
+    high: Math.max(last.high, liveClose),
+    low: Math.min(last.low, liveClose),
+    close: liveClose,
+  };
+  return copy;
+}
+
 /**
  * Patches an anchor bar series with the latest live chart candle close/extremes
  * (pure copy of the tail bar or appended bucket) so all 10 MTF tiles share the
@@ -86,33 +108,31 @@ export function syncAnchorWithLiveBar(
   bars: MtfBarInput[] | undefined,
   latestBar: { time: number; open: number; high: number; low: number; close: number } | undefined,
   bucketSec: number,
+  chartBucketSec?: number,
 ): MtfBarInput[] | undefined {
   if (!bars || bars.length === 0 || !latestBar) return bars;
   const latestSec = toUnixSeconds(latestBar.time);
   const last = bars[bars.length - 1]!;
   const rawLastTime = last.time ?? (last.timestamp ? Math.floor(last.timestamp / 1000) : 0);
   const lastSec = toUnixSeconds(rawLastTime);
-  if (lastSec <= 0 || latestSec < lastSec) return bars;
+  if (lastSec <= 0) return bars;
+
+  // When viewing a higher-timeframe chart (e.g. H1/H4/D1), latestBar.time is the
+  // start of the active HTF candle, so lower-TF anchor bars inside [latestSec, latestSec + chartBucketSec)
+  // still share latestBar.close as the freshest real-time tick.
+  if (latestSec < lastSec) {
+    const withinActiveHtfBar =
+      typeof chartBucketSec === "number" &&
+      chartBucketSec > bucketSec &&
+      lastSec < latestSec + chartBucketSec;
+    return withinActiveHtfBar ? patchAnchorTail(bars, last, latestBar.close) : bars;
+  }
 
   const bucketStart = Math.floor(latestSec / bucketSec) * bucketSec;
   const lastBucket = Math.floor(lastSec / bucketSec) * bucketSec;
 
   if (bucketStart === lastBucket) {
-    if (
-      last.close === latestBar.close &&
-      last.high >= latestBar.close &&
-      last.low <= latestBar.close
-    ) {
-      return bars;
-    }
-    const copy = bars.slice();
-    copy[copy.length - 1] = {
-      ...last,
-      high: Math.max(last.high, latestBar.close),
-      low: Math.min(last.low, latestBar.close),
-      close: latestBar.close,
-    };
-    return copy;
+    return patchAnchorTail(bars, last, latestBar.close);
   }
 
   // Only synthesize a single current forming bucket; if gap is large, keep anchor bars intact.

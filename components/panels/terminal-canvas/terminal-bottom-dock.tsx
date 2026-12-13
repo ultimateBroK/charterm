@@ -583,10 +583,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           inline: "nearest",
                           block: "nearest",
                         });
-                        if (isChartMaximized) {
-                          onTabChange(tab.id);
-                          onToggleMaximizeChart();
-                        }
                       }}
                       className={cn(
                         isChartMaximized

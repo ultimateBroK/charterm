@@ -28,6 +28,7 @@ import {
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
+import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import {
   DEFAULT_INDICATOR_PARAMS,
@@ -301,16 +302,17 @@ export function useTerminalAnnotations({
     // Outside Bar Replay, feed canonical (symbol, source) anchor bars synced with the live price
     // so all 10 MTF Matrix timeframes stay consistent across 1M / 5M / 15M / 1H / 4H / 1D tabs.
     const useCanonicalAnchors = Boolean(mtfAnchors) && !isReplayActive;
+    const chartBucketSec = TIMEFRAME_SECONDS[normalizeTimeframe(timeframe)] ?? 3600;
     return computeMtfDashboard(latestSuiteBarsRef.current, {
       timeframe,
       decimals,
       ...(useCanonicalAnchors
         ? {
-            m1Bars: syncAnchorWithLiveBar(mtfAnchors?.m1Bars, latestBar, 60),
-            m5Bars: syncAnchorWithLiveBar(mtfAnchors?.m5Bars, latestBar, 300),
-            h1Bars: syncAnchorWithLiveBar(mtfAnchors?.h1Bars, latestBar, 3600),
-            h4Bars: syncAnchorWithLiveBar(mtfAnchors?.h4Bars, latestBar, 14400),
-            htfBars: syncAnchorWithLiveBar(mtfAnchors?.htfBars, latestBar, 86400),
+            m1Bars: syncAnchorWithLiveBar(mtfAnchors?.m1Bars, latestBar, 60, chartBucketSec),
+            m5Bars: syncAnchorWithLiveBar(mtfAnchors?.m5Bars, latestBar, 300, chartBucketSec),
+            h1Bars: syncAnchorWithLiveBar(mtfAnchors?.h1Bars, latestBar, 3600, chartBucketSec),
+            h4Bars: syncAnchorWithLiveBar(mtfAnchors?.h4Bars, latestBar, 14400, chartBucketSec),
+            htfBars: syncAnchorWithLiveBar(mtfAnchors?.htfBars, latestBar, 86400, chartBucketSec),
           }
         : {}),
     });
