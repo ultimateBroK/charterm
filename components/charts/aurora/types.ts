@@ -157,8 +157,25 @@ export type {
   CandleAnimatorOptions,
 } from "./candle-animator";
 
+export type ChartSeriesStyle =
+  | "bars"
+  | "candles"
+  | "hollow_candles"
+  | "hlc_bars"
+  | "line"
+  | "line_markers"
+  | "step_line"
+  | "area"
+  | "hlc_area"
+  | "baseline"
+  | "columns"
+  | "high_low"
+  | "heikin_ashi";
+
 export type AuroraChartProps = {
   candles: TradingCandle[];
+  /** Chart series display mode (default: "candles") */
+  chartStyle?: ChartSeriesStyle;
   lines?: TradingLine[];
   levels?: TradingLevel[];
   markers?: TradingMarker[];

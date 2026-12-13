@@ -30,3 +30,12 @@ export {
   type RenderedTimelineMarkHit,
   renderTimelineMarks,
 } from "./primitives-candles-marks";
+export {
+  CHART_SERIES_STYLES,
+  normalizeChartSeriesStyle,
+  getChartSeriesStyleMeta,
+  toHeikinAshiCandles,
+  renderSeriesByStyle,
+  type ChartSeriesStyleMeta,
+  type ChartSeriesStyleGroup,
+} from "./series-styles";

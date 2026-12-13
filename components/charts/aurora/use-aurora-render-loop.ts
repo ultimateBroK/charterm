@@ -81,6 +81,7 @@ import {
   renderBands,
   renderBoxes,
   renderFallbackCandles,
+  renderSeriesByStyle,
   renderGrid,
   renderLevels,
   renderLines,
@@ -217,6 +218,7 @@ export function useAuroraRenderLoop(
     if (!vp) return;
 
     const {
+      chartStyle,
       boxes,
       segments,
       polylines,
@@ -281,22 +283,27 @@ export function useAuroraRenderLoop(
 
     const candleSpacing = Math.max(0.5, plotWidth / Math.max(1, vp.logicalRange.to - vp.logicalRange.from));
     const candleWidth = candleSpacing >= 3 ? Math.max(2, candleSpacing * 0.72) : Math.max(1, candleSpacing * 0.78);
+    const useWebGLCandles = chartStyle === "candles" || chartStyle === "heikin_ashi";
 
-    // 1. Render Candlesticks directly via WebGL2 (even when zoomed out — never auto-switch to line chart)
+    // 1. Render Candlesticks via WebGL2 (or clear WebGL canvas for 2D series styles)
     const glPipeline = glPipelineRef.current;
     if (isWebGLSupported && glPipeline) {
-      glPipeline.render({
-        logicalRange: vp.logicalRange,
-        priceRange: vp.priceRange,
-        plotWidth,
-        plotHeight: totalPlotH,
-        dpr,
-        candleWidth,
-        wickWidth: 1.0,
-        cornerRadius: (theme.borderWidth ?? 0) > 0 ? 0.0 : 1.5,
-        borderWidth: theme.borderWidth ?? 0,
-        theme,
-      });
+      if (useWebGLCandles) {
+        glPipeline.render({
+          logicalRange: vp.logicalRange,
+          priceRange: vp.priceRange,
+          plotWidth,
+          plotHeight: totalPlotH,
+          dpr,
+          candleWidth,
+          wickWidth: 1.0,
+          cornerRadius: (theme.borderWidth ?? 0) > 0 ? 0.0 : 1.5,
+          borderWidth: theme.borderWidth ?? 0,
+          theme,
+        });
+      } else {
+        glPipeline.clear(plotWidth, totalPlotH, dpr);
+      }
     }
 
     // Compute axis ticks once per frame and share between grid and axes
@@ -382,8 +389,20 @@ export function useAuroraRenderLoop(
         ctx.scale(canvasDpr, canvasDpr);
         ctx.clearRect(0, 0, clearW, clearH);
 
-        // Fallback Candles if WebGL2 is unavailable
-        if (!isWebGLSupported || !glPipeline) {
+        // Non-WebGL2 series styles or Fallback Candles if WebGL2 is unavailable
+        if (!useWebGLCandles) {
+          renderSeriesByStyle(
+            ctx,
+            chartStyle,
+            layout.buffer,
+            layout.count,
+            vp,
+            theme,
+            candleWidth,
+            totalPlotH,
+            { fastPass: isFastPass },
+          );
+        } else if (!isWebGLSupported || !glPipeline) {
           renderFallbackCandles(
             ctx,
             layout.buffer,

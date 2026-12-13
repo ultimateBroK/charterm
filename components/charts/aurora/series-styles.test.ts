@@ -1,0 +1,143 @@
+import { describe, expect, it } from "bun:test";
+import { getAuroraTheme } from "./theme";
+import {
+  CHART_SERIES_STYLES,
+  normalizeChartSeriesStyle,
+  renderSeriesByStyle,
+  toHeikinAshiCandles,
+} from "./series-styles";
+import type { ChartSeriesStyle, ViewportState } from "./types";
+
+function makeMockCtx() {
+  const fills: Array<{ x: number; y: number; w: number; h: number }> = [];
+  const strokes: number[] = [];
+  const pathOps: string[] = [];
+
+  const ctx = {
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineJoin: "miter",
+    lineCap: "butt",
+    save: () => {},
+    restore: () => {},
+    beginPath: () => {
+      pathOps.push("begin");
+    },
+    closePath: () => {
+      pathOps.push("close");
+    },
+    rect: () => {},
+    clip: () => {},
+    moveTo: () => {
+      pathOps.push("moveTo");
+    },
+    lineTo: () => {
+      pathOps.push("lineTo");
+    },
+    arc: () => {
+      pathOps.push("arc");
+    },
+    fillRect: (x: number, y: number, w: number, h: number) => {
+      fills.push({ x, y, w, h });
+    },
+    strokeRect: () => {
+      strokes.push(1);
+    },
+    fill: () => {
+      pathOps.push("fill");
+    },
+    stroke: () => {
+      strokes.push(1);
+    },
+    setLineDash: () => {},
+    createLinearGradient: () => ({
+      addColorStop: () => {},
+    }),
+  } as unknown as CanvasRenderingContext2D;
+
+  return { ctx, fills, strokes, pathOps };
+}
+
+describe("AuroraChart series styles", () => {
+  const baseViewport: ViewportState = {
+    logicalRange: { from: 0, to: 10 },
+    priceRange: { min: 100, max: 140 },
+    targetPriceRange: { min: 100, max: 140 },
+    dimensions: {
+      width: 800,
+      height: 500,
+      dpr: 1,
+      priceScaleWidth: 65,
+      timeScaleHeight: 22,
+      plotWidth: 735,
+      plotHeight: 478,
+    },
+    subPanes: [],
+  };
+
+  it("exposes all 13 TradingView-parity series styles and normalizes unknown inputs to candles", () => {
+    expect(CHART_SERIES_STYLES.length).toBe(13);
+    expect(normalizeChartSeriesStyle("heikin_ashi")).toBe("heikin_ashi");
+    expect(normalizeChartSeriesStyle("hollow_candles")).toBe("hollow_candles");
+    expect(normalizeChartSeriesStyle("unknown_style")).toBe("candles");
+    expect(normalizeChartSeriesStyle(undefined)).toBe("candles");
+  });
+
+  it("toHeikinAshiCandles computes exact HA open/high/low/close while preserving time and volume", () => {
+    const ha = toHeikinAshiCandles([
+      { time: 1000, open: 100, high: 112, low: 98, close: 110, volume: 10 },
+      { time: 1060, open: 110, high: 120, low: 108, close: 118, volume: 20 },
+    ]);
+    expect(ha.length).toBe(2);
+    expect(ha[0]!.time).toBe(1000);
+    expect(ha[0]!.volume).toBe(10);
+    expect(ha[0]!.open).toBe(105); // (100+110)/2
+    expect(ha[0]!.close).toBe(105); // (100+112+98+110)/4
+    expect(ha[0]!.high).toBe(112);
+    expect(ha[0]!.low).toBe(98);
+
+    expect(ha[1]!.open).toBe(105); // (105+105)/2
+    expect(ha[1]!.close).toBe(114); // (110+120+108+118)/4
+    expect(ha[1]!.high).toBe(120);
+    expect(ha[1]!.low).toBe(105);
+  });
+
+  it("renderSeriesByStyle renders all 11 non-WebGL2 series styles without throwing", () => {
+    const theme = getAuroraTheme(true);
+    const count = 8;
+    const data = new Float32Array(count * 8);
+    for (let i = 0; i < count; i++) {
+      const o = 110 + i * 2;
+      const c = i % 2 === 0 ? o + 3 : o - 2;
+      data[i * 8 + 0] = i;
+      data[i * 8 + 1] = 1000 + i * 60;
+      data[i * 8 + 2] = o;
+      data[i * 8 + 3] = Math.max(o, c) + 2;
+      data[i * 8 + 4] = Math.min(o, c) - 2;
+      data[i * 8 + 5] = c;
+      data[i * 8 + 6] = 100;
+      data[i * 8 + 7] = c >= o ? 1 : 0;
+    }
+
+    const styles: ChartSeriesStyle[] = [
+      "bars",
+      "hollow_candles",
+      "hlc_bars",
+      "line",
+      "line_markers",
+      "step_line",
+      "area",
+      "hlc_area",
+      "baseline",
+      "columns",
+      "high_low",
+    ];
+
+    for (const style of styles) {
+      const { ctx, fills, strokes, pathOps } = makeMockCtx();
+      renderSeriesByStyle(ctx, style, data, count, baseViewport, theme, 16, 478);
+      expect(fills.length + strokes.length + pathOps.length).toBeGreaterThan(0);
+    }
+  });
+});

@@ -115,6 +115,8 @@ import {
 } from "@/lib/terminal/layout-glide";
 
 import { normalizeCandles } from "./normalize-candles";
+import { toHeikinAshiCandles } from "./series-styles";
+import type { ChartSeriesStyle } from "./types";
 import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
 
 export function useAuroraEngineSetup(
@@ -128,13 +130,19 @@ export function useAuroraEngineSetup(
 ) {
   const { drawFrame, applyCrosshairPosition, updateDomLegend } = deps;
   const {
-    candles,
+    candles: rawCandles,
+    chartStyle,
     visibleBars,
     paneId,
     syncCrosshair,
     decimals,
     priceScale,
   } = props;
+  const candles = useMemo(
+    () => (chartStyle === "heikin_ashi" ? toHeikinAshiCandles(rawCandles) : rawCandles),
+    [rawCandles, chartStyle],
+  );
+  const prevChartStyleRef = useRef<ChartSeriesStyle>(chartStyle);
   const {
     containerRef,
     backgroundCanvasRef,
@@ -230,6 +238,7 @@ export function useAuroraEngineSetup(
 
     // 1. Same-bar tick update: O(1) bufferSubData (32 bytes) without memory allocation
     const isSameBarUpdate =
+      prevChartStyleRef.current === chartStyle &&
       prevCount > 0 &&
       prevRawCount > 0 &&
       candles.length === prevRawCount &&
@@ -274,6 +283,7 @@ export function useAuroraEngineSetup(
     const prevRawLast = prevRawCount > 0 && prevRawCount < candles.length ? candles[prevRawCount - 1] : null;
     const prevRawLastTime = prevRawLast && prevRawLast.time > 0 ? toUnixSeconds(prevRawLast.time) : null;
     const isAppendedBarsUpdate =
+      prevChartStyleRef.current === chartStyle &&
       prevCount >= 2 &&
       prevRawCount > 0 &&
       candles.length > prevRawCount &&
@@ -491,8 +501,13 @@ export function useAuroraEngineSetup(
     prevRawCountRef.current = candles.length;
     prevFirstBarTimeRef.current = firstBarTime;
     prevBarStepRef.current = currentBarStep;
+    prevChartStyleRef.current = chartStyle;
     drawFrame();
-  }, [candles, drawFrame]);
+  }, [candles, chartStyle, drawFrame]);
+
+  useEffect(() => {
+    drawFrameRef.current();
+  }, [chartStyle]);
 
   // Update view range when visibleBars or extraRightBars prop change without recreating engine
   useEffect(() => {

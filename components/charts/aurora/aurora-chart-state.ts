@@ -103,7 +103,7 @@ import {
   type TimeTick,
 } from "./scale-renderer";
 import { getAuroraTheme, getContrastTextColor } from "./theme";
-import type { PaneLayout, PriceRange, ViewportState } from "./types";
+import type { ChartSeriesStyle, PaneLayout, PriceRange, ViewportState } from "./types";
 import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
 import {
   CHART_LAYOUT_GLIDE_END_EVENT,
@@ -117,6 +117,7 @@ import {
 
 export type ResolvedAuroraChartProps = {
   candles: TradingCandle[];
+  chartStyle: ChartSeriesStyle;
   lines: NonNullable<AuroraChartProps["lines"]>;
   levels: NonNullable<AuroraChartProps["levels"]>;
   markers: NonNullable<AuroraChartProps["markers"]>;
@@ -612,6 +613,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     countdownRef.current = countdown;
   }
   const renderStateRef = useRef({
+    chartStyle: props.chartStyle,
     boxes: effectiveBoxes,
     segments: effectiveSegments,
     polylines,
@@ -628,6 +630,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     countdown,
   });
   renderStateRef.current = {
+    chartStyle: props.chartStyle,
     boxes: effectiveBoxes,
     segments: effectiveSegments,
     polylines,

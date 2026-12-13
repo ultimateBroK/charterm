@@ -32,6 +32,7 @@ const EMPTY_MARKS: TimelineMark[] = [];
 
 export const AuroraChart = memo(function AuroraChart({
   candles = EMPTY_CANDLES,
+  chartStyle = "candles",
   lines = EMPTY_LINES,
   levels = EMPTY_LEVELS,
   markers = EMPTY_MARKERS,
@@ -75,6 +76,7 @@ export const AuroraChart = memo(function AuroraChart({
 }: AuroraChartProps) {
   const resolvedProps: ResolvedAuroraChartProps = {
     candles,
+    chartStyle,
     lines,
     levels,
     markers,
