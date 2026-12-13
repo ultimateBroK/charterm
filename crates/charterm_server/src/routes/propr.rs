@@ -1,12 +1,15 @@
-use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
+use crate::http::guard::{
+    api_error, encode_uri_component, forbidden_response, verify_lan_access_req, OptionalPeerIp,
+};
 use crate::propr::order_builder::{
     build_propr_order_batch, build_propr_position_tp_sl_batch, ProprConditionalLegInput,
 };
 use crate::propr::symbol_map::resolve_propr_asset;
 use crate::propr::{
-    fetch_propr_live_mark, fetch_propr_snapshot, get_propr_config_status, load_propr_credentials,
-    propr_request, resolve_propr_environment, resolve_propr_urls, save_propr_credentials,
-    ProprApiError, ProprCredentials,
+    fetch_propr_asset_trading_meta, fetch_propr_live_mark, fetch_propr_snapshot,
+    get_propr_config_status, load_propr_credentials, propr_request, resolve_propr_environment,
+    resolve_propr_urls, save_propr_credentials, unconfigured_propr_snapshot, ProprApiError,
+    ProprCredentials,
 };
 use crate::state::AppState;
 use axum::body::Bytes;
@@ -15,14 +18,13 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use futures_util::stream;
+use futures_util::{stream, StreamExt};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio_stream::wrappers::BroadcastStream;
-use tokio_stream::StreamExt;
+use tokio::sync::broadcast::error::RecvError;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +113,13 @@ fn map_propr_err(err: ProprApiError, default_code: &str, prefix: &str) -> Respon
     api_error(status, code, &format!("{prefix} ({}): {}", err.status, err.message))
 }
 
+fn ok_json(mut val: Value) -> Response {
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert("ok".into(), json!(true));
+    }
+    Json(val).into_response()
+}
+
 pub async fn get_propr_account(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -122,33 +131,34 @@ pub async fn get_propr_account(
     }
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
-        return Json(json!({
-            "configured": false,
-            "fetchedAt": chrono::Utc::now().timestamp_millis(),
-            "stale": false,
-            "accounts": [],
-            "selectedAccountId": null,
-            "selectedAccount": null,
-            "openPositions": [],
-            "openOrders": [],
-            "recentOrders": [],
-            "trades": [],
-            "marks": {},
-            "error": null
-        }))
-        .into_response();
+        return Json(unconfigured_propr_snapshot()).into_response();
     };
     let force = matches!(q.force.as_deref(), Some("1") | Some("true"));
-    match fetch_propr_snapshot(&state, &creds, q.account_id.as_deref().filter(|s| !s.trim().is_empty()), force).await {
-        Ok(snap) => Json(snap).into_response(),
+    match fetch_propr_snapshot(
+        &state,
+        &creds,
+        q.account_id.as_deref().filter(|s| !s.trim().is_empty()),
+        force,
+    )
+    .await
+    {
+        Ok(snap) => ok_json(snap),
         Err(err) => {
             let status = if matches!(err.status, 401 | 403) {
                 StatusCode::from_u16(err.status).unwrap_or(StatusCode::UNAUTHORIZED)
             } else {
                 StatusCode::BAD_GATEWAY
             };
-            let code = if err.is_unauthorized() { "PROPR_UNAUTHORIZED" } else { "PROPR_UPSTREAM" };
-            api_error(status, code, &format!("Propr API error ({}): {}", err.status, err.message))
+            let code = if err.is_unauthorized() {
+                "PROPR_UNAUTHORIZED"
+            } else {
+                "PROPR_UPSTREAM"
+            };
+            api_error(
+                status,
+                code,
+                &format!("Propr API error ({}): {}", err.status, err.message),
+            )
         }
     }
 }
@@ -161,7 +171,8 @@ pub async fn get_propr_config(
     if !verify_lan_access_req(&headers, peer.0).authorized {
         return forbidden_response(Some("Truy cập cấu hình Propr yêu cầu localhost hoặc LAN PIN."));
     }
-    Json(get_propr_config_status(&state)).into_response()
+    let val = serde_json::to_value(get_propr_config_status(&state)).unwrap_or_else(|_| json!({}));
+    ok_json(val)
 }
 
 pub async fn post_propr_config(
@@ -185,10 +196,17 @@ pub async fn post_propr_config(
         );
     }
     let env = resolve_propr_environment(body.env.as_deref(), Some(&api_key));
-    let (def_base, ws_url) = resolve_propr_urls(&env, state.propr_api_base_override.as_deref());
+    let (def_base, ws_url) = resolve_propr_urls(
+        &env,
+        state.propr_api_base_override.as_deref(),
+        state.propr_ws_url_override.as_deref(),
+    );
     let creds = ProprCredentials {
         api_key: api_key.clone(),
-        builder_code: body.builder_code.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+        builder_code: body
+            .builder_code
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
         env,
         base_url: def_base,
         ws_url,
@@ -225,7 +243,7 @@ pub async fn post_propr_config(
                 obj.insert("verified".into(), json!(test_conn));
                 obj.insert("user".into(), verified_user.unwrap_or(Value::Null));
             }
-            Json(val).into_response()
+            ok_json(val)
         }
         Ok(Err(e)) => api_error(StatusCode::BAD_REQUEST, "SAVE_FAILED", &e),
         Err(e) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "TASK_ERR", &e.to_string()),
@@ -242,40 +260,48 @@ pub async fn get_propr_margin_config(
         return forbidden_response(Some("Truy cập margin config Propr yêu cầu localhost hoặc LAN PIN."));
     }
     if q.account_id.trim().is_empty() || q.symbol.trim().is_empty() {
-        return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", "accountId and symbol required");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "VALIDATION_ERROR",
+            "accountId and symbol required",
+        );
     }
     let preset = resolve_propr_asset(&q.symbol);
-    let mark_price = fetch_propr_live_mark(&state, &q.symbol).await;
+    let (mark_price, trading_meta) = tokio::join!(
+        fetch_propr_live_mark(&state, &q.symbol),
+        fetch_propr_asset_trading_meta(&state, &preset.asset),
+    );
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
-        return Json(json!({
+        return ok_json(json!({
             "configured": false,
             "asset": preset.asset,
             "config": null,
             "markPrice": mark_price,
-            "tradingMeta": null
-        }))
-        .into_response();
+            "tradingMeta": trading_meta
+        }));
     };
-    let path = format!("/accounts/{}/margin-config?asset={}", q.account_id.trim(), preset.asset);
+    let path = format!(
+        "/accounts/{}/margin-config/{}",
+        encode_uri_component(q.account_id.trim()),
+        encode_uri_component(&preset.asset),
+    );
     match propr_request(&state, "GET", &path, &creds, None).await {
-        Ok(cfg) => Json(json!({
+        Ok(cfg) => ok_json(json!({
             "configured": true,
             "asset": preset.asset,
             "config": cfg,
             "markPrice": mark_price,
-            "tradingMeta": null
-        }))
-        .into_response(),
-        Err(err) => Json(json!({
+            "tradingMeta": trading_meta
+        })),
+        Err(err) => ok_json(json!({
             "configured": true,
             "asset": preset.asset,
             "config": null,
             "markPrice": mark_price,
-            "tradingMeta": null,
+            "tradingMeta": trading_meta,
             "warning": err.message
-        }))
-        .into_response(),
+        })),
     }
 }
 
@@ -289,31 +315,61 @@ pub async fn put_propr_margin_config(
         return forbidden_response(Some("Cập nhật margin config Propr yêu cầu localhost hoặc LAN PIN."));
     }
     let Ok(body) = serde_json::from_slice::<ProprMarginPutBody>(&raw_body) else {
-        return api_error(StatusCode::BAD_REQUEST, "INVALID_BODY", "Invalid JSON margin payload");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "INVALID_BODY",
+            "Invalid JSON margin payload",
+        );
     };
     if body.account_id.trim().is_empty()
         || body.symbol.trim().is_empty()
         || !matches!(body.margin_mode.as_str(), "cross" | "isolated")
         || !(1..=100).contains(&body.leverage)
     {
-        return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", "Invalid marginMode/leverage");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "VALIDATION_ERROR",
+            "Invalid marginMode/leverage",
+        );
     }
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
-        return api_error(StatusCode::BAD_REQUEST, "PROPR_NOT_CONFIGURED", "Propr API Key chưa được cấu hình.");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "PROPR_NOT_CONFIGURED",
+            "Propr API Key chưa được cấu hình.",
+        );
     };
     let preset = resolve_propr_asset(&body.symbol);
-    let config_id = match body.config_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let enc_acc = encode_uri_component(body.account_id.trim());
+    let config_id = match body
+        .config_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         Some(id) => id.to_string(),
         None => {
-            let get_path = format!("/accounts/{}/margin-config?asset={}", body.account_id.trim(), preset.asset);
+            let get_path = format!(
+                "/accounts/{enc_acc}/margin-config/{}",
+                encode_uri_component(&preset.asset),
+            );
             match propr_request(&state, "GET", &get_path, &creds, None).await {
                 Ok(cur) => cur["configId"].as_str().unwrap_or("default").to_string(),
-                Err(err) => return map_propr_err(err, "PROPR_MARGIN_UPDATE_FAILED", "Propr margin update failed"),
+                Err(err) => {
+                    return map_propr_err(
+                        err,
+                        "PROPR_MARGIN_UPDATE_FAILED",
+                        "Propr margin update failed",
+                    );
+                }
             }
         }
     };
-    let put_path = format!("/accounts/{}/margin-config/{config_id}", body.account_id.trim());
+    let put_path = format!(
+        "/accounts/{enc_acc}/margin-config/{}",
+        encode_uri_component(&config_id),
+    );
     let payload = json!({
         "exchange": "hyperliquid",
         "asset": preset.asset,
@@ -323,9 +379,13 @@ pub async fn put_propr_margin_config(
     match propr_request(&state, "PUT", &put_path, &creds, Some(&payload)).await {
         Ok(updated) => {
             *state.propr_cache.lock() = None;
-            Json(json!({ "config": updated })).into_response()
+            ok_json(json!({ "config": updated }))
         }
-        Err(err) => map_propr_err(err, "PROPR_MARGIN_UPDATE_FAILED", "Propr margin update failed"),
+        Err(err) => map_propr_err(
+            err,
+            "PROPR_MARGIN_UPDATE_FAILED",
+            "Propr margin update failed",
+        ),
     }
 }
 
@@ -339,17 +399,30 @@ pub async fn post_propr_orders(
         return forbidden_response(Some("Đặt lệnh Propr yêu cầu localhost hoặc LAN PIN."));
     }
     let Ok(body) = serde_json::from_slice::<ProprCreateOrdersBody>(&raw_body) else {
-        return api_error(StatusCode::BAD_REQUEST, "INVALID_BODY", "Invalid JSON order payload");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "INVALID_BODY",
+            "Invalid JSON order payload",
+        );
     };
     if !matches!(body.order_kind.as_str(), "market" | "limit" | "chase")
         || !matches!(body.side.as_str(), "buy" | "sell")
+        || !body.quantity.is_finite()
         || body.quantity <= 0.0
     {
-        return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", "Invalid order parameters");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "VALIDATION_ERROR",
+            "Invalid order parameters",
+        );
     }
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
-        return api_error(StatusCode::BAD_REQUEST, "PROPR_NOT_CONFIGURED", "Propr API Key chưa được cấu hình.");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "PROPR_NOT_CONFIGURED",
+            "Propr API Key chưa được cấu hình.",
+        );
     };
 
     let legs = body.conditional_legs.unwrap_or_default();
@@ -372,15 +445,17 @@ pub async fn post_propr_orders(
     };
 
     let payload = serde_json::to_value(&batch).unwrap_or_else(|_| json!({}));
-    let path = format!("/accounts/{}/orders", body.account_id.trim());
+    let path = format!(
+        "/accounts/{}/orders",
+        encode_uri_component(body.account_id.trim())
+    );
     match propr_request(&state, "POST", &path, &creds, Some(&payload)).await {
         Ok(res) => {
             *state.propr_cache.lock() = None;
-            Json(json!({
+            ok_json(json!({
                 "orders": res.get("data").cloned().unwrap_or_else(|| json!([])),
                 "orderGroupId": batch.order_group_id
             }))
-            .into_response()
         }
         Err(err) => map_propr_err(err, "PROPR_ORDER_REJECTED", "Propr order rejected"),
     }
@@ -396,38 +471,71 @@ pub async fn delete_propr_orders(
         return forbidden_response(Some("Huỷ lệnh Propr yêu cầu localhost hoặc LAN PIN."));
     }
     let cancel_all = matches!(q.all.as_deref(), Some("1") | Some("true"));
-    if q.account_id.trim().is_empty() || (!cancel_all && q.order_id.as_deref().map(str::trim).unwrap_or("").is_empty()) {
-        return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", "Cần orderId hoặc all=1 để hủy lệnh Propr.");
+    if q.account_id.trim().is_empty()
+        || (!cancel_all
+            && q.order_id
+                .as_deref()
+                .map(str::trim)
+                .unwrap_or("")
+                .is_empty())
+    {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "VALIDATION_ERROR",
+            "Cần orderId hoặc all=1 để hủy lệnh Propr.",
+        );
     }
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
-        return api_error(StatusCode::BAD_REQUEST, "PROPR_NOT_CONFIGURED", "Propr API Key chưa được cấu hình.");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "PROPR_NOT_CONFIGURED",
+            "Propr API Key chưa được cấu hình.",
+        );
     };
 
+    let enc_acc = encode_uri_component(q.account_id.trim());
     if cancel_all {
         let base_q = q
             .symbol
             .as_deref()
             .filter(|s| !s.trim().is_empty())
-            .map(|s| format!("?base={}", resolve_propr_asset(s).base))
+            .map(|s| format!("&base={}", encode_uri_component(&resolve_propr_asset(s).base)))
             .unwrap_or_default();
-        let path = format!("/accounts/{}/orders/cancel-all{base_q}", q.account_id.trim());
-        match propr_request(&state, "POST", &path, &creds, None).await {
-            Ok(res) => {
-                *state.propr_cache.lock() = None;
-                let orders = res.get("data").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-                let count = orders.len();
-                Json(json!({ "orders": orders, "cancelledCount": count })).into_response()
+        let list_path = format!("/accounts/{enc_acc}/orders?status=open&limit=100{base_q}");
+        let open_res = match propr_request(&state, "GET", &list_path, &creds, None).await {
+            Ok(v) => v,
+            Err(err) => return map_propr_err(err, "PROPR_CANCEL_FAILED", "Propr cancel failed"),
+        };
+        let open_orders = open_res["data"].as_array().cloned().unwrap_or_default();
+        let mut cancelled = Vec::new();
+        for ord in open_orders {
+            let Some(oid) = ord["orderId"].as_str().map(str::trim).filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            let cpath = format!(
+                "/accounts/{enc_acc}/orders/{}/cancel",
+                encode_uri_component(oid)
+            );
+            match propr_request(&state, "POST", &cpath, &creds, None).await {
+                Ok(res) => cancelled.push(res),
+                Err(e) if e.status == 400 => continue,
+                Err(err) => return map_propr_err(err, "PROPR_CANCEL_FAILED", "Propr cancel failed"),
             }
-            Err(err) => map_propr_err(err, "PROPR_CANCEL_FAILED", "Propr cancel failed"),
         }
+        *state.propr_cache.lock() = None;
+        let count = cancelled.len();
+        ok_json(json!({ "orders": cancelled, "cancelledCount": count }))
     } else {
         let oid = q.order_id.as_deref().unwrap_or("").trim();
-        let path = format!("/accounts/{}/orders/{oid}/cancel", q.account_id.trim());
+        let path = format!(
+            "/accounts/{enc_acc}/orders/{}/cancel",
+            encode_uri_component(oid)
+        );
         match propr_request(&state, "POST", &path, &creds, None).await {
             Ok(order) => {
                 *state.propr_cache.lock() = None;
-                Json(json!({ "order": order })).into_response()
+                ok_json(json!({ "order": order }))
             }
             Err(err) => map_propr_err(err, "PROPR_CANCEL_FAILED", "Propr cancel failed"),
         }
@@ -444,19 +552,92 @@ pub async fn put_propr_orders(
         return forbidden_response(Some("Cập nhật TP/SL Propr yêu cầu localhost hoặc LAN PIN."));
     }
     let Ok(body) = serde_json::from_slice::<ProprUpdateTpSlBody>(&raw_body) else {
-        return api_error(StatusCode::BAD_REQUEST, "INVALID_BODY", "Invalid JSON TP/SL payload");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "INVALID_BODY",
+            "Invalid JSON TP/SL payload",
+        );
     };
     if body.account_id.trim().is_empty()
         || body.symbol.trim().is_empty()
         || body.position_id.trim().is_empty()
         || !matches!(body.position_side.as_str(), "long" | "short")
+        || !body.quantity.is_finite()
         || body.quantity <= 0.0
     {
-        return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", "Invalid TP/SL update fields");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "VALIDATION_ERROR",
+            "Invalid TP/SL update fields",
+        );
     }
+
+    // Unconditional positive finite validation + strict kind validation (independent of markPrice)
+    if let Some(tp) = body.tp_price {
+        if !tp.is_finite() || tp <= 0.0 {
+            return api_error(
+                StatusCode::BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "tpPrice must be positive",
+            );
+        }
+    }
+    if let Some(sl) = body.sl_price {
+        if !sl.is_finite() || sl <= 0.0 {
+            return api_error(
+                StatusCode::BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "slPrice must be positive",
+            );
+        }
+    }
+    if let Some(ref legs) = body.conditional_legs {
+        if legs.len() > 10 {
+            return api_error(
+                StatusCode::BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "Too many conditional legs (max 10)",
+            );
+        }
+        for leg in legs {
+            if !matches!(leg.kind.as_str(), "tp" | "sl") {
+                return api_error(
+                    StatusCode::BAD_REQUEST,
+                    "VALIDATION_ERROR",
+                    &format!("Unsupported conditional leg kind: {}", leg.kind),
+                );
+            }
+            if !leg.trigger_price.is_finite()
+                || leg.trigger_price <= 0.0
+                || !leg.quantity.is_finite()
+                || leg.quantity <= 0.0
+                || leg.limit_price.is_some_and(|p| !p.is_finite() || p <= 0.0)
+            {
+                return api_error(
+                    StatusCode::BAD_REQUEST,
+                    "VALIDATION_ERROR",
+                    "Conditional leg triggerPrice, quantity, and limitPrice must be positive",
+                );
+            }
+        }
+    }
+    if let Some(mp) = body.mark_price {
+        if !mp.is_finite() || mp <= 0.0 {
+            return api_error(
+                StatusCode::BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "markPrice must be positive",
+            );
+        }
+    }
+
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
-        return api_error(StatusCode::BAD_REQUEST, "PROPR_NOT_CONFIGURED", "Propr API Key chưa được cấu hình.");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "PROPR_NOT_CONFIGURED",
+            "Propr API Key chưa được cấu hình.",
+        );
     };
 
     let ref_px = body.mark_price.filter(|p| *p > 0.0).unwrap_or(0.0);
@@ -465,14 +646,30 @@ pub async fn put_propr_orders(
         if let Some(ref legs) = body.conditional_legs {
             for leg in legs {
                 if leg.kind == "tp" {
-                    let ok = if is_long { leg.trigger_price > ref_px } else { leg.trigger_price < ref_px };
+                    let ok = if is_long {
+                        leg.trigger_price > ref_px
+                    } else {
+                        leg.trigger_price < ref_px
+                    };
                     if !ok {
-                        return api_error(StatusCode::BAD_REQUEST, "PROPR_INVALID_TP", "Take Profit violates mark price direction");
+                        return api_error(
+                            StatusCode::BAD_REQUEST,
+                            "PROPR_INVALID_TP",
+                            "Take Profit violates mark price direction",
+                        );
                     }
                 } else {
-                    let ok = if is_long { leg.trigger_price < ref_px } else { leg.trigger_price > ref_px };
+                    let ok = if is_long {
+                        leg.trigger_price < ref_px
+                    } else {
+                        leg.trigger_price > ref_px
+                    };
                     if !ok {
-                        return api_error(StatusCode::BAD_REQUEST, "PROPR_INVALID_SL", "Stop Loss violates mark price direction");
+                        return api_error(
+                            StatusCode::BAD_REQUEST,
+                            "PROPR_INVALID_SL",
+                            "Stop Loss violates mark price direction",
+                        );
                     }
                 }
             }
@@ -480,23 +677,34 @@ pub async fn put_propr_orders(
             if let Some(tp) = body.tp_price {
                 let ok = if is_long { tp > ref_px } else { tp < ref_px };
                 if !ok {
-                    return api_error(StatusCode::BAD_REQUEST, "PROPR_INVALID_TP", "Take Profit violates mark price direction");
+                    return api_error(
+                        StatusCode::BAD_REQUEST,
+                        "PROPR_INVALID_TP",
+                        "Take Profit violates mark price direction",
+                    );
                 }
             }
             if let Some(sl) = body.sl_price {
                 let ok = if is_long { sl < ref_px } else { sl > ref_px };
                 if !ok {
-                    return api_error(StatusCode::BAD_REQUEST, "PROPR_INVALID_SL", "Stop Loss violates mark price direction");
+                    return api_error(
+                        StatusCode::BAD_REQUEST,
+                        "PROPR_INVALID_SL",
+                        "Stop Loss violates mark price direction",
+                    );
                 }
             }
         }
     }
 
     let preset = resolve_propr_asset(&body.symbol);
-    let list_path = format!("/accounts/{}/orders?limit=100", body.account_id.trim());
+    let enc_acc = encode_uri_component(body.account_id.trim());
+    let list_path = format!("/accounts/{enc_acc}/orders?limit=100");
     let existing = match propr_request(&state, "GET", &list_path, &creds, None).await {
         Ok(v) => v["data"].as_array().cloned().unwrap_or_default(),
-        Err(err) => return map_propr_err(err, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected"),
+        Err(err) => {
+            return map_propr_err(err, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected");
+        }
     };
 
     let mut cancelled_ids = Vec::new();
@@ -510,7 +718,10 @@ pub async fn put_propr_orders(
         }
         let pid_match = match ord["positionId"].as_str() {
             Some(pid) if !pid.is_empty() => pid == body.position_id,
-            _ => ord["asset"].as_str().unwrap_or("").eq_ignore_ascii_case(&preset.asset),
+            _ => ord["asset"]
+                .as_str()
+                .unwrap_or("")
+                .eq_ignore_ascii_case(&preset.asset),
         };
         if !pid_match {
             continue;
@@ -527,11 +738,16 @@ pub async fn put_propr_orders(
             continue;
         }
         if let Some(oid) = ord["orderId"].as_str() {
-            let cpath = format!("/accounts/{}/orders/{oid}/cancel", body.account_id.trim());
+            let cpath = format!(
+                "/accounts/{enc_acc}/orders/{}/cancel",
+                encode_uri_component(oid)
+            );
             match propr_request(&state, "POST", &cpath, &creds, None).await {
                 Ok(_) => cancelled_ids.push(oid.to_string()),
                 Err(e) if e.status == 400 && e.message.contains("order_status_invalid") => {}
-                Err(e) => return map_propr_err(e, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected"),
+                Err(e) => {
+                    return map_propr_err(e, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected");
+                }
             }
         }
     }
@@ -550,22 +766,23 @@ pub async fn put_propr_orders(
     };
 
     let created = if !batch.orders.is_empty() {
-        let ppath = format!("/accounts/{}/orders", body.account_id.trim());
+        let ppath = format!("/accounts/{enc_acc}/orders");
         let pval = serde_json::to_value(&batch).unwrap_or_else(|_| json!({}));
         match propr_request(&state, "POST", &ppath, &creds, Some(&pval)).await {
             Ok(r) => r.get("data").cloned().unwrap_or_else(|| json!([])),
-            Err(e) => return map_propr_err(e, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected"),
+            Err(e) => {
+                return map_propr_err(e, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected");
+            }
         }
     } else {
         json!([])
     };
 
     *state.propr_cache.lock() = None;
-    Json(json!({
+    ok_json(json!({
         "cancelledOrderIds": cancelled_ids,
         "orders": created
     }))
-    .into_response()
 }
 
 pub async fn get_propr_stream(
@@ -578,23 +795,42 @@ pub async fn get_propr_stream(
     }
     let (creds_opt, _) = load_propr_credentials(&state);
     if creds_opt.is_none() {
-        return api_error(StatusCode::BAD_REQUEST, "PROPR_NOT_CONFIGURED", "Propr API Key chưa được cấu hình.");
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "PROPR_NOT_CONFIGURED",
+            "Propr API Key chưa được cấu hình.",
+        );
     }
 
-    let (init_status, rx) = state.propr_ws.subscribe();
-    let initial = stream::once(async move {
-        Ok::<Event, Infallible>(Event::default().data(init_status.to_string()))
-    });
-    let updates = BroadcastStream::new(rx).filter_map(|msg| match msg {
-        Ok(evt) => Some(Ok::<Event, Infallible>(Event::default().data(evt.to_string()))),
-        Err(_) => None,
+    let (initial_events, rx, sub_guard) = state.propr_ws.subscribe_with_state(&state);
+    let initial = stream::iter(
+        initial_events
+            .into_iter()
+            .map(|evt| Ok::<Event, Infallible>(Event::default().data(evt.to_string()))),
+    );
+    let updates = stream::unfold((rx, sub_guard), |(mut rx, guard)| async move {
+        loop {
+            match rx.recv().await {
+                Ok(evt) => {
+                    return Some((
+                        Ok::<Event, Infallible>(Event::default().data(evt.to_string())),
+                        (rx, guard),
+                    ));
+                }
+                Err(RecvError::Lagged(_)) => continue,
+                Err(RecvError::Closed) => return None,
+            }
+        }
     });
     let sse = Sse::new(initial.chain(updates))
         .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
 
     let mut resp = sse.into_response();
     let h = resp.headers_mut();
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache, no-transform"));
+    h.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-cache, no-transform"),
+    );
     h.insert("x-accel-buffering", HeaderValue::from_static("no"));
     resp
 }

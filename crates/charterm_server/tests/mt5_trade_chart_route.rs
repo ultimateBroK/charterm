@@ -131,4 +131,71 @@ async fn mt5_trade_chart_supports_json_svg_png_and_skips_counterfactual_on_synth
     assert!(!real_res["counterfactual"].is_null());
     let cached = state.main_db.kv_get("shadow:counterfactuals:v2").unwrap();
     assert!(cached.unwrap_or_default().contains("9911"));
+
+    // 5. Historical Gate range lookup (>35 days ago, absent from CandleDb) queries Gate klines for span_from..span_to instead of defaulting to 20d / synthetic
+    let old_t0 = 1_791_000_000_000_i64; // >40 days earlier than Dec 2026
+    let hist_mock = axum::Router::new().route(
+        "/spot/candlesticks",
+        axum::routing::get(move |axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>| async move {
+            let pair = q.get("currency_pair").cloned().unwrap_or_default();
+            if pair != "BTC_USDT" {
+                return axum::Json(serde_json::json!([]));
+            }
+            let mut rows = Vec::new();
+            for i in 0..45 {
+                let ts_sec = (old_t0 / 1000) - 36 * 1800 + (i as i64) * 1800;
+                let px = 62000.0 + (i as f64) * 20.0;
+                rows.push(serde_json::json!([
+                    ts_sec.to_string(),
+                    "10",
+                    format!("{:.2}", px + 10.0),
+                    format!("{:.2}", px + 40.0),
+                    format!("{:.2}", px - 20.0),
+                    format!("{:.2}", px),
+                    "100"
+                ]));
+            }
+            axum::Json(serde_json::Value::Array(rows))
+        }),
+    );
+    let hist_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hist_addr = hist_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(hist_listener, hist_mock).await.unwrap() });
+    let mut st2 = AppState::for_test(
+        MainDb::open_in_memory(&drizzle_dir).unwrap(),
+        CandleDb::open_in_memory().unwrap(),
+        std::env::temp_dir(),
+        std::env::temp_dir(),
+        std::env::temp_dir(),
+    );
+    st2.gate_rest = charterm_server::market::gate_client::GateRestClient::with_base(
+        reqwest::Client::builder().no_proxy().build().unwrap(),
+        format!("http://{hist_addr}"),
+    );
+    let app2 = build_router(Arc::new(st2));
+    let l2 = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr2 = l2.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l2, app2).await.unwrap() });
+    let old_open_iso = chrono::DateTime::from_timestamp_millis(old_t0 + 1_800_000 * 5).unwrap().to_rfc3339();
+    let old_close_iso = chrono::DateTime::from_timestamp_millis(old_t0 + 1_800_000 * 9).unwrap().to_rfc3339();
+    let hist_res: serde_json::Value = client
+        .post(format!("http://{addr2}/api/mt5/trade-chart"))
+        .json(&json!({
+            "symbol": "BTCUSD",
+            "ticket": 9922,
+            "type": "BUY",
+            "openPrice": 62750.0,
+            "closePrice": 62820.0,
+            "sl": 62500.0,
+            "tp": 63200.0,
+            "openTime": old_open_iso,
+            "closeTime": old_close_iso
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(hist_res["barSource"], "gate", "historical >35d trade must resolve via historical Gate klines instead of synthetic");
 }

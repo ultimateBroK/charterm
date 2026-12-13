@@ -71,7 +71,7 @@ pub async fn get_gate_account(
     let uid = snapshot.account_uid;
     let range_c = range.clone();
     let history = tokio::task::spawn_blocking(move || {
-        if !snap_c.stale {
+        if !snap_c.stale && snap_c.total_balance_usdt.is_some() && snap_c.account_uid > 0 {
             let _ = record_gate_equity_snapshot(&st_db.main_db, &snap_c);
         }
         list_gate_equity_snapshots(&st_db.main_db, uid, &range_c).unwrap_or_default()

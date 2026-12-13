@@ -111,16 +111,23 @@ fn map_conditional_leg(
     exit_side: &str,
     position_side: &str,
     leg: &ProprConditionalLegInput,
-) -> ProprCreateOrderInput {
-    let has_limit = leg.limit_price.is_some_and(|p| p.is_finite() && p > 0.0);
+) -> Result<ProprCreateOrderInput, String> {
+    let has_limit = match leg.limit_price {
+        Some(p) if !p.is_finite() || p <= 0.0 => {
+            return Err("Conditional leg limitPrice must be positive.".into());
+        }
+        Some(_) => true,
+        None => false,
+    };
     let order_type = match (leg.kind.as_str(), has_limit) {
         ("tp", true) => "take_profit_limit",
         ("tp", false) => "take_profit_market",
-        (_, true) => "stop_limit",
-        (_, false) => "stop_market",
+        ("sl", true) => "stop_limit",
+        ("sl", false) => "stop_market",
+        (other, _) => return Err(format!("Unsupported conditional leg kind: {other}")),
     };
     let dec = (preset.price_decimals + 2).max(2);
-    ProprCreateOrderInput {
+    Ok(ProprCreateOrderInput {
         account_id: account_id.into(),
         intent_id: generate_ulid(chrono::Utc::now().timestamp_millis()),
         order_group_id: order_group_id.cloned(),
@@ -138,7 +145,7 @@ fn map_conditional_leg(
         trigger_price: Some(format_propr_number(leg.trigger_price, dec)),
         reduce_only: true,
         close_position: false,
-    }
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -191,17 +198,23 @@ pub fn build_propr_order_batch(
         entry_price = Some(format_propr_number(px, price_dec));
     }
 
-    let valid_legs: Vec<ProprConditionalLegInput> = conditional_legs
-        .iter()
-        .filter(|l| l.trigger_price.is_finite() && l.trigger_price > 0.0 && l.quantity.is_finite() && l.quantity > 0.0)
-        .cloned()
-        .collect();
-    if reduce_only && !valid_legs.is_empty() && position_id.map(str::trim).unwrap_or("").is_empty() {
+    for leg in conditional_legs {
+        if leg.kind != "tp" && leg.kind != "sl" {
+            return Err(format!("Unsupported conditional leg kind: {}", leg.kind));
+        }
+        if !leg.trigger_price.is_finite() || leg.trigger_price <= 0.0 {
+            return Err("Conditional leg triggerPrice must be greater than zero.".into());
+        }
+        if !leg.quantity.is_finite() || leg.quantity <= 0.0 {
+            return Err("Conditional leg quantity must be greater than zero.".into());
+        }
+    }
+    if reduce_only && !conditional_legs.is_empty() && position_id.map(str::trim).unwrap_or("").is_empty() {
         return Err("Cannot attach TP/SL legs to a Reduce Only order without a positionId.".into());
     }
 
     let now_ms = chrono::Utc::now().timestamp_millis();
-    let order_group_id = (!valid_legs.is_empty()).then(|| generate_ulid(now_ms));
+    let order_group_id = (!conditional_legs.is_empty()).then(|| generate_ulid(now_ms));
 
     let entry = ProprCreateOrderInput {
         account_id: acc.into(),
@@ -225,7 +238,7 @@ pub fn build_propr_order_batch(
 
     let exit_side = if side == "buy" { "sell" } else { "buy" };
     let mut orders = vec![entry];
-    for leg in &valid_legs {
+    for leg in conditional_legs {
         orders.push(map_conditional_leg(
             acc,
             order_group_id.as_ref(),
@@ -233,7 +246,7 @@ pub fn build_propr_order_batch(
             exit_side,
             pos_side,
             leg,
-        ));
+        )?);
     }
     Ok(ProprOrderBatchPayload { order_group_id, orders })
 }
@@ -257,25 +270,39 @@ pub fn build_propr_position_tp_sl_batch(
     let preset = resolve_propr_asset(symbol);
     let exit_side = if position_side == "long" { "sell" } else { "buy" };
     let legs: Vec<ProprConditionalLegInput> = if let Some(arr) = explicit_legs {
-        arr.iter()
-            .filter(|l| l.trigger_price.is_finite() && l.trigger_price > 0.0 && l.quantity.is_finite() && l.quantity > 0.0)
-            .cloned()
-            .collect()
+        for l in arr {
+            if l.kind != "tp" && l.kind != "sl" {
+                return Err(format!("Unsupported conditional leg kind: {}", l.kind));
+            }
+            if !l.trigger_price.is_finite() || l.trigger_price <= 0.0 {
+                return Err("Conditional leg triggerPrice must be greater than zero.".into());
+            }
+            if !l.quantity.is_finite() || l.quantity <= 0.0 {
+                return Err("Conditional leg quantity must be greater than zero.".into());
+            }
+        }
+        arr.to_vec()
     } else {
         let mut v = Vec::new();
-        if let Some(tp) = tp_price.filter(|x| x.is_finite() && *x > 0.0) {
+        if let Some(tp) = tp_price {
+            if !tp.is_finite() || tp <= 0.0 {
+                return Err("tpPrice must be greater than zero.".into());
+            }
             v.push(ProprConditionalLegInput { kind: "tp".into(), trigger_price: tp, limit_price: None, quantity });
         }
-        if let Some(sl) = sl_price.filter(|x| x.is_finite() && *x > 0.0) {
+        if let Some(sl) = sl_price {
+            if !sl.is_finite() || sl <= 0.0 {
+                return Err("slPrice must be greater than zero.".into());
+            }
             v.push(ProprConditionalLegInput { kind: "sl".into(), trigger_price: sl, limit_price: None, quantity });
         }
         v
     };
     let order_group_id = (legs.len() > 1).then(|| generate_ulid(chrono::Utc::now().timestamp_millis()));
-    let orders = legs
-        .iter()
-        .map(|l| map_conditional_leg(acc, order_group_id.as_ref(), &preset, exit_side, position_side, l))
-        .collect();
+    let mut orders = Vec::with_capacity(legs.len());
+    for l in &legs {
+        orders.push(map_conditional_leg(acc, order_group_id.as_ref(), &preset, exit_side, position_side, l)?);
+    }
     Ok(ProprOrderBatchPayload { order_group_id, orders })
 }
 

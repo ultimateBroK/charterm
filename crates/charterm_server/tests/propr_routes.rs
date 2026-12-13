@@ -1,46 +1,57 @@
 use axum::{
-    extract::Path as AxumPath,
+    extract::{Path as AxumPath, Query as AxumQuery},
     http::StatusCode,
-    routing::{get, post, put},
+    routing::{get, post},
     Json, Router,
 };
 use charterm_server::build_router;
 use charterm_server::db::candle_db::CandleDb;
 use charterm_server::db::main_db::MainDb;
 use charterm_server::state::AppState;
+use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio_tungstenite::tungstenite::Message as WsMessage;
 
 #[tokio::test]
 async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     let mock_propr = Router::new()
         .route("/users/me", get(|| async { Json(json!({ "userId": "u-99", "profile": { "username": "trader" } })) }))
         .route("/health/services", get(|| async { Json(json!({ "api": "ok" })) }))
-        .route("/leverage-limits/effective", get(|| async { Json(json!({ "maxLeverage": 50 })) }))
-        .route("/funded-accounts/book-accounts", get(|| async {
-            Json(json!({ "data": [{ "accountId": "acc-1", "type": "a_book", "status": "active", "account": { "accountId": "acc-1", "balance": "10000" } }] }))
+        .route("/leverage-limits/effective", get(|| async { Json(json!({ "defaults": { "crypto": 2 }, "overrides": { "xyz:GOLD": 8 } })) }))
+        .route("/book-account-issuances", get(|| async {
+            Json(json!({ "data": [{ "accountId": "acc-1", "type": "a_book", "status": "active", "drawdownType": "trailing", "maxDrawdownPercent": "6", "maxDailyLossPercent": "3", "initialBalance": "10000", "account": { "accountId": "acc-1", "balance": "10250", "highWaterMark": "10300" } }] }))
         }))
-        .route("/challenges/attempts", get(|| async { Json(json!({ "data": [] })) }))
-        .route("/accounts/{id}/daily-metrics", get(|| async { Json(json!({ "dayPnl": 120.0 })) }))
-        .route("/accounts/{id}/positions", get(|| async { Json(json!({ "data": [] })) }))
+        .route("/challenge-attempts", get(|| async { Json(json!({ "data": [] })) }))
+        .route("/accounts/{id}/daily-metrics", get(|| async { Json(json!({ "startingBalance": "10000", "startingIsolatedPositionMargin": "0" })) }))
+        .route("/accounts/{id}/positions", get(|| async {
+            Json(json!({
+                "data": [
+                    { "positionId": "pos-1", "status": "open", "asset": "xyz:GOLD", "base": "GOLD", "quote": "USDC", "exchange": "hyperliquid", "positionSide": "long", "marginMode": "cross", "leverage": 10, "quantity": "0.1", "entryPrice": "2640", "markPrice": "2650", "marginUsed": "26.4", "realizedPnl": "0" },
+                    { "positionId": "pos-0", "status": "closed", "asset": "xyz:GOLD", "base": "GOLD", "quote": "USDC", "exchange": "hyperliquid", "positionSide": "long", "marginMode": "cross", "leverage": 10, "quantity": "0", "entryPrice": "2600", "markPrice": "2610", "marginUsed": "0", "realizedPnl": "25" }
+                ]
+            }))
+        }))
         .route("/accounts/{id}/trades", get(|| async { Json(json!({ "data": [] })) }))
-        .route("/accounts/{id}/margin-config", get(|| async {
+        .route("/accounts/{id}/margin-config/{asset_or_cid}", get(|| async {
             Json(json!({ "configId": "cfg-1", "asset": "xyz:GOLD", "marginMode": "cross", "leverage": 20 }))
-        }))
-        .route("/accounts/{id}/margin-config/{cid}", put(|| async {
+        }).put(|| async {
             Json(json!({ "configId": "cfg-1", "asset": "xyz:GOLD", "marginMode": "isolated", "leverage": 10 }))
         }))
         .route(
             "/accounts/{id}/orders",
-            get(|| async {
-                Json(json!({
-                    "data": [
-                        { "orderId": "ord-stale", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "take_profit_market" },
-                        { "orderId": "ord-sl", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "stop_market" }
-                    ]
-                }))
+            get(|AxumQuery(q): AxumQuery<HashMap<String, String>>| async move {
+                let mut orders = vec![
+                    json!({ "orderId": "ord-stale", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "take_profit_market" }),
+                    json!({ "orderId": "ord-sl", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "stop_market" })
+                ];
+                if q.get("status").map(String::as_str) == Some("open") {
+                    orders.push(json!({ "orderId": "ord-open-1", "status": "open", "reduceOnly": false, "asset": "xyz:GOLD", "type": "limit" }));
+                }
+                Json(json!({ "data": orders }))
             })
             .post(|Json(body): Json<Value>| async move {
                 Json(json!({ "data": body["orders"] }))
@@ -53,7 +64,33 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
                 (StatusCode::OK, Json(json!({ "orderId": oid, "status": "cancelled" })))
             }
         }))
-        .route("/__hl_info", post(|| async { Json(json!({ "xyz:GOLD": "2650.5" })) }));
+        .route("/__hl_info", post(|Json(body): Json<Value>| async move {
+            assert_eq!(body["dex"], "xyz", "HIP-3 xyz:* mark lookup must pass dex=xyz");
+            Json(json!({ "xyz:GOLD": "2650.5" }))
+        }))
+        .route("/__universe/config", get(|| async {
+            Json(json!({ "data": [{ "asset": "xyz:GOLD", "status": "whitelisted", "maxOrderNotionalValue": "50000", "feeSchedule": { "maker": "0.00015", "taker": "0.00045" } }] }))
+        }));
+
+    let ws_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ws_addr = ws_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        if let Ok((stream, _)) = ws_listener.accept().await {
+            if let Ok(mut ws) = tokio_tungstenite::accept_async(stream).await {
+                let _ = ws.send(WsMessage::Text(json!({
+                    "type": "mark.updated",
+                    "data": { "marks": { "hyperliquid": { "xyz:GOLD": "2662.25" } } },
+                    "timestamp": 1700000001000i64
+                }).to_string().into())).await;
+                let _ = ws.send(WsMessage::Text(json!({
+                    "type": "order.filled",
+                    "data": { "orderId": "ord-ws-1" },
+                    "timestamp": 1700000002000i64
+                }).to_string().into())).await;
+                let _ = ws.next().await;
+            }
+        }
+    });
 
     let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let up_addr = up_listener.local_addr().unwrap();
@@ -73,6 +110,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     );
     st.propr_config_path = cfg_path.clone();
     st.propr_api_base_override = Some(format!("http://{up_addr}"));
+    st.propr_ws_url_override = Some(format!("ws://{ws_addr}"));
     let app = build_router(Arc::new(st));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -96,34 +134,58 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         assert_eq!(resp.status(), StatusCode::FORBIDDEN, "expected 403 on {method} {path}");
     }
 
-    // 2. Unconfigured baseline checks
+    // 2. Unconfigured baseline checks (all include ok: true & full unconfigured fields)
     let uncfg_acc: Value = client.get(format!("http://{addr}/api/propr/account")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(uncfg_acc["ok"], true);
     assert_eq!(uncfg_acc["configured"], false);
+    assert!(uncfg_acc["closedPositions"].is_array());
+    assert!(uncfg_acc["derivedPositions"].is_array());
     let uncfg_mc: Value = client.get(format!("http://{addr}/api/propr/margin-config?accountId=a&symbol=XAUUSD")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(uncfg_mc["ok"], true);
     assert_eq!(uncfg_mc["configured"], false);
     assert_eq!(uncfg_mc["asset"], "xyz:GOLD");
+    assert_eq!(uncfg_mc["tradingMeta"]["asset"], "xyz:GOLD");
     let uncfg_stream = client.get(format!("http://{addr}/api/propr/stream")).send().await.unwrap();
     assert_eq!(uncfg_stream.status(), StatusCode::BAD_REQUEST);
 
-    // 3. Reject short key (< 12 chars), accept valid pk_live_... key -> verifies /users/me -> never leaks key
+    // 3. Reject short key (< 12 chars), accept valid pk_live_... key -> verifies /users/me -> never leaks key or raw builderCode
     let short = client.post(format!("http://{addr}/api/propr/config")).json(&json!({ "apiKey": "short_key" })).send().await.unwrap();
     assert_eq!(short.status(), StatusCode::BAD_REQUEST);
     let save_ok: Value = client
         .post(format!("http://{addr}/api/propr/config"))
-        .json(&json!({ "apiKey": "pk_live_abcdefgh123456" }))
+        .json(&json!({ "apiKey": "pk_live_abcdefgh123456", "builderCode": "bld_secret_9876" }))
         .send()
         .await
         .unwrap()
         .json()
         .await
         .unwrap();
+    assert_eq!(save_ok["ok"], true);
     assert_eq!(save_ok["configured"], true);
     assert_eq!(save_ok["verified"], true);
     assert_eq!(save_ok["apiKeyPreview"], "pk_l••••3456");
+    assert_eq!(save_ok["hasBuilderCode"], true);
+    assert!(save_ok.get("builderCode").is_none());
+    assert!(save_ok["builderCodePreview"].as_str().unwrap_or("").contains("••••"));
+    assert!(save_ok["availableEnvs"].is_object());
 
-    // 4. GET /api/propr/account & PUT /api/propr/margin-config
+    // 4. GET /api/propr/account & PUT /api/propr/margin-config (normalized summary, derivedPositions, derivedRisk, closedPositions)
     let acc_ok: Value = client.get(format!("http://{addr}/api/propr/account?force=1")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(acc_ok["ok"], true);
     assert_eq!(acc_ok["selectedAccountId"], "acc-1");
+    assert_eq!(acc_ok["selectedAccount"]["kind"], "funded_a_book");
+    assert_eq!(acc_ok["selectedAccount"]["balance"], 10250.0);
+    assert_eq!(acc_ok["selectedAccount"]["drawdownType"], "trailing");
+    assert_eq!(acc_ok["openPositions"].as_array().unwrap().len(), 1);
+    assert_eq!(acc_ok["closedPositions"].as_array().unwrap().len(), 1);
+    assert_eq!(acc_ok["derivedPositions"].as_array().unwrap().len(), 1);
+    assert!(acc_ok["derivedRisk"]["equity"].as_f64().unwrap() > 10250.0);
+
+    let mc_get: Value = client.get(format!("http://{addr}/api/propr/margin-config?accountId=acc-1&symbol=XAUUSD")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(mc_get["ok"], true);
+    assert_eq!(mc_get["config"]["configId"], "cfg-1");
+    assert_eq!(mc_get["tradingMeta"]["takerFeeRate"], 0.00045);
+
     let put_mc: Value = client
         .put(format!("http://{addr}/api/propr/margin-config"))
         .json(&json!({ "accountId": "acc-1", "symbol": "XAUUSD", "marginMode": "isolated", "leverage": 10 }))
@@ -133,9 +195,10 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .json()
         .await
         .unwrap();
+    assert_eq!(put_mc["ok"], true);
     assert_eq!(put_mc["config"]["marginMode"], "isolated");
 
-    // 5. POST /api/propr/orders & PUT TP/SL validation + ignoring stale 400 order_status_invalid
+    // 5. POST /api/propr/orders, DELETE ?all=1 loop cancel, & PUT TP/SL validation (negative price & unknown kind without markPrice)
     let post_ord: Value = client
         .post(format!("http://{addr}/api/propr/orders"))
         .json(&json!({
@@ -149,7 +212,42 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .json()
         .await
         .unwrap();
+    assert_eq!(post_ord["ok"], true);
     assert_eq!(post_ord["orders"].as_array().unwrap().len(), 2);
+
+    let del_all: Value = client
+        .delete(format!("http://{addr}/api/propr/orders?accountId=acc-1&all=1"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(del_all["ok"], true);
+    assert!(del_all["cancelledCount"].as_u64().unwrap() >= 2);
+
+    let neg_tp_no_mark = client
+        .put(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "positionId": "pos-1",
+            "positionSide": "long", "quantity": 0.05, "tpPrice": -10.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(neg_tp_no_mark.status(), StatusCode::BAD_REQUEST);
+
+    let bad_leg_kind = client
+        .put(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "positionId": "pos-1",
+            "positionSide": "long", "quantity": 0.05,
+            "conditionalLegs": [{ "kind": "invalid", "triggerPrice": 2600.0, "quantity": 0.05 }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad_leg_kind.status(), StatusCode::BAD_REQUEST);
 
     let bad_tp = client
         .put(format!("http://{addr}/api/propr/orders"))
@@ -174,15 +272,32 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .json()
         .await
         .unwrap();
+    assert_eq!(good_tpsl["ok"], true);
     // ord-stale returned order_status_invalid (ignored cleanly), ord-sl cancelled & counted
     assert_eq!(good_tpsl["cancelledOrderIds"], json!(["ord-sl"]));
     assert_eq!(good_tpsl["orders"].as_array().unwrap().len(), 2);
 
-    // 6. SSE /api/propr/stream emits initial status event cleanly
+    // 6. SSE /api/propr/stream connects over WS, forwards mark.updated & top-level order.filled without wrapping
     let mut sse_resp = client.get(format!("http://{addr}/api/propr/stream")).send().await.unwrap();
     assert_eq!(sse_resp.status(), StatusCode::OK);
-    let first_chunk = sse_resp.chunk().await.unwrap().unwrap();
-    assert!(String::from_utf8_lossy(&first_chunk).contains("\"type\":\"status\""));
+    let mut sse_buf = String::new();
+    let mut got_order_filled = false;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+    while tokio::time::Instant::now() < deadline {
+        match tokio::time::timeout(std::time::Duration::from_millis(500), sse_resp.chunk()).await {
+            Ok(Ok(Some(chunk))) => {
+                sse_buf.push_str(&String::from_utf8_lossy(&chunk));
+                if sse_buf.contains("\"type\":\"order.filled\"") {
+                    got_order_filled = true;
+                    break;
+                }
+            }
+            _ => break,
+        }
+    }
+    assert!(sse_buf.contains("\"type\":\"status\""));
+    assert!(sse_buf.contains("\"type\":\"mark.updated\""), "expected live mark.updated event, got: {sse_buf}");
+    assert!(got_order_filled, "expected top-level order.filled event, got: {sse_buf}");
 
     let _ = std::fs::remove_file(&cfg_path);
 }

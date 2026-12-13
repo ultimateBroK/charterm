@@ -1,6 +1,6 @@
 use crate::charts::{
-    build_position_chart_svg, parse_mt5_open_time_for_chart, render_position_chart_png,
-    PositionChartLevels, PositionChartSvgOptions,
+    ensure_position_candle_coverage, parse_mt5_open_time_for_chart, render_position_chart_png,
+    build_position_chart_svg, PositionChartLevels, PositionChartSvgOptions,
 };
 use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
 use crate::market::instruments::resolve_symbol;
@@ -293,6 +293,30 @@ pub async fn get_or_post_mt5_trade_chart(
     };
 
     if real_bars.len() < 15 {
+        if let Ok(hist_bars) = state
+            .gate_rest
+            .fetch_klines(&canon_sym, "m30", Some(span_from), Some(span_to), 500)
+            .await
+        {
+            if !hist_bars.is_empty() {
+                let st_save = Arc::clone(&state);
+                let sym_save = canon_sym.clone();
+                let save_bars = hist_bars.clone();
+                let _ = tokio::task::spawn_blocking(move || {
+                    st_save
+                        .candle_db
+                        .save_candles_batch(&sym_save, "m30", &save_bars, now_ms)
+                })
+                .await;
+            }
+            if hist_bars.len() >= 15 {
+                real_bars = hist_bars;
+                bar_source_type = "gate".to_string();
+            }
+        }
+    }
+
+    if real_bars.len() < 15 {
         if let Ok(fetched) = fetch_forex_series(
             &state.forex_cache,
             &state.candle_db,
@@ -320,6 +344,35 @@ pub async fn get_or_post_mt5_trade_chart(
         }
     }
 
+    let bar_interval = 30 * 60 * 1_000_i64;
+    let covers_trade = real_bars.len() >= 15
+        && real_bars.first().is_some_and(|b| open_ts >= b.timestamp - bar_interval)
+        && real_bars.last().is_some_and(|b| open_ts <= b.timestamp + bar_interval * 2);
+
+    if !covers_trade {
+        let ws_snap = state.mt5_worker.latest_snapshot();
+        if ws_snap.connected && !ws_snap.endpoint.is_empty() {
+            let api_key = state.mt5_worker.config_store().load().api_key;
+            let mt_bars = state
+                .mt5_worker
+                .mcp_client()
+                .fetch_mt5_klines(
+                    &ws_snap.endpoint,
+                    &api_key,
+                    &symbol,
+                    "m30",
+                    span_from,
+                    span_to,
+                    200,
+                )
+                .await;
+            if mt_bars.len() >= 15 {
+                real_bars = mt_bars;
+                bar_source_type = "mt".to_string();
+            }
+        }
+    }
+
     if real_bars.len() >= 15 {
         if let Some(ref ot) = open_time {
             if let Some(aligned) = parse_mt5_open_time_for_chart(ot, Some(&real_bars), Some(open_price)) {
@@ -340,7 +393,7 @@ pub async fn get_or_post_mt5_trade_chart(
         "M30 Historical Reconstructed Chart".to_string()
     };
 
-    let bars: Vec<CandleBar> = if real_bars.len() >= 15 {
+    let mut bars: Vec<CandleBar> = if real_bars.len() >= 15 {
         let min_ts = real_bars.first().map(|b| b.timestamp).unwrap_or(0);
         let max_ts = real_bars.last().map(|b| b.timestamp).unwrap_or(0) + bar_interval;
         if open_ts >= min_ts - bar_interval && open_ts <= max_ts + bar_interval {
@@ -401,6 +454,10 @@ pub async fn get_or_post_mt5_trade_chart(
         comment: None,
         positions: vec![],
     };
+
+    if bar_source_type != "synthetic" {
+        ensure_position_candle_coverage(&mut bars, &levels, "m30");
+    }
 
     if format == "png" {
         let png_res = tokio::task::spawn_blocking(move || {

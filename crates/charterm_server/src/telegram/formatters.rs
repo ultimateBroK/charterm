@@ -36,19 +36,118 @@ pub fn clamp_utf16(text: &str, max_units: usize) -> String {
         return text.to_string();
     }
     let suffix = "...";
-    let budget = max_units.saturating_sub(suffix.len());
+    let mut stack: Vec<String> = Vec::new();
+    let mut best_byte = 0_usize;
+    let mut best_closing = String::new();
     let mut units = 0_usize;
-    let mut end_byte = 0_usize;
-    for (idx, ch) in text.char_indices() {
-        let len = ch.len_utf16();
-        if units + len > budget {
+
+    let bytes = text.as_bytes();
+    let mut idx = 0_usize;
+    while idx < bytes.len() {
+        if bytes[idx] == b'<' {
+            let Some(rel_end) = text[idx..].find('>') else {
+                break;
+            };
+            let tag_end = idx + rel_end + 1;
+            let raw_tag = &text[idx..tag_end];
+            let tag_units = raw_tag.encode_utf16().count();
+            let mut next_stack = stack.clone();
+            let inner = raw_tag[1..raw_tag.len() - 1].trim();
+            if let Some(close_name) = inner.strip_prefix('/') {
+                let cname = close_name
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if let Some(pos) = next_stack.iter().rposition(|t| t == &cname) {
+                    next_stack.truncate(pos);
+                }
+            } else if !inner.ends_with('/') {
+                let oname = inner
+                    .split(|c: char| c.is_whitespace() || c == '/')
+                    .next()
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if matches!(
+                    oname.as_str(),
+                    "b" | "strong"
+                        | "i"
+                        | "em"
+                        | "u"
+                        | "ins"
+                        | "s"
+                        | "strike"
+                        | "del"
+                        | "code"
+                        | "pre"
+                        | "a"
+                        | "blockquote"
+                        | "tg-emoji"
+                        | "tg-spoiler"
+                ) {
+                    next_stack.push(oname);
+                }
+            }
+            let close_str: String = next_stack
+                .iter()
+                .rev()
+                .map(|t| format!("</{t}>"))
+                .collect();
+            let need = units + tag_units + suffix.len() + close_str.encode_utf16().count();
+            if need > max_units {
+                break;
+            }
+            units += tag_units;
+            stack = next_stack;
+            idx = tag_end;
+            best_byte = idx;
+            best_closing = close_str;
+            continue;
+        }
+
+        if bytes[idx] == b'&' {
+            if let Some(rel_semi) = text[idx..].find(';') {
+                if rel_semi <= 10 {
+                    let ent_end = idx + rel_semi + 1;
+                    let ent_units = text[idx..ent_end].encode_utf16().count();
+                    let close_str: String = stack
+                        .iter()
+                        .rev()
+                        .map(|t| format!("</{t}>"))
+                        .collect();
+                    if units + ent_units + suffix.len() + close_str.encode_utf16().count() > max_units {
+                        break;
+                    }
+                    units += ent_units;
+                    idx = ent_end;
+                    best_byte = idx;
+                    best_closing = close_str;
+                    continue;
+                }
+            }
+        }
+
+        let Some(ch) = text[idx..].chars().next() else {
+            break;
+        };
+        let ch_units = ch.len_utf16();
+        let close_str: String = stack
+            .iter()
+            .rev()
+            .map(|t| format!("</{t}>"))
+            .collect();
+        if units + ch_units + suffix.len() + close_str.encode_utf16().count() > max_units {
             break;
         }
-        units += len;
-        end_byte = idx + ch.len_utf8();
+        units += ch_units;
+        idx += ch.len_utf8();
+        best_byte = idx;
+        best_closing = close_str;
     }
-    let mut out = text[..end_byte].to_string();
+
+    let mut out = text[..best_byte].to_string();
     out.push_str(suffix);
+    out.push_str(&best_closing);
     out
 }
 
@@ -542,5 +641,21 @@ impl LastUpdatedFallback for Mt5AccountSummary {
         } else {
             self.last_updated.clone()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clamp_utf16_preserves_balanced_telegram_html_tags() {
+        let long_comment = "A".repeat(1100);
+        let msg = format!("<b>Header</b>\n<code>{long_comment}</code>\n<i>tail</i>");
+        let clamped = clamp_utf16(&msg, 1024);
+        assert!(clamped.encode_utf16().count() <= 1024);
+        assert!(clamped.ends_with("</code>") || clamped.ends_with("...</code>"), "expected auto-closed tag, got tail: {:?}", &clamped[clamped.len().saturating_sub(24)..]);
+        assert!(!clamped.contains('<') || clamped.matches("<code>").count() == clamped.matches("</code>").count());
+        assert_eq!(clamped.matches("<b>").count(), clamped.matches("</b>").count());
     }
 }

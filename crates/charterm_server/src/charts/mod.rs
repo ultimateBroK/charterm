@@ -1230,6 +1230,69 @@ pub fn compute_nice_y_scale(min_val: f64, max_val: f64, target_ticks: usize) -> 
     (tick_min, tick_max, ticks)
 }
 
+pub fn ensure_position_candle_coverage(
+    bars: &mut Vec<CandleBar>,
+    position: &PositionChartLevels,
+    timeframe: &str,
+) {
+    if bars.is_empty() {
+        return;
+    }
+    let tf_ms = crate::market::schedule::timeframe_ms(timeframe).max(60_000);
+    let sub_positions: Vec<&PositionChartLevels> = if position.positions.is_empty() {
+        vec![position]
+    } else {
+        position.positions.iter().collect()
+    };
+
+    let mut cover = |raw_time: Option<&str>, price: Option<f64>| {
+        let Some(rt) = raw_time.filter(|s| !s.trim().is_empty()) else {
+            return;
+        };
+        let Some(px) = price.filter(|p| p.is_finite() && *p > 0.0) else {
+            return;
+        };
+        let Some(utc_ms) = parse_mt5_open_time_for_chart(rt, Some(bars.as_slice()), Some(px)) else {
+            return;
+        };
+        let bucket_ms = utc_ms.div_euclid(tf_ms) * tf_ms;
+        let last_ts = bars.last().map(|b| b.timestamp).unwrap_or(0);
+        if bucket_ms > last_ts && bucket_ms - last_ts <= tf_ms * 4 {
+            let gap = ((bucket_ms - last_ts) as f64 / tf_ms as f64).round() as i64;
+            let mut prev_close = bars.last().map(|b| b.close).unwrap_or(px);
+            for step in 1..=gap.max(1) {
+                let ts = last_ts + step * tf_ms;
+                let bar_open = prev_close;
+                let bar_close = if step == gap { px } else { prev_close };
+                bars.push(CandleBar {
+                    timestamp: ts,
+                    open: bar_open,
+                    high: bar_open.max(bar_close),
+                    low: bar_open.min(bar_close),
+                    close: bar_close,
+                    volume: 0.0,
+                });
+                prev_close = bar_close;
+            }
+        }
+        let last_bucket_now = bars.last().map(|b| b.timestamp);
+        if let Some(target) = bars.iter_mut().find(|b| b.timestamp == bucket_ms) {
+            target.high = target.high.max(px);
+            target.low = target.low.min(px);
+            if last_bucket_now == Some(bucket_ms) {
+                target.close = px;
+            }
+        }
+    };
+
+    for sub in sub_positions {
+        cover(sub.open_time.as_deref(), Some(sub.open_price));
+        if sub.is_closed {
+            cover(sub.close_time.as_deref(), sub.current_price);
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build_growth_chart_svg(
     login: &str,

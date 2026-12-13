@@ -1,3 +1,5 @@
+use crate::db::candle_db::CandleBar;
+use crate::market::schedule::{normalize_timeframe, sanitize_ohlc_values, timeframe_ms};
 use crate::mt5::types::{
     McpEndpointStatus, Mt5AccountSummary, Mt5FetchResult, Mt5HistoryTrade, Mt5Position,
 };
@@ -379,6 +381,95 @@ impl Mt5McpClient {
         let ask = val_f64(&entry["ask"]);
         let px = if bid > 0.0 { bid } else { ask };
         if px > 0.0 { Some((sym_name, px)) } else { None }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn fetch_mt5_klines(
+        &self,
+        endpoint: &str,
+        api_key: &str,
+        symbol: &str,
+        timeframe: &str,
+        from_ms: i64,
+        to_ms: i64,
+        limit: usize,
+    ) -> Vec<CandleBar> {
+        let tf = normalize_timeframe(timeframe);
+        let period = match tf.as_str() {
+            "m1" => "M1",
+            "m5" => "M5",
+            "m15" => "M15",
+            "m30" => "M30",
+            "h1" => "H1",
+            "h4" => "H4",
+            "d1" => "D1",
+            "w1" => "W1",
+            "mn" => "MN1",
+            _ => "M30",
+        };
+        let step_ms = timeframe_ms(&tf).max(60_000);
+        let from_iso = chrono::DateTime::from_timestamp_millis(from_ms.min(to_ms))
+            .map(|d| d.to_rfc3339())
+            .unwrap_or_default();
+        let to_iso = chrono::DateTime::from_timestamp_millis(to_ms.max(from_ms) + step_ms * 4)
+            .map(|d| d.to_rfc3339())
+            .unwrap_or_default();
+        let args = serde_json::json!({
+            "symbol": symbol,
+            "period": period,
+            "datetime_from": from_iso,
+            "datetime_to": to_iso,
+            "limit": limit.max(50),
+        });
+        let Ok(raw) = self
+            .call_tool(endpoint, api_key, "get_chart_history", args, 4000)
+            .await
+        else {
+            return Vec::new();
+        };
+        let arr = raw
+            .as_array()
+            .cloned()
+            .or_else(|| raw["bars"].as_array().cloned())
+            .or_else(|| raw["history"].as_array().cloned())
+            .unwrap_or_default();
+        let mut out = Vec::with_capacity(arr.len());
+        for b in arr {
+            let ts = if let Some(n) = b["time"].as_i64() {
+                if n > 100_000_000_000 { n } else { n * 1000 }
+            } else if let Some(s) = b["time"].as_str() {
+                chrono::DateTime::parse_from_rfc3339(s)
+                    .map(|d| d.timestamp_millis())
+                    .or_else(|_| {
+                        chrono::NaiveDateTime::parse_from_str(s.trim(), "%Y-%m-%d %H:%M:%S")
+                            .map(|ndt| ndt.and_utc().timestamp_millis())
+                    })
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            if ts <= 0 {
+                continue;
+            }
+            let o = val_f64(&b["open"]);
+            let h = val_f64(&b["high"]);
+            let l = val_f64(&b["low"]);
+            let c = val_f64(&b["close"]);
+            let v = val_f64(&b["tick_volume"]).max(val_f64(&b["volume"]));
+            if let Some((open, high, low, close)) = sanitize_ohlc_values(o, h, l, c) {
+                out.push(CandleBar {
+                    timestamp: ts,
+                    open,
+                    high,
+                    low,
+                    close,
+                    volume: v,
+                });
+            }
+        }
+        out.sort_by_key(|b| b.timestamp);
+        out.dedup_by_key(|b| b.timestamp);
+        out
     }
 
     pub async fn probe_endpoint(&self, endpoint: &str, api_key: &str) -> McpEndpointStatus {

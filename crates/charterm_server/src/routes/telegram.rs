@@ -325,7 +325,55 @@ pub async fn post_telegram_send_position_charts(
     };
     let is_demo = body.get("demo").and_then(|v| v.as_bool()) == Some(true);
     let (account, positions) = if is_demo {
-        (mock_demo_account(), mock_demo_positions())
+        let mut anchored = Vec::new();
+        for p in mock_demo_positions() {
+            let canon = resolve_symbol(&p.symbol).unwrap_or_else(|| p.symbol.to_ascii_uppercase());
+            let live_close = fetch_forex_series(
+                &state.forex_cache,
+                &state.candle_db,
+                &state.gate_rest,
+                FetchSeriesParams {
+                    symbol: canon,
+                    timeframe: "m30".into(),
+                    lookback_days: Some(14),
+                    limit: Some(150),
+                    before_ts: None,
+                    source: Some("gate".into()),
+                    bypass_cache: false,
+                },
+            )
+            .await
+            .ok()
+            .filter(|d| d.bars.len() >= 15)
+            .and_then(|d| d.bars.last().map(|b| b.close))
+            .filter(|c| c.is_finite() && *c > 0.0);
+
+            if let Some(last) = live_close {
+                let d = build_demo_position(&p.symbol, last, &p.side, Some(p.volume), None, None, None, p.ticket);
+                anchored.push(Mt5Position {
+                    ticket: d.ticket.unwrap_or(p.ticket),
+                    symbol: p.symbol,
+                    side: d.trade_type,
+                    volume: d.volume.unwrap_or(p.volume),
+                    open_price: d.open_price,
+                    current_price: d.current_price.unwrap_or(last),
+                    sl: d.sl,
+                    tp: d.tp,
+                    profit: d.profit.unwrap_or(0.0),
+                    swap: 0.0,
+                    commission: 0.0,
+                    open_time: p.open_time,
+                    comment: p.comment,
+                });
+            } else {
+                anchored.push(p);
+            }
+        }
+        let mut acc = mock_demo_account();
+        let float_sum: f64 = anchored.iter().map(|p| p.profit).sum();
+        acc.floating_profit = float_sum;
+        acc.equity = acc.balance + float_sum;
+        (acc, anchored)
     } else {
         let (acc, pos, _) = match get_live_worker_account_or_poll(&state.mt5_worker, &config).await {
             Ok(v) => v,
@@ -419,6 +467,9 @@ pub async fn post_telegram_send_position_charts(
             if !res.errors.is_empty() {
                 errors.push(format!("{symbol}: {}", res.errors.join("; ")));
             }
+        }
+        if g_idx + 1 < total_groups {
+            tokio::time::sleep(Duration::from_millis(600)).await;
         }
     }
     if sent == 0 && !errors.is_empty() {
