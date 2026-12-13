@@ -2,21 +2,22 @@
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { ChevronDownIcon, LoaderIcon } from "lucide-react";
-import { cva, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "tailwind-variants";
 import { useScrollLock } from "@assistant-ui/react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/panelui/collapsible";
-import { cn } from "@/lib/utils";
+import { cn, tv } from "@/lib/utils";
 
 const ANIMATION_DURATION = 200;
 
 type ToolGroupVariant = NonNullable<VariantProps<typeof toolGroupVariants>["variant"]>;
 const ToolGroupVariantContext = createContext<ToolGroupVariant>("outline");
 
-const toolGroupVariants = cva("aui-tool-group-root group/tool-group w-full", {
+const toolGroupVariants = tv({
+  base: "aui-tool-group-root group/tool-group w-full",
   variants: {
     variant: {
       outline: "rounded-lg border py-3",
