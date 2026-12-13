@@ -11,3 +11,4 @@ pub mod pa_config;
 pub mod schedule;
 pub mod series_fetcher;
 pub mod session;
+pub mod signal_snapshot;

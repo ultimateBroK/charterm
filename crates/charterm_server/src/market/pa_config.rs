@@ -148,6 +148,150 @@ pub fn get_symbol_spec(symbol: &str) -> (u32, f64, f64, f64, f64, f64) {
     (0, 100_000.0, 0.0001, 10_000.0, 0.00015, 0.00004)
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct ContractSpec {
+    pub category: &'static str,
+    pub lot_multiplier: f64,
+    pub lot_unit_label: &'static str,
+    pub default_price: f64,
+    pub default_spread: f64,
+}
+
+pub fn asset_contract_spec(symbol: &str) -> ContractSpec {
+    let sym = resolve_symbol(symbol).unwrap_or_else(|| "XAUUSD".to_string());
+    if sym.starts_with("XAU") || sym.contains("GOLD") {
+        return ContractSpec {
+            category: "gold",
+            lot_multiplier: 100.0,
+            lot_unit_label: "lots (100 oz)",
+            default_price: 2650.0,
+            default_spread: 0.25,
+        };
+    }
+    if sym.starts_with("BTC") {
+        return ContractSpec {
+            category: "crypto",
+            lot_multiplier: 1.0,
+            lot_unit_label: "BTC",
+            default_price: 90_000.0,
+            default_spread: 5.0,
+        };
+    }
+    if sym.starts_with("ETH") {
+        return ContractSpec {
+            category: "crypto",
+            lot_multiplier: 1.0,
+            lot_unit_label: "ETH",
+            default_price: 3_200.0,
+            default_spread: 0.5,
+        };
+    }
+    if sym.starts_with("SOL") || sym.starts_with("XRP") || sym.starts_with("DOGE") {
+        return ContractSpec {
+            category: "crypto",
+            lot_multiplier: 1.0,
+            lot_unit_label: "SOL",
+            default_price: 180.0,
+            default_spread: 0.05,
+        };
+    }
+    if matches!(
+        sym.as_str(),
+        "NAS100" | "US30" | "US500" | "GER40" | "UK100" | "JPN225" | "USIDX"
+    ) {
+        return ContractSpec {
+            category: "index",
+            lot_multiplier: 1.0,
+            lot_unit_label: "contracts",
+            default_price: 5_000.0,
+            default_spread: 0.5,
+        };
+    }
+    if sym.len() == 6 {
+        let is_jpy = sym.ends_with("JPY");
+        return ContractSpec {
+            category: "forex",
+            lot_multiplier: 100_000.0,
+            lot_unit_label: "lots (100k)",
+            default_price: if is_jpy { 155.0 } else { 1.085 },
+            default_spread: if is_jpy { 0.015 } else { 0.00015 },
+        };
+    }
+    ContractSpec {
+        category: "other",
+        lot_multiplier: 100.0,
+        lot_unit_label: "lots",
+        default_price: 2000.0,
+        default_spread: 0.2,
+    }
+}
+
+pub fn calculate_loss_per_lot(symbol: &str, entry_price: f64, stop_loss: f64) -> (f64, &'static str) {
+    if !entry_price.is_finite() || !stop_loss.is_finite() || entry_price <= 0.0 {
+        return (0.0, asset_contract_spec(symbol).lot_unit_label);
+    }
+    let sym = resolve_symbol(symbol).unwrap_or_else(|| "XAUUSD".to_string());
+    let (_, lot_mult, _, _, _, _) = get_symbol_spec(&sym);
+    let price_dist = (entry_price - stop_loss).abs();
+    let quote_per_usd = if sym.len() == 6 && !sym.ends_with("USD") && sym.ends_with("JPY") {
+        entry_price.max(1.0)
+    } else if sym.len() == 6 && sym.starts_with("USD") && !sym.ends_with("USD") {
+        entry_price.max(0.01)
+    } else {
+        1.0
+    };
+    let loss_per_lot = (price_dist * lot_mult) / quote_per_usd;
+    let spec = asset_contract_spec(&sym);
+    (
+        if loss_per_lot.is_finite() && loss_per_lot > 0.0 {
+            loss_per_lot
+        } else {
+            0.0
+        },
+        spec.lot_unit_label,
+    )
+}
+
+pub fn compute_fixed_a_plus_levels(
+    symbol: &str,
+    direction: &str,
+    entry_price: f64,
+    decimals: u32,
+) -> (f64, f64, f64, f64, f64, f64) {
+    let sym = resolve_symbol(symbol).unwrap_or_else(|| "XAUUSD".to_string());
+    let (_, _, pip_size, _, _, _) = get_symbol_spec(&sym);
+    let (sl_pips, tp1_pips, tp2_pips) = if sym.contains("XAU") {
+        (100.0, 200.0, 300.0)
+    } else if sym.contains("XAG") {
+        (25.0, 50.0, 75.0)
+    } else if sym.contains("BTC") {
+        (250.0, 500.0, 750.0)
+    } else if sym.contains("ETH") || sym.ends_with("JPY") {
+        (18.0, 36.0, 54.0)
+    } else if sym.starts_with("GBP") {
+        (15.0, 30.0, 45.0)
+    } else {
+        (12.0, 24.0, 36.0)
+    };
+    let sl_dist = sl_pips * pip_size;
+    let tp1_dist = tp1_pips * pip_size;
+    let tp2_dist = tp2_pips * pip_size;
+    let is_buy = direction == "buy";
+    let sl = round_dec(
+        if is_buy { entry_price - sl_dist } else { entry_price + sl_dist },
+        decimals,
+    );
+    let tp1 = round_dec(
+        if is_buy { entry_price + tp1_dist } else { entry_price - tp1_dist },
+        decimals,
+    );
+    let tp2 = round_dec(
+        if is_buy { entry_price + tp2_dist } else { entry_price - tp2_dist },
+        decimals,
+    );
+    (sl, tp1, tp2, sl_dist, tp1_dist, tp2_dist)
+}
+
 pub fn compute_risk_based_lot_size(
     symbol: &str,
     entry_price: f64,
@@ -164,17 +308,7 @@ pub fn compute_risk_based_lot_size(
     {
         return 0.0;
     }
-    let sym = resolve_symbol(symbol).unwrap_or_else(|| "XAUUSD".to_string());
-    let (_, lot_mult, _, _, _, _) = get_symbol_spec(&sym);
-    let price_dist = (entry_price - stop_loss).abs();
-    let quote_per_usd = if sym.len() == 6 && !sym.ends_with("USD") && sym.ends_with("JPY") {
-        entry_price.max(1.0)
-    } else if sym.len() == 6 && sym.starts_with("USD") && !sym.ends_with("USD") {
-        entry_price.max(0.01)
-    } else {
-        1.0
-    };
-    let loss_per_lot = (price_dist * lot_mult) / quote_per_usd;
+    let (loss_per_lot, _) = calculate_loss_per_lot(symbol, entry_price, stop_loss);
     if !loss_per_lot.is_finite() || loss_per_lot <= 0.0 {
         return 0.0;
     }

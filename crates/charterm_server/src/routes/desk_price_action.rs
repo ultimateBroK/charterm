@@ -211,7 +211,7 @@ pub struct PriceActionSignalOut {
     pub alternatives: Option<Vec<PriceActionSignalOut>>,
 }
 
-fn exec_model_str(m: ExecModel) -> &'static str {
+pub(crate) fn exec_model_str(m: ExecModel) -> &'static str {
     match m {
         ExecModel::Confirmation => "confirmation",
         ExecModel::Retest => "retest",
@@ -219,20 +219,20 @@ fn exec_model_str(m: ExecModel) -> &'static str {
     }
 }
 
-struct ScoreSetupInput<'a> {
-    direction: &'a str,
-    htf_bias: &'a str,
-    zone_freshness: &'a str,
-    rel_atr: f64,
-    close_third: &'a str,
-    is_disp: bool,
-    has_liq: bool,
-    in_kz: bool,
-    has_news: bool,
-    rr: f64,
+pub(crate) struct ScoreSetupInput<'a> {
+    pub direction: &'a str,
+    pub htf_bias: &'a str,
+    pub zone_freshness: &'a str,
+    pub rel_atr: f64,
+    pub close_third: &'a str,
+    pub is_disp: bool,
+    pub has_liq: bool,
+    pub in_kz: bool,
+    pub has_news: bool,
+    pub rr: f64,
 }
 
-fn score_setup(p: ScoreSetupInput<'_>) -> PriceActionScorecard {
+pub(crate) fn score_setup(p: ScoreSetupInput<'_>) -> PriceActionScorecard {
     let ScoreSetupInput {
         direction,
         htf_bias,
@@ -367,22 +367,22 @@ fn score_setup(p: ScoreSetupInput<'_>) -> PriceActionScorecard {
     }
 }
 
-struct FinalizeCtx<'a> {
-    symbol: &'a str,
-    timeframe: &'a str,
-    htf_timeframe: &'a str,
-    execution_model: ExecModel,
-    account_balance: f64,
-    risk_percent: f64,
-    decimals: u32,
-    confirmed_bar_time: i64,
-    current_price: f64,
-    now_ms: i64,
-    raw_last_bar_ts: i64,
-    exit_bar_index: usize,
+pub(crate) struct FinalizeCtx<'a> {
+    pub symbol: &'a str,
+    pub timeframe: &'a str,
+    pub htf_timeframe: &'a str,
+    pub execution_model: ExecModel,
+    pub account_balance: f64,
+    pub risk_percent: f64,
+    pub decimals: u32,
+    pub confirmed_bar_time: i64,
+    pub current_price: f64,
+    pub now_ms: i64,
+    pub raw_last_bar_ts: i64,
+    pub exit_bar_index: usize,
 }
 
-fn empty_signal_out(
+pub(crate) fn empty_signal_out(
     ctx: &FinalizeCtx<'_>,
     reason_en: &str,
     reason_vi: &str,
@@ -437,7 +437,7 @@ fn empty_signal_out(
     }
 }
 
-fn finalize_candidate(
+pub(crate) fn finalize_candidate(
     c: &PaCandidateSignalOut,
     meta: &PaSingleSignalOut,
     ctx: &FinalizeCtx<'_>,
@@ -607,7 +607,7 @@ fn finalize_candidate(
     }
 }
 
-fn to_pa_bars(series: &ForexSeriesData) -> Vec<PaBar> {
+pub(crate) fn to_pa_bars(series: &ForexSeriesData) -> Vec<PaBar> {
     series
         .bars
         .iter()
@@ -622,13 +622,13 @@ fn to_pa_bars(series: &ForexSeriesData) -> Vec<PaBar> {
         .collect()
 }
 
-fn has_news_near(news_ms: &[f64], now_ms: f64) -> bool {
+pub(crate) fn has_news_near(news_ms: &[f64], now_ms: f64) -> bool {
     news_ms
         .iter()
         .any(|&t| (t - now_ms).abs() <= 30.0 * 60_000.0)
 }
 
-async fn load_high_impact_news_ms(state: &AppState, symbol: &str, bypass: bool) -> Vec<f64> {
+pub(crate) async fn load_high_impact_news_ms(state: &AppState, symbol: &str, bypass: bool) -> Vec<f64> {
     let currs = currencies_for_pair(symbol);
     let cal_res = tokio::time::timeout(
         std::time::Duration::from_millis(600),
@@ -664,7 +664,7 @@ async fn load_high_impact_news_ms(state: &AppState, symbol: &str, bypass: bool) 
     }
 }
 
-async fn fetch_ltf_and_htf(
+pub(crate) async fn fetch_ltf_and_htf(
     state: &AppState,
     symbol: &str,
     tf: &str,
