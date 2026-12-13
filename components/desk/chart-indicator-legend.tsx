@@ -313,6 +313,10 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     ? { duration: 0 }
     : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
 
+  if (activeCount === 0 && !extraBelowSlot && !configOpen) {
+    return null;
+  }
+
   return (
     <div
       ref={rootRef}
@@ -584,154 +588,148 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
         </AnimatePresence>
       </CollapsibleContent>
 
-      {/* Collapse / Expand Chevron Row (exact TradingView ^ button under legend) + Quick Add */}
-      <div className="pointer-events-auto shrink-0 flex items-center gap-1">
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          data-testid="indicator-legend-collapse-btn"
-          aria-expanded={!collapsed}
-          onClick={() => onCollapsedChange(!collapsed)}
-          title={
-            collapsed
-              ? isVi
-                ? `Mở danh sách chỉ báo (${visibleCount}/${activeCount})`
-                : `Expand indicator legend (${visibleCount}/${activeCount})`
-              : isVi
-                ? "Thu gọn danh sách chỉ báo"
-                : "Collapse indicator legend"
-          }
-          className={cn(
-            "relative overflow-hidden h-5 px-1 rounded-md gap-1 text-[9.5px] font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
-            FROSTED_POPOVER_SURFACE,
-            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
-            collapsed && activeCount > 0 ? "px-1.5" : "w-5 justify-center",
-          )}
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-          />
-          <ToggleChevron
-            open={!collapsed}
-            direction="down"
-            className="relative z-10 size-3 text-muted-foreground"
-          />
-          {collapsed && activeCount > 0 && (
-            <span className="relative z-10 text-[9.5px] font-semibold text-foreground">
-              {visibleCount}/{activeCount}
-            </span>
-          )}
-          {collapsed && activeCount === 0 && (
-            <span className="sr-only">
-              {isVi ? "Mở chỉ báo" : "Expand indicators"}
-            </span>
-          )}
-        </Button>
+      {/* Collapse / Expand Chevron Row + Quick Add (hidden when no indicators are active) */}
+      {activeCount > 0 && (
+        <div className="pointer-events-auto shrink-0 flex items-center gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            data-testid="indicator-legend-collapse-btn"
+            aria-expanded={!collapsed}
+            onClick={() => onCollapsedChange(!collapsed)}
+            title={
+              collapsed
+                ? isVi
+                  ? `Mở danh sách chỉ báo (${visibleCount}/${activeCount})`
+                  : `Expand indicator legend (${visibleCount}/${activeCount})`
+                : isVi
+                  ? "Thu gọn danh sách chỉ báo"
+                  : "Collapse indicator legend"
+            }
+            className={cn(
+              "relative overflow-hidden h-5 px-1 rounded-md gap-1 text-[9.5px] font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
+              FROSTED_POPOVER_SURFACE,
+              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              collapsed ? "px-1.5" : "w-5 justify-center",
+            )}
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+            />
+            <ToggleChevron
+              open={!collapsed}
+              direction="down"
+              className="relative z-10 size-3 text-muted-foreground"
+            />
+            {collapsed && (
+              <span className="relative z-10 text-[9.5px] font-semibold text-foreground">
+                {visibleCount}/{activeCount}
+              </span>
+            )}
+          </Button>
 
-        {/* Quick Add Indicator trigger (visible when expanded or when 0 active) */}
-        <AnimatePresence initial={false}>
-          {(!collapsed || activeCount === 0) && (
-            <motion.div
-              key="indicator-quick-add"
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, x: -4 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, x: -4 }}
-              transition={rowTransition}
-            >
-              <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      data-testid="indicator-legend-add-btn"
-                      title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
-                      className={cn(
-                        "relative overflow-hidden h-5 px-1.5 rounded-md gap-1 text-[9.5px] font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
-                        FROSTED_POPOVER_SURFACE,
-                        "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                        style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-                      />
-                      <PlusIcon className="relative z-10 size-2.5" />
-                      {activeCount === 0 && (
-                        <span className="relative z-10">{isVi ? "Chỉ báo" : "Indicators"}</span>
-                      )}
-                    </Button>
-                  }
-                />
-                <PopoverContent
-                  align="start"
-                  sideOffset={4}
-                  className="w-[min(18rem,calc(100dvw-1rem))] p-2 rounded-xl z-[110] flex flex-col gap-1.5 pointer-events-auto"
-                >
-                  <div className="flex items-center justify-between px-1 pb-1 border-b border-border/60">
-                    <span className="text-[11px] font-bold text-foreground">
-                      {isVi ? "Bật nhanh chỉ báo" : "Quick Add Indicator"}
-                    </span>
-                    {onOpenFullSettings && (
+          {/* Quick Add Indicator trigger (visible when expanded) */}
+          <AnimatePresence initial={false}>
+            {!collapsed && (
+              <motion.div
+                key="indicator-quick-add"
+                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, x: -4 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, x: -4 }}
+                transition={rowTransition}
+              >
+                <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
+                  <PopoverTrigger
+                    render={
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="xs"
-                        onClick={() => {
-                          setAddMenuOpen(false);
-                          onOpenFullSettings();
-                        }}
-                        className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                        data-testid="indicator-legend-add-btn"
+                        title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
+                        className={cn(
+                          "relative overflow-hidden h-5 px-1.5 rounded-md gap-1 text-[9.5px] font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                          FROSTED_POPOVER_SURFACE,
+                          "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                        )}
                       >
-                        {isVi ? "Bộ mẫu" : "Presets"}
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                          style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+                        />
+                        <PlusIcon className="relative z-10 size-2.5" />
                       </Button>
-                    )}
-                  </div>
-                  <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
-                    {(inactiveItems.length > 0 ? inactiveItems : INDICATOR_META_LIST).map((item) => {
-                      const isActive = Boolean(indicators[item.key]);
-                      return (
-                        <button
-                          key={item.key}
+                    }
+                  />
+                  <PopoverContent
+                    align="start"
+                    sideOffset={4}
+                    className="w-[min(18rem,calc(100dvw-1rem))] p-2 rounded-xl z-[110] flex flex-col gap-1.5 pointer-events-auto"
+                  >
+                    <div className="flex items-center justify-between px-1 pb-1 border-b border-border/60">
+                      <span className="text-[11px] font-bold text-foreground">
+                        {isVi ? "Bật nhanh chỉ báo" : "Quick Add Indicator"}
+                      </span>
+                      {onOpenFullSettings && (
+                        <Button
                           type="button"
-                          onClick={() =>
-                            isActive
-                              ? openConfigFor(item.key, "inputs")
-                              : handleEnableIndicator(item.key)
-                          }
-                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-accent/70 transition-colors cursor-pointer focus-visible:outline-none"
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            setAddMenuOpen(false);
+                            onOpenFullSettings();
+                          }}
+                          className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
                         >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: item.color }}
-                            />
-                            <span className="truncate font-medium text-foreground">
-                              {getLegendRowLabel(item.key, params, isVi)}
+                          {isVi ? "Bộ mẫu" : "Presets"}
+                        </Button>
+                      )}
+                    </div>
+                    <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
+                      {(inactiveItems.length > 0 ? inactiveItems : INDICATOR_META_LIST).map((item) => {
+                        const isActive = Boolean(indicators[item.key]);
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() =>
+                              isActive
+                                ? openConfigFor(item.key, "inputs")
+                                : handleEnableIndicator(item.key)
+                            }
+                            className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-accent/70 transition-colors cursor-pointer focus-visible:outline-none"
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="size-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: item.color }}
+                              />
+                              <span className="truncate font-medium text-foreground">
+                                {getLegendRowLabel(item.key, params, isVi)}
+                              </span>
                             </span>
-                          </span>
-                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
-                            {isActive
-                              ? isVi
-                                ? "Cài đặt"
-                                : "Config"
-                              : "+"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+                            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                              {isActive
+                                ? isVi
+                                  ? "Cài đặt"
+                                  : "Config"
+                                : "+"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
 
       {/* Optional stacked slot (e.g., narrow-screen floating Playbook pill) */}
       {extraBelowSlot}

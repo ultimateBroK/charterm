@@ -84,4 +84,44 @@ describe("ChartIndicatorLegend", () => {
       /\b(bg|text|border|ring)-(emerald|amber|rose|red|green|blue|sky|cyan|indigo|violet|purple|zinc|slate)-[0-9]+/;
     expect(paletteRe.test(src)).toBe(false);
   });
+
+  it("hides collapse chevron and + Indicators pill when no indicators are active", () => {
+    const emptyHtml = renderToString(
+      <I18nProvider locale="en">
+        <ChartIndicatorLegend
+          indicators={PRESETS.clean}
+          onIndicatorsChange={() => {}}
+          muted={{}}
+          onMutedChange={() => {}}
+          params={DEFAULT_INDICATOR_PARAMS}
+          onParamsChange={() => {}}
+          collapsed={false}
+          onCollapsedChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    expect(emptyHtml).toBe("");
+
+    const withSlotHtml = renderToString(
+      <I18nProvider locale="en">
+        <ChartIndicatorLegend
+          indicators={PRESETS.clean}
+          onIndicatorsChange={() => {}}
+          muted={{}}
+          onMutedChange={() => {}}
+          params={DEFAULT_INDICATOR_PARAMS}
+          onParamsChange={() => {}}
+          collapsed={false}
+          onCollapsedChange={() => {}}
+          extraBelowSlot={<div data-testid="playbook-slot">PB</div>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(withSlotHtml).toContain('data-testid="playbook-slot"');
+    expect(withSlotHtml).not.toContain('data-testid="indicator-legend-collapse-btn"');
+    expect(withSlotHtml).not.toContain('data-testid="indicator-legend-add-btn"');
+    expect(withSlotHtml).not.toContain("Indicators");
+  });
 });
