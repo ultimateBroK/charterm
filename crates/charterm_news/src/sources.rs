@@ -3,6 +3,10 @@ use std::fs;
 
 use serde::{Deserialize, Serialize};
 
+fn default_symbol_fallback() -> String {
+    "FOREX".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceDef {
@@ -13,7 +17,7 @@ pub struct SourceDef {
     pub source_type: String,
     pub partition: String,
     pub category: String,
-    #[serde(alias = "default_symbol")]
+    #[serde(default = "default_symbol_fallback", alias = "default_symbol")]
     pub default_symbol: String,
 }
 
@@ -76,7 +80,7 @@ struct SourceMapEntry {
     pub source_type: String,
     pub partition: String,
     pub category: String,
-    #[serde(alias = "default_symbol")]
+    #[serde(default = "default_symbol_fallback", alias = "default_symbol")]
     pub default_symbol: String,
 }
 

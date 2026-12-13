@@ -3,6 +3,14 @@ name = "charterm_news"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+name = "charterm_news"
+path = "src/lib.rs"
+
+[[bin]]
+name = "charterm_news"
+path = "src/main.rs"
+
 [dependencies]
 charterm_curl = { path = "../charterm_curl" }
 serde = { version = "1.0", features = ["derive"] }

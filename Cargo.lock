@@ -191,6 +191,7 @@ dependencies = [
  "base64 0.22.1",
  "charterm_core",
  "charterm_curl",
+ "charterm_news",
  "chrono",
  "flate2",
  "futures-util",

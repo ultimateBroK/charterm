@@ -12,6 +12,7 @@ axum = "0.8"
 base64 = "0.22"
 charterm_core = { path = "../charterm_core" }
 charterm_curl = { path = "../charterm_curl" }
+charterm_news = { path = "../charterm_news" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 flate2 = "1.1"
 futures-util = "0.3"

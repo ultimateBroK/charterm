@@ -24,9 +24,7 @@ use charterm_core::support_resistance::{
 use chrono::Utc;
 use futures_util::stream::{self, StreamExt};
 use serde_json::{json, Value};
-use std::path::PathBuf;
 use std::sync::Arc;
-use tokio::process::Command;
 
 fn to_ict_bars(series: &ForexSeriesData) -> Vec<IctBar> {
     series
@@ -1333,92 +1331,76 @@ pub async fn run_market_calendar(state: &Arc<AppState>, args: Value) -> ToolExec
     }
 }
 
-fn find_charterm_news_binary() -> Option<PathBuf> {
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            for cand in [
-                dir.join("charterm_news"),
-                dir.join("target/release/charterm_news"),
-                dir.join("target/debug/charterm_news"),
-                dir.join("../charterm_news"),
-            ] {
-                if cand.is_file() {
-                    return Some(cand);
-                }
+pub async fn run_market_news(_state: &Arc<AppState>, args: Value) -> ToolExecutionOutput {
+    let partition = args["partition"].as_str().unwrap_or("all").to_string();
+    let category = args["category"].as_str().unwrap_or("all").to_string();
+    let max_age_hours = args["maxAgeHours"].as_f64().unwrap_or(48.0);
+    let limit = args["limit"].as_u64().unwrap_or(20).clamp(1, 40) as usize;
+    let symbol = args["symbol"]
+        .as_str()
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default();
+    let keyword = args["keyword"]
+        .as_str()
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default();
+    let sources = args["sources"]
+        .as_array()
+        .map(|srcs| {
+            let joined: Vec<&str> = srcs.iter().filter_map(|v| v.as_str()).collect();
+            if joined.is_empty() {
+                "all".to_string()
+            } else {
+                joined.join(",")
             }
-        }
-    }
-    if let Ok(path_var) = std::env::var("PATH") {
-        for p in std::env::split_paths(&path_var) {
-            let cand = p.join("charterm_news");
-            if cand.is_file() {
-                return Some(cand);
-            }
-        }
-    }
-    None
+        })
+        .unwrap_or_else(|| "all".to_string());
+
+    let opts = charterm_news::CliOptions {
+        partition,
+        sources,
+        category,
+        symbol,
+        keyword,
+        max_age_hours,
+        limit,
+        sources_file: std::env::var("CHARTERM_NEWS_SOURCES_FILE")
+            .ok()
+            .filter(|v| !v.trim().is_empty()),
+        no_enrich: false,
+        show_help: false,
+    };
+
+    run_market_news_with_options(opts).await
 }
 
-pub async fn run_market_news(_state: &Arc<AppState>, args: Value) -> ToolExecutionOutput {
-    let partition = args["partition"].as_str().unwrap_or("all");
-    let category = args["category"].as_str().unwrap_or("all");
-    let max_age_hours = args["maxAgeHours"].as_f64().unwrap_or(48.0);
-    let limit = args["limit"].as_u64().unwrap_or(20).clamp(1, 40);
+async fn run_market_news_with_options(opts: charterm_news::CliOptions) -> ToolExecutionOutput {
+    let partition = opts.partition.clone();
+    let joined = tokio::time::timeout(
+        std::time::Duration::from_secs(12),
+        tokio::task::spawn_blocking(move || charterm_news::run_news(opts)),
+    )
+    .await;
 
-    let Some(bin) = find_charterm_news_binary() else {
-        let msg = "Chưa tìm thấy binary charterm_news trong runtime hiện tại (0 articles).";
-        return ToolExecutionOutput {
-            ui_output: json!({
-                "kind": "forex_web_analysis",
-                "partitionFilter": partition,
-                "totalArticles": 0,
-                "articles": [],
-                "modelBrief": msg,
-            }),
-            model_text: msg.into(),
-            is_error: false,
-        };
-    };
-
-    let mut cmd = Command::new(bin);
-    cmd.kill_on_drop(true);
-    cmd.arg("--partition")
-        .arg(partition)
-        .arg("--category")
-        .arg(category)
-        .arg("--max-age-hours")
-        .arg(format!("{max_age_hours}"))
-        .arg("--limit")
-        .arg(format!("{limit}"));
-    if let Some(sym) = args["symbol"].as_str().filter(|s| !s.trim().is_empty()) {
-        cmd.arg("--symbol").arg(sym.trim());
-    }
-    if let Some(kw) = args["keyword"].as_str().filter(|s| !s.trim().is_empty()) {
-        cmd.arg("--keyword").arg(kw.trim());
-    }
-    if let Some(srcs) = args["sources"].as_array() {
-        let joined: Vec<&str> = srcs.iter().filter_map(|v| v.as_str()).collect();
-        if !joined.is_empty() {
-            cmd.arg("--sources").arg(joined.join(","));
+    let result = match joined {
+        Ok(Ok(Ok(res))) => res,
+        _ => {
+            let msg = "charterm_news timeout or failed.";
+            return ToolExecutionOutput {
+                ui_output: json!({
+                    "kind": "forex_web_analysis",
+                    "partitionFilter": partition,
+                    "totalArticles": 0,
+                    "articles": [],
+                    "modelBrief": msg,
+                }),
+                model_text: msg.into(),
+                is_error: false,
+            };
         }
-    }
-
-    let out_res = tokio::time::timeout(std::time::Duration::from_secs(12), cmd.output()).await;
-    let Ok(Ok(out)) = out_res else {
-        let msg = "charterm_news timeout or failed.";
-        return ToolExecutionOutput {
-            ui_output: json!({
-                "kind": "forex_web_analysis",
-                "totalArticles": 0,
-                "articles": [],
-                "modelBrief": msg,
-            }),
-            model_text: msg.into(),
-            is_error: false,
-        };
     };
 
-    let parsed: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| json!({}));
+    let parsed = serde_json::to_value(&result).unwrap_or_else(|_| json!({}));
     let articles = parsed["articles"].as_array().cloned().unwrap_or_default();
     let lines: Vec<String> = articles
         .iter()
@@ -1426,9 +1408,14 @@ pub async fn run_market_news(_state: &Arc<AppState>, args: Value) -> ToolExecuti
         .map(|a| {
             format!(
                 "- [{}] {} ({})",
-                a["sourceName"].as_str().unwrap_or(a["source"].as_str().unwrap_or("news")),
+                a["sourceName"]
+                    .as_str()
+                    .unwrap_or(a["source"].as_str().unwrap_or("news")),
                 a["title"].as_str().unwrap_or(""),
-                a["publishedAt"].as_str().unwrap_or("")
+                a["fetchedAt"]
+                    .as_str()
+                    .or_else(|| a["publishedAt"].as_str())
+                    .unwrap_or("")
             )
         })
         .collect();
@@ -1448,5 +1435,74 @@ pub async fn run_market_news(_state: &Arc<AppState>, args: Value) -> ToolExecuti
         ui_output: ui,
         model_text: brief,
         is_error: false,
+    }
+}
+
+#[cfg(test)]
+mod market_news_tests {
+    use super::*;
+    use axum::{routing::get, Router};
+    use tokio::net::TcpListener;
+
+    #[tokio::test]
+    async fn run_market_news_executes_in_process_and_handles_http_errors_gracefully() {
+        let rss = r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Mock FX</title>
+<item><title>XAUUSD Gold breaks higher on Fed pause</title>
+<link>http://127.0.0.1/article-1</link>
+<description>Spot gold climbed above 2700.</description>
+<pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate></item>
+</channel></rss>"#;
+
+        let app = Router::new()
+            .route("/ok.xml", get(move || async move { rss }))
+            .route(
+                "/fail.xml",
+                get(|| async { (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "boom") }),
+            );
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+        let tmp = std::env::temp_dir().join(format!("charterm-news-inproc-{}.json", std::process::id()));
+        let sources_json = json!([
+            {
+                "key": "mock_ok",
+                "name": "Mock FX",
+                "url": format!("http://{addr}/ok.xml"),
+                "partition": "hot_news",
+                "category": "fundamental",
+                "type": "rss"
+            },
+            {
+                "key": "mock_fail",
+                "name": "Broken Feed",
+                "url": format!("http://{addr}/fail.xml"),
+                "partition": "hot_news",
+                "category": "fundamental",
+                "type": "rss"
+            }
+        ]);
+        std::fs::write(&tmp, sources_json.to_string()).unwrap();
+
+        let opts = charterm_news::CliOptions {
+            partition: "hot_news".into(),
+            sources: "all".into(),
+            category: "all".into(),
+            symbol: "XAUUSD".into(),
+            keyword: String::new(),
+            max_age_hours: 720.0,
+            limit: 10,
+            sources_file: Some(tmp.to_string_lossy().into_owned()),
+            no_enrich: true,
+            show_help: false,
+        };
+        let out = run_market_news_with_options(opts).await;
+        let _ = std::fs::remove_file(&tmp);
+
+        assert!(!out.is_error);
+        assert_eq!(out.ui_output["kind"], "forex_web_analysis");
+        assert!(out.ui_output["totalArticles"].as_u64().unwrap_or(0) >= 1);
+        assert!(out.model_text.contains("XAUUSD Gold breaks higher"));
     }
 }
