@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod charts;
 pub mod db;
 pub mod gate;
