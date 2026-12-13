@@ -78,3 +78,26 @@ async fn charterm_server_serves_static_spa_routes_and_all_47_api_endpoints_witho
 
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn dockerfile_runner_copies_charterm_server_once_and_omits_unused_shared_libs() {
+    let dockerfile =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Dockerfile")).unwrap();
+    let server_copies = dockerfile
+        .lines()
+        .filter(|l| l.contains("/app/target/release/charterm_server"))
+        .count();
+    assert_eq!(server_copies, 1, "charterm_server should only be copied once into runner");
+    assert!(
+        !dockerfile.contains("libcharterm_core.so"),
+        "runner has no Bun runtime; charterm_core is statically linked as rlib"
+    );
+    assert!(
+        !dockerfile.contains("/app/target/release/charterm_news"),
+        "charterm_news runs in-process inside charterm_server"
+    );
+    for worker in ["charterm_ws_bridge", "charterm_tts", "charterm_julia"] {
+        assert!(dockerfile.contains(worker), "runner must still copy {worker}");
+    }
+}
+
