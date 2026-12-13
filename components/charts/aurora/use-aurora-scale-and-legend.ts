@@ -694,12 +694,20 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       const hover = resolvedHover;
       if (legendTitleRef.current) legendTitleRef.current.style.display = "none";
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "flex";
+      const activeTheme = renderStateRef.current.theme;
+      const bullTextColor = activeTheme.livePriceBull ?? activeTheme.bull;
+      const bearTextColor = activeTheme.livePriceBear ?? activeTheme.bear;
       if (legendModeDotRef.current) {
         legendModeDotRef.current.className = pointerHover
           ? "size-1.5 shrink-0 rounded-full bg-primary"
           : hover.isUp
             ? "size-1.5 shrink-0 rounded-full bg-bull"
             : "size-1.5 shrink-0 rounded-full bg-bear";
+        legendModeDotRef.current.style.backgroundColor = pointerHover
+          ? ""
+          : hover.isUp
+            ? bullTextColor
+            : bearTextColor;
       }
       if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
       const legendDuration = pointerHover ? 0 : 160;
@@ -724,12 +732,14 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
         legendCloseRef.current.className = hover.isUp
           ? "inline-flex items-center font-mono leading-none font-medium text-bull tabular-nums"
           : "inline-flex items-center font-mono leading-none font-medium text-bear tabular-nums";
+        legendCloseRef.current.style.color = hover.isUp ? bullTextColor : bearTextColor;
       }
       if (legendChangeRef.current) {
         syncLegendRoll(legendChangeRef.current, legendChangeCtrlRef, hover.changeStr);
         legendChangeRef.current.className = hover.isUp
           ? "inline-flex items-center font-mono leading-none font-medium shrink-0 text-bull tabular-nums"
           : "inline-flex items-center font-mono leading-none font-medium shrink-0 text-bear tabular-nums";
+        legendChangeRef.current.style.color = hover.isUp ? bullTextColor : bearTextColor;
       }
     } else {
       if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";

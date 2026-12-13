@@ -178,8 +178,67 @@ function collectVisiblePoints(
   return points;
 }
 
-function getLineAccentColor(theme: AuroraTheme): string {
-  return theme.isDark !== false ? "#3b82f6" : "#2563eb";
+type ResolvedSeriesPalette = {
+  isDark: boolean;
+  isMonochrome: boolean;
+  bullFill: string;
+  bearFill: string;
+  bullStroke: string;
+  bearStroke: string;
+  bullWick: string;
+  bearWick: string;
+  bullBorder: string | undefined;
+  bearBorder: string | undefined;
+  borderWidth: number;
+  lineAccent: string;
+  baselineUpper: string;
+  baselineLower: string;
+};
+
+function resolveSeriesPalette(theme: AuroraTheme): ResolvedSeriesPalette {
+  const isDark = theme.isDark !== false;
+  const bullFill = theme.bull;
+  const bearFill = theme.bear;
+  const bullStroke = theme.livePriceBull ?? theme.bullBorder ?? theme.bullWick ?? theme.bull;
+  const bearStroke = theme.livePriceBear ?? theme.bearBorder ?? theme.bearWick ?? theme.bear;
+  const bullWick =
+    theme.bullWick && theme.bullWick.toLowerCase() !== theme.background.toLowerCase()
+      ? theme.bullWick
+      : bullStroke;
+  const bearWick =
+    theme.bearWick && theme.bearWick.toLowerCase() !== theme.background.toLowerCase()
+      ? theme.bearWick
+      : bearStroke;
+  const borderWidth = theme.borderWidth ?? 0;
+  const bullBorder = borderWidth > 0 ? (theme.bullBorder ?? bullStroke) : undefined;
+  const bearBorder = borderWidth > 0 ? (theme.bearBorder ?? bearStroke) : undefined;
+  const isMonochrome =
+    bullFill.toLowerCase() === theme.background.toLowerCase() ||
+    (Boolean(bullBorder) && bullStroke.toLowerCase() === bearStroke.toLowerCase());
+  const lineAccent = isMonochrome
+    ? theme.text
+    : isDark
+      ? "#3b82f6"
+      : "#2563eb";
+  const baselineUpper = bullStroke;
+  const baselineLower = isMonochrome ? theme.textMuted : bearStroke;
+
+  return {
+    isDark,
+    isMonochrome,
+    bullFill,
+    bearFill,
+    bullStroke,
+    bearStroke,
+    bullWick,
+    bearWick,
+    bullBorder,
+    bearBorder,
+    borderWidth,
+    lineAccent,
+    baselineUpper,
+    baselineLower,
+  };
 }
 
 function tracePolyline(ctx: CanvasRenderingContext2D, points: ClosePoint[], step = false): void {
@@ -209,7 +268,8 @@ function renderLineFamily(
   const points = collectVisiblePoints(candleData, candleCount, viewport, mainPlotHeight);
   if (points.length === 0) return;
 
-  const strokeColor = getLineAccentColor(theme);
+  const palette = resolveSeriesPalette(theme);
+  const strokeColor = palette.lineAccent;
   const isStep = style === "step_line";
   const showArea = style === "area";
   const showMarkers = style === "line_markers";
@@ -222,7 +282,10 @@ function renderLineFamily(
     }
     const topY = Math.max(0, minY);
     const grad = ctx.createLinearGradient(0, topY, 0, mainPlotHeight);
-    grad.addColorStop(0, colorToRgba(strokeColor, theme.isDark !== false ? 0.24 : 0.18));
+    grad.addColorStop(
+      0,
+      colorToRgba(strokeColor, palette.isMonochrome ? 0.14 : palette.isDark ? 0.24 : 0.18),
+    );
     grad.addColorStop(1, colorToRgba(strokeColor, 0.01));
 
     ctx.beginPath();
@@ -275,9 +338,11 @@ function renderHlcArea(
   theme: AuroraTheme,
   mainPlotHeight: number,
 ): void {
+  const { plotWidth } = viewport.dimensions;
   const points = collectVisiblePoints(candleData, candleCount, viewport, mainPlotHeight);
   if (points.length === 0) return;
-  const accent = getLineAccentColor(theme);
+  const palette = resolveSeriesPalette(theme);
+  const accent = palette.lineAccent;
 
   if (points.length >= 2) {
     ctx.beginPath();
@@ -289,7 +354,10 @@ function renderHlcArea(
       ctx.lineTo(points[i]!.x, Math.max(points[i]!.yHigh, points[i]!.yLow));
     }
     ctx.closePath();
-    ctx.fillStyle = colorToRgba(accent, theme.isDark !== false ? 0.18 : 0.14);
+    ctx.fillStyle = colorToRgba(
+      accent,
+      palette.isMonochrome ? 0.12 : palette.isDark ? 0.18 : 0.14,
+    );
     ctx.fill();
   }
 
@@ -299,6 +367,14 @@ function renderHlcArea(
   ctx.lineWidth = 1.5;
   ctx.lineJoin = "round";
   ctx.stroke();
+
+  const lastPt = points[points.length - 1]!;
+  if (lastPt.x >= 0 && lastPt.x <= plotWidth) {
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(lastPt.x, lastPt.y, 2.75, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function renderBaseline(
@@ -314,6 +390,7 @@ function renderBaseline(
   const points = collectVisiblePoints(candleData, candleCount, viewport, mainPlotHeight);
   if (points.length === 0) return;
 
+  const palette = resolveSeriesPalette(theme);
   const midPrice = (viewport.priceRange.min + viewport.priceRange.max) * 0.5;
   const baseY = snap(priceToScreenY(midPrice, viewport.priceRange, mainPlotHeight));
 
@@ -329,7 +406,7 @@ function renderBaseline(
   ctx.restore();
 
   const drawHalf = (isTop: boolean) => {
-    const color = isTop ? theme.bull : theme.bear;
+    const color = isTop ? palette.baselineUpper : palette.baselineLower;
     ctx.save();
     ctx.beginPath();
     if (isTop) {
@@ -343,7 +420,10 @@ function renderBaseline(
       const grad = isTop
         ? ctx.createLinearGradient(0, 0, 0, Math.max(1, baseY))
         : ctx.createLinearGradient(0, baseY, 0, mainPlotHeight);
-      grad.addColorStop(isTop ? 0 : 1, colorToRgba(color, theme.isDark !== false ? 0.25 : 0.18));
+      grad.addColorStop(
+        isTop ? 0 : 1,
+        colorToRgba(color, palette.isMonochrome ? 0.14 : palette.isDark ? 0.25 : 0.18),
+      );
       grad.addColorStop(isTop ? 1 : 0, colorToRgba(color, 0.02));
 
       ctx.beginPath();
@@ -381,6 +461,7 @@ function renderDenseEnvelopeBars(
 ): void {
   const { plotWidth } = viewport.dimensions;
   const { logicalRange, priceRange } = viewport;
+  const palette = resolveSeriesPalette(theme);
   const startIdx = Math.max(0, Math.floor(logicalRange.from) - 2);
   const endIdx = Math.min(candleCount - 1, Math.ceil(logicalRange.to) + 2);
   let curCol = -Infinity;
@@ -393,7 +474,7 @@ function renderDenseEnvelopeBars(
   const flush = () => {
     if (curCol === -Infinity || !Number.isFinite(minY) || !Number.isFinite(maxY)) return;
     const isUp = usePrevCloseColor ? lastClose >= prevClose : lastClose >= firstOpen;
-    ctx.fillStyle = isUp ? theme.bull : theme.bear;
+    ctx.fillStyle = isUp ? palette.bullStroke : palette.bearStroke;
     const top = Math.floor(minY);
     const h = Math.max(1, Math.ceil(maxY - minY));
     ctx.fillRect(curCol, top, 1, h);
@@ -459,6 +540,7 @@ function renderOhlcOrHlcBars(
     return;
   }
 
+  const palette = resolveSeriesPalette(theme);
   const effDpr = Math.max(1, viewport.dimensions.dpr || 1);
   const barSpacing = calculateBarSpacing(logicalRange, plotWidth);
   const tickPx = Math.max(2, Math.floor(candleWidth * 0.55 * effDpr));
@@ -476,7 +558,7 @@ function renderOhlcOrHlcBars(
 
     const prevClose = i > 0 ? candleData[(i - 1) * 8 + 5]! : open;
     const isUp = showOpenTick ? close >= open : close >= prevClose;
-    const color = isUp ? theme.bull : theme.bear;
+    const color = isUp ? palette.bullStroke : palette.bearStroke;
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
     const { centerPx } = snapCandleHorizontalGeometry(x, candleWidth, 1.0, barSpacing, effDpr);
@@ -520,6 +602,7 @@ function renderHollowCandles(
     return;
   }
 
+  const palette = resolveSeriesPalette(theme);
   const effDpr = Math.max(1, viewport.dimensions.dpr || 1);
   const barSpacing = calculateBarSpacing(logicalRange, plotWidth);
   const minBodyPx = Math.max(1, Math.round(effDpr));
@@ -536,7 +619,11 @@ function renderHollowCandles(
     }
 
     const prevClose = i > 0 ? candleData[(i - 1) * 8 + 5]! : open;
-    const color = close >= prevClose ? theme.bull : theme.bear;
+    const isBull = close >= prevClose;
+    const strokeColor = isBull ? palette.bullStroke : palette.bearStroke;
+    const fillColor = isBull ? palette.bullFill : palette.bearFill;
+    const wickColor = isBull ? palette.bullWick : palette.bearWick;
+    const borderColor = isBull ? palette.bullBorder : palette.bearBorder;
     const isHollow = close >= open;
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
@@ -571,7 +658,7 @@ function renderHollowCandles(
     const wickX = (centerPx - wickPx * 0.5) / effDpr;
     const wickW = wickPx / effDpr;
 
-    ctx.fillStyle = color;
+    ctx.fillStyle = wickColor;
     if (yHighPx < bodyTopPx) {
       ctx.fillRect(wickX, yHighPx / effDpr, wickW, (bodyTopPx - yHighPx) / effDpr);
     }
@@ -580,7 +667,7 @@ function renderHollowCandles(
     }
 
     if (isHollow && bodyW >= 3 && bodyH >= 3) {
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = strokeColor;
       ctx.lineWidth = strokeCss;
       ctx.strokeRect(
         bodyX + strokeCss * 0.5,
@@ -588,8 +675,23 @@ function renderHollowCandles(
         Math.max(1, bodyW - strokeCss),
         Math.max(1, bodyH - strokeCss),
       );
-    } else {
+    } else if (!isHollow && palette.isMonochrome && fillColor.toLowerCase() === theme.background.toLowerCase()) {
+      ctx.fillStyle = strokeColor;
       ctx.fillRect(bodyX, bodyY, bodyW, Math.max(1, bodyH));
+    } else {
+      ctx.fillStyle = isHollow ? strokeColor : fillColor;
+      ctx.fillRect(bodyX, bodyY, bodyW, Math.max(1, bodyH));
+      if (!isHollow && borderColor && bodyW >= 3 && bodyH >= 3) {
+        const bw = Math.max(1 / effDpr, palette.borderWidth);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = bw;
+        ctx.strokeRect(
+          bodyX + bw * 0.5,
+          bodyY + bw * 0.5,
+          Math.max(0.5 / effDpr, bodyW - bw),
+          Math.max(0.5 / effDpr, bodyH - bw),
+        );
+      }
     }
   }
 }
@@ -615,6 +717,7 @@ function renderColumnsOrHighLow(
     return;
   }
 
+  const palette = resolveSeriesPalette(theme);
   const effDpr = Math.max(1, viewport.dimensions.dpr || 1);
   const barSpacing = calculateBarSpacing(logicalRange, plotWidth);
 
@@ -628,8 +731,16 @@ function renderColumnsOrHighLow(
 
     const prevClose = i > 0 ? candleData[(i - 1) * 8 + 5]! : open;
     const isUp = style === "columns" ? close >= prevClose : close >= open;
-    const baseColor = isUp ? theme.bull : theme.bear;
-    ctx.fillStyle = style === "columns" ? colorToRgba(baseColor, 0.82) : baseColor;
+    const fillColor = isUp ? palette.bullFill : palette.bearFill;
+    const borderColor = isUp ? palette.bullBorder : palette.bearBorder;
+    const fallbackStroke = isUp ? palette.bullStroke : palette.bearStroke;
+    const needsOutline =
+      Boolean(borderColor) || fillColor.toLowerCase() === theme.background.toLowerCase();
+
+    ctx.fillStyle =
+      style === "columns"
+        ? colorToRgba(fillColor, needsOutline ? 0.94 : 0.82)
+        : fillColor;
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
     const { centerPx, bodyPx } = snapCandleHorizontalGeometry(
@@ -642,16 +753,30 @@ function renderColumnsOrHighLow(
     const bx = (centerPx - bodyPx * 0.5) / effDpr;
     const bw = Math.max(1, bodyPx / effDpr);
 
+    let top = 0;
+    let h = 1;
     if (style === "columns") {
       const yClose = priceToScreenY(close, priceRange, mainPlotHeight);
-      const top = Math.max(0, Math.min(mainPlotHeight - 1, yClose));
-      ctx.fillRect(bx, top, bw, Math.max(1, mainPlotHeight - top));
+      top = Math.max(0, Math.min(mainPlotHeight - 1, yClose));
+      h = Math.max(1, mainPlotHeight - top);
     } else {
       const yH = priceToScreenY(high, priceRange, mainPlotHeight);
       const yL = priceToScreenY(low, priceRange, mainPlotHeight);
-      const top = Math.min(yH, yL);
-      const h = Math.max(1, Math.abs(yL - yH));
-      ctx.fillRect(bx, top, bw, h);
+      top = Math.min(yH, yL);
+      h = Math.max(1, Math.abs(yL - yH));
+    }
+
+    ctx.fillRect(bx, top, bw, h);
+    if (needsOutline && bw >= 2 && h >= 2) {
+      const strokeW = Math.max(1 / effDpr, palette.borderWidth || 1);
+      ctx.strokeStyle = borderColor ?? fallbackStroke;
+      ctx.lineWidth = strokeW;
+      ctx.strokeRect(
+        bx + strokeW * 0.5,
+        top + strokeW * 0.5,
+        Math.max(0.5 / effDpr, bw - strokeW),
+        Math.max(0.5 / effDpr, h - strokeW),
+      );
     }
   }
 }

@@ -555,7 +555,7 @@ export function useAuroraEngineSetup(
 
   useEffect(() => {
     updateDomLegend(hudControllerRef.current?.getHoverData() ?? null);
-  }, [candles, updateDomLegend]);
+  }, [candles, rt.theme, updateDomLegend]);
 
   // Setup WebGL2 Pipeline (self-recovers if StrictMode/remount encounters a previously lost canvas context)
   useEffect(() => {

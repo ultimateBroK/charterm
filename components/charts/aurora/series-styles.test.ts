@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { getAuroraTheme } from "./theme";
 import {
+  CHART_APPEARANCE_TEMPLATES,
+  resolveChartTheme,
+} from "@/lib/desk/chart-appearance";
+import {
   CHART_SERIES_STYLES,
   normalizeChartSeriesStyle,
   renderSeriesByStyle,
@@ -138,6 +142,99 @@ describe("AuroraChart series styles", () => {
       const { ctx, fills, strokes, pathOps } = makeMockCtx();
       renderSeriesByStyle(ctx, style, data, count, baseViewport, theme, 16, 478);
       expect(fills.length + strokes.length + pathOps.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("synchronizes all 11 2D styles with monochrome_paper and custom canvas themes without invisible white-on-white strokes", () => {
+    const monoTheme = resolveChartTheme(
+      true,
+      CHART_APPEARANCE_TEMPLATES.monochrome_paper.config,
+    );
+    expect(monoTheme.background).toBe("#ffffff");
+    expect(monoTheme.bull).toBe("#ffffff");
+    expect(monoTheme.livePriceBull).toBe("#111111");
+
+    const count = 6;
+    const data = new Float32Array(count * 8);
+    for (let i = 0; i < count; i++) {
+      const o = 110 + i * 2;
+      const c = i % 2 === 0 ? o + 3 : o - 2;
+      data[i * 8 + 0] = i;
+      data[i * 8 + 1] = 1000 + i * 60;
+      data[i * 8 + 2] = o;
+      data[i * 8 + 3] = Math.max(o, c) + 2;
+      data[i * 8 + 4] = Math.min(o, c) - 2;
+      data[i * 8 + 5] = c;
+      data[i * 8 + 6] = 100;
+      data[i * 8 + 7] = c >= o ? 1 : 0;
+    }
+
+    const trackedStyles: ChartSeriesStyle[] = [
+      "bars",
+      "hollow_candles",
+      "hlc_bars",
+      "line",
+      "line_markers",
+      "step_line",
+      "area",
+      "hlc_area",
+      "baseline",
+      "columns",
+      "high_low",
+    ];
+
+    for (const style of trackedStyles) {
+      const usedStrokes: string[] = [];
+      const usedFills: string[] = [];
+      const ctx = {
+        _fillStyle: "",
+        _strokeStyle: "",
+        get fillStyle() {
+          return this._fillStyle;
+        },
+        set fillStyle(v: string) {
+          this._fillStyle = v;
+        },
+        get strokeStyle() {
+          return this._strokeStyle;
+        },
+        set strokeStyle(v: string) {
+          this._strokeStyle = v;
+        },
+        lineWidth: 1,
+        lineJoin: "miter",
+        lineCap: "butt",
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        rect: () => {},
+        clip: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        arc: () => {},
+        fillRect: () => {
+          if (typeof ctx._fillStyle === "string") usedFills.push(ctx._fillStyle.toLowerCase());
+        },
+        strokeRect: () => {
+          if (typeof ctx._strokeStyle === "string") usedStrokes.push(ctx._strokeStyle.toLowerCase());
+        },
+        fill: () => {
+          if (typeof ctx._fillStyle === "string") usedFills.push(ctx._fillStyle.toLowerCase());
+        },
+        stroke: () => {
+          if (typeof ctx._strokeStyle === "string") usedStrokes.push(ctx._strokeStyle.toLowerCase());
+        },
+        setLineDash: () => {},
+        createLinearGradient: () => ({ addColorStop: () => {} }),
+      } as unknown as CanvasRenderingContext2D;
+
+      renderSeriesByStyle(ctx, style, data, count, baseViewport, monoTheme, 16, 478);
+
+      const nonWhiteDraws = [...usedFills, ...usedStrokes].filter(
+        (c) => c !== "#ffffff" && c !== "rgba(255, 255, 255, 0.94)",
+      );
+      expect(nonWhiteDraws.length).toBeGreaterThan(0);
     }
   });
 });
