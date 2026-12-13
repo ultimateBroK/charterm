@@ -12,14 +12,14 @@ use crate::market::playbook::{run_playbook_pipeline, PlaybookPipelineInput};
 use crate::market::schedule::{is_crypto_symbol, normalize_timeframe, timeframe_ms, to_unix_millis};
 use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
 use crate::market::signal_lifecycle::{
-    compute_signal_r_multiples, decorate_tracked_signal, is_terminal_status, LiveBarLike,
-    TrackedSignalRecord,
+    compute_signal_r_multiples, is_terminal_status, LiveBarLike, TrackedSignalRecord,
 };
 use crate::market::signal_snapshot::{
     build_milestone_snapshot, from_compact_candle_tuples, merge_snapshot_into_bundle,
     ohlc_bars_to_trading_candles, parse_snapshot_bundle, parse_timestamp_any, resample_ohlc_bars,
-    select_panoramic_timeframe, slice_panoramic_window, summarize_snapshot_bundle, TradingCandle,
-    SNAPSHOT_MAX_AUTO_BARS, SNAPSHOT_MAX_MANUAL_BARS, SNAPSHOT_POST_BARS, SNAPSHOT_PRE_BARS,
+    select_panoramic_timeframe, slice_panoramic_window, TradingCandle,
+    SNAPSHOT_MAX_AUTO_BARS, SNAPSHOT_MAX_MANUAL_BARS, SNAPSHOT_MILESTONE_ORDER, SNAPSHOT_POST_BARS,
+    SNAPSHOT_PRE_BARS,
 };
 use crate::state::AppState;
 use axum::extract::{Query, State};
@@ -173,13 +173,20 @@ pub async fn get_desk_playbook(
         .risk_percent
         .filter(|v| v.is_finite() && *v > 0.0)
         .unwrap_or(0.5);
-    let include_backtest = q.mode.as_deref() == Some("audit")
-        || matches!(q.include_backtest.as_deref(), Some("true") | Some("1"));
+    let is_compact = q
+        .mode
+        .as_deref()
+        .is_some_and(|m| m.eq_ignore_ascii_case("compact"))
+        || q.include_backtest
+            .as_deref()
+            .is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "false" | "0"));
+    let include_backtest = !is_compact;
+    let source_key = q.source.as_deref().unwrap_or("default");
     let bypass = matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"))
         || matches!(q.refresh.as_deref(), Some("1") | Some("true"));
 
     let cache_key = format!(
-        "playbook_v2:{symbol}:{tf}:{htf}:{model_str}:{account_balance}:{risk_percent}:{include_backtest}"
+        "playbook_v2:{symbol}:{tf}:{htf}:{model_str}:{account_balance}:{risk_percent}:{include_backtest}:{source_key}"
     );
     if !bypass {
         if let Some(cached) = state.forex_cache.get(&cache_key) {
@@ -507,12 +514,12 @@ pub async fn get_desk_playbook_signals(
             if !missing.is_empty() {
                 let mut changed = false;
                 for (ms_name, cap_at, cap_px, cap_rr, post_b) in missing {
-                    let (pan_tf, auto_up) =
+                    let pan =
                         select_panoramic_timeframe(&record.timeframe, record.confirmed_bar_time, cap_at);
                     let candles = resolve_snapshot_candles_with_fallback(
                         &state,
                         &record,
-                        &pan_tf,
+                        &pan.timeframe,
                         record.confirmed_bar_time,
                         cap_at,
                         ref_entry,
@@ -522,8 +529,8 @@ pub async fn get_desk_playbook_signals(
                         &ms_name,
                         cap_at,
                         &record.timeframe,
-                        &pan_tf,
-                        auto_up,
+                        &pan.timeframe,
+                        pan.auto_upgraded,
                         record.confirmed_bar_time,
                         hold_start_ms,
                         cap_px,
@@ -551,45 +558,70 @@ pub async fn get_desk_playbook_signals(
             }
         }
 
-        let active_capture = if let Some(ref b) = bundle {
-            if req_milestone == "auto" {
-                b.captures.get(&b.latest_milestone)
-            } else if req_milestone != "live" {
-                b.captures.get(&req_milestone)
+        let is_explicit_live = req_milestone.eq_ignore_ascii_case("live");
+        let requested_ms = SNAPSHOT_MILESTONE_ORDER
+            .iter()
+            .find(|m| **m == req_milestone.as_str())
+            .copied();
+        let active_milestone: Option<String> = if is_explicit_live {
+            None
+        } else if let Some(req_m) = requested_ms {
+            if bundle.as_ref().is_some_and(|b| b.captures.contains_key(req_m)) {
+                Some(req_m.to_string())
             } else {
-                None
+                bundle.as_ref().map(|b| b.latest_milestone.clone())
             }
         } else {
-            None
+            bundle.as_ref().map(|b| b.latest_milestone.clone())
+        };
+        let active_capture = active_milestone
+            .as_deref()
+            .and_then(|m| bundle.as_ref().and_then(|b| b.captures.get(m)));
+
+        let hit_end_ms = record
+            .hit_time
+            .as_deref()
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.timestamp_millis())
+            .filter(|t| *t > 0)
+            .unwrap_or(now_ms);
+        let anchor_end_ms = if let Some(cap) = active_capture {
+            cap.captured_at
+        } else if is_terminal_status(&record.status) {
+            hit_end_ms
+        } else {
+            now_ms
+        };
+        let panoramic =
+            select_panoramic_timeframe(&record.timeframe, record.confirmed_bar_time, anchor_end_ms);
+        let is_manual_tf = !req_tf.is_empty() && req_tf != "auto";
+        let resolved_tf = if is_manual_tf {
+            normalize_timeframe(&req_tf)
+        } else {
+            panoramic.timeframe.clone()
         };
 
-        let term = is_terminal_status(&record.status);
-        let mut signal_view = decorate_tracked_signal(&record, Some(term));
-        signal_view.record.snapshot_json = None;
-
         if let Some(cap) = active_capture {
-            if req_tf == "auto" || normalize_timeframe(&req_tf) == cap.timeframe {
+            if !is_manual_tf || resolved_tf == cap.timeframe {
                 let candles = from_compact_candle_tuples(&cap.bars);
                 let mut resp = (
                     StatusCode::OK,
                     Json(json!({
                         "success": true,
                         "data": {
-                            "signal": signal_view,
-                            "candles": candles,
+                            "signalId": record.id,
+                            "symbol": record.symbol,
+                            "baseTimeframe": panoramic.base_timeframe,
                             "timeframe": cap.timeframe,
-                            "baseTimeframe": cap.base_timeframe,
+                            "autoTimeframe": panoramic.timeframe,
                             "autoUpgraded": cap.auto_upgraded,
-                            "truncatedStart": candles.len() >= SNAPSHOT_MAX_AUTO_BARS,
-                            "isFrozen": true,
-                            "activeMilestone": cap.milestone,
-                            "snapshotMeta": {
-                                "capturedAt": cap.captured_at,
-                                "holdDurationMs": cap.hold_duration_ms,
-                                "milestonePrice": cap.milestone_price,
-                                "realizedRr": cap.realized_rr,
-                            },
-                            "snapshot": summarize_snapshot_bundle(record.snapshot_json.as_deref()),
+                            "availableTimeframes": panoramic.available_timeframes,
+                            "activeMilestone": active_milestone,
+                            "isLiveView": false,
+                            "isPersistedCapture": true,
+                            "truncatedStart": false,
+                            "candles": candles,
+                            "bundle": bundle,
                         }
                     })),
                 )
@@ -600,56 +632,32 @@ pub async fn get_desk_playbook_signals(
             }
         }
 
-        let hit_end_ms = record
-            .hit_time
-            .as_deref()
-            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-            .map(|dt| dt.timestamp_millis())
-            .filter(|t| *t > 0)
-            .unwrap_or(now_ms);
-        let (anchor_end_ms, is_frozen_end) = if let Some(cap) = active_capture {
-            (cap.captured_at, true)
-        } else if record.status == "TP1_HIT" && req_milestone != "live" {
-            (record.tp1_hit_at.unwrap_or(now_ms), true)
-        } else if is_terminal_status(&record.status) && req_milestone != "live" {
-            (hit_end_ms, true)
-        } else {
-            (now_ms, false)
-        };
-
-        let is_auto_tf = req_tf.is_empty() || req_tf == "auto";
-        let (target_tf, auto_upgraded) = if is_auto_tf {
-            select_panoramic_timeframe(&record.timeframe, record.confirmed_bar_time, anchor_end_ms)
-        } else {
-            (normalize_timeframe(&req_tf), false)
-        };
+        let is_frozen_end = active_capture.is_some() || is_terminal_status(&record.status);
         let all_candles = resolve_snapshot_candles_with_fallback(
             &state,
             &record,
-            &target_tf,
+            &resolved_tf,
             record.confirmed_bar_time,
             anchor_end_ms,
             ref_entry,
         )
         .await;
-        let post_bars = if active_capture.is_some_and(|c| c.milestone == "TP1_HIT")
-            || (record.status == "TP1_HIT" && req_milestone != "live")
-        {
+        let post_bars = if active_milestone.as_deref() == Some("TP1_HIT") {
             2
         } else {
             SNAPSHOT_POST_BARS
         };
-        let max_bars = if is_auto_tf {
-            SNAPSHOT_MAX_AUTO_BARS
-        } else {
+        let max_bars = if is_manual_tf {
             SNAPSHOT_MAX_MANUAL_BARS
+        } else {
+            SNAPSHOT_MAX_AUTO_BARS
         };
         let sliced = slice_panoramic_window(
             &all_candles,
             record.confirmed_bar_time,
             Some(anchor_end_ms),
             is_frozen_end,
-            Some(&target_tf),
+            Some(&resolved_tf),
             SNAPSHOT_PRE_BARS,
             post_bars,
             max_bars,
@@ -660,21 +668,19 @@ pub async fn get_desk_playbook_signals(
             Json(json!({
                 "success": true,
                 "data": {
-                    "signal": signal_view,
-                    "candles": sliced.candles,
-                    "timeframe": target_tf,
-                    "baseTimeframe": record.timeframe,
-                    "autoUpgraded": auto_upgraded,
+                    "signalId": record.id,
+                    "symbol": record.symbol,
+                    "baseTimeframe": panoramic.base_timeframe,
+                    "timeframe": resolved_tf,
+                    "autoTimeframe": panoramic.timeframe,
+                    "autoUpgraded": !is_manual_tf && panoramic.auto_upgraded,
+                    "availableTimeframes": panoramic.available_timeframes,
+                    "activeMilestone": active_milestone,
+                    "isLiveView": !is_frozen_end,
+                    "isPersistedCapture": false,
                     "truncatedStart": sliced.truncated_start,
-                    "isFrozen": is_frozen_end,
-                    "activeMilestone": active_capture.map(|c| c.milestone.clone()).unwrap_or_else(|| "live".to_string()),
-                    "snapshotMeta": active_capture.map(|c| json!({
-                        "capturedAt": c.captured_at,
-                        "holdDurationMs": c.hold_duration_ms,
-                        "milestonePrice": c.milestone_price,
-                        "realizedRr": c.realized_rr,
-                    })),
-                    "snapshot": summarize_snapshot_bundle(record.snapshot_json.as_deref()),
+                    "candles": sliced.candles,
+                    "bundle": bundle,
                 }
             })),
         )
@@ -740,7 +746,8 @@ fn parse_post_filter(body: &Value) -> ListTrackedSignalsFilter {
         timeframe: body.get("timeframeFilter").and_then(|v| v.as_str()).map(String::from),
         setup: body.get("setupFilter").and_then(|v| v.as_str()).map(String::from),
         execution_model: body
-            .get("executionModelFilter")
+            .get("modelFilter")
+            .or_else(|| body.get("executionModelFilter"))
             .and_then(|v| v.as_str())
             .map(String::from),
         source: body
@@ -839,12 +846,21 @@ pub async fn post_desk_playbook_signals(
             };
 
             let id = body.get("id").and_then(|v| v.as_str()).map(String::from);
-            let symbol = body.get("symbol").and_then(|v| v.as_str()).map(|s| s.to_uppercase());
+            let symbol = body
+                .get("symbol")
+                .and_then(|v| v.as_str())
+                .map(|s| resolve_symbol(s).unwrap_or_else(|| s.to_uppercase()));
             let tf = body
                 .get("timeframe")
                 .or_else(|| body.get("tf"))
                 .and_then(|v| v.as_str())
                 .map(normalize_timeframe);
+            let event_time_ms = body
+                .get("eventTimeMs")
+                .and_then(|v| v.as_f64())
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .map(|v| v.round() as i64)
+                .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
 
             if let (Some(ref sym), Some(ref tf_str)) = (&symbol, &tf) {
                 if let Some((hub_ts, hub_close)) = state.feed_hub.active_candle_close(sym, tf_str) {
@@ -852,22 +868,28 @@ pub async fn post_desk_playbook_signals(
                         let ev_ms = bar_ts.unwrap_or(0);
                         let step_ms = timeframe_ms(tf_str).max(60_000);
                         let max_dev = if is_crypto_symbol(sym) { 0.10 } else { 0.015 };
+                        let diverges = [open, high, low, close]
+                            .into_iter()
+                            .any(|px| (px - hub_close).abs() / hub_close > max_dev);
                         if (ev_ms == 0 || (to_unix_millis(ev_ms) - hub_ts).abs() <= step_ms * 2)
-                            && (close - hub_close).abs() / hub_close > max_dev
+                            && diverges
                         {
                             return api_error(
                                 StatusCode::BAD_REQUEST,
                                 "LIVE_BAR_DIVERGENT",
-                                &format!("Live bar close ({close}) diverges abnormally from active hub quote ({hub_close})"),
+                                &format!("Live bar OHLC diverges abnormally from active hub quote ({hub_close})"),
                             );
                         }
                     }
                 }
             }
 
-            let filter = parse_post_filter(&body);
+            let stats_scope_filter = ListTrackedSignalsFilter {
+                symbol: Some(symbol.clone().unwrap_or_else(|| "ALL".to_string())),
+                timeframe: Some(tf.clone().unwrap_or_else(|| "all".to_string())),
+                ..Default::default()
+            };
             let st = state.clone();
-            let now_ms = chrono::Utc::now().timestamp_millis();
             match tokio::task::spawn_blocking(move || -> Result<Option<Value>, String> {
                 let Some(sig) = evaluate_live_signal_in_db(
                     &st.main_db,
@@ -876,11 +898,11 @@ pub async fn post_desk_playbook_signals(
                     symbol.as_deref(),
                     tf.as_deref(),
                     &live_bar,
-                    now_ms,
+                    event_time_ms,
                 )? else {
                     return Ok(None);
                 };
-                let listed = list_tracked_signals(&st.main_db, &filter)?;
+                let listed = list_tracked_signals(&st.main_db, &stats_scope_filter)?;
                 Ok(Some(json!({ "signal": sig, "stats": listed.stats })))
             })
             .await
@@ -930,8 +952,7 @@ pub async fn post_desk_playbook_signals(
             let filter = parse_post_filter(&body);
 
             let mut cal_cache: HashMap<Vec<String>, Vec<CalendarEvent>> = HashMap::new();
-            let mut series_inputs = Vec::with_capacity(scan_symbols.len());
-
+            let mut per_sym_cal = Vec::with_capacity(scan_symbols.len());
             for sym in &scan_symbols {
                 let mut currs = currencies_for_pair(sym);
                 currs.sort();
@@ -942,53 +963,101 @@ pub async fn post_desk_playbook_signals(
                     cal_cache.insert(currs, ev.clone());
                     ev
                 };
-                let (ltf_res, htf_res) = tokio::join!(
-                    fetch_forex_series(
-                        &state.forex_cache,
-                        &state.candle_db,
-                        &state.gate_rest,
+                per_sym_cal.push((sym.clone(), cal_events));
+            }
+
+            let futs = per_sym_cal.into_iter().map(|(sym, cal_events)| {
+                let st = &state;
+                let tf_c = tf.clone();
+                let htf_c = htf.clone();
+                async move {
+                    let ltf_fresh = fetch_forex_series(
+                        &st.forex_cache,
+                        &st.candle_db,
+                        &st.gate_rest,
                         FetchSeriesParams {
                             symbol: sym.clone(),
-                            timeframe: tf.clone(),
+                            timeframe: tf_c.clone(),
                             lookback_days: None,
                             limit: Some(250),
                             before_ts: None,
                             source: None,
-                            bypass_cache: false,
+                            bypass_cache: true,
                         },
-                    ),
-                    fetch_forex_series(
-                        &state.forex_cache,
-                        &state.candle_db,
-                        &state.gate_rest,
+                    )
+                    .await;
+                    let ltf_res = match ltf_fresh {
+                        Ok(v) => Ok(v),
+                        Err(_) => {
+                            fetch_forex_series(
+                                &st.forex_cache,
+                                &st.candle_db,
+                                &st.gate_rest,
+                                FetchSeriesParams {
+                                    symbol: sym.clone(),
+                                    timeframe: tf_c,
+                                    lookback_days: None,
+                                    limit: Some(250),
+                                    before_ts: None,
+                                    source: None,
+                                    bypass_cache: false,
+                                },
+                            )
+                            .await
+                        }
+                    };
+                    let htf_fresh = fetch_forex_series(
+                        &st.forex_cache,
+                        &st.candle_db,
+                        &st.gate_rest,
                         FetchSeriesParams {
                             symbol: sym.clone(),
-                            timeframe: htf.clone(),
+                            timeframe: htf_c.clone(),
                             lookback_days: None,
                             limit: Some(120),
                             before_ts: None,
                             source: None,
-                            bypass_cache: false,
+                            bypass_cache: true,
                         },
-                    ),
-                );
-                if let Ok(ltf_s) = ltf_res {
-                    series_inputs.push((
-                        sym.clone(),
-                        ltf_s.bars,
-                        htf_res.map(|h| h.bars).unwrap_or_default(),
-                        cal_events,
-                    ));
+                    )
+                    .await;
+                    let htf_res = match htf_fresh {
+                        Ok(v) => Ok(v),
+                        Err(_) => {
+                            fetch_forex_series(
+                                &st.forex_cache,
+                                &st.candle_db,
+                                &st.gate_rest,
+                                FetchSeriesParams {
+                                    symbol: sym.clone(),
+                                    timeframe: htf_c,
+                                    lookback_days: None,
+                                    limit: Some(120),
+                                    before_ts: None,
+                                    source: None,
+                                    bypass_cache: false,
+                                },
+                            )
+                            .await
+                        }
+                    };
+                    ltf_res.ok().map(|ltf_s| {
+                        (sym, ltf_s.bars, htf_res.map(|h| h.bars).unwrap_or_default(), cal_events)
+                    })
                 }
-            }
+            });
+            let series_inputs: Vec<_> = futures_util::future::join_all(futs)
+                .await
+                .into_iter()
+                .flatten()
+                .collect();
 
             let st = state.clone();
             match tokio::task::spawn_blocking(move || -> Result<Value, String> {
                 let now_ms = chrono::Utc::now().timestamp_millis();
                 let mut created_count = 0usize;
-                let mut scanned = 0usize;
+                let mut scanned = Vec::with_capacity(series_inputs.len());
                 for (sym, ltf_bars, htf_bars, cal_events) in series_inputs {
-                    scanned += 1;
                     let report = run_playbook_pipeline(PlaybookPipelineInput {
                         symbol: sym.clone(),
                         timeframe: tf.clone(),
@@ -1017,6 +1086,11 @@ pub async fn post_desk_playbook_signals(
                         if sync.created {
                             created_count += 1;
                         }
+                        scanned.push(json!({
+                            "symbol": sym,
+                            "created": sync.created,
+                            "status": sync.display_signal.as_ref().map(|v| v.record.status.clone()),
+                        }));
                     }
                 }
                 let listed = list_tracked_signals(&st.main_db, &filter)?;

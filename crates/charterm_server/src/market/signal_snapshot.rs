@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const SNAPSHOT_MILESTONE_ORDER: [&str; 4] = ["TP1_HIT", "SL_HIT", "BE_HIT", "TP2_HIT"];
-pub const SNAPSHOT_TF_LADDER: [&str; 5] = ["m5", "m15", "h1", "h4", "d1"];
+pub const SNAPSHOT_TF_LADDER: [&str; 7] = ["m1", "m5", "m15", "m30", "h1", "h4", "d1"];
 pub const SNAPSHOT_PRE_BARS: usize = 10;
 pub const SNAPSHOT_POST_BARS: usize = 6;
 pub const SNAPSHOT_MAX_TRADE_BARS: usize = 48;
@@ -110,26 +110,56 @@ pub fn is_plausible_candle(
     true
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PanoramicSelection {
+    pub base_timeframe: String,
+    pub timeframe: String,
+    pub auto_upgraded: bool,
+    pub available_timeframes: Vec<String>,
+}
+
 pub fn select_panoramic_timeframe(
     base_tf: &str,
     anchor_start_ms: i64,
     anchor_end_ms: i64,
-) -> (String, bool) {
-    let base = normalize_timeframe(base_tf);
-    let end_ms = anchor_end_ms.max(anchor_start_ms);
-    let span_ms = end_ms - anchor_start_ms;
-    let start_idx = SNAPSHOT_TF_LADDER
-        .iter()
-        .position(|t| *t == base)
-        .unwrap_or(0);
-    for (idx, tf) in SNAPSHOT_TF_LADDER.iter().enumerate().skip(start_idx) {
-        let tf_ms = timeframe_ms(tf).max(60_000);
-        let trade_bars = (span_ms as f64 / tf_ms as f64).ceil() as usize + 1;
-        if trade_bars <= SNAPSHOT_MAX_TRADE_BARS || idx == SNAPSHOT_TF_LADDER.len() - 1 {
-            return ((*tf).to_string(), idx > start_idx);
+) -> PanoramicSelection {
+    let norm_base = normalize_timeframe(if base_tf.trim().is_empty() { "m5" } else { base_tf });
+    let base_ms = timeframe_ms(&norm_base).max(60_000);
+    let mut ladder: Vec<String> = vec![norm_base.clone()];
+    for tf in SNAPSHOT_TF_LADDER {
+        if timeframe_ms(tf) > base_ms {
+            ladder.push(tf.to_string());
         }
     }
-    (base, false)
+    let end_ms = anchor_end_ms.max(anchor_start_ms);
+    let span_ms = (end_ms - anchor_start_ms).max(0);
+    let mut chosen_idx = 0usize;
+    for (idx, tf) in ladder.iter().enumerate() {
+        let tf_ms = timeframe_ms(tf).max(60_000);
+        let trade_bars = if span_ms == 0 {
+            1
+        } else {
+            (span_ms as f64 / tf_ms as f64).ceil() as usize
+        }
+        .max(1);
+        chosen_idx = idx;
+        if trade_bars <= SNAPSHOT_MAX_TRADE_BARS {
+            break;
+        }
+    }
+    let chosen_tf = ladder[chosen_idx].clone();
+    let mut available: Vec<String> = ladder.iter().take(5).cloned().collect();
+    if !available.contains(&chosen_tf) {
+        if let Some(last) = available.last_mut() {
+            *last = chosen_tf.clone();
+        }
+    }
+    PanoramicSelection {
+        base_timeframe: norm_base,
+        timeframe: chosen_tf,
+        auto_upgraded: chosen_idx > 0,
+        available_timeframes: available,
+    }
 }
 
 pub fn resample_ohlc_bars(bars: &[CandleBar], target_tf: &str, symbol: &str) -> Vec<CandleBar> {
@@ -466,18 +496,27 @@ mod tests {
     fn test_panoramic_tf_upgrades_for_long_hold_and_preserves_short_hold() {
         let anchor = 1_735_689_600_000_i64; // 2025-01-01T00:00:00Z
         let short_res = select_panoramic_timeframe("m5", anchor, anchor + 20 * 300_000);
-        assert_eq!(short_res.0, "m5");
-        assert!(!short_res.1);
+        assert_eq!(short_res.timeframe, "m5");
+        assert!(!short_res.auto_upgraded);
 
         // 100 M5 bars > SNAPSHOT_MAX_TRADE_BARS (48) -> upgrades to m15 (34 bars <= 48)
         let med_res = select_panoramic_timeframe("m5", anchor, anchor + 100 * 300_000);
-        assert_eq!(med_res.0, "m15");
-        assert!(med_res.1);
+        assert_eq!(med_res.timeframe, "m15");
+        assert!(med_res.auto_upgraded);
 
-        // 400 M5 bars (33h) -> m15 is 133 bars (>48), upgrades to h1 (34 bars <= 48)
+        // 400 M5 bars (33h) -> m15 is 134 (>48), m30 is 67 (>48), upgrades to h1 (34 <= 48)
         let long_res = select_panoramic_timeframe("m5", anchor, anchor + 400 * 300_000);
-        assert_eq!(long_res.0, "h1");
-        assert!(long_res.1);
+        assert_eq!(long_res.timeframe, "h1");
+        assert!(long_res.auto_upgraded);
+        assert!(long_res.available_timeframes.contains(&"m30".to_string()));
+
+        // m1 trade lasting 20 minutes stays m1; 90 minutes upgrades to m5
+        let m1_short = select_panoramic_timeframe("m1", anchor, anchor + 20 * 60_000);
+        assert_eq!(m1_short.timeframe, "m1");
+        assert!(!m1_short.auto_upgraded);
+        let m1_med = select_panoramic_timeframe("m1", anchor, anchor + 90 * 60_000);
+        assert_eq!(m1_med.timeframe, "m5");
+        assert!(m1_med.auto_upgraded);
     }
 
     #[test]

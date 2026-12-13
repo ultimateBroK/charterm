@@ -647,13 +647,12 @@ fn capture_milestone_snapshots_if_needed(
     }
 
     for target in targets {
-        let (panoramic_tf, auto_upgraded) =
-            select_panoramic_timeframe(&next.timeframe, next.confirmed_bar_time, target.captured_at);
+        let pan = select_panoramic_timeframe(&next.timeframe, next.confirmed_bar_time, target.captured_at);
         let candles = resolve_candles_for_signal_snapshot(
             candle_db,
             &next.symbol,
             &next.timeframe,
-            &panoramic_tf,
+            &pan.timeframe,
             next.confirmed_bar_time,
             target.captured_at,
             Some(ref_entry),
@@ -667,8 +666,8 @@ fn capture_milestone_snapshots_if_needed(
             target.milestone,
             target.captured_at,
             &next.timeframe,
-            &panoramic_tf,
-            auto_upgraded,
+            &pan.timeframe,
+            pan.auto_upgraded,
             next.confirmed_bar_time,
             hold_start_ms,
             target.price,

@@ -156,6 +156,12 @@ async fn desk_playbook_and_signals_routes_end_to_end() {
         .await
         .unwrap();
     assert_eq!(snap_ok["success"], true);
+    assert_eq!(snap_ok["data"]["signalId"], sig_id);
+    assert_eq!(snap_ok["data"]["symbol"], "XAUUSD");
+    assert!(snap_ok["data"]["availableTimeframes"].as_array().unwrap().contains(&json!("m30")));
+    assert_eq!(snap_ok["data"]["isLiveView"], true);
+    assert_eq!(snap_ok["data"]["isPersistedCapture"], false);
+    assert!(snap_ok["data"].get("bundle").is_some());
     assert!(!snap_ok["data"]["candles"].as_array().unwrap().is_empty());
 
     // 2. evaluate_live validation & progression (missing liveBar -> 400, off-scale -> safe PENDING)
@@ -208,6 +214,16 @@ async fn desk_playbook_and_signals_routes_end_to_end() {
         .unwrap();
     assert_eq!(tp1_fill["data"]["signal"]["status"], "TP1_HIT");
 
+    // 2c. Re-fetching snapshot after TP1_HIT serves persisted frozen capture bundle cleanly
+    let snap_frozen: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/playbook/signals?action=snapshot&id={sig_id}"))
+        .send().await.unwrap().json().await.unwrap();
+    assert_eq!(snap_frozen["data"]["isPersistedCapture"], true);
+    assert_eq!(snap_frozen["data"]["isLiveView"], false);
+    assert_eq!(snap_frozen["data"]["truncatedStart"], false);
+    assert_eq!(snap_frozen["data"]["activeMilestone"], "TP1_HIT");
+    assert_eq!(snap_frozen["data"]["bundle"]["latestMilestone"], "TP1_HIT");
+
     // 3. Attempting cancel after fill (TP1_HIT, not PENDING) -> 400
     let cancel_after_fill = client
         .post(format!("http://{addr}/api/desk/playbook/signals"))
@@ -231,23 +247,41 @@ async fn desk_playbook_and_signals_routes_end_to_end() {
     assert_eq!(list_json["data"]["signals"].as_array().unwrap().len(), 1);
     assert_eq!(list_json["data"]["stats"]["runningTp2Count"], 1);
 
-    // 5. GET /api/desk/playbook?includeBacktest=false & POST scan_all
-    let pb_resp = client
+    // 5. GET /api/desk/playbook defaults includeBacktest=true and supports includeBacktest=false + scan_all returns array + modelFilter
+    let pb_fast = client
         .get(format!(
             "http://{addr}/api/desk/playbook?symbol=XAUUSD&tf=m5&htf=h4&includeBacktest=false"
         ))
         .send()
         .await
         .unwrap();
-    assert_eq!(pb_resp.status(), reqwest::StatusCode::OK);
-    let pb_json: serde_json::Value = pb_resp.json().await.unwrap();
+    assert_eq!(pb_fast.status(), reqwest::StatusCode::OK);
+    let pb_json: serde_json::Value = pb_fast.json().await.unwrap();
     assert_eq!(pb_json["success"], true);
     assert_eq!(pb_json["data"]["stages"].as_array().unwrap().len(), 8);
     assert_eq!(pb_json["data"]["stage8Audit"]["totalTrades"], 0);
 
+    // Default (omitted includeBacktest) runs backtest so sampleCandles matches 90 seeded bars
+    let pb_default: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/playbook?symbol=XAUUSD&tf=m5&htf=h4&source=default"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(pb_default["success"], true);
+    assert_eq!(pb_default["data"]["stage8Audit"]["sampleCandles"], 90);
+
     let scan_resp: serde_json::Value = client
         .post(format!("http://{addr}/api/desk/playbook/signals"))
-        .json(&json!({ "action": "scan_all", "symbols": ["XAUUSD"], "timeframe": "m5", "htfTimeframe": "h4" }))
+        .json(&json!({
+            "action": "scan_all",
+            "symbols": ["XAUUSD"],
+            "timeframe": "m5",
+            "htf": "h4",
+            "modelFilter": "confirmation"
+        }))
         .send()
         .await
         .unwrap()
@@ -255,5 +289,136 @@ async fn desk_playbook_and_signals_routes_end_to_end() {
         .await
         .unwrap();
     assert_eq!(scan_resp["success"], true);
-    assert_eq!(scan_resp["data"]["scanned"], 1);
+    let scanned_arr = scan_resp["data"]["scanned"].as_array().unwrap();
+    assert_eq!(scanned_arr.len(), 1);
+    assert_eq!(scanned_arr[0]["symbol"], "XAUUSD");
+    // modelFilter='confirmation' excludes our limit_ce TP1_HIT signal
+    assert_eq!(scan_resp["data"]["signals"].as_array().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn evaluate_live_hub_checks_all_ohlc_and_scopes_stats() {
+    use charterm_server::market::aggregator::{CandleSource, M1Bar};
+
+    let drizzle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let main_db = MainDb::open_in_memory(&drizzle).unwrap();
+    let candle_db = CandleDb::open_in_memory().unwrap();
+    let t_open: i64 = 1_796_990_400_000;
+    let m5_bars = mk_playbook_bars(20, t_open - 19 * 300_000, 300_000, 2650.0);
+    candle_db.save_candles_batch("XAUUSD", "m5", &m5_bars, t_open + 600_000).unwrap();
+
+    // Seed an unrelated closed EURUSD signal so global stats != XAUUSD stats
+    let eur_sig = PriceActionSignalOut {
+        symbol: "EURUSD".into(),
+        timeframe: "m15".into(),
+        htf_timeframe: "h4".into(),
+        stance: "buy".into(),
+        setup: "trend_pullback".into(),
+        setup_name_vi: "Hồi quy",
+        setup_name_en: "Trend Pullback",
+        execution_model: "limit_ce",
+        execution_status: "pending",
+        confirmed_bar_time: t_open,
+        entry_price: 1.08,
+        entry_min: 1.079,
+        entry_max: 1.081,
+        stop_loss: 1.07,
+        take_profit1: 1.10,
+        take_profit2: 1.11,
+        rr_ratio: 2.0,
+        invalidation: "SL".into(),
+        invalidation_vi: "SL".into(),
+        lot_size: 0.1,
+        risk_usd: 100.0,
+        risk_percent: 1.0,
+        account_balance: 10_000.0,
+        scorecard: PriceActionScorecard {
+            total_score: 8, max_possible_score: 9, grade: "A", direction: "buy".into(),
+            htf_bias: "bullish".into(), executable: true, suggested_risk_pct: 1.0,
+            action_vi: "Vào", action_en: "Go", items: vec![],
+        },
+        executable: true, notes_vi: vec![], notes_en: vec![], timestamp: t_open, outcome: None, alternatives: None,
+    };
+    sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "EURUSD", timeframe: "m15", signal: &eur_sig, ltf_bars: &[], live_bar: None, now_ms: t_open, main_db: &main_db, candle_db: None,
+    }).unwrap();
+
+    let xau_sig = PriceActionSignalOut {
+        symbol: "XAUUSD".into(), timeframe: "m5".into(), entry_price: 2650.0, entry_min: 2649.0, entry_max: 2651.0,
+        stop_loss: 2640.0, take_profit1: 2670.0, take_profit2: 2680.0, ..eur_sig
+    };
+    let seeded = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD", timeframe: "m5", signal: &xau_sig, ltf_bars: &m5_bars, live_bar: None, now_ms: t_open, main_db: &main_db, candle_db: Some(&candle_db),
+    }).unwrap();
+    let xau_id = seeded.open_signal.unwrap().id;
+
+    let btc_sig = PriceActionSignalOut {
+        symbol: "BTCUSD".into(), timeframe: "m5".into(), entry_price: 90000.0, entry_min: 89900.0, entry_max: 90100.0,
+        stop_loss: 89000.0, take_profit1: 92000.0, take_profit2: 93000.0, ..xau_sig.clone()
+    };
+    let btc_now_ms = chrono::Utc::now().timestamp_millis();
+    let bar_now_ms = (btc_now_ms / 300_000) * 300_000;
+    let btc_seeded = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "BTCUSD", timeframe: "m5", signal: &btc_sig, ltf_bars: &[], live_bar: None, now_ms: bar_now_ms, main_db: &main_db, candle_db: None,
+    }).unwrap();
+    let btc_id = btc_seeded.open_signal.unwrap().id;
+
+    let tmp = std::env::temp_dir();
+    let mut state = AppState::for_test(main_db, candle_db, tmp.clone(), tmp.clone(), tmp);
+    state.gate_rest = GateRestClient::with_base(reqwest::Client::new(), "http://127.0.0.1:1".into());
+    // Subscribe m5 on 24/7 crypto pair BTCUSD so aggregator tracks live m5 candle on any weekday/weekend
+    let _hub_sub = state.feed_hub.subscribe("BTCUSD", "m5", None);
+    state.feed_hub.ingest_m1_bar("BTCUSD", M1Bar {
+        time: bar_now_ms, open: 90000.0, high: 90100.0, low: 89900.0, close: 90000.0, volume: Some(10.0), source: Some(CandleSource::Gate), is_closed: Some(false),
+    }, CandleSource::Gate);
+
+    let app = build_router(Arc::new(state));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    // Spike low wick = 75000 (-16.7% vs hub 90000, beyond crypto 10% limit) while close=90000
+    // AND passed via alias "BTCUSDT" -> must canonicalize to "BTC" and reject 400
+    let wick_spike = client
+        .post(format!("http://{addr}/api/desk/playbook/signals"))
+        .json(&json!({
+            "action": "evaluate_live",
+            "id": btc_id,
+            "symbol": "BTCUSDT",
+            "timeframe": "m5",
+            "liveBar": { "timestamp": bar_now_ms, "open": 90000.0, "high": 90100.0, "low": 75000.0, "close": 90000.0 }
+        }))
+        .send().await.unwrap();
+    assert_eq!(wick_spike.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // Valid bar scopes stats strictly to XAUUSD m5 (totalSignals == 1, NOT 3)
+    let bar_ts = t_open + 300_000;
+    let ok_res: serde_json::Value = client
+        .post(format!("http://{addr}/api/desk/playbook/signals"))
+        .json(&json!({
+            "action": "evaluate_live",
+            "id": xau_id,
+            "symbol": "XAUUSD",
+            "timeframe": "m5",
+            "eventTimeMs": bar_ts + 15_000,
+            "liveBar": { "timestamp": bar_ts, "open": 2652.0, "high": 2653.0, "low": 2651.5, "close": 2652.0 }
+        }))
+        .send().await.unwrap().json().await.unwrap();
+    assert_eq!(ok_res["data"]["stats"]["totalSignals"], 1);
+
+    // Cancel remaining PENDING signal -> CANCELLED (200), repeat -> 400
+    let cancel_ok = client
+        .post(format!("http://{addr}/api/desk/playbook/signals"))
+        .json(&json!({ "action": "cancel", "id": xau_id }))
+        .send().await.unwrap();
+    assert_eq!(cancel_ok.status(), reqwest::StatusCode::OK);
+    let cancel_json: serde_json::Value = cancel_ok.json().await.unwrap();
+    assert_eq!(cancel_json["data"]["signal"]["status"], "CANCELLED");
+
+    let cancel_repeat = client
+        .post(format!("http://{addr}/api/desk/playbook/signals"))
+        .json(&json!({ "action": "cancel", "id": xau_id }))
+        .send().await.unwrap();
+    assert_eq!(cancel_repeat.status(), reqwest::StatusCode::BAD_REQUEST);
 }

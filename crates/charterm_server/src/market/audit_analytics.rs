@@ -225,31 +225,31 @@ fn erfc_approx(x: f64) -> f64 {
 }
 
 fn two_tailed_p_value_from_t(t_abs: f64, df: usize) -> f64 {
-    if !t_abs.is_finite() || df == 0 {
+    if !t_abs.is_finite() || t_abs <= 0.0 || df < 1 {
         return 1.0;
     }
     let d = df as f64;
-    let z = if df >= 30 {
-        t_abs * (1.0 - 1.0 / (4.0 * d))
+    let z = if df >= 2 {
+        (t_abs * (1.0 - 1.0 / (4.0 * d))) / (1.0 + (t_abs * t_abs) / (2.0 * d)).sqrt()
     } else {
-        t_abs / (1.0 + (t_abs * t_abs) / (4.0 * d)).sqrt()
+        t_abs / (1.0 + t_abs * t_abs).sqrt()
     };
     erfc_approx(z.abs() / std::f64::consts::SQRT_2).clamp(0.0, 1.0)
 }
 
 fn classify_sqn(sqn: f64) -> &'static str {
-    if sqn < 1.0 {
-        "poor"
-    } else if sqn < 1.6 {
-        "below_avg"
-    } else if sqn < 2.0 {
-        "average"
-    } else if sqn < 2.5 {
-        "good"
-    } else if sqn < 3.0 {
-        "excellent"
-    } else {
+    if sqn >= 5.0 {
         "superb"
+    } else if sqn >= 3.0 {
+        "excellent"
+    } else if sqn >= 2.5 {
+        "good"
+    } else if sqn >= 2.0 {
+        "average"
+    } else if sqn >= 1.6 {
+        "below_avg"
+    } else {
+        "poor"
     }
 }
 
@@ -815,7 +815,11 @@ mod tests {
 
         let bt = mk_backtest(&[2.5, -1.0, 2.5, -1.0, 1.0, 2.5, -1.0, 2.5]);
         let audit = compute_audit_analytics(&bt);
-        assert!(audit.sqn > 0.0);
+        assert!((audit.sqn - 1.63).abs() < 0.02, "sqn was {}", audit.sqn);
+        assert_eq!(audit.sqn_grade, "below_avg");
+        assert_eq!(classify_sqn(2.2), "average");
+        assert_eq!(classify_sqn(3.5), "excellent");
+        assert!(audit.accuracy.p_value > 0.10 && audit.accuracy.p_value < 0.25, "p was {}", audit.accuracy.p_value);
         assert_eq!(audit.accuracy.end_of_data_count, 0);
         assert_eq!(audit.r_distribution.len(), 5);
         assert_eq!(audit.direction_breakdown.len(), 2);
