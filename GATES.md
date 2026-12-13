@@ -40,10 +40,10 @@ CHECK: ls lib/desk/forecast.ts lib/forex/indicators/kalman.ts lib/forex/indicato
 EXPECT: "No such file" for all 4
 STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
-## Gate 8: Full Bun Test Suite Inventory
-CHECK: bun test
-EXPECT: track exact pass/fail baseline across workspace
-STATUS: MEASURED BASELINE (2,059 tests across 239 files; 2,048 pass, 11 pre-existing non-doc failures tracked for Track 2; 0 docs parity failures)
+## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
+CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
+EXPECT: 0 fail across all 239 TS test files
+STATUS: VERIFIED PASS (2,083 pass, 0 fail across 239 files; tiered into `test:unit`, `test:ui`, `test:docs`, `test:rust`, `test:all`)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build

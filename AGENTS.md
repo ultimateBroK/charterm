@@ -44,8 +44,12 @@
 ```bash
 bun run start:prod                     # Build SPA + Rust release workspace & launch charterm_server
 bun run start:rust                     # Launch ./target/release/charterm_server
-cargo test --workspace --locked        # Rust workspace suite (145 passed, 1 ignored)
-bun test                               # Full Bun suite (2,059 tests across 239 files; 2,048 pass, 11 pre-existing)
+bun run test:all                       # Full TS + Rust suite (0 fail)
+bun run test:unit                      # Pure domain/hook unit tests (lib/, hooks/)
+bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests (components/, src/, toolkit/)
+bun run test:docs                      # Docs, asset & Playbook parity gates
+cargo test --workspace --locked        # Rust workspace suite (7 crates)
+bun test                               # Full Bun suite (2,083 pass, 0 fail across 239 files)
 bun test scripts/verify-docs.test.ts   # Docs & asset parity gate
 bun run test:bun                       # Bun unit tests (risk calc, calendar, interpret, native smc bridge)
 bun run test:forex                     # Forex domain integration suite (alias: test:gate)
