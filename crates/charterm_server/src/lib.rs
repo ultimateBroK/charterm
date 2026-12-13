@@ -32,6 +32,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .post(routes::prefs::update_prefs),
         )
         .route("/api/models", get(routes::models::get_models))
+        .route("/api/chat", post(routes::chat::post_chat))
         .route(
             "/api/desk/cache",
             get(routes::desk_cache::get_cache_stats).delete(routes::desk_cache::delete_cache),

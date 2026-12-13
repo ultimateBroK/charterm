@@ -98,6 +98,9 @@ pub struct AppState {
     pub propr_ws: Arc<crate::propr::ws_hub::ProprWsHub>,
     pub telegram_api_base: String,
     pub telegram_recent_dispatches: Mutex<HashMap<String, (i64, i64)>>,
+    pub ai_key_auth_cache: Mutex<HashMap<String, (bool, i64)>>,
+    pub ai_base_url_override: Option<String>,
+    pub ai_server_key_override: Option<String>,
 }
 
 impl AppState {
@@ -154,6 +157,9 @@ impl AppState {
             propr_ws: Arc::new(crate::propr::ws_hub::ProprWsHub::new()),
             telegram_api_base: "https://api.telegram.org".to_string(),
             telegram_recent_dispatches: Mutex::new(HashMap::new()),
+            ai_key_auth_cache: Mutex::new(HashMap::new()),
+            ai_base_url_override: None,
+            ai_server_key_override: None,
         }
     }
 

@@ -1,4 +1,5 @@
 pub mod candle_stream;
+pub mod chat;
 pub mod desk_cache;
 pub mod desk_calendar;
 pub mod desk_correlation;
