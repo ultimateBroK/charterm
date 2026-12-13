@@ -10,7 +10,9 @@ use crate::market::pa_config::{
 };
 use crate::market::playbook::{run_playbook_pipeline, PlaybookPipelineInput};
 use crate::market::schedule::normalize_timeframe;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams, ForexSeriesData};
+use crate::market::series_fetcher::{
+    fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
+};
 use crate::market::session::build_desk_session;
 use crate::state::AppState;
 use charterm_core::correlation::{compute_correlation_matrix, CorrelationInput, SeriesInput};
@@ -158,10 +160,8 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
         .unwrap_or_else(|| desk_analyze_lookback(&tf))
         .clamp(1, 90);
 
-    let series = match fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let series = match fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: symbol.clone(),
             timeframe: tf.clone(),
@@ -268,10 +268,8 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
         .clamp(1, 60);
 
     let (ltf_res, htf_res) = tokio::join!(
-        fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: symbol.clone(),
                 timeframe: tf.clone(),
@@ -282,10 +280,8 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
                 bypass_cache: false,
             }
         ),
-        fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: symbol.clone(),
                 timeframe: htf_tf.clone(),
@@ -523,10 +519,8 @@ pub async fn run_market_playbook(state: &Arc<AppState>, args: Value) -> ToolExec
 
     let include_backtest = mode == "backtest";
     let (ltf_res, htf_res) = tokio::join!(
-        fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: symbol.clone(),
                 timeframe: tf.clone(),
@@ -537,10 +531,8 @@ pub async fn run_market_playbook(state: &Arc<AppState>, args: Value) -> ToolExec
                 bypass_cache: false,
             }
         ),
-        fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: symbol.clone(),
                 timeframe: htf_tf.clone(),
@@ -656,10 +648,8 @@ pub async fn run_market_compare(state: &Arc<AppState>, args: Value) -> ToolExecu
 
     let mut fetched = Vec::new();
     for sym in raw_syms.iter().take(6) {
-        if let Ok(s) = fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        if let Ok(s) = fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: sym.clone(),
                 timeframe: tf.clone(),

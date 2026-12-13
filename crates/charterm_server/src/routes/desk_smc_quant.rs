@@ -1,5 +1,5 @@
 use crate::market::schedule::normalize_timeframe;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -101,10 +101,8 @@ fn sanitize_backtest_opts(raw: BacktestOptions) -> BacktestOptions {
 }
 
 async fn fetch_quant_bars(state: &AppState, symbol: &str, tf: &str) -> Result<Vec<Bar>, String> {
-    let series = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let series = fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: symbol.to_string(),
             timeframe: tf.to_string(),

@@ -4,7 +4,7 @@ use crate::db::trade_memory_repo::{
 };
 use crate::market::instruments::resolve_symbol;
 use crate::market::pa_config::get_symbol_spec;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::state::AppState;
 use serde::Serialize;
 use std::sync::Arc;
@@ -497,10 +497,8 @@ pub async fn evaluate_pending_memories(state: &Arc<AppState>) -> Vec<TradeMemory
         } else {
             trade.timeframe.clone()
         };
-        let Ok(series) = fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        let Ok(series) = fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: sym.clone(),
                 timeframe: tf,

@@ -18,63 +18,38 @@ const WATCHLIST_PREF_KEY: &str = "desk:watchlist:symbols";
 const DATA_SOURCE_PREF_KEY: &str = "desk:dataSource";
 const MAX_WATCHLIST: usize = 8;
 
-const FOREX_PAIRS: &[&str] = &[
-    "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD",
-    "EURGBP", "EURJPY", "GBPJPY", "XAUUSD", "XAGUSD", "EURCHF", "GBPCHF",
-    "AUDJPY", "CADJPY", "CADCHF", "GBPAUD", "GBPNZD", "XTIUSD", "XBRUSD",
-    "BTCUSD", "ETHUSD", "NAS100", "US30", "US500", "GER40", "UK100",
-    "JPN225", "USIDX",
-];
-
-fn resolve_forex_symbol(input: &str) -> Option<&'static str> {
+fn resolve_watchlist_symbol(input: &str) -> Option<String> {
     let raw = input.trim();
     if raw.is_empty() {
         return None;
     }
-    let upper: String = raw
-        .to_uppercase()
-        .chars()
-        .filter(|c| !matches!(c, ' ' | '/' | '_' | '-'))
-        .collect();
-    if let Some(&exact) = FOREX_PAIRS.iter().find(|&&s| s == upper) {
-        return Some(exact);
-    }
     let lower = raw.to_lowercase();
     match lower.as_str() {
-        "xauusd" | "gold" | "xau" | "xau/usd" | "vàng" | "vang" | "giá vàng" | "gia vang" => return Some("XAUUSD"),
-        "xagusd" | "silver" | "xag" | "bạc" | "bac" | "giá bạc" | "gia bac" => return Some("XAGUSD"),
-        "btcusd" | "bitcoin" | "btc" | "btc/usd" => return Some("BTCUSD"),
-        "ethusd" | "ethereum" | "eth" | "eth/usd" => return Some("ETHUSD"),
-        "usidx" | "dxy" | "usdx" | "dollarindex" | "usd/index" | "đô" | "do" | "đồng đô" | "dong do" => return Some("USIDX"),
-        "dầu" | "dau" | "dầu thô" | "dau tho" | "oil" | "wti" => return Some("XTIUSD"),
-        "brent" => return Some("XBRUSD"),
+        "vàng" | "vang" | "giá vàng" | "gia vang" => return Some("XAUUSD".to_string()),
+        "bạc" | "bac" | "giá bạc" | "gia bac" => return Some("XAGUSD".to_string()),
+        "đô" | "do" | "đồng đô" | "dong do" => return Some("USIDX".to_string()),
+        "dầu" | "dau" | "dầu thô" | "dau tho" => return Some("XTIUSD".to_string()),
+        "bitcoin" => return Some("BTCUSD".to_string()),
+        "ethereum" => return Some("ETHUSD".to_string()),
+        "fiber" => return Some("EURUSD".to_string()),
+        "cable" => return Some("GBPUSD".to_string()),
+        "gopher" => return Some("USDJPY".to_string()),
+        "swissie" => return Some("USDCHF".to_string()),
+        "aussie" => return Some("AUDUSD".to_string()),
+        "loonie" => return Some("USDCAD".to_string()),
+        "kiwi" => return Some("NZDUSD".to_string()),
         _ => {}
     }
-    if upper.starts_with("GOLD") || upper.starts_with("XAU") {
-        return Some("XAUUSD");
-    }
-    if upper.starts_with("SILVER") || upper.starts_with("XAG") {
-        return Some("XAGUSD");
-    }
-    if upper.starts_with("BITCOIN") || upper.starts_with("BTC") {
-        return Some("BTCUSD");
-    }
-    if upper.starts_with("ETHEREUM") || upper.starts_with("ETH") {
-        return Some("ETHUSD");
-    }
-    if let Some(&prefix_hit) = FOREX_PAIRS.iter().find(|&&sym| upper.starts_with(sym)) {
-        return Some(prefix_hit);
-    }
-    None
+    crate::market::instruments::resolve_symbol(raw)
 }
 
 fn normalize_symbols(input: &[String]) -> Vec<String> {
     let mut out = Vec::<String>::new();
     for raw in input {
         for part in raw.split(|c: char| c == ',' || c == ';' || c.is_whitespace()) {
-            if let Some(sym) = resolve_forex_symbol(part) {
-                if !out.iter().any(|s| s == sym) {
-                    out.push(sym.to_string());
+            if let Some(sym) = resolve_watchlist_symbol(part) {
+                if !out.iter().any(|s| s == &sym) {
+                    out.push(sym);
                 }
                 if out.len() >= MAX_WATCHLIST {
                     return out;

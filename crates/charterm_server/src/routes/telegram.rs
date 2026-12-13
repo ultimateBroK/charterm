@@ -5,7 +5,7 @@ use crate::charts::{
 use crate::db::candle_db::CandleBar;
 use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::market::instruments::resolve_symbol;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::mt5::types::Mt5Position;
 use crate::routes::mt5_trade_chart::synthesize_m30_bars;
 use crate::state::AppState;
@@ -50,10 +50,8 @@ async fn fetch_bars_for_symbol_chart(
     fallback_px: f64,
 ) -> (Vec<CandleBar>, String) {
     let canon = resolve_symbol(symbol).unwrap_or_else(|| symbol.to_ascii_uppercase());
-    if let Ok(fetched) = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    if let Ok(fetched) = fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: canon,
             timeframe: "m30".into(),
@@ -328,10 +326,8 @@ pub async fn post_telegram_send_position_charts(
         let mut anchored = Vec::new();
         for p in mock_demo_positions() {
             let canon = resolve_symbol(&p.symbol).unwrap_or_else(|| p.symbol.to_ascii_uppercase());
-            let live_close = fetch_forex_series(
-                &state.forex_cache,
-                &state.candle_db,
-                &state.gate_rest,
+            let live_close = fetch_forex_series_for_state(
+                &state,
                 FetchSeriesParams {
                     symbol: canon,
                     timeframe: "m30".into(),

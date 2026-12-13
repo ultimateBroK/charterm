@@ -5,7 +5,9 @@ use crate::market::pa_config::{
     parse_exec_model, parse_setup_type, setup_metadata,
 };
 use crate::market::schedule::{normalize_timeframe, timeframe_ms};
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams, ForexSeriesData};
+use crate::market::series_fetcher::{
+    fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
+};
 use crate::market::session::build_desk_session;
 use crate::state::AppState;
 use axum::extract::{Query, State};
@@ -673,10 +675,8 @@ pub(crate) async fn fetch_ltf_and_htf(
     source: Option<String>,
     bypass: bool,
 ) -> Result<(ForexSeriesData, Option<ForexSeriesData>), String> {
-    let ltf_fut = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let ltf_fut = fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: symbol.to_string(),
             timeframe: tf.to_string(),
@@ -687,10 +687,8 @@ pub(crate) async fn fetch_ltf_and_htf(
             bypass_cache: bypass,
         },
     );
-    let htf_fut = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let htf_fut = fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: symbol.to_string(),
             timeframe: htf.to_string(),

@@ -1,4 +1,7 @@
+use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct PairMeta {
@@ -15,7 +18,65 @@ pub struct PairInfo {
     pub label: String,
     pub decimals: u32,
     pub is_crypto: bool,
-    pub gate_spot_pair: Option<&'static str>,
+    pub gate_spot_pair: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DynamicInstrumentMeta {
+    pub symbol: String,
+    pub label: String,
+    pub decimals: u32,
+    pub asset_class: String,
+    pub gate_type: Option<String>,
+    pub gate_symbol: Option<String>,
+    pub propr_coin: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GateMarketType {
+    TradFi,
+    Spot,
+}
+
+static DYNAMIC_INSTRUMENTS: OnceLock<RwLock<HashMap<String, DynamicInstrumentMeta>>> =
+    OnceLock::new();
+
+fn dynamic_registry() -> &'static RwLock<HashMap<String, DynamicInstrumentMeta>> {
+    DYNAMIC_INSTRUMENTS.get_or_init(|| RwLock::new(HashMap::new()))
+}
+
+pub fn register_dynamic_instruments(items: Vec<DynamicInstrumentMeta>) {
+    if items.is_empty() {
+        return;
+    }
+    let mut reg = dynamic_registry().write();
+    for mut item in items {
+        let key = item.symbol.trim().to_uppercase();
+        if key.is_empty() {
+            continue;
+        }
+        item.symbol = key.clone();
+        if let Some(existing) = reg.get(&key) {
+            if item.gate_type.is_none() {
+                item.gate_type = existing.gate_type.clone();
+            }
+            if item.gate_symbol.is_none() {
+                item.gate_symbol = existing.gate_symbol.clone();
+            }
+            if item.propr_coin.is_none() {
+                item.propr_coin = existing.propr_coin.clone();
+            }
+        }
+        reg.insert(key, item);
+    }
+}
+
+pub fn get_dynamic_instrument(symbol: &str) -> Option<DynamicInstrumentMeta> {
+    let key = symbol.trim().to_uppercase();
+    if key.is_empty() {
+        return None;
+    }
+    dynamic_registry().read().get(&key).cloned()
 }
 
 pub const DEFAULT_WATCHLIST: &[&str] = &[
@@ -73,11 +134,99 @@ static PAIRS: &[PairMeta] = &[
     PairMeta { symbol: "DOGEUSD", label: "Dogecoin / USD", decimals: 5, is_crypto: true, gate_spot_pair: Some("DOGE_USDT") },
 ];
 
+pub fn is_registered_crypto(symbol: &str) -> bool {
+    let upper = symbol.trim().to_uppercase();
+    if let Some(p) = PAIRS.iter().find(|p| p.symbol == upper) {
+        return p.is_crypto;
+    }
+    if let Some(dyn_meta) = get_dynamic_instrument(&upper) {
+        return dyn_meta.asset_class == "crypto"
+            || dyn_meta.gate_type.as_deref() == Some("spot");
+    }
+    false
+}
+
+pub fn from_gate_spot_pair(pair: &str) -> String {
+    let upper = pair.trim().to_uppercase();
+    let mut parts = upper.splitn(2, '_');
+    let base = parts.next().unwrap_or("");
+    let quote = parts.next().unwrap_or("");
+    if quote == "USDT" || quote == "USD" {
+        format!("{base}USD")
+    } else {
+        format!("{base}{quote}")
+    }
+}
+
+pub fn to_gate_spot_pair(symbol: &str) -> String {
+    let upper = symbol.trim().to_uppercase();
+    if let Some(dyn_meta) = get_dynamic_instrument(&upper) {
+        if dyn_meta.gate_type.as_deref() == Some("spot") {
+            if let Some(gs) = dyn_meta.gate_symbol {
+                return gs;
+            }
+        }
+    }
+    if let Some(p) = PAIRS.iter().find(|p| p.symbol == upper) {
+        if let Some(sp) = p.gate_spot_pair {
+            return sp.to_string();
+        }
+    }
+    let clean: String = upper
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    if clean.contains('_') {
+        return clean;
+    }
+    if let Some(base) = clean.strip_suffix("USDT") {
+        return format!("{base}_USDT");
+    }
+    if let Some(base) = clean.strip_suffix("USD") {
+        if !base.is_empty() {
+            return format!("{base}_USDT");
+        }
+    }
+    format!("{clean}_USDT")
+}
+
 pub fn resolve_symbol(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
     }
+    let upper_raw = trimmed.to_uppercase();
+
+    // 1. Exact match in static PAIRS or dynamic registry (preserves tickers like ETHFIUSD, SUIUSD, NVDA)
+    if PAIRS.iter().any(|p| p.symbol == upper_raw) {
+        return Some(upper_raw);
+    }
+    if let Some(dyn_meta) = get_dynamic_instrument(&upper_raw) {
+        return Some(dyn_meta.symbol);
+    }
+    // Explicit HIP-3 syntax (e.g. xyz:GOLD, para:DRV)
+    if let Some((prefix, ticker)) = upper_raw.split_once(':') {
+        if !prefix.is_empty()
+            && prefix.len() <= 12
+            && prefix.chars().all(|c| c.is_ascii_alphanumeric())
+            && !ticker.is_empty()
+            && ticker.len() <= 20
+            && ticker
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        {
+            return Some(upper_raw);
+        }
+    }
+    // Gate Spot format like SUI_USDT -> SUIUSD
+    if upper_raw.ends_with("_USDT") {
+        let converted = from_gate_spot_pair(&upper_raw);
+        if PAIRS.iter().any(|p| p.symbol == converted) || get_dynamic_instrument(&converted).is_some()
+        {
+            return Some(converted);
+        }
+    }
+
     let before_dot = trimmed.split('.').next().unwrap_or(trimmed);
     let clean: String = before_dot
         .to_uppercase()
@@ -87,11 +236,15 @@ pub fn resolve_symbol(raw: &str) -> Option<String> {
     if clean.is_empty() {
         return None;
     }
-    let stripped = if PAIRS.iter().any(|p| p.symbol == clean) {
+    let stripped = if PAIRS.iter().any(|p| p.symbol == clean)
+        || get_dynamic_instrument(&clean).is_some()
+    {
         clean.as_str()
-    } else if clean.len() > 6 && (clean.ends_with('M') || clean.ends_with('C') || clean.ends_with('I')) {
+    } else if clean.len() > 6
+        && (clean.ends_with('M') || clean.ends_with('C') || clean.ends_with('I'))
+    {
         let prefix = &clean[..clean.len() - 1];
-        if PAIRS.iter().any(|p| p.symbol == prefix) {
+        if PAIRS.iter().any(|p| p.symbol == prefix) || get_dynamic_instrument(prefix).is_some() {
             prefix
         } else {
             clean.as_str()
@@ -129,22 +282,55 @@ pub fn pair_info(symbol: &str) -> PairInfo {
             label: found.label.to_string(),
             decimals: found.decimals,
             is_crypto: found.is_crypto,
-            gate_spot_pair: found.gate_spot_pair,
+            gate_spot_pair: found.gate_spot_pair.map(str::to_string),
         };
     }
-    let decimals = if canonical.contains("JPY") {
-        3
-    } else if canonical.starts_with("XAU") || canonical.starts_with("XPT") || canonical.starts_with("XPD") {
+    if let Some(dyn_meta) = get_dynamic_instrument(&canonical) {
+        let is_crypto = dyn_meta.asset_class == "crypto"
+            || dyn_meta.gate_type.as_deref() == Some("spot");
+        let gate_spot_pair = if is_crypto {
+            dyn_meta
+                .gate_symbol
+                .clone()
+                .or_else(|| Some(to_gate_spot_pair(&dyn_meta.symbol)))
+        } else {
+            None
+        };
+        return PairInfo {
+            symbol: dyn_meta.symbol,
+            label: dyn_meta.label,
+            decimals: dyn_meta.decimals,
+            is_crypto,
+            gate_spot_pair,
+        };
+    }
+    let is_crypto = crate::market::schedule::is_crypto_symbol(&canonical);
+    let decimals = if is_crypto {
         2
-    } else {
+    } else if canonical.contains("JPY") {
+        3
+    } else if canonical.starts_with("XAU")
+        || canonical.starts_with("XPT")
+        || canonical.starts_with("XPD")
+    {
+        2
+    } else if canonical.starts_with("XAG") {
+        3
+    } else if canonical.len() == 6 && canonical.chars().all(|c| c.is_ascii_alphabetic()) {
         5
+    } else {
+        2
     };
     PairInfo {
+        gate_spot_pair: if is_crypto {
+            Some(to_gate_spot_pair(&canonical))
+        } else {
+            None
+        },
         label: canonical.clone(),
         symbol: canonical,
         decimals,
-        is_crypto: false,
-        gate_spot_pair: None,
+        is_crypto,
     }
 }
 
@@ -153,7 +339,41 @@ pub fn all_known_pairs() -> &'static [PairMeta] {
 }
 
 pub fn to_gate_tradfi_symbol(symbol: &str) -> String {
-    resolve_symbol(symbol).unwrap_or_else(|| symbol.trim().to_uppercase())
+    let canonical = resolve_symbol(symbol).unwrap_or_else(|| symbol.trim().to_uppercase());
+    if let Some(dyn_meta) = get_dynamic_instrument(&canonical) {
+        if dyn_meta.gate_type.as_deref() == Some("tradfi") {
+            if let Some(gs) = dyn_meta.gate_symbol {
+                return gs;
+            }
+        }
+    }
+    canonical
+}
+
+pub fn canonicalize_gate_symbol(symbol: &str) -> Option<(GateMarketType, String)> {
+    let canonical = resolve_symbol(symbol)?;
+    if let Some(dyn_meta) = get_dynamic_instrument(&canonical) {
+        if let (Some(gt), Some(gs)) = (dyn_meta.gate_type.as_deref(), dyn_meta.gate_symbol) {
+            return Some((
+                if gt == "spot" {
+                    GateMarketType::Spot
+                } else {
+                    GateMarketType::TradFi
+                },
+                gs,
+            ));
+        }
+    }
+    let info = pair_info(&canonical);
+    if info.is_crypto {
+        Some((
+            GateMarketType::Spot,
+            info.gate_spot_pair
+                .unwrap_or_else(|| to_gate_spot_pair(&canonical)),
+        ))
+    } else {
+        Some((GateMarketType::TradFi, to_gate_tradfi_symbol(&canonical)))
+    }
 }
 
 pub fn round_dec(val: f64, decimals: u32) -> f64 {

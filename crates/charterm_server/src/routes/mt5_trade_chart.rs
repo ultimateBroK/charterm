@@ -4,7 +4,7 @@ use crate::charts::{
 };
 use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
 use crate::market::instruments::resolve_symbol;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::mt5::counterfactual::{evaluate_market_counterfactual, record_counterfactual_to_cache};
 use crate::mt5::types::Mt5HistoryTrade;
 use crate::state::AppState;
@@ -317,10 +317,8 @@ pub async fn get_or_post_mt5_trade_chart(
     }
 
     if real_bars.len() < 15 {
-        if let Ok(fetched) = fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        if let Ok(fetched) = fetch_forex_series_for_state(
+            &state,
             FetchSeriesParams {
                 symbol: canon_sym.clone(),
                 timeframe: "m30".to_string(),

@@ -1,5 +1,7 @@
 use crate::market::aggregator::CandleSource;
+use crate::market::catalog::ensure_source_catalog_loaded;
 use crate::market::feed_hub::PreferredDataSource;
+use crate::market::instruments::{all_known_pairs, get_dynamic_instrument, resolve_symbol};
 use crate::market::schedule::{is_candle_interval_hard_closed, normalize_timeframe, timeframe_ms, to_unix_millis};
 use crate::state::AppState;
 use axum::extract::{Query, State};
@@ -25,7 +27,7 @@ pub async fn get_candle_stream(
     State(state): State<Arc<AppState>>,
     Query(q): Query<CandleStreamQuery>,
 ) -> Response {
-    let symbol = q
+    let raw_sym = q
         .symbol
         .as_deref()
         .map(str::trim)
@@ -46,6 +48,18 @@ pub async fn get_candle_stream(
         Some("auto") => Some(PreferredDataSource::Auto),
         _ => None,
     };
+
+    if get_dynamic_instrument(&raw_sym).is_none()
+        && !all_known_pairs().iter().any(|p| p.symbol == raw_sym)
+    {
+        let cat_src = match preferred {
+            Some(PreferredDataSource::Propr) => "propr",
+            Some(PreferredDataSource::Mt5) => "mt5",
+            _ => "gate",
+        };
+        ensure_source_catalog_loaded(&state, cat_src).await;
+    }
+    let symbol = resolve_symbol(&raw_sym).unwrap_or(raw_sym);
 
     let sub = state.feed_hub.subscribe(&symbol, &timeframe, preferred);
     let step_ms = timeframe_ms(&timeframe);

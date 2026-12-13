@@ -1,7 +1,9 @@
-use crate::market::catalog::build_source_catalog;
+use crate::market::catalog::get_source_symbol_catalog;
 use crate::market::instruments::{pair_info, resolve_symbol, DEFAULT_WATCHLIST, MAX_WATCHLIST};
 use crate::market::schedule::normalize_timeframe;
-use crate::market::series_fetcher::{default_lookback_days, fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{
+    default_lookback_days, fetch_forex_series_for_state, FetchSeriesParams,
+};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -100,7 +102,7 @@ pub async fn get_desk_symbols(
 ) -> Response {
     let source = q.source.unwrap_or_else(|| "gate".to_string());
     let force_refresh = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
-    let catalog = build_source_catalog(&state.forex_cache, &source, force_refresh);
+    let catalog = get_source_symbol_catalog(&state, &source, force_refresh).await;
     let mut resp = (StatusCode::OK, Json(catalog)).into_response();
     resp.headers_mut().insert(
         axum::http::header::CACHE_CONTROL,
@@ -134,10 +136,8 @@ pub async fn get_desk_watchlist(
         join_set.spawn(async move {
             let _permit = sem.acquire().await.ok();
             let info = pair_info(&sym);
-            let row = match fetch_forex_series(
-                &state.forex_cache,
-                &state.candle_db,
-                &state.gate_rest,
+            let row = match fetch_forex_series_for_state(
+                &state,
                 FetchSeriesParams {
                     symbol: sym.clone(),
                     timeframe: tf.clone(),

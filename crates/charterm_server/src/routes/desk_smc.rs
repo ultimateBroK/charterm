@@ -2,7 +2,9 @@ use crate::market::cache::ttl_for_timeframe_ms;
 use crate::market::instruments::resolve_symbol;
 use crate::market::pa_config::{default_htf_for, default_swing_length, desk_analyze_lookback};
 use crate::market::schedule::normalize_timeframe;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams, ForexSeriesData};
+use crate::market::series_fetcher::{
+    fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
+};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -215,10 +217,8 @@ pub async fn get_desk_smc(
         if let Some(ref h) = htf_tf {
             if need_htf {
                 let htf_lb = desk_analyze_lookback(h);
-                return fetch_forex_series(
-                    &state.forex_cache,
-                    &state.candle_db,
-                    &state.gate_rest,
+                return fetch_forex_series_for_state(
+                    &state,
                     FetchSeriesParams {
                         symbol: symbol.clone(),
                         timeframe: h.clone(),
@@ -236,10 +236,8 @@ pub async fn get_desk_smc(
         None
     };
 
-    let ltf_fut = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let ltf_fut = fetch_forex_series_for_state(
+        &state,
         FetchSeriesParams {
             symbol: symbol.clone(),
             timeframe: tf.clone(),

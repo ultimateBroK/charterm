@@ -1,5 +1,7 @@
 use crate::market::indicators::{build_desk_series_indicators, DeskSeriesIndicators};
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams, ForexSeriesData};
+use crate::market::series_fetcher::{
+    fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
+};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -152,10 +154,8 @@ pub async fn get_desk_series(
     let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
         || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
 
-    match fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    match fetch_forex_series_for_state(
+        &state,
         FetchSeriesParams {
             symbol,
             timeframe,

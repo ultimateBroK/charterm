@@ -1,11 +1,12 @@
 use crate::db::candle_db::CandleBar;
-use crate::market::instruments::{pair_info, to_gate_tradfi_symbol};
+use crate::market::instruments::{canonicalize_gate_symbol, pair_info, GateMarketType};
 use crate::market::schedule::{
     is_candle_interval_hard_closed, normalize_timeframe, sanitize_ohlc_values, timeframe_ms,
     to_unix_millis,
 };
 use serde::Deserialize;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::Semaphore;
 
 pub const DEFAULT_GATE_BASE: &str = "https://api.gateio.ws/api/v4";
@@ -112,12 +113,24 @@ impl GateRestClient {
         limit: usize,
     ) -> Result<Vec<CandleBar>, String> {
         let info = pair_info(symbol);
+        let (market_type, gate_sym) = canonicalize_gate_symbol(&info.symbol).unwrap_or_else(|| {
+            if info.is_crypto {
+                (
+                    GateMarketType::Spot,
+                    info.gate_spot_pair
+                        .clone()
+                        .unwrap_or_else(|| format!("{}_USDT", info.symbol)),
+                )
+            } else {
+                (GateMarketType::TradFi, info.symbol.clone())
+            }
+        });
         let tf = normalize_timeframe(timeframe);
         let step_ms = timeframe_ms(&tf).max(60_000);
 
         if let (Some(f), Some(t)) = (from_ms, to_ms) {
             if t > f {
-                let max_bars_per_chunk: i64 = if info.is_crypto && info.gate_spot_pair.is_some() {
+                let max_bars_per_chunk: i64 = if market_type == GateMarketType::Spot {
                     900
                 } else {
                     450
@@ -128,29 +141,19 @@ impl GateRestClient {
                     let mut cursor = f;
                     while cursor < t {
                         let chunk_end = (cursor + span_ms).min(t);
-                        let chunk = if info.is_crypto {
-                            if let Some(spot_pair) = info.gate_spot_pair {
-                                self.fetch_spot_klines(
-                                    spot_pair,
-                                    &tf,
-                                    Some(cursor),
-                                    Some(chunk_end),
-                                    limit,
-                                )
-                                .await?
-                            } else {
-                                self.fetch_tradfi_klines(
-                                    &info.symbol,
-                                    &tf,
-                                    Some(cursor),
-                                    Some(chunk_end),
-                                    limit,
-                                )
-                                .await?
-                            }
+                        let chunk = if market_type == GateMarketType::Spot {
+                            self.fetch_spot_klines(
+                                &gate_sym,
+                                &tf,
+                                Some(cursor),
+                                Some(chunk_end),
+                                limit,
+                            )
+                            .await?
                         } else {
                             self.fetch_tradfi_klines(
                                 &info.symbol,
+                                &gate_sym,
                                 &tf,
                                 Some(cursor),
                                 Some(chunk_end),
@@ -168,14 +171,12 @@ impl GateRestClient {
             }
         }
 
-        if info.is_crypto {
-            if let Some(spot_pair) = info.gate_spot_pair {
-                return self
-                    .fetch_spot_klines(spot_pair, &tf, from_ms, to_ms, limit)
-                    .await;
-            }
+        if market_type == GateMarketType::Spot {
+            return self
+                .fetch_spot_klines(&gate_sym, &tf, from_ms, to_ms, limit)
+                .await;
         }
-        self.fetch_tradfi_klines(&info.symbol, &tf, from_ms, to_ms, limit)
+        self.fetch_tradfi_klines(&info.symbol, &gate_sym, &tf, from_ms, to_ms, limit)
             .await
     }
 
@@ -251,7 +252,8 @@ impl GateRestClient {
 
     async fn fetch_tradfi_klines(
         &self,
-        symbol: &str,
+        canonical_symbol: &str,
+        gate_sym: &str,
         timeframe: &str,
         from_ms: Option<i64>,
         to_ms: Option<i64>,
@@ -260,7 +262,7 @@ impl GateRestClient {
         let tf = normalize_timeframe(timeframe);
         let step_ms = timeframe_ms(&tf);
         if let (Some(f), Some(t)) = (from_ms, to_ms) {
-            if chunk_is_hard_closed(symbol, f, t, step_ms) {
+            if chunk_is_hard_closed(canonical_symbol, f, t, step_ms) {
                 return Ok(Vec::new());
             }
         }
@@ -271,7 +273,6 @@ impl GateRestClient {
             .await
             .map_err(|e| format!("tradfi semaphore closed: {e}"))?;
 
-        let gate_sym = to_gate_tradfi_symbol(symbol);
         let iv = gate_interval(&tf);
         let mut params = vec![("kline_type", iv.to_string())];
         if let (Some(f), Some(t)) = (from_ms, to_ms) {
@@ -282,27 +283,52 @@ impl GateRestClient {
         }
 
         let url = format!("{}/tradfi/symbols/{gate_sym}/klines", self.base_url);
-        let resp = self
-            .http
-            .get(url)
-            .query(&params)
-            .send()
-            .await
-            .map_err(|e| format!("Gate TradFi request failed: {e}"))?;
-        if !resp.status().is_success() {
+        let mut last_err = String::new();
+        let mut val_opt = None;
+        for attempt in 0..3u64 {
+            let resp = match self.http.get(&url).query(&params).send().await {
+                Ok(r) => r,
+                Err(e) => {
+                    last_err = format!("Gate TradFi request failed: {e}");
+                    if attempt < 2 {
+                        tokio::time::sleep(Duration::from_millis(120 + attempt * 200)).await;
+                        continue;
+                    }
+                    return Err(last_err);
+                }
+            };
             let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
-            return Err(format!("Gate TradFi HTTP {status}: {text}"));
-        }
-        let val: serde_json::Value = resp
-            .json()
-            .await
-            .map_err(|e| format!("Gate TradFi parse failed: {e}"))?;
-        if let Some(label) = val.get("label").and_then(|v| v.as_str()) {
-            if !label.is_empty() {
-                return Err(format!("Gate TradFi API error: {label}"));
+            if status.as_u16() == 429 && attempt < 2 {
+                tokio::time::sleep(Duration::from_millis(450 + attempt * 400)).await;
+                continue;
             }
+            if !status.is_success() {
+                let text = resp.text().await.unwrap_or_default();
+                return Err(format!("Gate TradFi HTTP {status}: {text}"));
+            }
+            let val: serde_json::Value = resp
+                .json()
+                .await
+                .map_err(|e| format!("Gate TradFi parse failed: {e}"))?;
+            if let Some(label) = val.get("label").and_then(|v| v.as_str()) {
+                if !label.is_empty() {
+                    if label == "TOO_MANY_REQUESTS" && attempt < 2 {
+                        tokio::time::sleep(Duration::from_millis(450 + attempt * 400)).await;
+                        continue;
+                    }
+                    return Err(format!("Gate TradFi API error: {label}"));
+                }
+            }
+            val_opt = Some(val);
+            break;
         }
+        let val = val_opt.ok_or_else(|| {
+            if last_err.is_empty() {
+                "Gate TradFi request exhausted retries".to_string()
+            } else {
+                last_err
+            }
+        })?;
         let items_val = if val.is_array() {
             val
         } else if let Some(list) = val.get("list") {

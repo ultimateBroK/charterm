@@ -411,6 +411,7 @@ impl ProprWsHub {
         };
         let mut cmd = tokio::process::Command::new(&bridge.cmd);
         cmd.args(&bridge.args)
+            .kill_on_drop(true)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());

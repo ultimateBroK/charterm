@@ -198,3 +198,150 @@ async fn spot_and_tradfi_chunk_large_spans_resample_h2_and_preserve_l2_history()
     assert_eq!(seen_h2.load(Ordering::SeqCst), 0);
     assert!(!h2_res.bars.is_empty());
 }
+
+#[tokio::test]
+async fn refreshes_latest_bars_even_when_sqlite_has_30_plus_bars_and_routes_propr() {
+    use axum::routing::post;
+    use charterm_server::db::candle_db::CandleBar;
+    use charterm_server::db::main_db::MainDb;
+    use charterm_server::market::catalog::{parse_gate_spot_tickers, parse_gate_tradfi_symbols};
+    use charterm_server::market::instruments::{
+        canonicalize_gate_symbol, register_dynamic_instruments, DynamicInstrumentMeta, GateMarketType,
+    };
+    use charterm_server::market::series_fetcher::fetch_forex_series_for_state;
+    use charterm_server::state::AppState;
+
+    // 1. Catalog parsing & dynamic Gate Spot routing for non-hardcoded crypto (e.g. SUIUSD)
+    let tradfi = parse_gate_tradfi_symbols(&[
+        json!({"symbol": "XAUUSD", "category_id": 1, "price_precision": 2, "is_base": true}),
+        json!({"symbol": "XAUUSD1000", "category_id": 1, "price_precision": 2, "is_base": false}),
+        json!({"symbol": "NVDA", "category_id": 2, "price_precision": 2, "is_base": true, "symbol_desc": "NVIDIA Corp."}),
+    ]);
+    assert_eq!(tradfi.len(), 2);
+    let spot = parse_gate_spot_tickers(
+        &[
+            json!({"currency_pair": "SUI_USDT", "quote_volume": "50000000", "last": "3.45"}),
+            json!({"currency_pair": "USDC_USDT", "quote_volume": "90000000", "last": "1.0"}),
+            json!({"currency_pair": "BTC3L_USDT", "quote_volume": "80000000", "last": "12.0"}),
+        ],
+        50,
+    );
+    assert_eq!(spot.len(), 1);
+    assert_eq!(spot[0].symbol, "SUIUSD");
+    register_dynamic_instruments(vec![DynamicInstrumentMeta {
+        symbol: spot[0].symbol.clone(),
+        label: spot[0].label.clone(),
+        decimals: spot[0].decimals,
+        asset_class: "crypto".into(),
+        gate_type: Some("spot".into()),
+        gate_symbol: Some("SUI_USDT".into()),
+        propr_coin: None,
+    }]);
+    assert_eq!(
+        canonicalize_gate_symbol("SUIUSD"),
+        Some((GateMarketType::Spot, "SUI_USDT".to_string()))
+    );
+
+    // 2. Stale SQLite (>30 bars, 1h behind on h1) must still fetch fresh bar from Gate
+    let candle_db = CandleDb::open_in_memory().unwrap();
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let hour_ms = 3_600_000_i64;
+    let cur_hour_ms = (now_ms / hour_ms) * hour_ms;
+    let seed_bars: Vec<CandleBar> = (1..=45)
+        .map(|i| CandleBar {
+            timestamp: cur_hour_ms - (46 - i) * hour_ms,
+            open: 48000.0,
+            high: 48200.0,
+            low: 47900.0,
+            close: 48100.0,
+            volume: 10.0,
+        })
+        .collect();
+    candle_db
+        .save_candles_batch("BTCUSD", "h1", &seed_bars, now_ms)
+        .unwrap();
+
+    let mock_gate = Router::new().route(
+        "/spot/candlesticks",
+        get(move || async move {
+            let t = cur_hour_ms / 1000;
+            (
+                axum::http::StatusCode::OK,
+                Json(json!([
+                    [(t - 3600).to_string(), "10", "48100", "48200", "47900", "48000"],
+                    [t.to_string(), "55", "49123.45", "49200", "48050", "48100"]
+                ])),
+            )
+        }),
+    );
+    let gate_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gate_addr = gate_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(gate_listener, mock_gate).await.unwrap() });
+
+    let http = reqwest::Client::builder().no_proxy().build().unwrap();
+    let gate = GateRestClient::with_base(http, format!("http://{gate_addr}"));
+    let cache = ForexCache::new();
+    let refreshed = fetch_forex_series(
+        &cache,
+        &candle_db,
+        &gate,
+        FetchSeriesParams {
+            symbol: "BTCUSD".to_string(),
+            timeframe: "h1".to_string(),
+            lookback_days: Some(3),
+            limit: Some(46),
+            before_ts: None,
+            source: Some("gate".to_string()),
+            bypass_cache: false,
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(refreshed.source, "gate");
+    assert!((refreshed.bars.last().unwrap().close - 49123.45).abs() < 1e-6);
+
+    // 3. Explicit source="propr" routes to Hyperliquid candleSnapshot & live mark
+    let mock_hl = Router::new().route(
+        "/__hl_info",
+        post(move |Json(body): Json<serde_json::Value>| async move {
+            if body["type"] == "candleSnapshot" {
+                let ts = cur_hour_ms;
+                return Json(json!([
+                    {"t": ts - hour_ms, "o": "3700", "h": "3710", "l": "3695", "c": "3705", "v": "12"},
+                    {"t": ts, "o": "3705", "h": "3712", "l": "3702", "c": "3710", "v": "8"}
+                ]));
+            }
+            Json(json!({ "xyz:GOLD": "3742.5" }))
+        }),
+    );
+    let hl_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hl_addr = hl_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(hl_listener, mock_hl).await.unwrap() });
+
+    let drizzle = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let tmp = std::env::temp_dir();
+    let mut state = AppState::for_test(
+        MainDb::open_in_memory(&drizzle).unwrap(),
+        CandleDb::open_in_memory().unwrap(),
+        tmp.clone(),
+        tmp.clone(),
+        tmp,
+    );
+    state.propr_api_base_override = Some(format!("http://{hl_addr}"));
+    let propr_series = fetch_forex_series_for_state(
+        &state,
+        FetchSeriesParams {
+            symbol: "XAUUSD".to_string(),
+            timeframe: "h1".to_string(),
+            lookback_days: Some(2),
+            limit: Some(50),
+            before_ts: None,
+            source: Some("propr".to_string()),
+            bypass_cache: false,
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(propr_series.source, "propr");
+    assert!((propr_series.bars.last().unwrap().close - 3742.5).abs() < 1e-6);
+}

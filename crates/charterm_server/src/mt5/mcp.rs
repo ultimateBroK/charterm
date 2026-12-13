@@ -472,6 +472,36 @@ impl Mt5McpClient {
         out
     }
 
+    pub async fn get_marketwatch_symbols(&self, endpoint: &str, api_key: &str) -> Vec<String> {
+        let Ok(raw) = self
+            .call_tool(endpoint, api_key, "get_marketwatch_symbols", serde_json::json!({}), 2500)
+            .await
+        else {
+            return Vec::new();
+        };
+        let arr = if let Some(a) = raw.as_array() {
+            Some(a)
+        } else {
+            raw.get("symbols")
+                .or_else(|| raw.get("items"))
+                .or_else(|| raw.get("marketwatch"))
+                .and_then(|v| v.as_array())
+        };
+        let Some(list) = arr else {
+            return Vec::new();
+        };
+        list.iter()
+            .filter_map(|item| {
+                item.as_str()
+                    .or_else(|| item.get("symbol").and_then(|v| v.as_str()))
+                    .or_else(|| item.get("name").and_then(|v| v.as_str()))
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            })
+            .collect()
+    }
+
     pub async fn probe_endpoint(&self, endpoint: &str, api_key: &str) -> McpEndpointStatus {
         let port = parse_port_from_endpoint(endpoint);
         let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);

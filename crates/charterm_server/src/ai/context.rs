@@ -6,7 +6,7 @@ use crate::market::calendar::{
 };
 use crate::market::instruments::{all_known_pairs, pair_info, resolve_symbol};
 use crate::market::schedule::is_us_edt;
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::market::session::{build_desk_session, DeskSessionResponse};
 use crate::state::AppState;
 use charterm_core::support_resistance::{compute_local_atr, SrBar};
@@ -296,10 +296,8 @@ pub async fn build_live_price_snapshot(
             None => None,
         }
     };
-    let series_fut = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let series_fut = fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: sym.clone(),
             timeframe: "m15".to_string(),

@@ -673,11 +673,13 @@ pub async fn propr_request(
 }
 
 pub async fn fetch_propr_live_mark(state: &AppState, symbol: &str) -> Option<f64> {
-    let preset = symbol_map::resolve_propr_asset(symbol);
+    let coin = symbol_map::resolve_hyperliquid_coin_strict(symbol)
+        .unwrap_or_else(|| symbol_map::resolve_propr_asset(symbol).hl_coin);
+    let base = coin.split(':').next_back().unwrap_or(&coin).to_string();
     let ws_marks = state.propr_ws.get_latest_marks();
     if let Some(&px) = ws_marks
-        .get(&preset.hl_coin)
-        .or_else(|| ws_marks.get(&preset.base))
+        .get(&coin)
+        .or_else(|| ws_marks.get(&base))
         .filter(|p| p.is_finite() && **p > 0.0)
     {
         return Some(px);
@@ -688,20 +690,123 @@ pub async fn fetch_propr_live_mark(state: &AppState, symbol: &str) -> Option<f64
         .as_deref()
         .map(|b| format!("{}/__hl_info", b.trim_end_matches('/')))
         .unwrap_or_else(|| HYPERLIQUID_INFO_URL.to_string());
-    let payload = if let Some((dex, _)) = preset.hl_coin.split_once(':') {
+    let payload = if let Some((dex, _)) = coin.split_once(':') {
         json!({ "type": "allMids", "dex": dex })
     } else {
         json!({ "type": "allMids" })
     };
     let resp = state.http.post(url).json(&payload).send().await.ok()?;
     let val: Value = resp.json().await.ok()?;
-    val.get(&preset.hl_coin)
-        .or_else(|| val.get(&preset.base))
+    val.get(&coin)
+        .or_else(|| val.get(&base))
         .and_then(|v| {
             v.as_f64()
                 .or_else(|| v.as_str().and_then(|s| s.parse::<f64>().ok()))
         })
         .filter(|p| p.is_finite() && *p > 0.0)
+}
+
+fn hl_interval(tf: &str) -> &'static str {
+    match crate::market::schedule::normalize_timeframe(tf).as_str() {
+        "m1" => "1m",
+        "m3" => "3m",
+        "m5" => "5m",
+        "m15" => "15m",
+        "m30" => "30m",
+        "h1" => "1h",
+        "h2" => "2h",
+        "h4" => "4h",
+        "h8" => "8h",
+        "h12" => "12h",
+        "d1" => "1d",
+        "w1" => "1w",
+        "mn" => "1M",
+        _ => "1h",
+    }
+}
+
+pub async fn fetch_hyperliquid_klines(
+    state: &AppState,
+    symbol: &str,
+    timeframe: &str,
+    count: usize,
+    before_ts: Option<i64>,
+) -> Result<Vec<crate::db::candle_db::CandleBar>, String> {
+    let Some(coin) = symbol_map::resolve_hyperliquid_coin_strict(symbol) else {
+        return Ok(Vec::new());
+    };
+    let tf = crate::market::schedule::normalize_timeframe(timeframe);
+    let interval = hl_interval(&tf);
+    let step_ms = crate::market::schedule::timeframe_ms(&tf).max(60_000);
+    let count = count.clamp(50, 2000);
+    let end_ms = before_ts
+        .map(|b| (b - 1).max(0))
+        .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
+    let mult = if coin.starts_with("xyz:") { 1.5 } else { 1.1 };
+    let span_ms = ((step_ms as f64) * (count as f64) * mult).ceil() as i64;
+    let start_ms = (end_ms - span_ms).max(0);
+
+    let url = state
+        .propr_api_base_override
+        .as_deref()
+        .map(|b| format!("{}/__hl_info", b.trim_end_matches('/')))
+        .unwrap_or_else(|| HYPERLIQUID_INFO_URL.to_string());
+    let resp = state
+        .http
+        .post(url)
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .timeout(Duration::from_secs(8))
+        .json(&json!({
+            "type": "candleSnapshot",
+            "req": {
+                "coin": coin,
+                "interval": interval,
+                "startTime": start_ms,
+                "endTime": end_ms,
+            }
+        }))
+        .send()
+        .await
+        .map_err(|e| format!("Hyperliquid candleSnapshot request failed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Hyperliquid candleSnapshot HTTP {}", resp.status()));
+    }
+    let arr: Vec<Value> = resp
+        .json()
+        .await
+        .map_err(|e| format!("Hyperliquid candleSnapshot parse failed: {e}"))?;
+
+    let mut bars = Vec::with_capacity(arr.len());
+    for item in arr {
+        let Some(ts) = item.get("t").and_then(|v| v.as_i64()) else {
+            continue;
+        };
+        if ts <= 0 || before_ts.is_some_and(|b| ts >= b) {
+            continue;
+        }
+        let o = to_f64(&item["o"], f64::NAN);
+        let h = to_f64(&item["h"], f64::NAN);
+        let l = to_f64(&item["l"], f64::NAN);
+        let c = to_f64(&item["c"], f64::NAN);
+        let v = to_f64(&item["v"], 0.0).max(0.0);
+        if let Some((ro, rh, rl, rc)) = crate::market::schedule::sanitize_ohlc_values(o, h, l, c) {
+            bars.push(crate::db::candle_db::CandleBar {
+                timestamp: ts,
+                open: ro,
+                high: rh,
+                low: rl,
+                close: rc,
+                volume: v,
+            });
+        }
+    }
+    bars.sort_by_key(|b| b.timestamp);
+    bars.dedup_by_key(|b| b.timestamp);
+    if bars.len() > count {
+        bars = bars.split_off(bars.len() - count);
+    }
+    Ok(bars)
 }
 
 pub async fn fetch_propr_asset_trading_meta(state: &AppState, asset_or_symbol: &str) -> Value {

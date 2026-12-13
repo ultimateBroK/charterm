@@ -64,6 +64,9 @@ pub fn sanitize_ohlc_values(open: f64, high: f64, low: f64, close: f64) -> Optio
 }
 
 pub fn is_crypto_symbol(sym: &str) -> bool {
+    if crate::market::instruments::is_registered_crypto(sym) {
+        return true;
+    }
     let u = sym.trim().to_uppercase().replace(|c: char| !c.is_ascii_alphanumeric() && c != '_', "");
     u.starts_with("BTC")
         || u.starts_with("ETH")
@@ -71,6 +74,16 @@ pub fn is_crypto_symbol(sym: &str) -> bool {
         || u.starts_with("BNB")
         || u.starts_with("XRP")
         || u.starts_with("DOGE")
+        || u.starts_with("SUI")
+        || u.starts_with("ADA")
+        || u.starts_with("AVAX")
+        || u.starts_with("LINK")
+        || u.starts_with("HYPE")
+        || u.starts_with("DOT")
+        || u.starts_with("LTC")
+        || u.starts_with("NEAR")
+        || u.starts_with("UNI")
+        || u.starts_with("AAVE")
         || u.contains("USDT")
 }
 

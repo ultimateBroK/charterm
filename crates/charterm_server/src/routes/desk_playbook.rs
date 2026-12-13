@@ -10,7 +10,7 @@ use crate::market::instruments::resolve_symbol;
 use crate::market::pa_config::{currencies_for_pair, parse_exec_model};
 use crate::market::playbook::{run_playbook_pipeline, PlaybookPipelineInput};
 use crate::market::schedule::{is_crypto_symbol, normalize_timeframe, timeframe_ms, to_unix_millis};
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::market::signal_lifecycle::{
     compute_signal_r_multiples, is_terminal_status, LiveBarLike, TrackedSignalRecord,
 };
@@ -200,10 +200,8 @@ pub async fn get_desk_playbook(
     }
 
     let currs = currencies_for_pair(&symbol);
-    let ltf_fut = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let ltf_fut = fetch_forex_series_for_state(
+        &state,
         FetchSeriesParams {
             symbol: symbol.clone(),
             timeframe: tf.clone(),
@@ -214,10 +212,8 @@ pub async fn get_desk_playbook(
             bypass_cache: bypass,
         },
     );
-    let htf_fut = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    let htf_fut = fetch_forex_series_for_state(
+        &state,
         FetchSeriesParams {
             symbol: symbol.clone(),
             timeframe: htf.clone(),
@@ -379,10 +375,8 @@ async fn resolve_snapshot_candles_with_fallback(
         return local;
     }
 
-    if let Ok(direct) = fetch_forex_series(
-        &state.forex_cache,
-        &state.candle_db,
-        &state.gate_rest,
+    if let Ok(direct) = fetch_forex_series_for_state(
+        state,
         FetchSeriesParams {
             symbol: signal.symbol.clone(),
             timeframe: target_tf.to_string(),
@@ -403,10 +397,8 @@ async fn resolve_snapshot_candles_with_fallback(
 
     let base_tf = normalize_timeframe(&signal.timeframe);
     if normalize_timeframe(target_tf) != base_tf {
-        if let Ok(base_res) = fetch_forex_series(
-            &state.forex_cache,
-            &state.candle_db,
-            &state.gate_rest,
+        if let Ok(base_res) = fetch_forex_series_for_state(
+            state,
             FetchSeriesParams {
                 symbol: signal.symbol.clone(),
                 timeframe: base_tf,
@@ -950,6 +942,12 @@ pub async fn post_desk_playbook_signals(
                 .filter(|v| v.is_finite() && *v > 0.0)
                 .unwrap_or(0.5);
             let filter = parse_post_filter(&body);
+            let scan_source = body
+                .get("source")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(String::from);
 
             let mut cal_cache: HashMap<Vec<String>, Vec<CalendarEvent>> = HashMap::new();
             let mut per_sym_cal = Vec::with_capacity(scan_symbols.len());
@@ -970,18 +968,17 @@ pub async fn post_desk_playbook_signals(
                 let st = &state;
                 let tf_c = tf.clone();
                 let htf_c = htf.clone();
+                let src_c = scan_source.clone();
                 async move {
-                    let ltf_fresh = fetch_forex_series(
-                        &st.forex_cache,
-                        &st.candle_db,
-                        &st.gate_rest,
+                    let ltf_fresh = fetch_forex_series_for_state(
+                        st,
                         FetchSeriesParams {
                             symbol: sym.clone(),
                             timeframe: tf_c.clone(),
                             lookback_days: None,
                             limit: Some(250),
                             before_ts: None,
-                            source: None,
+                            source: src_c.clone(),
                             bypass_cache: true,
                         },
                     )
@@ -989,34 +986,30 @@ pub async fn post_desk_playbook_signals(
                     let ltf_res = match ltf_fresh {
                         Ok(v) => Ok(v),
                         Err(_) => {
-                            fetch_forex_series(
-                                &st.forex_cache,
-                                &st.candle_db,
-                                &st.gate_rest,
+                            fetch_forex_series_for_state(
+                                st,
                                 FetchSeriesParams {
                                     symbol: sym.clone(),
                                     timeframe: tf_c,
                                     lookback_days: None,
                                     limit: Some(250),
                                     before_ts: None,
-                                    source: None,
+                                    source: src_c.clone(),
                                     bypass_cache: false,
                                 },
                             )
                             .await
                         }
                     };
-                    let htf_fresh = fetch_forex_series(
-                        &st.forex_cache,
-                        &st.candle_db,
-                        &st.gate_rest,
+                    let htf_fresh = fetch_forex_series_for_state(
+                        st,
                         FetchSeriesParams {
                             symbol: sym.clone(),
                             timeframe: htf_c.clone(),
                             lookback_days: None,
                             limit: Some(120),
                             before_ts: None,
-                            source: None,
+                            source: src_c.clone(),
                             bypass_cache: true,
                         },
                     )
@@ -1024,17 +1017,15 @@ pub async fn post_desk_playbook_signals(
                     let htf_res = match htf_fresh {
                         Ok(v) => Ok(v),
                         Err(_) => {
-                            fetch_forex_series(
-                                &st.forex_cache,
-                                &st.candle_db,
-                                &st.gate_rest,
+                            fetch_forex_series_for_state(
+                                st,
                                 FetchSeriesParams {
                                     symbol: sym.clone(),
                                     timeframe: htf_c,
                                     lookback_days: None,
                                     limit: Some(120),
                                     before_ts: None,
-                                    source: None,
+                                    source: src_c,
                                     bypass_cache: false,
                                 },
                             )

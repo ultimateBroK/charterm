@@ -97,6 +97,43 @@ pub fn resolve_propr_asset(raw: &str) -> ProprAssetPreset {
     }
 }
 
+pub fn resolve_hyperliquid_coin_strict(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let upper = trimmed.to_ascii_uppercase();
+    if let Some(dyn_meta) = crate::market::instruments::get_dynamic_instrument(&upper) {
+        if let Some(coin) = dyn_meta.propr_coin {
+            return Some(coin);
+        }
+    }
+    for &(asset, base, csym, _, _) in PRESETS {
+        if upper == asset.to_ascii_uppercase() || upper == base || upper == csym {
+            return Some(asset.to_string());
+        }
+    }
+    if let Some(canon) = resolve_symbol(trimmed) {
+        let cu = canon.to_ascii_uppercase();
+        if let Some(dyn_meta) = crate::market::instruments::get_dynamic_instrument(&cu) {
+            if let Some(coin) = dyn_meta.propr_coin {
+                return Some(coin);
+            }
+        }
+        for &(asset, base, csym, _, _) in PRESETS {
+            if cu == csym || cu == base {
+                return Some(asset.to_string());
+            }
+        }
+    }
+    if let Some((prefix, ticker)) = trimmed.split_once(':') {
+        if !prefix.is_empty() && !ticker.is_empty() {
+            return Some(format!("{}:{}", prefix.to_ascii_lowercase(), ticker.to_ascii_uppercase()));
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

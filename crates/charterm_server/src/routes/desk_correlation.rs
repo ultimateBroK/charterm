@@ -1,7 +1,7 @@
 use crate::market::cache::ttl_for_timeframe_ms;
 use crate::market::instruments::{resolve_symbol, DEFAULT_WATCHLIST};
 use crate::market::schedule::{normalize_timeframe, timeframe_ms};
-use crate::market::series_fetcher::{fetch_forex_series, FetchSeriesParams};
+use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -104,10 +104,8 @@ pub async fn get_desk_correlation(
         let tf = tf.clone();
         let source = q.source.clone();
         join_set.spawn(async move {
-            let res = fetch_forex_series(
-                &state.forex_cache,
-                &state.candle_db,
-                &state.gate_rest,
+            let res = fetch_forex_series_for_state(
+                &state,
                 FetchSeriesParams {
                     symbol: sym,
                     timeframe: tf,
