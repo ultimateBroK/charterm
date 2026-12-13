@@ -178,6 +178,7 @@ dependencies = [
 name = "charterm_news"
 version = "0.1.0"
 dependencies = [
+ "charterm_curl",
  "serde",
  "serde_json",
 ]
@@ -189,6 +190,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "charterm_core",
+ "charterm_curl",
  "chrono",
  "flate2",
  "futures-util",
@@ -215,6 +217,7 @@ dependencies = [
 name = "charterm_ws_bridge"
 version = "0.1.0"
 dependencies = [
+ "charterm_curl",
  "serde",
  "serde_json",
 ]
