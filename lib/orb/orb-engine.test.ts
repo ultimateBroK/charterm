@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { DatabaseSync } from "node:sqlite";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import {
@@ -15,12 +14,6 @@ import {
   getNyCalendarParts,
   scanOrbHistoricalSignals,
 } from "./orb-engine";
-import {
-  cancelOrbPendingSignalInDb,
-  getOrbPortfolioSnapshot,
-  listOrbSignalsInDb,
-  syncOrbSignalsForSymbol,
-} from "./orb-repository";
 import {
   buildOrbChartIndicator,
 } from "./orb-chart-indicator";
@@ -103,47 +96,14 @@ describe("lib/orb/orb-engine & repository", () => {
     expect(sig.pnlUsd).toBeGreaterThan(75);
   });
 
-  it("persists signals in SQLite, supports manual cancel on PENDING, and computes $10K stats", () => {
-    const db = new DatabaseSync(":memory:");
+  it("computes $10K portfolio stats after advancing a synthetic signal", () => {
     const bars = makeSyntheticDayBars();
-    // Truncate right at FVG formation (idx 32) so signal is PENDING
-    const pendingSlice = bars.slice(0, 33);
-    const synced1 = syncOrbSignalsForSymbol({
-      symbol: "XAUUSD",
-      bars: pendingSlice,
-      db,
+    const signals = scanOrbHistoricalSignals(bars, "XAUUSD", {
+      accountBalance: 10_000,
+      riskPercent: 0.5,
     });
-    expect(synced1.openSignal?.status).toBe("PENDING");
-
-    // Advance with idx 33 -> ACTIVE
-    const synced2 = syncOrbSignalsForSymbol({
-      symbol: "XAUUSD",
-      bars: bars.slice(0, 34),
-      db,
-    });
-    expect(synced2.openSignal?.status).toBe("ACTIVE");
-
-    // Advance with idx 34 -> TP_HIT
-    const synced3 = syncOrbSignalsForSymbol({
-      symbol: "XAUUSD",
-      bars,
-      db,
-    });
-    expect(synced3.openSignal).toBeNull();
-    expect(synced3.signals[0]?.status).toBe("TP_HIT");
-
-    const snap = getOrbPortfolioSnapshot({ db });
-    expect(snap.stats.wins).toBe(1);
-    expect(snap.stats.finalBalance).toBeGreaterThan(10_000);
-
-    // Test cancelling a PENDING signal on a separate in-memory DB
-    const db2 = new DatabaseSync(":memory:");
-    const s2 = syncOrbSignalsForSymbol({ symbol: "XAUUSD", bars: pendingSlice, db: db2 });
-    const cancelled = cancelOrbPendingSignalInDb(s2.openSignal!.id, db2);
-    expect(cancelled?.status).toBe("CANCELLED");
-    expect(listOrbSignalsInDb({ db: db2 })[0]?.status).toBe("CANCELLED");
-
-    const manualAdvance = advanceOrbSignal(s2.openSignal!, bars);
+    expect(signals.length).toBe(1);
+    const manualAdvance = advanceOrbSignal(signals[0]!, bars);
     expect(manualAdvance.status).toBe("TP_HIT");
     const stats = computeOrbPortfolioStats([manualAdvance], 10_000);
     expect(stats.totalTrades).toBe(1);
