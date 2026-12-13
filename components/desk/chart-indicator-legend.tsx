@@ -326,8 +326,11 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
       <CollapsibleContent
         open={!collapsed}
         keepMountedAfterOpen={true}
-        className="shrink-0 max-h-[min(16rem,42vh)] max-w-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        innerClassName="flex flex-col items-start gap-1 max-w-full"
+        className="shrink-0 max-w-full"
+        innerClassName={cn(
+          "flex flex-col items-start gap-1 max-w-full p-px",
+          configOpen && activeItems.length > 4 && "max-h-[min(10.5rem,30vh)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        )}
       >
         <AnimatePresence initial={false} mode="popLayout">
           {activeItems.map((item) => {

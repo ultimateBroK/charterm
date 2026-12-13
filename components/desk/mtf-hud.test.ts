@@ -159,4 +159,12 @@ describe("MTF HUD Helpers", () => {
     assert.ok(getMtfHudPositionClasses("top-center").includes("-translate-x-1/2"));
     assert.ok(getMtfHudPositionClasses("top-left", { leftOffset: true }).includes("top-[3.75rem]"));
   });
+
+  it("HudPositionGrid switches to relative flow when posMenuOpen is active so bottom tiles never clip", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(path.join(process.cwd(), "components/desk/mtf-hud.tsx"), "utf8");
+    assert.ok(src.includes('? "relative opacity-100 scale-100"'));
+    assert.ok(src.includes(': "absolute inset-0 opacity-0 scale-[0.97] pointer-events-none"'));
+  });
 });

@@ -478,15 +478,15 @@ function MtfHudImpl({
 
       {/* Smooth grid-rows collapsible matrix body */}
       <CollapsibleContent open={isOpen} keepMountedAfterOpen className="relative z-10">
-        <div className="relative">
+        <div className="relative min-h-0">
           {/* Matrix & Session View */}
           <div
             aria-hidden={posMenuOpen || undefined}
             className={cn(
               "transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               posMenuOpen
-                ? "opacity-0 scale-[0.97] pointer-events-none"
-                : "opacity-100 scale-100",
+                ? "absolute inset-0 opacity-0 scale-[0.97] pointer-events-none"
+                : "relative opacity-100 scale-100",
             )}
           >
             {/* Row 2: Compact 5x2 Horizontal Micro-Chips */}
@@ -561,10 +561,10 @@ function MtfHudImpl({
             ariaLabel={isVi ? "Lưới vị trí bảng MTF" : "MTF position grid"}
             onSelect={handleSelectPosition}
             className={cn(
-              "absolute inset-0 p-1.5 transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              "p-1.5 transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               posMenuOpen
-                ? "opacity-100 scale-100"
-                : "opacity-0 scale-[0.97] pointer-events-none",
+                ? "relative opacity-100 scale-100"
+                : "absolute inset-0 opacity-0 scale-[0.97] pointer-events-none",
             )}
           />
         </div>
