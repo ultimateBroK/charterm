@@ -839,3 +839,62 @@ pub async fn evaluate_batch_counterfactuals(
         },
     }
 }
+
+pub async fn record_counterfactual_to_cache(
+    state: Arc<AppState>,
+    trade: Mt5HistoryTrade,
+    outcome: MarketCounterfactualOutcome,
+    close_ts_ms: Option<i64>,
+) {
+    if trade.ticket == 0 {
+        return;
+    }
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let eff_close = close_ts_ms.unwrap_or_else(|| parse_trade_date_ms(&trade.close_time, None));
+    let finalized = outcome.outcome != "NEITHER_HIT"
+        || (eff_close > 0 && now_ms - eff_close >= POST_EXIT_WINDOW_MS);
+    let fp = fingerprint_trade(&trade);
+
+    let _ = tokio::task::spawn_blocking(move || {
+        let mut cache: HashMap<i64, CachedCounterfactualEntry> = state
+            .main_db
+            .kv_get(COUNTERFACTUAL_CACHE_KEY)
+            .ok()
+            .flatten()
+            .and_then(|raw| serde_json::from_str::<HashMap<String, CachedCounterfactualEntry>>(&raw).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(k, v)| {
+                k.parse::<i64>()
+                    .ok()
+                    .filter(|_| v.version == COUNTERFACTUAL_VERSION)
+                    .map(|t| (t, v))
+            })
+            .collect();
+
+        cache.insert(
+            trade.ticket,
+            CachedCounterfactualEntry {
+                version: COUNTERFACTUAL_VERSION,
+                fingerprint: fp,
+                cached_at: now_ms,
+                finalized,
+                outcome,
+            },
+        );
+
+        if cache.len() > MAX_CACHE_ENTRIES {
+            let mut entries: Vec<(i64, CachedCounterfactualEntry)> = cache.into_iter().collect();
+            entries.sort_by_key(|a| std::cmp::Reverse(a.1.cached_at));
+            entries.truncate(MAX_CACHE_ENTRIES);
+            cache = entries.into_iter().collect();
+        }
+        let string_keyed: HashMap<String, CachedCounterfactualEntry> =
+            cache.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        if let Ok(json_str) = serde_json::to_string(&string_keyed) {
+            let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+            let _ = state.main_db.kv_set(COUNTERFACTUAL_CACHE_KEY, &json_str, &now_iso);
+        }
+    })
+    .await;
+}

@@ -84,6 +84,15 @@ pub struct AppState {
     pub tts: Arc<TtsManager>,
     pub interpret_llm_base: Option<String>,
     pub interpret_llm_key: Option<String>,
+    pub gate_api_base: String,
+    pub gate_fx_url: String,
+    pub gate_config_path: PathBuf,
+    pub gate_cache: Mutex<Option<serde_json::Value>>,
+    pub propr_config_path: PathBuf,
+    pub propr_api_base_override: Option<String>,
+    pub propr_cache: Mutex<Option<serde_json::Value>>,
+    pub telegram_api_base: String,
+    pub telegram_recent_dispatches: Mutex<HashMap<String, (i64, i64)>>,
 }
 
 impl AppState {
@@ -95,6 +104,16 @@ impl AppState {
         root_dir: PathBuf,
         http: reqwest::Client,
     ) -> Self {
+        let gate_config_path = std::env::var("GATE_CONFIG_PATH")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root_dir.join("data").join("gate").join("gate-server-config.json"));
+        let propr_config_path = std::env::var("PROPR_CONFIG_PATH")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root_dir.join("data").join("propr").join("propr-server-config.json"));
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
         let feed_hub = MarketFeedHub::new(mt5_worker.clone(), http.clone());
@@ -116,6 +135,15 @@ impl AppState {
             tts,
             interpret_llm_base: None,
             interpret_llm_key: None,
+            gate_api_base: "https://api.gateio.ws/api/v4".to_string(),
+            gate_fx_url: "https://open.er-api.com/v6/latest/USD".to_string(),
+            gate_config_path,
+            gate_cache: Mutex::new(None),
+            propr_config_path,
+            propr_api_base_override: None,
+            propr_cache: Mutex::new(None),
+            telegram_api_base: "https://api.telegram.org".to_string(),
+            telegram_recent_dispatches: Mutex::new(HashMap::new()),
         }
     }
 

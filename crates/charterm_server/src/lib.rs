@@ -1,3 +1,4 @@
+pub mod charts;
 pub mod db;
 pub mod http;
 pub mod market;
@@ -122,6 +123,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route(
             "/api/mt5/strategy-fingerprint",
             get(routes::mt5_fingerprint::get_mt5_strategy_fingerprint),
+        )
+        .route(
+            "/api/mt5/trade-chart",
+            get(routes::mt5_trade_chart::get_or_post_mt5_trade_chart)
+                .post(routes::mt5_trade_chart::get_or_post_mt5_trade_chart),
         )
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
