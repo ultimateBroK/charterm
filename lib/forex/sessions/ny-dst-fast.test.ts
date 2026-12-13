@@ -1,4 +1,4 @@
-import { describe, it, expect } from "../../test-compat";
+import { describe, it, expect } from "bun:test";
 import { nyDstUtcOffsetMinutes, nyMinuteOfDay } from "./silver-bullet";
 
 const referenceIntl = new Intl.DateTimeFormat("en-US", {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "../../../test-compat";
+import { describe, it, expect } from "bun:test";
 import { getVnDayId, getVnDayKey, getVnWeekId, getVnWeekKey } from "./types";
 
 describe("VN Day/Week integer ID parity", () => {

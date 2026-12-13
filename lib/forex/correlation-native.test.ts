@@ -1,4 +1,4 @@
-import { describe, it, expect } from "../test-compat";
+import { describe, it, expect } from "bun:test";
 import type { OhlcBar } from "./analyze";
 import {
   computeCorrelationMatrix,
