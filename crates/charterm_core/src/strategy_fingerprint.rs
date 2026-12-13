@@ -1957,12 +1957,23 @@ pub unsafe extern "C" fn charterm_strategy_fingerprint_binary(
         return err("Missing counts or payload");
     }
     let counts = std::slice::from_raw_parts(counts_ptr, 6);
-    let total_bars: usize = counts.iter().copied().sum();
+    let Some(total_bars) = counts.iter().try_fold(0usize, |acc, &c| acc.checked_add(c)) else {
+        return err("Bar count sum overflow");
+    };
     let flat = if total_bars > 0 {
         if bars_ptr.is_null() {
             return err("Null bars pointer with non-zero counts");
         }
-        std::slice::from_raw_parts(bars_ptr, total_bars * 6)
+        let Some(total_f64) = total_bars.checked_mul(6) else {
+            return err("Total bars buffer overflow");
+        };
+        if total_f64
+            .checked_mul(std::mem::size_of::<f64>())
+            .is_none_or(|bytes| bytes > isize::MAX as usize)
+        {
+            return err("Fingerprint bar buffer exceeds addressable limit");
+        }
+        std::slice::from_raw_parts(bars_ptr, total_f64)
     } else {
         &[]
     };

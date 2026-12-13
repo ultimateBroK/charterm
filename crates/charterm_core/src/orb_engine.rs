@@ -782,7 +782,16 @@ pub unsafe extern "C" fn charterm_orb_scan_binary(
         return err("Null ORB bars pointer");
     }
     let flat = if bar_count > 0 {
-        std::slice::from_raw_parts(bars_ptr, bar_count * BAR_STRIDE)
+        let Some(total_f64) = bar_count.checked_mul(BAR_STRIDE) else {
+            return err("ORB bar count overflow");
+        };
+        if total_f64
+            .checked_mul(std::mem::size_of::<f64>())
+            .is_none_or(|bytes| bytes > isize::MAX as usize)
+        {
+            return err("ORB bar buffer exceeds addressable limit");
+        }
+        std::slice::from_raw_parts(bars_ptr, total_f64)
     } else {
         &[]
     };

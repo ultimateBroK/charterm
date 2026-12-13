@@ -54,7 +54,8 @@ pub fn smc_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
 // ============================================================================
 
 fn json_error(msg: &str) -> *mut c_char {
-    let err_json = format!("{{\"success\":false,\"error\":\"{}\"}}", msg.replace('\"', "\\\""));
+    let escaped = msg.replace('\\', "\\\\").replace('"', "\\\"");
+    let err_json = format!("{{\"success\":false,\"error\":\"{}\"}}", escaped);
     CString::new(err_json).unwrap_or_default().into_raw()
 }
 
