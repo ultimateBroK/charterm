@@ -3,7 +3,7 @@
 # User Guide: Research Desk Overview
 
 > [!TIP]
-> **TL;DR:** Charterm splits your trading day across **5 dedicated hubs** (`/` Terminal, `/macro`, `/portfolio`, `/playbook`, `/chat`), pairs a GPU WebGL2 chart with **6 Pure Price Action presets**, and adds a live **Audio Desk** (9 Playbook sound packs + offline Kokoro/Piper neural voice callouts).
+> **TL;DR:** Charterm splits your trading day across **5 dedicated hubs** (`/` Terminal, `/macro`, `/portfolio`, `/playbook`, `/chat`), pairs a GPU WebGL2 chart with **7 Pure Price Action presets**, and adds a live **Audio Desk** (9 Playbook sound packs + pure-Rust Kokoro/Piper neural voice callouts).
 
 <p align="center">
   <img src="../assets/screens/terminal.png" alt="Charterm Trading Terminal showing WebGL2 AuroraChart, docked drawing toolbar, and Trading Cockpit" width="100%" />
@@ -18,11 +18,11 @@
 
 | Hub | Route | Sub-Views | What Lives Inside |
 | :--- | :--- | :--- | :--- |
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons, Playbook overlay toggle), **6 indicator presets**, docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist sidebar, and Mobile Cockpit Drawer. |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons, Playbook overlay toggle), **7 indicator presets** (incl. `orb_fvg`), docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist sidebar, and Mobile Cockpit Drawer. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | Live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, interactive UTC/UTC+7 timeline scrubber, Economic Calendar (Forex Factory / FXEmpire with stale cache fallback), and Pearson Log-Returns Correlation observatory (2–6 symbols). |
-| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Shared Account Spine, MT5 Live + Prop Firm Reset Guard (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) + 20W `HeatmapChart` / `DayGrid` calendar, **Gate.io Finance** multi-wallet NAV, Stocks/ETF, Dividends & Simple Earn (`?tab=gate`), Trade Journal & Backtest Lab (`TradeChartReviewDialog`, CSV/Markdown export), and **Shadow Audit** (6 behavioral biases + counterfactual equity). |
+| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Shared Account Spine, MT5 Live + **Propr.xyz** Live & ULID Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`) + 20W `HeatmapChart` / `DayGrid` calendar, **Gate.io Finance** multi-wallet NAV, Stocks/ETF, Dividends & Simple Earn (`?tab=gate`), Trade Journal & Backtest Lab (`TradeChartReviewDialog`, CSV/Markdown export), and **Shadow Audit** (6 behavioral biases + counterfactual equity). |
 | **Price Action Playbook** | `/playbook` | `/playbook`<br>`/playbook?tab=pretrade`<br>`/playbook?tab=live`<br>`/playbook?tab=backtest` | Consolidated 4-tab `Inspector` workspace (`H1 → M5`): live 8-Step PA Funnel (`/playbook`), unified 3-column **Pre-Trade Gate** (`?tab=pretrade`; legacy aliases `?tab=scorecard`, `?tab=sizing`), **Live Signals** tracker (`?tab=live`), and **100-Trade Backtest** MAE/MFE audit (`?tab=backtest`; legacy alias `?tab=audit`). |
-| **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), Solo or Swarm committee mode, DeepSeek (`deepseek-flash`, thinking ON) / LM Studio local, slash commands (`/pn`, `/plan`, `/news`, `/session`), PanelUI `Message` + reasoning-token `Usage` ring, 17 grounded server tools, and `trade_memory`. |
+| **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), Solo or Swarm committee mode, DeepSeek (`deepseek-flash`, thinking ON) / LM Studio local, unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **13 unified server tools**, and `trade_memory`. |
 
 <details>
 <summary><b>Legacy 308 Redirects (<code>src/routes/$.tsx</code>)</b></summary>
@@ -56,9 +56,9 @@
 - **Watchlist Sidebar**: Toggle left watchlist panel or open full multi-pair view at `/?tab=watchlist` (edits persist to SQLite `kv` key `desk:watchlist:symbols`, max 8 symbols; reset via `bun run db:clean`).
 - **Candle Countdown (`CandleCountdownBadge`)**: Live timer to current bar close.
 
-### 2.3 All 6 Indicator Presets (`lib/desk/indicator-profiles.ts`)
+### 2.3 All 7 Indicator Presets (`lib/desk/indicator-profiles.ts`)
 
-Presets separate trading lenses across **11 overlay keys** (`sr`, `structure`, `ob`, `liq`, `htf`, `kz`, `mtf_dash`, `ema`, `vwap`, `pp`, `breaks`) stored in local preferences (`breaks` can be toggled independently from `ChartMarketStatusBadge` without switching the active preset to custom):
+Presets separate trading lenses across **12 overlay keys** (`sr`, `structure`, `ob`, `liq`, `htf`, `kz`, `orb_fvg`, `mtf_dash`, `ema`, `vwap`, `pp`, `breaks`) stored in local preferences (`breaks` can be toggled independently from `ChartMarketStatusBadge` without switching the active preset to custom):
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
@@ -67,7 +67,8 @@ Presets separate trading lenses across **11 overlay keys** (`sr`, `structure`, `
 | `smc_core` | Chuyên SMC / SMC Core | Market structure (`BOS/CHoCH/MSS` + `EQ 50%`) + fresh OB/BB/FVG + Liquidity Sweeps + Killzone boxes |
 | `price_structure` | Chuyên Cấu Trúc Giá / Price Structure | Market structure (`BOS/CHoCH` + `EQ 50%`) + HTF levels (`PDH/PDL`, `PWH/PWL`) + `MtfHud` |
 | `xau_session_edge` | Chuyên Vàng (XAUUSD) / Gold Session & Flip | Research-backed Gold combo: ATR S/R Flip + HTF (`PDH/PDL`) + Liquidity Sweeps + Asia `Q25-/Q75+` Killzones |
-| `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all 11 overlays off) |
+| `orb_fvg` | NY ORB(30m) + FVG Orderflow | Pure NY Opening Range (30m) + Fair Value Gap without S/R clutter |
+| `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all 12 overlays off) |
 
 ### 2.4 Docked Drawing Toolbar, Vela Bar Replay, Playbook Overlay & Bottom Dock
 - **Docked Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`, terminal header)**: Localized labels, OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), and **8 tools**: `cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`.
@@ -111,7 +112,7 @@ Charterm routes sequential audio cues and optional local AI voice callouts throu
 | `studio` | Studio Pro | Clean resonant studio crystal chimes | Playbook |
 | `meme` | Meme Pack | Retro 8-bit cues (Alert `!`, Mario Coin, Level Up, Airhorn, Sad Trombone) | Playbook |
 
-**Local Neural TTS Voices (`/api/audio/tts` via `scripts/tts_worker.py` with PCM loudness mastering):**
+**Local Neural TTS Voices (`/api/audio/tts` via pure-Rust `crates/charterm_tts` NDJSON daemon with `libonnxruntime` + `libespeak-ng`):**
 - **English (`kokoro-onnx`)**: `af_heart` (US F), `am_michael` (US M), `bm_george` (UK M), `af_bella` (US F).
 - **Vietnamese (`piper-tts`, offline)**: `vi_VN-vais1000-medium` (VN F).
 

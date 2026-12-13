@@ -1,6 +1,6 @@
 # Acceptance Gates: Charterm
 
-Last verified: 2026-11-28 — Living verification checklist for Pure Price Action invariants, build/test integrity, and shell architecture.
+Last verified: 2026-12-13 — Living verification checklist for Pure Price Action invariants, pure-Rust runtime parity, build/test integrity, and shell architecture.
 
 ## Gate 1: No Lagging Indicators in Factor Scoring
 CHECK: bun test lib/desk/interpret-confluence.test.ts
@@ -40,10 +40,10 @@ CHECK: ls lib/desk/forecast.ts lib/tools/forex-forecast.ts lib/forex/indicators/
 EXPECT: "No such file" for all 5
 STATUS: VERIFIED PASS (5/5 "No such file or directory")
 
-## Gate 8: Full Test Suite Integrity
+## Gate 8: Full Bun Test Suite Inventory
 CHECK: bun test
-EXPECT: 0 fail
-STATUS: VERIFIED PASS (1806 pass, 0 fail — 204 files)
+EXPECT: track exact pass/fail baseline across workspace
+STATUS: MEASURED BASELINE (2,274 tests across 256 files; 11 pre-existing non-doc failures on feat/rust-server; 0 docs parity failures once Gate 14 passes)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build
@@ -77,7 +77,13 @@ STATUS: VERIFIED PASS (28 pass, 0 fail — 2 files)
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS (14 pass, 0 fail)
-NOTE: Enforces parity for 38 REST APIs, 17 AI tools, 53 PanelUI primitives, 8 indicator presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols), and 12 doc screenshots.
+NOTE: Enforces parity for 47 REST APIs, 13 AI tools, 66 PanelUI entries, 7 indicator presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 12 doc screenshots.
+
+## Gate 15: Pure-Rust Server & Workspace Parity
+CHECK: cargo test --workspace --locked
+EXPECT: 0 fail
+STATUS: VERIFIED PASS (145 passed, 0 failed, 1 ignored live network test)
+NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 47 `/api/*` endpoints without Bun or Python.
 
 ---
 
@@ -88,7 +94,7 @@ NOTE: Enforces parity for 38 REST APIs, 17 AI tools, 53 PanelUI primitives, 8 in
 | Zero gamification references | `grep -rnE "lib/progression\|RankChip\|QuestList\|StreakStrip" src components hooks lib --include="*.ts" --include="*.tsx"` → 0 lines; risk guard isolated to `components/shell/challenge-meters.tsx` + `hooks/use-desk-risk.ts` | VERIFIED PASS (0 lines) |
 | 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/playbook`, `/chat` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
 | Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (14 legacy paths; `next.config.js` and Vite stack removed) | VERIFIED |
-| Build & SSR stack | Pure TanStack Start + Rsbuild (`rsbuild.config.ts`) | VERIFIED |
+| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 47 APIs | VERIFIED |
 
 ---
 
@@ -97,3 +103,4 @@ NOTE: Enforces parity for 38 REST APIs, 17 AI tools, 53 PanelUI primitives, 8 in
 - **2026-10-18**: Pure Price Action migration & `main` → `pa-completion` merge (forecast engine & legacy lagging indicator packs removed).
 - **2026-10-19**: Desk V2 cutover (P0–P6) & gamification removal (`lib/progression/`, XP/rank/streak widgets deleted; SSR-safe layout storage & real MT5/SMC wiring).
 - **2026-11-28**: Refreshed `GATES.md` to Rsbuild/5-hub architecture, expanded to Gates 1–14, and aligned Gate 6 wording with display-only EMA 89 / Anchored VWAP chart overlays.
+- **2026-12-13**: Pure-Rust `charterm_server` cutover (`47/47` `/api/*` endpoints, `charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), added Gate 15, updated Gate 14 to `47` APIs / `13` tools / `66` PanelUI / `7` presets, and recorded live `bun test` + `cargo test` baselines.

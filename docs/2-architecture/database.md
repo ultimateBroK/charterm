@@ -3,7 +3,7 @@
 # Architecture: Dual SQLite Database
 
 > [!TIP]
-> **TL;DR:** Charterm isolates high-frequency OHLC candle writes (`data/market-history.sqlite`) from application state, AI memory, and no-repaint signal tracking (`data/charterm.sqlite`). Both run `node:sqlite` in WAL mode with a 200-statement LRU prepared-statement cache.
+> **TL;DR:** Charterm isolates high-frequency OHLC candle writes (`data/market-history.sqlite`) from application state, AI memory, and no-repaint signal tracking (`data/charterm.sqlite`). Production (`charterm_server`) accesses both via bundled `rusqlite` in WAL mode with a 300s periodic checkpoint, while TS dev/tests use `node:sqlite` + Drizzle ORM with a 200-statement LRU cache.
 
 ---
 
@@ -11,18 +11,19 @@
 
 ```mermaid
 flowchart LR
-    subgraph MainDB["1. Main App DB — data/charterm.sqlite (Drizzle ORM · WAL)"]
+    subgraph MainDB["1. Main App DB — data/charterm.sqlite (WAL)"]
         KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
         MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
         SIG["trading_signals (47 cols)<br/>5-Col No-Repaint Unique Index · Milestone Snapshots"]
         GATE["gate_equity_snapshots (13 cols)<br/>5-Min Buckets · Multi-Wallet NAV"]
+        ORB["orb_fvg_signals (31 cols)<br/>NY ORB(30m) + FVG Lifecycle"]
     end
 
     subgraph CandleDB["2. Dedicated Candle DB — data/market-history.sqlite (WAL)"]
         OHLC["historical_candles<br/>PK (symbol, timeframe, timestamp)<br/>Index idx_candles_range<br/>Auto :memory: in tests"]
     end
 
-    APP["TanStack Start Server + 200-Stmt WeakMap LRU Cache"] --> MainDB
+    APP["charterm_server (rusqlite WAL) / TS Dev (node:sqlite + 200-Stmt LRU)"] --> MainDB
     FEED["MarketFeedHub + SSE Stream + Sanitizer"] --> CandleDB
 ```
 
@@ -66,6 +67,12 @@ stateDiagram-v2
 - **Indexes**:
   - `UNIQUE(account_uid, bucket_minute)` (`gate_equity_uid_bucket_idx`) — deduplicates 5-minute snapshot buckets per Gate.io UID.
   - `INDEX(account_uid, recorded_at)` (`gate_equity_recorded_idx`).
+
+### 2.5 `orb_fvg_signals` (31 Columns — `crates/charterm_server/src/db/orb_repo.rs` & `lib/orb/orb-repository.ts`)
+- **Columns**: `id`, `symbol`, `timeframe`, `session_date`, `or_high`, `or_low`, `fvg_top`, `fvg_bottom`, `confirmed_bar_time`, `stance`, `entry_price`, `stop_loss`, `take_profit`, `rr_ratio`, `risk_percent`, `risk_usd`, `lot_size`, `account_balance`, `status` (`PENDING`, `ACTIVE`, `TP_HIT`, `SL_HIT`, `INVALIDATED`, `EXPIRED`, `CANCELLED`), `bars_elapsed`, `max_pending_bars`, `entry_filled_at`, `entry_filled_price`, `current_price`, `exit_at`, `exit_price`, `realized_rr`, `pnl_usd`, `invalidation_reason`, `created_at`, `updated_at`.
+- **Indexes**:
+  - `UNIQUE(symbol, timeframe, confirmed_bar_time)` (`idx_orb_signals_unique_bar`) — prevents duplicate ORB+FVG signals on the same confirmed bar.
+  - `INDEX(status, session_date)` (`idx_orb_signals_status`).
 
 ---
 
