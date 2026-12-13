@@ -5,8 +5,8 @@
 # + 24/7 MT5/Telegram monitoring. The desktop app entry is installed by the user
 # via the Chrome PWA ("Install Charterm" from http://localhost:3000).
 #
-# Mode (CHARTERM_MODE): "dev" (default) runs `rsbuild dev` with HMR so code edits
-# reflect instantly; "prod" builds + runs `bun run start` (production server).
+# Mode (CHARTERM_MODE): "dev" (default) runs `bun run dev` (`charterm_server :3001` + `rsbuild dev`
+# HMR :3000); "prod" builds + runs `bun run start` (`./target/release/charterm_server`).
 #
 # Usage:
 #   bash scripts/setup-deploy.sh [PROJECT_DIR]          # dev mode (default)
@@ -32,37 +32,8 @@ command -v "$BUN" >/dev/null 2>&1 || { echo "ERROR: bun not found (install: http
 command -v systemctl >/dev/null 2>&1 || { echo "ERROR: systemd not available (user services required)."; exit 1; }
 command -v curl >/dev/null 2>&1 || { echo "ERROR: curl not found."; exit 1; }
 
-# --- 1. instrumentation.ts (24/7 MT5 worker bootstrap) ----------------------
-if [ -f "$PROJECT/instrumentation.ts" ]; then
-  echo "==> instrumentation.ts already present, keeping it"
-else
-  echo "==> Creating instrumentation.ts"
-  cat > "$PROJECT/instrumentation.ts" <<'TS'
-/**
- * instrumentation.ts — runs once when the TanStack Start server boots (Node.js runtime).
- * Starts the MT5 background worker (MCP polling + Telegram alerts) at server
- * start so monitoring runs 24/7 even before any browser opens the app. Config
- * comes from .data/mt5-server-config.json (single source of truth).
- */
-export async function register() {
-  try {
-    const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =
-      await Promise.all([
-        import("./lib/mt5/runtime-config"),
-        import("./lib/mt5/background-worker"),
-      ]);
-    const cfg = loadRuntimeMcpConfig();
-    const telegramConfigStr = cfg.telegramConfig
-      ? JSON.stringify(cfg.telegramConfig)
-      : "";
-    await ensureMt5BackgroundWorkerStarted(cfg.endpoint, cfg.apiKey, telegramConfigStr);
-    console.log("[instrumentation] MT5 background worker started (24/7 monitoring)");
-  } catch (e) {
-    console.error("[instrumentation] failed to start MT5 background worker:", e);
-  }
-}
-TS
-fi
+# --- 1. Single-Rust backend note (charterm_server starts MT5 worker natively) ---
+echo "==> Using pure-Rust charterm_server (native MT5/Telegram worker)"
 
 # --- 2. systemd user service -----------------------------------------------
 SERVICE_DIR="$HOME_DIR/.config/systemd/user"
@@ -72,11 +43,11 @@ SERVICE="$SERVICE_DIR/charterm.service"
 if [ "$MODE" = "prod" ]; then
   EXEC="$BUN run start"
   NODE_ENV_LINE="Environment=NODE_ENV=production"
-  DESC="TanStack Start production server (charterm)"
+  DESC="Charterm pure-Rust production server"
 else
   EXEC="$BUN run dev"
-  NODE_ENV_LINE="# dev mode (HMR) — rsbuild dev sets development"
-  DESC="TanStack Start dev server (charterm, HMR)"
+  NODE_ENV_LINE="# dev mode (HMR) — scripts/dev.ts runs charterm_server :3001 + rsbuild dev :3000"
+  DESC="Charterm dev server (charterm_server + rsbuild HMR)"
 fi
 
 cat > "$SERVICE" <<EOF
@@ -137,8 +108,8 @@ if [ ! -d "$PROJECT/node_modules" ]; then
   (cd "$PROJECT" && "$BUN" install)
 fi
 if [ "$MODE" = "prod" ]; then
-  echo "==> Building production (bun run build)"
-  (cd "$PROJECT" && "$BUN" run build)
+  echo "==> Building production (bun run build:prod)"
+  (cd "$PROJECT" && "$BUN" run build:prod)
 fi
 
 # --- 5. enable + start the service ------------------------------------------

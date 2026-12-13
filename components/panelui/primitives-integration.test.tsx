@@ -101,7 +101,7 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
   });
 
   it("maps --color-success to var(--success) and defines all 5 PanelUI role tokens in :root and .dark", () => {
-    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    const css = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     expect(css).toContain("--color-success: var(--success);");
     const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf(".dark {"));
     const darkBlock = css.slice(css.indexOf(".dark {"), css.indexOf(".scrollbar-none"));

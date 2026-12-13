@@ -31,7 +31,7 @@ import {
   toOhlcBars,
   type MtMarketDataTimeframe,
 } from "@/lib/mt5/market-data";
-import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { isMt5Connected } from "@/lib/mt5/runtime-config";
 import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 
 // Disable Sharp libvips memory/file cache so SVG rasters never get stale in RAM

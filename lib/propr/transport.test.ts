@@ -11,7 +11,7 @@ import {
   proprFetch,
   resetProprTransportCache,
 } from "./transport";
-import { ProprWsHub } from "./ws-hub";
+import { ProprWsHub, resolveWsBridgeCommand } from "./ws-hub";
 
 describe("Propr Cloudflare-resilient transport", () => {
   const origNoProxy = process.env.NO_PROXY;
@@ -183,7 +183,20 @@ describe("ProprWsHub libcurl bridge fallback", () => {
     if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  test("falls back to python libcurl bridge when native WS upgrade gets 403", async () => {
+  test("resolveWsBridgeCommand resolves native Rust charterm_ws_bridge binary or null", () => {
+    const cmd = resolveWsBridgeCommand();
+    expect(cmd).not.toBeNull();
+    expect(cmd?.kind).toBe("rust");
+
+    const emptyDir = mkdtempSync(path.join(os.tmpdir(), "charterm-ws-empty-"));
+    try {
+      expect(resolveWsBridgeCommand(emptyDir)).toBeNull();
+    } finally {
+      rmSync(emptyDir, { recursive: true, force: true });
+    }
+  });
+
+  test("falls back to charterm_ws_bridge libcurl bridge when native WS upgrade gets 403", async () => {
     srv = createServer();
     srv.on("upgrade", (req, socket) => {
       openSockets.add(socket);

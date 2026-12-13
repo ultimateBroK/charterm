@@ -1,0 +1,222 @@
+use crate::market::indicators::{build_desk_series_indicators, DeskSeriesIndicators};
+use crate::market::series_fetcher::{
+    fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
+};
+use crate::routes::prefs::load_saved_data_source;
+use crate::state::AppState;
+use axum::extract::{Query, State};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use chrono::DateTime;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::sync::Arc;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeskSeriesQuery {
+    pub symbol: Option<String>,
+    #[serde(alias = "tf")]
+    pub timeframe: Option<String>,
+    pub lookback_days: Option<i64>,
+    pub limit: Option<usize>,
+    #[serde(alias = "before")]
+    pub before_ts: Option<i64>,
+    pub source: Option<String>,
+    pub refresh: Option<String>,
+    pub bypass_cache: Option<String>,
+    pub candles_only: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandleDatum {
+    pub t: String,
+    pub time: i64,
+    pub timestamp: i64,
+    pub open: f64,
+    pub high: f64,
+    pub low: f64,
+    pub close: f64,
+    pub is_up: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandleChartPayload {
+    pub kind: &'static str,
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub data: Vec<CandleDatum>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeskSeriesSnapshot {
+    pub kind: &'static str,
+    pub symbol: String,
+    pub label: String,
+    pub timeframe: String,
+    pub from: String,
+    pub to: String,
+    pub bars: usize,
+    pub last: f64,
+    pub change_pct: f64,
+    pub range_pct: f64,
+    pub volatility_pct: f64,
+    pub trend: String,
+    pub decimals: u32,
+    pub cached: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeskSeriesResponse {
+    pub symbol: String,
+    pub label: String,
+    pub timeframe: String,
+    pub from: String,
+    pub to: String,
+    pub source: String,
+    pub snapshot: DeskSeriesSnapshot,
+    pub candle: CandleChartPayload,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indicators: Option<DeskSeriesIndicators>,
+    pub fetched_at: String,
+}
+
+pub fn build_series_response(series: ForexSeriesData) -> DeskSeriesResponse {
+    build_series_response_with_options(series, false)
+}
+
+pub fn build_series_response_with_options(
+    series: ForexSeriesData,
+    candles_only: bool,
+) -> DeskSeriesResponse {
+    let indicators = if candles_only {
+        None
+    } else {
+        Some(build_desk_series_indicators(
+            &series.bars,
+            &series.timeframe,
+            series.decimals,
+        ))
+    };
+    let data = series
+        .bars
+        .iter()
+        .map(|b| CandleDatum {
+            t: DateTime::from_timestamp_millis(b.timestamp)
+                .map(|d| d.format("%Y-%m-%d %H:%M").to_string())
+                .unwrap_or_default(),
+            time: b.timestamp / 1000,
+            timestamp: b.timestamp,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+            is_up: b.close >= b.open,
+        })
+        .collect();
+    let from_short = series.from.get(..10).unwrap_or(&series.from);
+    let to_short = series.to.get(..10).unwrap_or(&series.to);
+    DeskSeriesResponse {
+        symbol: series.symbol.clone(),
+        label: series.label.clone(),
+        timeframe: series.timeframe.clone(),
+        from: series.from.clone(),
+        to: series.to.clone(),
+        source: series.source.clone(),
+        snapshot: DeskSeriesSnapshot {
+            kind: "forex_snapshot",
+            symbol: series.symbol.clone(),
+            label: series.label.clone(),
+            timeframe: series.timeframe.clone(),
+            from: series.from.clone(),
+            to: series.to.clone(),
+            bars: series.analysis.bars,
+            last: series.analysis.last,
+            change_pct: series.analysis.change_pct,
+            range_pct: series.analysis.range_pct,
+            volatility_pct: series.analysis.volatility_pct,
+            trend: series.analysis.trend,
+            decimals: series.decimals,
+            cached: series.cached,
+        },
+        candle: CandleChartPayload {
+            kind: "candle",
+            id: format!("candle-{}-{}", series.symbol, series.timeframe),
+            title: format!("{} · {}", series.symbol, series.label),
+            description: format!(
+                "{} candles · {} -> {} · {}",
+                series.timeframe.to_uppercase(),
+                from_short,
+                to_short,
+                series.source
+            ),
+            data,
+        },
+        indicators,
+        fetched_at: chrono::Utc::now().to_rfc3339(),
+    }
+}
+
+pub async fn get_desk_series(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<DeskSeriesQuery>,
+) -> Response {
+    let symbol = q.symbol.unwrap_or_else(|| "XAUUSD".to_string());
+    let timeframe = q.timeframe.unwrap_or_else(|| "h1".to_string());
+    let no_cache_hdr = headers
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|s| s.contains("no-cache"));
+    let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
+        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"))
+        || no_cache_hdr;
+    let candles_only = matches!(q.candles_only.as_deref(), Some("1") | Some("true"));
+    let source = q
+        .source
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| load_saved_data_source(&state));
+
+    match fetch_forex_series_for_state(
+        &state,
+        FetchSeriesParams {
+            symbol,
+            timeframe,
+            lookback_days: q.lookback_days,
+            limit: q.limit,
+            before_ts: q.before_ts,
+            source,
+            bypass_cache: bypass,
+        },
+    )
+    .await
+    {
+        Ok(series) => {
+            let body = build_series_response_with_options(series, candles_only);
+            let mut resp = (StatusCode::OK, Json(body)).into_response();
+            resp.headers_mut().insert(
+                axum::http::header::CACHE_CONTROL,
+                HeaderValue::from_static(if bypass {
+                    "no-store, no-cache, must-revalidate"
+                } else {
+                    "private, max-age=15"
+                }),
+            );
+            resp
+        }
+        Err(err) => {
+            let status = if err.starts_with("Invalid symbol") {
+                StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::BAD_GATEWAY
+            };
+            (status, Json(json!({ "error": err }))).into_response()
+        }
+    }
+}

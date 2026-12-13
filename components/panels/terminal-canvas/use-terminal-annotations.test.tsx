@@ -382,4 +382,135 @@ describe("useTerminalAnnotations", () => {
     expect(captured!.combinedSegments.some((s) => s.id === "limit-sl-ord-limit-1")).toBe(true);
     expect(captured!.combinedSegments.some((s) => s.id === "limit-tp-ord-limit-1")).toBe(true);
   });
+
+  it("synthesizes suite.mtfDashboard and suite.htf when backend suite omits them (charterm_server parity)", () => {
+    const startSec = 1_760_000_000;
+    const candles: TradingCandle[] = Array.from({ length: 120 }, (_, i) => {
+      const open = 3600 + i * 0.5;
+      const close = open + (i % 3 === 0 ? -0.3 : 0.8);
+      return {
+        time: startSec + i * 300,
+        open,
+        high: Math.max(open, close) + 1.2,
+        low: Math.min(open, close) - 1.1,
+        close,
+      };
+    });
+
+    const rustLikeSeries = {
+      symbol: "XAUUSD",
+      label: "Gold / USD",
+      timeframe: "m5",
+      from: "",
+      to: "",
+      source: "gate",
+      snapshot: {
+        kind: "forex_snapshot",
+        symbol: "XAUUSD",
+        label: "Gold / USD",
+        timeframe: "m5",
+        from: "",
+        to: "",
+        bars: candles.length,
+        last: candles[candles.length - 1]!.close,
+        changePct: 1.2,
+        rangePct: 2.0,
+        volatilityPct: 0.4,
+        trend: "bull",
+        decimals: 2,
+        cached: false,
+      },
+      candle: { kind: "candlestick", id: "candle-XAUUSD-m5", data: candles },
+      indicators: {
+        atr: { value: 2.5, pct: 0.07, overlay: [] },
+        pivot: null,
+        sr: { supports: [], resistances: [], method: "aio_pattern", swingLength: 0, levels: [] },
+        suite: {
+          vwap: { vwap: [{ time: startSec, value: 3600 }], upperBand: [], lowerBand: [] },
+          ema: { ema89: [{ time: startSec, value: 3600 }] },
+        },
+      },
+      fetchedAt: new Date().toISOString(),
+    } as unknown as DeskSeriesResponse;
+
+    let captured: ReturnType<typeof useTerminalAnnotations> | null = null;
+    function MtfFallbackConsumer() {
+      const res = useTerminalAnnotations({
+        candles,
+        liveCandle: null,
+        seriesData: rustLikeSeries,
+        smcData: null,
+        positions: [],
+        history: [],
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        indicators: { ...DEFAULT_INDICATORS, mtf_dash: true, htf: true },
+        tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
+        locale: "vi",
+        isDark: false,
+      });
+      captured = res;
+      return <div />;
+    }
+
+    renderToString(<MtfFallbackConsumer />);
+
+    expect(captured).not.toBeNull();
+    expect(captured!.suite?.mtfDashboard).toBeDefined();
+    expect(captured!.suite?.mtfDashboard?.timeframes?.length).toBeGreaterThan(0);
+    expect(captured!.suite?.htf).toBeDefined();
+  });
+
+  it("produces identical MTF Matrix ratings across m1 and h1 views when canonical mtfAnchors are supplied", () => {
+    const startSec = 1_760_000_000;
+    const makeSeries = (count: number, stepSec: number, slope: number): TradingCandle[] =>
+      Array.from({ length: count }, (_, i) => {
+        const open = 3700 + i * slope;
+        const close = open + slope;
+        return {
+          time: startSec + i * stepSec,
+          open,
+          high: Math.max(open, close) + 1.5,
+          low: Math.min(open, close) - 1.5,
+          close,
+        };
+      });
+
+    const mtfAnchors = {
+      m1Bars: makeSeries(120, 60, 0.2),
+      m5Bars: makeSeries(120, 300, 0.35),
+      h1Bars: makeSeries(120, 3600, -1.0),
+      h4Bars: makeSeries(80, 14400, -2.0),
+      htfBars: makeSeries(60, 86400, -4.0),
+    };
+
+    const runFor = (tf: string, chartCandles: TradingCandle[]) => {
+      let out: ReturnType<typeof useTerminalAnnotations> | null = null;
+      function C() {
+        out = useTerminalAnnotations({
+          candles: chartCandles,
+          liveCandle: null,
+          seriesData: null,
+          smcData: null,
+          positions: [],
+          history: [],
+          symbol: "XAUUSD",
+          timeframe: tf,
+          indicators: { ...DEFAULT_INDICATORS, mtf_dash: true },
+          tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
+          locale: "vi",
+          isDark: false,
+          mtfAnchors,
+        });
+        return <div />;
+      }
+      renderToString(<C />);
+      return out!;
+    };
+
+    const res1m = runFor("m1", mtfAnchors.m1Bars);
+    const res1h = runFor("h1", mtfAnchors.h1Bars);
+    expect(res1m.suite?.mtfDashboard?.bullCount).toBe(res1h.suite?.mtfDashboard?.bullCount);
+    expect(res1m.suite?.mtfDashboard?.timeframes).toEqual(res1h.suite?.mtfDashboard?.timeframes);
+  });
 });

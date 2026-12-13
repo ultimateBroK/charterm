@@ -1,4 +1,5 @@
 import type { OhlcBar } from "./analyze";
+import { getChartermCore } from "./native-core";
 
 export type CorrelationPair = {
   a: string;
@@ -25,7 +26,9 @@ function logReturns(closes: number[]): number[] {
   for (let i = 1; i < closes.length; i++) {
     const prev = closes[i - 1]!;
     const cur = closes[i]!;
-    if (prev > 0 && cur > 0) out.push(Math.log(cur / prev));
+    if (Number.isFinite(prev) && Number.isFinite(cur) && prev > 0 && cur > 0) {
+      out.push(Math.log(cur / prev));
+    }
   }
   return out;
 }
@@ -139,7 +142,7 @@ export function alignClosesByTimestamp(
   return { symbols, closes, timestamps };
 }
 
-export function computeCorrelationMatrix(
+export function computeCorrelationMatrixTs(
   seriesList: Array<{ symbol: string; bars: OhlcBar[] }>,
   options?: { toleranceMs?: number },
 ): CorrelationMatrix | { error: string } {
@@ -192,6 +195,49 @@ export function computeCorrelationMatrix(
     alignedBars: timestamps.length,
     note: `Pearson log-return on ${timestamps.length} timestamp-aligned bars. null = undefined (n<3 or zero variance), not r=0. Not causal.`,
   };
+}
+
+export function computeCorrelationMatrix(
+  seriesList: Array<{ symbol: string; bars: OhlcBar[] }>,
+  options?: { toleranceMs?: number },
+): CorrelationMatrix | { error: string } {
+  const core = getChartermCore();
+  if (core && seriesList.length >= 2) {
+    try {
+      const payload = JSON.stringify({
+        series: seriesList.map((s) => ({
+          symbol: s.symbol,
+          timestamps: s.bars.map((b) => b.timestamp),
+          closes: s.bars.map((b) => b.close),
+        })),
+        toleranceMs: options?.toleranceMs ?? 0,
+      });
+      const buf = Buffer.from(payload);
+      const ptr = core.symbols.charterm_correlation_matrix(
+        core.ffi.ptr(buf),
+        BigInt(buf.length),
+      );
+      if (ptr) {
+        let raw: string;
+        try {
+          raw = new core.ffi.CString(ptr).toString();
+        } finally {
+          core.symbols.charterm_free_string(ptr);
+        }
+        const parsed = JSON.parse(raw) as
+          | CorrelationMatrix
+          | { error: string }
+          | { ffiError: string };
+        if (parsed && typeof parsed === "object" && "ffiError" in parsed) {
+          throw new Error(parsed.ffiError);
+        }
+        return parsed;
+      }
+    } catch {
+      // Fall back silently to TypeScript implementation
+    }
+  }
+  return computeCorrelationMatrixTs(seriesList, options);
 }
 
 export function correlationModelBrief(m: CorrelationMatrix): string {

@@ -288,8 +288,8 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).not.toContain("bg-black");
   });
 
-  it("defines 66ch prose measure and inline code typography in app/globals.css", () => {
-    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+  it("defines 66ch prose measure and inline code typography in src/globals.css", () => {
+    const css = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     expect(css).toContain("--md-measure: 66ch;");
     expect(css).toContain(".blog-prose :not(pre) > code");
     expect(css).toContain(".editorial-code-block");

@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
-import test, { describe } from "node:test";
+import test, { afterEach, describe } from "node:test";
 
 import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { FOREX_DATA_SOURCES, isForexDataSource } from "@/lib/forex/data-source";
+import { cacheClearAll } from "@/lib/forex/cache";
 import { fetchForexSeries } from "@/lib/forex/series-fetcher";
-import { getDeskPrefs, setWatchlistPrefs } from "@/lib/desk/prefs";
 import { parseTimeframe } from "@/lib/desk/watchlist";
 import { convertToModelMessages } from "ai";
-import { GET as getSessionRoute } from "@/app/api/desk/session/route";
-import { GET as getMarketScheduleRoute } from "@/app/api/desk/market-schedule/route";
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  cacheClearAll();
+});
 
 describe("API Integration & Desk Services", () => {
   test("resolveForexSymbol maps aliases correctly", () => {
@@ -17,24 +23,34 @@ describe("API Integration & Desk Services", () => {
     assert.equal(resolveForexSymbol("invalid_pair"), null);
   });
 
-  test("getDeskPrefs returns valid default structure", () => {
-    const prefs = getDeskPrefs();
-    assert.ok(Array.isArray(prefs.symbols));
-    assert.ok(prefs.symbols.includes("XAUUSD"));
-    assert.ok(prefs.dataSource === "gate" || prefs.dataSource === "mt5");
-  });
-
-  test("setWatchlistPrefs updates SQLite store", () => {
-    setWatchlistPrefs(["XAUUSD", "EURUSD", "GBPUSD"]);
-    const updated = getDeskPrefs();
-    assert.deepEqual(updated.symbols, ["XAUUSD", "EURUSD", "GBPUSD"]);
+  test("isForexDataSource validates supported providers (mt5|gate|propr)", () => {
+    for (const src of FOREX_DATA_SOURCES) {
+      assert.ok(isForexDataSource(src));
+    }
+    assert.equal(isForexDataSource("unknown"), false);
   });
 
   test("fetchForexSeries fetches valid Gate series or handles cached data", async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const mockList = Array.from({ length: 120 }, (_, i) => {
+      const t = nowSec - (120 - i) * 3600;
+      const base = 2650 + (i % 8) * 1.5;
+      return {
+        t,
+        o: base.toFixed(2),
+        h: (base + 3).toFixed(2),
+        l: (base - 3).toFixed(2),
+        c: (base + 1).toFixed(2),
+      };
+    });
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ label: "", data: { list: mockList } }))) as typeof fetch;
+
     const series = await fetchForexSeries({
       symbol: "XAUUSD",
       timeframe: "h1",
       maxChartBars: 10,
+      bypassCache: true,
     });
     if ("error" in series) {
       assert.fail(`Expected series data but got error: ${series.error}`);
@@ -67,33 +83,5 @@ describe("API Integration & Desk Services", () => {
       normalized as unknown as Parameters<typeof convertToModelMessages>[0],
     );
     assert.equal(converted.length, 2);
-  });
-
-  test("app/api/desk/session returns session data with symbol parameter", async () => {
-    const req = new Request("http://localhost:3000/api/desk/session?symbol=BTCUSD");
-    const res = await getSessionRoute(req);
-    assert.equal(res.status, 200);
-    const data = await res.json();
-    assert.equal(data.symbol, "BTCUSD");
-    assert.equal(data.isClosed, false);
-  });
-
-  test("app/api/desk/market-schedule returns schedule, status, and holidays", async () => {
-    const reqXau = new Request("http://localhost:3000/api/desk/market-schedule?symbol=XAUUSD&tz=utc7&locale=vi");
-    const resXau = await getMarketScheduleRoute(reqXau);
-    assert.equal(resXau.status, 200);
-    const dataXau = await resXau.json();
-    assert.equal(dataXau.profile.symbol, "XAUUSD");
-    assert.equal(dataXau.profile.assetClass, "metals");
-    assert.equal(dataXau.weekly.length, 7);
-    assert.ok(Array.isArray(dataXau.holidays));
-
-    const reqBtc = new Request("http://localhost:3000/api/desk/market-schedule?symbol=BTCUSD&tz=utc");
-    const resBtc = await getMarketScheduleRoute(reqBtc);
-    assert.equal(resBtc.status, 200);
-    const dataBtc = await resBtc.json();
-    assert.equal(dataBtc.profile.assetClass, "crypto");
-    assert.equal(dataBtc.status.isClosed, false);
-    assert.deepEqual(dataBtc.holidays, []);
   });
 });

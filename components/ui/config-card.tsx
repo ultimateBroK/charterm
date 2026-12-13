@@ -3,9 +3,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/panelui/alert";
-import { Frame } from "@/components/panelui/frame";
 import {
-  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_CARD,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import { Switch } from "@/components/panelui/switch";
@@ -90,18 +89,21 @@ export function ConfigCard({
   ...props
 }: ConfigCardProps) {
   return (
-    <Frame
-      variant="default"
+    <section
       data-config-card=""
-      className={cn("rounded-2xl flex flex-col min-h-0", className)}
+      className={cn(
+        "rounded-2xl flex flex-col min-h-0 overflow-hidden",
+        FROSTED_PANEL_CARD,
+        className,
+      )}
       {...props}
     >
-      <Frame.Header className="px-4 py-3 shrink-0">
+      <div className="px-4 py-3.5 border-b border-border/70 flex flex-wrap items-start justify-between gap-3 shrink-0">
         <div className="flex items-start gap-2.5 min-w-0">
           {Icon && (
             <div
               className={cn(
-                "rounded-xl p-2 shrink-0 mt-0.5 border border-border",
+                "rounded-xl p-2 shrink-0 mt-0.5 border border-border/80",
                 ICON_TONE_CLASSES[iconTone],
               )}
             >
@@ -109,18 +111,18 @@ export function ConfigCard({
             </div>
           )}
           <div className="min-w-0">
-            <Frame.Title className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-2 leading-snug">
+            <h3 className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-2 leading-snug">
               <span>{title}</span>
               {badge ? <span className="shrink-0">{badge}</span> : null}
-            </Frame.Title>
+            </h3>
             {description ? (
-              <Frame.Description className="text-xs mt-1 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                 {description}
-              </Frame.Description>
+              </p>
             ) : null}
           </div>
         </div>
-        <Frame.Action className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           {headerAction}
           {onEnabledChange !== undefined && (
             <>
@@ -136,18 +138,18 @@ export function ConfigCard({
               />
             </>
           )}
-        </Frame.Action>
-      </Frame.Header>
+        </div>
+      </div>
 
-      <Frame.Panel className={cn("flex-1 min-h-0 flex flex-col divide-y-0 rounded-t-2xl p-4 sm:p-5", panelClassName)}>
+      <div className={cn("flex-1 min-h-0 flex flex-col p-4 sm:p-5", panelClassName)}>
         {status && (
           <div className="mb-4 shrink-0">
             <ConfigStatusBanner status={status} />
           </div>
         )}
         {children}
-      </Frame.Panel>
-    </Frame>
+      </div>
+    </section>
   );
 }
 
@@ -182,8 +184,7 @@ export function ConfigSubPanel({
         <div
           data-slot="config-subpanel-header"
           className={cn(
-            "px-3 py-2 border-b border-border/75 flex flex-wrap items-center justify-between gap-2",
-            FROSTED_PANEL_CHROME,
+            "px-3 py-2 border-b border-border/65 bg-card/30 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2",
             headerClassName,
           )}
         >

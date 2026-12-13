@@ -2,61 +2,90 @@
 # Build:  docker build -t charterm:local .
 # Run:    docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 #
+# Pure-Rust production runtime: charterm_server serves both the 47 /api/*
+# endpoints and the pre-built static React SPA (dist/client) with zero Bun,
+# zero node_modules, and zero Python runtime dependencies.
 # Requires DEEPSEEK_API_KEY at runtime (never bake secrets into the image).
 
-FROM oven/bun:1 AS deps
+FROM oven/bun:1 AS ui-builder
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
-
-FROM oven/bun:1 AS prod-deps
-WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
-
-FROM oven/bun:1 AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Brand + model are public build-time knobs (no secrets)
 ARG NEXT_PUBLIC_BRAND_ID=charterm
 ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-flash
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
 RUN bun run build
 
-FROM oven/bun:1 AS runner
+FROM rust:1-slim-bookworm AS rust-builder
 WORKDIR /app
-ENV NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    pkg-config \
+    libssl-dev \
+    libcurl4-openssl-dev \
+    curl \
+    ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+ARG ORT_VERSION=1.20.1
+RUN arch="$(uname -m)" \
+  && case "$arch" in \
+       x86_64) ort_arch="linux-x64" ;; \
+       aarch64|arm64) ort_arch="linux-aarch64" ;; \
+       *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
+     esac \
+  && curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-${ort_arch}-${ORT_VERSION}.tgz" \
+     -o /tmp/ort.tgz \
+  && tar -xzf /tmp/ort.tgz -C /tmp \
+  && mkdir -p /opt/ort \
+  && cp -a "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}/lib"/libonnxruntime.so* /opt/ort/ \
+  && rm -rf /tmp/ort.tgz "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}"
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo build --release --workspace --locked
+
+FROM debian:bookworm-slim AS runner
+WORKDIR /app
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+ENV PATH="/app/target/release:${PATH}"
 
 # Product defaults — override with -e at runtime
 ENV DEEPSEEK_MODEL=deepseek-flash
 ENV DEEPSEEK_REASONING_EFFORT=max
 
-RUN groupadd --system --gid 1001 nodejs \
-  && useradd --system --uid 1001 --gid nodejs bunuser
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libcurl4 \
+    libespeak-ng1 \
+    espeak-ng-data \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --system --gid 1001 charterm \
+  && useradd --system --uid 1001 --gid charterm charterm
 
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/bun.lock ./bun.lock
-COPY --from=builder /app/drizzle ./drizzle
-COPY --from=builder /app/instrumentation.ts ./instrumentation.ts
-COPY --from=builder /app/scripts/prod-server.ts ./scripts/prod-server.ts
-COPY --from=builder /app/lib ./lib
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
+COPY --from=ui-builder /app/dist/client ./dist/client
+COPY --from=ui-builder /app/public ./public
+COPY --from=ui-builder /app/drizzle ./drizzle
+COPY --from=rust-builder /app/target/release/charterm_server ./charterm_server
+COPY --from=rust-builder /app/target/release/charterm_ws_bridge ./target/release/charterm_ws_bridge
+COPY --from=rust-builder /app/target/release/charterm_tts ./target/release/charterm_tts
+COPY --from=rust-builder /app/target/release/charterm_julia ./target/release/charterm_julia
+COPY --from=rust-builder /opt/ort/libonnxruntime.so* /usr/local/lib/
+RUN ldconfig
 
-# Runtime dirs for SQLite + OHLC cache
-RUN mkdir -p data .cache/forex \
-  && chown -R bunuser:nodejs data .cache
+# Runtime dirs for SQLite + OHLC + TTS cache
+RUN mkdir -p data .cache/forex .cache/tts \
+  && chown -R charterm:charterm /app
 
-USER bunuser
+USER charterm
 EXPOSE 3000
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:${PORT:-3000}/healthz || exit 1
+
 LABEL org.opencontainers.image.title="Charterm" \
-      org.opencontainers.image.description="Personal forex terminal Charterm — DeepSeek Flash reasoning max" \
+      org.opencontainers.image.description="Personal forex terminal Charterm — pure-Rust server & static SPA" \
       org.opencontainers.image.licenses="UNLICENSED-PERSONAL"
 
-CMD ["bun", "run", "start"]
+CMD ["./charterm_server"]

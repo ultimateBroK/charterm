@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { MarkdownEmbeddedBlock } from "./markdown-embedded-block";
 import {
   escapeCurrencyDollars,
   extractAlert,
@@ -201,5 +204,39 @@ describe("markdown-text: defaultComponents styling & attributes", () => {
     assert.ok(quoteHtml.includes("aui-md-blockquote"));
     assert.ok(quoteHtml.includes("border-s-2"));
     assert.ok(quoteHtml.includes("Kỷ luật vị thế quyết định đường cong vốn."));
+  });
+});
+
+describe("markdown-embedded-block: Streamdown consolidation", () => {
+  it("renders GFM tables and inline formatting synchronously via Streamdown static mode", () => {
+    const sample = [
+      "### Kế hoạch lệnh",
+      "",
+      "| Cặp | R:R | Mục tiêu |",
+      "| --- | :---: | ---: |",
+      "| **XAUUSD** | 3.2:1 | $2685.50 |",
+    ].join("\n");
+
+    const html = renderToString(
+      React.createElement(MarkdownEmbeddedBlock, {
+        code: sample,
+        components: defaultComponents,
+      }),
+    );
+
+    assert.ok(html.includes("aui-md-embedded-block"));
+    assert.ok(html.includes("Kế hoạch lệnh"));
+    assert.ok(html.includes("<table"));
+    assert.ok(html.includes("XAUUSD"));
+    assert.ok(html.includes("3.2:1"));
+  });
+
+  it("drops react-markdown, remark-gfm, and rehype-raw from package.json", () => {
+    const pkg = JSON.parse(
+      readFileSync(resolve(process.cwd(), "package.json"), "utf8"),
+    ) as { dependencies?: Record<string, string> };
+    assert.equal(pkg.dependencies?.["react-markdown"], undefined);
+    assert.equal(pkg.dependencies?.["remark-gfm"], undefined);
+    assert.equal(pkg.dependencies?.["rehype-raw"], undefined);
   });
 });

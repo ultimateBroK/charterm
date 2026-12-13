@@ -26,6 +26,7 @@ const pick = (flag: string, fallback?: string) => {
 
 const symbol = pick("--symbol", "XAUUSD")!;
 const timeframeArg = pick("--tf");
+const sourceArg = pick("--source");
 const horizon = Number(pick("--horizon", "20"));
 const mult = Number(pick("--mult", "2"));
 const stride = Number(pick("--stride", "1"));
@@ -45,11 +46,25 @@ if (!tfRow) {
 }
 const timeframe = tfRow.timeframe;
 
+const srcRow = sourceArg
+  ? ({ source: sourceArg } as { source: string })
+  : (db
+      .query(
+        "select source from historical_candles where symbol = ? and timeframe = ? group by source order by count(*) desc limit 1",
+      )
+      .get(symbol, timeframe) as { source: string } | null);
+
+if (!srcRow) {
+  console.error(`no candles stored for ${symbol} ${timeframe} in ${dbPath}`);
+  process.exit(1);
+}
+const source = srcRow.source;
+
 const rows = db
   .query(
-    "select timestamp, open, high, low, close, volume from historical_candles where symbol = ? and timeframe = ? order by timestamp asc",
+    "select timestamp, open, high, low, close, volume from historical_candles where symbol = ? and timeframe = ? and source = ? order by timestamp asc",
   )
-  .all(symbol, timeframe) as Array<{
+  .all(symbol, timeframe, source) as Array<{
   timestamp: number;
   open: number;
   high: number;

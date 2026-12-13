@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026": "Charterm Di Chuyển Sang Rust: Đối Chiếu Tốc Độ 14 Tác Vụ Trước & Sau Cutover (1.580× Nhanh Hơn, Giảm 93% RAM)",
   "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026": "Fibonacci Pivot Point: Giải Mã Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
   "volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026": "Giao Dịch Với Volume Profile, TPO (Market Profile) & Delta: Kiến Trúc Đấu Giá 3 Lớp, Quy Tắc 80% & 4 Setup Thực Chiến",
   "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026": "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",

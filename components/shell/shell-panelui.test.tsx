@@ -213,7 +213,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(deskShellSrc).toContain("RouteProgressBar");
     expect(deskShellSrc).not.toContain("startViewTransition");
 
-    const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    const cssSrc = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     expect(cssSrc).toContain("@keyframes charterm-page-enter-right");
     expect(cssSrc).toContain("@keyframes charterm-page-enter-left");
     expect(cssSrc).toContain("@keyframes charterm-subtab-enter-right");
@@ -232,18 +232,22 @@ describe("App Shell PanelUI compliance", () => {
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
     );
-    expect(terminalCanvasSrc).toContain('mode: "live-resize"');
-    expect(terminalCanvasSrc).toContain('mode: "snap-crisp"');
+    const terminalLayoutSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/use-terminal-layout.ts"),
+      "utf8",
+    );
+    expect(terminalLayoutSrc).toContain('mode: "live-resize"');
+    expect(terminalLayoutSrc).toContain('mode: "snap-crisp"');
     expect(terminalCanvasSrc).toContain('data-slot="terminal-chart-fullscreen-host"');
     expect(terminalCanvasSrc).toContain("useDeskChartFullscreen");
     expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
 
-    const auroraChartSrc = readFileSync(
-      join(process.cwd(), "components/charts/aurora-chart.tsx"),
+    const auroraResizeGlideSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/use-aurora-resize-glide.ts"),
       "utf8",
     );
-    expect(auroraChartSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');
-    expect(auroraChartSrc).toContain('detail.mode === "snap-crisp"');
+    expect(auroraResizeGlideSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');
+    expect(auroraResizeGlideSrc).toContain('detail.mode === "snap-crisp"');
 
     expect(deskShellSrc).not.toContain('data-shell-chrome="pinned-nav-dock-bay"');
     const railNavSrc = readFileSync(
@@ -262,7 +266,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(statusBarSrc).toContain("data-pinned=true");
     expect(statusBarSrc).toContain("notifyChartLayoutGlideEnd");
 
-    const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    const cssSrc = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     expect(cssSrc).toContain('main[data-chart-fullscreen="true"]');
     expect(cssSrc).toContain('[data-shell-middle-row][data-chart-fullscreen="true"]');
     expect(deskShellSrc).toContain('data-shell-middle-row');

@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import type { DeskSeriesResponse, DeskSmcResponse } from "@/lib/desk";
+import type { DeskIndicatorSuite, DeskSeriesResponse, DeskSmcResponse } from "@/lib/desk";
 import type { Mt5Position, Mt5HistoryTrade, Mt5PendingOrder } from "@/lib/mt5/types";
 
 const EMPTY_PENDING_ORDERS: Mt5PendingOrder[] = [];
@@ -28,13 +28,19 @@ import {
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import type { LiveCandle } from "@/lib/forex/candle-aggregator";
+import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import {
+  DEFAULT_INDICATOR_PARAMS,
+  type IndicatorParams,
+} from "@/lib/desk/indicator-params";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
 import {
   buildOrbChartIndicator,
   type OrbIndicatorStats,
 } from "@/lib/orb/orb-chart-indicator";
+import { syncAnchorWithLiveBar, type MtfAnchorBars } from "./use-mtf-anchor-bars";
 import {
   checkPositionSlExposure,
   computeAnchoredVwap,
@@ -42,6 +48,7 @@ import {
   computeHtfLevels,
   computeIctKillzones,
   computeLiquiditySweeps,
+  computeMtfDashboard,
   computeSmcOrderBlocks,
   type LiquiditySweepResult,
   type SlExposureWarning,
@@ -60,12 +67,15 @@ export interface UseTerminalAnnotationsOptions {
   dataSource?: string | null;
   timeframe: string;
   indicators: IndicatorVisibility;
+  indicatorParams?: IndicatorParams;
   tradeOverlayConfig: TradeOverlayConfig;
   locale: string;
   isDark: boolean;
   brokerOffsetHours?: number;
   isLiveBarUnclosed?: boolean;
   isPropr?: boolean;
+  mtfAnchors?: MtfAnchorBars;
+  isReplayActive?: boolean;
 }
 
 export function isIndicatorDatasetChanged(
@@ -96,12 +106,15 @@ export function useTerminalAnnotations({
   dataSource,
   timeframe,
   indicators,
+  indicatorParams = DEFAULT_INDICATOR_PARAMS,
   tradeOverlayConfig,
   locale,
   isDark,
   brokerOffsetHours,
   isLiveBarUnclosed,
   isPropr = false,
+  mtfAnchors,
+  isReplayActive = false,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
   // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
@@ -167,14 +180,22 @@ export function useTerminalAnnotations({
     return out;
   }, [indicatorCandles]);
 
+  // Bound heavy structural overlays (SMC / Sweeps / Killzones / Pivot / ORB) to recent 5,000 bars
+  // so scrolling to 50,000 candles keeps the main thread responsive.
+  const MAX_HEAVY_ANNOTATION_BARS = 5_000;
+  const heavySuiteBars = useMemo(
+    () => (suiteBars.length > MAX_HEAVY_ANNOTATION_BARS ? suiteBars.slice(-MAX_HEAVY_ANNOTATION_BARS) : suiteBars),
+    [suiteBars],
+  );
+
   // Structural bar signature changes only on bar open/close or history prepend — never on intra-bar price ticks
   const structuralBarSig =
     indicatorCandles.length > 0
       ? `${indicatorCandles.length}:${indicatorCandles[0]!.time}:${indicatorCandles[indicatorCandles.length - 2]?.time ?? 0}:${indicatorCandles[indicatorCandles.length - 1]!.time}`
       : "0";
 
-  const latestSuiteBarsRef = useRef(suiteBars);
-  latestSuiteBarsRef.current = suiteBars;
+  const latestSuiteBarsRef = useRef(heavySuiteBars);
+  latestSuiteBarsRef.current = heavySuiteBars;
   const latestCandlesRef = useRef(indicatorCandles);
   latestCandlesRef.current = indicatorCandles;
 
@@ -189,74 +210,180 @@ export function useTerminalAnnotations({
 
   // Split backfill memos so toggling one indicator never recomputes the others
   const effectiveEma = useMemo(() => {
-    if (!baseSuite || suiteBars.length === 0) return baseSuite?.ema;
-    const emaFirstSec = baseSuite.ema?.ema89?.[0]?.time ?? Infinity;
-    const needsEma = Boolean(indicators.ema) && (hasPrependedHistory || emaFirstSec > earliestCandleSec + 60);
-    return needsEma ? computeEmaPack(suiteBars) : baseSuite.ema;
-  }, [baseSuite, suiteBars, indicators.ema, hasPrependedHistory, earliestCandleSec]);
+    if (suiteBars.length === 0) return baseSuite?.ema;
+    const emaPeriod = indicatorParams.ema.period;
+    const emaSource = indicatorParams.ema.source;
+    const emaFirstSec = baseSuite?.ema?.ema89?.[0]?.time ?? Infinity;
+    const needsEma =
+      Boolean(indicators.ema) &&
+      (!baseSuite?.ema || emaPeriod !== 89 || emaSource !== "close" || hasPrependedHistory || emaFirstSec > earliestCandleSec + 60);
+    return needsEma ? computeEmaPack(suiteBars, { period: emaPeriod, source: emaSource }) : baseSuite?.ema;
+  }, [baseSuite, suiteBars, indicators.ema, indicatorParams.ema.period, indicatorParams.ema.source, hasPrependedHistory, earliestCandleSec]);
 
   const effectiveVwap = useMemo(() => {
-    if (!baseSuite || suiteBars.length === 0) return baseSuite?.vwap;
-    const vwapFirstSec = baseSuite.vwap?.vwap?.[0]?.time ?? Infinity;
-    const needsVwap = Boolean(indicators.vwap) && (hasPrependedHistory || vwapFirstSec > earliestCandleSec + 60);
+    if (suiteBars.length === 0) return baseSuite?.vwap;
+    const { anchor, stdevMult } = indicatorParams.vwap;
+    const vwapFirstSec = baseSuite?.vwap?.vwap?.[0]?.time ?? Infinity;
+    const needsVwap =
+      Boolean(indicators.vwap) &&
+      (!baseSuite?.vwap || anchor !== "Daily" || stdevMult !== 1.5 || hasPrependedHistory || vwapFirstSec > earliestCandleSec + 60);
     return needsVwap
-      ? computeAnchoredVwap(suiteBars, { anchor: "Daily", stdevMult: 1.5 })
-      : baseSuite.vwap;
-  }, [baseSuite, suiteBars, indicators.vwap, hasPrependedHistory, earliestCandleSec]);
+      ? computeAnchoredVwap(suiteBars, { anchor, stdevMult })
+      : baseSuite?.vwap;
+  }, [baseSuite, suiteBars, indicators.vwap, indicatorParams.vwap.anchor, indicatorParams.vwap.stdevMult, hasPrependedHistory, earliestCandleSec]);
 
   const effectiveKillzones = useMemo(() => {
-    if (!baseSuite || structuralBarSig === "0") return baseSuite?.killzones;
-    const kzFirstSec = baseSuite.killzones?.[0]?.startTime ?? Infinity;
+    if (structuralBarSig === "0") return baseSuite?.killzones;
+    const maxSessions = indicatorParams.kz.maxSessions;
+    const kzFirstSec = baseSuite?.killzones?.[0]?.startTime ?? Infinity;
     const needsKz =
       isKillzoneVisibleTimeframe(timeframe) &&
       Boolean(indicators.kz) &&
-      (hasPrependedHistory || kzFirstSec > earliestCandleSec + 60);
+      (!baseSuite?.killzones || maxSessions !== 150 || hasPrependedHistory || kzFirstSec > earliestCandleSec + 60);
     return needsKz
-      ? computeIctKillzones(latestSuiteBarsRef.current, { maxSessions: 300 })
-      : baseSuite.killzones;
-  }, [baseSuite, structuralBarSig, timeframe, indicators.kz, hasPrependedHistory, earliestCandleSec]);
+      ? computeIctKillzones(latestSuiteBarsRef.current, {
+          maxSessions: hasPrependedHistory ? Math.max(maxSessions, 300) : maxSessions,
+        })
+      : baseSuite?.killzones;
+  }, [baseSuite, structuralBarSig, timeframe, indicators.kz, indicatorParams.kz.maxSessions, hasPrependedHistory, earliestCandleSec]);
 
   const effectiveSmc = useMemo(() => {
-    if (!baseSuite || structuralBarSig === "0") return baseSuite?.smc;
-    const needsOb = Boolean(indicators.ob) && hasPrependedHistory;
+    if (structuralBarSig === "0") return baseSuite?.smc;
+    const { swingLen, maxCount } = indicatorParams.ob;
+    const needsOb =
+      Boolean(indicators.ob) &&
+      (!baseSuite?.smc || swingLen > 0 || maxCount !== 24 || hasPrependedHistory);
     return needsOb
-      ? computeSmcOrderBlocks(latestSuiteBarsRef.current, { timeframe, maxCount: 24 })
-      : baseSuite.smc;
-  }, [baseSuite, structuralBarSig, timeframe, indicators.ob, hasPrependedHistory]);
+      ? computeSmcOrderBlocks(latestSuiteBarsRef.current, {
+          timeframe,
+          ...(swingLen > 0 ? { swingLen } : {}),
+          maxCount,
+        })
+      : baseSuite?.smc;
+  }, [baseSuite, structuralBarSig, timeframe, indicators.ob, indicatorParams.ob.swingLen, indicatorParams.ob.maxCount, hasPrependedHistory]);
 
-  const effectiveSuite = useMemo(() => {
-    if (!baseSuite || indicatorCandles.length === 0) return baseSuite;
+  const effectiveHtf = useMemo(() => {
+    if (structuralBarSig === "0") return baseSuite?.htf;
+    const needsHtf =
+      Boolean(indicators.htf || indicators.liq) &&
+      (!baseSuite?.htf || hasPrependedHistory);
+    return needsHtf ? computeHtfLevels(latestSuiteBarsRef.current) : baseSuite?.htf;
+  }, [baseSuite, structuralBarSig, indicators.htf, indicators.liq, hasPrependedHistory]);
+
+  const mtfAnchorSig = [
+    mtfAnchors?.m1Bars?.length ?? 0,
+    mtfAnchors?.m5Bars?.length ?? 0,
+    mtfAnchors?.h1Bars?.length ?? 0,
+    mtfAnchors?.h4Bars?.length ?? 0,
+    mtfAnchors?.htfBars?.length ?? 0,
+  ].join(":");
+  const latestBarClose =
+    indicatorCandles.length > 0 ? indicatorCandles[indicatorCandles.length - 1]!.close : 0;
+
+  const effectiveMtfDashboard = useMemo(() => {
+    if (structuralBarSig === "0") return baseSuite?.mtfDashboard;
+    const needsMtf =
+      Boolean(indicators.mtf_dash) &&
+      (!baseSuite?.mtfDashboard || hasPrependedHistory || Boolean(mtfAnchors && !isReplayActive));
+    if (!needsMtf) return baseSuite?.mtfDashboard;
+
+    const curBars = latestCandlesRef.current;
+    const rawLast = curBars.length > 0 ? curBars[curBars.length - 1]! : undefined;
+    const latestBar = rawLast
+      ? {
+          time: toUnixSeconds(rawLast.time),
+          open: rawLast.open,
+          high: rawLast.high,
+          low: rawLast.low,
+          close: rawLast.close,
+        }
+      : undefined;
+
+    // Outside Bar Replay, feed canonical (symbol, source) anchor bars synced with the live price
+    // so all 10 MTF Matrix timeframes stay consistent across 1M / 5M / 15M / 1H / 4H / 1D tabs.
+    const useCanonicalAnchors = Boolean(mtfAnchors) && !isReplayActive;
+    const chartBucketSec = TIMEFRAME_SECONDS[normalizeTimeframe(timeframe)] ?? 3600;
+    return computeMtfDashboard(latestSuiteBarsRef.current, {
+      timeframe,
+      decimals,
+      ...(useCanonicalAnchors
+        ? {
+            m1Bars: syncAnchorWithLiveBar(mtfAnchors?.m1Bars, latestBar, 60, chartBucketSec),
+            m5Bars: syncAnchorWithLiveBar(mtfAnchors?.m5Bars, latestBar, 300, chartBucketSec),
+            h1Bars: syncAnchorWithLiveBar(mtfAnchors?.h1Bars, latestBar, 3600, chartBucketSec),
+            h4Bars: syncAnchorWithLiveBar(mtfAnchors?.h4Bars, latestBar, 14400, chartBucketSec),
+            htfBars: syncAnchorWithLiveBar(mtfAnchors?.htfBars, latestBar, 86400, chartBucketSec),
+          }
+        : {}),
+    });
+  }, [
+    baseSuite,
+    structuralBarSig,
+    timeframe,
+    decimals,
+    indicators.mtf_dash,
+    hasPrependedHistory,
+    mtfAnchors,
+    mtfAnchorSig,
+    latestBarClose,
+    isReplayActive,
+  ]);
+
+  const effectiveSuite = useMemo((): DeskIndicatorSuite | undefined => {
+    if (indicatorCandles.length === 0) return baseSuite;
     if (
+      baseSuite &&
       effectiveEma === baseSuite.ema &&
       effectiveVwap === baseSuite.vwap &&
       effectiveKillzones === baseSuite.killzones &&
-      effectiveSmc === baseSuite.smc
+      effectiveSmc === baseSuite.smc &&
+      effectiveHtf === baseSuite.htf &&
+      effectiveMtfDashboard === baseSuite.mtfDashboard
     ) {
       return baseSuite;
     }
     return {
-      ...baseSuite,
-      ema: effectiveEma ?? baseSuite.ema,
-      vwap: effectiveVwap ?? baseSuite.vwap,
-      killzones: effectiveKillzones ?? baseSuite.killzones,
-      smc: effectiveSmc ?? baseSuite.smc,
-    };
-  }, [baseSuite, indicatorCandles.length, effectiveEma, effectiveVwap, effectiveKillzones, effectiveSmc]);
+      orderFlow: baseSuite?.orderFlow ?? { currentSession: null, historySessions: [], vpocs: [] },
+      ...(baseSuite ?? {}),
+      ema: effectiveEma ?? baseSuite?.ema ?? { ema89: [] },
+      vwap: effectiveVwap ?? baseSuite?.vwap ?? { vwap: [], upperBand: [], lowerBand: [] },
+      killzones: effectiveKillzones ?? baseSuite?.killzones ?? [],
+      smc: effectiveSmc ?? baseSuite?.smc ?? { bullObs: [], bearObs: [], bullBbs: [], bearBbs: [] },
+      htf: (effectiveHtf ?? baseSuite?.htf ?? {}) as DeskIndicatorSuite["htf"],
+      mtfDashboard: effectiveMtfDashboard ?? baseSuite?.mtfDashboard,
+    } as DeskIndicatorSuite;
+  }, [
+    baseSuite,
+    indicatorCandles.length,
+    effectiveEma,
+    effectiveVwap,
+    effectiveKillzones,
+    effectiveSmc,
+    effectiveHtf,
+    effectiveMtfDashboard,
+  ]);
 
   const effectivePivot = useMemo(() => {
     const basePivot = seriesData?.indicators?.pivot;
     const curCandles = latestCandlesRef.current;
     if (!basePivot || !indicators.pp || curCandles.length === 0) return basePivot;
 
+    const { method, anchor } = indicatorParams.pp;
+    const customPivotParams = method !== "fibonacci" || anchor !== "auto";
+
     const existingHistory = basePivot.history ?? [];
     const earliestHistSec =
       existingHistory.length > 0 ? toUnixSeconds(existingHistory[0]!.startTs) : Infinity;
 
-    if (earliestCandleSec >= earliestHistSec - 60) {
+    if (!customPivotParams && earliestCandleSec >= earliestHistSec - 60) {
       return basePivot;
     }
 
-    const ohlcBars = curCandles.map((c) => ({
+    const boundedCandles =
+      curCandles.length > MAX_HEAVY_ANNOTATION_BARS
+        ? curCandles.slice(-MAX_HEAVY_ANNOTATION_BARS)
+        : curCandles;
+    const ohlcBars = boundedCandles.map((c) => ({
       timestamp: toUnixSeconds(c.time) * 1000,
       open: c.open,
       high: c.high,
@@ -265,13 +392,19 @@ export function useTerminalAnnotations({
       volume: c.volume ?? 0,
     }));
     const fullPivot = computePivotPoints(ohlcBars, {
-      method: "fibonacci",
-      anchor: "auto",
+      method,
+      anchor,
       chartTimeframe: timeframe,
       decimals,
       maxHistory: 200,
     });
-    if (!fullPivot?.history || fullPivot.history.length === 0) {
+    if (!fullPivot) {
+      return basePivot;
+    }
+    if (customPivotParams) {
+      return fullPivot;
+    }
+    if (!fullPivot.history || fullPivot.history.length === 0) {
       return basePivot;
     }
 
@@ -287,7 +420,7 @@ export function useTerminalAnnotations({
       ...basePivot,
       history: [...olderSegments, ...existingHistory],
     };
-  }, [seriesData?.indicators?.pivot, indicators.pp, structuralBarSig, earliestCandleSec, timeframe, decimals]);
+  }, [seriesData?.indicators?.pivot, indicators.pp, indicatorParams.pp.method, indicatorParams.pp.anchor, structuralBarSig, earliestCandleSec, timeframe, decimals]);
 
   const tradeOverlays = useMemo(() => {
     return buildTradeOverlays({
@@ -322,8 +455,9 @@ export function useTerminalAnnotations({
       indicators,
       candles: indicatorCandles,
       isDark,
+      indicatorParams,
     });
-  }, [effectiveSuite, indicators, indicatorCandles, isDark]);
+  }, [effectiveSuite, indicators, indicatorCandles, isDark, indicatorParams]);
 
   const currentPrice = useMemo(() => {
     return (
@@ -344,15 +478,18 @@ export function useTerminalAnnotations({
       : Boolean(liveCandle && !liveCandle.isClosed);
 
   const liquiditySweeps: LiquiditySweepResult | null = useMemo(() => {
-    if (!indicators.liq || suiteBars.length < 6) return null;
+    if (!indicators.liq || heavySuiteBars.length < 6) return null;
     const kz =
       effectiveSuite?.killzones && effectiveSuite.killzones.length > 0
         ? effectiveSuite.killzones
-        : computeIctKillzones(suiteBars, { maxSessions: 12 });
-    const htf = effectiveSuite?.htf ?? computeHtfLevels(suiteBars);
+        : computeIctKillzones(heavySuiteBars, { maxSessions: 12 });
+    const htf = effectiveSuite?.htf ?? computeHtfLevels(heavySuiteBars);
 
-    return computeLiquiditySweeps(suiteBars, {
+    return computeLiquiditySweeps(heavySuiteBars, {
       timeframe,
+      ...(indicatorParams.liq.swingLen > 0 ? { swingLen: indicatorParams.liq.swingLen } : {}),
+      maxPoolsPerSide: indicatorParams.liq.maxPoolsPerSide,
+      maxSweptEvents: indicatorParams.liq.maxSweptEvents,
       decimals,
       atrValue,
       killzones: kz,
@@ -361,7 +498,10 @@ export function useTerminalAnnotations({
     });
   }, [
     indicators.liq,
-    suiteBars,
+    indicatorParams.liq.swingLen,
+    indicatorParams.liq.maxPoolsPerSide,
+    indicatorParams.liq.maxSweptEvents,
+    heavySuiteBars,
     effectiveSuite?.killzones,
     effectiveSuite?.htf,
     timeframe,
@@ -406,8 +546,12 @@ export function useTerminalAnnotations({
 
   const orbIndicator = useMemo(() => {
     if (!indicators.orb_fvg) return null;
+    const orbCandles =
+      indicatorCandles.length > MAX_HEAVY_ANNOTATION_BARS
+        ? indicatorCandles.slice(-MAX_HEAVY_ANNOTATION_BARS)
+        : indicatorCandles;
     return buildOrbChartIndicator({
-      candles: indicatorCandles,
+      candles: orbCandles,
       symbol,
       timeframe,
       decimals,
@@ -432,6 +576,7 @@ export function useTerminalAnnotations({
       decimals,
       activePositionPrices,
       isDark,
+      indicatorParams,
     });
     const extra = orbIndicator?.boxes ?? [];
     return extra.length > 0 ? [...clean, ...extra] : clean;
@@ -441,6 +586,7 @@ export function useTerminalAnnotations({
     srData,
     effectivePivot,
     indicators,
+    indicatorParams,
     indicatorCandles,
     currentPrice,
     atrValue,
@@ -498,6 +644,7 @@ export function useTerminalAnnotations({
       locale: locale as "vi" | "en",
       activePositionPrices,
       isDark,
+      indicatorParams,
     });
     const extra = orbIndicator?.segments ?? [];
     return extra.length > 0 ? [...clean, ...extra] : clean;
@@ -505,6 +652,7 @@ export function useTerminalAnnotations({
     effectiveSuite,
     effectivePivot,
     indicators,
+    indicatorParams,
     indicatorCandles,
     currentPrice,
     atrValue,
@@ -534,8 +682,9 @@ export function useTerminalAnnotations({
       lines: chartLines,
       indicators,
       isDark,
+      indicatorParams,
     });
-  }, [chartLines, indicators, isDark]);
+  }, [chartLines, indicators, isDark, indicatorParams]);
 
   const combinedLevels = useMemo(() => {
     return [...chartLevels, ...tradeOverlays.levels];
@@ -555,6 +704,7 @@ export function useTerminalAnnotations({
 
   return {
     indicatorCandles,
+    suite: effectiveSuite,
     currentPrice,
     liquiditySweeps,
     slWarnings,

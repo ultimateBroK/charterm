@@ -12,7 +12,6 @@ import {
 import { PlaybookFunnelView } from "@/components/desk/playbook/playbook-funnel-view";
 import { PlaybookStageQuickStrip, PlaybookStageVisual } from "@/components/desk/playbook/playbook-stage-visuals";
 import { applyLivePlaybookState, mergePlaybookLiveCandles, toPlaybookTradingCandles } from "@/components/desk/playbook/format";
-import { GET } from "@/app/api/desk/playbook/route";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { buildDcaHazardTable, runPlaybookPipeline, type PlaybookTelemetryReport } from "./index";
 import { DEFAULT_PLAYBOOK_SYMBOLS, sanitizePlaybookSymbols } from "@/lib/lab-settings";
@@ -153,27 +152,6 @@ describe("Price Action Playbook engine", () => {
     expect(html).toContain("EST +12h");
     expect(html).toContain("OUTSIDE");
   });
-});
-
-describe("GET /api/desk/playbook", () => {
-  it("returns eight stages with fixed H4->M5 and 10k/0.5% defaults for XAUUSD and EURUSD", async () => {
-    for (const symbol of ["XAUUSD", "EURUSD"]) {
-      const res = await GET(new Request(`http://localhost:3000/api/desk/playbook?symbol=${symbol}&bypassCache=true`));
-      expect(res.status).toBe(200);
-      const json = await res.json();
-      expect(json.success).toBe(true);
-      expect(json.data.symbol).toBe(symbol);
-      expect(json.data.timeframe).toBe("m5");
-      expect(json.data.htfTimeframe).toBe("h4");
-      expect(json.data.accountBalance).toBe(10_000);
-      expect(json.data.riskPercent).toBe(0.5);
-      expect(json.data.stages).toHaveLength(8);
-      expect(json.data.stage6Scorecard.scorecard.maxPossibleScore).toBe(9);
-      expect(json.data.stage7Sizing.dcaHazard.rows).toHaveLength(5);
-      expect(json.data.stage8Audit.avgMaePoints).toEqual(expect.any(Number));
-      expect(json.data.stage8Audit.avgMfePoints).toEqual(expect.any(Number));
-    }
-  }, 90_000);
 });
 
 describe("Playbook page SSR", () => {

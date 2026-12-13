@@ -107,6 +107,8 @@ export interface AuroraTheme {
   hudSurface?: string;
   hudBorder?: string;
   wickAlpha?: number;
+  /** Chart label & axis font multiplier (default 1; 1.09 for standard, 1.18 for large) */
+  textScale?: number;
 }
 
 export interface KinematicsConfig {
@@ -133,7 +135,7 @@ export const DEFAULT_KINEMATICS: KinematicsConfig = {
   autoScaleEasing: true,
   autoScaleEaseRate: 20.0,
   autoScaleEaseDeadband: 0.0005, // 0.05% change deadband
-  dprCapHeld: 1.25,
+  dprCapHeld: 2.0,
   idleAnimFrameIntervalMs: 0,
 };
 
@@ -155,8 +157,25 @@ export type {
   CandleAnimatorOptions,
 } from "./candle-animator";
 
+export type ChartSeriesStyle =
+  | "bars"
+  | "candles"
+  | "hollow_candles"
+  | "hlc_bars"
+  | "line"
+  | "line_markers"
+  | "step_line"
+  | "area"
+  | "hlc_area"
+  | "baseline"
+  | "columns"
+  | "high_low"
+  | "heikin_ashi";
+
 export type AuroraChartProps = {
   candles: TradingCandle[];
+  /** Chart series display mode (default: "candles") */
+  chartStyle?: ChartSeriesStyle;
   lines?: TradingLine[];
   levels?: TradingLevel[];
   markers?: TradingMarker[];

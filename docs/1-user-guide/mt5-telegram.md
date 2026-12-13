@@ -3,7 +3,7 @@
 # User Guide: MT5 Native MCP, Gate.io Finance, Risk Guard & Telegram
 
 > [!TIP]
-> **TL;DR:** Connect MetaTrader 5 over local Native MCP (`22345–22350`) with sub-5 ms latency, track **Gate.io multi-wallet NAV, Stocks/ETF, and Simple Earn** at `/portfolio?tab=gate`, monitor prop firm drawdown limits on 230° `ChallengeMeters`, stream live fills over `/api/mt5/events` SSE, and push Sharp PNG trade/equity reports via **6 Telegram endpoints** + Gate digest.
+> **TL;DR:** Connect MetaTrader 5 over local Native MCP (`22345–22350`) with sub-5 ms latency, link **Propr.xyz** live/challenge accounts (`/api/propr/*`), track **Gate.io multi-wallet NAV, Stocks/ETF, and Simple Earn** at `/portfolio?tab=gate`, monitor prop firm drawdown limits on 230° `ChallengeMeters`, stream live fills over `/api/mt5/events` SSE, and push trade/equity PNG reports via **6 Telegram endpoints** + Gate digest.
 
 <p align="center">
   <img src="../assets/screens/portfolio.png" alt="Charterm Portfolio & Quant hub showing Account Spine, Prop Buffer, Weekly Trade Distribution, and Session breakdown" width="100%" />
@@ -16,16 +16,16 @@
 ```mermaid
 flowchart LR
     MT5["MetaTrader 5 Desktop<br/>Native MCP JSON-RPC (:22345-22350)"]
-    subgraph Server["Charterm Server (TanStack Start · Bun)"]
-        DET["MCP Auto-Detector<br/>lib/mt5/mcp-detector.ts"]
-        RG["Prop Firm Reset Guard<br/>lib/mt5/prop-firm-reset.ts"]
+    subgraph Server["Charterm Server (Pure-Rust charterm_server / Bun Dev)"]
+        DET["MCP Auto-Detector<br/>charterm_server/src/mt5/ · lib/mt5/"]
+        RG["Prop Firm Reset Guard<br/>propr, goat, ftmo, the5ers, e8"]
         EVT["Live Trade Event Bus<br/>GET /api/mt5/events (SSE)"]
         FP["Strategy Fingerprint<br/>GET /api/mt5/strategy-fingerprint"]
-        CH["Sharp Chart Renderer<br/>/api/mt5/trade-chart"]
+        CH["Pure-Rust Chart Rasterizer (Sharp in TS)<br/>/api/mt5/trade-chart"]
         WH["EA Webhook Fallback<br/>POST /api/mt5/webhook"]
     end
     UI["/ & /portfolio<br/>230° ChallengeMeters · Audio/TTS"]
-    TG["Telegram Suite (grammy)<br/>6 Alert & Sharp PNG Endpoints"]
+    TG["Telegram Suite<br/>6 Alert & PNG Chart Endpoints"]
 
     MT5 -->|"<5ms local HTTP"| DET
     MT5 -.->|"Optional fallback"| WH
@@ -81,7 +81,7 @@ Tracks DST-aware daily reset clocks, live daily/total drawdown shields, and rema
 
 ---
 
-## 4. Telegram Bot Suite (`app/api/telegram/*`)
+## 4. Telegram Bot Suite (`/api/telegram/*`)
 
 ### 4.1 Environment Variables (`.env.local`)
 
@@ -97,9 +97,9 @@ TELEGRAM_CHAT_ID="-1001234567890"
 | `/api/telegram/test` | `POST` | Verifies bot token and chat ID connectivity |
 | `/api/telegram/send-positions` | `POST` | Formatted summary of all currently open MT5 positions |
 | `/api/telegram/send-direct-positions` | `POST` | Lightweight plain-text snapshot of open positions |
-| `/api/telegram/send-position-charts` | `POST` | Renders a Sharp PNG candlestick chart with Entry/SL/TP per open position |
-| `/api/telegram/send-account-growth` | `POST` | Account equity summary + Sharp PNG equity growth curve |
-| `/api/telegram/test-chart` | `POST` | Renders and dispatches a test Sharp candlestick PNG to verify media upload |
+| `/api/telegram/send-position-charts` | `POST` | Renders a PNG candlestick chart (pure-Rust rasterizer in prod / Sharp in TS) with Entry/SL/TP per open position |
+| `/api/telegram/send-account-growth` | `POST` | Account equity summary + PNG equity growth curve |
+| `/api/telegram/test-chart` | `POST` | Renders and dispatches a test candlestick PNG to verify media upload |
 
 <details>
 <summary><b>Quick verification <code>curl</code> commands</b></summary>

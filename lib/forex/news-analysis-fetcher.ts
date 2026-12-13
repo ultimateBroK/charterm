@@ -1,9 +1,39 @@
 import { execFile } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { cacheGet, cacheSet } from "./cache";
 
 const execFileAsync = promisify(execFile);
+
+export type NewsScraperCommand = {
+  cmd: string;
+  prefixArgs: string[];
+  kind: "rust";
+};
+
+/**
+ * Resolves the native compiled Rust binary `charterm_news`.
+ */
+export function resolveNewsScraperCommands(rootDir?: string): NewsScraperCommand[] {
+  const baseDir = rootDir ?? process.cwd();
+  const binName = process.platform === "win32" ? "charterm_news.exe" : "charterm_news";
+
+  const candidates = [
+    path.join(baseDir, "target", "release", binName),
+    path.join(baseDir, "target", "debug", binName),
+  ];
+  if (rootDir === undefined && typeof import.meta.url === "string" && import.meta.url.startsWith("file://")) {
+    const currentDir = path.dirname(fileURLToPath(import.meta.url));
+    candidates.push(
+      path.resolve(currentDir, "../../target/release", binName),
+      path.resolve(currentDir, "../../target/debug", binName),
+    );
+  }
+  const found = candidates.find((p) => fs.existsSync(p));
+  return found ? [{ cmd: found, prefixArgs: [], kind: "rust" }] : [];
+}
 
 export type WebArticle = {
   title: string;
@@ -71,9 +101,7 @@ export async function fetchWebAnalysis(
     }
   }
 
-  const scriptPath = path.join(process.cwd(), "scripts", "fetch_forex_news.py");
-
-  const args: string[] = [scriptPath];
+  const args: string[] = [];
   if (options?.partition && options.partition !== "all") {
     args.push("--partition", options.partition);
   }
@@ -89,35 +117,44 @@ export async function fetchWebAnalysis(
   if (options?.keyword) {
     args.push("--keyword", options.keyword);
   }
-  if (maxAgeHours) {
+  if (maxAgeHours !== undefined) {
     args.push("--max-age-hours", String(maxAgeHours));
   }
-  if (limit) {
+  if (limit !== undefined) {
     args.push("--limit", String(limit));
   }
 
   try {
-    let stdout: string;
-    try {
-      const res = await execFileAsync("pixi", ["run", "python", ...args], {
-        cwd: process.cwd(),
-        timeout: 35_000,
-        maxBuffer: 10 * 1024 * 1024,
-      });
-      stdout = res.stdout;
-    } catch {
-      const res = await execFileAsync("python3", args, {
-        cwd: process.cwd(),
-        timeout: 35_000,
-        maxBuffer: 10 * 1024 * 1024,
-      });
-      stdout = res.stdout;
+    const commands = resolveNewsScraperCommands();
+    let stdout: string | null = null;
+    let lastErr: unknown = null;
+
+    for (const candidate of commands) {
+      try {
+        const res = await execFileAsync(candidate.cmd, [...candidate.prefixArgs, ...args], {
+          cwd: process.cwd(),
+          timeout: 35_000,
+          maxBuffer: 10 * 1024 * 1024,
+        });
+        stdout = res.stdout;
+        break;
+      } catch (err) {
+        lastErr = err;
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (candidate.kind === "rust" && code !== "ENOENT" && code !== "EACCES") {
+          throw err;
+        }
+      }
+    }
+
+    if (stdout === null) {
+      throw lastErr instanceof Error ? lastErr : new Error("No news scraper backend succeeded");
     }
 
     const jsonStart = stdout.indexOf("{");
     const jsonEnd = stdout.lastIndexOf("}");
-    if (jsonStart === -1 || jsonEnd === -1) {
-      throw new Error(`Invalid non-JSON output from fetch_forex_news.py: ${stdout.slice(0, 200)}`);
+    if (jsonStart === -1 || jsonEnd === -1 || jsonEnd < jsonStart) {
+      throw new Error(`Invalid non-JSON output from news scraper: ${stdout.slice(0, 200)}`);
     }
 
     const jsonStr = stdout.slice(jsonStart, jsonEnd + 1);
@@ -136,11 +173,11 @@ export async function fetchWebAnalysis(
     cacheSet(cacheKey, result, TTL_MS);
     return result;
   } catch (err) {
-    console.error("[news-analysis-fetcher] error executing python fetcher:", err);
+    console.error("[news-analysis-fetcher] error executing news fetcher:", err);
     return {
       error:
         err instanceof Error
-          ? `Lỗi cào dữ liệu tin tức Forex (Python/Scrapling): ${err.message}`
+          ? `Lỗi cào dữ liệu tin tức Forex: ${err.message}`
           : "Không thể lấy phân tích tin tức từ các trang web.",
     };
   }

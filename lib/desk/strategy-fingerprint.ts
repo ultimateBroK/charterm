@@ -8,6 +8,7 @@ import {
 } from "@/lib/forex/sessions/definitions";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
+import { callRustJsonFree, getChartermCore } from "@/lib/forex/native-core";
 import {
   getNetTradePnl,
   getTradeDurationMinutes,
@@ -693,6 +694,41 @@ function inferDominantIdentity(params: {
   };
 }
 
+function packMultiTfCandles(candlesByTf: CandlesByTimeframe): {
+  barsBuf: Float64Array;
+  countsBuf: BigUint64Array;
+} {
+  const lists = [
+    candlesByTf.m1 ?? [],
+    candlesByTf.m5 ?? [],
+    candlesByTf.m15 ?? [],
+    candlesByTf.h1 ?? [],
+    candlesByTf.h4 ?? [],
+    candlesByTf.d1 ?? [],
+  ];
+  const countsBuf = new BigUint64Array(6);
+  let totalBars = 0;
+  for (let idx = 0; idx < 6; idx++) {
+    const len = lists[idx]!.length;
+    countsBuf[idx] = BigInt(len);
+    totalBars += len;
+  }
+  const barsBuf = new Float64Array(Math.max(1, totalBars) * 6);
+  let cursor = 0;
+  for (const list of lists) {
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i]!;
+      barsBuf[cursor++] = Number.isFinite(b.timestamp) ? b.timestamp : i;
+      barsBuf[cursor++] = b.open;
+      barsBuf[cursor++] = b.high;
+      barsBuf[cursor++] = b.low;
+      barsBuf[cursor++] = b.close;
+      barsBuf[cursor++] = typeof b.volume === "number" && Number.isFinite(b.volume) ? b.volume : Number.NaN;
+    }
+  }
+  return { barsBuf, countsBuf };
+}
+
 /**
  * Reverse-engineers the dominant trading strategy from MT5 trade history
  * overlaid onto multi-timeframe OHLC candles (zero lagging indicators, no lookahead).
@@ -730,6 +766,92 @@ export function analyzeAccountStrategyFingerprint(params: {
     (refTrading.length > 0
       ? detectBrokerOffsetHours(targetPositions, targetHistory, refTrading, dominantSymbol)
       : 2);
+
+  if (process.env.CHARTERM_FORCE_TS !== "1") {
+    const core = getChartermCore();
+    if (core) {
+      try {
+        const nowFallback = Date.now();
+        const normalizedHistory = targetHistory.map((t) => {
+          const openTimeUtcMs =
+            parseMt5TimeToUtcMs(
+              t.openTime || t.closeTime,
+              refTrading,
+              t.openPrice,
+              brokerOffsetHours,
+              t.symbol,
+            ) ?? nowFallback;
+          const closeTimeUtcMs =
+            parseMt5TimeToUtcMs(
+              t.closeTime,
+              refTrading,
+              t.closePrice,
+              brokerOffsetHours,
+              t.symbol,
+            ) ?? openTimeUtcMs;
+          return {
+            ticket: t.ticket,
+            symbol: t.symbol,
+            type: t.type,
+            volume: t.volume,
+            openPrice: t.openPrice,
+            closePrice: t.closePrice,
+            sl: t.sl ?? 0,
+            tp: t.tp ?? 0,
+            openTimeUtcMs,
+            closeTimeUtcMs,
+            netPnl: getNetTradePnl(t),
+            durationMin: getTradeDurationMinutes(t),
+          };
+        });
+        const normalizedPositions = targetPositions.map((p) => ({
+          ticket: p.ticket,
+          symbol: p.symbol,
+          type: p.type,
+          volume: p.volume,
+          openPrice: p.openPrice,
+          currentPrice: p.currentPrice,
+          sl: p.sl,
+          tp: p.tp,
+          openTimeUtcMs:
+            parseMt5TimeToUtcMs(p.openTime, refTrading, p.openPrice, brokerOffsetHours, p.symbol) ??
+            nowFallback,
+          floatingProfit: p.profit,
+        }));
+
+        const { barsBuf, countsBuf } = packMultiTfCandles(candlesByTf);
+        const payloadBytes = Buffer.from(
+          JSON.stringify({
+            dominantSymbol,
+            totalHistoryCount: history.length,
+            dominantSymbolCount: symbolCounts.get(dominantSymbol) ?? targetHistory.length,
+            brokerOffsetHours,
+            history: normalizedHistory,
+            positions: normalizedPositions,
+          }),
+          "utf8",
+        );
+
+        const barsPtr = core.ffi.ptr(barsBuf);
+        const countsPtr = core.ffi.ptr(countsBuf as unknown as Uint8Array);
+        const payloadPtr = core.ffi.ptr(payloadBytes);
+
+        return callRustJsonFree<StrategyFingerprintReport & { error?: string }>(
+          core.ffi,
+          core.symbols.charterm_free_string,
+          () =>
+            core.symbols.charterm_strategy_fingerprint_binary(
+              barsPtr,
+              countsPtr,
+              payloadPtr,
+              BigInt(payloadBytes.byteLength),
+            ),
+        );
+      } catch {
+        // Fallback cleanly to TypeScript implementation below
+      }
+    }
+  }
 
   const classifications: TradeStrategyClassification[] = [];
   let candlesMatchedCount = 0;

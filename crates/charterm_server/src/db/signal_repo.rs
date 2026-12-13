@@ -1,0 +1,1427 @@
+use crate::db::candle_db::{CandleBar, CandleDb, QueryCandlesFilter};
+use crate::db::main_db::MainDb;
+use crate::market::pa_config::setup_metadata;
+use crate::market::schedule::{is_crypto_symbol, normalize_timeframe, timeframe_ms, to_unix_millis};
+use crate::market::signal_lifecycle::{
+    advance_signal_lifecycle, compute_signal_r_multiples, compute_signal_stats,
+    decorate_tracked_signal, format_iso_ms, is_open_status, is_plausible_bar_for_entry,
+    is_plausible_live_bar_for_signal, is_terminal_status, LiveBarLike, SignalStatsSummary,
+    TrackedSignalRecord, TrackedSignalView, DEFAULT_MAX_PENDING_BARS, TERMINAL_DISPLAY_WINDOW_MS,
+};
+use crate::market::signal_snapshot::{
+    build_milestone_snapshot, merge_snapshot_into_bundle, ohlc_bars_to_trading_candles,
+    parse_snapshot_bundle, resample_ohlc_bars, select_panoramic_timeframe,
+    SNAPSHOT_POST_BARS, SNAPSHOT_PRE_BARS, TradingCandle,
+};
+use crate::routes::desk_price_action::PriceActionSignalOut;
+use chrono::DateTime;
+use rusqlite::{params, types::Value as SqlValue, OptionalExtension, Row};
+use std::collections::{BTreeMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+pub const MIN_EXECUTABLE_SCORE: i32 = 8;
+pub const POI_REENTRY_COOLDOWN_BARS: i64 = 12;
+
+static ID_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn generate_signal_id(prefix: &str, confirmed_ms: i64) -> String {
+    let seq = ID_SEQ.fetch_add(1, Ordering::Relaxed);
+    let nanos = chrono::Utc::now()
+        .timestamp_nanos_opt()
+        .unwrap_or(confirmed_ms) as u64;
+    let mix = (nanos.wrapping_mul(6_364_136_223_846_793_005) ^ seq) & 0xFF_FFFF;
+    format!("{prefix}_{confirmed_ms}_{mix:06x}")
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ListTrackedSignalsFilter {
+    pub symbol: Option<String>,
+    pub symbols: Vec<String>,
+    pub timeframe: Option<String>,
+    pub setup: Option<String>,
+    pub execution_model: Option<String>,
+    pub source: Option<String>,
+    pub status_group: Option<String>,
+    pub status: Option<String>,
+    pub limit: Option<usize>,
+}
+
+pub struct SyncPlaybookSignalInput<'a> {
+    pub symbol: &'a str,
+    pub timeframe: &'a str,
+    pub signal: &'a PriceActionSignalOut,
+    pub ltf_bars: &'a [CandleBar],
+    pub live_bar: Option<&'a LiveBarLike>,
+    pub now_ms: i64,
+    pub main_db: &'a MainDb,
+    pub candle_db: Option<&'a CandleDb>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SyncPlaybookSignalResult {
+    pub display_signal: Option<TrackedSignalView>,
+    pub open_signal: Option<TrackedSignalRecord>,
+    pub created: bool,
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListTrackedSignalsResult {
+    pub signals: Vec<TrackedSignalView>,
+    pub stats: SignalStatsSummary,
+}
+
+pub fn strip_raw_snapshot_for_view(mut view: TrackedSignalView) -> TrackedSignalView {
+    view.record.snapshot_json = None;
+    view
+}
+
+fn parse_notes_vi(raw: Option<String>) -> Vec<String> {
+    let Some(s) = raw.filter(|v| !v.is_empty()) else {
+        return Vec::new();
+    };
+    serde_json::from_str::<Vec<String>>(&s).unwrap_or_default()
+}
+
+fn map_row(row: &Row<'_>) -> rusqlite::Result<TrackedSignalRecord> {
+    let setup: String = row.get("setup")?;
+    let setup_name_vi: String = row.get("setup_name_vi")?;
+    let setup_name_en_raw: String = row.get::<_, Option<String>>("setup_name_en")?.unwrap_or_default();
+    let setup_name_en = if setup_name_en_raw.trim().is_empty() {
+        setup_metadata(&setup).0.to_string()
+    } else {
+        setup_name_en_raw
+    };
+    let stop_loss: f64 = row.get("stop_loss")?;
+    let active_stop_loss = row.get::<_, Option<f64>>("active_stop_loss")?.unwrap_or(stop_loss);
+    let source = row
+        .get::<_, Option<String>>("source")?
+        .filter(|s| s == "shadow")
+        .unwrap_or_else(|| "live".to_string());
+    let notes_raw: Option<String> = row.get("notes_vi")?;
+
+    Ok(TrackedSignalRecord {
+        id: row.get("id")?,
+        source,
+        symbol: row.get("symbol")?,
+        timeframe: row.get("timeframe")?,
+        htf_timeframe: row.get("htf_timeframe")?,
+        stance: row.get("stance")?,
+        setup,
+        setup_name_vi,
+        setup_name_en,
+        execution_model: row.get("execution_model")?,
+        confirmed_bar_time: row.get("confirmed_bar_time")?,
+        entry_price: row.get("entry_price")?,
+        entry_min: row.get("entry_min")?,
+        entry_max: row.get("entry_max")?,
+        stop_loss,
+        active_stop_loss,
+        take_profit1: row.get("take_profit_1")?,
+        take_profit2: row.get("take_profit_2")?,
+        rr_ratio: row.get("rr_ratio")?,
+        lot_size: row.get("lot_size")?,
+        risk_usd: row.get("risk_usd")?,
+        risk_percent: row.get("risk_percent")?,
+        account_balance: row.get("account_balance")?,
+        score_total: row.get("score_total")?,
+        score_grade: row.get("score_grade")?,
+        scorecard_json: row.get("scorecard_json")?,
+        status: row.get("status")?,
+        entry_filled_at: row.get("entry_filled_at")?,
+        entry_filled_price: row.get("entry_filled_price")?,
+        tp1_hit_at: row.get("tp1_hit_at")?,
+        invalidation_reason: row.get("invalidation_reason")?,
+        bars_elapsed: row.get::<_, Option<i64>>("bars_elapsed")?.unwrap_or(0),
+        max_pending_bars: row
+            .get::<_, Option<i64>>("max_pending_bars")?
+            .unwrap_or(DEFAULT_MAX_PENDING_BARS),
+        current_price: row.get("current_price")?,
+        hit_price: row.get("hit_price")?,
+        hit_time: row.get("hit_time")?,
+        pnl_pips: row.get("pnl_pips")?,
+        realized_rr: row.get("realized_rr")?,
+        max_favorable_pips: row.get("max_favorable_pips")?,
+        max_adverse_pips: row.get("max_adverse_pips")?,
+        dispatched_to_telegram: row.get::<_, i64>("dispatched_to_telegram")? != 0,
+        dispatched_to_mt5: row.get::<_, i64>("dispatched_to_mt5")? != 0,
+        mt5_ticket: row.get("mt5_ticket")?,
+        notes_vi: parse_notes_vi(notes_raw),
+        snapshot_json: row.get("snapshot_json")?,
+        created_at: row.get("created_at")?,
+        evaluated_at: row.get("evaluated_at")?,
+    })
+}
+
+pub fn get_tracked_signal_by_id(
+    main_db: &MainDb,
+    id: &str,
+) -> Result<Option<TrackedSignalRecord>, String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached("SELECT * FROM trading_signals WHERE id = ?1 LIMIT 1")
+            .map_err(|e| e.to_string())?;
+        stmt.query_row(params![id], map_row)
+            .optional()
+            .map_err(|e| e.to_string())
+    })
+}
+
+pub fn get_open_signal_for_pair(
+    main_db: &MainDb,
+    symbol: &str,
+    timeframe: &str,
+) -> Result<Option<TrackedSignalRecord>, String> {
+    let sym = symbol.to_uppercase();
+    let tf = normalize_timeframe(timeframe);
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT * FROM trading_signals
+                 WHERE symbol = ?1 AND timeframe = ?2 AND source = 'live'
+                   AND status IN ('PENDING', 'ACTIVE', 'TP1_HIT')
+                 ORDER BY confirmed_bar_time DESC
+                 LIMIT 1",
+            )
+            .map_err(|e| e.to_string())?;
+        stmt.query_row(params![sym, tf], map_row)
+            .optional()
+            .map_err(|e| e.to_string())
+    })
+}
+
+pub fn get_latest_signal_for_pair(
+    main_db: &MainDb,
+    symbol: &str,
+    timeframe: &str,
+) -> Result<Option<TrackedSignalRecord>, String> {
+    let sym = symbol.to_uppercase();
+    let tf = normalize_timeframe(timeframe);
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT * FROM trading_signals
+                 WHERE symbol = ?1 AND timeframe = ?2 AND source = 'live'
+                 ORDER BY confirmed_bar_time DESC
+                 LIMIT 1",
+            )
+            .map_err(|e| e.to_string())?;
+        stmt.query_row(params![sym, tf], map_row)
+            .optional()
+            .map_err(|e| e.to_string())
+    })
+}
+
+pub fn persist_signal_update(main_db: &MainDb, rec: &TrackedSignalRecord) -> Result<(), String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "UPDATE trading_signals
+                 SET status = ?1,
+                     active_stop_loss = ?2,
+                     entry_filled_at = ?3,
+                     entry_filled_price = ?4,
+                     tp1_hit_at = ?5,
+                     invalidation_reason = ?6,
+                     bars_elapsed = ?7,
+                     current_price = ?8,
+                     hit_price = ?9,
+                     hit_time = ?10,
+                     pnl_pips = ?11,
+                     realized_rr = ?12,
+                     max_favorable_pips = ?13,
+                     max_adverse_pips = ?14,
+                     snapshot_json = ?15,
+                     evaluated_at = ?16
+                 WHERE id = ?17",
+            )
+            .map_err(|e| e.to_string())?;
+        stmt.execute(params![
+            rec.status,
+            rec.active_stop_loss,
+            rec.entry_filled_at,
+            rec.entry_filled_price,
+            rec.tp1_hit_at,
+            rec.invalidation_reason,
+            rec.bars_elapsed,
+            rec.current_price,
+            rec.hit_price,
+            rec.hit_time,
+            rec.pnl_pips,
+            rec.realized_rr,
+            rec.max_favorable_pips,
+            rec.max_adverse_pips,
+            rec.snapshot_json,
+            rec.evaluated_at,
+            rec.id,
+        ])
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    })
+}
+
+pub fn update_signal_snapshot_in_db(
+    main_db: &MainDb,
+    id: &str,
+    snapshot_json: &str,
+) -> Result<(), String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached("UPDATE trading_signals SET snapshot_json = ?1 WHERE id = ?2")
+            .map_err(|e| e.to_string())?;
+        stmt.execute(params![snapshot_json, id])
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
+}
+
+fn insert_signal_if_absent(main_db: &MainDb, rec: &TrackedSignalRecord) -> Result<bool, String> {
+    let notes_json = serde_json::to_string(&rec.notes_vi).unwrap_or_else(|_| "[]".to_string());
+    let disp_tg = i64::from(rec.dispatched_to_telegram);
+    let disp_mt5 = i64::from(rec.dispatched_to_mt5);
+    let source = if rec.source == "shadow" {
+        "shadow"
+    } else {
+        "live"
+    };
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "INSERT OR IGNORE INTO trading_signals (
+                  id, symbol, timeframe, htf_timeframe, stance, setup,
+                  setup_name_vi, setup_name_en, execution_model, confirmed_bar_time,
+                  entry_price, entry_min, entry_max, stop_loss, active_stop_loss,
+                  take_profit_1, take_profit_2, rr_ratio, lot_size, risk_usd,
+                  risk_percent, account_balance, score_total, score_grade, scorecard_json,
+                  status, entry_filled_at, entry_filled_price, tp1_hit_at,
+                  invalidation_reason, bars_elapsed, max_pending_bars,
+                  current_price, hit_price, hit_time, pnl_pips, realized_rr,
+                  max_favorable_pips, max_adverse_pips,
+                  dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
+                  notes_vi, snapshot_json, created_at, evaluated_at, source
+                ) VALUES (
+                  ?1, ?2, ?3, ?4, ?5, ?6,
+                  ?7, ?8, ?9, ?10,
+                  ?11, ?12, ?13, ?14, ?15,
+                  ?16, ?17, ?18, ?19, ?20,
+                  ?21, ?22, ?23, ?24, ?25,
+                  ?26, ?27, ?28, ?29,
+                  ?30, ?31, ?32,
+                  ?33, ?34, ?35, ?36, ?37,
+                  ?38, ?39,
+                  ?40, ?41, ?42,
+                  ?43, ?44, ?45, ?46, ?47
+                )",
+            )
+            .map_err(|e| e.to_string())?;
+        let changes = stmt
+            .execute(params![
+                rec.id,
+                rec.symbol,
+                rec.timeframe,
+                rec.htf_timeframe,
+                rec.stance,
+                rec.setup,
+                rec.setup_name_vi,
+                rec.setup_name_en,
+                rec.execution_model,
+                rec.confirmed_bar_time,
+                rec.entry_price,
+                rec.entry_min,
+                rec.entry_max,
+                rec.stop_loss,
+                rec.active_stop_loss,
+                rec.take_profit1,
+                rec.take_profit2,
+                rec.rr_ratio,
+                rec.lot_size,
+                rec.risk_usd,
+                rec.risk_percent,
+                rec.account_balance,
+                rec.score_total,
+                rec.score_grade,
+                rec.scorecard_json,
+                rec.status,
+                rec.entry_filled_at,
+                rec.entry_filled_price,
+                rec.tp1_hit_at,
+                rec.invalidation_reason,
+                rec.bars_elapsed,
+                rec.max_pending_bars,
+                rec.current_price,
+                rec.hit_price,
+                rec.hit_time,
+                rec.pnl_pips,
+                rec.realized_rr,
+                rec.max_favorable_pips,
+                rec.max_adverse_pips,
+                disp_tg,
+                disp_mt5,
+                rec.mt5_ticket,
+                notes_json,
+                rec.snapshot_json,
+                rec.created_at,
+                rec.evaluated_at,
+                source,
+            ])
+            .map_err(|e| e.to_string())?;
+        Ok(changes > 0)
+    })
+}
+
+fn build_record_from_signal(
+    sig: &PriceActionSignalOut,
+    current_price: f64,
+    now_ms: i64,
+    source: &str,
+) -> TrackedSignalRecord {
+    let raw_confirmed = if sig.confirmed_bar_time > 0 {
+        sig.confirmed_bar_time
+    } else if sig.timestamp > 0 {
+        sig.timestamp
+    } else {
+        now_ms
+    };
+    let confirmed_ms = to_unix_millis(raw_confirmed);
+    let setup = if sig.setup != "none" {
+        sig.setup.clone()
+    } else {
+        "trend_pullback".to_string()
+    };
+    let is_confirmation = sig.execution_model == "confirmation";
+    let initial_status = if is_confirmation { "ACTIVE" } else { "PENDING" };
+    let now_iso = format_iso_ms(now_ms);
+    let scorecard_json = serde_json::to_string(&sig.scorecard).unwrap_or_else(|_| "{}".to_string());
+
+    TrackedSignalRecord {
+        id: generate_signal_id(if source == "shadow" { "shd" } else { "sig" }, confirmed_ms),
+        source: source.to_string(),
+        symbol: sig.symbol.to_uppercase(),
+        timeframe: normalize_timeframe(&sig.timeframe),
+        htf_timeframe: normalize_timeframe(&sig.htf_timeframe),
+        stance: if sig.stance == "sell" {
+            "sell".to_string()
+        } else {
+            "buy".to_string()
+        },
+        setup,
+        setup_name_vi: sig.setup_name_vi.to_string(),
+        setup_name_en: sig.setup_name_en.to_string(),
+        execution_model: sig.execution_model.to_string(),
+        confirmed_bar_time: confirmed_ms,
+        entry_price: sig.entry_price,
+        entry_min: sig.entry_min,
+        entry_max: sig.entry_max,
+        stop_loss: sig.stop_loss,
+        active_stop_loss: sig.stop_loss,
+        take_profit1: sig.take_profit1,
+        take_profit2: sig.take_profit2,
+        rr_ratio: sig.rr_ratio,
+        lot_size: sig.lot_size,
+        risk_usd: sig.risk_usd,
+        risk_percent: sig.risk_percent,
+        account_balance: sig.account_balance,
+        score_total: sig.scorecard.total_score,
+        score_grade: sig.scorecard.grade.to_string(),
+        scorecard_json,
+        status: initial_status.to_string(),
+        entry_filled_at: if is_confirmation {
+            Some(confirmed_ms)
+        } else {
+            None
+        },
+        entry_filled_price: if is_confirmation {
+            Some(sig.entry_price)
+        } else {
+            None
+        },
+        tp1_hit_at: None,
+        invalidation_reason: None,
+        bars_elapsed: 0,
+        max_pending_bars: DEFAULT_MAX_PENDING_BARS,
+        current_price: Some(current_price),
+        hit_price: None,
+        hit_time: None,
+        pnl_pips: Some(0.0),
+        realized_rr: Some(0.0),
+        max_favorable_pips: Some(0.0),
+        max_adverse_pips: Some(0.0),
+        dispatched_to_telegram: false,
+        dispatched_to_mt5: false,
+        mt5_ticket: None,
+        notes_vi: sig.notes_vi.clone(),
+        snapshot_json: None,
+        created_at: now_iso.clone(),
+        evaluated_at: Some(now_iso),
+    }
+}
+
+fn merge_ohlc_sources(
+    historical: &[CandleBar],
+    extra: &[CandleBar],
+    live_bar: Option<&LiveBarLike>,
+    reference_price: Option<f64>,
+) -> Vec<CandleBar> {
+    let mut by_ts: BTreeMap<i64, CandleBar> = BTreeMap::new();
+    for b in historical.iter().chain(extra.iter()) {
+        let ts = to_unix_millis(b.timestamp);
+        let probe = LiveBarLike {
+            timestamp: Some(ts),
+            time: None,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+        };
+        if ts > 0 && is_plausible_bar_for_entry(&probe, reference_price) {
+            by_ts.insert(
+                ts,
+                CandleBar {
+                    timestamp: ts,
+                    open: b.open,
+                    high: b.high,
+                    low: b.low,
+                    close: b.close,
+                    volume: b.volume,
+                },
+            );
+        }
+    }
+    if let Some(lb) = live_bar {
+        if is_plausible_bar_for_entry(lb, reference_price) {
+            let ts = to_unix_millis(
+                lb.timestamp
+                    .or(lb.time)
+                    .unwrap_or_else(|| chrono::Utc::now().timestamp_millis()),
+            );
+            if ts > 0 {
+                by_ts
+                    .entry(ts)
+                    .and_modify(|prev| {
+                        prev.high = prev.high.max(lb.high);
+                        prev.low = prev.low.min(lb.low);
+                        prev.close = lb.close;
+                    })
+                    .or_insert(CandleBar {
+                        timestamp: ts,
+                        open: lb.open,
+                        high: lb.high,
+                        low: lb.low,
+                        close: lb.close,
+                        volume: 0.0,
+                    });
+            }
+        }
+    }
+    by_ts.into_values().collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn resolve_candles_for_signal_snapshot(
+    candle_db: Option<&CandleDb>,
+    symbol: &str,
+    base_timeframe: &str,
+    target_timeframe: &str,
+    anchor_start_ms: i64,
+    anchor_end_ms: i64,
+    reference_entry_price: Option<f64>,
+    ltf_bars: &[CandleBar],
+    live_bar: Option<&LiveBarLike>,
+) -> Vec<TradingCandle> {
+    let sym = symbol.to_uppercase();
+    let base_tf = normalize_timeframe(base_timeframe);
+    let target_tf = normalize_timeframe(target_timeframe);
+    let target_ms = timeframe_ms(&target_tf).max(60_000);
+    let from_ts = (anchor_start_ms - ((SNAPSHOT_PRE_BARS + 8) as i64) * target_ms).max(0);
+    let to_ts = anchor_end_ms + ((SNAPSHOT_POST_BARS + 6) as i64) * target_ms;
+    let now_ms = chrono::Utc::now().timestamp_millis().max(to_ts);
+
+    let mut historical_base = Vec::new();
+    let mut historical_target = Vec::new();
+    if let Some(cdb) = candle_db {
+        if let Ok(bars) = cdb.query_historical_candles(&QueryCandlesFilter {
+            symbol: &sym,
+            timeframe: &base_tf,
+            from_ts: Some(from_ts),
+            to_ts: Some(to_ts),
+            before_ts: None,
+            limit: None,
+            now_ms,
+        }) {
+            historical_base = bars;
+        }
+        if target_tf != base_tf {
+            if let Ok(bars) = cdb.query_historical_candles(&QueryCandlesFilter {
+                symbol: &sym,
+                timeframe: &target_tf,
+                from_ts: Some(from_ts),
+                to_ts: Some(to_ts),
+                before_ts: None,
+                limit: None,
+                now_ms,
+            }) {
+                historical_target = bars;
+            }
+        }
+    }
+
+    let combined_base = merge_ohlc_sources(&historical_base, ltf_bars, live_bar, reference_entry_price);
+    if target_tf == base_tf {
+        return ohlc_bars_to_trading_candles(&combined_base, reference_entry_price);
+    }
+
+    let resampled = resample_ohlc_bars(&combined_base, &target_tf, &sym);
+    let merged_higher = merge_ohlc_sources(&historical_target, &resampled, None, reference_entry_price);
+    ohlc_bars_to_trading_candles(&merged_higher, reference_entry_price)
+}
+
+fn capture_milestone_snapshots_if_needed(
+    prev: Option<&TrackedSignalRecord>,
+    mut next: TrackedSignalRecord,
+    ltf_bars: &[CandleBar],
+    live_bar: Option<&LiveBarLike>,
+    now_ms: i64,
+    candle_db: Option<&CandleDb>,
+) -> TrackedSignalRecord {
+    if next.source == "shadow" {
+        return next;
+    }
+
+    let mut bundle = parse_snapshot_bundle(
+        next.snapshot_json
+            .as_deref()
+            .or_else(|| prev.and_then(|p| p.snapshot_json.as_deref())),
+    );
+    let mut changed = false;
+
+    let ref_entry = next.entry_filled_price.unwrap_or(next.entry_price);
+    let hold_start_ms = next.entry_filled_at.unwrap_or(next.confirmed_bar_time);
+    let (_, rr_tp1, _) = compute_signal_r_multiples(&next);
+
+    struct Target {
+        milestone: &'static str,
+        captured_at: i64,
+        price: f64,
+        realized_rr: f64,
+        post_bars: usize,
+    }
+    let mut targets = Vec::new();
+    if let Some(tp1_at) = next.tp1_hit_at {
+        if !bundle.as_ref().is_some_and(|b| b.captures.contains_key("TP1_HIT")) {
+            targets.push(Target {
+                milestone: "TP1_HIT",
+                captured_at: tp1_at,
+                price: next.take_profit1,
+                realized_rr: rr_tp1,
+                post_bars: if next.status == "TP1_HIT" { 0 } else { 2 },
+            });
+        }
+    }
+    if matches!(next.status.as_str(), "TP2_HIT" | "BE_HIT" | "SL_HIT")
+        && !bundle.as_ref().is_some_and(|b| b.captures.contains_key(&next.status))
+    {
+        let hit_ms = next
+            .hit_time
+            .as_deref()
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.timestamp_millis())
+            .filter(|t| *t > 0)
+            .unwrap_or(now_ms);
+        let fallback_px = match next.status.as_str() {
+            "TP2_HIT" => next.take_profit2,
+            "BE_HIT" => ref_entry,
+            _ => next.stop_loss,
+        };
+        let milestone_static = match next.status.as_str() {
+            "TP2_HIT" => "TP2_HIT",
+            "BE_HIT" => "BE_HIT",
+            _ => "SL_HIT",
+        };
+        targets.push(Target {
+            milestone: milestone_static,
+            captured_at: hit_ms,
+            price: next.hit_price.unwrap_or(fallback_px),
+            realized_rr: next.realized_rr.unwrap_or(if next.status == "SL_HIT" { -1.0 } else { 0.0 }),
+            post_bars: SNAPSHOT_POST_BARS,
+        });
+    }
+
+    for target in targets {
+        let pan = select_panoramic_timeframe(&next.timeframe, next.confirmed_bar_time, target.captured_at);
+        let candles = resolve_candles_for_signal_snapshot(
+            candle_db,
+            &next.symbol,
+            &next.timeframe,
+            &pan.timeframe,
+            next.confirmed_bar_time,
+            target.captured_at,
+            Some(ref_entry),
+            ltf_bars,
+            live_bar,
+        );
+        if candles.is_empty() {
+            continue;
+        }
+        if let Some(capture) = build_milestone_snapshot(
+            target.milestone,
+            target.captured_at,
+            &next.timeframe,
+            &pan.timeframe,
+            pan.auto_upgraded,
+            next.confirmed_bar_time,
+            hold_start_ms,
+            target.price,
+            target.realized_rr,
+            &candles,
+            Some(target.post_bars),
+        ) {
+            bundle = Some(merge_snapshot_into_bundle(bundle, capture));
+            changed = true;
+        }
+    }
+
+    if changed {
+        if let Some(ref b) = bundle {
+            if let Ok(json_str) = serde_json::to_string(b) {
+                next.snapshot_json = Some(json_str);
+            }
+        }
+    }
+    next
+}
+
+fn list_open_shadow_signals(
+    main_db: &MainDb,
+    symbol: &str,
+    timeframe: &str,
+) -> Result<Vec<TrackedSignalRecord>, String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT * FROM trading_signals
+                 WHERE symbol = ?1 AND timeframe = ?2 AND source = 'shadow'
+                   AND status IN ('PENDING', 'ACTIVE', 'TP1_HIT')",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![symbol, timeframe], map_row)
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    })
+}
+
+fn sync_shadow_signals(
+    input: &SyncPlaybookSignalInput<'_>,
+    symbol: &str,
+    timeframe: &str,
+    latest_price: f64,
+) -> Result<(), String> {
+    let mut open_setups = HashSet::new();
+    for open in list_open_shadow_signals(input.main_db, symbol, timeframe)? {
+        let advanced = advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
+        persist_signal_update(input.main_db, &advanced)?;
+        if is_open_status(&advanced.status) {
+            open_setups.insert(advanced.setup);
+        }
+    }
+    if let Some(ref alts) = input.signal.alternatives {
+        for alt in alts {
+            if alt.setup == "none" || open_setups.contains(&alt.setup) {
+                continue;
+            }
+            if alt.scorecard.total_score < MIN_EXECUTABLE_SCORE || alt.rr_ratio < 1.95 {
+                continue;
+            }
+            if alt.stance != "buy" && alt.stance != "sell" {
+                continue;
+            }
+            let rec = build_record_from_signal(alt, latest_price, input.now_ms, "shadow");
+            if insert_signal_if_absent(input.main_db, &rec)? {
+                let advanced =
+                    advance_signal_lifecycle(&rec, input.ltf_bars, input.live_bar, Some(input.now_ms));
+                persist_signal_update(input.main_db, &advanced)?;
+                open_setups.insert(rec.setup);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn has_recent_exhausted_same_poi(
+    main_db: &MainDb,
+    symbol: &str,
+    timeframe: &str,
+    stance: &str,
+    entry_price: f64,
+    risk_dist: f64,
+    confirmed_bar_time: i64,
+) -> Result<bool, String> {
+    let tf_ms = timeframe_ms(&normalize_timeframe(timeframe)).max(60_000);
+    let cooldown_ms = POI_REENTRY_COOLDOWN_BARS * tf_ms;
+    let rows: Vec<(f64, i64, Option<String>)> = main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT entry_price, confirmed_bar_time, hit_time FROM trading_signals
+                 WHERE symbol = ?1 AND timeframe = ?2 AND source = 'live' AND stance = ?3
+                   AND status IN ('EXPIRED', 'INVALIDATED', 'SL_HIT', 'CHASED', 'TP2_HIT', 'BE_HIT')
+                   AND confirmed_bar_time < ?4
+                 ORDER BY confirmed_bar_time DESC
+                 LIMIT 12",
+            )
+            .map_err(|e| e.to_string())?;
+        let mapped = stmt
+            .query_map(params![symbol, timeframe, stance, confirmed_bar_time], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })
+            .map_err(|e| e.to_string())?;
+        mapped.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    })?;
+
+    let tolerance = (risk_dist * 0.2).max(entry_price * 0.0003);
+    Ok(rows.into_iter().any(|(ep, cbt, hit_time)| {
+        let hit_ms = hit_time
+            .as_deref()
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.timestamp_millis())
+            .filter(|t| *t > 0);
+        let last_event = hit_ms.map(|h| h.max(cbt)).unwrap_or(cbt);
+        let within_cooldown =
+            confirmed_bar_time >= last_event - tf_ms && confirmed_bar_time - last_event <= cooldown_ms;
+        within_cooldown && (ep - entry_price).abs() <= tolerance
+    }))
+}
+
+pub fn sync_playbook_signal_lifecycle(
+    input: SyncPlaybookSignalInput<'_>,
+) -> Result<SyncPlaybookSignalResult, String> {
+    let symbol = input.symbol.to_uppercase();
+    let timeframe = normalize_timeframe(input.timeframe);
+    let latest_price = input
+        .live_bar
+        .map(|lb| lb.close)
+        .or_else(|| input.ltf_bars.last().map(|b| b.close))
+        .unwrap_or(input.signal.entry_price);
+
+    let mut open_signal = get_open_signal_for_pair(input.main_db, &symbol, &timeframe)?;
+    if let Some(open) = open_signal.take() {
+        let advanced_raw =
+            advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
+        let advanced = capture_milestone_snapshots_if_needed(
+            Some(&open),
+            advanced_raw,
+            input.ltf_bars,
+            input.live_bar,
+            input.now_ms,
+            input.candle_db,
+        );
+        persist_signal_update(input.main_db, &advanced)?;
+        if is_open_status(&advanced.status) {
+            open_signal = Some(advanced);
+        }
+    }
+
+    let mut created = false;
+    let sig = input.signal;
+    let tp1_dist = (sig.take_profit1 - sig.entry_price).abs();
+    let progress_to_tp1 = if tp1_dist > 0.0 {
+        if sig.stance == "buy" {
+            (latest_price - sig.entry_price) / tp1_dist
+        } else if sig.stance == "sell" {
+            (sig.entry_price - latest_price) / tp1_dist
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    };
+    let is_already_chased = sig.execution_model != "confirmation" && progress_to_tp1 >= 0.65;
+    let is_grade_a_exec = sig.executable
+        && !is_already_chased
+        && sig.scorecard.grade == "A"
+        && sig.scorecard.total_score >= MIN_EXECUTABLE_SCORE
+        && sig.rr_ratio >= 1.95
+        && sig.setup != "none"
+        && matches!(sig.stance.as_str(), "buy" | "sell")
+        && sig.entry_price.is_finite()
+        && sig.stop_loss.is_finite()
+        && sig.entry_price > 0.0
+        && sig.stop_loss > 0.0;
+
+    if open_signal.is_none() && is_grade_a_exec {
+        let confirmed_ms = to_unix_millis(if sig.confirmed_bar_time > 0 {
+            sig.confirmed_bar_time
+        } else {
+            sig.timestamp.max(input.now_ms)
+        });
+        let risk_dist = (sig.entry_price - sig.stop_loss).abs();
+        let dup_poi = has_recent_exhausted_same_poi(
+            input.main_db,
+            &symbol,
+            &timeframe,
+            &sig.stance,
+            sig.entry_price,
+            risk_dist,
+            confirmed_ms,
+        )?;
+        if !dup_poi {
+            let candidate = build_record_from_signal(sig, latest_price, input.now_ms, "live");
+            if insert_signal_if_absent(input.main_db, &candidate)? {
+                created = true;
+                let advanced_raw = advance_signal_lifecycle(
+                    &candidate,
+                    input.ltf_bars,
+                    input.live_bar,
+                    Some(input.now_ms),
+                );
+                let advanced = capture_milestone_snapshots_if_needed(
+                    Some(&candidate),
+                    advanced_raw,
+                    input.ltf_bars,
+                    input.live_bar,
+                    input.now_ms,
+                    input.candle_db,
+                );
+                persist_signal_update(input.main_db, &advanced)?;
+                if is_open_status(&advanced.status) {
+                    open_signal = Some(advanced);
+                }
+            }
+        }
+    }
+
+    sync_shadow_signals(&input, &symbol, &timeframe, latest_price)?;
+
+    if let Some(ref open) = open_signal {
+        return Ok(SyncPlaybookSignalResult {
+            display_signal: Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+                open,
+                Some(false),
+            ))),
+            open_signal,
+            created,
+        });
+    }
+
+    if let Some(mut latest) = get_latest_signal_for_pair(input.main_db, &symbol, &timeframe)? {
+        if is_terminal_status(&latest.status) {
+            let ref_ms = latest
+                .hit_time
+                .as_deref()
+                .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+                .map(|dt| dt.timestamp_millis())
+                .or_else(|| {
+                    latest
+                        .evaluated_at
+                        .as_deref()
+                        .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+                        .map(|dt| dt.timestamp_millis())
+                })
+                .unwrap_or(latest.confirmed_bar_time);
+            if input.now_ms - ref_ms <= TERMINAL_DISPLAY_WINDOW_MS {
+                latest.current_price = Some(latest_price);
+                return Ok(SyncPlaybookSignalResult {
+                    display_signal: Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+                        &latest,
+                        Some(true),
+                    ))),
+                    open_signal: None,
+                    created,
+                });
+            }
+        }
+    }
+
+    Ok(SyncPlaybookSignalResult {
+        display_signal: None,
+        open_signal: None,
+        created,
+    })
+}
+
+pub fn evaluate_live_signal_in_db(
+    main_db: &MainDb,
+    candle_db: Option<&CandleDb>,
+    id: Option<&str>,
+    symbol: Option<&str>,
+    timeframe: Option<&str>,
+    live_bar: &LiveBarLike,
+    now_ms: i64,
+) -> Result<Option<TrackedSignalView>, String> {
+    let existing = if let Some(sig_id) = id {
+        get_tracked_signal_by_id(main_db, sig_id)?
+    } else if let (Some(sym), Some(tf)) = (symbol, timeframe) {
+        get_open_signal_for_pair(main_db, sym, tf)?
+    } else {
+        None
+    };
+    let Some(existing) = existing else {
+        return Ok(None);
+    };
+
+    if let Some(sym) = symbol {
+        if existing.symbol.to_uppercase() != sym.to_uppercase() {
+            let term = is_terminal_status(&existing.status);
+            return Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+                &existing,
+                Some(term),
+            ))));
+        }
+    }
+    if let Some(tf) = timeframe {
+        if existing.timeframe.to_lowercase() != normalize_timeframe(tf) {
+            let term = is_terminal_status(&existing.status);
+            return Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+                &existing,
+                Some(term),
+            ))));
+        }
+    }
+    if !is_plausible_bar_for_entry(live_bar, Some(existing.entry_price))
+        || !is_plausible_live_bar_for_signal(live_bar, &existing)
+    {
+        let term = is_terminal_status(&existing.status);
+        return Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+            &existing,
+            Some(term),
+        ))));
+    }
+
+    if is_terminal_status(&existing.status) {
+        let mut updated = existing;
+        updated.current_price = Some(live_bar.close);
+        return Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+            &updated,
+            Some(true),
+        ))));
+    }
+
+    let tf_ms = timeframe_ms(&normalize_timeframe(&existing.timeframe)).max(60_000);
+    let live_ts = to_unix_millis(live_bar.timestamp.or(live_bar.time).unwrap_or(now_ms));
+    let max_pct = if is_crypto_symbol(&existing.symbol) {
+        0.15
+    } else {
+        0.025
+    };
+    if let Some(cdb) = candle_db {
+        if let Ok(recent) = cdb.query_historical_candles(&QueryCandlesFilter {
+            symbol: &existing.symbol,
+            timeframe: &existing.timeframe,
+            from_ts: Some((live_ts - tf_ms * 3).max(0)),
+            to_ts: Some(live_ts + tf_ms),
+            before_ts: None,
+            limit: Some(2),
+            now_ms: now_ms.max(live_ts + tf_ms),
+        }) {
+            if let Some(ref_bar) = recent.last() {
+                if ref_bar.close > 0.0 && (live_ts - ref_bar.timestamp).abs() <= tf_ms * 3 {
+                    let diverges = [live_bar.open, live_bar.high, live_bar.low, live_bar.close]
+                        .into_iter()
+                        .any(|px| (px - ref_bar.close).abs() / ref_bar.close > max_pct);
+                    if diverges {
+                        return Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+                            &existing,
+                            Some(false),
+                        ))));
+                    }
+                }
+            }
+        }
+    }
+
+    let advanced_raw = advance_signal_lifecycle(&existing, &[], Some(live_bar), Some(now_ms));
+    let advanced = capture_milestone_snapshots_if_needed(
+        Some(&existing),
+        advanced_raw,
+        &[],
+        Some(live_bar),
+        now_ms,
+        candle_db,
+    );
+    persist_signal_update(main_db, &advanced)?;
+    let term = is_terminal_status(&advanced.status);
+    Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
+        &advanced,
+        Some(term),
+    ))))
+}
+
+pub fn cancel_pending_signal_in_db(
+    main_db: &MainDb,
+    id: &str,
+    now_ms: i64,
+) -> Result<TrackedSignalView, String> {
+    let Some(mut existing) = get_tracked_signal_by_id(main_db, id)? else {
+        return Err("Signal not found".to_string());
+    };
+    if existing.status != "PENDING" {
+        return Err(format!(
+            "Only PENDING signals can be cancelled (current status: {})",
+            existing.status
+        ));
+    }
+    let iso = format_iso_ms(now_ms);
+    existing.status = "CANCELLED".to_string();
+    existing.hit_time = Some(iso.clone());
+    existing.realized_rr = Some(0.0);
+    existing.pnl_pips = Some(0.0);
+    existing.invalidation_reason =
+        Some("Hủy thủ công bởi trader trước khi khớp Entry".to_string());
+    existing.evaluated_at = Some(iso);
+    persist_signal_update(main_db, &existing)?;
+    Ok(strip_raw_snapshot_for_view(decorate_tracked_signal(
+        &existing,
+        Some(true),
+    )))
+}
+
+pub fn list_tracked_signals(
+    main_db: &MainDb,
+    filter: &ListTrackedSignalsFilter,
+) -> Result<ListTrackedSignalsResult, String> {
+    let mut clauses: Vec<String> = Vec::new();
+    let mut sql_args: Vec<SqlValue> = Vec::new();
+
+    if filter.source.as_deref() != Some("all") {
+        clauses.push("source = ?".to_string());
+        sql_args.push(SqlValue::Text(
+            filter
+                .source
+                .as_deref()
+                .unwrap_or("live")
+                .to_string(),
+        ));
+    }
+
+    let mut clean_symbols: Vec<String> = Vec::new();
+    for raw in &filter.symbols {
+        let up = raw.trim().to_uppercase();
+        if !up.is_empty() && up != "ALL" && !clean_symbols.contains(&up) {
+            clean_symbols.push(up);
+        }
+    }
+    if !clean_symbols.is_empty() {
+        let placeholders = vec!["?"; clean_symbols.len()].join(", ");
+        clauses.push(format!("symbol IN ({placeholders})"));
+        for sym in clean_symbols {
+            sql_args.push(SqlValue::Text(sym));
+        }
+    } else if let Some(sym) = filter.symbol.as_deref() {
+        let up = sym.trim().to_uppercase();
+        if !up.is_empty() && up != "ALL" {
+            clauses.push("symbol = ?".to_string());
+            sql_args.push(SqlValue::Text(up));
+        }
+    }
+
+    if let Some(tf) = filter.timeframe.as_deref() {
+        let low = tf.trim().to_lowercase();
+        if !low.is_empty() && low != "all" {
+            clauses.push("timeframe = ?".to_string());
+            sql_args.push(SqlValue::Text(normalize_timeframe(&low)));
+        }
+    }
+    if let Some(setup) = filter.setup.as_deref() {
+        if !setup.is_empty() && setup != "all" {
+            clauses.push("setup = ?".to_string());
+            sql_args.push(SqlValue::Text(setup.to_string()));
+        }
+    }
+    if let Some(model) = filter.execution_model.as_deref() {
+        if !model.is_empty() && model != "all" {
+            clauses.push("execution_model = ?".to_string());
+            sql_args.push(SqlValue::Text(model.to_string()));
+        }
+    }
+
+    let where_sql = if clauses.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", clauses.join(" AND "))
+    };
+    let query = format!(
+        "SELECT * FROM trading_signals {where_sql} ORDER BY confirmed_bar_time DESC LIMIT 500"
+    );
+
+    let all_records: Vec<TrackedSignalRecord> = main_db.with_conn(|conn| {
+        let mut stmt = conn.prepare(&query).map_err(|e| e.to_string())?;
+        let params_refs: Vec<&dyn rusqlite::ToSql> =
+            sql_args.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
+        let rows = stmt
+            .query_map(params_refs.as_slice(), map_row)
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    })?;
+
+    let stats = compute_signal_stats(&all_records);
+    let limit = filter.limit.unwrap_or(100).clamp(1, 200);
+    let status_exact = filter.status.as_deref().filter(|s| !s.is_empty() && *s != "ALL");
+    let status_group = filter.status_group.as_deref();
+
+    let signals = all_records
+        .into_iter()
+        .filter(|r| {
+            if let Some(st) = status_exact {
+                return r.status == st;
+            }
+            match status_group {
+                Some("open") => is_open_status(&r.status),
+                Some("closed") => matches!(r.status.as_str(), "TP2_HIT" | "BE_HIT" | "SL_HIT"),
+                Some("invalidated") => matches!(
+                    r.status.as_str(),
+                    "INVALIDATED" | "CHASED" | "EXPIRED" | "CANCELLED"
+                ),
+                _ => true,
+            }
+        })
+        .take(limit)
+        .map(|rec| {
+            let term = is_terminal_status(&rec.status);
+            strip_raw_snapshot_for_view(decorate_tracked_signal(&rec, Some(term)))
+        })
+        .collect();
+
+    Ok(ListTrackedSignalsResult { signals, stats })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::routes::desk_price_action::{PriceActionScorecard, ScorecardItem};
+    use std::path::{Path, PathBuf};
+
+    fn drizzle_dir() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle")
+    }
+
+    fn mk_scorecard(total: i32, grade: &'static str, dir: &str) -> PriceActionScorecard {
+        PriceActionScorecard {
+            total_score: total,
+            max_possible_score: 9,
+            grade,
+            direction: dir.to_string(),
+            htf_bias: if dir == "buy" { "bullish" } else { "bearish" }.to_string(),
+            executable: total >= 8,
+            suggested_risk_pct: 1.0,
+            action_vi: "Vào lệnh",
+            action_en: "Execute",
+            items: vec![ScorecardItem {
+                id: "htf_structure",
+                name: "HTF",
+                name_vi: "HTF",
+                max_score: 2,
+                score: 2,
+                reason: "ok".to_string(),
+                reason_vi: "ok".to_string(),
+            }],
+        }
+    }
+
+    fn mk_grade_a_signal(
+        confirmed_ms: i64,
+        entry: f64,
+        alt: Option<PriceActionSignalOut>,
+    ) -> PriceActionSignalOut {
+        PriceActionSignalOut {
+            symbol: "XAUUSD".to_string(),
+            timeframe: "m5".to_string(),
+            htf_timeframe: "h4".to_string(),
+            stance: "buy".to_string(),
+            setup: "trend_pullback".to_string(),
+            setup_name_vi: "Hồi quy thuận xu hướng",
+            setup_name_en: "Trend Pullback",
+            execution_model: "limit_ce",
+            execution_status: "pending",
+            confirmed_bar_time: confirmed_ms,
+            entry_price: entry,
+            entry_min: entry - 1.0,
+            entry_max: entry + 1.0,
+            stop_loss: entry - 10.0,
+            take_profit1: entry + 20.0,
+            take_profit2: entry + 30.0,
+            rr_ratio: 2.0,
+            invalidation: "SL".to_string(),
+            invalidation_vi: "SL".to_string(),
+            lot_size: 0.1,
+            risk_usd: 100.0,
+            risk_percent: 1.0,
+            account_balance: 10_000.0,
+            scorecard: mk_scorecard(8, "A", "buy"),
+            executable: true,
+            notes_vi: vec!["note 1".to_string()],
+            notes_en: vec!["note 1".to_string()],
+            timestamp: confirmed_ms,
+            outcome: None,
+            alternatives: alt.map(|a| vec![a]),
+        }
+    }
+
+    #[test]
+    fn test_sync_lifecycle_dedup_snapshots_shadow_and_cooldown() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let candle_db = CandleDb::open_in_memory().unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let step = 300_000_i64;
+        let mut bars: Vec<CandleBar> = (0..15)
+            .map(|i| CandleBar {
+                timestamp: t0 - (14 - i) * step,
+                open: 2652.0,
+                high: 2655.0,
+                low: 2651.0,
+                close: 2654.0,
+                volume: 10.0,
+            })
+            .collect();
+        candle_db
+            .save_candles_batch("XAUUSD", "m5", &bars, t0 + step * 5)
+            .unwrap();
+
+        let mut alt = mk_grade_a_signal(t0, 2650.0, None);
+        alt.setup = "smc_a_sequence".to_string();
+        let sig = mk_grade_a_signal(t0, 2650.0, Some(alt));
+
+        let res1 = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &sig,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0,
+            main_db: &main_db,
+            candle_db: Some(&candle_db),
+        })
+        .unwrap();
+        assert!(res1.created);
+        assert_eq!(res1.open_signal.as_ref().unwrap().status, "PENDING");
+
+        bars.push(CandleBar {
+            timestamp: t0 + step,
+            open: 2651.0,
+            high: 2672.0,
+            low: 2649.5,
+            close: 2671.0,
+            volume: 12.0,
+        });
+        bars.push(CandleBar {
+            timestamp: t0 + step * 2,
+            open: 2671.0,
+            high: 2682.0,
+            low: 2669.0,
+            close: 2681.0,
+            volume: 14.0,
+        });
+        candle_db
+            .save_candles_batch("XAUUSD", "m5", &bars[15..], t0 + step * 5)
+            .unwrap();
+
+        let res2 = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &sig,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + step * 2,
+            main_db: &main_db,
+            candle_db: Some(&candle_db),
+        })
+        .unwrap();
+        assert!(res2.open_signal.is_none());
+        let closed_view = res2.display_signal.unwrap();
+        assert_eq!(closed_view.record.status, "TP2_HIT");
+        let summary = closed_view.snapshot_summary.unwrap();
+        assert_eq!(summary.latest_milestone, "TP2_HIT");
+        assert!(summary.captured_milestones.contains(&"TP1_HIT".to_string()));
+
+        let cooldown_sig = mk_grade_a_signal(t0 + step * 4, 2650.1, None);
+        let res3 = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &cooldown_sig,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + step * 4,
+            main_db: &main_db,
+            candle_db: Some(&candle_db),
+        })
+        .unwrap();
+        assert!(!res3.created);
+
+        let all_listed = list_tracked_signals(
+            &main_db,
+            &ListTrackedSignalsFilter {
+                source: Some("all".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(all_listed.signals.len(), 2);
+    }
+
+    #[test]
+    fn test_evaluate_live_divergence_cancel_and_list_stats_scope() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let candle_db = CandleDb::open_in_memory().unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let step = 300_000_i64;
+        let bars = vec![CandleBar {
+            timestamp: t0,
+            open: 2652.0,
+            high: 2655.0,
+            low: 2651.0,
+            close: 2654.0,
+            volume: 10.0,
+        }];
+        candle_db
+            .save_candles_batch("XAUUSD", "m5", &bars, t0 + step * 5)
+            .unwrap();
+        let sig = mk_grade_a_signal(t0, 2650.0, None);
+        let created = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &sig,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0,
+            main_db: &main_db,
+            candle_db: Some(&candle_db),
+        })
+        .unwrap();
+        let id = created.open_signal.unwrap().id;
+
+        let spiked = LiveBarLike {
+            timestamp: Some(t0 + step),
+            time: None,
+            open: 2795.0,
+            high: 2805.0,
+            low: 2790.0,
+            close: 2800.0,
+        };
+        let res_spike = evaluate_live_signal_in_db(
+            &main_db,
+            Some(&candle_db),
+            Some(&id),
+            Some("XAUUSD"),
+            Some("m5"),
+            &spiked,
+            t0 + step,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(res_spike.record.status, "PENDING");
+
+        let cancelled = cancel_pending_signal_in_db(&main_db, &id, t0 + step).unwrap();
+        assert_eq!(cancelled.record.status, "CANCELLED");
+        assert!(cancel_pending_signal_in_db(&main_db, &id, t0 + step).is_err());
+
+        let open_only = list_tracked_signals(
+            &main_db,
+            &ListTrackedSignalsFilter {
+                status_group: Some("open".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(open_only.signals.len(), 0);
+        assert_eq!(open_only.stats.cancelled_count, 1);
+        assert_eq!(open_only.stats.total_signals, 1);
+    }
+}

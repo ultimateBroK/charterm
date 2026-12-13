@@ -7,10 +7,12 @@ import type {
   TradingSegment,
 } from "@/lib/charts/types";
 import { toUnixSeconds } from "@/lib/forex/candle";
+import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import {
   computeOrbAtrSeries,
   formatVnClock,
   getNyCalendarParts,
+  getOrbTimeframeMs,
   ORB_SYMBOL_CONFIG,
   scanOrbHistoricalSignals,
   type OrbSessionPhase,
@@ -41,6 +43,7 @@ export type OrbChartSignalSummary = {
 export type OrbIndicatorStats = {
   symbol: string;
   timeframe: string;
+  scanTimeframe: string;
   decimals: number;
   unsupportedTimeframe: boolean;
   recommendedTimeframe: "m5" | "m15";
@@ -100,8 +103,47 @@ type SessionOrBox = {
   orLow: number;
   startSec: number;
   endSec: number;
+  windowEndSec: number;
   barCount: number;
 };
+
+/**
+ * Causally aggregates finer intraday OHLC bars (e.g. M1/M3) up to the target ORB timeframe (M5/M15),
+ * dropping any incomplete trailing bucket so signal scanning remains strictly closed-bar and no-repaint.
+ */
+function aggregateOhlcBarsToTarget(
+  bars: OhlcBar[],
+  sourceTfMs: number,
+  targetTfMs: number,
+): OhlcBar[] {
+  if (bars.length === 0 || targetTfMs <= sourceTfMs) return bars;
+  const buckets: OhlcBar[] = [];
+  for (const b of bars) {
+    const bucketTs = Math.floor(b.timestamp / targetTfMs) * targetTfMs;
+    const last = buckets.at(-1);
+    if (!last || last.timestamp !== bucketTs) {
+      buckets.push({
+        timestamp: bucketTs,
+        open: b.open,
+        high: b.high,
+        low: b.low,
+        close: b.close,
+        volume: b.volume ?? 0,
+      });
+    } else {
+      if (b.high > last.high) last.high = b.high;
+      if (b.low < last.low) last.low = b.low;
+      last.close = b.close;
+      last.volume = (last.volume ?? 0) + (b.volume ?? 0);
+    }
+  }
+  const lastSource = bars.at(-1);
+  const lastBucket = buckets.at(-1);
+  if (lastSource && lastBucket && lastSource.timestamp + sourceTfMs < lastBucket.timestamp + targetTfMs) {
+    buckets.pop();
+  }
+  return buckets;
+}
 
 const PHASE_LABELS: Record<OrbSessionPhase, { vi: string; en: string }> = {
   before_open: { vi: "Chờ mở Mỹ (09:30 NY)", en: "Pre-Open (09:30 NY)" },
@@ -165,13 +207,26 @@ function scanGenericOrbSignals(
 
     const prev2 = bars[i - 2]!;
     const mid1 = bars[i - 1]!;
+    const prev2Ny = getNyCalendarParts(prev2.timestamp);
+    const mid1Ny = getNyCalendarParts(mid1.timestamp);
+    if (
+      prev2Ny.nyDate !== ny.nyDate ||
+      mid1Ny.nyDate !== ny.nyDate ||
+      prev2Ny.minutesSinceMidnight < 600 ||
+      mid1Ny.minutesSinceMidnight < 600
+    ) {
+      continue;
+    }
+
     const a = atr[i] || (b.high - b.low) || 1e-4;
     const minRisk = a * 0.25;
+    const minFvgGap = a * 0.15;
 
     let candidate: OrbChartSignalSummary | null = null;
     if (
       mid1.close > mid1.open &&
       prev2.high < b.low &&
+      b.low - prev2.high >= minFvgGap &&
       b.close > orHigh &&
       prev2.low <= orHigh * 1.005
     ) {
@@ -202,6 +257,7 @@ function scanGenericOrbSignals(
     } else if (
       mid1.close < mid1.open &&
       prev2.low > b.high &&
+      prev2.low - b.high >= minFvgGap &&
       b.close < orLow &&
       prev2.high >= orLow * 0.995
     ) {
@@ -361,8 +417,13 @@ export function buildOrbChartIndicator(opts: {
 }): OrbChartIndicatorResult {
   const { candles, symbol, timeframe, decimals, isDark = true } = opts;
   const knownSym = resolveKnownOrbSymbol(symbol);
+  const normChartTf = normalizeTimeframe(timeframe);
   const recommendedTimeframe: "m5" | "m15" =
     knownSym ? ORB_SYMBOL_CONFIG[knownSym].timeframe : "m5";
+  const chartTfMs = TIMEFRAME_MS[normChartTf] ?? 300_000;
+  const targetTfMs = knownSym ? getOrbTimeframeMs(recommendedTimeframe) : chartTfMs;
+  const shouldResample = Boolean(knownSym) && chartTfMs > 0 && chartTfMs < targetTfMs;
+  const scanTimeframe = knownSym && shouldResample ? recommendedTimeframe : normChartTf;
   const unsupportedTimeframe = !isOrbSupportedTimeframe(timeframe);
 
   const lastBar = candles.at(-1);
@@ -374,7 +435,8 @@ export function buildOrbChartIndicator(opts: {
 
   const emptyStats: OrbIndicatorStats = {
     symbol: symbol.toUpperCase(),
-    timeframe: timeframe.toLowerCase(),
+    timeframe: normChartTf,
+    scanTimeframe,
     decimals,
     unsupportedTimeframe,
     recommendedTimeframe,
@@ -418,10 +480,14 @@ export function buildOrbChartIndicator(opts: {
     volume: c.volume ?? 0,
   }));
 
-  const atrSeries = computeOrbAtrSeries(ohlcBars, 14);
+  const scanBars = shouldResample
+    ? aggregateOhlcBarsToTarget(ohlcBars, chartTfMs, targetTfMs)
+    : ohlcBars;
+
+  const atrSeries = computeOrbAtrSeries(scanBars, 14);
   const atr14 = Number((atrSeries.at(-1) ?? 0).toFixed(decimals));
 
-  // Collect NY 30m Opening Range sessions across the visible dataset
+  // Collect NY 30m Opening Range sessions across the visible dataset (09:30–10:00 NY only)
   const sessionMap = new Map<string, SessionOrBox>();
   for (const bar of ohlcBars) {
     const ny = getNyCalendarParts(bar.timestamp);
@@ -435,18 +501,20 @@ export function buildOrbChartIndicator(opts: {
           orLow: bar.low,
           startSec: sec,
           endSec: sec,
+          windowEndSec: sec,
           barCount: 1,
         });
       } else {
         if (bar.high > existing.orHigh) existing.orHigh = bar.high;
         if (bar.low < existing.orLow) existing.orLow = bar.low;
         existing.endSec = sec;
+        existing.windowEndSec = sec;
         existing.barCount += 1;
       }
     } else if (ny.minutesSinceMidnight >= 600 && ny.minutesSinceMidnight <= 750) {
       const existing = sessionMap.get(ny.nyDate);
       if (existing) {
-        existing.endSec = sec;
+        existing.windowEndSec = sec;
       }
     }
   }
@@ -456,10 +524,10 @@ export function buildOrbChartIndicator(opts: {
   );
   const activeSession = sessions.at(-1) ?? null;
 
-  // Scan causal signals using exact preset config when symbol is one of the 4 ORB assets,
+  // Scan causal signals using exact preset config on canonical TF (resampled when viewing M1/M3),
   // or adaptive ATR-based scanner on any other symbol.
   const signals: OrbChartSignalSummary[] = knownSym
-    ? scanOrbHistoricalSignals(ohlcBars, knownSym).map((s) => ({
+    ? scanOrbHistoricalSignals(scanBars, knownSym).map((s) => ({
         id: s.id,
         sessionDate: s.sessionDate,
         stance: s.stance,
@@ -538,21 +606,24 @@ export function buildOrbChartIndicator(opts: {
       ? Math.max(60, candles.at(-1)!.time - candles.at(-2)!.time)
       : 300;
 
-  // 1. Last 4 NY 30m Opening Range boxes
+  // 1. Last 4 NY 30m Opening Range boxes (bounded strictly to 09:30–10:00 NY) + ORH/ORL extensions
   const recentSessions = sessions.slice(-4);
   for (let idx = 0; idx < recentSessions.length; idx++) {
     const sess = recentSessions[idx]!;
     const isLatest = idx === recentSessions.length - 1;
-    const boxEnd =
-      isLatest && sess.nyDate === nyNow.nyDate && nyNow.minutesSinceMidnight <= 750
+    const orTop = Number(sess.orHigh.toFixed(decimals));
+    const orBot = Number(sess.orLow.toFixed(decimals));
+    const boxEnd = Math.max(sess.endSec, sess.startSec + approxBarSec);
+    const windowEnd =
+      isLatest && sess.nyDate === nyNow.nyDate && nyNow.minutesSinceMidnight >= 600 && nyNow.minutesSinceMidnight <= 750
         ? lastSec
-        : Math.max(sess.endSec, sess.startSec + approxBarSec * 3);
+        : sess.windowEndSec;
 
     boxes.push({
       id: `orb-ind-or-${sess.nyDate}`,
       kind: "session",
-      top: Number(sess.orHigh.toFixed(decimals)),
-      bottom: Number(sess.orLow.toFixed(decimals)),
+      top: orTop,
+      bottom: orBot,
       startTime: sess.startSec,
       endTime: boxEnd,
       color: isDark
@@ -574,6 +645,34 @@ export function buildOrbChartIndicator(opts: {
         : "OR30",
       compactLabel: "OR30",
     });
+
+    if (isLatest && windowEnd > boxEnd) {
+      const extColor = isDark ? "rgba(245, 158, 11, 0.45)" : "rgba(217, 119, 6, 0.55)";
+      segments.push(
+        {
+          id: `orb-ext-orh-${sess.nyDate}`,
+          t1: boxEnd,
+          y1: orTop,
+          t2: windowEnd,
+          y2: orTop,
+          color: extColor,
+          lineWidth: 1,
+          lineStyle: "dashed",
+          label: `ORH ${orTop.toFixed(decimals)}`,
+        },
+        {
+          id: `orb-ext-orl-${sess.nyDate}`,
+          t1: boxEnd,
+          y1: orBot,
+          t2: windowEnd,
+          y2: orBot,
+          color: extColor,
+          lineWidth: 1,
+          lineStyle: "dashed",
+          label: `ORL ${orBot.toFixed(decimals)}`,
+        },
+      );
+    }
   }
 
   // 2. FVG boxes (last 4 signals) + Markers (all signals) + R:R Segments
@@ -711,7 +810,8 @@ export function buildOrbChartIndicator(opts: {
     markers,
     stats: {
       symbol: symbol.toUpperCase(),
-      timeframe: timeframe.toLowerCase(),
+      timeframe: normChartTf,
+      scanTimeframe,
       decimals,
       unsupportedTimeframe: false,
       recommendedTimeframe,

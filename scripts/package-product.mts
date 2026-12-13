@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env bun
 /**
  * Product packaging helpers for personal (non-commercial) release hygiene.
  *
@@ -60,8 +60,10 @@ function runCheck() {
 
   section("Model defaults (product)");
   const model = process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
-  const effort = process.env.DEEPSEEK_REASONING_EFFORT ?? "max";
-  const thinking = process.env.DEEPSEEK_THINKING ?? "(client default: on)";
+  const rawEffort = (process.env.DEEPSEEK_REASONING_EFFORT ?? "high").trim().toLowerCase();
+  const validEfforts = new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]);
+  const effort = rawEffort || "high";
+  const thinking = process.env.DEEPSEEK_THINKING ?? (effort === "none" ? "(disabled via effort=none)" : "(client default: on)");
   ok(`model: ${model}`);
   ok(`reasoningEffort: ${effort}`);
   ok(`thinking env: ${thinking}`);
@@ -69,8 +71,8 @@ function runCheck() {
   if (model !== "deepseek-flash") {
     warn(`expected deepseek-flash for product default (got ${model})`);
   }
-  if (effort !== "max") {
-    warn(`product default reasoningEffort is max (got ${effort})`);
+  if (!validEfforts.has(effort)) {
+    warn(`unknown DEEPSEEK_REASONING_EFFORT "${effort}" — expected none|low|high|max (aliases: minimal, medium, xhigh, ultra)`);
   }
 
   section("Secrets hygiene");
@@ -87,17 +89,16 @@ function runCheck() {
 
   section("Required paths");
   for (const p of [
-    "lib/ai/model.ts",
+    "crates/charterm_server/src/lib.rs",
+    "crates/charterm_server/src/ai/mod.rs",
+    "crates/charterm_server/src/routes/chat.rs",
+    "crates/charterm_server/src/routes/desk_watchlist.rs",
+    "crates/charterm_server/src/routes/desk_smc.rs",
     "lib/brand/presets.ts",
     "lib/desk/watchlist.ts",
     "components/brand/product-logo.tsx",
     "components/shell/desk-shell.tsx",
     "components/shell/rail-nav.tsx",
-    "app/api/chat/route.ts",
-    "app/api/desk/watchlist/route.ts",
-    "app/api/desk/smc/route.ts",
-    "app/api/desk/correlation/route.ts",
-    "app/api/desk/prefs/route.ts",
     "Dockerfile",
     "docs/3-operations/branding-packaging.md",
     "docs/2-architecture/system-spec.md",
@@ -150,7 +151,7 @@ function runDist() {
     },
     model: {
       id: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
-      reasoningEffort: process.env.DEEPSEEK_REASONING_EFFORT ?? "max",
+      reasoningEffort: process.env.DEEPSEEK_REASONING_EFFORT ?? "high",
       thinkingDefault: "enabled",
     },
     personalUse: true,

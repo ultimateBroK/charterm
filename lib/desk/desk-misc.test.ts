@@ -42,7 +42,7 @@ describe("index re-exports", () => {
     assert.equal(typeof deskIndex.parseCalendarScope, "function");
     assert.equal(typeof deskIndex.parseAnalyzeSymbol, "function");
     assert.equal(typeof deskIndex.parseCorrSymbols, "function");
-    assert.equal(typeof deskIndex.getWatchlistPrefs, "function");
+    assert.equal(deskIndex.WATCHLIST_PREF_KEY, "desk:watchlist:symbols");
     assert.equal(deskIndex.DATA_SOURCE_PREF_KEY, "desk:dataSource");
     assert.deepEqual(deskIndex.DEFAULT_WATCHLIST, ["XAUUSD"]);
   });

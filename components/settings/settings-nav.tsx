@@ -118,7 +118,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
       className={cn(
-        "hidden lg:flex w-[224px] shrink-0 flex-col justify-between border-r border-border/80 p-2.5",
+        "hidden lg:flex w-[200px] shrink-0 flex-col justify-between border-r border-border/80 p-2.5",
         FROSTED_PANEL_CHROME,
       )}
     >

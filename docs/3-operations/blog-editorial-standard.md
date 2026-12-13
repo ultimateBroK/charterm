@@ -1,6 +1,6 @@
 # Blog Numbering & Editorial Markdown Syntax Standard
 
-All research articles under `components/blog/articles/` use TSX editorial primitives from [`components/blog/blog-article-shell.tsx`](../../components/blog/blog-article-shell.tsx) styled by the `--md-*` typography tokens in [`app/globals.css`](../../app/globals.css).
+All research articles under `components/blog/articles/` use TSX editorial primitives from [`components/blog/blog-article-shell.tsx`](../../components/blog/blog-article-shell.tsx) styled by the `--md-*` typography tokens in [`src/globals.css`](../../src/globals.css).
 
 ## 1. Heading & Numbering Rules
 

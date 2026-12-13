@@ -196,12 +196,12 @@ export function SettingsShell({
         <ScrollArea
           viewportRef={stageRef}
           className="flex-1 min-w-0 min-h-0"
-          viewportClassName="@container overscroll-contain px-3.5 py-3 sm:px-5 sm:py-3.5"
+          viewportClassName="@container overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
         >
           <main className="min-w-0">
             <div
               key={activeDeck}
-              className="mx-auto w-full max-w-[840px] min-w-0 pb-1 animate-[charterm-panel-enter_150ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+              className="mx-auto w-full max-w-[940px] min-w-0 pb-2 animate-[charterm-panel-enter_150ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
             >
                 {activeDeck === "desk" && (
                   <DeskDisplayDeck
@@ -270,7 +270,7 @@ export function SettingsShell({
         showGrabber={false}
         blur={false}
         data-settings-door="right"
-        className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),780px)] lg:w-[min(calc(100vw-2rem),960px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
+        className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),820px)] lg:w-[min(calc(100vw-2rem),1120px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
       >
         <span
           aria-hidden="true"

@@ -253,7 +253,7 @@ describe("buildTradeOverlays - Open Positions", () => {
       candles: mockCandles,
       config: { density: "detailed" },
     });
-    expect(resDetailed.markers[0].text).toBe("BUY 0.5L");
+    expect(resDetailed.markers[0].text).toBe("BUY 0.50L");
 
     expect(res.segments.length).toBe(3);
     const seg = res.segments.find((s) => s.id === "pos-ray-101")!;
@@ -266,10 +266,10 @@ describe("buildTradeOverlays - Open Positions", () => {
     expect(seg.endpoint).toBe("circle");
     expect(seg.extend).toBe("right");
     expect(seg.labelPosition).toBe("right");
-    expect(seg.label).toBe("BUY 0.5L • +$475.00");
+    expect(seg.label).toBe("BUY 0.50L • +$475.00");
     expect(
       resDetailed.segments.find((s) => s.id === "pos-ray-101")?.label,
-    ).toContain("BUY #101 (0.5L) @ 2905.50 (+$475.00)");
+    ).toContain("BUY #101 (0.50L) @ 2905.50 (+$475.00)");
   });
 
   it("respects showSlTp configuration", () => {
@@ -972,7 +972,7 @@ describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
     // Full entry level textColor matches PnL
     const sellLevelDark = resDark.levels.find((l) => l.title.includes("0.04L"));
     expect(sellLevelDark?.textColor).toBe("#10b981");
-    const buyLevelDark = resDark.levels.find((l) => l.title.includes("0.1L"));
+    const buyLevelDark = resDark.levels.find((l) => l.title.includes("0.10L"));
     expect(buyLevelDark?.textColor).toBe("#f43f5e");
 
     // Light mode
@@ -996,7 +996,7 @@ describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
 
     const sellLevelLight = resLight.levels.find((l) => l.title.includes("0.04L"));
     expect(sellLevelLight?.textColor).toBe("#047857");
-    const buyLevelLight = resLight.levels.find((l) => l.title.includes("0.1L"));
+    const buyLevelLight = resLight.levels.find((l) => l.title.includes("0.10L"));
     expect(buyLevelLight?.textColor).toBe("#b91c1c");
   });
 });

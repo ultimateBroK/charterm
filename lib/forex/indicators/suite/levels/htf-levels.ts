@@ -1,5 +1,5 @@
 import type { SuiteBar } from "../types";
-import { getBarTime, getVnDayKey, getVnWeekKey } from "../types";
+import { getBarTime, getVnDayId, getVnWeekId } from "../types";
 
 export type HtfLevels = {
   pdh?: number;
@@ -18,8 +18,8 @@ export function computeHtfLevels(candles: SuiteBar[]): HtfLevels {
   const n = candles.length;
   if (n === 0) return {};
 
-  type DayBucket = { key: string; high: number; low: number };
-  type WeekBucket = { key: string; high: number; low: number };
+  type DayBucket = { key: number; high: number; low: number };
+  type WeekBucket = { key: number; high: number; low: number };
 
   const days: DayBucket[] = [];
   const weeks: WeekBucket[] = [];
@@ -30,8 +30,8 @@ export function computeHtfLevels(candles: SuiteBar[]): HtfLevels {
   for (let i = 0; i < n; i++) {
     const c = candles[i]!;
     const t = getBarTime(c);
-    const dayKey = getVnDayKey(t);
-    const weekKey = getVnWeekKey(t);
+    const dayKey = getVnDayId(t);
+    const weekKey = getVnWeekId(t);
 
     if (!curDay || curDay.key !== dayKey) {
       if (curDay) days.push(curDay);

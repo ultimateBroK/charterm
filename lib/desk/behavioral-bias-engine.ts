@@ -1,5 +1,6 @@
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import { parseTradeDate } from "@/lib/mt5/prop-firm-reset";
+import { callRustJsonFree, getChartermCore } from "@/lib/forex/native-core";
 import type { TradeJournalEntry } from "./trade-journal-storage";
 import type { MarketCounterfactualOutcome } from "./market-counterfactual";
 export type BiasSeverity = "low" | "moderate" | "severe";
@@ -108,6 +109,271 @@ export function getTradeDurationMinutes(
   return Math.max(1, Math.round((closeMs - openMs) / 60000));
 }
 
+const BIAS_TRADE_STRIDE = 15;
+const RULE_CODE_NAMES: ReadonlyArray<ShadowTradeComparison["ruleViolated"]> = [
+  null,
+  "Revenge",
+  "FOMO",
+  "ProtectiveExit",
+  "EarlyExit",
+  "Anchoring",
+  "Disposition",
+];
+
+interface RustBiasComparisonRaw {
+  origIdx: number;
+  actualPnl: number;
+  shadowPnl: number;
+  deltaPnl: number;
+  actualDurationMin: number;
+  shadowDurationMin: number;
+  ruleCode: number;
+  msgKind: number;
+  isHypothetical: boolean;
+  isReplayVerified: boolean;
+  cooldownMinutes?: number;
+  triggerTicket?: number;
+  savedOrDiff: number;
+}
+
+interface RustBiasAuditRaw {
+  error?: string;
+  avgWinDurationMin: number;
+  avgLossDurationMin: number;
+  dispositionRatio: number;
+  dispositionScore: number;
+  dispositionSeverity: BiasSeverity;
+  revengeIncidentCount: number;
+  lotEscalationCount: number;
+  revengeScore: number;
+  revengeSeverity: BiasSeverity;
+  fomoTradeCount: number;
+  fomoScore: number;
+  fomoSeverity: BiasSeverity;
+  anchoredTradeCount: number;
+  anchoringScore: number;
+  anchoringSeverity: BiasSeverity;
+  overallDisciplineScore: number;
+  actualTotalPnl: number;
+  shadowTotalPnl: number;
+  deltaTotalPnl: number;
+  totalTrades: number;
+  violationCount: number;
+  disciplineRate: number;
+  replayVerifiedCount: number;
+  heuristicCount: number;
+  comparisons: RustBiasComparisonRaw[];
+}
+
+function tryNativeBehavioralBiases(
+  trades: Mt5HistoryTrade[],
+  journalEntries: Record<number, TradeJournalEntry>,
+  counterfactualMap: Record<number, MarketCounterfactualOutcome>,
+  serverOffsetHours?: number,
+): BehavioralAuditReport | null {
+  if (typeof process !== "undefined" && process.env?.CHARTERM_FORCE_TS === "1") {
+    return null;
+  }
+  const core = getChartermCore();
+  if (!core?.symbols.charterm_bias_audit_binary) {
+    return null;
+  }
+
+  const packed = new Float64Array(trades.length * BIAS_TRADE_STRIDE);
+  for (let i = 0; i < trades.length; i++) {
+    const t = trades[i]!;
+    const openMs = parseDateMs(t.openTime, serverOffsetHours);
+    const closeMs = parseDateMs(t.closeTime, serverOffsetHours);
+    const sortMs = t.openTime ? openMs : closeMs;
+    const cf = counterfactualMap[t.ticket];
+    const journal = journalEntries[t.ticket];
+    let cfVerdictCode = 0;
+    if (cf) {
+      if (cf.verdict === "ProtectiveExit") cfVerdictCode = 1;
+      else if (cf.verdict === "EarlyExit") cfVerdictCode = 2;
+      else if (cf.verdict === "Disciplined") cfVerdictCode = 3;
+      else cfVerdictCode = 4;
+    }
+    let jFlags = 0;
+    if (journal?.emotion === "Revenge") jFlags |= 1;
+    if (journal?.emotion === "FOMO" || journal?.emotion === "Chased") jFlags |= 2;
+    if (journal?.emotion === "EarlyExit") jFlags |= 4;
+    const lowerNote = journal?.notes?.toLowerCase();
+    if (lowerNote && (lowerNote.includes("gồng") || lowerNote.includes("hy vọng"))) jFlags |= 8;
+
+    const base = i * BIAS_TRADE_STRIDE;
+    packed[base] = i;
+    packed[base + 1] = t.ticket;
+    packed[base + 2] = openMs;
+    packed[base + 3] = closeMs;
+    packed[base + 4] = sortMs;
+    packed[base + 5] = t.volume || 0;
+    packed[base + 6] = t.openPrice || 0;
+    packed[base + 7] = t.closePrice || 0;
+    packed[base + 8] = t.sl || 0;
+    packed[base + 9] = t.tp || 0;
+    packed[base + 10] = t.type === "BUY" ? 1 : 0;
+    packed[base + 11] = getNetTradePnl(t);
+    packed[base + 12] = cf ? cf.shadowPnl : 0;
+    packed[base + 13] = cfVerdictCode;
+    packed[base + 14] = jFlags;
+  }
+
+  let raw: RustBiasAuditRaw;
+  try {
+    raw = callRustJsonFree<RustBiasAuditRaw>(
+      core.ffi,
+      core.symbols.charterm_free_string,
+      () =>
+        core.symbols.charterm_bias_audit_binary(
+          core.ffi.ptr(packed),
+          BigInt(trades.length),
+        ),
+    );
+  } catch (err) {
+    console.warn("[BehavioralBias] Native Rust fallback:", err);
+    return null;
+  }
+
+  const comparisons: ShadowTradeComparison[] = raw.comparisons.map((c) => {
+    const t = trades[c.origIdx]!;
+    const cf = counterfactualMap[t.ticket];
+    let reasonVi = "Giao dịch tuân thủ đúng kế hoạch và kỷ luật đề ra.";
+    let reasonEn = "Trade adhered strictly to discipline and execution rules.";
+
+    if (c.msgKind === 1 || c.msgKind === 2) {
+      const ctxVi =
+        c.cooldownMinutes != null && c.triggerTicket != null
+          ? ` (mở sau lệnh lỗ #${c.triggerTicket} đúng ${c.cooldownMinutes}m < 15m)`
+          : " (ngưng giao dịch 15 phút sau lệnh dính SL)";
+      const ctxEn =
+        c.cooldownMinutes != null && c.triggerTicket != null
+          ? ` (opened ${c.cooldownMinutes}m after loss #${c.triggerTicket}, < 15m cooldown)`
+          : " via strict 15-minute cooldown";
+      reasonVi =
+        c.msgKind === 1
+          ? `Tránh được khoản lỗ ${formatMoney(c.savedOrDiff)}${ctxVi}.`
+          : `Quy tắc kỷ luật yêu cầu bỏ lệnh vào vội${ctxVi}.`;
+      reasonEn =
+        c.msgKind === 1
+          ? `Disciplined avoidance: Saved loss of ${formatMoney(c.savedOrDiff)}${ctxEn}.`
+          : `Disciplined trading skips emotional re-entries${ctxEn}.`;
+    } else if (c.msgKind === 3) {
+      reasonVi = `Lệnh FOMO đuổi giá. Tiết kiệm khoản lỗ ${formatMoney(c.savedOrDiff)} theo nguyên tắc kỷ luật tránh vào lệnh vội vã.`;
+      reasonEn = `Chased momentum entry. Disciplined avoidance would save loss of ${formatMoney(c.savedOrDiff)}.`;
+    } else if (c.msgKind === 4) {
+      reasonVi = "Lệnh có yếu tố FOMO đuổi giá nhưng may mắn chốt lời.";
+      reasonEn = "Trade had FOMO characteristics but closed positively.";
+    } else if (c.msgKind === 5 && cf) {
+      reasonVi = cf.explanationVi;
+      reasonEn = cf.explanationEn;
+    } else if (c.msgKind === 6) {
+      reasonVi = `Gồng lỗ quá đà vượt quá ngưỡng chịu đựng. Cắt dứt khoát tại SL giúp tiết kiệm +${formatMoney(c.savedOrDiff)}.`;
+      reasonEn = `Excessive hold on invalidation. Hard stop at SL would preserve +${formatMoney(c.savedOrDiff)}.`;
+    } else if (c.msgKind === 7) {
+      reasonVi = `Gồng lỗ dài hạn (${c.actualDurationMin} phút vs trung bình thắng ${raw.avgWinDurationMin} phút). Cắt sớm tiết kiệm ${formatMoney(c.savedOrDiff)}.`;
+      reasonEn = `Holding loser for ${c.actualDurationMin}m vs avg win of ${raw.avgWinDurationMin}m. Timely cut saves ${formatMoney(c.savedOrDiff)}.`;
+    } else if (c.msgKind === 8) {
+      reasonVi = `Chốt non trước TP (ước tính +1.05x = +${formatMoney(c.savedOrDiff)}). Bấm "Kiểm chứng nến" hoặc xem chi tiết để xác thực theo giá thực tế.`;
+      reasonEn = `Early exit before TP (heuristic +1.05x = +${formatMoney(c.savedOrDiff)}). Run candle verification or inspect trade to confirm actual TP hit.`;
+    }
+
+    return {
+      ticket: t.ticket,
+      symbol: t.symbol,
+      type: t.type,
+      volume: t.volume,
+      openTime: t.openTime || t.closeTime,
+      closeTime: t.closeTime,
+      actualPnl: c.actualPnl,
+      shadowPnl: c.shadowPnl,
+      deltaPnl: c.deltaPnl,
+      actualDurationMin: c.actualDurationMin,
+      shadowDurationMin: c.shadowDurationMin,
+      ruleViolated: RULE_CODE_NAMES[c.ruleCode] ?? null,
+      reasonVi,
+      reasonEn,
+      isHypothetical: c.isHypothetical,
+      isReplayVerified: c.isReplayVerified,
+      ...(c.cooldownMinutes != null && c.triggerTicket != null
+        ? {
+            cooldownMinutes: c.cooldownMinutes,
+            triggerTicket: c.triggerTicket,
+          }
+        : {}),
+    };
+  });
+
+  const recommendations = generateCoachRecommendations({
+    dispositionRatio: raw.dispositionRatio,
+    dispositionSeverity: raw.dispositionSeverity,
+    revengeIncidentCount: raw.revengeIncidentCount,
+    lotEscalationCount: raw.lotEscalationCount,
+    fomoTradeCount: raw.fomoTradeCount,
+    anchoredTradeCount: raw.anchoredTradeCount,
+    avgWinDurationMin: raw.avgWinDurationMin,
+    avgLossDurationMin: raw.avgLossDurationMin,
+    deltaTotalPnl: raw.deltaTotalPnl,
+  });
+
+  return {
+    biasMetrics: {
+      disposition: {
+        ratio: raw.dispositionRatio,
+        avgWinDurationMin: raw.avgWinDurationMin,
+        avgLossDurationMin: raw.avgLossDurationMin,
+        score: raw.dispositionScore,
+        severity: raw.dispositionSeverity,
+        labelVi: "Chỉ số Gồng Lỗ / Chốt Lời (Disposition)",
+        labelEn: "Disposition Effect Index",
+        detailVi: `Bạn gồng lệnh lỗ trung bình ${raw.avgLossDurationMin} phút, trong khi chỉ gồng lệnh thắng ${raw.avgWinDurationMin} phút (Tỷ số: ${raw.dispositionRatio}x).`,
+        detailEn: `Average loss hold time is ${raw.avgLossDurationMin}m vs win hold time of ${raw.avgWinDurationMin}m (Ratio: ${raw.dispositionRatio}x).`,
+      },
+      revenge: {
+        incidentCount: raw.revengeIncidentCount,
+        lotEscalationCount: raw.lotEscalationCount,
+        score: raw.revengeScore,
+        severity: raw.revengeSeverity,
+        labelVi: "Chỉ số Đánh Phục Thù (Revenge Trading)",
+        labelEn: "Revenge Trading Metric",
+        detailVi: `Đã phát hiện ${raw.revengeIncidentCount} lệnh vào trong vòng 15 phút sau khi dính SL (${raw.lotEscalationCount} lần nhồi lot).`,
+        detailEn: `Detected ${raw.revengeIncidentCount} trades within 15 minutes post-SL (${raw.lotEscalationCount} lot escalations).`,
+      },
+      fomo: {
+        fomoTradeCount: raw.fomoTradeCount,
+        score: raw.fomoScore,
+        severity: raw.fomoSeverity,
+        labelVi: "Chỉ số Đu Đỉnh / Đu Đáy (FOMO Score)",
+        labelEn: "Momentum Chasing (FOMO)",
+        detailVi: `Có ${raw.fomoTradeCount} lệnh mang đặc tính vào vội hoặc đuổi giá khi nến đã rời xa vùng thanh khoản tối ưu (POI).`,
+        detailEn: `${raw.fomoTradeCount} trades executed prematurely or chased away from optimum POI.`,
+      },
+      anchoring: {
+        anchoredTradeCount: raw.anchoredTradeCount,
+        score: raw.anchoringScore,
+        severity: raw.anchoringSeverity,
+        labelVi: "Chỉ số Neo Giá & Bác Bỏ Cấu Trúc (Anchoring)",
+        labelEn: "Anchoring / Invalidation Bias",
+        detailVi: `Có ${raw.anchoredTradeCount} lệnh bị gồng quá mức dù cấu trúc thị trường đã thay đổi sang xu hướng ngược lại.`,
+        detailEn: `${raw.anchoredTradeCount} trades held stubbornly after structure invalidation.`,
+      },
+      overallDisciplineScore: raw.overallDisciplineScore,
+    },
+    comparisons,
+    summary: {
+      actualTotalPnl: raw.actualTotalPnl,
+      shadowTotalPnl: raw.shadowTotalPnl,
+      deltaTotalPnl: raw.deltaTotalPnl,
+      totalTrades: raw.totalTrades,
+      violationCount: raw.violationCount,
+      disciplineRate: raw.disciplineRate,
+      replayVerifiedCount: raw.replayVerifiedCount,
+      heuristicCount: raw.heuristicCount,
+    },
+    recommendations,
+  };
+}
+
 /**
  * Main Behavioral Bias Engine & Shadow Account Simulator
  */
@@ -119,6 +385,16 @@ export function analyzeBehavioralBiases(
 ): BehavioralAuditReport {
   if (!trades || trades.length === 0) {
     return createEmptyReport();
+  }
+
+  const nativeReport = tryNativeBehavioralBiases(
+    trades,
+    journalEntries,
+    counterfactualMap,
+    serverOffsetHours,
+  );
+  if (nativeReport) {
+    return nativeReport;
   }
 
   // Sort trades chronologically by openTime (fallback closeTime)
@@ -565,11 +841,16 @@ function calculatePredefinedSlLoss(trade: Mt5HistoryTrade, actualLoss: number): 
   return actualLoss * 0.55;
 }
 
+const USD_NUMBER_FMT = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 function formatMoney(amount: number): string {
   if (amount < 0) {
-    return `-$${Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `-$${USD_NUMBER_FMT.format(Math.abs(amount))}`;
   }
-  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${USD_NUMBER_FMT.format(amount)}`;
 }
 
 function generateCoachRecommendations(params: {

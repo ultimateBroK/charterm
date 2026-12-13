@@ -366,4 +366,45 @@ describe("Indicator Suite Engine Unit Tests", () => {
     // Range 25 vs [10,11,12,13,14,3] -> 6/6 = 1.0 >= 0.75 -> expanded
     assert.equal(asiaSessions[6]!.asiaQuantile, "expanded");
   });
+
+  it("keeps all 10 MTF Matrix timeframe directions synchronized across 1m, 5m, 15m, and 1h charts when canonical anchors are provided", () => {
+    const startSec = 1_760_000_000;
+    const makeAnchor = (count: number, stepSec: number, slope: number): SuiteBar[] =>
+      Array.from({ length: count }, (_, i) => {
+        const open = 3700 + i * slope;
+        const close = open + slope;
+        return {
+          time: startSec + i * stepSec,
+          open,
+          high: Math.max(open, close) + 1.5,
+          low: Math.min(open, close) - 1.5,
+          close,
+        };
+      });
+
+    // Lower TFs rising while H1/H4/D1 are falling (exact opposite HTF vs LTF)
+    const anchors = {
+      m1Bars: makeAnchor(180, 60, 0.25),
+      m5Bars: makeAnchor(180, 300, 0.4),
+      h1Bars: makeAnchor(120, 3600, -1.2),
+      h4Bars: makeAnchor(80, 14400, -2.5),
+      htfBars: makeAnchor(60, 86400, -5.0),
+    };
+
+    const mtfOn1m = computeMtfDashboard(anchors.m1Bars, { timeframe: "m1", ...anchors });
+    const mtfOn5m = computeMtfDashboard(anchors.m5Bars, { timeframe: "m5", ...anchors });
+    const mtfOn15m = computeMtfDashboard(makeAnchor(150, 900, 0.8), { timeframe: "m15", ...anchors });
+    const mtfOn1h = computeMtfDashboard(anchors.h1Bars, { timeframe: "h1", ...anchors });
+
+    assert.equal(mtfOn1m.bullCount, mtfOn5m.bullCount);
+    assert.equal(mtfOn5m.bullCount, mtfOn15m.bullCount);
+    assert.equal(mtfOn15m.bullCount, mtfOn1h.bullCount);
+    assert.equal(mtfOn1m.htfBias, "bear");
+    assert.equal(mtfOn1h.htfBias, "bear");
+    assert.deepEqual(mtfOn1m.timeframes, mtfOn5m.timeframes);
+    assert.deepEqual(mtfOn5m.timeframes, mtfOn15m.timeframes);
+    assert.deepEqual(mtfOn15m.timeframes, mtfOn1h.timeframes);
+    assert.equal(mtfOn1m.hasConflict, true);
+    assert.equal(mtfOn1h.hasConflict, false);
+  });
 });

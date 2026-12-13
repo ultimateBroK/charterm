@@ -33,12 +33,12 @@ describe("TOOLS registry (single source of truth)", () => {
     }
   });
 
-  it("every tool is registered in app/api/chat/route.ts via [TOOLS.x]", () => {
-    const routeSrc = readRepo("app/api/chat/route.ts");
-    for (const key of Object.keys(TOOLS)) {
+  it("every tool is registered in Rust charterm_server ai/tools/mod.rs", () => {
+    const rustToolsSrc = readRepo("crates/charterm_server/src/ai/tools/mod.rs");
+    for (const [key, toolId] of Object.entries(TOOLS)) {
       assert.ok(
-        routeSrc.includes(`[TOOLS.${key}]:`),
-        `route.ts missing registration for TOOLS.${key}`,
+        rustToolsSrc.includes(`"${toolId}"`),
+        `charterm_server ai/tools/mod.rs missing registration for TOOLS.${key} ("${toolId}")`,
       );
     }
   });

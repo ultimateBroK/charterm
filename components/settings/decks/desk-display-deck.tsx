@@ -19,7 +19,6 @@ import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsi
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
-import { Frame } from "@/components/panelui/frame";
 import { Label } from "@/components/panelui/label";
 import { DualClock } from "@/components/desk/dual-clock";
 import { InstallAppSection } from "@/components/install-prompt";
@@ -225,29 +224,26 @@ export function DeskDisplayDeck({
   return (
     <div className="space-y-2.5">
       {/* 1. Price Data Source Selector */}
-      <Frame
-        variant="band"
-        render={<section />}
+      <section
         data-setting-section="desk-datasource"
         className={cn(
-          "rounded-2xl transition-shadow",
+          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "desk-datasource" && "ring-2 ring-primary/60",
         )}
       >
-        <Frame.Header className="px-3.5 py-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <DatabaseIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
             <Label className="text-xs font-semibold truncate">
               {isVi ? "Nguồn dữ liệu giá (Biểu đồ & Watchlist)" : "Price Data Source (Charts & Watchlist)"}
             </Label>
           </div>
-          <Frame.Action>
-            <Badge variant="success" size="sm" dot className="font-mono uppercase text-[10px]">
-              {savingSource ? "..." : settings.dataSource}
-            </Badge>
-          </Frame.Action>
-        </Frame.Header>
-        <Frame.Panel className="rounded-xl p-3">
+          <Badge variant="success" size="sm" dot className="font-mono uppercase text-[10px] shrink-0">
+            {savingSource ? "..." : settings.dataSource}
+          </Badge>
+        </div>
+        <div>
           <div
             role="radiogroup"
             aria-label={isVi ? "Chọn nguồn dữ liệu giá" : "Select price data source"}
@@ -298,59 +294,56 @@ export function DeskDisplayDeck({
               );
             })}
           </div>
-        </Frame.Panel>
-      </Frame>
+        </div>
+      </section>
 
       {/* 2. Tracked Live Account Selector (Auto / MT5 / Propr Live accounts) */}
-      <Frame
-        variant="band"
-        render={<section />}
+      <section
         data-setting-section="desk-account"
         className={cn(
-          "rounded-2xl transition-shadow",
+          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "desk-account" && "ring-2 ring-primary/60",
         )}
       >
-        <Frame.Header className="px-3.5 py-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <WalletIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-start gap-2 min-w-0">
+            <WalletIcon className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0">
-              <Frame.Title className="text-xs font-semibold text-foreground truncate">
+              <h3 className="text-xs font-semibold text-foreground truncate">
                 {isVi ? "Tài khoản theo dõi (Terminal, StatusBar & Portfolio)" : "Tracked Live Account"}
-              </Frame.Title>
-              <Frame.Description className="text-[11px] leading-tight">
+              </h3>
+              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
                 {isVi
                   ? "Chọn tự động ưu tiên MT5 hoặc chỉ định tài khoản cụ thể khi có cả MT5 và Propr."
                   : "Auto-prioritize MT5 or explicitly pin MT5 / a specific Propr Live account."}
-              </Frame.Description>
+              </p>
             </div>
           </div>
-          <Frame.Action>
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="outline"
-                disabled={discovered.loading}
-                onClick={() => void refreshAccounts()}
-                title={isVi ? "Quét lại tài khoản MT5 & Propr" : "Rescan MT5 & Propr accounts"}
-              >
-                <RefreshCwIcon className={cn("size-3", discovered.loading && "animate-spin")} />
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={() => setProprConfigOpen(true)}
-              >
-                <KeyRoundIcon className="size-3" />
-                <span>Propr API</span>
-              </Button>
-            </div>
-          </Frame.Action>
-        </Frame.Header>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="outline"
+              disabled={discovered.loading}
+              onClick={() => void refreshAccounts()}
+              title={isVi ? "Quét lại tài khoản MT5 & Propr" : "Rescan MT5 & Propr accounts"}
+            >
+              <RefreshCwIcon className={cn("size-3", discovered.loading && "animate-spin")} />
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => setProprConfigOpen(true)}
+            >
+              <KeyRoundIcon className="size-3" />
+              <span>Propr API</span>
+            </Button>
+          </div>
+        </div>
 
-        <Frame.Panel className="rounded-xl p-3 space-y-2">
+        <div className="space-y-2">
           <div
             role="radiogroup"
             aria-label={isVi ? "Chọn tài khoản theo dõi" : "Select tracked account"}
@@ -495,36 +488,35 @@ export function DeskDisplayDeck({
               </span>
             </div>
           )}
-        </Frame.Panel>
-      </Frame>
+        </div>
+      </section>
 
-      {/* 3. Appearance Swatch ChoiceCards inside PanelUI Frame */}
-      <Frame
-        variant="band"
-        render={<section />}
+      {/* 3. Appearance Swatch ChoiceCards */}
+      <section
         data-setting-section="desk-appearance"
         className={cn(
-          "rounded-2xl transition-shadow",
+          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "desk-appearance" && "ring-2 ring-primary/60",
         )}
       >
-        <Frame.Header className="px-3.5 py-2">
-          <Frame.Title className="text-xs font-semibold text-foreground">
-            {t.settings.appearance}
-          </Frame.Title>
-          <Frame.Description className="text-[11px]">
-            {isVi
-              ? "Hai bảng màu chuẩn terminal được tinh chỉnh độ tương phản."
-              : "Two terminal-calibrated surfaces with verified AA contrast."}
-          </Frame.Description>
-          <Frame.Action>
-            <Badge variant="outline" size="sm" className="font-mono text-[10px]">
-              {currentTheme === "dark" ? "AMOLED" : "PAPER"}
-            </Badge>
-          </Frame.Action>
-        </Frame.Header>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-xs font-semibold text-foreground">
+              {t.settings.appearance}
+            </h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              {isVi
+                ? "Hai bảng màu chuẩn terminal được tinh chỉnh độ tương phản."
+                : "Two terminal-calibrated surfaces with verified AA contrast."}
+            </p>
+          </div>
+          <Badge variant="outline" size="sm" className="font-mono text-[10px] shrink-0">
+            {currentTheme === "dark" ? "AMOLED" : "PAPER"}
+          </Badge>
+        </div>
 
-        <Frame.Panel className="rounded-xl p-3">
+        <div>
           <ChoiceCards
             columns={2}
             aspect="16 / 5"
@@ -596,33 +588,32 @@ export function DeskDisplayDeck({
               </ChoiceCards.Description>
             </ChoiceCards.Item>
           </ChoiceCards>
-        </Frame.Panel>
-      </Frame>
+        </div>
+      </section>
 
       {/* 4. Language & Live Clock Row */}
       <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
-        <Frame
-          variant="band"
-          render={<section />}
+        <section
           data-setting-section="desk-language"
           className={cn(
-            "rounded-2xl transition-shadow",
+            "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
+            FROSTED_PANEL_CARD,
             highlightedSection === "desk-language" && "ring-2 ring-primary/60",
           )}
         >
-          <Frame.Header className="px-3.5 py-2">
+          <div>
             <div className="flex items-center gap-2 min-w-0">
               <GlobeIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <Frame.Title className="text-xs font-semibold text-foreground truncate">
+              <h3 className="text-xs font-semibold text-foreground truncate">
                 {t.settings.language}
-              </Frame.Title>
+              </h3>
             </div>
-            <Frame.Description className="text-[11px] leading-tight">
+            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
               {t.settings.languageHint}
-            </Frame.Description>
-          </Frame.Header>
+            </p>
+          </div>
 
-          <Frame.Panel className="rounded-xl p-3">
+          <div>
             <div
               id="settings-locale-group"
               role="radiogroup"
@@ -663,63 +654,56 @@ export function DeskDisplayDeck({
                 );
               })}
             </div>
-          </Frame.Panel>
-        </Frame>
+          </div>
+        </section>
 
-        <Frame
-          variant="band"
-          render={<section />}
+        <section
           data-setting-section="desk-clock"
           className={cn(
-            "rounded-2xl transition-shadow",
+            "rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 transition-shadow",
+            FROSTED_PANEL_CARD,
             highlightedSection === "desk-clock" && "ring-2 ring-primary/60",
           )}
         >
-          <Frame.Header className="px-3.5 py-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <ClockIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <Frame.Title className="text-xs font-semibold text-foreground truncate">
+              <h3 className="text-xs font-semibold text-foreground truncate">
                 {isVi ? "Đồng hồ phiên giao dịch" : "Market Session Clock"}
-              </Frame.Title>
+              </h3>
             </div>
-            <Frame.Action>
-              <Badge variant="success" size="sm" dot className="font-mono text-[10px]">
-                LIVE
-              </Badge>
-            </Frame.Action>
-          </Frame.Header>
-          <Frame.Panel className="rounded-xl p-3 flex-1 justify-center">
+            <Badge variant="success" size="sm" dot className="font-mono text-[10px] shrink-0">
+              LIVE
+            </Badge>
+          </div>
+          <div className="flex-1 flex flex-col justify-center">
             <DualClock variant="panel" live />
-          </Frame.Panel>
-        </Frame>
+          </div>
+        </section>
       </div>
 
       {/* 5. PWA Install */}
-      <Frame
-        variant="band"
-        render={<section />}
+      <section
         data-setting-section="desk-pwa"
         className={cn(
-          "rounded-2xl transition-shadow",
+          "rounded-2xl p-3.5 sm:p-4 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "desk-pwa" && "ring-2 ring-primary/60",
         )}
       >
-        <Frame.Panel className="rounded-xl p-3 sm:p-3.5">
-          <InstallAppSection />
-        </Frame.Panel>
-      </Frame>
+        <InstallAppSection />
+      </section>
 
       {/* 6. Registered AI Tools Inventory */}
-      <Frame
-        variant="band"
-        render={<section />}
+      <section
         data-setting-section="desk-tools"
         className={cn(
-          "rounded-2xl transition-shadow",
+          "rounded-2xl p-3.5 sm:p-4 transition-shadow",
+          FROSTED_PANEL_CARD,
           highlightedSection === "desk-tools" && "ring-2 ring-primary/60",
         )}
       >
-        <Frame.Panel className="rounded-xl p-3 sm:p-3.5">
+        <div>
           <button
             type="button"
             aria-expanded={toolsExpanded}
@@ -750,8 +734,8 @@ export function DeskDisplayDeck({
               </code>
             ))}
           </CollapsibleContent>
-        </Frame.Panel>
-      </Frame>
+        </div>
+      </section>
 
       <ProprConfigDialog
         open={proprConfigOpen}

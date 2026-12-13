@@ -43,7 +43,7 @@ export const killzoneLines = KILLZONES.map(
 /** Bảng quy đổi múi giờ MT5 server (EET/EEST) — offset thực tế được inject runtime. */
 export const MT5_DST_TABLE = `| Thời điểm | Offset MT5 | Đổi → UTC | Đổi → UTC+7 |
 |---|---|---|---|
-| Mùa hè / DST (cuối Mar → cuối Oct) | **UTC+2** (CEST/EET) | MT5 − 2h | MT5 + 5h |
-| Mùa đông / non-DST (cuối Oct → cuối Mar) | **UTC+3** (MSK/EET winter) | MT5 − 3h | MT5 + 4h |`;
+| Mùa hè / DST (cuối Mar → cuối Oct) | **UTC+3** (EEST) | MT5 − 3h | MT5 + 4h |
+| Mùa đông / non-DST (cuối Oct → cuối Mar) | **UTC+2** (EET) | MT5 − 2h | MT5 + 5h |`;
 
 export const SECTION_DIVIDER = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";

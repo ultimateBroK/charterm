@@ -17,7 +17,8 @@ describe("parseAnalyzeSymbol", () => {
     assert.equal(parseAnalyzeSymbol("gold"), "XAUUSD");
   });
 
-  it("falls back to default for unresolvable symbols", () => {
-    assert.equal(parseAnalyzeSymbol("not_a_pair"), DEFAULT_ANALYZE_SYMBOL);
+  it("resolves dynamic tickers and falls back to default for invalid symbol syntax", () => {
+    assert.equal(parseAnalyzeSymbol("nvda"), "NVDA");
+    assert.equal(parseAnalyzeSymbol("?? invalid @@"), DEFAULT_ANALYZE_SYMBOL);
   });
 });

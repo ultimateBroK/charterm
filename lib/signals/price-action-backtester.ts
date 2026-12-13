@@ -22,9 +22,10 @@ import {
 } from "./price-action-engine";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
-import type { NewsEventLite } from "@/lib/signals/news-window";
+import { currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 import { getAssetContractSpec } from "@/lib/market/contract-spec";
-import { getPipSize } from "@/lib/forex/instruments";
+import { FOREX_PAIRS, getPipSize } from "@/lib/forex/instruments";
+import { callRustJsonFree, getChartermCore, packBarsToFloat64 } from "@/lib/forex/native-core";
 export type BacktestSessionBucket = "asia" | "london" | "ny_am" | "ny_pm";
 
 export function classifyBacktestSession(timestampMs: number): BacktestSessionBucket {
@@ -186,7 +187,204 @@ function getPointInTimeHtfBars(
   return htfBars.slice(start, idx + 1);
 }
 
+const DUMMY_F64 = new Float64Array(1);
+
+function resolvePaDecimalsAndClass(symbol: string, userDecimals?: number): {
+  decimals: number;
+  symbolClass: number;
+} {
+  const clean = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  let decimals = userDecimals;
+  if (typeof decimals !== "number") {
+    const pairInfo = (FOREX_PAIRS as Record<string, { decimals?: number }>)[clean];
+    if (pairInfo?.decimals !== undefined) decimals = pairInfo.decimals;
+    else if (clean.includes("XAU") || clean.includes("GOLD") || clean.includes("BTC") || clean.includes("ETH")) decimals = 2;
+    else if (clean.includes("JPY")) decimals = 3;
+    else decimals = 5;
+  }
+  const symbolClass =
+    clean.includes("XAU") || clean.includes("GOLD")
+      ? 1
+      : clean.includes("BTC") || clean.includes("ETH")
+      ? 3
+      : clean.includes("JPY")
+      ? 2
+      : 0;
+  return { decimals, symbolClass };
+}
+
+interface RustPaBacktestRaw {
+  error?: string;
+  totalCandles: number;
+  initialBalance: number;
+  finalBalance: number;
+  totalPnlUsd: number;
+  totalPnlR: number;
+  returnPct: number;
+  totalTrades: number;
+  winTrades: number;
+  lossTrades: number;
+  winRate: number;
+  lossRate: number;
+  avgWinR: number;
+  avgLossR: number;
+  expectancyR: number;
+  profitFactor: number;
+  maxDrawdownPct: number;
+  maxDrawdownUsd: number;
+  avgMaePoints: number;
+  avgMfePoints: number;
+  avgStopDistance: number;
+  avgTp1Distance: number;
+  avgBarsHeld: number;
+  gradeDistribution: PriceActionBacktestResult["gradeDistribution"];
+  executableGradeACount: number;
+  endOfDataCount: number;
+  setupBreakdown: Array<{
+    setup: PriceActionSetupType;
+    tradesCount: number;
+    winCount: number;
+    lossCount: number;
+    winRate: number;
+    totalPnlR: number;
+    totalPnlUsd: number;
+    expectancyR: number;
+    profitFactor: number;
+    avgHoldBars: number;
+    avgMaeR: number;
+    avgMfeR: number;
+  }>;
+  equityCurve: PriceActionBacktestResult["equityCurve"];
+  trades: Array<Omit<BacktestTrade, "setupNameVi" | "setupNameEn">>;
+  pendingOrdersCount: number;
+  filledOrdersCount: number;
+  invalidatedOrdersCount: number;
+  chasedOrdersCount: number;
+  expiredOrdersCount: number;
+  tp1ReachedCount: number;
+  tp2HitCount: number;
+  beHitCount: number;
+  slHitCount: number;
+  tp1HitRatePct: number;
+  tp2HitRatePct: number;
+  beHitRatePct: number;
+  slHitRatePct: number;
+  fillRatePct: number;
+}
+
+function tryNativePriceActionBacktest(
+  options: PriceActionBacktestOptions,
+): PriceActionBacktestResult | null {
+  if (typeof process !== "undefined" && process.env?.CHARTERM_FORCE_TS === "1") {
+    return null;
+  }
+  const core = getChartermCore();
+  if (!core?.symbols.charterm_pa_backtest_binary || options.ltfBars.length === 0) {
+    return null;
+  }
+
+  const symbol = options.symbol.toUpperCase();
+  const initialBalance = options.initialBalance ?? 10_000;
+  const riskPercent = options.riskPercent ?? 0.5;
+  const executionModel = options.executionModel ?? "confirmation";
+  const minWindowSize = Math.max(15, options.minWindowSize ?? 20);
+  const maxTrades = typeof options.maxTrades === "number" && options.maxTrades > 0 ? options.maxTrades : 0;
+  const maxPendingBars = typeof options.maxPendingBars === "number" ? options.maxPendingBars : 10;
+  const earlyBeR = options.earlyBeR === undefined ? 1.2 : options.earlyBeR === null ? 0 : options.earlyBeR;
+
+  const assetSpec = getAssetContractSpec(symbol);
+  const spreadPoints = typeof options.spreadPoints === "number" ? options.spreadPoints : assetSpec.defaultSpread;
+  const pipSize = getPipSize(symbol);
+  const slippagePoints = typeof options.slippagePoints === "number" ? options.slippagePoints : 0.5 * pipSize;
+  const { decimals, symbolClass } = resolvePaDecimalsAndClass(symbol, options.decimals);
+
+  const tf = (options.timeframe ?? "m15").toLowerCase().trim();
+  const ltfSwingLen =
+    tf === "m1" || tf === "m2" || tf === "m3" || tf === "m5" || tf === "m10" || tf === "m15" || tf === "m30" || tf === "m45" || tf === "h1"
+      ? 5
+      : 6;
+  const isIntradayTf = tf.startsWith("m") || tf === "h1" || tf === "h2" || tf === "h4";
+  const htfTfMs = TIMEFRAME_MS[(options.htfTimeframe ?? "h1").toLowerCase()] ?? 60 * 60 * 1000;
+  const execCode = executionModel === "retest" ? 1 : executionModel === "limit_ce" ? 2 : 0;
+
+  const ltfPacked = packBarsToFloat64(options.ltfBars);
+  const htfBars = options.htfBars ?? [];
+  const htfPacked = htfBars.length > 0 ? packBarsToFloat64(htfBars) : DUMMY_F64;
+
+  const pairCurrs = new Set(currenciesForPair(symbol));
+  const blockedTimes: number[] = [];
+  if (options.calendarEvents?.length) {
+    for (const ev of options.calendarEvents) {
+      if (ev.impact === "high" && pairCurrs.has(ev.currency)) {
+        const ms = Date.parse(ev.at);
+        if (Number.isFinite(ms)) blockedTimes.push(ms);
+      }
+    }
+  }
+  const newsPacked = blockedTimes.length > 0 ? Float64Array.from(blockedTimes) : DUMMY_F64;
+
+  const scalarOpts = new Float64Array([
+    symbolClass,
+    decimals,
+    pipSize,
+    spreadPoints,
+    slippagePoints,
+    initialBalance,
+    riskPercent,
+    execCode,
+    minWindowSize,
+    maxTrades,
+    maxPendingBars,
+    earlyBeR,
+    options.requireKillzone ? 1 : 0,
+    ltfSwingLen,
+    isIntradayTf ? 1 : 0,
+    htfTfMs,
+  ]);
+
+  let raw: RustPaBacktestRaw;
+  try {
+    raw = callRustJsonFree<RustPaBacktestRaw>(
+      core.ffi,
+      core.symbols.charterm_free_string,
+      () =>
+        core.symbols.charterm_pa_backtest_binary(
+          core.ffi.ptr(ltfPacked),
+          BigInt(options.ltfBars.length),
+          core.ffi.ptr(htfPacked),
+          BigInt(htfBars.length),
+          core.ffi.ptr(newsPacked),
+          BigInt(blockedTimes.length),
+          core.ffi.ptr(scalarOpts),
+          BigInt(scalarOpts.length),
+        ),
+    );
+  } catch (err) {
+    console.warn("[PaBacktest] Native Rust fallback:", err);
+    return null;
+  }
+
+  return {
+    symbol,
+    ...raw,
+    trades: raw.trades.map((t) => ({
+      ...t,
+      setupNameVi: SETUP_METADATA[t.setup].vi,
+      setupNameEn: SETUP_METADATA[t.setup].en,
+    })),
+    setupBreakdown: raw.setupBreakdown.map((s) => ({
+      ...s,
+      nameVi: SETUP_METADATA[s.setup].vi,
+      nameEn: SETUP_METADATA[s.setup].en,
+    })),
+  };
+}
+
 export function runPriceActionBacktest(options: PriceActionBacktestOptions): PriceActionBacktestResult {
+  const nativeRes = tryNativePriceActionBacktest(options);
+  if (nativeRes) {
+    return nativeRes;
+  }
   const symbol = options.symbol.toUpperCase();
   const initialBalance = options.initialBalance ?? 10_000;
   const riskPercent = options.riskPercent ?? 0.5;

@@ -70,3 +70,11 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
 export function clearRuntimeMcpConfigCache(): void {
   cached = null;
 }
+
+export function getActiveMt5Endpoint(): string {
+  return loadRuntimeMcpConfig().endpoint;
+}
+
+export function isMt5Connected(): boolean {
+  return false;
+}

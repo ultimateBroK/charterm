@@ -10,6 +10,7 @@ import {
   drawingsToPrimitives,
   filterActiveDragPrimitives,
   formatDuration,
+  getDrawingColorPresets,
   getDrawingHandlePositions,
   getDrawingHoverCursor,
   hitTestDrawings,
@@ -17,7 +18,10 @@ import {
   isMatchingCapturedPointer,
   renderDrawingHud,
   resolveAngleLockedCoords,
+  resolveDefaultDrawingColor,
+  resolveDrawingDisplayColor,
   resolveSegmentScreenEndpoints,
+  sanitizeDrawing,
   screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
@@ -669,5 +673,269 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
     );
     expect(vert.time).toBe(anchorTime);
     expect(vert.price).toBeGreaterThan(anchorPrice);
+  });
+
+  it("supports horizontal_ray, vertical, arrow, and fib_retracement primitives, hit-tests, and handle drags", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    const drawings: ChartDrawing[] = [
+      { id: "hray", type: "horizontal_ray", t1: 1060, p1: 150 },
+      { id: "vline", type: "vertical", t1: 1120, p1: 140 },
+      { id: "arr", type: "arrow", t1: 1000, p1: 120, t2: 1180, p2: 180 },
+      { id: "fib", type: "fib_retracement", t1: 1060, p1: 120, t2: 1240, p2: 180 },
+    ];
+
+    const prims = drawingsToPrimitives(drawings, 2, true);
+    expect(prims.segments.find((s) => s.id === "udraw-hray")).toMatchObject({
+      extend: "right",
+      endpointStart: "hollow_circle",
+      kind: "ray",
+      y1: 150,
+    });
+    expect(prims.segments.find((s) => s.id === "udraw-vline")).toMatchObject({
+      kind: "vertical",
+      t1: 1120,
+    });
+    expect(prims.segments.find((s) => s.id === "udraw-arr")).toMatchObject({
+      endpoint: "arrow_right",
+      kind: "trendline",
+    });
+
+    const fibBox = prims.boxes.find((b) => b.id === "udraw-fib");
+    expect(fibBox).toBeDefined();
+    expect(fibBox?.internalLevels?.length).toBe(8);
+    // p1=120 -> ratio=0 (bottom), p2=180 -> 0 retracement at top ratio=1
+    const zeroLvl = fibBox?.internalLevels?.find((l) => l.label?.startsWith("0 "));
+    const fullLvl = fibBox?.internalLevels?.find((l) => l.label?.startsWith("1 "));
+    expect(zeroLvl?.ratio).toBeCloseTo(1, 5);
+    expect(fullLvl?.ratio).toBeCloseTo(0, 5);
+
+    // Hit-test horizontal ray only to the right of t1 (logical 1 => x = 73.5)
+    const y150 = priceToScreenY(150, testViewport.priceRange, 474);
+    expect(hitTestDrawings(30, y150, [drawings[0]!], testViewport, times, 474)).toBeNull();
+    expect(hitTestDrawings(220, y150, [drawings[0]!], testViewport, times, 474)).toEqual({
+      drawingId: "hray",
+      handle: "body",
+    });
+
+    // Hit-test vertical line around t1 (logical 2 => x = 147) and cursor ew-resize
+    expect(hitTestDrawings(147, 80, [drawings[1]!], testViewport, times, 474)).toEqual({
+      drawingId: "vline",
+      handle: "body",
+    });
+    expect(hitTestDrawings(147, 237, [drawings[1]!], testViewport, times, 474)).toEqual({
+      drawingId: "vline",
+      handle: "p1",
+    });
+    expect(getDrawingHoverCursor({ drawingId: "vline", handle: "p1" }, drawings)).toBe("ew-resize");
+
+    // Drag vertical updates t1, fib exposes 8 handles
+    const movedVline = applyDrawingHandleDrag(drawings[1]!, "p1", 1180, 175);
+    expect(movedVline.t1).toBe(1180);
+    expect(getDrawingHandlePositions(drawings[3]!, testViewport, times, 474).length).toBe(8);
+  });
+
+  it("adapts default drawing colors and theme presets cleanly between dark and light charts", () => {
+    const darkPresets = getDrawingColorPresets(true);
+    const lightPresets = getDrawingColorPresets(false);
+    expect(darkPresets).not.toEqual(lightPresets);
+    expect(darkPresets[5]).toBe("#f8fafc");
+    expect(lightPresets[5]).toBe("#0f172a");
+
+    expect(resolveDefaultDrawingColor("trendline", true)).toBe("#38bdf8");
+    expect(resolveDefaultDrawingColor("trendline", false)).toBe("#0284c7");
+    expect(resolveDefaultDrawingColor("horizontal", true)).toBe("#fbbf24");
+    expect(resolveDefaultDrawingColor("horizontal", false)).toBe("#d97706");
+
+    // Opposite theme chalk/ink preset adapts automatically on theme toggle
+    expect(resolveDrawingDisplayColor("#f8fafc", "trendline", false)).toBe("#0f172a");
+    expect(resolveDrawingDisplayColor("#0f172a", "trendline", true)).toBe("#f8fafc");
+
+    const drawings: ChartDrawing[] = [
+      { id: "auto-trend", type: "trendline", t1: 1000, p1: 120, t2: 1180, p2: 180 },
+      { id: "chalk-line", type: "horizontal", t1: 1000, p1: 150, color: "#f8fafc" },
+    ];
+    const lightPrims = drawingsToPrimitives(drawings, 2, false);
+    expect(lightPrims.segments[0]?.color).toBe("#0284c7");
+    expect(lightPrims.levels[0]?.color).toBe("#0f172a");
+
+    const darkPrims = drawingsToPrimitives(drawings, 2, true);
+    expect(darkPrims.segments[0]?.color).toBe("#38bdf8");
+    expect(darkPrims.levels[0]?.color).toBe("#f8fafc");
+  });
+
+  it("supports channel, path, brush, and text drawings (primitives, hit-testing, handle drag, filter, clone)", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240, 1300]);
+    const drawings: ChartDrawing[] = [
+      {
+        id: "ch1",
+        type: "channel",
+        t1: 1060,
+        p1: 120,
+        t2: 1240,
+        p2: 160,
+        t3: 1150,
+        p3: 140,
+      },
+      {
+        id: "path1",
+        type: "path",
+        t1: 1000,
+        p1: 110,
+        t2: 1240,
+        p2: 170,
+        points: [
+          { time: 1000, price: 110 },
+          { time: 1120, price: 150 },
+          { time: 1240, price: 170 },
+        ],
+      },
+      {
+        id: "br1",
+        type: "brush",
+        t1: 1000,
+        p1: 180,
+        t2: 1120,
+        p2: 190,
+        points: [
+          { time: 1000, price: 180 },
+          { time: 1060, price: 185 },
+          { time: 1120, price: 190 },
+        ],
+      },
+      {
+        id: "txt1",
+        type: "text",
+        t1: 1180,
+        p1: 135,
+        label: "Sweep POI",
+        fontSize: "lg",
+      },
+    ];
+
+    const prims = drawingsToPrimitives(drawings, 2, true);
+    expect(prims.boxes.find((b) => b.id === "udraw-ch1")?.channel).toMatchObject({
+      p1: 120,
+      p2: 160,
+      p3: 140,
+    });
+    expect(prims.polylines.length).toBe(2);
+    expect(prims.polylines[0]?.endpoint).toBe("arrow_right");
+    expect(prims.polylines[1]?.smooth).toBe(true);
+    expect(prims.notes.length).toBe(1);
+    expect(prims.notes[0]?.text).toBe("Sweep POI");
+
+    // Filter active drag excludes polylines and notes cleanly
+    const filteredPath = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      drawings[1]!,
+      drawings,
+      2,
+      true,
+      prims.polylines,
+      prims.notes,
+    );
+    expect(filteredPath.polylines.length).toBe(1);
+    expect(filteredPath.notes.length).toBe(1);
+
+    // Channel handles & p3 drag
+    const chHandles = getDrawingHandlePositions(drawings[0]!, testViewport, times, 474);
+    expect(chHandles.map((h) => h.handle)).toEqual(["p1", "p2", "p3"]);
+    expect(getDrawingHoverCursor({ drawingId: "ch1", handle: "p3" }, drawings)).toBe("ns-resize");
+
+    const movedP3 = applyDrawingHandleDrag(drawings[0]!, "p3", 1150, 170);
+    // base price at midpoint 1150 is 140, so delta = 170 - 140 = 30 -> p3 = 120 + 30 = 150
+    expect(movedP3.p3).toBeCloseTo(150, 5);
+
+    // Path vertex handle drag syncs points & endpoints
+    const pathHandles = getDrawingHandlePositions(drawings[1]!, testViewport, times, 474);
+    expect(pathHandles.map((h) => h.handle)).toEqual(["pt:0", "pt:1", "pt:2"]);
+    const movedPt = applyDrawingHandleDrag(drawings[1]!, "pt:2", 1300, 175);
+    expect(movedPt.points?.[2]).toEqual({ time: 1300, price: 175 });
+    expect(movedPt.t2).toBe(1300);
+    expect(movedPt.p2).toBe(175);
+
+    // Text hit-test & body drag shifts points/t3/p3
+    const txtX = (3 / 10) * testViewport.dimensions.plotWidth;
+    const txtY = priceToScreenY(135, testViewport.priceRange, 474);
+    expect(hitTestDrawings(txtX, txtY, drawings, testViewport, times, 474)).toEqual({
+      drawingId: "txt1",
+      handle: "body",
+    });
+
+    const clonedPath = cloneChartDrawing(drawings[1]!, 60, 5);
+    expect(clonedPath.points?.[0]).toEqual({ time: 1060, price: 115 });
+  });
+
+  it("validates drawing types in sanitizeDrawing and supports extended position_long hit-test & box corner cursors", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    expect(sanitizeDrawing({ id: "bad", type: "unknown_tool", t1: 1000, p1: 100 })).toBeNull();
+    expect(
+      sanitizeDrawing({
+        id: "ch-ok",
+        type: "channel",
+        t1: 1000,
+        p1: 100,
+        t2: 1100,
+        p2: 110,
+        p3: 120,
+      })?.type,
+    ).toBe("channel");
+
+    const posExtended: ChartDrawing = {
+      id: "pos-ext",
+      type: "position_long",
+      t1: 1060,
+      p1: 130,
+      t2: 1120,
+      stopPrice: 120,
+      targetPrice: 150,
+      extendRight: true,
+    };
+    const yEntry = priceToScreenY(130, testViewport.priceRange, 474);
+    // Far right side of plot (x = 650) should hit when extendRight is true even without d.p2
+    expect(hitTestDrawings(650, yEntry, [posExtended], testViewport, times, 474)).toEqual({
+      drawingId: "pos-ext",
+      handle: "body",
+    });
+
+    const box: ChartDrawing = {
+      id: "box-corner",
+      type: "fvg_box",
+      t1: 1060,
+      p1: 170,
+      t2: 1180,
+      p2: 120,
+    };
+    expect(getDrawingHoverCursor({ drawingId: "box-corner", handle: "p1" }, [box])).toBe("nwse-resize");
+    expect(getDrawingHoverCursor({ drawingId: "box-corner", handle: "p1x_p2y" }, [box])).toBe("nesw-resize");
+  });
+
+  it("snapToCandleBuffer snaps to rawCandles OHLC when provided (Heikin Ashi protection)", () => {
+    const buf = new CandleDataBuffer();
+    // Synthetic HA candle in buffer has close = 114
+    buf.setCandles([
+      { time: 1000, open: 105, high: 112, low: 98, close: 105 },
+      { time: 1060, open: 105, high: 120, low: 105, close: 114 },
+    ]);
+    const rawCandles = [
+      { time: 1000, open: 100, high: 112, low: 98, close: 110 },
+      { time: 1060, open: 110, high: 120, low: 108, close: 118 },
+    ];
+    const screenYAt118 = priceToScreenY(118, testViewport.priceRange, 474);
+    const snap = snapToCandleBuffer(
+      1060,
+      118,
+      screenYAt118,
+      buf,
+      testViewport,
+      474,
+      "strong",
+      true,
+      rawCandles,
+    );
+    expect(snap.snapped).toBe(true);
+    expect(snap.price).toBe(118);
   });
 });

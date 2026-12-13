@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { cva, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "tailwind-variants";
 import { BrainIcon, ChevronDownIcon } from "lucide-react";
 import {
   useScrollLock,
@@ -23,13 +23,14 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/panelui/collapsible";
-import { cn } from "@/lib/utils";
+import { cn, tv } from "@/lib/utils";
 
 const ANIMATION_DURATION = 200;
 
 const ReasoningPreviewContext = createContext(false);
 
-const reasoningVariants = cva("aui-reasoning-root mb-2.5 w-full space-y-1", {
+const reasoningVariants = tv({
+  base: "aui-reasoning-root mb-2.5 w-full space-y-1",
   variants: {
     variant: {
       outline: "",
@@ -108,7 +109,8 @@ function ReasoningRoot({
       onOpenChange={handleOpenChange}
       className={cn(
         "group/reasoning-root",
-        reasoningVariants({ variant, className }),
+        reasoningVariants({ variant }),
+        className,
       )}
       style={
         {

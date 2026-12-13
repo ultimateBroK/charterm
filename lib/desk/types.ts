@@ -33,8 +33,25 @@ export type DeskIndicatorSuite = {
 };
 
 import type { ForexDataSource } from "@/lib/forex/data-source";
-import type { ForexTimeframe } from "@/lib/forex/series-fetcher";
+import type { ForexTimeframe } from "@/lib/forex/series-types";
 import type { CandleChartPayload } from "@/lib/forex/to-chart";
+
+export const WATCHLIST_PREF_KEY = "desk:watchlist:symbols";
+export const DATA_SOURCE_PREF_KEY = "desk:dataSource";
+
+export type DeskWatchlistPrefs = {
+  symbols: string[];
+  updatedAt: string;
+};
+
+export type DeskDataSourcePrefs = {
+  dataSource: ForexDataSource;
+  updatedAt: string;
+};
+
+export type DeskPrefs = DeskWatchlistPrefs & {
+  dataSource: ForexDataSource;
+};
 
 
 export type DeskApiError = {

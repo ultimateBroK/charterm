@@ -15,7 +15,8 @@ describe("Core adapters built on PanelUI", () => {
         <div>Fields</div>
       </ConfigCard>,
     );
-    expect(html).toContain('data-slot="frame"');
+    expect(html).toContain('data-config-card=""');
+    expect(html).toContain('data-slot="alert"');
     expect(html).toContain('role="switch"');
     expect(html).toContain("Connected");
     expect(html).not.toContain("glass-surface");

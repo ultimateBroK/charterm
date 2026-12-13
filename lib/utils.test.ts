@@ -61,6 +61,14 @@ describe("cn and tv semantic typography merge", () => {
       "text-muted-foreground text-micro"
     );
   });
+
+  it("uses local lib/utils.ts cn() without depending on the unused npm 'cn' package", () => {
+    const pkg = JSON.parse(
+      readFileSync(resolve(process.cwd(), "package.json"), "utf8"),
+    ) as { dependencies?: Record<string, string> };
+    expect(pkg.dependencies?.cn).toBeUndefined();
+    expect(cn("px-2", "px-4")).toBe("px-4");
+  });
 });
 
 describe("harmonized portfolio & shell typography guardrail", () => {

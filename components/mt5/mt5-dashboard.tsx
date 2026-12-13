@@ -438,7 +438,7 @@ export function Mt5Dashboard({
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold leading-none tracking-wide uppercase",
+                    "shrink-0 rounded px-1 py-0.5 text-micro font-semibold leading-none tracking-wide uppercase",
                     isLiveConnected
                       ? "bg-bull/15 text-bull"
                       : source === "disconnected"
@@ -560,7 +560,7 @@ export function Mt5Dashboard({
               <span className="truncate font-semibold">{activeSwitcherLabel}</span>
               <span
                 className={cn(
-                  "shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold leading-none uppercase",
+                  "shrink-0 rounded px-1 py-0.5 text-micro font-semibold leading-none uppercase",
                   isLiveConnected
                     ? "bg-bull/15 text-bull"
                     : source === "disconnected"

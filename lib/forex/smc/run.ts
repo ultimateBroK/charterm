@@ -1,4 +1,5 @@
 import type { OhlcBar } from "../analyze";
+import { callRustJsonFree, getChartermCore, packIctSmcBars } from "../native-core";
 import { detectBosChoch } from "./bos-choch";
 import { detectFvg } from "./fvg";
 import { detectLiquidity, identifyDrawOnLiquidity } from "./liquidity";
@@ -21,24 +22,82 @@ export type SmcAnalysisExtended = SmcAnalysis & {
   };
 };
 
+type AnalyzeSmcOptions = {
+  swingLength?: number;
+  decimals?: number;
+  closeBreak?: boolean;
+  includeLiquidity?: boolean;
+  includePremiumDiscount?: boolean;
+  fvgMitigationMethod?: "wick" | "close";
+};
+
+function normalizeAnalyzeSmcOptions(options?: AnalyzeSmcOptions) {
+  const rawSwing = options?.swingLength;
+  const rawDecimals = options?.decimals;
+  return {
+    swingLength:
+      typeof rawSwing === "number" && Number.isFinite(rawSwing)
+        ? Math.max(1, Math.trunc(rawSwing))
+        : 5,
+    decimals:
+      typeof rawDecimals === "number" && Number.isFinite(rawDecimals)
+        ? Math.min(10, Math.max(0, Math.trunc(rawDecimals)))
+        : 5,
+    closeBreak: options?.closeBreak ?? true,
+    includeLiquidity: options?.includeLiquidity ?? true,
+    includePremiumDiscount: options?.includePremiumDiscount ?? true,
+    fvgMitigationMethod: options?.fvgMitigationMethod ?? ("wick" as const),
+  };
+}
+
 /**
  * Full SMC / ICT structure pack from OHLC bars.
+ * Dispatches to native Rust FFI (`charterm_ict_smc_binary`) when running under
+ * Bun with `libcharterm_core` loaded, falling back transparently to `analyzeSmcTs`.
  */
-export function analyzeSmc(
-  bars: OhlcBar[],
-  options?: {
-    swingLength?: number;
-    decimals?: number;
-    closeBreak?: boolean;
-    includeLiquidity?: boolean;
-    includePremiumDiscount?: boolean;
-    fvgMitigationMethod?: "wick" | "close";
-  },
-): SmcAnalysisExtended {
-  const swingLength = options?.swingLength ?? 5;
-  const decimals = options?.decimals ?? 5;
-  const includeLiquidity = options?.includeLiquidity ?? true;
-  const includePremiumDiscount = options?.includePremiumDiscount ?? true;
+export function analyzeSmc(bars: OhlcBar[], options?: AnalyzeSmcOptions): SmcAnalysisExtended {
+  const core = getChartermCore();
+  if (core && bars.length > 0) {
+    try {
+      const norm = normalizeAnalyzeSmcOptions(options);
+      const flags =
+        (norm.closeBreak ? 1 : 0) |
+        (norm.includeLiquidity ? 2 : 0) |
+        (norm.includePremiumDiscount ? 4 : 0) |
+        (norm.fvgMitigationMethod === "close" ? 8 : 0);
+
+      const packed = packIctSmcBars(bars);
+      return callRustJsonFree<SmcAnalysisExtended & { error?: string }>(
+        core.ffi,
+        core.symbols.charterm_free_string,
+        () =>
+          core.symbols.charterm_ict_smc_binary(
+            core.ffi.ptr(packed),
+            BigInt(bars.length),
+            BigInt(norm.swingLength),
+            norm.decimals,
+            flags,
+          ),
+      );
+    } catch {
+      // Fall back silently to pure TypeScript analyzeSmcTs
+    }
+  }
+  return analyzeSmcTs(bars, options);
+}
+
+/**
+ * Pure TypeScript reference implementation of ICT/SMC structure analysis.
+ */
+export function analyzeSmcTs(bars: OhlcBar[], options?: AnalyzeSmcOptions): SmcAnalysisExtended {
+  const {
+    swingLength,
+    decimals,
+    closeBreak,
+    includeLiquidity,
+    includePremiumDiscount,
+    fvgMitigationMethod,
+  } = normalizeAnalyzeSmcOptions(options);
 
   let highestHigh = bars.length ? bars[0]!.high : 0;
   let lowestLow = bars.length ? bars[0]!.low : 0;
@@ -49,10 +108,10 @@ export function analyzeSmc(
 
   const swings = detectSwings(bars, swingLength);
   const structure = detectBosChoch(bars, swings, {
-    closeBreak: options?.closeBreak,
+    closeBreak,
     decimals,
   });
-  const fvg = detectFvg(bars, { decimals, mitigationMethod: options?.fvgMitigationMethod });
+  const fvg = detectFvg(bars, { decimals, mitigationMethod: fvgMitigationMethod });
   const orderBlocks = detectOrderBlocks(bars, swings, { decimals });
   const liquidity = includeLiquidity
     ? detectLiquidity(bars, swings, { decimals })

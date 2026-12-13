@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import { DatabaseSync } from "node:sqlite";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import {
@@ -15,12 +14,6 @@ import {
   getNyCalendarParts,
   scanOrbHistoricalSignals,
 } from "./orb-engine";
-import {
-  cancelOrbPendingSignalInDb,
-  getOrbPortfolioSnapshot,
-  listOrbSignalsInDb,
-  syncOrbSignalsForSymbol,
-} from "./orb-repository";
 import {
   buildOrbChartIndicator,
 } from "./orb-chart-indicator";
@@ -103,47 +96,14 @@ describe("lib/orb/orb-engine & repository", () => {
     expect(sig.pnlUsd).toBeGreaterThan(75);
   });
 
-  it("persists signals in SQLite, supports manual cancel on PENDING, and computes $10K stats", () => {
-    const db = new DatabaseSync(":memory:");
+  it("computes $10K portfolio stats after advancing a synthetic signal", () => {
     const bars = makeSyntheticDayBars();
-    // Truncate right at FVG formation (idx 32) so signal is PENDING
-    const pendingSlice = bars.slice(0, 33);
-    const synced1 = syncOrbSignalsForSymbol({
-      symbol: "XAUUSD",
-      bars: pendingSlice,
-      db,
+    const signals = scanOrbHistoricalSignals(bars, "XAUUSD", {
+      accountBalance: 10_000,
+      riskPercent: 0.5,
     });
-    expect(synced1.openSignal?.status).toBe("PENDING");
-
-    // Advance with idx 33 -> ACTIVE
-    const synced2 = syncOrbSignalsForSymbol({
-      symbol: "XAUUSD",
-      bars: bars.slice(0, 34),
-      db,
-    });
-    expect(synced2.openSignal?.status).toBe("ACTIVE");
-
-    // Advance with idx 34 -> TP_HIT
-    const synced3 = syncOrbSignalsForSymbol({
-      symbol: "XAUUSD",
-      bars,
-      db,
-    });
-    expect(synced3.openSignal).toBeNull();
-    expect(synced3.signals[0]?.status).toBe("TP_HIT");
-
-    const snap = getOrbPortfolioSnapshot({ db });
-    expect(snap.stats.wins).toBe(1);
-    expect(snap.stats.finalBalance).toBeGreaterThan(10_000);
-
-    // Test cancelling a PENDING signal on a separate in-memory DB
-    const db2 = new DatabaseSync(":memory:");
-    const s2 = syncOrbSignalsForSymbol({ symbol: "XAUUSD", bars: pendingSlice, db: db2 });
-    const cancelled = cancelOrbPendingSignalInDb(s2.openSignal!.id, db2);
-    expect(cancelled?.status).toBe("CANCELLED");
-    expect(listOrbSignalsInDb({ db: db2 })[0]?.status).toBe("CANCELLED");
-
-    const manualAdvance = advanceOrbSignal(s2.openSignal!, bars);
+    expect(signals.length).toBe(1);
+    const manualAdvance = advanceOrbSignal(signals[0]!, bars);
     expect(manualAdvance.status).toBe("TP_HIT");
     const stats = computeOrbPortfolioStats([manualAdvance], 10_000);
     expect(stats.totalTrades).toBe(1);
@@ -220,5 +180,71 @@ describe("lib/orb/orb-engine & repository", () => {
     expect(htmlHud).toContain("Chọn vị trí bảng ORB");
     expect(htmlHud).toContain("100%");
     expect(htmlHud).toContain("Chuyển M15");
+  });
+
+  it("resamples M1 candles to canonical M5, bounds OR30 box to 09:30-10:00 NY, and blocks pre-OR M1 boundary FVGs", () => {
+    // 2026-12-11 EST: 09:30 NY = 14:30 UTC, 10:00 NY = 15:00 UTC
+    const m1StartUtc = Date.UTC(2026, 11, 11, 14, 0, 0); // 09:00 NY
+    const m1Bars: OhlcBar[] = [];
+    for (let m = 0; m < 70; m++) {
+      const ts = m1StartUtc + m * 60_000;
+      let o = 3725;
+      let h = 3730;
+      let l = 3720;
+      let c = 3724;
+      if (m >= 30 && m < 58) {
+        // 09:30..09:57 NY forming OR down from 3730 toward 3690
+        o = 3710; h = 3730; l = 3690.5; c = 3693;
+      } else if (m === 58) {
+        // 09:58 NY (inside OR)
+        o = 3692.9; h = 3693.45; l = 3689.83; c = 3690.85;
+      } else if (m === 59) {
+        // 09:59 NY (inside OR, sets ORL 3688.30)
+        o = 3690.83; h = 3691.97; l = 3688.3; c = 3688.62;
+      } else if (m === 60) {
+        // 10:00 NY M1 bar dips below ORL leaving tiny gap vs 09:58
+        o = 3688.62; h = 3689.42; l = 3683.92; c = 3687.24;
+      } else if (m === 61) {
+        o = 3687.21; h = 3689.74; l = 3686.04; c = 3688.19;
+      } else if (m === 62) {
+        o = 3688.19; h = 3688.98; l = 3684.68; c = 3685.92;
+      } else if (m === 63) {
+        // 10:03 NY rejects violently above ORL -> M5 10:00 bar closes bullish at 3694.79
+        o = 3685.91; h = 3698.58; l = 3685.5; c = 3696.26;
+      } else if (m === 64) {
+        o = 3696.23; h = 3698.82; l = 3694.62; c = 3694.79;
+      } else if (m >= 65) {
+        o = 3694.5; h = 3695.5; l = 3691; c = 3693;
+      }
+      m1Bars.push({ timestamp: ts, open: o, high: h, low: l, close: c, volume: 10 });
+    }
+
+    // Direct M1 call on XAUUSD must reject FVG built on 09:58/09:59 OR bars
+    expect(scanOrbHistoricalSignals(m1Bars, "XAUUSD")).toEqual([]);
+
+    // Chart indicator on M1 resamples to M5 -> no false signal, and OR box stops at 09:59 NY
+    const m1Candles = m1Bars.map((b) => ({
+      time: Math.floor(b.timestamp / 1000),
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      volume: b.volume ?? 0,
+    }));
+    const ind = buildOrbChartIndicator({
+      candles: m1Candles,
+      symbol: "XAUUSD",
+      timeframe: "m1",
+      decimals: 2,
+    });
+    expect(ind.stats.timeframe).toBe("m1");
+    expect(ind.stats.scanTimeframe).toBe("m5");
+    expect(ind.stats.signalsTotal).toBe(0);
+    const orBox = ind.boxes.find((b) => b.id === "orb-ind-or-2026-12-11");
+    expect(orBox).toBeDefined();
+    expect(orBox!.startTime).toBe(Math.floor(Date.UTC(2026, 11, 11, 14, 30, 0) / 1000));
+    expect(orBox!.endTime).toBe(Math.floor(Date.UTC(2026, 11, 11, 14, 59, 0) / 1000));
+    expect(ind.segments.some((s) => s.id === "orb-ext-orh-2026-12-11")).toBe(true);
+    expect(ind.segments.some((s) => s.id === "orb-ext-orl-2026-12-11")).toBe(true);
   });
 });

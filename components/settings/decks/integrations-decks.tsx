@@ -7,7 +7,10 @@ import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { Frame } from "@/components/panelui/frame";
+import {
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
@@ -69,26 +72,24 @@ export function Mt5BridgeDeck({
         <McpConfigPanel />
       </div>
 
-      <Frame variant="band" render={<section />} className="rounded-2xl">
-        <Frame.Header className="px-3.5 py-2">
+      <section className={cn("rounded-2xl p-3.5 sm:p-4 space-y-2.5", FROSTED_PANEL_CARD)}>
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <KeyRoundIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-            <Frame.Title className="text-xs font-semibold text-foreground truncate">
+            <h3 className="text-xs font-semibold text-foreground truncate">
               {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
-            </Frame.Title>
+            </h3>
           </div>
-          <Frame.Action>
-            <Badge
-              variant={proprConfig?.configured ? "success" : "secondary"}
-              size="sm"
-              dot={proprConfig?.configured}
-              className="font-mono text-[10px]"
-            >
-              {proprConfig?.configured ? proprConfig.env.toUpperCase() : "OFF"}
-            </Badge>
-          </Frame.Action>
-        </Frame.Header>
-        <Frame.Panel className="rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <Badge
+            variant={proprConfig?.configured ? "success" : "secondary"}
+            size="sm"
+            dot={proprConfig?.configured}
+            className="font-mono text-[10px] shrink-0"
+          >
+            {proprConfig?.configured ? proprConfig.env.toUpperCase() : "OFF"}
+          </Badge>
+        </div>
+        <div className={cn("rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs", FROSTED_PANEL_SUBCARD)}>
           <div className="space-y-0.5 font-mono text-[11px] text-muted-foreground min-w-0">
             <div>
               Key: <span className="text-foreground">{proprConfig?.apiKeyPreview ?? "—"}</span>
@@ -101,8 +102,8 @@ export function Mt5BridgeDeck({
           <Button type="button" size="xs" variant="outline" onClick={() => setProprDialogOpen(true)}>
             {isVi ? "Cấu hình Propr API" : "Configure Propr API"}
           </Button>
-        </Frame.Panel>
-      </Frame>
+        </div>
+      </section>
 
       <ProprConfigDialog
         open={proprDialogOpen}

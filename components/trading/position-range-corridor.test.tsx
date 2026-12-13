@@ -346,6 +346,7 @@ describe("TerminalBottomDock", () => {
     );
     expect(openHtml).toContain('data-slot="dock-toggle"');
     expect(openHtml).toContain('data-slot="dock-body"');
+    expect(openHtml).toContain('data-dock-state="open"');
     expect(openHtml).toContain('data-phase="open"');
     expect(openHtml).toContain('aria-expanded="true"');
     expect(openHtml).toContain('aria-label="Collapse dock"');
@@ -356,10 +357,24 @@ describe("TerminalBottomDock", () => {
       <TerminalBottomDock {...baseProps} isChartMaximized={true} />,
     );
     expect(collapsedHtml).toContain('data-slot="dock-toggle"');
+    expect(collapsedHtml).toContain('data-dock-state="collapsed"');
     expect(collapsedHtml).not.toContain('data-slot="dock-body"');
+    expect(collapsedHtml).not.toContain('data-slot="dock-search-toggle"');
     expect(collapsedHtml).toContain('aria-expanded="false"');
     expect(collapsedHtml).toContain('aria-label="Expand dock"');
+    expect(collapsedHtml).toContain("Expand");
+    expect(collapsedHtml).toContain("⌘M");
     expect(collapsedHtml).not.toContain("rotate-180");
+
+    const collapsedWithPositionsHtml = renderToString(
+      <TerminalBottomDock
+        {...baseProps}
+        positions={MOCK_DEMO_POSITIONS}
+        account={MOCK_DEMO_ACCOUNT}
+        isChartMaximized={true}
+      />,
+    );
+    expect(collapsedWithPositionsHtml).toContain('data-slot="dock-collapsed-pnl"');
   });
 
   it("renders News events separated by date and grouped by shared date and time without 12h or MM/DD", () => {

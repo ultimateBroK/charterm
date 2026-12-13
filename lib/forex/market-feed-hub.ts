@@ -28,7 +28,7 @@ import {
   getMt5ConsecutiveFailures,
   resetMt5ConsecutiveFailures,
 } from "@/lib/mt5/market-stream";
-import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { isMt5Connected } from "@/lib/mt5/runtime-config";
 import { fetchGateTicker } from "./gate";
 import { isSymbolHardClosed, isSymbolMarketClosed } from "./market-schedule";
 import { fetchProprLiveMark, isProprSupportedSymbol } from "@/lib/propr/market-data";

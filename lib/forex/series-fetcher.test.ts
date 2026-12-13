@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { cacheClearAll } from "./cache";
-import { saveCandlesBatch, closeCandleDb } from "./candle-storage";
 import {
   fetchForexSeries,
   formatBarLabel,
@@ -106,121 +105,6 @@ describe("fetchForexSeries", () => {
       bypassCache: true,
     });
     assert.ok(!("error" in r));
-  });
-
-  it("detects and backfills open-market gaps in cached SQLite history even when total bars >= maxChartBars", async () => {
-    closeCandleDb();
-    // Seed BTCUSD m15 with old block + gap of 10 bars + latest block (total >= maxChartBars = 20)
-    const stepMs = 900_000;
-    const nowAlignedMs = Math.floor(Date.now() / stepMs) * stepMs;
-    const oldBars = Array.from({ length: 15 }, (_, i) => ({
-      timestamp: nowAlignedMs - (35 - i) * stepMs,
-      open: 90000,
-      high: 90100,
-      low: 89900,
-      close: 90050,
-    }));
-    saveCandlesBatch("BTCUSD", "m15", oldBars);
-
-    // 10 missing bars at indices -20..-11; live fetch returns last 10 bars (-10..0)
-    // and gap backfill returns all bars in the missing range.
-    let sawRangeFetch = false;
-    stubFetch((url) => {
-      if (url.includes("from=") && url.includes("to=")) {
-        sawRangeFetch = true;
-        const m = url.match(/from=(\d+)&to=(\d+)/);
-        const fromSec = Number(m?.[1] ?? 0);
-        const toSec = Number(m?.[2] ?? 0);
-        const items: string[][] = [];
-        for (let t = fromSec - (fromSec % 900); t <= toSec; t += 900) {
-          items.push([String(t), "1", "90050", "90100", "89900", "90000", "1", "false"]);
-        }
-        return new Response(JSON.stringify(items));
-      }
-      const recent: string[][] = [];
-      for (let i = 10; i >= 0; i--) {
-        const t = Math.floor((nowAlignedMs - i * stepMs) / 1000);
-        recent.push([String(t), "1", "90050", "90100", "89900", "90000", "1", "false"]);
-      }
-      return new Response(JSON.stringify(recent));
-    });
-
-    const res = await fetchForexSeries({
-      symbol: "BTCUSD",
-      timeframe: "m15",
-      source: "gate",
-      maxChartBars: 20,
-      bypassCache: true,
-    });
-    assert.ok(!("error" in res));
-    if ("error" in res) return;
-    assert.equal(sawRangeFetch, true);
-    assert.equal(res.bars.length, 20);
-    for (let i = 1; i < res.bars.length; i++) {
-      assert.equal(res.bars[i]!.timestamp - res.bars[i - 1]!.timestamp, stepMs);
-    }
-  });
-
-  it("heals large (>500 bars) TradFi open-market gaps via chunked range backfill", async () => {
-    closeCandleDb();
-    const stepMs = 300_000; // m5
-    // Anchor at the latest Friday 20:00 UTC <= now so the preceding 118h (Sun 22:00..Fri 20:00 UTC)
-    // is 100% continuous open-market weekday trading (~1,416 bars) with zero weekend closure.
-    const d = new Date(Date.now());
-    d.setUTCHours(20, 0, 0, 0);
-    while (d.getUTCDay() !== 5 || d.getTime() > Date.now()) {
-      d.setUTCDate(d.getUTCDate() - 1);
-    }
-    const headMs = d.getTime();
-    // 650 old bars ending 650 bars before headMs -> all open-market bars, total >= maxChartBars (600)
-    const oldEndMs = headMs - 650 * stepMs;
-    const oldBars = Array.from({ length: 650 }, (_, i) => ({
-      timestamp: oldEndMs - (649 - i) * stepMs,
-      open: 1.08,
-      high: 1.081,
-      low: 1.079,
-      close: 1.0805,
-    }));
-    saveCandlesBatch("EURUSD", "m5", oldBars);
-
-    let rangeCalls = 0;
-    stubFetch((url) => {
-      if (url.includes("begin_time=") && url.includes("end_time=")) {
-        rangeCalls++;
-        const m = url.match(/begin_time=(\d+)&end_time=(\d+)/);
-        const beginSec = Number(m?.[1] ?? 0);
-        const endSec = Number(m?.[2] ?? 0);
-        const list: Array<{ t: number; o: string; h: string; l: string; c: string }> = [];
-        for (let t = beginSec - (beginSec % 300); t <= endSec; t += 300) {
-          list.push({ t, o: "1.08", h: "1.081", l: "1.079", c: "1.0805" });
-        }
-        return tradfiKlines(list);
-      }
-      // Recent live call returns last 50 bars
-      const recent = Array.from({ length: 50 }, (_, i) => ({
-        t: Math.floor((headMs - (49 - i) * stepMs) / 1000),
-        o: "1.08",
-        h: "1.081",
-        l: "1.079",
-        c: "1.0805",
-      }));
-      return tradfiKlines(recent);
-    });
-
-    const res = await fetchForexSeries({
-      symbol: "EURUSD",
-      timeframe: "m5",
-      source: "gate",
-      maxChartBars: 600,
-      bypassCache: true,
-    });
-    assert.ok(!("error" in res));
-    if ("error" in res) return;
-    assert.ok(rangeCalls >= 2, `Expected >= 2 chunked TradFi range calls, got ${rangeCalls}`);
-    assert.equal(res.bars.length, 600);
-    for (let i = 1; i < res.bars.length; i++) {
-      assert.equal(res.bars[i]!.timestamp - res.bars[i - 1]!.timestamp, stepMs);
-    }
   });
 });
 

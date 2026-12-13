@@ -46,11 +46,19 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { getAuroraTheme, normalizeHexColor } from "@/components/charts/aurora/theme";
 import {
+  CHART_SERIES_STYLES,
+  normalizeChartSeriesStyle,
+} from "@/components/charts/aurora/series-styles";
+import { renderSeriesStyleIcon } from "@/components/desk/chart-style-button";
+import {
   CHART_APPEARANCE_TEMPLATES,
   DEFAULT_CHART_APPEARANCE,
+  UI_TEXT_SCALE_CONFIG,
   applyChartAppearanceTemplate,
   detectChartAppearanceTemplate,
+  normalizeUiTextScale,
   type ChartAppearanceConfig,
+  type UiTextScale,
 } from "@/lib/desk/chart-appearance";
 import {
   SlidersHorizontalIcon,
@@ -162,6 +170,8 @@ export function ChartSettingsDialog({
   const appBaseAurora = getAuroraTheme(appIsDark);
   const activePreset = detectPreset(indicators);
   const activeAppearanceTemplate = detectChartAppearanceTemplate(chartAppearance);
+  const activeSeriesStyle = normalizeChartSeriesStyle(chartAppearance.seriesStyle);
+  const activeTextScale = normalizeUiTextScale(chartAppearance.textScale);
   const [activeTab, setActiveTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
   >(defaultTab);
@@ -975,7 +985,11 @@ export function ChartSettingsDialog({
                     <PaletteIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Giao diện Nến & Nền" : "Canvas Theme"}</span>
                   </span>
-                  {(activeAppearanceTemplate === "custom" || !chartAppearance.showGrid) && onChartAppearanceChange && (
+                  {(activeAppearanceTemplate === "custom" ||
+                    activeSeriesStyle !== "candles" ||
+                    !chartAppearance.showGrid ||
+                    activeTextScale !== DEFAULT_CHART_APPEARANCE.textScale) &&
+                    onChartAppearanceChange && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -1133,6 +1147,44 @@ export function ChartSettingsDialog({
                 </div>
               </div>
 
+              {/* 1b. Chart Display Style (13 TradingView-parity styles) */}
+              <div className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Kiểu hiển thị biểu đồ" : "Chart Series Style"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Nến, Nến rỗng, Thanh OHLC/HLC, Đường, Vùng, Baseline, Heikin Ashi"
+                        : "Candles, Hollow, OHLC/HLC Bars, Line, Area, Baseline, Heikin Ashi"}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {CHART_SERIES_STYLES.map((item) => {
+                    const selected = activeSeriesStyle === item.id;
+                    return (
+                      <Button
+                        key={item.id}
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={!onChartAppearanceChange}
+                        onClick={() => updateAppearance({ seriesStyle: item.id })}
+                        className={cn(
+                          "h-auto min-h-8 py-1.5 justify-start gap-2 px-2.5 rounded-lg text-xs font-medium whitespace-normal text-left leading-tight",
+                          selected ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
+                        )}
+                      >
+                        {renderSeriesStyleIcon(item.id, "size-3.5 shrink-0")}
+                        <span>{isVi ? item.labelVi : item.labelEn}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* 2. Grid Toggle */}
               <div className={cn("flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5", FROSTED_PANEL_CARD)}>
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1154,6 +1206,45 @@ export function ChartSettingsDialog({
                   checked={chartAppearance.showGrid}
                   onCheckedChange={(checked) => updateAppearance({ showGrid: checked })}
                 />
+              </div>
+
+              {/* 2b. UI & Chart Text Scale */}
+              <div className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Cỡ chữ & Độ nét hiển thị" : "Text Size & Legibility"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Phóng to chữ UI, bảng HUD và trục giá sắc nét ở 100% hoặc 110% zoom"
+                        : "Scale UI, HUD cards, and chart axis labels sharply without browser blur"}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(["compact", "standard", "large"] as const satisfies readonly UiTextScale[]).map((scaleKey) => {
+                    const meta = UI_TEXT_SCALE_CONFIG[scaleKey];
+                    const selected = activeTextScale === scaleKey;
+                    return (
+                      <Button
+                        key={scaleKey}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!onChartAppearanceChange}
+                        onClick={() => updateAppearance({ textScale: scaleKey })}
+                        className={cn(
+                          "h-auto py-2 px-2.5 rounded-lg text-xs font-medium whitespace-normal flex flex-col items-center gap-0.5",
+                          selected ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
+                        )}
+                      >
+                        <span>{isVi ? meta.labelVi : meta.labelEn}</span>
+                        <span className="font-mono text-[10px] opacity-80">{meta.badge}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* 3. Background Color */}

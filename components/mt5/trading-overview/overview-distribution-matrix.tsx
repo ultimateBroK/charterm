@@ -330,7 +330,7 @@ export const OverviewDistributionMatrix: React.FC<
                         : "border-border/50 bg-muted/25",
                   )}
                 >
-                  <div className="flex items-center justify-between gap-0.5 text-[10px] sm:text-micro text-muted-foreground">
+                  <div className="flex items-center justify-between gap-0.5 text-micro text-muted-foreground">
                     <span className="font-bold text-foreground/90 truncate">{row.day}</span>
                     <span className="shrink-0">{row.trades}T</span>
                   </div>

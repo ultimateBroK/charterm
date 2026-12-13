@@ -69,7 +69,7 @@ Powered by `lib/desk/behavioral-bias-engine.ts`, Shadow Audit replays your close
 
 ## 5. 230° Risk Guard Dials & Calm Desk Acoustics
 
-- **230° `ChallengeMeters` & Avionics `ContextRail` (`components/shell/challenge-meters.tsx`, `components/shell/context-rail.tsx`)**: Tracks Profit Target progress, Daily Shield remaining R-buffer, Max DD Shield floor, 24H session radar, and Prop Firm reset countdown (`goat`, `ftmo`, `the5ers`, `e8`, `custom`) right inside the Terminal cockpit alongside the simplified `RiskGuardCard` on `/portfolio`.
+- **230° `ChallengeMeters` & Avionics `ContextRail` (`components/shell/challenge-meters.tsx`, `components/shell/context-rail.tsx`)**: Tracks Profit Target progress, Daily Shield remaining R-buffer, Max DD Shield floor, 24H session radar, and Prop Firm reset countdown (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`) right inside the Terminal cockpit alongside the simplified `RiskGuardCard` on `/portfolio`.
 - **Calm Audio Cues (`lib/audio/sound-packs.ts`)**: Choose `robinhood` (warm soft SL cue) or `bloomberg` (composed studio cues) in Settings to avoid jarring buzzer sounds that trigger emotional re-entries after a stop-out.
 
 **Reference Playbooks (Vietnamese):**
@@ -78,4 +78,4 @@ Powered by `lib/desk/behavioral-bias-engine.ts`, Shadow Audit replays your close
 
 ---
 
-**Next → [Prompt Library (17 AI Tools)](./prompts.md)**
+**Next → [Prompt Library (13 AI Tools)](./prompts.md)**

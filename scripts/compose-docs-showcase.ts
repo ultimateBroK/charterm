@@ -2,7 +2,7 @@
 /**
  * Composes flagship studio showcase graphics and framed hub screenshots for README & docs/.
  *
- * Input:  docs/assets/raw/*.png (from `pixi run python scripts/capture-docs-screenshots.py`)
+ * Input:  docs/assets/raw/*.png (from `bun run scripts/capture-docs-screenshots.ts`)
  * Output: docs/assets/hero-showcase.png
  *         docs/assets/hubs-showcase.png
  *         docs/assets/theme-split.png
@@ -25,7 +25,7 @@ function rawPath(name: string): string {
   const full = path.join(RAW_DIR, name);
   if (!existsSync(full)) {
     throw new Error(
-      `Missing raw capture: ${full}. Run \`pixi run python scripts/capture-docs-screenshots.py\` first.`,
+      `Missing raw capture: ${full}. Run \`bun run scripts/capture-docs-screenshots.ts\` first.`,
     );
   }
   return full;
@@ -112,7 +112,7 @@ async function buildHeroShowcase(): Promise<void> {
     <circle cx="${frameX + 62}" cy="${frameY + 22}" r="5.5" fill="#2a3136"/>
     <rect x="${W / 2 - 190}" y="${frameY + 10}" width="380" height="24" rx="12" fill="#090c0e" stroke="#1f272b" stroke-width="1"/>
     <circle cx="${W / 2 - 172}" cy="${frameY + 22}" r="3.5" fill="#00df81"/>
-    <text x="${W / 2 + 4}" y="${frameY + 26}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#9fb0b8">charterm.local  ·  XAUUSD M15  ·  WebGL2 + Rust FFI</text>
+    <text x="${W / 2 + 4}" y="${frameY + 26}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#9fb0b8">charterm.local  ·  XAUUSD M15  ·  WebGL2 + Pure-Rust Axum</text>
     <text x="${frameX + frameW - 22}" y="${frameY + 26}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00df81">AMOLED OBSIDIAN · PANELUI</text>
   </svg>`);
 
@@ -140,7 +140,7 @@ async function buildHubsMosaic(): Promise<void> {
     { file: "macro.png", tag: "02 · /macro", title: "Sessions, ICT Killzones &amp; Correlation", col: 0, row: 0 },
     { file: "portfolio.png", tag: "03 · /portfolio", title: "MT5 Live, Gate Finance &amp; Shadow Audit", col: 1, row: 0 },
     { file: "playbook.png", tag: "04 · /playbook", title: "8-Stage Price Action Playbook Funnel", col: 0, row: 1 },
-    { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · 17 Grounded Server Tools", col: 1, row: 1 },
+    { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · 13 Grounded Server Tools", col: 1, row: 1 },
   ] as const;
 
   const cardSvgs = tiles

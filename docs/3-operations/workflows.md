@@ -3,7 +3,7 @@
 # Operations: Tool Workflows, Health Checks & Anti-Patterns
 
 > [!TIP]
-> **TL;DR:** Standard AI tool pipelines (`A–O`), live health checks for MT5 MCP, Gate.io Finance, Telegram, and Neural TTS, the automated verification suite (`1,806 tests`), and hard anti-patterns.
+> **TL;DR:** Standard AI tool pipelines (`A–O`) mapped to the **13 unified tools**, live health checks for `charterm_server`, MT5 MCP, Propr.xyz, Gate.io Finance, Telegram, and Neural TTS, the Bun + Cargo verification suite, and hard anti-patterns.
 
 ---
 
@@ -14,31 +14,30 @@
 
 ```text
 Pipeline A — Quick Overview
-  analyze_forex(intent="overview", chartStyle="candle")
-    || economic_calendar(scope="next_24h")
+  market_analyze(symbol="XAUUSD", intent="overview", chartStyle="candle")
+    || market_calendar(scope="next_24h")
 
 Pipeline B — Levels & MTF Fib Pivots
-  analyze_forex(intent="strategy", modules=["atr", "pivot_fib", "sr"], chartStyle="candle")
+  market_analyze(symbol="XAUUSD", intent="strategy", modules=["atr", "pivot_fib", "sr"], chartStyle="candle")
 
 Pipeline C — One-Shot ICT / Silver Bullet
-  forex_full(symbol, timeframe="m15", htfTimeframe="h1", calendarScope="next_24h")
-  # Equivalent parallel fan-out: forex_smc || forex_session || economic_calendar
+  market_smc(symbol="XAUUSD", mode="full", timeframe="m15", htfTimeframe="h1", calendarScope="next_24h")
+  # Equivalent parallel fan-out: market_smc(mode="structure") || market_session || market_calendar
 
 Pipeline D — High-Impact Catalysts
-  economic_calendar(scope="upcoming_high", currencies=["USD", "EUR"])
+  market_calendar(scope="upcoming_high", currencies=["USD", "EUR"])
 
 Pipeline E / F — Cross-Pair Correlation & Normalized Compare
-  forex_correlation(symbols=["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"])
-    -> compare_forex(symbols=["EURUSD", "GBPUSD"])
-    -> analyze_forex / forex_smc on leader pair
+  market_compare(symbols=["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"], mode="both")
+    -> market_analyze / market_smc on leader pair
 
 Pipeline G — Curated Web News + TA
-  forex_web_analysis(partition="all", keyword="Gold") || analyze_forex(symbol="XAUUSD")
+  market_news(partition="all", keyword="Gold") || market_analyze(symbol="XAUUSD")
 
-Pipeline H — Risk Sizing & Plan Evaluation
-  forex_smc(symbol="XAUUSD", timeframe="m15")
-    -> calculate_position_size(symbol="XAUUSD", entryPrice=3572.19, slPrice=3589.92, riskPercent=0.5)
-    -> evaluate_plan(symbol="XAUUSD", type="sell", entryPrice=3572.19, sl=3589.92, tp=3536.73, timeframe="m15")
+Pipeline H — Risk Sizing & Position Evaluation
+  market_smc(symbol="XAUUSD", mode="structure", timeframe="m15")
+    -> account_size(symbol="XAUUSD", entryPrice=3572.19, slPrice=3589.92, riskPercent=0.5)
+    -> market_analyze(symbol="XAUUSD", intent="position_eval", position={ type: "sell", entry: 3572.19, sl: 3589.92, tp: 3536.73 })
 ```
 
 </details>
@@ -51,26 +50,28 @@ Pipeline I — Telegram Position Charts & Account Growth
   POST /api/telegram/send-position-charts
   POST /api/telegram/send-account-growth
 
-Pipeline J — Live Risk, Analytics, Journal & Trade Memory
-  get_risk_exposure() || get_trade_analytics(period="this_month")
-    -> export_trade_journal(period="this_week")
+Pipeline J — Live Risk, Analytics, Journal, Propr & Trade Memory
+  account_risk() || account_journal(period="this_month", includeJournal=true)
+    || propr_account(action="overview")
     -> trade_memory(action="record_setup", symbol="XAUUSD", ...)
 
 Pipeline K — Offline Playbooks & Live /playbook
   Offline HTML manuals live in docs/trading-guide/*.html.
   Live 8-stage funnel runs at /playbook via GET /api/desk/playbook.
 
-Pipeline L — Concurrent Batch Scan (PtcRunner)
-  batch_scan_workflow(
+Pipeline L — Concurrent Batch Scan
+  market_scan(
     targets=[{symbol: "XAUUSD", timeframe: "m15"}, {symbol: "EURUSD", timeframe: "m15"}],
     minConfluence=65,
     sessionCheck=true
   )
 
-Pipeline M — Playbook Signals, Audio Alerts & Backtest APIs
+Pipeline M — Playbook Signals, ORB, Audio Alerts & Backtest APIs
   GET  /api/desk/playbook?symbol=XAUUSD&timeframe=m15&htf=h4&executionModel=limit_ce
   GET  /api/desk/playbook/signals?symbol=ALL&source=live
   POST /api/desk/playbook/signals   # { action: "scan_all" | "evaluate_live" | "cancel" }
+  GET  /api/desk/orb?symbol=XAUUSD&timeframe=m15
+  GET  /api/desk/orb/signals?symbol=XAUUSD
   GET  /api/desk/price-action-signal?symbol=XAUUSD&timeframe=m15
   GET  /api/desk/price-action-backtest?symbol=XAUUSD&timeframe=m15
 
@@ -124,8 +125,11 @@ curl -X POST http://localhost:3000/api/gate/telegram-report
 ### 2.5 Verification Suite
 
 ```bash
+bun run start:prod                            # Build SPA + Rust workspace and boot charterm_server
+curl -fsS http://localhost:3000/healthz       # Pure-Rust server health check
+cargo test --workspace --locked               # Rust workspace suite (145 passed, 1 ignored)
 bun run typecheck                             # tsc --noEmit (0 errors)
-bun test                                      # Full suite (1,806 tests across 204 files)
+bun test                                      # Full Bun suite (2,274 tests across 256 files)
 bun test scripts/verify-docs.test.ts          # Docs parity, links, and <=650 KB asset checks
 bun test scripts/verify-playbook-docs.test.ts # Playbook math & HTML/MD parity checks
 bun run test:forex                            # Forex domain integration gate (alias: test:gate)
@@ -147,19 +151,19 @@ bun run test:bun                              # Core Bun unit tests (risk, calen
 
 | Avoid | Do Instead |
 | :--- | :--- |
-| Calling `analyze_forex` to scan FVG/OB arrays | Call `forex_smc` or `forex_full`. |
-| Checking Silver Bullet without `m15` candles | Use `forex_session` (defaults to `m15`). |
+| Calling `market_analyze` to scan FVG/OB arrays | Call `market_smc` (`mode="structure"` or `"full"`). |
+| Checking Silver Bullet without `m15` candles | Use `market_session` (defaults to `m15`). |
 | Hardcoding UTC offsets for ICT Killzones | Always compute in `America/New_York` (DST-aware). |
-| Citing prices or events absent from tool results | Ground every figure on tool output (`GroundingGate`). |
-| Calling `show_plan` repeatedly in one turn | Call `show_plan` once at the start of a multi-step chain. |
+| Citing prices or events absent from tool results | Ground every figure on live tool output. |
+| Calling the same read tool repeatedly in one turn | Chain distinct tools cleanly within `MAX_TOOL_STEPS = 8`. |
 | Entering straight into Tier-1 red news | Warn to stand aside around the release window. |
 
 **Runtime Guardrails:**
-- **AI Tool Steps**: `MAX_TOOL_STEPS = 10` (`lib/ai/prompts/constants.ts`).
+- **AI Tool Steps**: `MAX_TOOL_STEPS = 8` (`lib/ai/prompts/constants.ts`).
 - **Gate REST Rate Limit**: `TokenBucketLimiter` capped at `<= 2 req/s`.
 - **Economic Calendar Cache**: 30-minute TTL with stale cache fallback.
-- **Production Server Idle Timeout**: `idleTimeout: 255` seconds (`scripts/prod-server.ts`).
+- **Production Server Idle Timeout**: `charterm_server` handles persistent SSE streams directly via Axum/Tokio.
 
 ---
 
-**Next → [Brand, Packaging, Pixi & Docker](./branding-packaging.md)**
+**Next → [Brand, Packaging & Docker](./branding-packaging.md)**

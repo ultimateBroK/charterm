@@ -34,6 +34,7 @@ import { IndicatorFreeStrategiesSessionCorrelation2026Article } from "./articles
 import { NyOrbFvgOrderflow2026Article } from "./articles/ny-orb-fvg-orderflow-2026-article";
 import { VolumeProfileTpoDelta2026Article } from "./articles/volume-profile-tpo-delta-2026-article";
 import { FibonacciPivotPointLogic2026Article } from "./articles/fibonacci-pivot-point-logic-2026-article";
+import { ChartermRustMigrationBenchmark2026Article } from "./articles/charterm-rust-migration-benchmark-2026-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -57,7 +58,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("42 bài");
+    expect(html).toContain("43 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -80,7 +81,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("42 chuyên khảo");
+    expect(html).toContain("43 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -593,6 +594,21 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("Chẩn đoán bối cảnh Fibonacci Pivot trước phiên");
     expect(html).not.toContain(
       "/images/blog/fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026/cover.jpg",
+    );
+  });
+
+  it("renders ChartermRustMigrationBenchmark2026Article cleanly under SSR with charts, interactive table, and zero leaked cover image", async () => {
+    const html = await renderWithRouter(
+      "/blog/charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026",
+      <ChartermRustMigrationBenchmark2026Article />,
+    );
+    expect(html).toContain("1.580×");
+    expect(html).toContain("charterm_server");
+    expect(html).toContain("charterm_core");
+    expect(html).toContain("172,8 MB");
+    expect(html).toContain("11,6 MB");
+    expect(html).not.toContain(
+      "/images/blog/charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026/cover.jpg",
     );
   });
 });

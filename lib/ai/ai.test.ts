@@ -2,16 +2,6 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
 import {
-  DEEPSEEK_MODEL,
-  DEFAULT_REASONING_EFFORT,
-  getChatModel,
-  getDeepSeekProviderOptions,
-  getModel,
-  getProviderOptions,
-  getReasoningEffort,
-  type ReasoningEffort,
-} from "./model";
-import {
   PROVIDERS,
   PROVIDER_IDS,
   clearApiKeys,
@@ -39,98 +29,6 @@ import {
   killzoneLines,
   MT5_DST_TABLE,
 } from "./prompts/constants";
-
-// ── model.ts ─────────────────────────────────────────────────────
-
-describe("getModel", () => {
-  const cases: Array<[ProviderId, string]> = [
-    ["deepseek", "deepseek-flash"],
-    ["lmstudio", "local-model"],
-  ];
-
-  for (const [providerId, modelId] of cases) {
-    it(`builds a model for ${providerId}`, () => {
-      const model = getModel(providerId, modelId, "test-key");
-      assert.ok(model);
-    });
-
-    it(`builds a model for ${providerId} with empty model id (uses default)`, () => {
-      const model = getModel(providerId, "", "");
-      assert.ok(model);
-    });
-  }
-
-  it("throws for an unknown provider", () => {
-    assert.throws(
-      () => getModel("nope" as ProviderId, "m", "k"),
-      /Unknown provider: nope/,
-    );
-  });
-});
-
-describe("legacy model helpers", () => {
-  it("exposes a DeepSeek chat model and default model id", () => {
-    assert.equal(typeof DEEPSEEK_MODEL, "string");
-    assert.ok(getChatModel());
-  });
-});
-
-describe("getReasoningEffort", () => {
-  it("normalizes and maps overrides per DeepSeek thinking mode spec", () => {
-    assert.equal(getReasoningEffort("minimal"), "low");
-    assert.equal(getReasoningEffort("low"), "low");
-    assert.equal(getReasoningEffort("medium"), "high");
-    assert.equal(getReasoningEffort("  HIGH  "), "high");
-    assert.equal(getReasoningEffort("xhigh"), "high");
-    assert.equal(getReasoningEffort("max"), "max");
-    assert.equal(getReasoningEffort("ultra"), "max");
-  });
-
-  it("falls back to the default for an invalid override", () => {
-    assert.equal(getReasoningEffort("bogus"), DEFAULT_REASONING_EFFORT);
-  });
-
-  it("returns a canonical effort when no override is given", () => {
-    const valid: ReasoningEffort[] = ["low", "high", "max"];
-    assert.ok(valid.includes(getReasoningEffort()));
-  });
-});
-
-describe("getDeepSeekProviderOptions", () => {
-  it("enables thinking with reasoning effort when requested", () => {
-    const opts = getDeepSeekProviderOptions(true) as {
-      deepseek: { thinking: { type: string }; reasoningEffort?: string };
-    };
-    assert.equal(opts.deepseek.thinking.type, "enabled");
-    assert.ok(opts.deepseek.reasoningEffort);
-  });
-
-  it("disables thinking and omits reasoning effort when off", () => {
-    const opts = getDeepSeekProviderOptions(false) as {
-      deepseek: { thinking: { type: string }; reasoningEffort?: string };
-    };
-    assert.equal(opts.deepseek.thinking.type, "disabled");
-    assert.equal(opts.deepseek.reasoningEffort, undefined);
-  });
-});
-
-describe("getProviderOptions", () => {
-  it("returns DeepSeek thinking options when thinking is enabled", () => {
-    const opts = getProviderOptions("deepseek", true) as {
-      deepseek: { thinking: { type: string }; reasoningEffort: string };
-    };
-    assert.equal(opts.deepseek.thinking.type, "enabled");
-    assert.ok(opts.deepseek.reasoningEffort);
-  });
-
-  it("returns disabled thinking options for DeepSeek when thinking is disabled", () => {
-    const opts = getProviderOptions("deepseek", false) as {
-      deepseek: { thinking: { type: string }; reasoningEffort?: string };
-    };
-    assert.equal(opts.deepseek.thinking.type, "disabled");
-    assert.equal(opts.deepseek.reasoningEffort, undefined);
-  });
-});
 
 // ── providers.ts ─────────────────────────────────────────────────
 

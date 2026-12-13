@@ -48,6 +48,41 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026",
+    title: "Charterm Di Chuyển Sang Rust: Đối Chiếu Tốc Độ 14 Tác Vụ Trước & Sau Cutover (1.580× Nhanh Hơn, Giảm 93% RAM)",
+    subtitle:
+      "Phân tích kiến trúc workspace 6 crates Rust (charterm_core, charterm_server, charterm_news, charterm_tts, charterm_julia, charterm_ws_bridge) thay thế Bun SSR + TypeScript compute + 6 script Python/Pixi, kèm số liệu benchmark đo trực tiếp trước và sau cutover trên Linux x86_64.",
+    excerpt:
+      "Đo trực tiếp 14 phép thử Trước (TS/Python/Bun) vs Sau (Rust): SMC Scan tăng tốc 1.580×, GET / nhanh hơn 570×, RAM server giảm từ 172,8 MB xuống 11,6 MB.",
+    category: "tech-ai-philosophy",
+    categoryName: "Kỹ thuật Hệ thống · Rust Migration",
+    themeColor: "emerald",
+    readTime: "12 phút đọc",
+    date: "13 Tháng 12, 2026",
+    author: {
+      name: "Charterm Engineering",
+      avatar: "CE",
+      role: "Kiến trúc Hệ thống & Tối ưu Hiệu năng Rust",
+    },
+    coverImage: "/images/blog/charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026/cover.jpg",
+    featured: false,
+    tags: [
+      "Rust",
+      "Benchmark",
+      "Axum",
+      "Bun FFI",
+      "SQLite WAL",
+      "Static SPA",
+      "Zero Python",
+      "Hiệu năng",
+    ],
+    stats: [
+      { label: "SMC Scan 500 nến", value: "Python 357,1 ms → Rust FFI 0,226 ms (1.580×)" },
+      { label: "HTTP / & Cold Start", value: "99,16 ms → 0,174 ms (570×) · Boot 12,5 ms" },
+      { label: "RAM & Footprint", value: "172,8 MB → 11,6 MB (-93,3%) · 16,8 MB binary" },
+    ],
+  },
+  {
     slug: "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026",
     title: "Fibonacci Pivot Point: Giải Mã Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
     subtitle:

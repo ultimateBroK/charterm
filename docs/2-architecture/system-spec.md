@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm runs on **TanStack Start + Rsbuild / Rspack + React 19 + TypeScript 5.9 + Bun**, pairing a 5-layer WebGL2 chart (`AuroraChart`), **54 PanelUI Web primitives**, sub-millisecond **Rust FFI SMC math**, a local **Neural TTS Audio Desk**, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with a **pure-Rust Axum `0.8` production server (`crates/charterm_server`)**, serving **47 `/api/*` endpoints** (+ `/healthz`), a 5-layer WebGL2 chart (`AuroraChart`), **66 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, Rust `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -11,34 +11,36 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 54 Primitives)"]
+    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 66 Entries)"]
         HUBS["5 Hubs: / · /macro · /portfolio · /playbook · /chat"]
-        CHART["AuroraChart (5-Layer WebGL2 + 2D)<br/>Replay · Docked Drawings · Strategy Dock · MtfHud"]
+        CHART["AuroraChart (5-Layer WebGL2 + 2D)<br/>Replay · Docked Drawings · 7 Presets · MtfHud"]
         AUDIO["Client Audio Queue<br/>7 Trading / 9 Playbook Packs · Sequential Playback"]
     end
 
-    subgraph Server["TanStack Start API Multiplexer (src/routes/api.$.ts -> 38 Routes)"]
-        CORE["Core (4)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts"]
-        DESK["Desk & Playbook (16)<br/>Series · SMC · Signals · Backtest · SSE Candle Stream"]
-        MT5API["MT5 & Quant (8)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 47 Routes + /healthz) | Dev: src/routes/api.$.ts"]
+        CORE["Core & Audio (4)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts"]
+        DESK["Desk, Playbook & ORB (19)<br/>Series · SMC · ORB · Signals · Backtest · SSE Candle Stream"]
+        MT5API["MT5 & Quant (9)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint · Chart"]
         GATEAPI["Gate.io Finance (4)<br/>Account · Config · History · Telegram Digest"]
-        TGAPI["Telegram Suite (6)<br/>Positions · Sharp Charts · Account Growth"]
+        PROPRAPI["Propr.xyz Gateway (5)<br/>Config · Account · Margin · ULID Orders · Live WS Stream"]
+        TGAPI["Telegram Suite (6)<br/>Positions · Pure-Rust PNG Charts · Account Growth"]
     end
 
-    subgraph Runtime["Engines & Persistence"]
+    subgraph Runtime["Rust Workspace Engines & Persistence"]
         FEED["MarketFeedHub<br/>MT5 MCP -> Gate WS -> Gate REST (<=2 req/s)"]
-        SMC["SMC Core<br/>Rust FFI (<0.2ms) -> TS (~1ms) -> Python (~600ms)"]
-        TTS["TTS Worker (scripts/tts_worker.py)<br/>Kokoro ONNX (EN) · Piper TTS (VI)"]
-        DB["Dual SQLite WAL<br/>data/charterm.sqlite + data/market-history.sqlite"]
+        SMC["charterm_core<br/>Linked rlib in prod / cdylib FFI (<0.2ms) in Bun"]
+        AUX["Rust Companion Binaries<br/>charterm_tts · charterm_news · charterm_ws_bridge · charterm_julia"]
+        DB["Dual SQLite WAL (rusqlite)<br/>data/charterm.sqlite + data/market-history.sqlite"]
     end
 
-    HUBS --> CORE & DESK & MT5API & GATEAPI & TGAPI
+    HUBS --> CORE & DESK & MT5API & GATEAPI & PROPRAPI & TGAPI
     CHART --> DESK
     AUDIO --> CORE & MT5API
-    DESK --> FEED & SMC & DB
-    CORE --> TTS & DB
+    DESK --> FEED & SMC & AUX & DB
+    CORE --> AUX & DB
     MT5API --> FEED & DB
     GATEAPI --> DB
+    PROPRAPI --> AUX
 ```
 
 ---
@@ -50,24 +52,25 @@ flowchart TB
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.playbook.tsx`, `_desk.chat*.tsx`), API multiplexer (`api.$.ts`), 308 redirects (`$.tsx`). |
 | **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, 24px OHLC telemetry bar, Vela Bar Replay, docked header drawing toolbar, `TerminalBottomDock` (Positions/History/News), `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, avionics `ContextRail`, 230° `ChallengeMeters`. |
 | **Aurora WebGL2 Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | 5-layer GPU instanced SDF candle renderer, `Float64Array` buffer, single-pass `label-layer.ts`, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
-| **PanelUI Design System** | `components/panelui/*` (**54 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
-| **Playbook Engine** | `lib/playbook/*`, `components/desk/playbook/*` | Consolidated 4-tab `Inspector` workspace (`runPlaybookPipeline`, `PlaybookPreTradeView`, `AntiDcaSheet`, `usePlaybookSignal` chart overlay) + tracked signal lifecycle (`/api/desk/playbook/signals`). |
-| **Rust FFI SMC Core** | `crates/charterm_core`, `lib/forex/smc/` | Compiled Rust cdylib (`libcharterm_core.so`/`.dylib`) loaded via Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
-| **Audio & Neural TTS** | `lib/audio/*`, `app/api/audio/tts/route.ts`, `scripts/tts_worker.py` | Web Audio mastering bus (`lib/audio/audio-master.ts`, 56 mastered MP3 cues), 7 Trading / 9 Playbook sound packs, sequential cue playback, local Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis with PCM loudness mastering. |
-| **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `lib/market/contract-spec.ts` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
-| **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts`, `lib/forex/gate-ws.ts` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation. |
-| **Desk & Signal APIs** | `src/routes/api.$.ts`, `app/api/*`, `lib/desk/*`, `lib/signals/*` | **38 REST & SSE endpoints** + signal lifecycle + panoramic milestone snapshot engine. |
-| **Gate.io Finance** | `lib/gate/*`, `components/gate/*`, `app/api/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
-| **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
-| **MT5, Guard & Telegram** | `lib/mt5/*`, `app/api/mt5/*`, `app/api/telegram/*` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, `grammy` + `sharp` Telegram suite (6 endpoints). |
-| **AI Copilot & Tools** | `app/api/chat/route.ts`, `lib/tools/*`, `lib/ai/*` | AI SDK v7 `streamText`, **17 server tools**, `PtcRunner`, `TaskDag`, `GroundingGate`, `SwarmCommittee`. |
-| **Dual SQLite & Prod Server** | `lib/db/*`, `lib/forex/candle-storage.ts`, `scripts/prod-server.ts`, `public/sw.js` | Isolated WAL SQLite databases, Bun gzip-cached prod server (`idleTimeout: 255`), PWA service worker. |
+| **PanelUI Design System** | `components/panelui/*` (**66 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
+| **Playbook & ORB Engine** | `lib/playbook/*`, `lib/orb/*`, `crates/charterm_core/src/orb_engine.rs` | Consolidated 4-tab `Inspector` workspace (`runPlaybookPipeline`, `PlaybookPreTradeView`, `AntiDcaSheet`, `usePlaybookSignal`) + tracked `trading_signals` & `orb_fvg_signals` lifecycles. |
+| **Rust Core Engine** | `crates/charterm_core`, `lib/forex/smc/` | Compiled as `rlib` directly inside `charterm_server` and as `cdylib` (`libcharterm_core.so`/`.dylib`) for Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
+| **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`, 56 mastered MP3 cues), 7 Trading / 9 Playbook sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen libonnxruntime.so` + `libespeak-ng`. |
+| **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `crates/charterm_server/src/market/` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
+| **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `crates/charterm_server/src/market/` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation (NY 17:00 rollover bucketing). |
+| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **47 REST & SSE endpoints** (+ `/healthz` in Rust) + signal lifecycle + panoramic milestone snapshot engine. |
+| **Propr.xyz Live Gateway** | `crates/charterm_server/src/propr/`, `crates/charterm_ws_bridge`, `lib/propr/` | Signed Propr REST + ULID order execution + `libcurl` WebSocket bridge + `/api/propr/*` (5 endpoints). |
+| **Gate.io Finance** | `crates/charterm_server/src/gate/`, `lib/gate/*`, `components/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
+| **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts`, `crates/charterm_server/src/routes/mt5_shadow.rs` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
+| **MT5, Guard & Telegram** | `crates/charterm_server/src/mt5/`, `crates/charterm_server/src/telegram/`, `crates/charterm_server/src/charts/` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, pure-Rust SVG/PNG chart rasterizer + Telegram suite (6 endpoints). |
+| **AI Copilot & Tools** | `crates/charterm_server/src/ai/`, `crates/charterm_server/src/routes/chat.rs` | DeepSeek / LM Studio streaming, **13 unified tools**, `MAX_TOOL_STEPS = 8`, `charterm_julia` optional local decision meta-filter. |
+| **Dual SQLite & Prod Server** | `crates/charterm_server/src/db/`, `drizzle/*.sql`, `public/sw.js` | Isolated WAL SQLite databases (`rusqlite`), pure-Rust Axum static SPA server, PWA service worker. |
 
 ---
 
-## 3. PanelUI Web Design Language (`components/panelui/` — 54 Primitives)
+## 3. PanelUI Web Design Language (`components/panelui/` — 66 Primitives)
 
-Charterm's interface is standardized on **54 PanelUI Web primitives** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
+Charterm's interface is standardized on **66 PanelUI Web entries** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
 1. **Color Is a Role, Never a Value**: UI chrome uses semantic roles (`primary`, `info`, `success`, `warning`, `destructive`) rather than raw Tailwind palette overrides or hardcoded hex fills.
 2. **Concentric Tray & Panel Geometry**: `Frame` nests rounded inner panels concentrically inside outer trays (`default`, `band`, `inset`, `plain`), preventing double borders.
@@ -79,9 +82,9 @@ Charterm's interface is standardized on **54 PanelUI Web primitives** built over
 8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
 <details>
-<summary><b>All 54 PanelUI primitives in <code>components/panelui/</code></b></summary>
+<summary><b>All 66 PanelUI entries in <code>components/panelui/</code></b></summary>
 
-`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `card` · `checkbox` · `chip` · `choice-cards` · `combobox` · `command` · `day-grid` · `dialog` · `field` · `frame` · `funnel-chart` · `heatmap-chart` · `input` · `inspector` · `kpi` · `label` · `menu` · `message` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `select` · `sheet` · `slider` · `spinner` · `stat` · `switch` · `table` · `tabs` · `textarea` · `toast` · `toolbar` · `tooltip` · `usage`
+`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `canvas` · `card` · `checkbox` · `chip` · `choice-cards` · `collapsible` · `collapsible-motion` · `combobox` · `command` · `day-grid` · `dialog` · `dot-matrix` · `field` · `frame` · `frosted-surface` · `funnel-chart` · `heatmap-chart` · `image-viewer` · `input` · `inspector` · `kpi` · `label` · `line-chart` · `menu` · `message` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `popover` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `scroll-header` · `select` · `sheet` · `slider` · `spinner` · `stat` · `stat-band-card` · `switch` · `table` · `table-of-contents` · `tabs` · `textarea` · `tilt-card` · `toast` · `toolbar` · `tooltip` · `usage`
 
 </details>
 
@@ -114,27 +117,41 @@ flowchart LR
         F1 -->|failover| F2 -->|failover| F3
     end
 
-    subgraph Smc["SMC Math Core (3-Tier Fallback)"]
+    subgraph Smc["SMC Math Core (2-Tier Fallback)"]
         S1["Tier 1: Rust FFI cdylib<br/>libcharterm_core (<0.2ms)"]
         S2["Tier 2: TypeScript In-Memory<br/>(~1ms)"]
-        S3["Tier 3: Python Subprocess<br/>scripts/smc_scanner.py (~600ms)"]
-        S1 -->|unavailable| S2 -->|forcePython| S3
+        S1 -->|unavailable| S2
     end
 ```
 
 - **SSE Candle Stream (`/api/desk/candle-stream`)**: Drops closed-market bars via `isSymbolMarketClosed`, emits 15s keepalive pings, and batches updates client-side in `useCandleStream` on `requestAnimationFrame` with automatic gap healing on `visibilitychange`.
-- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` invokes `scripts/tts_worker.py` (Kokoro ONNX for English, Piper TTS for Vietnamese), caching generated buffers (`X-TTS-Cache: HIT | MISS`, `Cache-Control: public, max-age=3600`) and queueing chimes + speech sequentially for MT5 and Playbook events.
+- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` and `charterm_server` invoke `crates/charterm_tts` (Kokoro ONNX for English, Piper VITS for Vietnamese via system `libonnxruntime.so` + `libespeak-ng`), caching generated buffers (`X-TTS-Cache: HIT | MISS`, `Cache-Control: public, max-age=3600`) and queueing chimes + speech sequentially for MT5 and Playbook events.
 
 ---
 
-## 6. Production Server, Design Tokens & SSR Rules
+## 6. Dual Runtime, Before vs After Rust Comparison & Design Tokens
 
-### 6.1 Production Server (`scripts/prod-server.ts`)
-- Runs `Bun.serve` with `idleTimeout: 255` so long AI streaming and SSR routes never abort prematurely.
-- Maintains a bounded **64-entry gzip LRU cache** (`Bun.gzipSync`, level 6) for immutable `/assets/*` payloads and dynamically compresses eligible JSON/HTML responses while bypassing `text/event-stream`.
-- Boots the 24/7 MT5 background worker via `instrumentation.ts` and suppresses client disconnect noise via `lib/common/benign-network-errors.ts`.
+### 6.1 Unified Pure-Rust Runtime (`crates/charterm_server`) & Dev Proxy (`scripts/dev.ts`)
+- **Primary Pure-Rust Server (`./target/release/charterm_server`, `13M`)**:
+  - Loads `.env` and `.env.local` via `env_loader.rs`, opens `MainDb` (`data/charterm.sqlite`) and `CandleDb` (`data/market-history.sqlite`) with `rusqlite` WAL mode, starts `mt5_worker`, and spawns a 300-second background WAL checkpoint loop.
+  - Serves all **47 `/api/*` routes**, `/healthz`, immutable `/assets/*` (with bounded 64-entry `flate2` gzip LRU cache), `public/*` (with traversal protection), and SPA fallback `_shell.html` from `dist/client`.
+- **Dev Workflow (`bun run dev`)**: `scripts/dev.ts` launches `charterm_server` (`:3001`) alongside `rsbuild dev` (`:3000`) proxying `/api` and `/healthz` to `:3001`, so dev and production execute against the exact same Rust backend.
 
-### 6.2 Core Design Tokens & Type Scale (`app/globals.css`)
+### 6.2 Before vs After Rust Migration
+
+| Component | Before (Bun / Node / Python) | After (Pure-Rust Cargo Workspace) | Crate / Artifact |
+| :--- | :--- | :--- | :--- |
+| **HTTP + SSE + SPA** | `Bun.serve` + SSR `dist/server` (retired) | Axum `0.8` + Tokio + static `dist/client` SPA | `crates/charterm_server` (`13M`) |
+| **SMC / ORB Math** | TS (~1 ms) or Bun `dlopen` FFI (`<0.2 ms`) | Linked in-process as `rlib` + `cdylib` (`1.3M`) for Bun FFI | `crates/charterm_core` |
+| **SQLite Engine** | `node:sqlite` + Drizzle ORM (retired) | `rusqlite` bundled WAL + 300s checkpoint (`drizzle/*.sql` DDL) | `charterm_server/src/db/` |
+| **Chart Rasterizer** | `sharp` (libvips native addon) | Pure-Rust SVG/PNG chart rasterizer | `charterm_server/src/charts/` |
+| **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | NDJSON daemon (`dlopen libonnxruntime.so` + `libespeak-ng`) | `crates/charterm_tts` (`623K`) |
+| **News Aggregator** | TS fetch/parse scripts | `libcurl` FFI multi-source scraper (20 feeds) | `crates/charterm_news` (`675K`) |
+| **Propr WebSocket** | JS WebSocket client | `libcurl` FFI WebSocket bridge + `ws_hub.rs` | `crates/charterm_ws_bridge` (`494K`) |
+| **Decision Model** | Python PyTorch `Julia-1` | Native safetensors + BLAS inference | `crates/charterm_julia` (`712K`) |
+| **Docker Runner** | Required Bun + `node_modules` + Python/PyTorch | `debian:bookworm-slim` + static `dist/client` (zero Bun/Node/Python) | `Dockerfile` |
+
+### 6.2 Core Design Tokens & Type Scale (`src/globals.css`)
 
 Typography uses `Inter Variable` + `JetBrains Mono Variable` across a 7-step semantic terminal scale (`--text-micro` `11px` floor through `--text-kpi-hero` `24px`).
 
@@ -153,4 +170,4 @@ Typography uses `Inter Variable` + `JetBrains Mono Variable` across a 7-step sem
 
 ---
 
-**Next → [17 AI Tools & 38 REST APIs](./tools-api.md)**
+**Next → [13 AI Tools & 47 REST APIs](./tools-api.md)**

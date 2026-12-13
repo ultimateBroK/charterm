@@ -54,6 +54,8 @@ import { VolumeProfileNodeMechanicsChart } from "./charts/volume-profile-node-me
 import { DeltaAbsorptionVsBreakoutChart } from "./charts/delta-absorption-vs-breakout-chart";
 import { FibonacciPivotRegimeTouchChart } from "./charts/fibonacci-pivot-regime-touch-chart";
 import { FibonacciPivotPlaceboAndBacktestChart } from "./charts/fibonacci-pivot-placebo-and-backtest-chart";
+import { RustMigrationComputeSpeedupChart } from "./charts/rust-migration-compute-speedup-chart";
+import { RustMigrationServerFootprintChart } from "./charts/rust-migration-server-footprint-chart";
 
 describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders MermaidDiagram SSR placeholder without touching window/document", () => {
@@ -349,5 +351,17 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(backtestHtml).toContain('data-slot="frame"');
     expect(backtestHtml).toContain("46.239 NẾN XAUUSD");
     expect(backtestHtml).toContain("PF 1,24");
+  });
+
+  it("renders Rust migration benchmark charts with PanelUI Frame under SSR", () => {
+    const computeHtml = renderToString(<RustMigrationComputeSpeedupChart />);
+    expect(computeHtml).toContain('data-slot="frame"');
+    expect(computeHtml).toContain("FFI &amp; CLI");
+    expect(computeHtml).toContain("1.580×");
+
+    const serverHtml = renderToString(<RustMigrationServerFootprintChart />);
+    expect(serverHtml).toContain('data-slot="frame"');
+    expect(serverHtml).toContain("50 REQUEST WARM");
+    expect(serverHtml).toContain("570×");
   });
 });

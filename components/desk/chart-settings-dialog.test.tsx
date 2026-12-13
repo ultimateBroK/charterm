@@ -46,7 +46,7 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       join(process.cwd(), "components/shell/desk-shell.tsx"),
       "utf8",
     );
-    expect(deskShellSrc).toContain('isTerminal\n              ? "overflow-hidden p-1 [contain:layout_style]"');
+    expect(deskShellSrc).toContain('isTerminal\n              ? "overflow-hidden px-1 py-0.5 [contain:layout_style]"');
 
     const deskChartFrameSrc = readFileSync(
       join(process.cwd(), "components/charts/desk-chart-frame.tsx"),

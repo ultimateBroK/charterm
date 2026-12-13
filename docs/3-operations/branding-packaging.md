@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← Workflows](./workflows.md) · **Brand & Packaging**
 
-# Operations: Brand Presets, Packaging, Pixi & Docker
+# Operations: Brand Presets, Packaging, Rust Runtime & Docker
 
 > [!TIP]
-> **TL;DR:** Switch between **6 brand presets** with zero code changes, package production builds via `scripts/package-product.mts`, manage the **Pixi Python 3.13** workspace (`kokoro-onnx` + `piper-tts`), deploy with multi-stage Bun Docker, and regenerate docs visuals in 3 commands.
+> **TL;DR:** Switch between **6 brand presets** with zero code changes, package production builds via `scripts/package-product.mts`, run the **pure-Rust workspace** (`charterm_server`, `charterm_core`, `charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), deploy with multi-stage Rust Docker, and regenerate docs visuals in 3 commands.
 
 ---
 
@@ -43,8 +43,8 @@ Self-contained offline HTML reading pages live in `docs/trading-guide/` (open di
 - [`price-action-playbook-2026.html`](../trading-guide/price-action-playbook-2026.html) (synced live at `/playbook`)
 - [`prop-firm-playbook-2026.html`](../trading-guide/prop-firm-playbook-2026.html)
 - [`vest-markets-guide-2026.html`](../trading-guide/vest-markets-guide-2026.html)
-- [`macro-redesign-2026.html`](../trading-guide/macro-redesign-2026.html) (rebuilt via `scripts/build_macro_redesign_page.py`)
-- [`portfolio-redesign-2026.html`](../trading-guide/portfolio-redesign-2026.html) (rebuilt via `scripts/build_portfolio_redesign_page.py`)
+- [`prop-firms-4way-2026.html`](../trading-guide/prop-firms-4way-2026.html) (rebuilt via `scripts/build_prop_firms_page.py`)
+- [`quy-cfd-10k-25k-2026.html`](../trading-guide/quy-cfd-10k-25k-2026.html) (rebuilt via `scripts/build_cfd_firms_page.py`)
 
 Train the optional Logistic Signal Gate (`models/signal-gate.json` used by `lib/signals/gate/`):
 
@@ -54,25 +54,25 @@ bun run scripts/train-gate.ts
 
 ---
 
-## 4. Python Environment (`pixi.toml`)
+## 4. Pure-Rust Native Binaries (`Cargo.toml`)
 
-- **Workspace**: `charterm` · **Channel**: `conda-forge` · **Platform**: `linux-64` · **Python**: `>=3.13,<3.14`
-- **Conda / PyPI Dependencies**: `pytorch-cpu`, `scrapling[all]`, `googlenewsdecoder`, `trafilatura`, `fastembed`, `smartmoneyconcepts`, `pandas`, `numpy`, `typesafe-sdk`, `transformers`, `safetensors`, `kokoro-onnx`, `piper-tts`.
+Zero Python runtime dependencies: all 6 runtime engines compile cleanly via `cargo build --release --workspace --locked`:
 
 ```bash
-pixi run fetch-news     # python scripts/fetch_forex_news.py
-pixi run scrape         # python scripts/scrape_article.py
-pixi run smc-scan       # python scripts/smc_scanner.py
-pixi run smc-backtest   # python scripts/smc_backtester.py
+./target/release/charterm_server      # Axum SPA + API server (replaces Bun SSR)
+./target/release/charterm_news        # Forex & macro news aggregator (20 sources)
+./target/release/charterm_tts         # Kokoro EN + Piper VI neural TTS worker (dlopen libonnxruntime + libespeak-ng)
+./target/release/charterm_julia       # Local Julia-1 144M decision meta-filter
+./target/release/charterm_ws_bridge   # libcurl FFI WebSocket bridge for Propr
 ```
 
 ---
 
-## 5. Multi-Stage Bun Docker & PWA
+## 5. Multi-Stage Pure-Rust Docker & PWA
 
 ### 5.1 Docker (`Dockerfile`)
 
-Built on `oven/bun:1` with four stages (`deps`, `prod-deps`, `builder`, `runner`), running non-root as `bunuser` via `bun run start` (`scripts/prod-server.ts` with 64-entry gzip LRU cache and 24/7 MT5 worker boot):
+Built with `oven/bun:1` (`ui-builder`), `rust:1-slim-bookworm` (`rust-builder`), and `debian:bookworm-slim` (`runner`) with `libcurl4`, `libespeak-ng1`, `espeak-ng-data`, and `libonnxruntime.so`:
 
 ```bash
 docker build -t charterm:local .
@@ -88,11 +88,11 @@ Open `http://localhost:3000` in Chrome, Edge, or Safari and click **Install** to
 
 ## 6. Docs Visual Refresh & Parity Runbook
 
-Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all 12 showcase PNGs and verify 100% documentation parity in three commands (with `bun dev` or `bun run start` running on port `3000`):
+Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all 12 showcase PNGs and verify 100% documentation parity in three commands (with `bun run start:rust` or `bun dev` running on port `3000`):
 
 ```bash
 # 1. Capture 10 live HiDPI views (WebGL2 + Dark/Cool Paper Light) into gitignored docs/assets/raw/
-pixi run python scripts/capture-docs-screenshots.py
+bun run scripts/capture-docs-screenshots.ts
 
 # 2. Compose hero-showcase.png, hubs-showcase.png, theme-split.png & 9 framed screens (<=650 KB each)
 bun run scripts/compose-docs-showcase.ts

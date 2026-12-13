@@ -2,31 +2,13 @@ import { defineConfig, loadEnv } from "@rsbuild/core";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginTailwindcss } from "@rsbuild/plugin-tailwindcss";
 import { tanstackStart } from "@tanstack/react-start/plugin/rsbuild";
-import Module from "node:module";
 import http from "node:http";
 import net from "node:net";
 import {
   installBenignNetworkPatches,
   isBenignNetworkError,
 } from "./lib/common/benign-network-errors";
-
-// Patch Rsbuild dev SSR runner: it strips "node:" from resolved external specifiers,
-// which breaks "node:sqlite" because Node only exposes SQLite under the "node:" prefix.
-const anyModule = Module as any;
-const origResolveFilename = anyModule._resolveFilename;
-const origLoad = anyModule._load;
-if (origResolveFilename && origLoad) {
-  anyModule._resolveFilename = function (request: string, ...args: any[]) {
-    if (request === "sqlite") return "node:sqlite";
-    return origResolveFilename.call(this, request, ...args);
-  };
-  anyModule._load = function (request: string, ...args: any[]) {
-    if (request === "sqlite" || request === "node:sqlite") {
-      return origLoad.call(this, "node:sqlite", ...args);
-    }
-    return origLoad.call(this, request, ...args);
-  };
-}
+import { buildDevProxyConfig } from "./lib/common/dev-proxy";
 
 // Install shared, idempotent warning suppression & benign client-abort filters once.
 installBenignNetworkPatches({ http, net, label: "rsbuild" });
@@ -47,7 +29,11 @@ export default defineConfig({
   plugins: [
     pluginReact(),
     pluginTailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      spa: {
+        enabled: true,
+      },
+    }),
   ],
   source: {
     define: {
@@ -120,7 +106,6 @@ export default defineConfig({
           "**/node_modules/**",
           "**/data/**",
           "**/.data/**",
-          "**/.pixi/**",
           "**/target/**",
           "**/.codegraph/**",
           "**/.dirac-cache/**",
@@ -139,6 +124,7 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 3000,
+    proxy: buildDevProxyConfig(process.env.CHARTERM_API_PROXY),
     setup: ({ server }) => {
       // Attach early middleware to silence aborted/reset streams on incoming requests & responses
       server.middlewares.use((req, res, next) => {

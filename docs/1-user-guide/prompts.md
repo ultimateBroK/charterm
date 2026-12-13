@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← Discipline & Shadow Audit](./zen-wellness.md) · **Prompt Library** · [Next: Concepts →](./concepts.md)
 
-# User Guide: AI Copilot Prompt Library (17 Tools)
+# User Guide: AI Copilot Prompt Library (13 Unified Tools)
 
 > [!TIP]
-> **TL;DR:** Give the AI Copilot four concrete anchors—**Symbol + Timeframe + Intent + Window**—so it selects the exact server tool, runs `GroundingGate`, and returns verifiable numbers instead of vague commentary.
+> **TL;DR:** Give the AI Copilot four concrete anchors—**Symbol + Timeframe + Intent + Window**—so it selects the exact unified server tool (`MAX_TOOL_STEPS = 8`), grounds every metric in live data, and returns verifiable numbers instead of vague commentary.
 
 <p align="center">
   <img src="../assets/screens/copilot.png" alt="Charterm AI Copilot hub with Solo/Swarm mode selector and slash command shortcuts" width="100%" />

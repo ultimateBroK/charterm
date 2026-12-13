@@ -9,7 +9,7 @@ import {
   escapeCurrencyDollars,
   useIsStreamdownCodeBlock,
 } from "@assistant-ui/react-streamdown";
-import type { Components } from "react-markdown";
+import type { Components } from "streamdown";
 import { type FC, Suspense, lazy, memo, useState } from "react";
 import {
   AlertCircleIcon,
@@ -121,7 +121,7 @@ function resolveLanguageLabel(raw: string | null | undefined): string | null {
   return LANG_DISPLAY[lower] ?? raw;
 }
 
-// MarkdownBlockRenderer for embedded blocks (lazy-loads react-markdown + remark-gfm + rehype-raw on demand)
+// MarkdownBlockRenderer for embedded blocks (lazy-loads Streamdown static renderer on demand)
 
 const LazyMarkdownEmbeddedBlock = lazy(() =>
   import("@/components/assistant-ui/markdown-embedded-block").then((m) => ({
