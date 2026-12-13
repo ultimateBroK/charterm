@@ -525,19 +525,31 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   return (
     <div
       data-slot="terminal-bottom-dock"
-      className="flex flex-col h-full w-full min-h-0 bg-card/85 pb-[env(safe-area-inset-bottom,0px)]"
+      data-dock-state={isChartMaximized ? "collapsed" : "open"}
+      className={cn(
+        "flex flex-col h-full w-full min-h-0 pb-[env(safe-area-inset-bottom,0px)] transition-colors duration-200",
+        isChartMaximized ? "bg-background/95" : "bg-card/85",
+      )}
     >
       {/* Unified Machined Dock Header */}
-      <div className="flex flex-col border-b border-border/70 shrink-0 bg-muted/45 text-xs select-none">
+      <div
+        className={cn(
+          "flex flex-col shrink-0 text-xs select-none transition-colors duration-200",
+          isChartMaximized
+            ? "bg-card/75"
+            : "border-b border-border/70 bg-muted/45",
+        )}
+      >
         <div
           className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-7 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
         >
-          {/* Left: PanelUI Underline Tabs + Minimal Status Pill */}
+          {/* Left: PanelUI Tabs (calm launcher pills when collapsed, underline tabs when open) */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 h-full">
             <Tabs
               variant="underline"
-              value={activeTab}
+              value={isChartMaximized ? null : activeTab}
               onValueChange={(next) => {
+                if (!next) return;
                 onTabChange(next as BottomDockTab);
                 if (isChartMaximized) onToggleMaximizeChart();
               }}
@@ -545,38 +557,64 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             >
               <Tabs.List
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
-                className="h-full w-fit max-w-full gap-0.5 shadow-none overflow-x-auto desk-scroll-x"
+                className={cn(
+                  "h-full w-fit max-w-full gap-0.5 shadow-none overflow-x-auto desk-scroll-x",
+                  isChartMaximized &&
+                    "shadow-none! items-center gap-1 [&_[data-slot=tabs-indicator]]:hidden",
+                )}
               >
                 {tabs.map((tab) => {
-                  const isActive = activeTab === tab.id;
+                  const isActive = !isChartMaximized && activeTab === tab.id;
                   const TabIcon = tab.Icon;
                   return (
                     <Tabs.Trigger
                       key={tab.id}
                       value={tab.id}
-                      title={tab.labelFull}
+                      title={
+                        isChartMaximized
+                          ? isVi
+                            ? `Mở ${tab.labelFull}`
+                            : `Open ${tab.labelFull}`
+                          : tab.labelFull
+                      }
                       onClick={(e) => {
                         e.currentTarget.scrollIntoView({
                           behavior: "smooth",
                           inline: "nearest",
                           block: "nearest",
                         });
-                        if (isChartMaximized) onToggleMaximizeChart();
+                        if (isChartMaximized) {
+                          onTabChange(tab.id);
+                          onToggleMaximizeChart();
+                        }
                       }}
                       className={cn(
-                        `h-full shrink-0 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
+                        isChartMaximized
+                          ? `h-6 pointer-fine:h-5 shrink-0 px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-1.5`
+                          : `h-full shrink-0 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
                       <TabIcon
                         className={cn(
                           "hidden min-[400px]:inline-block size-3.5 shrink-0 transition-colors",
-                          isActive ? "text-primary" : "text-muted-foreground/75",
+                          isActive
+                            ? "text-primary"
+                            : isChartMaximized
+                              ? "text-muted-foreground/70"
+                              : "text-muted-foreground/75",
                         )}
                       />
                       <span>{tab.labelShort}</span>
                       {tab.count > 0 && (
-                        <Tabs.Badge className="h-4 min-w-4 px-1 text-micro font-mono tabular-nums">
+                        <Tabs.Badge
+                          className={cn(
+                            "h-4 min-w-4 px-1 text-micro font-mono tabular-nums",
+                            isChartMaximized &&
+                              (tab.id === "positions" || tab.id === "orders") &&
+                              "bg-primary/12 text-primary",
+                          )}
+                        >
                           {tab.count}
                         </Tabs.Badge>
                       )}
@@ -586,8 +624,55 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </Tabs.List>
             </Tabs>
 
-            {/* Minimal Desktop Telemetry (only primary metric when populated) */}
-            {activeTab === "positions" && filteredPositions.length > 0 && (
+            {/* Collapsed Live Summary Chip (always surfaces open position PnL even when minimized) */}
+            {isChartMaximized && positions.length > 0 && (
+              <>
+                <div className="hidden sm:block h-3 w-px bg-border/50 shrink-0" />
+                <button
+                  type="button"
+                  data-slot="dock-collapsed-pnl"
+                  onClick={() => {
+                    onTabChange("positions");
+                    onToggleMaximizeChart();
+                  }}
+                  title={isVi ? "Mở bảng Vị thế đang mở" : "Open Positions dock"}
+                  className={cn(
+                    "hidden sm:inline-flex items-center gap-1.5 h-5 px-2 rounded-md border text-[10.5px] font-mono font-semibold tabular-nums shrink-0 transition-colors cursor-pointer",
+                    dockPositionsProfit > 0
+                      ? "border-bull/30 bg-bull/10 text-bull hover:bg-bull/15"
+                      : dockPositionsProfit < 0
+                        ? "border-bear/30 bg-bear/10 text-bear hover:bg-bear/15"
+                        : "border-border/70 bg-muted/40 text-foreground hover:bg-muted/70",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-1.5 rounded-full shrink-0",
+                      dockPositionsProfit > 0
+                        ? "bg-bull"
+                        : dockPositionsProfit < 0
+                          ? "bg-bear"
+                          : "bg-muted-foreground",
+                    )}
+                  />
+                  <RollingNumber
+                    value={dockPositionsProfit}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      signDisplay: "exceptZero",
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }}
+                    duration={320}
+                  />
+                </button>
+              </>
+            )}
+
+            {/* Minimal Desktop Telemetry (when expanded) */}
+            {!isChartMaximized && activeTab === "positions" && filteredPositions.length > 0 && (
               <>
                 <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
                 <Badge
@@ -657,7 +742,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </>
             )}
 
-            {activeTab === "orders" && orderCancelError && (
+            {!isChartMaximized && activeTab === "orders" && orderCancelError && (
               <>
                 <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
                 <span className="hidden sm:inline text-bear text-[10.5px] font-medium truncate max-w-[180px]">
@@ -666,7 +751,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </>
             )}
 
-            {activeTab === "history" && (filteredHistory.length > 0 || historyOutcomeFilter !== "all") && (
+            {!isChartMaximized && activeTab === "history" && (filteredHistory.length > 0 || historyOutcomeFilter !== "all") && (
               <>
                 <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
                 <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap">
@@ -719,10 +804,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             )}
           </div>
 
-          {/* Right: Expandable Search, Display/Filters Popover & Collapse */}
-          <div className="flex items-center gap-1 shrink-0 pr-0.5">
-            {/* Desktop Collapsible Search */}
-            {showDesktopSearch ? (
+          {/* Right: Expandable Search (open only), Display/Filters Popover & Collapse/Expand */}
+          <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
+            {/* Desktop Collapsible Search (only shown when dock is expanded) */}
+            {!isChartMaximized && (showDesktopSearch ? (
               <Input.Group
                 size="sm"
                 className="hidden sm:flex w-36 md:w-44 h-7 pointer-fine:h-5 rounded-[6px] border-border/70 bg-card/70 shadow-none dark:bg-card/70"
@@ -776,7 +861,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               >
                 <SearchIcon className="size-3.5" />
               </Button>
-            )}
+            ))}
 
             {/* Unified Display, View Mode & Overlays Popover */}
             <Popover>
@@ -786,24 +871,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     data-slot="dock-display-trigger"
                     variant="ghost"
                     size="icon-xs"
-                    className={`relative size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation`}
+                    className={`relative size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation`}
                     title={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
                     aria-label={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
                   >
                     <SlidersHorizontalIcon className="size-3.5" />
-                    {(tradeOverlayConfig.showTimelineNews || historyOutcomeFilter !== "all") && (
+                    {historyOutcomeFilter !== "all" && (
                       <span
                         aria-hidden="true"
-                        className={cn(
-                          "absolute top-1 right-1 pointer-fine:top-0.5 pointer-fine:right-0.5 size-1.5 rounded-full",
-                          !tradeOverlayConfig.showTimelineNews
-                            ? "bg-primary"
-                            : tradeOverlayConfig.newsPriorityFilter === "high"
-                              ? "bg-bear"
-                              : tradeOverlayConfig.newsPriorityFilter === "medium_high"
-                                ? "bg-warn"
-                                : "bg-info",
-                        )}
+                        className="absolute top-1 right-1 pointer-fine:top-0.5 pointer-fine:right-0.5 size-1.5 rounded-full bg-primary"
                       />
                     )}
                   </Button>
@@ -1055,13 +1131,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             <Button
               data-slot="dock-toggle"
               variant="ghost"
-              size="icon-xs"
+              size={isChartMaximized ? "xs" : "icon-xs"}
               aria-expanded={!isChartMaximized}
               onClick={onToggleMaximizeChart}
               className={cn(
-                `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75 touch-manipulation transition-[color,background-color] duration-150`,
-                isChartMaximized &&
-                  "bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
+                "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation transition-[color,background-color,border-color] duration-150",
+                isChartMaximized
+                  ? `h-7 pointer-fine:h-5 ${PHONE_CHROME_H_SM} px-2 gap-1.5 rounded-md border border-border/80 bg-muted/45 text-[11px] font-medium text-foreground/85 hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary`
+                  : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground`,
               )}
               title={
                 isChartMaximized
@@ -1082,7 +1159,17 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     : "Collapse dock"
               }
             >
-              <ToggleChevron open={!isChartMaximized} direction="up" className="size-3.5" />
+              <ToggleChevron open={!isChartMaximized} direction="up" className="size-3.5 shrink-0" />
+              {isChartMaximized && (
+                <>
+                  <span className="hidden min-[440px]:inline leading-none">
+                    {isVi ? "Mở dock" : "Expand"}
+                  </span>
+                  <kbd className="hidden md:inline-flex items-center rounded border border-border/70 bg-background/60 px-1 py-px font-mono text-[9px] leading-none text-muted-foreground">
+                    ⌘M
+                  </kbd>
+                </>
+              )}
             </Button>
           </div>
         </div>
