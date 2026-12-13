@@ -30,7 +30,10 @@ import {
   type ChartAppearanceConfig,
 } from "@/lib/desk/chart-appearance";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
+import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
+import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
+import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import {
@@ -233,6 +236,18 @@ export function TerminalCanvas({
     setChartAppearance(next);
     saveChartAppearancePrefs(next);
   }, []);
+
+  const activeSeriesStyle = normalizeChartSeriesStyle(chartAppearance.seriesStyle);
+  const handleSeriesStyleChange = useCallback(
+    (seriesStyle: ChartSeriesStyle) => {
+      setChartAppearance((prev) => {
+        const next = { ...prev, seriesStyle };
+        saveChartAppearancePrefs(next);
+        return next;
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -840,9 +855,13 @@ export function TerminalCanvas({
 
                     <div
                       role="group"
-                      aria-label={isVi ? "Mẫu chỉ báo" : "Indicator template"}
+                      aria-label={isVi ? "Kiểu nến & mẫu chỉ báo" : "Chart style & indicator template"}
                       className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
                     >
+                      <ChartStyleButton
+                        seriesStyle={activeSeriesStyle}
+                        onSeriesStyleChange={handleSeriesStyleChange}
+                      />
                       <ChartTemplateButton
                         indicators={indicators}
                         onIndicatorsChange={handleIndicatorsChange}
@@ -870,6 +889,8 @@ export function TerminalCanvas({
                     isVi={isVi}
                     open={mobileToolsOpen}
                     onOpenChange={setMobileToolsOpen}
+                    seriesStyle={activeSeriesStyle}
+                    onSeriesStyleChange={handleSeriesStyleChange}
                     indicators={indicators}
                     onIndicatorsChange={handleIndicatorsChange}
                     onOpenAdvancedSettings={() => {
@@ -1042,6 +1063,7 @@ export function TerminalCanvas({
                   <>
                     <AuroraChart
                       candles={candles}
+                      chartStyle={activeSeriesStyle}
                       symbol={symbol}
                       timeframe={timeframe}
                       enableDrawingTools={true}

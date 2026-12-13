@@ -46,6 +46,11 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { getAuroraTheme, normalizeHexColor } from "@/components/charts/aurora/theme";
 import {
+  CHART_SERIES_STYLES,
+  normalizeChartSeriesStyle,
+} from "@/components/charts/aurora/series-styles";
+import { renderSeriesStyleIcon } from "@/components/desk/chart-style-button";
+import {
   CHART_APPEARANCE_TEMPLATES,
   DEFAULT_CHART_APPEARANCE,
   UI_TEXT_SCALE_CONFIG,
@@ -165,6 +170,7 @@ export function ChartSettingsDialog({
   const appBaseAurora = getAuroraTheme(appIsDark);
   const activePreset = detectPreset(indicators);
   const activeAppearanceTemplate = detectChartAppearanceTemplate(chartAppearance);
+  const activeSeriesStyle = normalizeChartSeriesStyle(chartAppearance.seriesStyle);
   const activeTextScale = normalizeUiTextScale(chartAppearance.textScale);
   const [activeTab, setActiveTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
@@ -980,6 +986,7 @@ export function ChartSettingsDialog({
                     <span>{isVi ? "Giao diện Nến & Nền" : "Canvas Theme"}</span>
                   </span>
                   {(activeAppearanceTemplate === "custom" ||
+                    activeSeriesStyle !== "candles" ||
                     !chartAppearance.showGrid ||
                     activeTextScale !== DEFAULT_CHART_APPEARANCE.textScale) &&
                     onChartAppearanceChange && (
@@ -1134,6 +1141,44 @@ export function ChartSettingsDialog({
                             />
                           </svg>
                         </div>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 1b. Chart Display Style (13 TradingView-parity styles) */}
+              <div className={cn("rounded-xl p-3 space-y-2.5", FROSTED_PANEL_CARD)}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground leading-snug">
+                      {isVi ? "Kiểu hiển thị biểu đồ" : "Chart Series Style"}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground leading-snug">
+                      {isVi
+                        ? "Nến, Nến rỗng, Thanh OHLC/HLC, Đường, Vùng, Baseline, Heikin Ashi"
+                        : "Candles, Hollow, OHLC/HLC Bars, Line, Area, Baseline, Heikin Ashi"}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {CHART_SERIES_STYLES.map((item) => {
+                    const selected = activeSeriesStyle === item.id;
+                    return (
+                      <Button
+                        key={item.id}
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={!onChartAppearanceChange}
+                        onClick={() => updateAppearance({ seriesStyle: item.id })}
+                        className={cn(
+                          "h-auto min-h-8 py-1.5 justify-start gap-2 px-2.5 rounded-lg text-xs font-medium whitespace-normal text-left leading-tight",
+                          selected ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
+                        )}
+                      >
+                        {renderSeriesStyleIcon(item.id, "size-3.5 shrink-0")}
+                        <span>{isVi ? item.labelVi : item.labelEn}</span>
                       </Button>
                     );
                   })}

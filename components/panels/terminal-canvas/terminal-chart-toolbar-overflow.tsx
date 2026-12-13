@@ -1,7 +1,9 @@
 "use client";
 
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
+import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { Button } from "@/components/panelui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
@@ -19,6 +21,8 @@ export type TerminalChartToolbarOverflowProps = {
   isVi: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  seriesStyle: ChartSeriesStyle;
+  onSeriesStyleChange: (style: ChartSeriesStyle) => void;
   indicators: IndicatorVisibility;
   onIndicatorsChange: (next: IndicatorVisibility) => void;
   onOpenAdvancedSettings: () => void;
@@ -37,6 +41,8 @@ export function TerminalChartToolbarOverflow({
   isVi,
   open,
   onOpenChange,
+  seriesStyle,
+  onSeriesStyleChange,
   indicators,
   onIndicatorsChange,
   onOpenAdvancedSettings,
@@ -70,6 +76,14 @@ export function TerminalChartToolbarOverflow({
         initialFocus={false}
         className="w-[min(19rem,calc(100dvw-1rem))] p-2.5 flex flex-col gap-2 rounded-2xl"
       >
+        <ChartStyleButton
+          seriesStyle={seriesStyle}
+          onSeriesStyleChange={(style) => {
+            onSeriesStyleChange(style);
+            onOpenChange(false);
+          }}
+          placement="menu"
+        />
         <ChartTemplateButton
           indicators={indicators}
           onIndicatorsChange={onIndicatorsChange}
