@@ -65,6 +65,8 @@ describe("PanelUI migration static regression guards", () => {
       "components/desk/desk-symbol-picker.tsx",
       "components/desk/mtf-hud.tsx",
       "components/panels/terminal-canvas.tsx",
+      "components/panels/terminal-canvas/terminal-chart-position-hud.tsx",
+      "components/panels/terminal-canvas/terminal-chart-toolbar-overflow.tsx",
       "components/panels/terminal-canvas/terminal-bottom-dock.tsx",
       "components/panels/terminal-canvas/replay-toolbar.tsx",
       "components/desk/playbook/playbook-funnel-view.tsx",

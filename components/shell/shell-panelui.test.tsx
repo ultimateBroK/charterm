@@ -232,8 +232,12 @@ describe("App Shell PanelUI compliance", () => {
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
     );
-    expect(terminalCanvasSrc).toContain('mode: "live-resize"');
-    expect(terminalCanvasSrc).toContain('mode: "snap-crisp"');
+    const terminalLayoutSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/use-terminal-layout.ts"),
+      "utf8",
+    );
+    expect(terminalLayoutSrc).toContain('mode: "live-resize"');
+    expect(terminalLayoutSrc).toContain('mode: "snap-crisp"');
     expect(terminalCanvasSrc).toContain('data-slot="terminal-chart-fullscreen-host"');
     expect(terminalCanvasSrc).toContain("useDeskChartFullscreen");
     expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
