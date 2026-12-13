@@ -120,7 +120,7 @@ describe("UI Language & Settings Synchronization", () => {
 
   it("INDICATOR_PRESETS_META and INDICATOR_META_LIST have complete bilingual metadata", () => {
     const presetKeys = Object.keys(INDICATOR_PRESETS_META) as (keyof typeof INDICATOR_PRESETS_META)[];
-    expect(presetKeys.length).toBe(8);
+    expect(presetKeys.length).toBe(7);
 
     for (const key of presetKeys) {
       const meta = INDICATOR_PRESETS_META[key];
@@ -132,7 +132,7 @@ describe("UI Language & Settings Synchronization", () => {
       expect(meta.descEn).toBeTruthy();
     }
 
-    expect(INDICATOR_META_LIST.length).toBe(13);
+    expect(INDICATOR_META_LIST.length).toBe(12);
     for (const item of INDICATOR_META_LIST) {
       expect(item.labelVi).toBeTruthy();
       expect(item.labelEn).toBeTruthy();

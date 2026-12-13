@@ -422,12 +422,12 @@ export const StatusBar = memo(function StatusBar({
               {showKillzone ? (
                 <span
                   data-slot="status-killzone-tag"
-                  className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-warn/14 text-warn font-mono text-[10px] font-semibold leading-none"
+                  className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-warn/14 text-warn font-mono text-micro font-semibold leading-none"
                 >
                   KZ
                 </span>
               ) : showSilverBullet ? (
-                <span className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-info/14 text-info font-mono text-[10px] font-semibold leading-none">
+                <span className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-info/14 text-info font-mono text-micro font-semibold leading-none">
                   SB
                 </span>
               ) : isMarketClosed && reopenCountdown ? (
