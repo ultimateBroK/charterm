@@ -734,13 +734,8 @@ function renderColumnsOrHighLow(
     const fillColor = isUp ? palette.bullFill : palette.bearFill;
     const borderColor = isUp ? palette.bullBorder : palette.bearBorder;
     const fallbackStroke = isUp ? palette.bullStroke : palette.bearStroke;
-    const needsOutline =
-      Boolean(borderColor) || fillColor.toLowerCase() === theme.background.toLowerCase();
-
-    ctx.fillStyle =
-      style === "columns"
-        ? colorToRgba(fillColor, needsOutline ? 0.94 : 0.82)
-        : fillColor;
+    const fillMatchesBg = fillColor.toLowerCase() === theme.background.toLowerCase();
+    const needsOutline = Boolean(borderColor) || fillMatchesBg;
 
     const x = logicalToScreenX(i, logicalRange, plotWidth);
     const { centerPx, bodyPx } = snapCandleHorizontalGeometry(
@@ -766,8 +761,15 @@ function renderColumnsOrHighLow(
       h = Math.max(1, Math.abs(yL - yH));
     }
 
+    const drawOutline = needsOutline && bw >= 3 && h >= 3;
+    const effectiveFill = fillMatchesBg && !drawOutline ? (borderColor ?? fallbackStroke) : fillColor;
+    ctx.fillStyle =
+      style === "columns"
+        ? colorToRgba(effectiveFill, needsOutline ? 0.94 : 0.82)
+        : effectiveFill;
+
     ctx.fillRect(bx, top, bw, h);
-    if (needsOutline && bw >= 2 && h >= 2) {
+    if (drawOutline) {
       const strokeW = Math.max(1 / effDpr, palette.borderWidth || 1);
       ctx.strokeStyle = borderColor ?? fallbackStroke;
       ctx.lineWidth = strokeW;

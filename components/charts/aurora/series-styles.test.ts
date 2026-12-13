@@ -235,6 +235,42 @@ describe("AuroraChart series styles", () => {
         (c) => c !== "#ffffff" && c !== "rgba(255, 255, 255, 0.94)",
       );
       expect(nonWhiteDraws.length).toBeGreaterThan(0);
+
+      // Also verify zoomed-out narrow bars (candleWidth=1) never become invisible white-on-white
+      const narrowFills: string[] = [];
+      const narrowStrokes: string[] = [];
+      const narrowCtx = {
+        ...ctx,
+        set fillStyle(v: string) {
+          ctx._fillStyle = v;
+        },
+        get fillStyle() {
+          return ctx._fillStyle;
+        },
+        set strokeStyle(v: string) {
+          ctx._strokeStyle = v;
+        },
+        get strokeStyle() {
+          return ctx._strokeStyle;
+        },
+        fillRect: () => {
+          if (typeof ctx._fillStyle === "string") narrowFills.push(ctx._fillStyle.toLowerCase());
+        },
+        strokeRect: () => {
+          if (typeof ctx._strokeStyle === "string") narrowStrokes.push(ctx._strokeStyle.toLowerCase());
+        },
+        fill: () => {
+          if (typeof ctx._fillStyle === "string") narrowFills.push(ctx._fillStyle.toLowerCase());
+        },
+        stroke: () => {
+          if (typeof ctx._strokeStyle === "string") narrowStrokes.push(ctx._strokeStyle.toLowerCase());
+        },
+      } as unknown as CanvasRenderingContext2D;
+      renderSeriesByStyle(narrowCtx, style, data, count, baseViewport, monoTheme, 1, 478);
+      const narrowVisible = [...narrowFills, ...narrowStrokes].filter(
+        (c) => c !== "#ffffff" && c !== "rgba(255, 255, 255, 0.94)",
+      );
+      expect(narrowVisible.length).toBeGreaterThan(0);
     }
   });
 });
