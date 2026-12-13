@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "rsbuild dev",
+    "dev:rust": "CHARTERM_API_PROXY=http://127.0.0.1:3001 rsbuild dev",
     "dev:lite": "RSBUILD_LOW_MEM=1 rsbuild dev",
     "dev:clean": "rm -rf .tanstack .cache tsconfig.tsbuildinfo dist && rsbuild dev",
     "dev:host": "rsbuild dev",

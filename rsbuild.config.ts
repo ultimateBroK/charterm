@@ -9,6 +9,7 @@ import {
   installBenignNetworkPatches,
   isBenignNetworkError,
 } from "./lib/common/benign-network-errors";
+import { buildDevProxyConfig } from "./lib/common/dev-proxy";
 
 // Patch Rsbuild dev SSR runner: it strips "node:" from resolved external specifiers,
 // which breaks "node:sqlite" because Node only exposes SQLite under the "node:" prefix.
@@ -142,6 +143,7 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 3000,
+    proxy: buildDevProxyConfig(process.env.CHARTERM_API_PROXY),
     setup: ({ server }) => {
       // Attach early middleware to silence aborted/reset streams on incoming requests & responses
       server.middlewares.use((req, res, next) => {
