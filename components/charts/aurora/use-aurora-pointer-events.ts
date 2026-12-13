@@ -166,6 +166,7 @@ export function useAuroraPointerEvents(
     activeToolRef,
     magnetModeRef,
     stayInDrawingModeRef,
+    setStayInDrawingMode,
     defaultDrawingColorRef,
     visibleDrawingsRef,
     drawingsRef,
@@ -175,6 +176,7 @@ export function useAuroraPointerEvents(
     selectedDrawingId,
     selectedDrawingIdRef,
     setSelectedDrawingId,
+    setAutoEditLabelId,
     setLocalPriceScale,
     draftRef,
     draftDownTimeRef,
@@ -261,12 +263,28 @@ export function useAuroraPointerEvents(
 
   const handleContainerKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        targetEl &&
+        (targetEl.tagName === "INPUT" ||
+          targetEl.tagName === "TEXTAREA" ||
+          targetEl.isContentEditable)
+      ) {
+        return;
+      }
       if (e.key === "Shift" && (draftRef.current || draggingHandleRef.current)) {
         if (lastPointerClientRef.current) {
           lastPointerClientRef.current.shiftKey = true;
           syncActiveDrawingFromPointerRef.current();
           scheduleHudDraw();
         }
+      }
+      if (e.key === "Enter" && draftRef.current?.tool === "path") {
+        if ((draftRef.current.points?.length ?? 0) >= 2) {
+          e.preventDefault();
+          finalizeDraftRef.current(draftRef.current);
+        }
+        return;
       }
       if (e.key === "Escape") {
         let consumed = false;
@@ -347,6 +365,30 @@ export function useAuroraPointerEvents(
         handleToggleHideAllDrawings();
         return;
       }
+      if (e.altKey && enableDrawingTools) {
+        const k = e.key.toLowerCase();
+        const shortcutMap: Record<string, ChartDrawingTool> = {
+          t: "trendline",
+          l: "horizontal",
+          b: "fvg_box",
+          f: "fib_retracement",
+          c: "channel",
+          n: "text",
+        };
+        if (k === "s") {
+          e.preventDefault();
+          setStayInDrawingMode((v) => !v);
+          return;
+        }
+        const matchedTool = shortcutMap[k];
+        if (matchedTool) {
+          e.preventDefault();
+          draftRef.current = null;
+          setActiveTool(matchedTool);
+          drawHudOnlyRef.current();
+          return;
+        }
+      }
       const ctrl = kinematicsRef.current;
       if (!ctrl) return;
       if (e.key === "ArrowLeft") {
@@ -385,8 +427,10 @@ export function useAuroraPointerEvents(
       selectedDrawingId,
       setActiveTool,
       setDrawingToolbarOpen,
+      setStayInDrawingMode,
     ],
   );
+  const finalizeDraftRef = useRef<(draft: DrawingDraftState) => void>(() => {});
 
   const handleContainerKeyUp = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -450,17 +494,67 @@ export function useAuroraPointerEvents(
       }
 
       if (draftRef.current) {
+        const draft = draftRef.current;
+        if (draft.tool === "channel" && draft.step === 2) {
+          const spanT = draft.t2 - draft.t1;
+          const ratio = Math.abs(spanT) > 1e-6 ? (resolved.time - draft.t1) / spanT : 0;
+          const baseAtTime = draft.p1 + (draft.p2 - draft.p1) * ratio;
+          const dp = resolved.price - baseAtTime;
+          draft.t3 = resolved.time;
+          draft.p3 = draft.p1 + dp;
+          return true;
+        }
+        if (draft.tool === "brush") {
+          const pts = draft.points ?? [{ time: draft.t1, price: draft.p1 }];
+          const last = pts[pts.length - 1]!;
+          const lastX = logicalToScreenX(
+            timeToLogical(last.time, resolved.layout.times),
+            resolved.vp.logicalRange,
+            resolved.vp.dimensions.plotWidth,
+          );
+          const lastY = priceToScreenY(last.price, resolved.vp.priceRange, resolved.plotH);
+          if (Math.hypot(relX - lastX, relY - lastY) >= 4) {
+            pts.push({ time: resolved.time, price: resolved.price });
+            draft.points = pts;
+          }
+          draft.t2 = resolved.time;
+          draft.p2 = resolved.price;
+          snapIndicatorRef.current = null;
+          return true;
+        }
         let nextTime = resolved.time;
         let nextPrice = resolved.price;
+        if (draft.tool === "path") {
+          const pts = draft.points ?? [{ time: draft.t1, price: draft.p1 }];
+          const anchor = pts[pts.length - 1]!;
+          if (shiftKey) {
+            const lockedCoords = resolveAngleLockedCoords(
+              anchor.time,
+              anchor.price,
+              relX,
+              relY,
+              resolved.vp,
+              resolved.layout.times,
+              resolved.plotH,
+            );
+            nextTime = lockedCoords.time;
+            nextPrice = lockedCoords.price;
+            snapIndicatorRef.current = null;
+          }
+          draft.t2 = nextTime;
+          draft.p2 = nextPrice;
+          return true;
+        }
         if (
           shiftKey &&
-          (draftRef.current.tool === "trendline" ||
-            draftRef.current.tool === "ray" ||
-            draftRef.current.tool === "arrow")
+          (draft.tool === "trendline" ||
+            draft.tool === "ray" ||
+            draft.tool === "arrow" ||
+            draft.tool === "channel")
         ) {
           const lockedCoords = resolveAngleLockedCoords(
-            draftRef.current.t1,
-            draftRef.current.p1,
+            draft.t1,
+            draft.p1,
             relX,
             relY,
             resolved.vp,
@@ -471,8 +565,8 @@ export function useAuroraPointerEvents(
           nextPrice = lockedCoords.price;
           snapIndicatorRef.current = null;
         }
-        draftRef.current.t2 = nextTime;
-        draftRef.current.p2 = nextPrice;
+        draft.t2 = nextTime;
+        draft.p2 = nextPrice;
         return true;
       }
 
@@ -486,7 +580,8 @@ export function useAuroraPointerEvents(
           shiftKey &&
           (baseDrawing.type === "trendline" ||
             baseDrawing.type === "ray" ||
-            baseDrawing.type === "arrow") &&
+            baseDrawing.type === "arrow" ||
+            baseDrawing.type === "channel") &&
           (drag.handle === "p1" || drag.handle === "p2") &&
           baseDrawing.t2 != null &&
           baseDrawing.p2 != null
@@ -505,6 +600,28 @@ export function useAuroraPointerEvents(
           nextTime = lockedCoords.time;
           nextPrice = lockedCoords.price;
           snapIndicatorRef.current = null;
+        } else if (
+          shiftKey &&
+          baseDrawing.type === "path" &&
+          baseDrawing.points &&
+          drag.handle.startsWith("pt:")
+        ) {
+          const idx = Number(drag.handle.slice(3));
+          const anchorPt = idx > 0 ? baseDrawing.points[idx - 1] : baseDrawing.points[1];
+          if (anchorPt) {
+            const lockedCoords = resolveAngleLockedCoords(
+              anchorPt.time,
+              anchorPt.price,
+              relX,
+              relY,
+              resolved.vp,
+              resolved.layout.times,
+              resolved.plotH,
+            );
+            nextTime = lockedCoords.time;
+            nextPrice = lockedCoords.price;
+            snapIndicatorRef.current = null;
+          }
         } else if (shiftKey && drag.handle === "body" && drag.anchorStart) {
           const { plotWidth } = resolved.vp.dimensions;
           const sxStart = logicalToScreenX(
@@ -581,7 +698,48 @@ export function useAuroraPointerEvents(
       }
 
       const id = `${draft.tool}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      if (draft.tool === "position_long" || draft.tool === "position_short") {
+      if (draft.tool === "channel") {
+        const span = Math.abs(vp.priceRange.max - vp.priceRange.min);
+        const defaultP3 = draft.p1 + Math.max(Math.abs(draft.p1) * 0.001, span * 0.08);
+        const p3 = draft.p3 != null && Math.abs(draft.p3 - draft.p1) > 1e-9 ? draft.p3 : defaultP3;
+        pushDrawing(
+          {
+            id,
+            type: "channel",
+            t1: draft.t1,
+            p1: draft.p1,
+            t2: draft.t2,
+            p2: draft.p2,
+            t3: draft.t3 ?? (draft.t1 + draft.t2) / 2,
+            p3,
+            showMidline: true,
+            ...(draft.color ? { color: draft.color } : {}),
+          },
+          isVi ? "Đã tạo kênh giá song song" : "Parallel channel added",
+        );
+      } else if (draft.tool === "path" || draft.tool === "brush") {
+        const pts = draft.points ?? [];
+        if (pts.length >= 2) {
+          const first = pts[0]!;
+          const last = pts[pts.length - 1]!;
+          pushDrawing(
+            {
+              id,
+              type: draft.tool,
+              t1: first.time,
+              p1: first.price,
+              t2: last.time,
+              p2: last.price,
+              points: pts,
+              ...(draft.tool === "path" ? { arrowEnd: true } : {}),
+              ...(draft.color ? { color: draft.color } : {}),
+            },
+            draft.tool === "path"
+              ? isVi ? "Đã tạo đường đa điểm" : "Path added"
+              : isVi ? "Đã tạo nét vẽ tay" : "Brush stroke added",
+          );
+        }
+      } else if (draft.tool === "position_long" || draft.tool === "position_short") {
         const span = Math.abs(vp.priceRange.max - vp.priceRange.min);
         const { stopPrice, targetPrice } = createDefaultRiskRewardLevels(
           draft.tool,
@@ -625,8 +783,9 @@ export function useAuroraPointerEvents(
       }
       drawHudOnlyRef.current();
     },
-    [pushDrawing, releaseContainerPointerCapture, setActiveTool],
+    [isVi, pushDrawing, releaseContainerPointerCapture, setActiveTool],
   );
+  finalizeDraftRef.current = finalizeDraft;
 
   const handleContainerPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -667,26 +826,41 @@ export function useAuroraPointerEvents(
       if (activeToolRef.current !== "cursor") {
         const tool = activeToolRef.current;
         const preferredColor = defaultDrawingColorRef.current ?? undefined;
-        if (tool === "horizontal" || tool === "horizontal_ray" || tool === "vertical") {
+        if (tool === "horizontal" || tool === "horizontal_ray" || tool === "vertical" || tool === "text") {
           const prefix =
-            tool === "horizontal" ? "h" : tool === "horizontal_ray" ? "hr" : "v";
+            tool === "horizontal"
+              ? "h"
+              : tool === "horizontal_ray"
+                ? "hr"
+                : tool === "vertical"
+                  ? "v"
+                  : "txt";
+          const id = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           const statusMsg =
             tool === "horizontal"
               ? `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`
               : tool === "horizontal_ray"
                 ? `Đã đặt tia ngang ${resolved.price.toFixed(decimals)}`
-                : "Đã đặt đường dọc";
+                : tool === "vertical"
+                  ? "Đã đặt đường dọc"
+                  : isVi
+                    ? "Đã đặt ghi chú"
+                    : "Note placed";
           pushDrawing(
             {
-              id: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              id,
               type: tool,
               t1: resolved.time,
               p1: resolved.price,
               ...(tool === "horizontal_ray" ? { extendRight: true } : {}),
+              ...(tool === "text" ? { label: isVi ? "Ghi chú" : "Note", fontSize: "md" as const, showBg: true } : {}),
               ...(preferredColor ? { color: preferredColor } : {}),
             },
             statusMsg,
           );
+          if (tool === "text") {
+            setAutoEditLabelId(id);
+          }
           snapIndicatorRef.current = null;
           if (!stayInDrawingModeRef.current) {
             setActiveTool("cursor");
@@ -703,9 +877,37 @@ export function useAuroraPointerEvents(
             p1: resolved.price,
             t2: resolved.time,
             p2: resolved.price,
+            ...(tool === "channel" ? { step: 1 } : {}),
+            ...(tool === "path" || tool === "brush"
+              ? { points: [{ time: resolved.time, price: resolved.price }] }
+              : {}),
             color: preferredColor,
           };
           draftDownTimeRef.current = performance.now();
+          drawHudOnlyRef.current();
+        } else if (draftRef.current.tool === "channel" && draftRef.current.step === 1) {
+          applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+          draftRef.current.step = 2;
+          draftRef.current.p3 = draftRef.current.p1;
+          drawHudOnlyRef.current();
+        } else if (draftRef.current.tool === "path") {
+          applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+          const pts = draftRef.current.points ?? [];
+          const last = pts[pts.length - 1];
+          if (last) {
+            const lastX = logicalToScreenX(
+              timeToLogical(last.time, resolved.layout.times),
+              resolved.vp.logicalRange,
+              resolved.vp.dimensions.plotWidth,
+            );
+            const lastY = priceToScreenY(last.price, resolved.vp.priceRange, resolved.plotH);
+            if (Math.hypot(relX - lastX, relY - lastY) <= 6 && pts.length >= 2) {
+              finalizeDraft(draftRef.current);
+              return;
+            }
+          }
+          pts.push({ time: draftRef.current.t2, price: draftRef.current.p2 });
+          draftRef.current.points = pts;
           drawHudOnlyRef.current();
         } else {
           applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
@@ -751,13 +953,9 @@ export function useAuroraPointerEvents(
           captureContainerPointer(e.pointerId);
           kinematicsRef.current?.setPanPaused(true);
           setContainerCursor(
-            hit.handle === "stop" ||
-              hit.handle === "target" ||
-              targetDrawing.type === "horizontal"
-              ? "ns-resize"
-              : targetDrawing.type === "vertical"
-                ? "ew-resize"
-                : "grabbing",
+            hit.handle === "body"
+              ? "move"
+              : getDrawingHoverCursor(hit, [targetDrawing]),
           );
           drawFrameRef.current();
         }
@@ -839,16 +1037,12 @@ export function useAuroraPointerEvents(
       // 1. Imperative 120fps handle/body drag (ZERO React re-renders, ZERO localStorage writes)
       if (draggingHandleRef.current) {
         const drag = draggingHandleRef.current;
-        const isVerticalOnly =
-          drag.handle === "stop" ||
-          drag.handle === "target" ||
-          activeDragDrawingRef.current?.type === "horizontal";
-        const isHorizontalOnly = activeDragDrawingRef.current?.type === "vertical";
+        const dragTarget = activeDragDrawingRef.current;
         setContainerCursor(
-          isVerticalOnly
-            ? "ns-resize"
-            : isHorizontalOnly
-              ? "ew-resize"
+          drag.handle === "body"
+            ? "move"
+            : dragTarget
+              ? getDrawingHoverCursor({ drawingId: drag.drawingId, handle: drag.handle }, [dragTarget])
               : "grabbing",
         );
         kinematicsRef.current?.setEdgePanVelocity(
@@ -1051,6 +1245,31 @@ export function useAuroraPointerEvents(
       }
 
       if (draftRef.current && pointerDownPosRef.current) {
+        if (draftRef.current.tool === "path") {
+          releaseContainerPointerCapture(e.pointerId);
+          return;
+        }
+        if (draftRef.current.tool === "brush") {
+          if (containerRef.current) {
+            const rect =
+              containerRectRef.current ??
+              (containerRectRef.current = containerRef.current.getBoundingClientRect());
+            applyDrawingPointerUpdate(
+              e.clientX - rect.left,
+              e.clientY - rect.top,
+              e.ctrlKey || e.metaKey,
+              e.shiftKey,
+            );
+          }
+          if ((draftRef.current.points?.length ?? 0) >= 2) {
+            finalizeDraft(draftRef.current);
+          } else {
+            draftRef.current = null;
+            releaseContainerPointerCapture(e.pointerId);
+            drawHudOnlyRef.current();
+          }
+          return;
+        }
         const dist = Math.hypot(
           e.clientX - pointerDownPosRef.current.x,
           e.clientY - pointerDownPosRef.current.y,
@@ -1067,6 +1286,12 @@ export function useAuroraPointerEvents(
               e.ctrlKey || e.metaKey,
               e.shiftKey,
             );
+          }
+          if (draftRef.current.tool === "channel" && draftRef.current.step === 1) {
+            draftRef.current.step = 2;
+            draftRef.current.p3 = draftRef.current.p1;
+            drawHudOnlyRef.current();
+            return;
           }
           finalizeDraft(draftRef.current);
         }
@@ -1138,6 +1363,10 @@ export function useAuroraPointerEvents(
 
   const handleContainerDoubleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current || !kinematicsRef.current) return;
+    if (draftRef.current?.tool === "path" && (draftRef.current.points?.length ?? 0) >= 2) {
+      finalizeDraft(draftRef.current);
+      return;
+    }
     const rect = containerRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
@@ -1147,8 +1376,17 @@ export function useAuroraPointerEvents(
       setLocalPriceScale((prev) => ({ ...prev, autoScale: true }));
     } else if (zone === "time-scale") {
       handleResetScale();
+    } else if (activeToolRef.current === "cursor" && visibleDrawingsRef.current.length > 0) {
+      const vp = viewportRef.current;
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
+      const layout = bufferRef.current.getLayout();
+      const hit = hitTestDrawings(clickX, clickY, visibleDrawingsRef.current, vp, layout.times, plotH);
+      if (hit) {
+        setSelectedDrawingId(hit.drawingId);
+        setAutoEditLabelId(hit.drawingId);
+      }
     }
-  }, [handleResetScale]);
+  }, [finalizeDraft, getMainPlotHeight, handleResetScale]);
   // Handle click on chart elements (Timeline Marks, Pointer clicks with drag guard)
   const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current || !viewportRef.current) return;

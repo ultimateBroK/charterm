@@ -191,16 +191,46 @@ export function renderPolylines(
 
     ctx.strokeStyle = poly.color;
     ctx.lineWidth = poly.lineWidth || 1.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     const dash = poly.lineStyle === "dashed" ? [4, 3] : poly.lineStyle === "dotted" ? [2, 2] : [];
     ctx.setLineDash(dash);
 
     ctx.beginPath();
     ctx.moveTo(screenPts[0]!.x, screenPts[0]!.y);
-    for (let i = 1; i < screenPts.length; i++) {
-      ctx.lineTo(screenPts[i]!.x, screenPts[i]!.y);
+    if (poly.smooth && screenPts.length >= 3) {
+      for (let i = 1; i < screenPts.length - 1; i++) {
+        const midX = (screenPts[i]!.x + screenPts[i + 1]!.x) / 2;
+        const midY = (screenPts[i]!.y + screenPts[i + 1]!.y) / 2;
+        ctx.quadraticCurveTo(screenPts[i]!.x, screenPts[i]!.y, midX, midY);
+      }
+      const last = screenPts[screenPts.length - 1]!;
+      ctx.lineTo(last.x, last.y);
+    } else {
+      for (let i = 1; i < screenPts.length; i++) {
+        ctx.lineTo(screenPts[i]!.x, screenPts[i]!.y);
+      }
     }
     ctx.stroke();
     ctx.setLineDash([]);
+
+    if (poly.endpoint === "arrow_right" && screenPts.length >= 2) {
+      const a = screenPts[screenPts.length - 2]!;
+      const b = screenPts[screenPts.length - 1]!;
+      ctx.fillStyle = poly.color;
+      drawArrowhead(ctx, a.x, a.y, b.x, b.y, 8);
+    }
+
+    if (poly.label && screenPts.length > 0) {
+      const anchor = screenPts[0]!;
+      if (anchor.x >= -40 && anchor.x <= plotWidth + 40 && anchor.y >= 0 && anchor.y <= mainPlotHeight) {
+        submitFlatLabel(ctx, poly.label, Math.max(4, anchor.x + 6), Math.max(4, anchor.y - LABEL_HEIGHT - 4), LABEL_PRIORITY.ote, {
+          color: poly.color,
+          background: "rgba(10, 12, 16, 0.78)",
+          border: colorToRgba(poly.color, 0.35),
+        });
+      }
+    }
 
     // Draw swing labels ("HH", "HL", "LH", "LL")
     for (const sp of screenPts) {

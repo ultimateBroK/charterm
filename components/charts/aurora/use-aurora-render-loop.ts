@@ -63,6 +63,7 @@ import {
   isMatchingCapturedPointer,
   loadChartDrawings,
   renderDrawingHud,
+  renderTextNotes,
   resolveAngleLockedCoords,
   saveChartDrawings,
   screenPointToChartCoords,
@@ -127,7 +128,7 @@ export function useAuroraRenderLoop(
   scaleApi: ScaleAndLegendApi,
 ) {
   const { getCachedTimeTicks, syncScaleOverlay, applyCrosshairPosition } = scaleApi;
-  const { lines, markers, polylines, bands, panes, marks, decimals } = props;
+  const { lines, markers, bands, panes, marks, decimals } = props;
   const {
     theme,
     effectiveShowGrid,
@@ -135,6 +136,8 @@ export function useAuroraRenderLoop(
     effectiveBoxes,
     effectiveSegments,
     effectiveLevels,
+    effectivePolylines,
+    userNotes,
     selectedDrawingId,
     drawingsRef,
     visibleDrawingsRef,
@@ -222,6 +225,7 @@ export function useAuroraRenderLoop(
       boxes,
       segments,
       polylines,
+      notes,
       bands,
       lines,
       levels,
@@ -243,6 +247,8 @@ export function useAuroraRenderLoop(
       boxes: frameBoxes,
       segments: frameSegments,
       levels: frameLevels,
+      polylines: framePolylines,
+      notes: frameNotes,
     } = filterActiveDragPrimitives(
       boxes,
       segments,
@@ -251,6 +257,8 @@ export function useAuroraRenderLoop(
       filterDrawings,
       decimals,
       theme.isDark,
+      polylines,
+      notes,
     );
 
     const dpr = backingDprRef.current;
@@ -450,8 +458,11 @@ export function useAuroraRenderLoop(
           isDark: theme.isDark !== false,
         });
 
-        // Polylines (Zigzag swings)
-        renderPolylines(ctx, polylines, vp, layout.times, totalPlotH);
+        // Polylines (Zigzag swings, user Paths & Brush strokes)
+        renderPolylines(ctx, framePolylines, vp, layout.times, totalPlotH);
+
+        // User Text Notes
+        renderTextNotes(ctx, frameNotes, vp, layout.times, totalPlotH, theme);
 
         // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
         renderSegments(ctx, frameSegments, vp, layout.times, totalPlotH, theme, {
@@ -701,8 +712,8 @@ export function useAuroraRenderLoop(
 
   const overlayRevealSig = useMemo(
     () =>
-      `${effectiveBoxes.length}|${lines.map((l) => l.key).join(",")}|${effectiveSegments.length}|${bands.length}|${effectiveBoxes[0]?.id ?? ""}|${effectiveSegments[0]?.id ?? ""}`,
-    [effectiveBoxes, lines, effectiveSegments, bands],
+      `${effectiveBoxes.length}|${lines.map((l) => l.key).join(",")}|${effectiveSegments.length}|${effectivePolylines.length}|${userNotes.length}|${bands.length}|${effectiveBoxes[0]?.id ?? ""}|${effectiveSegments[0]?.id ?? ""}`,
+    [effectiveBoxes, lines, effectiveSegments, effectivePolylines, userNotes, bands],
   );
 
   useEffect(() => {
@@ -768,7 +779,7 @@ export function useAuroraRenderLoop(
       activeDragDrawingRef.current = null;
     }
     drawFrame();
-  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, polylines, bands, panes, marks, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
+  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, effectivePolylines, userNotes, bands, panes, marks, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {

@@ -24,6 +24,108 @@ import {
   shouldRenderZoomedOutLineChart,
 } from "./primitives-utils";
 import { renderSessionBox } from "./primitives-killzone-boxes";
+import { resolveChannelScreenGeometry } from "./drawings";
+
+function renderChannelBox(
+  ctx: CanvasRenderingContext2D,
+  b: TradingBox,
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+  plotWidth: number,
+  pass: "all" | "fill" | "overlay",
+  isDark: boolean,
+  textScale?: number,
+): boolean {
+  const ch = b.channel;
+  if (!ch) return false;
+  const x1 = logicalToScreenX(timeToLogical(ch.t1, times), viewport.logicalRange, plotWidth);
+  const y1 = priceToScreenY(ch.p1, viewport.priceRange, mainPlotHeight);
+  const x2 = logicalToScreenX(timeToLogical(ch.t2, times), viewport.logicalRange, plotWidth);
+  const y2 = priceToScreenY(ch.p2, viewport.priceRange, mainPlotHeight);
+  const y3AtT1 = priceToScreenY(ch.p3, viewport.priceRange, mainPlotHeight);
+  if (![x1, y1, x2, y2, y3AtT1].every(Number.isFinite)) return true;
+
+  const geom = resolveChannelScreenGeometry(
+    x1,
+    y1,
+    x2,
+    y2,
+    y3AtT1,
+    plotWidth,
+    mainPlotHeight,
+    Boolean(b.extendLeft),
+    Boolean(b.extendRight),
+  );
+  const minX = Math.min(geom.sx1, geom.sx2);
+  const maxX = Math.max(geom.sx1, geom.sx2);
+  if (maxX < -10 || minX > plotWidth + 10) return true;
+
+  ctx.save();
+  if (pass !== "overlay") {
+    ctx.fillStyle = ch.fillColor || b.color;
+    ctx.beginPath();
+    ctx.moveTo(geom.sx1, geom.sy1);
+    ctx.lineTo(geom.sx2, geom.sy2);
+    ctx.lineTo(geom.sx2, geom.sy2 + geom.dy);
+    ctx.lineTo(geom.sx1, geom.sy1 + geom.dy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (pass !== "fill") {
+    const strokeColor = b.borderColor || b.color;
+    const dash =
+      b.borderStyle === "dotted"
+        ? DASH_DOTTED
+        : b.borderStyle === "dashed"
+          ? DASH_DASHED
+          : [];
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = b.borderWidth ?? 1.5;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(geom.sx1, geom.sy1);
+    ctx.lineTo(geom.sx2, geom.sy2);
+    ctx.moveTo(geom.sx1, geom.sy1 + geom.dy);
+    ctx.lineTo(geom.sx2, geom.sy2 + geom.dy);
+    ctx.stroke();
+
+    if (ch.showMidline !== false && Math.abs(geom.dy) >= 8) {
+      ctx.setLineDash(DASH_DASHED);
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(geom.sx1, geom.sy1 + geom.dy / 2);
+      ctx.lineTo(geom.sx2, geom.sy2 + geom.dy / 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.setLineDash([]);
+
+    if (b.label) {
+      const chFont = textScale && textScale !== 1 ? getScaledFont(11, 500, textScale) : undefined;
+      const anchorX = Math.max(6, Math.min(plotWidth - 40, (x1 + x2) / 2));
+      const anchorY = Math.max(4, Math.min(mainPlotHeight - LABEL_HEIGHT - 4, Math.min(y1, y1 + geom.dy) - LABEL_HEIGHT - 2));
+      submitFlatLabel(
+        ctx,
+        b.label,
+        anchorX,
+        anchorY,
+        LABEL_PRIORITY.ote,
+        {
+          ...(chFont ? { font: chFont } : {}),
+          color: isDark ? "#f8fafc" : "#0f172a",
+          dot: strokeColor,
+          background: isDark ? "rgba(10, 12, 16, 0.78)" : "rgba(255, 255, 255, 0.92)",
+          border: isDark ? "rgba(148, 163, 184, 0.25)" : "rgba(148, 163, 184, 0.42)",
+        },
+        { nudge: true, maxNudgePx: 24 },
+      );
+    }
+  }
+  ctx.restore();
+  return true;
+}
 
 function renderRiskRewardBox(
   ctx: CanvasRenderingContext2D,
@@ -162,6 +264,12 @@ export function renderBoxes(
     if (b.kind === "session") {
       renderSessionBox(ctx, b, viewport, times, mainPlotHeight, plotWidth, pass, isDark, isZoomedOut, fastPass);
       continue;
+    }
+
+    if (b.channel) {
+      if (renderChannelBox(ctx, b, viewport, times, mainPlotHeight, plotWidth, pass, isDark, textScale)) {
+        continue;
+      }
     }
 
     if (b.riskReward) {

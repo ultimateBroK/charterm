@@ -21,6 +21,7 @@ import {
   resolveDefaultDrawingColor,
   resolveDrawingDisplayColor,
   resolveSegmentScreenEndpoints,
+  sanitizeDrawing,
   screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
@@ -760,5 +761,154 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
     const darkPrims = drawingsToPrimitives(drawings, 2, true);
     expect(darkPrims.segments[0]?.color).toBe("#38bdf8");
     expect(darkPrims.levels[0]?.color).toBe("#f8fafc");
+  });
+
+  it("supports channel, path, brush, and text drawings (primitives, hit-testing, handle drag, filter, clone)", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240, 1300]);
+    const drawings: ChartDrawing[] = [
+      {
+        id: "ch1",
+        type: "channel",
+        t1: 1060,
+        p1: 120,
+        t2: 1240,
+        p2: 160,
+        t3: 1150,
+        p3: 140,
+      },
+      {
+        id: "path1",
+        type: "path",
+        t1: 1000,
+        p1: 110,
+        t2: 1240,
+        p2: 170,
+        points: [
+          { time: 1000, price: 110 },
+          { time: 1120, price: 150 },
+          { time: 1240, price: 170 },
+        ],
+      },
+      {
+        id: "br1",
+        type: "brush",
+        t1: 1000,
+        p1: 180,
+        t2: 1120,
+        p2: 190,
+        points: [
+          { time: 1000, price: 180 },
+          { time: 1060, price: 185 },
+          { time: 1120, price: 190 },
+        ],
+      },
+      {
+        id: "txt1",
+        type: "text",
+        t1: 1180,
+        p1: 135,
+        label: "Sweep POI",
+        fontSize: "lg",
+      },
+    ];
+
+    const prims = drawingsToPrimitives(drawings, 2, true);
+    expect(prims.boxes.find((b) => b.id === "udraw-ch1")?.channel).toMatchObject({
+      p1: 120,
+      p2: 160,
+      p3: 140,
+    });
+    expect(prims.polylines.length).toBe(2);
+    expect(prims.polylines[0]?.endpoint).toBe("arrow_right");
+    expect(prims.polylines[1]?.smooth).toBe(true);
+    expect(prims.notes.length).toBe(1);
+    expect(prims.notes[0]?.text).toBe("Sweep POI");
+
+    // Filter active drag excludes polylines and notes cleanly
+    const filteredPath = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      drawings[1]!,
+      drawings,
+      2,
+      true,
+      prims.polylines,
+      prims.notes,
+    );
+    expect(filteredPath.polylines.length).toBe(1);
+    expect(filteredPath.notes.length).toBe(1);
+
+    // Channel handles & p3 drag
+    const chHandles = getDrawingHandlePositions(drawings[0]!, testViewport, times, 474);
+    expect(chHandles.map((h) => h.handle)).toEqual(["p1", "p2", "p3"]);
+    expect(getDrawingHoverCursor({ drawingId: "ch1", handle: "p3" }, drawings)).toBe("ns-resize");
+
+    const movedP3 = applyDrawingHandleDrag(drawings[0]!, "p3", 1150, 170);
+    // base price at midpoint 1150 is 140, so delta = 170 - 140 = 30 -> p3 = 120 + 30 = 150
+    expect(movedP3.p3).toBeCloseTo(150, 5);
+
+    // Path vertex handle drag syncs points & endpoints
+    const pathHandles = getDrawingHandlePositions(drawings[1]!, testViewport, times, 474);
+    expect(pathHandles.map((h) => h.handle)).toEqual(["pt:0", "pt:1", "pt:2"]);
+    const movedPt = applyDrawingHandleDrag(drawings[1]!, "pt:2", 1300, 175);
+    expect(movedPt.points?.[2]).toEqual({ time: 1300, price: 175 });
+    expect(movedPt.t2).toBe(1300);
+    expect(movedPt.p2).toBe(175);
+
+    // Text hit-test & body drag shifts points/t3/p3
+    const txtX = (3 / 10) * testViewport.dimensions.plotWidth;
+    const txtY = priceToScreenY(135, testViewport.priceRange, 474);
+    expect(hitTestDrawings(txtX, txtY, drawings, testViewport, times, 474)).toEqual({
+      drawingId: "txt1",
+      handle: "body",
+    });
+
+    const clonedPath = cloneChartDrawing(drawings[1]!, 60, 5);
+    expect(clonedPath.points?.[0]).toEqual({ time: 1060, price: 115 });
+  });
+
+  it("validates drawing types in sanitizeDrawing and supports extended position_long hit-test & box corner cursors", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
+    expect(sanitizeDrawing({ id: "bad", type: "unknown_tool", t1: 1000, p1: 100 })).toBeNull();
+    expect(
+      sanitizeDrawing({
+        id: "ch-ok",
+        type: "channel",
+        t1: 1000,
+        p1: 100,
+        t2: 1100,
+        p2: 110,
+        p3: 120,
+      })?.type,
+    ).toBe("channel");
+
+    const posExtended: ChartDrawing = {
+      id: "pos-ext",
+      type: "position_long",
+      t1: 1060,
+      p1: 130,
+      t2: 1120,
+      stopPrice: 120,
+      targetPrice: 150,
+      extendRight: true,
+    };
+    const yEntry = priceToScreenY(130, testViewport.priceRange, 474);
+    // Far right side of plot (x = 650) should hit when extendRight is true even without d.p2
+    expect(hitTestDrawings(650, yEntry, [posExtended], testViewport, times, 474)).toEqual({
+      drawingId: "pos-ext",
+      handle: "body",
+    });
+
+    const box: ChartDrawing = {
+      id: "box-corner",
+      type: "fvg_box",
+      t1: 1060,
+      p1: 170,
+      t2: 1180,
+      p2: 120,
+    };
+    expect(getDrawingHoverCursor({ drawingId: "box-corner", handle: "p1" }, [box])).toBe("nwse-resize");
+    expect(getDrawingHoverCursor({ drawingId: "box-corner", handle: "p1x_p2y" }, [box])).toBe("nesw-resize");
   });
 });

@@ -330,6 +330,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
   const [drawingRedoHistory, setDrawingRedoHistory] = useState<ChartDrawing[][]>([]);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
+  const [autoEditLabelId, setAutoEditLabelId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawingsHydratedRef = useRef<{ key: string; ready: boolean }>({ key: "", ready: false });
@@ -439,6 +440,11 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     () => (userPrimitives.levels.length > 0 ? [...levels, ...userPrimitives.levels] : levels),
     [levels, userPrimitives.levels],
   );
+  const effectivePolylines = useMemo(
+    () => (userPrimitives.polylines.length > 0 ? [...polylines, ...userPrimitives.polylines] : polylines),
+    [polylines, userPrimitives.polylines],
+  );
+  const userNotes = userPrimitives.notes;
 
   const getBgCtx = () => {
     if (!bgCtxRef.current && backgroundCanvasRef.current) {
@@ -616,7 +622,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     chartStyle: props.chartStyle,
     boxes: effectiveBoxes,
     segments: effectiveSegments,
-    polylines,
+    polylines: effectivePolylines,
+    notes: userNotes,
     bands,
     lines,
     levels: effectiveLevels,
@@ -633,7 +640,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     chartStyle: props.chartStyle,
     boxes: effectiveBoxes,
     segments: effectiveSegments,
-    polylines,
+    polylines: effectivePolylines,
+    notes: userNotes,
     bands,
     lines,
     levels: effectiveLevels,
@@ -763,6 +771,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     setDrawingRedoHistory,
     selectedDrawingId,
     setSelectedDrawingId,
+    autoEditLabelId,
+    setAutoEditLabelId,
     statusMessage,
     announceStatus,
     drawingsHydratedRef,
@@ -793,6 +803,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     effectiveBoxes,
     effectiveSegments,
     effectiveLevels,
+    effectivePolylines,
+    userNotes,
     getBgCtx,
     getPrimitivesCtx,
     getScalesCtx,

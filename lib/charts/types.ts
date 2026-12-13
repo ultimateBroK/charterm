@@ -161,6 +161,16 @@ export type TradingBox = {
     pipsGain?: number;
     pipsRisk?: number;
   };
+  /** Parallel channel user drawing geometry */
+  channel?: {
+    t1: number;
+    p1: number;
+    t2: number;
+    p2: number;
+    p3: number;
+    showMidline?: boolean;
+    fillColor?: string;
+  };
 };
 
 export type TradingSegment = {
@@ -225,6 +235,9 @@ export type TradingPolyline = {
   lineWidth?: number;
   lineStyle?: "solid" | "dashed" | "dotted";
   fillColor?: string;
+  endpoint?: "none" | "arrow_right";
+  smooth?: boolean;
+  label?: string;
   kind?: "zigzag" | "channel" | "pattern" | "custom";
 };
 
