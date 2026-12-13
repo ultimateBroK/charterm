@@ -69,7 +69,7 @@ impl PaSetupType {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExecModel {
     Confirmation,
     Retest,
@@ -108,7 +108,7 @@ pub struct PaBacktestConfig {
     pub htf_tf_ms: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaBacktestTradeOut {
     pub id: usize,
@@ -140,7 +140,7 @@ pub struct PaBacktestTradeOut {
     pub bars_held: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaSetupStatOut {
     pub setup: &'static str,
@@ -157,7 +157,7 @@ pub struct PaSetupStatOut {
     pub avg_mfe_r: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaEquityPointOut {
     pub timestamp: f64,
@@ -166,7 +166,7 @@ pub struct PaEquityPointOut {
     pub pnl_r: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaGradeDistOut {
     pub grade_a: usize,
@@ -175,7 +175,7 @@ pub struct PaGradeDistOut {
     pub skipped_trades: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaBacktestResultOut {
     pub total_candles: usize,

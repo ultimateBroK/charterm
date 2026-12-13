@@ -80,6 +80,15 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .post(routes::desk_orb::post_desk_orb_signals),
         )
         .route(
+            "/api/desk/playbook",
+            get(routes::desk_playbook::get_desk_playbook),
+        )
+        .route(
+            "/api/desk/playbook/signals",
+            get(routes::desk_playbook::get_desk_playbook_signals)
+                .post(routes::desk_playbook::post_desk_playbook_signals),
+        )
+        .route(
             "/api/audio/tts",
             get(routes::tts::get_tts).post(routes::tts::post_tts),
         )
