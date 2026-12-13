@@ -103,11 +103,11 @@ pub fn format_dynamic_context_block(now: DateTime<Utc>, extras: DynamicContextEx
     let dst_start = last_sunday_of(now.year(), 3);
     let dst_end = last_sunday_of(now.year(), 10);
     let is_summer = now >= dst_start && now < dst_end;
-    let offset_hours = if is_summer { 2 } else { 3 };
+    let offset_hours = if is_summer { 3 } else { 2 };
     let label = if is_summer {
-        "UTC+2 (Mùa hè / DST)"
+        "UTC+3 (Mùa hè / DST)"
     } else {
-        "UTC+3 (Mùa đông / non-DST)"
+        "UTC+2 (Mùa đông / non-DST)"
     };
     let mt5 = now + Duration::hours(offset_hours);
 
@@ -523,7 +523,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mt5_dst_offset_computes_utc2_summer_and_utc3_winter() {
+    fn mt5_dst_offset_computes_utc3_summer_and_utc2_winter() {
         let summer = DateTime::parse_from_rfc3339("2026-07-15T12:00:00Z")
             .unwrap()
             .with_timezone(&Utc);
@@ -532,8 +532,8 @@ mod tests {
             .with_timezone(&Utc);
         let s_ctx = format_dynamic_context_block(summer, DynamicContextExtras::default());
         let w_ctx = format_dynamic_context_block(winter, DynamicContextExtras::default());
-        assert!(s_ctx.contains("UTC+2"));
-        assert!(w_ctx.contains("UTC+3"));
+        assert!(s_ctx.contains("UTC+3 (Mùa hè / DST)"));
+        assert!(w_ctx.contains("UTC+2 (Mùa đông / non-DST)"));
     }
 
     #[tokio::test]

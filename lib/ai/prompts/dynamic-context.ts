@@ -77,18 +77,18 @@ export function buildDynamicContext(
   const utc = fmtParts(now, "UTC");
   const utc7 = fmtParts(now, "Asia/Ho_Chi_Minh");
 
-  // MT5 brokers follow EET/EEST: DST (last Sun Mar → last Sun Oct) = UTC+2,
-  // non-DST = UTC+3. Detect by calendar, not by host TZ.
+  // MT5 brokers follow EET/EEST: DST (last Sun Mar → last Sun Oct) = UTC+3,
+  // non-DST = UTC+2. Detect by calendar, not by host TZ.
   const utcYear = now.getUTCFullYear();
   const dstStart = lastSundayOf(utcYear, 2); // last Sun March
   const dstEnd = lastSundayOf(utcYear, 9); // last Sun October
   const isSummer = now >= dstStart && now < dstEnd;
-  const offsetHours = isSummer ? 2 : 3;
+  const offsetHours = isSummer ? 3 : 2;
   const label = isSummer
-    ? "UTC+2 (Mùa hè / DST)"
-    : "UTC+3 (Mùa đông / non-DST)";
+    ? "UTC+3 (Mùa hè / DST)"
+    : "UTC+2 (Mùa đông / non-DST)";
   const mt5Parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: isSummer ? "Europe/Helsinki" : "Europe/Moscow",
+    timeZone: "Europe/Helsinki",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

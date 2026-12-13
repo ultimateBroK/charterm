@@ -139,6 +139,7 @@ export function AiCopilotDeck({
   }, [settings.provider, apiKey, provider?.models, settings.modelId, onChange]);
 
   const applyCustomModel = () => {
+    if (settings.provider !== "lmstudio") return;
     const id = customId.trim();
     if (!id) return;
     onChange({ ...settings, modelId: id });
@@ -290,24 +291,26 @@ export function AiCopilotDeck({
                 />
                 <span>{isVi ? "Quét model" : "Refresh"}</span>
               </Button>
-              <Button
-                type="button"
-                variant={customMode ? "default" : "outline"}
-                size="xs"
-                onClick={() => {
-                  setCustomMode((v) => !v);
-                  setCustomId("");
-                  setPickerOpen(false);
-                }}
-                className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
-              >
-                <PencilIcon className="size-3" aria-hidden="true" />
-                <span>{isVi ? "Nhập ID" : "Custom ID"}</span>
-              </Button>
+              {settings.provider === "lmstudio" && (
+                <Button
+                  type="button"
+                  variant={customMode ? "default" : "outline"}
+                  size="xs"
+                  onClick={() => {
+                    setCustomMode((v) => !v);
+                    setCustomId("");
+                    setPickerOpen(false);
+                  }}
+                  className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
+                >
+                  <PencilIcon className="size-3" aria-hidden="true" />
+                  <span>{isVi ? "Nhập ID" : "Custom ID"}</span>
+                </Button>
+              )}
             </div>
           </div>
 
-          {customMode ? (
+          {customMode && settings.provider === "lmstudio" ? (
             <div className="flex flex-col @xs:flex-row gap-2">
               <Input
                 type="text"
@@ -315,7 +318,7 @@ export function AiCopilotDeck({
                 value={customId}
                 onChange={(e) => setCustomId(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && applyCustomModel()}
-                placeholder="deepseek-reasoner / local-model-id"
+                placeholder="local-model-id"
                 className="font-mono text-xs flex-1"
                 autoFocus
                 spellCheck={false}
@@ -446,8 +449,8 @@ export function AiCopilotDeck({
                               ? "Mở LM Studio Local Server (cổng 1234) rồi bấm Quét model, hoặc bấm Nhập ID."
                               : "Start LM Studio Local Server (port 1234) then click Refresh, or enter a Custom ID."
                             : isVi
-                              ? "Nhập API key và bấm Quét model, hoặc bấm Nhập ID để gõ trực tiếp."
-                              : "Enter your API key and click Refresh, or click Custom ID."}
+                              ? "Nhập API key và bấm Quét model."
+                              : "Enter your API key and click Refresh."}
                         </p>
                       </div>
                     )}

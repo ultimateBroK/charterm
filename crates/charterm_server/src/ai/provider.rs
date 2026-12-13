@@ -56,13 +56,10 @@ impl ProviderId {
 pub fn resolve_model_id(provider: ProviderId, requested: Option<&str>) -> String {
     let trimmed = requested.map(str::trim).unwrap_or("");
     match provider {
-        ProviderId::DeepSeek => {
-            if trimmed == "deepseek-flash" {
-                trimmed.to_string()
-            } else {
-                provider.default_model().to_string()
-            }
-        }
+        ProviderId::DeepSeek => std::env::var("DEEPSEEK_MODEL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| provider.default_model().to_string()),
         ProviderId::LmStudio => {
             if trimmed.is_empty() {
                 std::env::var("LMSTUDIO_MODEL")
@@ -96,24 +93,45 @@ pub fn resolve_provider_base_url(state: &AppState, provider: ProviderId) -> Stri
     }
 }
 
-pub fn resolve_thinking_enabled(body_thinking: Option<bool>) -> bool {
-    match std::env::var("DEEPSEEK_THINKING").ok().as_deref() {
+pub fn resolve_thinking_enabled_from(
+    thinking_env: Option<&str>,
+    effort_env: Option<&str>,
+    body_thinking: Option<bool>,
+) -> bool {
+    match thinking_env.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
         Some("disabled") => false,
         Some("enabled") => true,
-        _ => body_thinking != Some(false),
+        _ => {
+            if effort_env
+                .map(str::trim)
+                .is_some_and(|s| s.eq_ignore_ascii_case("none"))
+            {
+                return false;
+            }
+            body_thinking != Some(false)
+        }
+    }
+}
+
+pub fn resolve_thinking_enabled(body_thinking: Option<bool>) -> bool {
+    let thinking_env = std::env::var("DEEPSEEK_THINKING").ok();
+    let effort_env = std::env::var("DEEPSEEK_REASONING_EFFORT").ok();
+    resolve_thinking_enabled_from(thinking_env.as_deref(), effort_env.as_deref(), body_thinking)
+}
+
+pub fn resolve_reasoning_effort_from(raw: Option<&str>) -> &'static str {
+    let clean = raw.unwrap_or("high").trim().to_ascii_lowercase();
+    match clean.as_str() {
+        "minimal" | "low" => "low",
+        "medium" | "high" | "xhigh" => "high",
+        "max" | "ultra" => "max",
+        _ => "high",
     }
 }
 
 pub fn resolve_reasoning_effort() -> &'static str {
-    let raw = std::env::var("DEEPSEEK_REASONING_EFFORT")
-        .unwrap_or_else(|_| "high".to_string())
-        .trim()
-        .to_ascii_lowercase();
-    match raw.as_str() {
-        "minimal" | "low" => "low",
-        "max" | "ultra" => "max",
-        _ => "high",
-    }
+    let raw = std::env::var("DEEPSEEK_REASONING_EFFORT").ok();
+    resolve_reasoning_effort_from(raw.as_deref())
 }
 
 pub async fn is_deepseek_key_valid(state: &AppState, base_url: &str, api_key: &str) -> bool {
@@ -184,4 +202,31 @@ pub fn merge_openai_tools(client_tools: Option<&Value>) -> Vec<Value> {
     }
 
     defs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deepseek_reasoning_effort_matches_official_mapping() {
+        assert_eq!(resolve_reasoning_effort_from(None), "high");
+        assert_eq!(resolve_reasoning_effort_from(Some("minimal")), "low");
+        assert_eq!(resolve_reasoning_effort_from(Some("low")), "low");
+        assert_eq!(resolve_reasoning_effort_from(Some("medium")), "high");
+        assert_eq!(resolve_reasoning_effort_from(Some("high")), "high");
+        assert_eq!(resolve_reasoning_effort_from(Some("xhigh")), "high");
+        assert_eq!(resolve_reasoning_effort_from(Some("max")), "max");
+        assert_eq!(resolve_reasoning_effort_from(Some("ultra")), "max");
+        assert_eq!(resolve_reasoning_effort_from(Some("unknown")), "high");
+    }
+
+    #[test]
+    fn deepseek_thinking_honors_none_effort_and_env_overrides() {
+        assert!(resolve_thinking_enabled_from(None, None, None));
+        assert!(!resolve_thinking_enabled_from(None, Some("none"), None));
+        assert!(resolve_thinking_enabled_from(Some("enabled"), Some("none"), Some(false)));
+        assert!(!resolve_thinking_enabled_from(Some("disabled"), Some("max"), Some(true)));
+        assert!(!resolve_thinking_enabled_from(None, Some("high"), Some(false)));
+    }
 }

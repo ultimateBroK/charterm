@@ -8,9 +8,9 @@ import {
 } from "./dynamic-context";
 import type { DeskSessionResponse } from "@/lib/desk/types";
 
-// Summer date → MT5 DST active (UTC+2 / Helsinki)
+// Summer date → MT5 DST active (EEST = UTC+3 / Helsinki)
 const SUMMER = new Date("2026-08-17T10:00:00.000Z");
-// Winter date → MT5 non-DST (UTC+3 / Moscow)
+// Winter date → MT5 non-DST (EET = UTC+2 / Helsinki)
 const WINTER = new Date("2026-01-15T10:00:00.000Z");
 
 describe("buildDynamicContext", () => {
@@ -21,18 +21,18 @@ describe("buildDynamicContext", () => {
     assert.match(out, /\[Thứ/);
   });
 
-  it("detects MT5 summer DST → UTC+2 (Helsinki)", () => {
+  it("detects MT5 summer DST → UTC+3 (EEST)", () => {
     const out = buildDynamicContext(SUMMER);
-    assert.match(out, /Giờ MT5 server hiện tại: .* UTC\+2 \(Mùa hè \/ DST\)/);
-    assert.match(out, /Để đổi MT5 → UTC: trừ 2h/);
-    assert.match(out, /Để đổi MT5 → UTC\+7: cộng 5h/);
+    assert.match(out, /Giờ MT5 server hiện tại: .* UTC\+3 \(Mùa hè \/ DST\)/);
+    assert.match(out, /Để đổi MT5 → UTC: trừ 3h/);
+    assert.match(out, /Để đổi MT5 → UTC\+7: cộng 4h/);
   });
 
-  it("detects MT5 winter non-DST → UTC+3 (Moscow)", () => {
+  it("detects MT5 winter non-DST → UTC+2 (EET)", () => {
     const out = buildDynamicContext(WINTER);
-    assert.match(out, /UTC\+3 \(Mùa đông \/ non-DST\)/);
-    assert.match(out, /trừ 3h/);
-    assert.match(out, /cộng 4h/);
+    assert.match(out, /UTC\+2 \(Mùa đông \/ non-DST\)/);
+    assert.match(out, /trừ 2h/);
+    assert.match(out, /cộng 5h/);
   });
 
   it("appends optional activeDeskLine / killzone / news / price-snapshot / client-system lines", () => {

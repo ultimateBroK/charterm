@@ -60,8 +60,10 @@ function runCheck() {
 
   section("Model defaults (product)");
   const model = process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
-  const effort = process.env.DEEPSEEK_REASONING_EFFORT ?? "max";
-  const thinking = process.env.DEEPSEEK_THINKING ?? "(client default: on)";
+  const rawEffort = (process.env.DEEPSEEK_REASONING_EFFORT ?? "high").trim().toLowerCase();
+  const validEfforts = new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]);
+  const effort = rawEffort || "high";
+  const thinking = process.env.DEEPSEEK_THINKING ?? (effort === "none" ? "(disabled via effort=none)" : "(client default: on)");
   ok(`model: ${model}`);
   ok(`reasoningEffort: ${effort}`);
   ok(`thinking env: ${thinking}`);
@@ -69,8 +71,8 @@ function runCheck() {
   if (model !== "deepseek-flash") {
     warn(`expected deepseek-flash for product default (got ${model})`);
   }
-  if (effort !== "max") {
-    warn(`product default reasoningEffort is max (got ${effort})`);
+  if (!validEfforts.has(effort)) {
+    warn(`unknown DEEPSEEK_REASONING_EFFORT "${effort}" — expected none|low|high|max (aliases: minimal, medium, xhigh, ultra)`);
   }
 
   section("Secrets hygiene");
@@ -149,7 +151,7 @@ function runDist() {
     },
     model: {
       id: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
-      reasoningEffort: process.env.DEEPSEEK_REASONING_EFFORT ?? "max",
+      reasoningEffort: process.env.DEEPSEEK_REASONING_EFFORT ?? "high",
       thinkingDefault: "enabled",
     },
     personalUse: true,
