@@ -1,8 +1,6 @@
 "use client";
 
-import ReactMarkdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { Streamdown, type Components } from "streamdown";
 import type { FC } from "react";
 
 export const MarkdownEmbeddedBlock: FC<{
@@ -11,13 +9,9 @@ export const MarkdownEmbeddedBlock: FC<{
 }> = ({ code, components }) => {
   return (
     <div className="aui-md-embedded-block my-1">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
-        components={components}
-      >
+      <Streamdown mode="static" components={components}>
         {code}
-      </ReactMarkdown>
+      </Streamdown>
     </div>
   );
 };
