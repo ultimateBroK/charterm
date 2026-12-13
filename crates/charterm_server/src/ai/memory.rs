@@ -444,7 +444,15 @@ pub fn get_symbol_memory_brief(state: &AppState, raw_symbol: &str) -> String {
 
 pub fn evaluate_trade_against_bars(trade: &TradeMemoryRecord, bars: &[CandleBar]) -> Option<&'static str> {
     let is_buy = trade.direction.eq_ignore_ascii_case("BUY");
+    let mut entry_filled = false;
     for bar in bars {
+        if !entry_filled {
+            if bar.low <= trade.entry_price && bar.high >= trade.entry_price {
+                entry_filled = true;
+            } else {
+                continue;
+            }
+        }
         if is_buy {
             if bar.low <= trade.stop_loss {
                 return Some("SL_HIT");
@@ -458,6 +466,13 @@ pub fn evaluate_trade_against_bars(trade: &TradeMemoryRecord, bars: &[CandleBar]
             }
             if bar.low <= trade.take_profit {
                 return Some("TP_HIT");
+            }
+        }
+    }
+    if !entry_filled {
+        if let Ok(created) = chrono::DateTime::parse_from_rfc3339(&trade.created_at) {
+            if chrono::Utc::now().timestamp_millis() - created.timestamp_millis() > 72 * 3_600_000 {
+                return Some("EXPIRED");
             }
         }
     }
@@ -522,7 +537,14 @@ pub async fn evaluate_pending_memories(state: &Arc<AppState>) -> Vec<TradeMemory
         let Some(outcome) = evaluate_trade_against_bars(&trade, &candles) else {
             continue;
         };
-        let (pnl_pips, pnl_rr, outcome_reason, lesson) = if outcome == "SL_HIT" {
+        let (pnl_pips, pnl_rr, outcome_reason, lesson) = if outcome == "EXPIRED" {
+            (
+                0.0,
+                0.0,
+                "Hết hạn chờ khớp (>72 giờ) mà giá chưa chạm Entry.".to_string(),
+                format!("Setup {} {} không khớp Entry trong 72h — đã tự động đóng trạng thái EXPIRED.", trade.direction, trade.symbol),
+            )
+        } else if outcome == "SL_HIT" {
             (
                 -risk_pips,
                 -1.0,
@@ -610,5 +632,16 @@ mod tests {
             volume: 100.0,
         }];
         assert_eq!(evaluate_trade_against_bars(&trade, &bars), Some("TP_HIT"));
+
+        // Unfilled BUY entry (price never touched 2650) must NOT mark TP_HIT
+        let unfilled_bars = vec![CandleBar {
+            timestamp: 1_797_120_900_000,
+            open: 2660.0,
+            high: 2670.0,
+            low: 2658.0,
+            close: 2668.0,
+            volume: 50.0,
+        }];
+        assert_eq!(evaluate_trade_against_bars(&trade, &unfilled_bars), None);
     }
 }

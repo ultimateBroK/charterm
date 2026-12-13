@@ -562,25 +562,49 @@ pub async fn run_market_playbook(state: &Arc<AppState>, args: Value) -> ToolExec
         };
     };
 
-    let report = run_playbook_pipeline(PlaybookPipelineInput {
-        symbol: symbol.clone(),
-        timeframe: tf.clone(),
-        htf_timeframe: htf_tf,
-        backtest_ltf_bars: if include_backtest { ltf.bars.clone() } else { Vec::new() },
-        backtest_htf_bars: if include_backtest { htf.bars.clone() } else { Vec::new() },
-        ltf_bars: ltf.bars,
-        htf_bars: htf.bars,
-        include_backtest,
-        execution_model: exec_model,
-        account_balance: balance,
-        risk_percent: risk_pct,
-        calendar_events: Vec::new(),
-        now_ms: Utc::now().timestamp_millis(),
-    });
+    let report = tokio::task::spawn_blocking(move || {
+        run_playbook_pipeline(PlaybookPipelineInput {
+            symbol: symbol.clone(),
+            timeframe: tf.clone(),
+            htf_timeframe: htf_tf,
+            backtest_ltf_bars: if include_backtest {
+                ltf.bars.clone()
+            } else {
+                Vec::new()
+            },
+            backtest_htf_bars: if include_backtest {
+                htf.bars.clone()
+            } else {
+                Vec::new()
+            },
+            ltf_bars: ltf.bars,
+            htf_bars: htf.bars,
+            include_backtest,
+            execution_model: exec_model,
+            account_balance: balance,
+            risk_percent: risk_pct,
+            calendar_events: Vec::new(),
+            now_ms: Utc::now().timestamp_millis(),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string());
+    let report = match report {
+        Ok(r) => r,
+        Err(e) => {
+            return ToolExecutionOutput {
+                ui_output: json!({ "error": e }),
+                model_text: format!("ERROR: {e}"),
+                is_error: true,
+            };
+        }
+    };
 
+    let symbol_label = report.symbol.clone();
+    let tf_label = report.timeframe.clone();
     let brief = if include_backtest {
         format!(
-            "Playbook Backtest {symbol} {tf}: {} lệnh | WinRate={:.1}% | PF={:.2} | NetR={:+.2}R",
+            "Playbook Backtest {symbol_label} {tf_label}: {} lệnh | WinRate={:.1}% | PF={:.2} | NetR={:+.2}R",
             report.backtest.total_trades,
             report.backtest.win_rate,
             report.backtest.profit_factor,
@@ -588,7 +612,7 @@ pub async fn run_market_playbook(state: &Arc<AppState>, args: Value) -> ToolExec
         )
     } else {
         format!(
-            "Playbook 2026 {symbol} {tf}: {} (grade {}) | Entry={} SL={} TP1={}",
+            "Playbook 2026 {symbol_label} {tf_label}: {} (grade {}) | Entry={} SL={} TP1={}",
             report.signal.stance,
             report.signal.scorecard.grade,
             report.signal.entry_price,
@@ -921,10 +945,23 @@ pub async fn run_market_calendar(state: &Arc<AppState>, args: Value) -> ToolExec
 fn find_charterm_news_binary() -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            for cand in [dir.join("charterm_news"), dir.join("../charterm_news")] {
+            for cand in [
+                dir.join("charterm_news"),
+                dir.join("target/release/charterm_news"),
+                dir.join("target/debug/charterm_news"),
+                dir.join("../charterm_news"),
+            ] {
                 if cand.is_file() {
                     return Some(cand);
                 }
+            }
+        }
+    }
+    if let Ok(path_var) = std::env::var("PATH") {
+        for p in std::env::split_paths(&path_var) {
+            let cand = p.join("charterm_news");
+            if cand.is_file() {
+                return Some(cand);
             }
         }
     }
@@ -953,6 +990,7 @@ pub async fn run_market_news(_state: &Arc<AppState>, args: Value) -> ToolExecuti
     };
 
     let mut cmd = Command::new(bin);
+    cmd.kill_on_drop(true);
     cmd.arg("--partition")
         .arg(partition)
         .arg("--category")

@@ -183,6 +183,7 @@ pub async fn post_chat(
             sse.push_str(&serde_json::to_string(&chunk).unwrap_or_default());
             sse.push_str("\n\n");
         }
+        sse.push_str("data: [DONE]\n\n");
         let mut resp = Response::new(Body::from(sse));
         *resp.status_mut() = StatusCode::OK;
         stream_response_headers(&mut resp, provider.as_str(), &model_id, true);

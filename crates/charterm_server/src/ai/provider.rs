@@ -117,7 +117,8 @@ pub fn resolve_reasoning_effort() -> &'static str {
 }
 
 pub async fn is_deepseek_key_valid(state: &AppState, base_url: &str, api_key: &str) -> bool {
-    let cache_key = format!("deepseek:{api_key}");
+    let clean_base = base_url.trim_end_matches('/');
+    let cache_key = format!("deepseek:{clean_base}:{api_key}");
     let now = now_ms();
     if let Some(&(ok, expires_at)) = state.ai_key_auth_cache.lock().get(&cache_key) {
         if expires_at > now {
@@ -125,7 +126,7 @@ pub async fn is_deepseek_key_valid(state: &AppState, base_url: &str, api_key: &s
         }
     }
 
-    let url = format!("{}/models", base_url.trim_end_matches('/'));
+    let url = format!("{clean_base}/models");
     let resp = state
         .http
         .get(&url)
@@ -139,10 +140,14 @@ pub async fn is_deepseek_key_valid(state: &AppState, base_url: &str, api_key: &s
     };
     let status = r.status().as_u16();
     let ok = status != 401 && status != 403;
-    state
-        .ai_key_auth_cache
-        .lock()
-        .insert(cache_key, (ok, now + CLIENT_KEY_AUTH_TTL_MS));
+    let mut cache = state.ai_key_auth_cache.lock();
+    if cache.len() >= 128 {
+        cache.retain(|_, (_, exp)| *exp > now);
+        if cache.len() >= 128 {
+            cache.clear();
+        }
+    }
+    cache.insert(cache_key, (ok, now + CLIENT_KEY_AUTH_TTL_MS));
     ok
 }
 

@@ -93,13 +93,38 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
         }
 
         if m.role == "assistant" {
-            let mut text_buf = Vec::new();
-            let mut tool_calls = Vec::new();
-            let mut tool_results = Vec::new();
+            let mut text_buf = Vec::<String>::new();
+            let mut pending_tool_calls = Vec::<Value>::new();
+            let mut pending_tool_results = Vec::<Value>::new();
+
+            let flush_tool_group = |out: &mut Vec<Value>,
+                                    tb: &mut Vec<String>,
+                                    tcs: &mut Vec<Value>,
+                                    trs: &mut Vec<Value>| {
+                if !tcs.is_empty() {
+                    let content = if tb.is_empty() {
+                        Value::Null
+                    } else {
+                        json!(std::mem::take(tb).join("\n"))
+                    };
+                    out.push(json!({
+                        "role": "assistant",
+                        "content": content,
+                        "tool_calls": std::mem::take(tcs),
+                    }));
+                    out.extend(std::mem::take(trs));
+                }
+            };
 
             for p in &m.parts {
                 let p_type = p["type"].as_str().unwrap_or("");
                 if p_type == "text" {
+                    flush_tool_group(
+                        &mut out,
+                        &mut text_buf,
+                        &mut pending_tool_calls,
+                        &mut pending_tool_results,
+                    );
                     if let Some(t) = p["text"].as_str() {
                         if !t.is_empty() {
                             text_buf.push(t.to_string());
@@ -111,7 +136,13 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
                 {
                     let tool_name = p["toolName"]
                         .as_str()
-                        .or_else(|| p_type.strip_prefix("tool-"))
+                        .or_else(|| {
+                            if p_type != "tool-invocation" && p_type != "dynamic-tool" {
+                                p_type.strip_prefix("tool-")
+                            } else {
+                                None
+                            }
+                        })
                         .unwrap_or("");
                     let call_id = p["toolCallId"].as_str().unwrap_or("");
                     if !tool_name.is_empty() && !call_id.is_empty() {
@@ -120,47 +151,55 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
                             .or_else(|| p.get("args"))
                             .map(|v| serde_json::to_string(v).unwrap_or_else(|_| "{}".into()))
                             .unwrap_or_else(|| "{}".into());
-                        tool_calls.push(json!({
-                            "id": call_id,
-                            "type": "function",
-                            "function": { "name": tool_name, "arguments": args_str }
-                        }));
-                        if let Some(res) = p.get("output").or_else(|| p.get("result")) {
-                            let content = if let Some(s) = res.as_str() {
+                        let result_content = if let Some(res) =
+                            p.get("output").or_else(|| p.get("result"))
+                        {
+                            if let Some(s) = res.as_str() {
                                 s.to_string()
                             } else {
                                 res["modelBrief"]
                                     .as_str()
                                     .or_else(|| res["summaryVi"].as_str())
                                     .map(str::to_string)
-                                    .unwrap_or_else(|| serde_json::to_string(res).unwrap_or_default())
-                            };
-                            tool_results.push(json!({
-                                "role": "tool",
-                                "tool_call_id": call_id,
-                                "content": content,
-                            }));
-                        }
+                                    .unwrap_or_else(|| {
+                                        serde_json::to_string(res).unwrap_or_default()
+                                    })
+                            }
+                        } else if let Some(err_txt) = p["errorText"].as_str() {
+                            format!("ERROR: {err_txt}")
+                        } else {
+                            "ERROR: tool output unavailable".to_string()
+                        };
+                        pending_tool_calls.push(json!({
+                            "id": call_id,
+                            "type": "function",
+                            "function": { "name": tool_name, "arguments": args_str }
+                        }));
+                        pending_tool_results.push(json!({
+                            "role": "tool",
+                            "tool_call_id": call_id,
+                            "content": result_content,
+                        }));
                     }
                 }
             }
 
-            if !tool_calls.is_empty() {
-                out.push(json!({
-                    "role": "assistant",
-                    "content": if text_buf.is_empty() { Value::Null } else { json!(text_buf.join("\n")) },
-                    "tool_calls": tool_calls,
-                }));
-                out.extend(tool_results);
+            flush_tool_group(
+                &mut out,
+                &mut text_buf,
+                &mut pending_tool_calls,
+                &mut pending_tool_results,
+            );
+
+            let text = if !text_buf.is_empty() {
+                text_buf.join("\n")
+            } else if out.last().is_some_and(|last| last["role"] == "tool") {
+                String::new()
             } else {
-                let text = if !text_buf.is_empty() {
-                    text_buf.join("\n")
-                } else {
-                    m.content.clone().unwrap_or_default()
-                };
-                if !text.is_empty() {
-                    out.push(json!({ "role": "assistant", "content": text }));
-                }
+                m.content.clone().unwrap_or_default()
+            };
+            if !text.is_empty() {
+                out.push(json!({ "role": "assistant", "content": text }));
             }
         }
     }
@@ -241,6 +280,10 @@ async fn emit(tx: &mpsc::Sender<Result<Bytes, Infallible>>, v: Value) -> bool {
     tx.send(Ok(sse_bytes(&v))).await.is_ok()
 }
 
+async fn emit_done(tx: &mpsc::Sender<Result<Bytes, Infallible>>) {
+    let _ = tx.send(Ok(Bytes::from_static(b"data: [DONE]\n\n"))).await;
+}
+
 pub fn spawn_openai_chat_loop(
     state: Arc<AppState>,
     cfg: ChatLoopConfig,
@@ -288,6 +331,7 @@ pub fn spawn_openai_chat_loop(
                 .http
                 .post(&completions_url)
                 .header("Authorization", format!("Bearer {}", cfg.api_key))
+                .timeout(std::time::Duration::from_secs(300))
                 .json(&body)
                 .send()
                 .await
@@ -303,6 +347,7 @@ pub fn spawn_openai_chat_loop(
                     let _ = emit(&tx, json!({ "type": "error", "errorText": msg })).await;
                     let _ = emit(&tx, json!({ "type": "finish-step" })).await;
                     let _ = emit(&tx, json!({ "type": "finish", "finishReason": "error" })).await;
+                    emit_done(&tx).await;
                     return;
                 }
             };
@@ -315,6 +360,7 @@ pub fn spawn_openai_chat_loop(
                 let _ = emit(&tx, json!({ "type": "error", "errorText": msg })).await;
                 let _ = emit(&tx, json!({ "type": "finish-step" })).await;
                 let _ = emit(&tx, json!({ "type": "finish", "finishReason": "error" })).await;
+                emit_done(&tx).await;
                 return;
             }
 
@@ -325,18 +371,35 @@ pub fn spawn_openai_chat_loop(
             let mut text_accum = String::new();
             let mut unwrapper = MarkdownStreamUnwrapper::new();
             let mut pending_calls: BTreeMap<usize, PendingToolCall> = BTreeMap::new();
-            let mut line_buf = String::new();
+            let mut raw_buf: Vec<u8> = Vec::new();
+            let mut stream_err: Option<String> = None;
 
             let mut byte_stream = resp.bytes_stream();
-            while let Some(chunk_res) = byte_stream.next().await {
-                let Ok(bytes) = chunk_res else {
-                    break;
-                };
-                line_buf.push_str(&String::from_utf8_lossy(&bytes));
+            loop {
+                let next_chunk = byte_stream.next().await;
+                let mut eof = false;
+                match next_chunk {
+                    Some(Ok(bytes)) => raw_buf.extend_from_slice(&bytes),
+                    Some(Err(e)) => {
+                        stream_err = Some(e.to_string());
+                        break;
+                    }
+                    None => eof = true,
+                }
 
-                while let Some(pos) = line_buf.find('\n') {
-                    let line = line_buf[..pos].trim_end_matches('\r').to_string();
-                    line_buf.drain(..=pos);
+                loop {
+                    let line_bytes: Vec<u8> =
+                        if let Some(pos) = raw_buf.iter().position(|b| *b == b'\n') {
+                            let drained: Vec<u8> = raw_buf.drain(..=pos).collect();
+                            drained[..drained.len() - 1].to_vec()
+                        } else if eof && !raw_buf.is_empty() {
+                            std::mem::take(&mut raw_buf)
+                        } else {
+                            break;
+                        };
+
+                    let line_owned = String::from_utf8_lossy(&line_bytes);
+                    let line = line_owned.trim_end_matches('\r');
                     let Some(data) = line.strip_prefix("data:") else {
                         continue;
                     };
@@ -359,45 +422,60 @@ pub fn spawn_openai_chat_loop(
                         if !rc.is_empty() {
                             if !reasoning_open {
                                 reasoning_open = true;
-                                let _ = emit(
+                                if !emit(
                                     &tx,
                                     json!({ "type": "reasoning-start", "id": reasoning_id }),
                                 )
-                                .await;
+                                .await
+                                {
+                                    return;
+                                }
                             }
-                            let _ = emit(
+                            if !emit(
                                 &tx,
                                 json!({ "type": "reasoning-delta", "id": reasoning_id, "delta": rc }),
                             )
-                            .await;
+                            .await
+                            {
+                                return;
+                            }
                         }
                     }
 
                     if let Some(tc) = delta["content"].as_str() {
                         if reasoning_open && !tc.is_empty() {
                             reasoning_open = false;
-                            let _ = emit(
+                            if !emit(
                                 &tx,
                                 json!({ "type": "reasoning-end", "id": reasoning_id }),
                             )
-                            .await;
+                            .await
+                            {
+                                return;
+                            }
                         }
                         if let Some(clean_delta) = unwrapper.push(tc) {
                             if !clean_delta.is_empty() {
                                 if !text_open {
                                     text_open = true;
-                                    let _ = emit(
+                                    if !emit(
                                         &tx,
                                         json!({ "type": "text-start", "id": text_id }),
                                     )
-                                    .await;
+                                    .await
+                                    {
+                                        return;
+                                    }
                                 }
                                 text_accum.push_str(&clean_delta);
-                                let _ = emit(
+                                if !emit(
                                     &tx,
                                     json!({ "type": "text-delta", "id": text_id, "delta": clean_delta }),
                                 )
-                                .await;
+                                .await
+                                {
+                                    return;
+                                }
                             }
                         }
                     }
@@ -421,7 +499,7 @@ pub fn spawn_openai_chat_loop(
                             }
                             if !entry.started_emitted && !entry.name.is_empty() {
                                 entry.started_emitted = true;
-                                let _ = emit(
+                                if !emit(
                                     &tx,
                                     json!({
                                         "type": "tool-input-start",
@@ -429,12 +507,15 @@ pub fn spawn_openai_chat_loop(
                                         "toolName": entry.name,
                                     }),
                                 )
-                                .await;
+                                .await
+                                {
+                                    return;
+                                }
                             }
                             if let Some(arg_delta) = call["function"]["arguments"].as_str() {
                                 if !arg_delta.is_empty() {
                                     entry.arguments.push_str(arg_delta);
-                                    let _ = emit(
+                                    if !emit(
                                         &tx,
                                         json!({
                                             "type": "tool-input-delta",
@@ -442,38 +523,61 @@ pub fn spawn_openai_chat_loop(
                                             "inputTextDelta": arg_delta,
                                         }),
                                     )
-                                    .await;
+                                    .await
+                                    {
+                                        return;
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
+                if eof {
+                    break;
+                }
             }
 
-            if reasoning_open {
-                let _ = emit(&tx, json!({ "type": "reasoning-end", "id": reasoning_id })).await;
+            if reasoning_open && !emit(&tx, json!({ "type": "reasoning-end", "id": reasoning_id })).await {
+                return;
             }
             if let Some(tail) = unwrapper.finish() {
                 if !tail.is_empty() {
                     if !text_open {
                         text_open = true;
-                        let _ = emit(&tx, json!({ "type": "text-start", "id": text_id })).await;
+                        if !emit(&tx, json!({ "type": "text-start", "id": text_id })).await {
+                            return;
+                        }
                     }
                     text_accum.push_str(&tail);
-                    let _ = emit(
+                    if !emit(
                         &tx,
                         json!({ "type": "text-delta", "id": text_id, "delta": tail }),
                     )
-                    .await;
+                    .await
+                    {
+                        return;
+                    }
                 }
             }
-            if text_open {
-                let _ = emit(&tx, json!({ "type": "text-end", "id": text_id })).await;
+            if text_open && !emit(&tx, json!({ "type": "text-end", "id": text_id })).await {
+                return;
+            }
+
+            if let Some(raw_err) = stream_err {
+                let msg =
+                    translate_stream_error(&raw_err, cfg.provider, cfg.key_source, cfg.is_vi);
+                let _ = emit(&tx, json!({ "type": "error", "errorText": msg })).await;
+                let _ = emit(&tx, json!({ "type": "finish-step" })).await;
+                let _ = emit(&tx, json!({ "type": "finish", "finishReason": "error" })).await;
+                emit_done(&tx).await;
+                return;
             }
 
             if pending_calls.is_empty() {
                 let _ = emit(&tx, json!({ "type": "finish-step" })).await;
                 let _ = emit(&tx, json!({ "type": "finish", "finishReason": "stop" })).await;
+                emit_done(&tx).await;
                 return;
             }
 
@@ -554,7 +658,9 @@ pub fn spawn_openai_chat_loop(
                 }));
             }
 
-            let _ = emit(&tx, json!({ "type": "finish-step" })).await;
+            if !emit(&tx, json!({ "type": "finish-step" })).await {
+                return;
+            }
             if has_frontend_only_tool || step + 1 >= MAX_TOOL_STEPS {
                 let reason = if has_frontend_only_tool {
                     "tool-calls"
@@ -562,6 +668,7 @@ pub fn spawn_openai_chat_loop(
                     "length"
                 };
                 let _ = emit(&tx, json!({ "type": "finish", "finishReason": reason })).await;
+                emit_done(&tx).await;
                 return;
             }
         }

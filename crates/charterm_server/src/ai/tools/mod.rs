@@ -428,5 +428,13 @@ mod tests {
         .await;
         assert!(!rec.is_error);
         assert_eq!(rec.ui_output["kind"], "trade_memory_recorded");
+
+        let bad_sz = execute_server_tool(
+            &st,
+            "account_size",
+            json!({ "symbol": "XAUUSD", "entryPrice": 2650.0, "slPrice": 2650.0 }),
+        )
+        .await;
+        assert!(bad_sz.is_error, "entry == sl must fail validation");
     }
 }

@@ -248,6 +248,22 @@ pub async fn run_account_size(state: &Arc<AppState>, args: Value) -> ToolExecuti
     for (idx, sc) in scenarios.iter().enumerate() {
         let entry = sc["entryPrice"].as_f64().unwrap_or(0.0);
         let sl = sc["slPrice"].as_f64().unwrap_or(0.0);
+        if !entry.is_finite()
+            || !sl.is_finite()
+            || entry <= 0.0
+            || sl <= 0.0
+            || (entry - sl).abs() < 1e-12
+        {
+            let msg = format!(
+                "Invalid scenario {}: entryPrice ({entry}) and slPrice ({sl}) must be positive and distinct.",
+                idx + 1
+            );
+            return ToolExecutionOutput {
+                ui_output: json!({ "error": msg }),
+                model_text: format!("ERROR: {msg}"),
+                is_error: true,
+            };
+        }
         let r_pct = sc["riskPercent"].as_f64().unwrap_or(default_risk_pct);
         let r_usd = sc["riskAmountUsd"]
             .as_f64()
@@ -491,7 +507,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
                 return true;
             }
             let ts = parse_any_ts_ms(&h.close_time);
-            ts == 0 || ts >= cutoff_ms
+            ts > 0 && ts >= cutoff_ms
         })
         .collect();
 
@@ -828,12 +844,27 @@ pub async fn run_trade_memory(state: &Arc<AppState>, args: Value) -> ToolExecuti
         }
         "evaluate" => {
             let evaluated_rows = evaluate_pending_memories(state).await;
-            let wins = evaluated_rows.iter().filter(|m| m.status == "TP_HIT").count();
-            let losses = evaluated_rows.iter().filter(|m| m.status == "SL_HIT").count();
-            let expired = evaluated_rows.iter().filter(|m| m.status == "EXPIRED").count();
-            let total_eval = evaluated_rows.len();
+            let filtered: Vec<_> = evaluated_rows
+                .iter()
+                .filter(|m| m.symbol.eq_ignore_ascii_case(&sym))
+                .cloned()
+                .collect();
+            let target = if filtered.is_empty() {
+                &evaluated_rows
+            } else {
+                &filtered
+            };
+            let wins = target.iter().filter(|m| m.status == "TP_HIT").count();
+            let losses = target.iter().filter(|m| m.status == "SL_HIT").count();
+            let expired = target.iter().filter(|m| m.status == "EXPIRED").count();
+            let total_eval = target.len();
+            let scope_label = if filtered.is_empty() {
+                "tất cả cặp".to_string()
+            } else {
+                sym.clone()
+            };
             let text = format!(
-                "Đã đối soát {total_eval} lệnh pending cho {sym}: Wins={wins}, Losses={losses}, Expired={expired}."
+                "Đã đối soát {total_eval} lệnh pending ({scope_label}): Wins={wins}, Losses={losses}, Expired={expired}."
             );
             ToolExecutionOutput {
                 ui_output: json!({

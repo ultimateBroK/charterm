@@ -304,4 +304,76 @@ async fn chat_route_handles_auth_slash_fallback_multistep_tools_and_frontend_too
     let chunks5 = parse_sse_chunks(&b5);
     assert!(chunks5.iter().any(|c| c["type"] == "tool-input-available" && c["toolName"] == "render_widget"));
     assert!(!chunks5.iter().any(|c| c["type"] == "tool-output-error"));
+    assert!(b5.contains("data: [DONE]"));
+}
+
+#[tokio::test]
+async fn chat_route_preserves_split_utf8_and_multiturn_tool_order() {
+    use axum::body::Body;
+    use futures_util::stream;
+    use charterm_server::ai::loop_runner::ui_messages_to_openai;
+    use charterm_server::ai::sanitizer::ChatUiMessage;
+
+    // 1. Multi-byte UTF-8 'ă' and '🟢' split across chunk boundary
+    async fn mock_split_utf8() -> Response {
+        let frame1 = "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Tăng 🟢\"}}]}\n\n".as_bytes().to_vec();
+        let split_at = frame1
+            .windows("Tăng".len())
+            .position(|w| w == "Tăng".as_bytes())
+            .unwrap()
+            + 2; // right inside multi-byte 'ă'
+        let (part_a, part_b) = frame1.split_at(split_at);
+        let done = b"data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n".to_vec();
+        let body = Body::from_stream(stream::iter(vec![
+            Ok::<_, std::io::Error>(axum::body::Bytes::from(part_a.to_vec())),
+            Ok(axum::body::Bytes::from(part_b.to_vec())),
+            Ok(axum::body::Bytes::from(done)),
+        ]));
+        (
+            StatusCode::OK,
+            [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+            body,
+        )
+            .into_response()
+    }
+
+    let app = Router::new().route("/chat/completions", post(mock_split_utf8));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let (base, _st) = spawn_charterm(format!("http://{addr}"), Some("sk-valid".into()));
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let resp = client
+        .post(format!("{base}/api/chat"))
+        .json(&json!({
+            "messages": [{ "id": "u1", "role": "user", "parts": [{ "type": "text", "text": "hi" }] }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    let body_txt = resp.text().await.unwrap();
+    let chunks = parse_sse_chunks(&body_txt);
+    let txt: String = chunks
+        .iter()
+        .filter(|c| c["type"] == "text-delta")
+        .filter_map(|c| c["delta"].as_str())
+        .collect();
+    assert_eq!(txt, "Tăng 🟢");
+    assert!(!txt.contains('\u{FFFD}'));
+
+    // 2. Multi-turn ui_messages_to_openai ordering & tool-error synthesis
+    let mapped = ui_messages_to_openai(&[ChatUiMessage {
+        id: "a1".into(),
+        role: "assistant".into(),
+        content: None,
+        parts: vec![
+            json!({ "type": "tool-invocation", "toolName": "market_scan", "toolCallId": "c1", "state": "output-error", "input": {}, "errorText": "timeout" }),
+            json!({ "type": "step-start" }),
+            json!({ "type": "text", "text": "Final answer" }),
+        ],
+    }]);
+    let roles: Vec<&str> = mapped.iter().filter_map(|m| m["role"].as_str()).collect();
+    assert_eq!(roles, vec!["system", "assistant", "tool", "assistant"]);
+    assert_eq!(mapped[3]["content"], "Final answer");
 }
