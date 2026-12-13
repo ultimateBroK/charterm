@@ -91,6 +91,7 @@ pub struct AppState {
     pub propr_config_path: PathBuf,
     pub propr_api_base_override: Option<String>,
     pub propr_cache: Mutex<Option<serde_json::Value>>,
+    pub propr_ws: Arc<crate::propr::ws_hub::ProprWsHub>,
     pub telegram_api_base: String,
     pub telegram_recent_dispatches: Mutex<HashMap<String, (i64, i64)>>,
 }
@@ -142,6 +143,7 @@ impl AppState {
             propr_config_path,
             propr_api_base_override: None,
             propr_cache: Mutex::new(None),
+            propr_ws: Arc::new(crate::propr::ws_hub::ProprWsHub::new()),
             telegram_api_base: "https://api.telegram.org".to_string(),
             telegram_recent_dispatches: Mutex::new(HashMap::new()),
         }

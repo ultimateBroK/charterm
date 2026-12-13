@@ -4,6 +4,7 @@ pub mod gate;
 pub mod http;
 pub mod market;
 pub mod mt5;
+pub mod propr;
 pub mod routes;
 pub mod state;
 pub mod telegram;
@@ -144,6 +145,22 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/api/gate/history", get(routes::gate::get_gate_history))
         .route("/api/gate/telegram-report", post(routes::gate::post_gate_telegram_report))
+        .route("/api/propr/account", get(routes::propr::get_propr_account))
+        .route(
+            "/api/propr/config",
+            get(routes::propr::get_propr_config).post(routes::propr::post_propr_config),
+        )
+        .route(
+            "/api/propr/margin-config",
+            get(routes::propr::get_propr_margin_config).put(routes::propr::put_propr_margin_config),
+        )
+        .route(
+            "/api/propr/orders",
+            post(routes::propr::post_propr_orders)
+                .delete(routes::propr::delete_propr_orders)
+                .put(routes::propr::put_propr_orders),
+        )
+        .route("/api/propr/stream", get(routes::propr::get_propr_stream))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)
