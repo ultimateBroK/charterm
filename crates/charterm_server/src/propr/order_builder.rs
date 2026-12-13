@@ -160,6 +160,7 @@ pub fn build_propr_order_batch(
     time_in_force: Option<&str>,
     reduce_only: bool,
     close_position: bool,
+    position_side_override: Option<&str>,
     position_id: Option<&str>,
     conditional_legs: &[ProprConditionalLegInput],
 ) -> Result<ProprOrderBatchPayload, String> {
@@ -171,12 +172,18 @@ pub fn build_propr_order_batch(
         return Err("Order quantity must be greater than zero.".into());
     }
     let preset = resolve_propr_asset(symbol);
-    let pos_side = if reduce_only {
-        if side == "sell" { "long" } else { "short" }
-    } else if side == "buy" {
-        "long"
-    } else {
-        "short"
+    let pos_side = match position_side_override {
+        Some("long") => "long",
+        Some("short") => "short",
+        _ => {
+            if reduce_only {
+                if side == "sell" { "long" } else { "short" }
+            } else if side == "buy" {
+                "long"
+            } else {
+                "short"
+            }
+        }
     };
 
     let price_dec = (preset.price_decimals + 2).max(2);
@@ -325,12 +332,12 @@ mod tests {
             quantity: 0.05,
         }];
         assert!(build_propr_order_batch(
-            "acc1", "XAUUSD", "market", "sell", 0.05, None, None, None, true, false, None, &legs
+            "acc1", "XAUUSD", "market", "sell", 0.05, None, None, None, true, false, None, None, &legs
         )
         .is_err());
 
         let batch = build_propr_order_batch(
-            "acc1", "XAUUSD", "chase", "buy", 0.05, None, Some(2650.0), None, false, false, None, &legs
+            "acc1", "XAUUSD", "chase", "buy", 0.05, None, Some(2650.0), None, false, false, None, None, &legs
         )
         .unwrap();
         assert!(batch.order_group_id.is_some());

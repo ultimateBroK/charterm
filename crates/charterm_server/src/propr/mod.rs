@@ -486,7 +486,36 @@ pub fn build_curl_config_stdin(
     if let Some(b) = body_json {
         lines.push("header = \"Content-Type: application/json\"".to_string());
         lines.push(format!(
-            "data = \"{}\"",
+            "data-binary = \"{}\"",
+            escape_curl_config_value(&b.to_string())
+        ));
+    } else if method.eq_ignore_ascii_case("POST") {
+        lines.push("header = \"Content-Length: 0\"".to_string());
+    }
+    lines.push(String::new());
+    lines.join("\n")
+}
+
+pub fn build_public_curl_config_stdin(
+    url: &str,
+    method: &str,
+    body_json: Option<&Value>,
+) -> String {
+    let marker = "__PROPR_HTTP_CODE__:";
+    let mut lines = vec![
+        format!("url = \"{}\"", escape_curl_config_value(url)),
+        format!("request = \"{}\"", escape_curl_config_value(method)),
+        "silent".to_string(),
+        "show-error".to_string(),
+        "max-time = 10".to_string(),
+        format!("write-out = \"\\n{marker}%{{http_code}}\""),
+        "header = \"Accept: application/json\"".to_string(),
+        "header = \"Accept-Language: en\"".to_string(),
+    ];
+    if let Some(b) = body_json {
+        lines.push("header = \"Content-Type: application/json\"".to_string());
+        lines.push(format!(
+            "data-binary = \"{}\"",
             escape_curl_config_value(&b.to_string())
         ));
     }
@@ -494,14 +523,8 @@ pub fn build_curl_config_stdin(
     lines.join("\n")
 }
 
-async fn curl_fallback_fetch(
-    url: &str,
-    method: &str,
-    creds: &ProprCredentials,
-    body_json: Option<&Value>,
-) -> Result<(u16, String), ProprApiError> {
+async fn curl_raw_fetch(cfg_stdin: String) -> Result<(u16, String), ProprApiError> {
     let marker = "__PROPR_HTTP_CODE__:";
-    let cfg_stdin = build_curl_config_stdin(url, method, creds, body_json);
     let mut cmd = tokio::process::Command::new("curl");
     cmd.args(["--config", "-"])
         .stdin(Stdio::piped())
@@ -537,6 +560,100 @@ async fn curl_fallback_fetch(
         }
     };
     Ok((code, body_txt))
+}
+
+async fn curl_fallback_fetch(
+    url: &str,
+    method: &str,
+    creds: &ProprCredentials,
+    body_json: Option<&Value>,
+) -> Result<(u16, String), ProprApiError> {
+    curl_raw_fetch(build_curl_config_stdin(url, method, creds, body_json)).await
+}
+
+pub async fn fetch_public_json_resilient(
+    state: &AppState,
+    url: &str,
+    method: &str,
+    body_json: Option<&Value>,
+) -> Option<Value> {
+    let host_key = extract_host_key(url);
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let prefer_curl = state
+        .propr_prefer_curl_hosts
+        .lock()
+        .get(&host_key)
+        .copied()
+        .is_some_and(|exp| exp > now_ms);
+    if prefer_curl {
+        let (st, txt) = curl_raw_fetch(build_public_curl_config_stdin(url, method, body_json))
+            .await
+            .ok()?;
+        if (200..300).contains(&st) {
+            return serde_json::from_str::<Value>(&txt).ok();
+        }
+        return None;
+    }
+
+    let m = reqwest::Method::from_bytes(method.as_bytes()).unwrap_or(reqwest::Method::GET);
+    let mut req = state
+        .http
+        .request(m, url)
+        .header("Accept", "application/json")
+        .timeout(Duration::from_secs(8));
+    if let Some(b) = body_json {
+        req = req.json(b);
+    }
+    match req.send().await {
+        Ok(resp) => {
+            let st = resp.status().as_u16();
+            let ct = resp
+                .headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_string();
+            let srv = resp
+                .headers()
+                .get("server")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_string();
+            let txt = resp.text().await.unwrap_or_default();
+            if (200..300).contains(&st) {
+                return serde_json::from_str::<Value>(&txt).ok();
+            }
+            if url.starts_with("https://") && is_cloudflare_html_challenge(st, &ct, &srv, &txt) {
+                let (cst, ctxt) =
+                    curl_raw_fetch(build_public_curl_config_stdin(url, method, body_json))
+                        .await
+                        .ok()?;
+                if (200..300).contains(&cst) {
+                    state
+                        .propr_prefer_curl_hosts
+                        .lock()
+                        .insert(host_key, now_ms + PREFER_CURL_TTL_MS);
+                    return serde_json::from_str::<Value>(&ctxt).ok();
+                }
+            }
+            None
+        }
+        Err(_) if url.starts_with("https://") => {
+            let (cst, ctxt) =
+                curl_raw_fetch(build_public_curl_config_stdin(url, method, body_json))
+                    .await
+                    .ok()?;
+            if (200..300).contains(&cst) {
+                state
+                    .propr_prefer_curl_hosts
+                    .lock()
+                    .insert(host_key, now_ms + PREFER_CURL_TTL_MS);
+                return serde_json::from_str::<Value>(&ctxt).ok();
+            }
+            None
+        }
+        Err(_) => None,
+    }
 }
 
 fn extract_host_key(url: &str) -> String {
@@ -635,16 +752,37 @@ pub async fn propr_request(
                     }
                 }
                 Err(e) => {
-                    last_err = ProprApiError {
-                        status: 502,
-                        code: Some("NETWORK_ERROR".into()),
-                        message: e.to_string(),
-                    };
-                    if is_idempotent && attempt + 1 < max_attempts {
-                        tokio::time::sleep(Duration::from_millis(200)).await;
-                        continue;
+                    if url.starts_with("https://") {
+                        if let Ok((st, txt)) = curl_fallback_fetch(&url, method, creds, body_json).await {
+                            state.propr_prefer_curl_hosts.lock().insert(
+                                host_key.clone(),
+                                chrono::Utc::now().timestamp_millis() + PREFER_CURL_TTL_MS,
+                            );
+                            (st, txt)
+                        } else {
+                            last_err = ProprApiError {
+                                status: 502,
+                                code: Some("NETWORK_ERROR".into()),
+                                message: e.to_string(),
+                            };
+                            if is_idempotent && attempt + 1 < max_attempts {
+                                tokio::time::sleep(Duration::from_millis(200)).await;
+                                continue;
+                            }
+                            return Err(last_err);
+                        }
+                    } else {
+                        last_err = ProprApiError {
+                            status: 502,
+                            code: Some("NETWORK_ERROR".into()),
+                            message: e.to_string(),
+                        };
+                        if is_idempotent && attempt + 1 < max_attempts {
+                            tokio::time::sleep(Duration::from_millis(200)).await;
+                            continue;
+                        }
+                        return Err(last_err);
                     }
-                    return Err(last_err);
                 }
             }
         };
@@ -706,8 +844,7 @@ pub async fn fetch_propr_live_mark(state: &AppState, symbol: &str) -> Option<f64
     } else {
         json!({ "type": "allMids" })
     };
-    let resp = state.http.post(url).json(&payload).send().await.ok()?;
-    let val: Value = resp.json().await.ok()?;
+    let val = fetch_public_json_resilient(state, &url, "POST", Some(&payload)).await?;
     val.get(&coin)
         .or_else(|| val.get(&base))
         .and_then(|v| {
@@ -762,30 +899,19 @@ pub async fn fetch_hyperliquid_klines(
         .as_deref()
         .map(|b| format!("{}/__hl_info", b.trim_end_matches('/')))
         .unwrap_or_else(|| HYPERLIQUID_INFO_URL.to_string());
-    let resp = state
-        .http
-        .post(url)
-        .header("Content-Type", "application/json")
-        .header("Accept", "application/json")
-        .timeout(Duration::from_secs(8))
-        .json(&json!({
-            "type": "candleSnapshot",
-            "req": {
-                "coin": coin,
-                "interval": interval,
-                "startTime": start_ms,
-                "endTime": end_ms,
-            }
-        }))
-        .send()
+    let payload = json!({
+        "type": "candleSnapshot",
+        "req": {
+            "coin": coin,
+            "interval": interval,
+            "startTime": start_ms,
+            "endTime": end_ms,
+        }
+    });
+    let val = fetch_public_json_resilient(state, &url, "POST", Some(&payload))
         .await
-        .map_err(|e| format!("Hyperliquid candleSnapshot request failed: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("Hyperliquid candleSnapshot HTTP {}", resp.status()));
-    }
-    let arr: Vec<Value> = resp
-        .json()
-        .await
+        .ok_or_else(|| "Hyperliquid candleSnapshot request failed".to_string())?;
+    let arr: Vec<Value> = serde_json::from_value(val)
         .map_err(|e| format!("Hyperliquid candleSnapshot parse failed: {e}"))?;
 
     let mut bars = Vec::with_capacity(arr.len());
@@ -840,16 +966,8 @@ pub async fn fetch_propr_asset_trading_meta(state: &AppState, asset_or_symbol: &
         .map(|b| format!("{}/__universe/config", b.trim_end_matches('/')))
         .unwrap_or_else(|| PROPR_UNIVERSE_CONFIG_URL.to_string());
 
-    if let Ok(resp) = state
-        .http
-        .get(url)
-        .header("Accept", "application/json")
-        .send()
-        .await
-    {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<Value>().await {
-                if let Some(arr) = val.get("data").and_then(|v| v.as_array()) {
+    if let Some(val) = fetch_public_json_resilient(state, &url, "GET", None).await {
+        if let Some(arr) = val.get("data").and_then(|v| v.as_array()) {
                     let mut map_obj = serde_json::Map::new();
                     for item in arr {
                         let Some(asset) = item.get("asset").and_then(|a| a.as_str()) else {
@@ -885,8 +1003,6 @@ pub async fn fetch_propr_asset_trading_meta(state: &AppState, asset_or_symbol: &
                     *state.propr_universe_cache.lock() =
                         Some((now + UNIVERSE_META_TTL_MS, map_val));
                     return res;
-                }
-            }
         }
     }
 
@@ -1704,5 +1820,18 @@ mod tests {
         let cfg = build_curl_config_stdin("https://api.propr.xyz/v1/users/me", "GET", &creds, None);
         assert!(cfg.contains("header = \"X-API-Key: pk_live_secret_xyz\""));
         assert!(cfg.contains("header = \"X-Builder-Code: bld_123\""));
+
+        let post_empty = build_curl_config_stdin(
+            "https://api.propr.xyz/v1/accounts/acc/orders/ord/cancel",
+            "POST",
+            &creds,
+            None,
+        );
+        assert!(post_empty.contains("header = \"Content-Length: 0\""));
+
+        let payload = json!({ "type": "allMids" });
+        let pub_cfg =
+            build_public_curl_config_stdin("https://api.hyperliquid.xyz/info", "POST", Some(&payload));
+        assert!(pub_cfg.contains("data-binary = \"{\\\"type\\\":\\\"allMids\\\"}\""));
     }
 }

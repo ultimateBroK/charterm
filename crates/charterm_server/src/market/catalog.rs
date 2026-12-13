@@ -570,51 +570,7 @@ fn propr_icon_url(provider_symbol: &str) -> String {
 }
 
 async fn fetch_propr_universe_config(state: &AppState, cfg_url: &str) -> Option<Value> {
-    let resp = state
-        .http
-        .get(cfg_url)
-        .header("Accept", "application/json")
-        .timeout(Duration::from_secs(8))
-        .send()
-        .await
-        .ok()?;
-    let st = resp.status().as_u16();
-    let ct = resp
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-    let srv = resp
-        .headers()
-        .get("server")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
-    let txt = resp.text().await.unwrap_or_default();
-    if (200..300).contains(&st) {
-        return serde_json::from_str::<Value>(&txt).ok();
-    }
-    if state.propr_api_base_override.is_none()
-        && crate::propr::is_cloudflare_html_challenge(st, &ct, &srv, &txt)
-    {
-        let out = tokio::process::Command::new("curl")
-            .args([
-                "-fsSL",
-                "--max-time",
-                "8",
-                "-H",
-                "Accept: application/json",
-                cfg_url,
-            ])
-            .output()
-            .await
-            .ok()?;
-        if out.status.success() {
-            return serde_json::from_slice::<Value>(&out.stdout).ok();
-        }
-    }
-    None
+    crate::propr::fetch_public_json_resilient(state, cfg_url, "GET", None).await
 }
 
 async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
@@ -629,43 +585,27 @@ async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
         .map(|b| format!("{}/__universe/config", b.trim_end_matches('/')))
         .unwrap_or_else(|| PROPR_UNIVERSE_CONFIG_URL.to_string());
 
-    let (xyz_res, main_res, cfg_val) = tokio::join!(
-        state
-            .http
-            .post(&hl_url)
-            .json(&json!({ "type": "meta", "dex": "xyz" }))
-            .timeout(Duration::from_secs(8))
-            .send(),
-        state
-            .http
-            .post(&hl_url)
-            .json(&json!({ "type": "meta" }))
-            .timeout(Duration::from_secs(8))
-            .send(),
+    let xyz_payload = json!({ "type": "meta", "dex": "xyz" });
+    let main_payload = json!({ "type": "meta" });
+    let (xyz_val, main_val, cfg_val) = tokio::join!(
+        crate::propr::fetch_public_json_resilient(state, &hl_url, "POST", Some(&xyz_payload)),
+        crate::propr::fetch_public_json_resilient(state, &hl_url, "POST", Some(&main_payload)),
         fetch_propr_universe_config(state, &cfg_url),
     );
 
-    let mut xyz_universe = Vec::new();
-    if let Ok(resp) = xyz_res {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<Value>().await {
-                if let Some(arr) = val.get("universe").and_then(|v| v.as_array()) {
-                    xyz_universe = arr.clone();
-                }
-            }
-        }
-    }
+    let xyz_universe = xyz_val
+        .as_ref()
+        .and_then(|val| val.get("universe"))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
 
-    let mut main_universe = Vec::new();
-    if let Ok(resp) = main_res {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<Value>().await {
-                if let Some(arr) = val.get("universe").and_then(|v| v.as_array()) {
-                    main_universe = arr.clone();
-                }
-            }
-        }
-    }
+    let main_universe = main_val
+        .as_ref()
+        .and_then(|val| val.get("universe"))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
 
     let mut has_whitelist = false;
     let mut whitelisted = HashSet::new();

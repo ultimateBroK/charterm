@@ -72,6 +72,7 @@ pub struct ProprCreateOrdersBody {
     pub time_in_force: Option<String>,
     pub reduce_only: Option<bool>,
     pub close_position: Option<bool>,
+    pub position_side: Option<String>,
     pub position_id: Option<String>,
     pub conditional_legs: Option<Vec<ProprConditionalLegInput>>,
 }
@@ -437,6 +438,7 @@ pub async fn post_propr_orders(
         body.time_in_force.as_deref(),
         body.reduce_only.unwrap_or(false),
         body.close_position.unwrap_or(false),
+        body.position_side.as_deref(),
         body.position_id.as_deref(),
         &legs,
     ) {
