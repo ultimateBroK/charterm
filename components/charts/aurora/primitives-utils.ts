@@ -317,8 +317,11 @@ export function findTimeBounds(
   return [Math.max(0, startIdx - 2), Math.min(n - 1, endIdx + 2)];
 }
 
-export const LINE_CHART_LOD_SPACING_PX = 2.6;
+export const ZOOMED_OUT_DENSITY_SPACING_PX = 2.6;
+export const LINE_CHART_LOD_SPACING_PX = ZOOMED_OUT_DENSITY_SPACING_PX;
 
-export function shouldRenderZoomedOutLineChart(candleSpacing: number): boolean {
-  return Number.isFinite(candleSpacing) && candleSpacing > 0 && candleSpacing < LINE_CHART_LOD_SPACING_PX;
+export function isZoomedOutBarDensity(candleSpacing: number): boolean {
+  return Number.isFinite(candleSpacing) && candleSpacing > 0 && candleSpacing < ZOOMED_OUT_DENSITY_SPACING_PX;
 }
+
+export const shouldRenderZoomedOutLineChart = isZoomedOutBarDensity;

@@ -3,6 +3,8 @@ export {
   colorToRgba,
   drawArrowhead,
   renderGrid,
+  ZOOMED_OUT_DENSITY_SPACING_PX,
+  isZoomedOutBarDensity,
   LINE_CHART_LOD_SPACING_PX,
   shouldRenderZoomedOutLineChart,
 } from "./primitives-utils";

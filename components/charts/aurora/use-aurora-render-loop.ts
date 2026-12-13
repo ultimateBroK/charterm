@@ -90,8 +90,6 @@ import {
   renderSegments,
   renderSubPanes,
   renderTimelineMarks,
-  renderZoomedOutLineChart,
-  shouldRenderZoomedOutLineChart,
   type RenderedTimelineMarkHit,
 } from "./primitives-renderer";
 import {
@@ -283,27 +281,22 @@ export function useAuroraRenderLoop(
 
     const candleSpacing = Math.max(0.5, plotWidth / Math.max(1, vp.logicalRange.to - vp.logicalRange.from));
     const candleWidth = candleSpacing >= 3 ? Math.max(2, candleSpacing * 0.72) : Math.max(1, candleSpacing * 0.78);
-    const isZoomedOutLineMode = shouldRenderZoomedOutLineChart(candleSpacing);
 
-    // 1. Render Candlesticks (or clear WebGL canvas when zoomed out into Line Chart LOD mode)
+    // 1. Render Candlesticks directly via WebGL2 (even when zoomed out — never auto-switch to line chart)
     const glPipeline = glPipelineRef.current;
     if (isWebGLSupported && glPipeline) {
-      if (isZoomedOutLineMode) {
-        glPipeline.clear(plotWidth, totalPlotH, dpr);
-      } else {
-        glPipeline.render({
-          logicalRange: vp.logicalRange,
-          priceRange: vp.priceRange,
-          plotWidth,
-          plotHeight: totalPlotH,
-          dpr,
-          candleWidth,
-          wickWidth: 1.0,
-          cornerRadius: (theme.borderWidth ?? 0) > 0 ? 0.0 : 1.5,
-          borderWidth: theme.borderWidth ?? 0,
-          theme,
-        });
-      }
+      glPipeline.render({
+        logicalRange: vp.logicalRange,
+        priceRange: vp.priceRange,
+        plotWidth,
+        plotHeight: totalPlotH,
+        dpr,
+        candleWidth,
+        wickWidth: 1.0,
+        cornerRadius: (theme.borderWidth ?? 0) > 0 ? 0.0 : 1.5,
+        borderWidth: theme.borderWidth ?? 0,
+        theme,
+      });
     }
 
     // Compute axis ticks once per frame and share between grid and axes
@@ -389,18 +382,8 @@ export function useAuroraRenderLoop(
         ctx.scale(canvasDpr, canvasDpr);
         ctx.clearRect(0, 0, clearW, clearH);
 
-        // Zoomed-out Line Chart LOD or Fallback Candles if WebGL2 is unavailable
-        if (isZoomedOutLineMode) {
-          renderZoomedOutLineChart(
-            ctx,
-            layout.buffer,
-            layout.count,
-            vp,
-            theme,
-            totalPlotH,
-            { fastPass: isFastPass },
-          );
-        } else if (!isWebGLSupported || !glPipeline) {
+        // Fallback Candles if WebGL2 is unavailable
+        if (!isWebGLSupported || !glPipeline) {
           renderFallbackCandles(
             ctx,
             layout.buffer,
