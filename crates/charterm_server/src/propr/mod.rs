@@ -896,7 +896,7 @@ pub async fn fetch_hyperliquid_klines(
     let tf = crate::market::schedule::normalize_timeframe(timeframe);
     let interval = hl_interval(&tf);
     let step_ms = crate::market::schedule::timeframe_ms(&tf).max(60_000);
-    let count = count.clamp(50, 2000);
+    let count = count.clamp(50, 5000);
     let end_ms = before_ts
         .map(|b| (b - 1).max(0))
         .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());

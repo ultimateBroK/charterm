@@ -112,7 +112,7 @@ impl GateRestClient {
         to_ms: Option<i64>,
         limit: usize,
     ) -> Result<Vec<CandleBar>, String> {
-        self.fetch_klines_with_chunks(symbol, timeframe, from_ms, to_ms, limit, 8)
+        self.fetch_klines_with_chunks(symbol, timeframe, from_ms, to_ms, limit, 12)
             .await
     }
 
@@ -153,11 +153,9 @@ impl GateRestClient {
                 let span_ms = step_ms.saturating_mul(max_bars_per_chunk);
                 if t - f > span_ms {
                     let chunk_budget = max_chunks.max(1);
-                    let mut all = Vec::new();
+                    let mut windows = Vec::new();
                     let mut cursor_end = t;
-                    let mut fetched_chunks = 0usize;
-                    let mut last_err: Option<String> = None;
-                    while cursor_end > f && fetched_chunks < chunk_budget {
+                    while cursor_end > f && windows.len() < chunk_budget {
                         let chunk_start = (cursor_end - span_ms).max(f);
                         if market_type == GateMarketType::TradFi
                             && chunk_is_hard_closed(&info.symbol, chunk_start, cursor_end, step_ms)
@@ -165,42 +163,54 @@ impl GateRestClient {
                             cursor_end = chunk_start;
                             continue;
                         }
-                        fetched_chunks += 1;
-                        let chunk_res = if market_type == GateMarketType::Spot {
-                            self.fetch_spot_klines(
-                                &gate_sym,
-                                &tf,
-                                Some(chunk_start),
-                                Some(cursor_end),
-                                limit,
-                            )
-                            .await
-                        } else {
-                            self.fetch_tradfi_klines(
-                                &info.symbol,
-                                &gate_sym,
-                                &tf,
-                                Some(chunk_start),
-                                Some(cursor_end),
-                                limit,
-                            )
-                            .await
-                        };
-                        match chunk_res {
-                            Ok(chunk) => {
-                                all.extend(chunk);
-                                if limit > 0 && all.len() >= limit {
-                                    break;
+                        windows.push((chunk_start, cursor_end));
+                        cursor_end = chunk_start;
+                    }
+
+                    let mut all = Vec::new();
+                    let mut last_err: Option<String> = None;
+                    for batch in windows.chunks(3) {
+                        let futs = batch.iter().map(|&(chunk_start, chunk_end)| {
+                            let gate_sym_ref = &gate_sym;
+                            let tf_ref = &tf;
+                            let sym_ref = &info.symbol;
+                            async move {
+                                if market_type == GateMarketType::Spot {
+                                    self.fetch_spot_klines(
+                                        gate_sym_ref,
+                                        tf_ref,
+                                        Some(chunk_start),
+                                        Some(chunk_end),
+                                        limit,
+                                    )
+                                    .await
+                                } else {
+                                    self.fetch_tradfi_klines(
+                                        sym_ref,
+                                        gate_sym_ref,
+                                        tf_ref,
+                                        Some(chunk_start),
+                                        Some(chunk_end),
+                                        limit,
+                                    )
+                                    .await
                                 }
                             }
-                            Err(e) => {
-                                last_err = Some(e);
-                                if !all.is_empty() {
-                                    break;
+                        });
+                        let results = futures_util::future::join_all(futs).await;
+                        let mut batch_had_err = false;
+                        for res in results {
+                            match res {
+                                Ok(chunk) => all.extend(chunk),
+                                Err(e) => {
+                                    last_err = Some(e);
+                                    batch_had_err = true;
                                 }
                             }
                         }
-                        cursor_end = chunk_start;
+                        if (limit > 0 && all.len() >= limit) || (batch_had_err && !all.is_empty()) {
+                            break;
+                        }
                     }
                     if all.is_empty() {
                         if let Some(err) = last_err {

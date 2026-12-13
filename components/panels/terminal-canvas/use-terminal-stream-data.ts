@@ -15,6 +15,30 @@ import {
   type LiveCandle,
 } from "@/lib/forex/candle-aggregator";
 import type { ForexDataSource } from "@/lib/forex/data-source";
+import { INITIAL_SERIES_LIMIT } from "@/lib/desk/defaults";
+
+export const MAX_PREPENDED_BARS = 48_500;
+export const OLDER_PAGE_LIMIT = 2_000;
+
+export function mergePrependedCandles(
+  prev: TradingCandle[],
+  incoming: TradingCandle[],
+  maxBars: number = MAX_PREPENDED_BARS,
+): { merged: TradingCandle[]; reachedCap: boolean } {
+  const existingTimes = new Set(prev.map((c) => c.time));
+  const fresh = incoming.filter((c) => !existingTimes.has(c.time));
+  const merged = [...fresh, ...prev].sort((a, b) => a.time - b.time);
+  if (merged.length > maxBars) {
+    return {
+      merged: merged.slice(merged.length - maxBars),
+      reachedCap: true,
+    };
+  }
+  return {
+    merged,
+    reachedCap: merged.length >= maxBars,
+  };
+}
 
 export interface UseTerminalStreamDataOptions {
   symbol: string;
@@ -307,7 +331,7 @@ export function useTerminalStreamData({
           : 900_000;
 
   const queryClient = useQueryClient();
-  const seriesUrl = `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}&source=${dataSource}`;
+  const seriesUrl = `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}&source=${dataSource}&limit=${INITIAL_SERIES_LIMIT}`;
   const {
     data: seriesData,
     loading: chartLoading,
@@ -401,19 +425,26 @@ export function useTerminalStreamData({
     };
   }, [triggerSeriesRefetch]);
 
-  const MAX_PREPENDED_BARS = 10_000;
   const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const exhaustedBeforeSecRef = useRef<number | null>(null);
+  const prependedCountRef = useRef<number>(0);
+  const reachedCapRef = useRef<boolean>(false);
+  const consecutiveOlderFailuresRef = useRef<number>(0);
 
   useEffect(() => {
     setPrependedCandles([]);
     exhaustedBeforeSecRef.current = null;
+    prependedCountRef.current = 0;
+    reachedCapRef.current = false;
+    consecutiveOlderFailuresRef.current = 0;
   }, [symbol, timeframe, dataSource]);
 
   const handleLoadOlderCandles = useCallback(
     async (earliestTimeSec: number) => {
-      if (isLoadingOlder) return;
+      if (isLoadingOlder || reachedCapRef.current || prependedCountRef.current >= MAX_PREPENDED_BARS) {
+        return;
+      }
       if (
         exhaustedBeforeSecRef.current !== null &&
         earliestTimeSec <= exhaustedBeforeSecRef.current
@@ -423,14 +454,30 @@ export function useTerminalStreamData({
       setIsLoadingOlder(true);
       try {
         const beforeTs = toUnixMillis(earliestTimeSec);
+        const remaining = MAX_PREPENDED_BARS - prependedCountRef.current;
+        const reqLimit = Math.min(OLDER_PAGE_LIMIT, Math.max(20, remaining));
         const res = await fetch(
-          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=500&source=${dataSource}`,
+          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=${reqLimit}&candlesOnly=1&source=${dataSource}`,
         );
         if (!res.ok) {
+          consecutiveOlderFailuresRef.current += 1;
+          if (res.status === 400 || consecutiveOlderFailuresRef.current >= 3) {
+            exhaustedBeforeSecRef.current = earliestTimeSec;
+          }
+          return;
+        }
+        consecutiveOlderFailuresRef.current = 0;
+        const json: unknown = await res.json();
+        const jsonSource =
+          json && typeof json === "object" && "source" in json && typeof json.source === "string"
+            ? json.source
+            : null;
+        const baseFamily = getSourceFamily(seriesData?.source);
+        const pageFamily = getSourceFamily(jsonSource);
+        if (baseFamily && pageFamily && baseFamily !== pageFamily) {
           exhaustedBeforeSecRef.current = earliestTimeSec;
           return;
         }
-        const json: unknown = await res.json();
         let incomingRaw: unknown[] | undefined;
         if (json && typeof json === "object" && "candle" in json) {
           const candle = json.candle;
@@ -487,12 +534,10 @@ export function useTerminalStreamData({
           if (incoming.length > 0 && incoming.some((c) => c.time < earliestTimeSec)) {
             exhaustedBeforeSecRef.current = null;
             setPrependedCandles((prev) => {
-              const existingTimes = new Set(prev.map((c) => c.time));
-              const fresh = incoming.filter((c) => !existingTimes.has(c.time));
-              const merged = [...fresh, ...prev].sort((a, b) => a.time - b.time);
-              return merged.length > MAX_PREPENDED_BARS
-                ? merged.slice(merged.length - MAX_PREPENDED_BARS)
-                : merged;
+              const { merged, reachedCap } = mergePrependedCandles(prev, incoming, MAX_PREPENDED_BARS);
+              prependedCountRef.current = merged.length;
+              reachedCapRef.current = reachedCap;
+              return merged;
             });
           } else {
             exhaustedBeforeSecRef.current = earliestTimeSec;
@@ -501,12 +546,15 @@ export function useTerminalStreamData({
           exhaustedBeforeSecRef.current = earliestTimeSec;
         }
       } catch {
-        // Silent catch for background history pagination
+        consecutiveOlderFailuresRef.current += 1;
+        if (consecutiveOlderFailuresRef.current >= 3) {
+          exhaustedBeforeSecRef.current = earliestTimeSec;
+        }
       } finally {
         setIsLoadingOlder(false);
       }
     },
-    [symbol, timeframe, dataSource, isLoadingOlder],
+    [symbol, timeframe, dataSource, isLoadingOlder, seriesData?.source],
   );
 
   const baseCandles = useMemo((): TradingCandle[] => {

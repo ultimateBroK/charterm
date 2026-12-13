@@ -517,6 +517,37 @@ impl Mt5McpClient {
         to_ms: i64,
         limit: usize,
     ) -> Vec<CandleBar> {
+        self.fetch_mt5_klines_internal(endpoint, api_key, symbol, timeframe, from_ms, to_ms, limit, false)
+            .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn fetch_mt5_klines_before(
+        &self,
+        endpoint: &str,
+        api_key: &str,
+        symbol: &str,
+        timeframe: &str,
+        from_ms: i64,
+        before_ms: i64,
+        limit: usize,
+    ) -> Vec<CandleBar> {
+        self.fetch_mt5_klines_internal(endpoint, api_key, symbol, timeframe, from_ms, before_ms, limit, true)
+            .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn fetch_mt5_klines_internal(
+        &self,
+        endpoint: &str,
+        api_key: &str,
+        symbol: &str,
+        timeframe: &str,
+        from_ms: i64,
+        to_ms: i64,
+        limit: usize,
+        strict_before: bool,
+    ) -> Vec<CandleBar> {
         let broker_symbol = self.resolve_broker_symbol(endpoint, api_key, symbol).await;
         let tf = normalize_timeframe(timeframe);
         let period = match tf.as_str() {
@@ -546,7 +577,8 @@ impl Mt5McpClient {
         let from_iso = chrono::DateTime::from_timestamp_millis(lo + offset_ms)
             .map(|d| d.to_rfc3339())
             .unwrap_or_default();
-        let to_iso = chrono::DateTime::from_timestamp_millis(hi + offset_ms + step_ms * 4)
+        let end_pad = if strict_before { 0 } else { step_ms * 4 };
+        let to_iso = chrono::DateTime::from_timestamp_millis(hi + offset_ms + end_pad)
             .map(|d| d.to_rfc3339())
             .unwrap_or_default();
         let args = serde_json::json!({
@@ -556,8 +588,9 @@ impl Mt5McpClient {
             "datetime_to": to_iso,
             "limit": limit.max(50),
         });
+        let timeout_ms = if limit >= 1000 { 8000 } else { 4000 };
         let Ok(raw) = self
-            .call_tool(endpoint, api_key, "get_chart_history", args, 4000)
+            .call_tool(endpoint, api_key, "get_chart_history", args, timeout_ms)
             .await
         else {
             return Vec::new();
@@ -578,6 +611,9 @@ impl Mt5McpClient {
                 0
             };
             if ts <= 0 {
+                continue;
+            }
+            if strict_before && ts >= hi {
                 continue;
             }
             let o = val_f64(&b["open"]);

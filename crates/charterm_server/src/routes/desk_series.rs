@@ -26,6 +26,7 @@ pub struct DeskSeriesQuery {
     pub source: Option<String>,
     pub refresh: Option<String>,
     pub bypass_cache: Option<String>,
+    pub candles_only: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -81,13 +82,28 @@ pub struct DeskSeriesResponse {
     pub source: String,
     pub snapshot: DeskSeriesSnapshot,
     pub candle: CandleChartPayload,
-    pub indicators: DeskSeriesIndicators,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indicators: Option<DeskSeriesIndicators>,
     pub fetched_at: String,
 }
 
 pub fn build_series_response(series: ForexSeriesData) -> DeskSeriesResponse {
-    let indicators =
-        build_desk_series_indicators(&series.bars, &series.timeframe, series.decimals);
+    build_series_response_with_options(series, false)
+}
+
+pub fn build_series_response_with_options(
+    series: ForexSeriesData,
+    candles_only: bool,
+) -> DeskSeriesResponse {
+    let indicators = if candles_only {
+        None
+    } else {
+        Some(build_desk_series_indicators(
+            &series.bars,
+            &series.timeframe,
+            series.decimals,
+        ))
+    };
     let data = series
         .bars
         .iter()
@@ -161,6 +177,7 @@ pub async fn get_desk_series(
     let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
         || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"))
         || no_cache_hdr;
+    let candles_only = matches!(q.candles_only.as_deref(), Some("1") | Some("true"));
     let source = q
         .source
         .filter(|s| !s.trim().is_empty())
@@ -181,7 +198,7 @@ pub async fn get_desk_series(
     .await
     {
         Ok(series) => {
-            let body = build_series_response(series);
+            let body = build_series_response_with_options(series, candles_only);
             let mut resp = (StatusCode::OK, Json(body)).into_response();
             resp.headers_mut().insert(
                 axum::http::header::CACHE_CONTROL,

@@ -63,4 +63,21 @@ async fn desk_series_returns_snapshot_candles_and_gate6_safe_indicators() {
     assert!(body["indicators"]["sr"]["levels"].is_array());
     assert!(body["indicators"]["suite"]["vwap"]["vwap"].is_array());
     assert!(body["indicators"]["suite"]["ema"]["ema89"].is_array());
+
+    // candlesOnly=1 omits heavy indicators payload while returning full paginated candles
+    let older_resp = reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .unwrap()
+        .get(format!(
+            "http://{addr}/api/desk/series?symbol=XAUUSD&tf=h1&beforeTs={}&limit=2000&candlesOnly=1",
+            now
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(older_resp.status(), reqwest::StatusCode::OK);
+    let older_body: serde_json::Value = older_resp.json().await.unwrap();
+    assert!(older_body.get("indicators").is_none());
+    assert!(older_body["candle"]["data"].as_array().unwrap().len() >= 100);
 }

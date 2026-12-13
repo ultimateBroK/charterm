@@ -344,4 +344,56 @@ async fn refreshes_latest_bars_even_when_sqlite_has_30_plus_bars_and_routes_prop
     .unwrap();
     assert_eq!(propr_series.source, "propr");
     assert!((propr_series.bars.last().unwrap().close - 3742.5).abs() < 1e-6);
+
+    // 4. Propr historical pagination reads cached 'propr' bars from CandleDb without mixing 'gate'
+    // Use 24/7 BTCUSD so test runs deterministically regardless of weekend FX/Gold close.
+    let old_ts = cur_hour_ms - 10 * hour_ms;
+    let propr_hist: Vec<CandleBar> = (0..5)
+        .map(|i| CandleBar {
+            timestamp: old_ts + i * hour_ms,
+            open: 88650.0 + i as f64,
+            high: 88655.0 + i as f64,
+            low: 88648.0 + i as f64,
+            close: 88652.0 + i as f64,
+            volume: 20.0,
+        })
+        .collect();
+    state
+        .candle_db
+        .save_candles_batch_for_source("BTCUSD", "h1", "propr", &propr_hist, now_ms)
+        .unwrap();
+    // Write different prices at identical timestamps under 'gate'
+    let gate_hist: Vec<CandleBar> = (0..5)
+        .map(|i| CandleBar {
+            timestamp: old_ts + i * hour_ms,
+            open: 3100.0,
+            high: 3105.0,
+            low: 3095.0,
+            close: 3102.0,
+            volume: 10.0,
+        })
+        .collect();
+    state
+        .candle_db
+        .save_candles_batch_for_source("BTCUSD", "h1", "gate", &gate_hist, now_ms)
+        .unwrap();
+
+    let propr_older = fetch_forex_series_for_state(
+        &state,
+        FetchSeriesParams {
+            symbol: "BTCUSD".to_string(),
+            timeframe: "h1".to_string(),
+            lookback_days: None,
+            limit: Some(5),
+            before_ts: Some(old_ts + 5 * hour_ms),
+            source: Some("propr".to_string()),
+            bypass_cache: true,
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(propr_older.source, "propr");
+    assert_eq!(propr_older.bars.len(), 5);
+    assert!(propr_older.bars.iter().any(|b| b.timestamp == old_ts && (b.close - 88652.0).abs() < 1e-6));
+    assert!(!propr_older.bars.iter().any(|b| (b.close - 3102.0).abs() < 1e-6));
 }

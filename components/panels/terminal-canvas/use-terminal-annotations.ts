@@ -173,14 +173,22 @@ export function useTerminalAnnotations({
     return out;
   }, [indicatorCandles]);
 
+  // Bound heavy structural overlays (SMC / Sweeps / Killzones / Pivot / ORB) to recent 5,000 bars
+  // so scrolling to 50,000 candles keeps the main thread responsive.
+  const MAX_HEAVY_ANNOTATION_BARS = 5_000;
+  const heavySuiteBars = useMemo(
+    () => (suiteBars.length > MAX_HEAVY_ANNOTATION_BARS ? suiteBars.slice(-MAX_HEAVY_ANNOTATION_BARS) : suiteBars),
+    [suiteBars],
+  );
+
   // Structural bar signature changes only on bar open/close or history prepend — never on intra-bar price ticks
   const structuralBarSig =
     indicatorCandles.length > 0
       ? `${indicatorCandles.length}:${indicatorCandles[0]!.time}:${indicatorCandles[indicatorCandles.length - 2]?.time ?? 0}:${indicatorCandles[indicatorCandles.length - 1]!.time}`
       : "0";
 
-  const latestSuiteBarsRef = useRef(suiteBars);
-  latestSuiteBarsRef.current = suiteBars;
+  const latestSuiteBarsRef = useRef(heavySuiteBars);
+  latestSuiteBarsRef.current = heavySuiteBars;
   const latestCandlesRef = useRef(indicatorCandles);
   latestCandlesRef.current = indicatorCandles;
 
@@ -282,7 +290,11 @@ export function useTerminalAnnotations({
       return basePivot;
     }
 
-    const ohlcBars = curCandles.map((c) => ({
+    const boundedCandles =
+      curCandles.length > MAX_HEAVY_ANNOTATION_BARS
+        ? curCandles.slice(-MAX_HEAVY_ANNOTATION_BARS)
+        : curCandles;
+    const ohlcBars = boundedCandles.map((c) => ({
       timestamp: toUnixSeconds(c.time) * 1000,
       open: c.open,
       high: c.high,
@@ -377,14 +389,14 @@ export function useTerminalAnnotations({
       : Boolean(liveCandle && !liveCandle.isClosed);
 
   const liquiditySweeps: LiquiditySweepResult | null = useMemo(() => {
-    if (!indicators.liq || suiteBars.length < 6) return null;
+    if (!indicators.liq || heavySuiteBars.length < 6) return null;
     const kz =
       effectiveSuite?.killzones && effectiveSuite.killzones.length > 0
         ? effectiveSuite.killzones
-        : computeIctKillzones(suiteBars, { maxSessions: 12 });
-    const htf = effectiveSuite?.htf ?? computeHtfLevels(suiteBars);
+        : computeIctKillzones(heavySuiteBars, { maxSessions: 12 });
+    const htf = effectiveSuite?.htf ?? computeHtfLevels(heavySuiteBars);
 
-    return computeLiquiditySweeps(suiteBars, {
+    return computeLiquiditySweeps(heavySuiteBars, {
       timeframe,
       ...(indicatorParams.liq.swingLen > 0 ? { swingLen: indicatorParams.liq.swingLen } : {}),
       maxPoolsPerSide: indicatorParams.liq.maxPoolsPerSide,
@@ -400,7 +412,7 @@ export function useTerminalAnnotations({
     indicatorParams.liq.swingLen,
     indicatorParams.liq.maxPoolsPerSide,
     indicatorParams.liq.maxSweptEvents,
-    suiteBars,
+    heavySuiteBars,
     effectiveSuite?.killzones,
     effectiveSuite?.htf,
     timeframe,
@@ -445,8 +457,12 @@ export function useTerminalAnnotations({
 
   const orbIndicator = useMemo(() => {
     if (!indicators.orb_fvg) return null;
+    const orbCandles =
+      indicatorCandles.length > MAX_HEAVY_ANNOTATION_BARS
+        ? indicatorCandles.slice(-MAX_HEAVY_ANNOTATION_BARS)
+        : indicatorCandles;
     return buildOrbChartIndicator({
-      candles: indicatorCandles,
+      candles: orbCandles,
       symbol,
       timeframe,
       decimals,

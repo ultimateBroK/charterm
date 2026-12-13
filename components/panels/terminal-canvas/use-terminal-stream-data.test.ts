@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import {
+  INITIAL_SERIES_LIMIT,
+} from "@/lib/desk/defaults";
+import {
+  MAX_PREPENDED_BARS,
+  mergePrependedCandles,
   normalizeBaseCandles,
   reconcileLiveStreamCandles,
   type BufferedLiveCandle,
@@ -187,5 +192,29 @@ describe("use-terminal-stream-data candle continuity", () => {
     expect(res.candles[0]!.low).toBe(3632.8);
     expect(res.candles[0]!.close).toBe(3635.5);
     expect(res.nextSameBarOverlay).toBeNull();
+  });
+
+  it("mergePrependedCandles supports 50k total budget and preserves contiguous older bars without gaps", () => {
+    expect(INITIAL_SERIES_LIMIT + MAX_PREPENDED_BARS).toBe(50_000);
+
+    const makeBar = (t: number) => ({
+      time: t,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100.5,
+    });
+    const prev = [makeBar(1000), makeBar(1060), makeBar(1120)];
+    const incoming = [makeBar(820), makeBar(880), makeBar(940), makeBar(1000)];
+
+    // When within cap, deduplicates overlap and keeps chronological order
+    const r1 = mergePrependedCandles(prev, incoming, 10);
+    expect(r1.reachedCap).toBe(false);
+    expect(r1.merged.map((c) => c.time)).toEqual([820, 880, 940, 1000, 1060, 1120]);
+
+    // When capped, preserves newest contiguous bars adjacent to base series and flags reachedCap
+    const r2 = mergePrependedCandles(prev, incoming, 4);
+    expect(r2.reachedCap).toBe(true);
+    expect(r2.merged.map((c) => c.time)).toEqual([940, 1000, 1060, 1120]);
   });
 });

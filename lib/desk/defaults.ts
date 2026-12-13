@@ -13,6 +13,8 @@ export const MAX_WATCHLIST = 8;
 
 export const DEFAULT_WATCHLIST_TF: ForexTimeframe = "h1";
 export const DEFAULT_ANALYZE_TF: ForexTimeframe = "h1";
+/** Initial bar count requested by the trading terminal chart */
+export const INITIAL_SERIES_LIMIT = 1500;
 /** Analyze / pin / deep-links default to gold */
 export const DEFAULT_ANALYZE_SYMBOL: ForexSymbol = DEFAULT_FOCUS_SYMBOL;
 

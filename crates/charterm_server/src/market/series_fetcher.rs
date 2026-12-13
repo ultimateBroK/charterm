@@ -232,8 +232,13 @@ async fn fetch_gate_klines_resampled(
     limit: usize,
 ) -> Result<Vec<CandleBar>, String> {
     if let Some((base_tf, mult)) = resample_source_tf(tf) {
+        let req_limit = if from_ms.is_some() && to_ms.is_some() {
+            limit.saturating_mul(mult)
+        } else {
+            limit.saturating_mul(mult).min(1000)
+        };
         let base_bars = gate
-            .fetch_klines(symbol, base_tf, from_ms, to_ms, (limit * mult).min(1000))
+            .fetch_klines(symbol, base_tf, from_ms, to_ms, req_limit)
             .await?;
         let mut aggregated = aggregate_bars(&base_bars, tf, Some(symbol));
         if aggregated.len() > 1 && !base_bars.is_empty() && base_bars[0].timestamp > aggregated[0].timestamp {
@@ -278,16 +283,15 @@ pub async fn fetch_forex_series_for_state(
     params.symbol = symbol.clone();
 
     let tf = normalize_timeframe(&params.timeframe);
-    let lookback_days = params
-        .lookback_days
-        .unwrap_or_else(|| default_lookback_days(&tf))
-        .clamp(1, 3650);
+    let explicit_lookback = params.lookback_days.map(|d| d.clamp(1, 3650));
+    let lookback_days = explicit_lookback.unwrap_or_else(|| default_lookback_days(&tf));
     let limit = params.limit.unwrap_or(500).clamp(20, 5000);
     let now = now_ms();
     let end_ms = params.before_ts.unwrap_or(now);
+    let step_ms = timeframe_ms(&tf).max(60_000);
     let start_ms = end_ms - lookback_days * 86_400_000;
 
-    // 1. Explicit Propr (Hyperliquid candleSnapshot + live mark)
+    // 1. Explicit Propr (Hyperliquid candleSnapshot + live mark + CandleDb 'propr' cache)
     if norm_src == "propr" && resolve_hyperliquid_coin_strict(&symbol).is_some() {
         let propr_key = format!(
             "series:propr:{}:{}:{}:{}",
@@ -304,29 +308,131 @@ pub async fn fetch_forex_series_for_state(
                 }
             }
         }
+        if let Some(before_ts) = params.before_ts {
+            let mut bars = state
+                .candle_db
+                .query_historical_candles_for_source(
+                    &QueryCandlesFilter {
+                        symbol: &symbol,
+                        timeframe: &tf,
+                        from_ts: None,
+                        to_ts: None,
+                        before_ts: Some(before_ts),
+                        limit: Some(limit),
+                        now_ms: now,
+                    },
+                    Some("propr"),
+                )
+                .unwrap_or_default();
+            let mut was_cached = bars.len() >= limit;
+            if bars.len() < limit {
+                if let Ok(fetched) = crate::propr::fetch_hyperliquid_klines(
+                    state,
+                    &symbol,
+                    &tf,
+                    5000,
+                    Some(before_ts),
+                )
+                .await
+                {
+                    if !fetched.is_empty() {
+                        let _ = state.candle_db.save_candles_batch_for_source(
+                            &symbol,
+                            &tf,
+                            "propr",
+                            &fetched,
+                            now,
+                        );
+                        let requeried = state
+                            .candle_db
+                            .query_historical_candles_for_source(
+                                &QueryCandlesFilter {
+                                    symbol: &symbol,
+                                    timeframe: &tf,
+                                    from_ts: None,
+                                    to_ts: None,
+                                    before_ts: Some(before_ts),
+                                    limit: Some(limit),
+                                    now_ms: now,
+                                },
+                                Some("propr"),
+                            )
+                            .unwrap_or_default();
+                        if !requeried.is_empty() {
+                            bars = requeried;
+                            was_cached = false;
+                        } else if bars.is_empty() {
+                            bars = if fetched.len() > limit {
+                                fetched[fetched.len() - limit..].to_vec()
+                            } else {
+                                fetched
+                            };
+                            was_cached = false;
+                        }
+                    }
+                }
+            }
+            if !bars.is_empty() {
+                let data = build_series_payload(&symbol, &tf, "propr", bars, was_cached, start_ms, end_ms);
+                if let Ok(v) = serde_json::to_value(&data) {
+                    state.forex_cache.set(propr_key, v, 6 * 3_600_000);
+                }
+                return Ok(data);
+            }
+            return Err(format!("No older Propr candles available for {symbol} {tf}"));
+        }
+
         if let Ok(mut bars) = crate::propr::fetch_hyperliquid_klines(
             state,
             &symbol,
             &tf,
             limit,
-            params.before_ts,
+            None,
         )
         .await
         {
             if !bars.is_empty() {
-                if params.before_ts.is_none() {
-                    if let Some(live_px) = crate::propr::fetch_propr_live_mark(state, &symbol).await {
-                        overlay_live_price(&mut bars, live_px, &tf, &symbol, now);
+                if let Some(live_px) = crate::propr::fetch_propr_live_mark(state, &symbol).await {
+                    overlay_live_price(&mut bars, live_px, &tf, &symbol, now);
+                }
+                let _ = state.candle_db.save_candles_batch_for_source(
+                    &symbol,
+                    &tf,
+                    "propr",
+                    &bars,
+                    now,
+                );
+                if bars.len() < limit && explicit_lookback.is_none() {
+                    let latest_bar = bars.last().cloned();
+                    let requeried = state
+                        .candle_db
+                        .query_historical_candles_for_source(
+                            &QueryCandlesFilter {
+                                symbol: &symbol,
+                                timeframe: &tf,
+                                from_ts: None,
+                                to_ts: latest_bar.as_ref().map(|b| b.timestamp),
+                                before_ts: None,
+                                limit: Some(limit),
+                                now_ms: now,
+                            },
+                            Some("propr"),
+                        )
+                        .unwrap_or_default();
+                    if requeried.len() > bars.len() {
+                        bars = requeried;
+                        if let Some(lb) = latest_bar {
+                            if let Some(last) = bars.last_mut() {
+                                if last.timestamp == lb.timestamp {
+                                    *last = lb;
+                                }
+                            }
+                        }
                     }
                 }
                 let data = build_series_payload(&symbol, &tf, "propr", bars, false, start_ms, end_ms);
-                let ttl = if params.before_ts.is_some() {
-                    6 * 3_600_000
-                } else {
-                    8_000
-                };
                 if let Ok(v) = serde_json::to_value(&data) {
-                    state.forex_cache.set(propr_key, v, ttl);
+                    state.forex_cache.set(propr_key, v, 8_000);
                 }
                 return Ok(data);
             }
@@ -352,32 +458,144 @@ pub async fn fetch_forex_series_for_state(
                 }
             }
         }
-        if let Some((ep, key)) = state.mt5_worker.active_endpoint() {
+        let mt5_lookback_ms = if explicit_lookback.is_some() {
+            lookback_days * 86_400_000
+        } else {
+            ((step_ms as f64) * (limit as f64) * 2.5)
+                .max((lookback_days * 86_400_000) as f64)
+                .max(60.0 * 86_400_000.0)
+                .min(10.0 * 365.0 * 86_400_000.0) as i64
+        };
+        let mt5_start_ms = end_ms - mt5_lookback_ms;
+
+        if let Some(before_ts) = params.before_ts {
+            let mut bars = state
+                .candle_db
+                .query_historical_candles_for_source(
+                    &QueryCandlesFilter {
+                        symbol: &symbol,
+                        timeframe: &tf,
+                        from_ts: None,
+                        to_ts: None,
+                        before_ts: Some(before_ts),
+                        limit: Some(limit),
+                        now_ms: now,
+                    },
+                    Some("mt5"),
+                )
+                .unwrap_or_default();
+            let mut was_cached = bars.len() >= limit;
+            if bars.len() < limit {
+                if let Some((ep, key)) = state.mt5_worker.active_endpoint() {
+                    let fetched = state
+                        .mt5_worker
+                        .mcp_client()
+                        .fetch_mt5_klines_before(
+                            &ep,
+                            &key,
+                            &symbol,
+                            &tf,
+                            mt5_start_ms,
+                            before_ts,
+                            limit,
+                        )
+                        .await;
+                    if !fetched.is_empty() {
+                        let _ = state.candle_db.save_candles_batch_for_source(
+                            &symbol,
+                            &tf,
+                            "mt5",
+                            &fetched,
+                            now,
+                        );
+                        let requeried = state
+                            .candle_db
+                            .query_historical_candles_for_source(
+                                &QueryCandlesFilter {
+                                    symbol: &symbol,
+                                    timeframe: &tf,
+                                    from_ts: None,
+                                    to_ts: None,
+                                    before_ts: Some(before_ts),
+                                    limit: Some(limit),
+                                    now_ms: now,
+                                },
+                                Some("mt5"),
+                            )
+                            .unwrap_or_default();
+                        if !requeried.is_empty() {
+                            bars = requeried;
+                            was_cached = false;
+                        } else if bars.is_empty() {
+                            bars = fetched;
+                            was_cached = false;
+                        }
+                    }
+                }
+            }
+            if !bars.is_empty() {
+                let data = build_series_payload(&symbol, &tf, "mt5", bars, was_cached, mt5_start_ms, end_ms);
+                if let Ok(v) = serde_json::to_value(&data) {
+                    state.forex_cache.set(mt5_key, v, 24 * 3_600_000);
+                }
+                return Ok(data);
+            }
+            if norm_src == "mt5" {
+                return Err(format!("No older MT5 candles available for {symbol} {tf}"));
+            }
+        } else if let Some((ep, key)) = state.mt5_worker.active_endpoint() {
             let mut bars = state
                 .mt5_worker
                 .mcp_client()
-                .fetch_mt5_klines(&ep, &key, &symbol, &tf, start_ms, end_ms, limit)
+                .fetch_mt5_klines(&ep, &key, &symbol, &tf, mt5_start_ms, end_ms, limit)
                 .await;
             if !bars.is_empty() {
-                if params.before_ts.is_none() {
-                    if let Some((_, live_px)) = state
-                        .mt5_worker
-                        .mcp_client()
-                        .fetch_live_tick(&ep, &key, &symbol)
-                        .await
-                    {
-                        overlay_live_price(&mut bars, live_px, &tf, &symbol, now);
+                if let Some((_, live_px)) = state
+                    .mt5_worker
+                    .mcp_client()
+                    .fetch_live_tick(&ep, &key, &symbol)
+                    .await
+                {
+                    overlay_live_price(&mut bars, live_px, &tf, &symbol, now);
+                }
+                let _ = state.candle_db.save_candles_batch_for_source(
+                    &symbol,
+                    &tf,
+                    "mt5",
+                    &bars,
+                    now,
+                );
+                if bars.len() < limit && explicit_lookback.is_none() {
+                    let latest_bar = bars.last().cloned();
+                    let requeried = state
+                        .candle_db
+                        .query_historical_candles_for_source(
+                            &QueryCandlesFilter {
+                                symbol: &symbol,
+                                timeframe: &tf,
+                                from_ts: None,
+                                to_ts: latest_bar.as_ref().map(|b| b.timestamp),
+                                before_ts: None,
+                                limit: Some(limit),
+                                now_ms: now,
+                            },
+                            Some("mt5"),
+                        )
+                        .unwrap_or_default();
+                    if requeried.len() > bars.len() {
+                        bars = requeried;
+                        if let Some(lb) = latest_bar {
+                            if let Some(last) = bars.last_mut() {
+                                if last.timestamp == lb.timestamp {
+                                    *last = lb;
+                                }
+                            }
+                        }
                     }
                 }
-                let _ = state.candle_db.save_candles_batch(&symbol, &tf, &bars, now);
-                let data = build_series_payload(&symbol, &tf, "mt5", bars, false, start_ms, end_ms);
-                let ttl = if params.before_ts.is_some() {
-                    24 * 3_600_000
-                } else {
-                    5_000
-                };
+                let data = build_series_payload(&symbol, &tf, "mt5", bars, false, mt5_start_ms, end_ms);
                 if let Ok(v) = serde_json::to_value(&data) {
-                    state.forex_cache.set(mt5_key, v, ttl);
+                    state.forex_cache.set(mt5_key, v, 5_000);
                 }
                 return Ok(data);
             }
@@ -427,7 +645,7 @@ pub async fn fetch_forex_series(
         let default_ms = lookback_days * 86_400_000;
         let limit_span_ms = (step_ms as f64 * limit as f64 * 2.0).ceil() as i64;
         let min_weekend_span_ms = if !is_crypto_symbol(&symbol) && step_ms < 86_400_000 {
-            3 * 86_400_000
+            4 * 86_400_000
         } else {
             0
         };
@@ -443,31 +661,37 @@ pub async fn fetch_forex_series(
     if params.before_ts.is_some() {
         // Historical pagination
         bars = candle_db
-            .query_historical_candles(&QueryCandlesFilter {
-                symbol: &symbol,
-                timeframe: &tf,
-                from_ts: None,
-                to_ts: None,
-                before_ts: params.before_ts,
-                limit: Some(limit),
-                now_ms: now,
-            })
+            .query_historical_candles_for_source(
+                &QueryCandlesFilter {
+                    symbol: &symbol,
+                    timeframe: &tf,
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: params.before_ts,
+                    limit: Some(limit),
+                    now_ms: now,
+                },
+                Some("gate"),
+            )
             .unwrap_or_default();
 
         if bars.len() < limit {
             match fetch_gate_klines_resampled(gate, &symbol, &tf, Some(start_ms), Some(end_ms), limit).await {
                 Ok(fetched) if !fetched.is_empty() => {
-                    let _ = candle_db.save_candles_batch(&symbol, &tf, &fetched, now);
+                    let _ = candle_db.save_candles_batch_for_source(&symbol, &tf, "gate", &fetched, now);
                     let requeried = candle_db
-                        .query_historical_candles(&QueryCandlesFilter {
-                            symbol: &symbol,
-                            timeframe: &tf,
-                            from_ts: None,
-                            to_ts: None,
-                            before_ts: params.before_ts,
-                            limit: Some(limit),
-                            now_ms: now,
-                        })
+                        .query_historical_candles_for_source(
+                            &QueryCandlesFilter {
+                                symbol: &symbol,
+                                timeframe: &tf,
+                                from_ts: None,
+                                to_ts: None,
+                                before_ts: params.before_ts,
+                                limit: Some(limit),
+                                now_ms: now,
+                            },
+                            Some("gate"),
+                        )
                         .unwrap_or_default();
                     bars = if requeried.is_empty() { fetched } else { requeried };
                 }
@@ -490,7 +714,7 @@ pub async fn fetch_forex_series(
         match fetch_gate_klines_resampled(gate, &symbol, &tf, None, None, limit.min(300)).await {
             Ok(live_bars) if !live_bars.is_empty() => {
                 latest_gate_ts = live_bars.last().map(|b| b.timestamp);
-                let _ = candle_db.save_candles_batch(&symbol, &tf, &live_bars, now);
+                let _ = candle_db.save_candles_batch_for_source(&symbol, &tf, "gate", &live_bars, now);
             }
             Ok(_) => {}
             Err(e) => {
@@ -499,15 +723,18 @@ pub async fn fetch_forex_series(
         }
 
         bars = candle_db
-            .query_historical_candles(&QueryCandlesFilter {
-                symbol: &symbol,
-                timeframe: &tf,
-                from_ts: query_from_ts,
-                to_ts: latest_gate_ts,
-                before_ts: None,
-                limit: Some(limit),
-                now_ms: now,
-            })
+            .query_historical_candles_for_source(
+                &QueryCandlesFilter {
+                    symbol: &symbol,
+                    timeframe: &tf,
+                    from_ts: query_from_ts,
+                    to_ts: latest_gate_ts,
+                    before_ts: None,
+                    limit: Some(limit),
+                    now_ms: now,
+                },
+                Some("gate"),
+            )
             .unwrap_or_default();
 
         let closed_now = is_symbol_hard_closed(&symbol, now);
@@ -545,18 +772,21 @@ pub async fn fetch_forex_series(
                 .await
                 {
                     Ok(deep_bars) if !deep_bars.is_empty() => {
-                        let _ = candle_db.save_candles_batch(&symbol, &tf, &deep_bars, now);
+                        let _ = candle_db.save_candles_batch_for_source(&symbol, &tf, "gate", &deep_bars, now);
                         let effective_to = latest_gate_ts.or_else(|| deep_bars.last().map(|b| b.timestamp));
                         let requeried = candle_db
-                            .query_historical_candles(&QueryCandlesFilter {
-                                symbol: &symbol,
-                                timeframe: &tf,
-                                from_ts: query_from_ts,
-                                to_ts: effective_to,
-                                before_ts: None,
-                                limit: Some(limit),
-                                now_ms: now,
-                            })
+                            .query_historical_candles_for_source(
+                                &QueryCandlesFilter {
+                                    symbol: &symbol,
+                                    timeframe: &tf,
+                                    from_ts: query_from_ts,
+                                    to_ts: effective_to,
+                                    before_ts: None,
+                                    limit: Some(limit),
+                                    now_ms: now,
+                                },
+                                Some("gate"),
+                            )
                             .unwrap_or_default();
                         if !requeried.is_empty() {
                             bars = requeried;

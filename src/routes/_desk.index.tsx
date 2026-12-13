@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TerminalCanvas } from "@/components/panels/terminal-canvas";
-import { DEFAULT_ANALYZE_SYMBOL, DEFAULT_ANALYZE_TF } from "@/lib/desk/defaults";
+import {
+  DEFAULT_ANALYZE_SYMBOL,
+  DEFAULT_ANALYZE_TF,
+  INITIAL_SERIES_LIMIT,
+} from "@/lib/desk/defaults";
 import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
 
 export const Route = createFileRoute("/_desk/")({
@@ -19,7 +23,7 @@ export const Route = createFileRoute("/_desk/")({
   },
   loader: async ({ context: { queryClient }, deps }) => {
     if (typeof window === "undefined") return;
-    const url = `/api/desk/series?symbol=${encodeURIComponent(deps.symbol)}&timeframe=${encodeURIComponent(deps.timeframe)}&source=${DEFAULT_FOREX_DATA_SOURCE}`;
+    const url = `/api/desk/series?symbol=${encodeURIComponent(deps.symbol)}&timeframe=${encodeURIComponent(deps.timeframe)}&source=${DEFAULT_FOREX_DATA_SOURCE}&limit=${INITIAL_SERIES_LIMIT}`;
     await queryClient
       .query({
         queryKey: [url],

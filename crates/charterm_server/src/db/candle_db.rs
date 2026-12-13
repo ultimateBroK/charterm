@@ -48,6 +48,17 @@ pub struct CandleSeriesStat {
     pub latest_ts: i64,
 }
 
+pub fn normalize_candle_source(source: &str) -> &'static str {
+    let s = source.trim().to_ascii_lowercase();
+    if s == "mt5" {
+        "mt5"
+    } else if s == "propr" || s == "propr-ws" {
+        "propr"
+    } else {
+        "gate"
+    }
+}
+
 pub struct CandleDb {
     conn: Mutex<Connection>,
 }
@@ -84,16 +95,15 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
          CREATE TABLE IF NOT EXISTS historical_candles (
             symbol TEXT NOT NULL,
             timeframe TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'gate',
             timestamp INTEGER NOT NULL,
             open REAL NOT NULL,
             high REAL NOT NULL,
             low REAL NOT NULL,
             close REAL NOT NULL,
             volume REAL DEFAULT 0,
-            PRIMARY KEY (symbol, timeframe, timestamp)
-         );
-         CREATE INDEX IF NOT EXISTS idx_candles_range
-            ON historical_candles(symbol, timeframe, timestamp DESC);",
+            PRIMARY KEY (symbol, timeframe, source, timestamp)
+         );",
     )
     .map_err(|e| format!("CandleDb init failed: {}", e))?;
 
@@ -119,6 +129,53 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
             sanitize_closed_market_candles(&conn)?;
         }
     }
+
+    if ver < 3 {
+        let has_source_col: bool = {
+            let mut stmt = conn
+                .prepare("PRAGMA table_info(historical_candles)")
+                .map_err(|e| e.to_string())?;
+            let cols = stmt
+                .query_map([], |r| r.get::<_, String>(1))
+                .map_err(|e| e.to_string())?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.to_string())?;
+            cols.iter().any(|c| c == "source")
+        };
+        if !has_source_col {
+            conn.execute_batch(
+                "BEGIN IMMEDIATE;
+                 CREATE TABLE historical_candles_v3 (
+                    symbol TEXT NOT NULL,
+                    timeframe TEXT NOT NULL,
+                    source TEXT NOT NULL DEFAULT 'gate',
+                    timestamp INTEGER NOT NULL,
+                    open REAL NOT NULL,
+                    high REAL NOT NULL,
+                    low REAL NOT NULL,
+                    close REAL NOT NULL,
+                    volume REAL DEFAULT 0,
+                    PRIMARY KEY (symbol, timeframe, source, timestamp)
+                 );
+                 INSERT INTO historical_candles_v3 (symbol, timeframe, source, timestamp, open, high, low, close, volume)
+                 SELECT symbol, timeframe, 'gate', timestamp, open, high, low, close, volume FROM historical_candles;
+                 DROP TABLE historical_candles;
+                 ALTER TABLE historical_candles_v3 RENAME TO historical_candles;
+                 COMMIT;",
+            )
+            .map_err(|e| format!("CandleDb migration v3 failed: {}", e))?;
+        }
+        conn.execute_batch("PRAGMA user_version = 3;")
+            .map_err(|e| format!("CandleDb set user_version=3 failed: {}", e))?;
+    }
+
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_candles_range
+            ON historical_candles(symbol, timeframe, source, timestamp DESC);
+         CREATE INDEX IF NOT EXISTS idx_candles_any_source
+            ON historical_candles(symbol, timeframe, timestamp DESC);",
+    )
+    .map_err(|e| format!("CandleDb index init failed: {}", e))?;
 
     Ok(CandleDb {
         conn: Mutex::new(conn),
@@ -241,11 +298,23 @@ impl CandleDb {
         bars: &[CandleBar],
         now_ms: i64,
     ) -> Result<usize, String> {
+        self.save_candles_batch_for_source(symbol, timeframe, "gate", bars, now_ms)
+    }
+
+    pub fn save_candles_batch_for_source(
+        &self,
+        symbol: &str,
+        timeframe: &str,
+        source: &str,
+        bars: &[CandleBar],
+        now_ms: i64,
+    ) -> Result<usize, String> {
         if bars.is_empty() {
             return Ok(0);
         }
         let sym = symbol.trim().to_uppercase();
         let canon_tf = normalize_timeframe(timeframe);
+        let norm_src = normalize_candle_source(source);
         let step_ms = timeframe_ms(&canon_tf);
         let min_step_ms = (step_ms as f64 * 0.70).floor() as i64;
         let max_allowed_ts = now_ms + 60_000;
@@ -327,7 +396,7 @@ impl CandleDb {
                 let mut seg_end = valid[0].timestamp + min_step_ms;
                 let mut del_stmt = conn
                     .prepare_cached(
-                        "DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND timestamp >= ?3 AND timestamp <= ?4",
+                        "DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND source = ?3 AND timestamp >= ?4 AND timestamp <= ?5",
                     )
                     .map_err(|e| e.to_string())?;
                 for i in 1..valid.len() {
@@ -336,22 +405,22 @@ impl CandleDb {
                         seg_end = ts + min_step_ms;
                     } else {
                         del_stmt
-                            .execute(params![sym, canon_tf, seg_start, seg_end])
+                            .execute(params![sym, canon_tf, norm_src, seg_start, seg_end])
                             .map_err(|e| e.to_string())?;
                         seg_start = ts - min_step_ms;
                         seg_end = ts + min_step_ms;
                     }
                 }
                 del_stmt
-                    .execute(params![sym, canon_tf, seg_start, seg_end])
+                    .execute(params![sym, canon_tf, norm_src, seg_start, seg_end])
                     .map_err(|e| e.to_string())?;
             }
 
             let mut ins = conn
                 .prepare_cached(
                     "INSERT OR REPLACE INTO historical_candles
-                     (symbol, timeframe, timestamp, open, high, low, close, volume)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                     (symbol, timeframe, source, timestamp, open, high, low, close, volume)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
                 )
                 .map_err(|e| e.to_string())?;
             let mut count = 0;
@@ -359,6 +428,7 @@ impl CandleDb {
                 ins.execute(params![
                     sym,
                     canon_tf,
+                    norm_src,
                     bar.timestamp,
                     bar.open,
                     bar.high,
@@ -388,8 +458,17 @@ impl CandleDb {
         &self,
         filter: &QueryCandlesFilter<'_>,
     ) -> Result<Vec<CandleBar>, String> {
+        self.query_historical_candles_for_source(filter, None)
+    }
+
+    pub fn query_historical_candles_for_source(
+        &self,
+        filter: &QueryCandlesFilter<'_>,
+        source: Option<&str>,
+    ) -> Result<Vec<CandleBar>, String> {
         let sym = filter.symbol.trim().to_uppercase();
         let canon_tf = normalize_timeframe(filter.timeframe);
+        let norm_src = source.map(normalize_candle_source);
         let now_tol = filter.now_ms + 60_000;
         let upper = filter
             .before_ts
@@ -405,6 +484,10 @@ impl CandleDb {
             canon_tf.clone().into(),
             upper.into(),
         ];
+        if let Some(src) = norm_src {
+            params_vec.push(src.to_string().into());
+            where_clause.push_str(&format!(" AND source = ?{}", params_vec.len()));
+        }
         if let Some(f) = filter.from_ts {
             params_vec.push(f.into());
             where_clause.push_str(&format!(" AND timestamp >= ?{}", params_vec.len()));
@@ -416,17 +499,33 @@ impl CandleDb {
 
         let sql = if let Some(lim) = filter.limit.filter(|&l| l > 0) {
             params_vec.push((lim as i64).into());
+            if norm_src.is_some() {
+                format!(
+                    "SELECT timestamp, open, high, low, close, volume FROM (
+                        SELECT timestamp, open, high, low, close, volume
+                        FROM historical_candles {} ORDER BY timestamp DESC LIMIT ?{}
+                     ) ORDER BY timestamp ASC",
+                    where_clause,
+                    params_vec.len()
+                )
+            } else {
+                format!(
+                    "SELECT timestamp, open, high, low, close, volume FROM (
+                        SELECT timestamp, open, high, low, close, MAX(volume) AS volume
+                        FROM historical_candles {} GROUP BY timestamp ORDER BY timestamp DESC LIMIT ?{}
+                     ) ORDER BY timestamp ASC",
+                    where_clause,
+                    params_vec.len()
+                )
+            }
+        } else if norm_src.is_some() {
             format!(
-                "SELECT timestamp, open, high, low, close, volume FROM (
-                    SELECT timestamp, open, high, low, close, volume
-                    FROM historical_candles {} ORDER BY timestamp DESC LIMIT ?{}
-                 ) ORDER BY timestamp ASC",
-                where_clause,
-                params_vec.len()
+                "SELECT timestamp, open, high, low, close, volume FROM historical_candles {} ORDER BY timestamp ASC",
+                where_clause
             )
         } else {
             format!(
-                "SELECT timestamp, open, high, low, close, volume FROM historical_candles {} ORDER BY timestamp ASC",
+                "SELECT timestamp, open, high, low, close, MAX(volume) AS volume FROM historical_candles {} GROUP BY timestamp ORDER BY timestamp ASC",
                 where_clause
             )
         };
@@ -670,6 +769,98 @@ mod tests {
             })
             .unwrap();
         assert_eq!(remaining.len(), 0, "Startup migration v2 must purge closed Saturday intraday bar");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_v2_migration_and_source_isolation() {
+        let dir = std::env::temp_dir().join(format!("charterm_candle_v3_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let db_path = dir.join("market-history.sqlite");
+        let t0 = 1_781_154_000_000_i64;
+        {
+            let c = Connection::open(&db_path).unwrap();
+            c.execute_batch(&format!(
+                "CREATE TABLE historical_candles (symbol TEXT NOT NULL, timeframe TEXT NOT NULL, timestamp INTEGER NOT NULL, open REAL NOT NULL, high REAL NOT NULL, low REAL NOT NULL, close REAL NOT NULL, volume REAL DEFAULT 0, PRIMARY KEY (symbol, timeframe, timestamp));
+                 INSERT INTO historical_candles VALUES ('XAUUSD', 'h1', {}, 3200, 3210, 3195, 3205, 10);
+                 PRAGMA user_version = 2;",
+                t0
+            ))
+            .unwrap();
+        }
+
+        let db = CandleDb::open(&dir).unwrap();
+        // Existing v2 row migrated as 'gate'
+        let gate_rows = db
+            .query_historical_candles_for_source(
+                &QueryCandlesFilter {
+                    symbol: "XAUUSD",
+                    timeframe: "h1",
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: None,
+                    limit: None,
+                    now_ms: t0 + 3_600_000,
+                },
+                Some("gate"),
+            )
+            .unwrap();
+        assert_eq!(gate_rows.len(), 1);
+        assert_eq!(gate_rows[0].close, 3205.0);
+
+        // Save 'mt5' and 'propr' bars at the exact same timestamp without overwriting 'gate'
+        db.save_candles_batch_for_source(
+            "XAUUSD",
+            "h1",
+            "mt5",
+            &[CandleBar { timestamp: t0, open: 3201.0, high: 3211.0, low: 3196.0, close: 3207.0, volume: 25.0 }],
+            t0 + 3_600_000,
+        )
+        .unwrap();
+        db.save_candles_batch_for_source(
+            "XAUUSD",
+            "h1",
+            "propr",
+            &[CandleBar { timestamp: t0, open: 3202.0, high: 3212.0, low: 3197.0, close: 3209.0, volume: 30.0 }],
+            t0 + 3_600_000,
+        )
+        .unwrap();
+
+        let mt5_rows = db
+            .query_historical_candles_for_source(
+                &QueryCandlesFilter {
+                    symbol: "XAUUSD",
+                    timeframe: "h1",
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: None,
+                    limit: None,
+                    now_ms: t0 + 3_600_000,
+                },
+                Some("mt5"),
+            )
+            .unwrap();
+        assert_eq!(mt5_rows.len(), 1);
+        assert_eq!(mt5_rows[0].close, 3207.0);
+
+        let gate_after = db
+            .query_historical_candles_for_source(
+                &QueryCandlesFilter {
+                    symbol: "XAUUSD",
+                    timeframe: "h1",
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: None,
+                    limit: None,
+                    now_ms: t0 + 3_600_000,
+                },
+                Some("gate"),
+            )
+            .unwrap();
+        assert_eq!(gate_after.len(), 1);
+        assert_eq!(gate_after[0].close, 3205.0);
+
         let _ = fs::remove_dir_all(&dir);
     }
 }
