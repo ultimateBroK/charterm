@@ -59,7 +59,9 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     expect(telegramSrc).not.toMatch(/autoSignal|dispatch-signal|Auto-Signal/i);
     expect(existsSync(join(process.cwd(), "lib/signals/dispatcher.ts"))).toBe(false);
     expect(existsSync(join(process.cwd(), "lib/signals/config.ts"))).toBe(false);
-    expect(existsSync(join(process.cwd(), "app/api/telegram/dispatch-signal/route.ts"))).toBe(false);
+    expect(
+      readFileSync(join(process.cwd(), "crates/charterm_server/src/lib.rs"), "utf8"),
+    ).not.toContain("/api/telegram/dispatch-signal");
   });
 
   it("scopes Live Account sub-tabs and its AccountSpine to AMOLED pure-black card surfaces in dark mode", () => {
