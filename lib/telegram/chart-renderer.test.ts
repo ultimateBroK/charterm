@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import {
+  clearChartRendererCache,
   fetchChartBars,
   renderPositionChartPng,
   buildDemoPosition,
@@ -8,6 +9,39 @@ import {
 } from "./chart-renderer";
 import { buildPositionChartSvg } from "./chart-image";
 import type { OhlcBar } from "@/lib/forex/analyze";
+
+const realFetch = globalThis.fetch;
+
+function stubGateM30Klines() {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    const m = url.match(/begin_time=(\d+)&end_time=(\d+)/);
+    const endSec = m ? Number(m[2]) : Math.floor(Date.now() / 1000);
+    const beginSec = m ? Number(m[1]) : endSec - 60 * 1800;
+    const step = 1800;
+    const list: Array<{ t: number; o: string; h: string; l: string; c: string }> = [];
+    for (let t = beginSec - (beginSec % step); t <= endSec && list.length < 120; t += step) {
+      const base = 2650 + (list.length % 6) * 2;
+      list.push({
+        t,
+        o: base.toFixed(2),
+        h: (base + 4).toFixed(2),
+        l: (base - 4).toFixed(2),
+        c: (base + 1).toFixed(2),
+      });
+    }
+    return new Response(JSON.stringify({ label: "", data: { list } }));
+  }) as typeof fetch;
+}
+
+beforeEach(() => {
+  clearChartRendererCache();
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  clearChartRendererCache();
+});
 
 function makeBars(n = 60, base = 2500, intervalMs = 30 * 60 * 1000): OhlcBar[] {
   const bars: OhlcBar[] = [];
@@ -58,6 +92,7 @@ describe("chart-renderer M30 timeframe", () => {
   });
 
   it("fetchChartBars prioritizes M30 for supported Gate pairs", async () => {
+    stubGateM30Klines();
     const data = await fetchChartBars("XAUUSD");
     assert.ok(data !== null, "fetchChartBars should return data for XAUUSD");
     assert.equal(data.timeframe, "M30", "Default timeframe should be M30");
@@ -66,6 +101,7 @@ describe("chart-renderer M30 timeframe", () => {
   });
 
   it("renderPositionChartPng produces a valid PNG Buffer with M30 bars", async () => {
+    stubGateM30Klines();
     const demo = buildDemoPosition("XAUUSD", 2650, { type: "BUY", volume: 0.2 });
     const png = await renderPositionChartPng("XAUUSD", demo, { language: "vi" });
 
@@ -79,6 +115,7 @@ describe("chart-renderer M30 timeframe", () => {
   });
 
   it("fetchChartBars supports historical range query for XAUUSD", async () => {
+    stubGateM30Klines();
     const oct28UtcMs = Date.parse("2026-10-28T09:16:12Z");
     const beginTimeSec = Math.floor(oct28UtcMs / 1000) - 36 * 3600;
     const endTimeSec = Math.floor(oct28UtcMs / 1000) + 24 * 3600;

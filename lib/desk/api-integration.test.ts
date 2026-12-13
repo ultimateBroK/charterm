@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
-import test, { describe } from "node:test";
+import test, { afterEach, describe } from "node:test";
 
 import { resolveForexSymbol } from "@/lib/forex/instruments";
 import { FOREX_DATA_SOURCES, isForexDataSource } from "@/lib/forex/data-source";
+import { cacheClearAll } from "@/lib/forex/cache";
 import { fetchForexSeries } from "@/lib/forex/series-fetcher";
 import { parseTimeframe } from "@/lib/desk/watchlist";
 import { convertToModelMessages } from "ai";
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  cacheClearAll();
+});
 
 describe("API Integration & Desk Services", () => {
   test("resolveForexSymbol maps aliases correctly", () => {
@@ -23,10 +31,26 @@ describe("API Integration & Desk Services", () => {
   });
 
   test("fetchForexSeries fetches valid Gate series or handles cached data", async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const mockList = Array.from({ length: 120 }, (_, i) => {
+      const t = nowSec - (120 - i) * 3600;
+      const base = 2650 + (i % 8) * 1.5;
+      return {
+        t,
+        o: base.toFixed(2),
+        h: (base + 3).toFixed(2),
+        l: (base - 3).toFixed(2),
+        c: (base + 1).toFixed(2),
+      };
+    });
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ label: "", data: { list: mockList } }))) as typeof fetch;
+
     const series = await fetchForexSeries({
       symbol: "XAUUSD",
       timeframe: "h1",
       maxChartBars: 10,
+      bypassCache: true,
     });
     if ("error" in series) {
       assert.fail(`Expected series data but got error: ${series.error}`);
