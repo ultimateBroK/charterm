@@ -1,5 +1,6 @@
 pub mod charts;
 pub mod db;
+pub mod gate;
 pub mod http;
 pub mod market;
 pub mod mt5;
@@ -136,6 +137,13 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/telegram/send-direct-positions", post(routes::telegram::post_telegram_send_direct_positions))
         .route("/api/telegram/send-position-charts", post(routes::telegram::post_telegram_send_position_charts))
         .route("/api/telegram/send-account-growth", post(routes::telegram::post_telegram_send_account_growth))
+        .route("/api/gate/account", get(routes::gate::get_gate_account))
+        .route(
+            "/api/gate/config",
+            get(routes::gate::get_gate_config).post(routes::gate::post_gate_config),
+        )
+        .route("/api/gate/history", get(routes::gate::get_gate_history))
+        .route("/api/gate/telegram-report", post(routes::gate::post_gate_telegram_report))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .with_state(state)

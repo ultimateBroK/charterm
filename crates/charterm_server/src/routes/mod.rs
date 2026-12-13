@@ -11,6 +11,7 @@ pub mod desk_session;
 pub mod desk_smc;
 pub mod desk_smc_quant;
 pub mod desk_watchlist;
+pub mod gate;
 pub mod models;
 pub mod mt5;
 pub mod mt5_fingerprint;
