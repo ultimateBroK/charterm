@@ -422,3 +422,143 @@ async fn evaluate_live_hub_checks_all_ohlc_and_scopes_stats() {
         .send().await.unwrap();
     assert_eq!(cancel_repeat.status(), reqwest::StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn playbook_snapshot_backfills_partial_sqlite_and_cancel_invalidates_playbook_cache() {
+    use axum::{extract::Query, routing::get, Json, Router};
+
+    let drizzle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let main_db = MainDb::open_in_memory(&drizzle).unwrap();
+    let candle_db = CandleDb::open_in_memory().unwrap();
+
+    // Seed only 5 local m5 bars (incomplete < 16 threshold) so snapshot MUST fall back upstream
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let aligned = (now_ms / 300_000) * 300_000 - 300_000;
+    let partial_bars = mk_playbook_bars(5, aligned - 4 * 300_000, 300_000, 2660.0);
+    let htf_bars = mk_playbook_bars(40, aligned - 39 * 14_400_000, 14_400_000, 2610.0);
+    candle_db.save_candles_batch("XAUUSD", "m5", &partial_bars, now_ms).unwrap();
+    candle_db.save_candles_batch("XAUUSD", "h4", &htf_bars, now_ms).unwrap();
+
+    // Seed an active PENDING signal whose entry sits safely below mock bars so it stays PENDING until cancelled
+    let t_anchor = partial_bars[2].timestamp;
+    let entry_px = partial_bars[2].close - 2.5;
+    let sig_out = PriceActionSignalOut {
+        symbol: "XAUUSD".into(),
+        timeframe: "m5".into(),
+        htf_timeframe: "h4".into(),
+        stance: "buy".into(),
+        setup: "trend_pullback".into(),
+        setup_name_vi: "Hồi quy",
+        setup_name_en: "Trend Pullback",
+        execution_model: "limit_ce",
+        execution_status: "pending",
+        confirmed_bar_time: t_anchor,
+        entry_price: entry_px,
+        entry_min: entry_px - 1.0,
+        entry_max: entry_px + 1.0,
+        stop_loss: entry_px - 10.0,
+        take_profit1: entry_px + 20.0,
+        take_profit2: entry_px + 30.0,
+        rr_ratio: 2.0,
+        invalidation: "SL".into(),
+        invalidation_vi: "SL".into(),
+        lot_size: 0.1,
+        risk_usd: 100.0,
+        risk_percent: 1.0,
+        account_balance: 10_000.0,
+        scorecard: PriceActionScorecard {
+            total_score: 8, max_possible_score: 9, grade: "A", direction: "buy".into(),
+            htf_bias: "bullish".into(), executable: true, suggested_risk_pct: 1.0,
+            action_vi: "Vào", action_en: "Go", items: vec![],
+        },
+        executable: true,
+        notes_vi: vec![],
+        notes_en: vec![],
+        timestamp: t_anchor,
+        outcome: None,
+        alternatives: None,
+    };
+    let seeded = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        signal: &sig_out,
+        ltf_bars: &partial_bars[..=2],
+        live_bar: None,
+        now_ms: t_anchor,
+        main_db: &main_db,
+        candle_db: Some(&candle_db),
+    })
+    .unwrap();
+    let sig_id = seeded.open_signal.unwrap().id;
+
+    #[derive(serde::Deserialize)]
+    struct GateQ {
+        kline_type: Option<String>,
+    }
+
+    let mock_gate = Router::new().route(
+        "/api/v4/tradfi/symbols/XAUUSD/klines",
+        get(move |Query(q): Query<GateQ>| async move {
+            let step_s: i64 = if q.kline_type.as_deref() == Some("4h") { 14_400 } else { 300 };
+            let cur_s = (chrono::Utc::now().timestamp() / step_s) * step_s;
+            let mut rows = Vec::new();
+            for i in (0..80).rev() {
+                let t = cur_s - i * step_s;
+                rows.push(json!({
+                    "t": t,
+                    "o": 2660.5,
+                    "h": 2662.0,
+                    "l": 2660.0,
+                    "c": 2661.0,
+                    "v": 100.0
+                }));
+            }
+            Json(json!({ "data": rows }))
+        }),
+    );
+    let gate_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gate_addr = gate_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(gate_listener, mock_gate).await.unwrap() });
+
+    let tmp = std::env::temp_dir();
+    let mut state = AppState::for_test(main_db, candle_db, tmp.clone(), tmp.clone(), tmp);
+    let no_proxy_http = reqwest::Client::builder().no_proxy().build().unwrap();
+    state.gate_rest = GateRestClient::with_base(
+        no_proxy_http,
+        format!("http://{gate_addr}/api/v4"),
+    );
+    let app = build_router(Arc::new(state));
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    // 1. Snapshot with only 5 local bars must backfill from upstream (> 5 bars returned)
+    let snap: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/playbook/signals?action=snapshot&id={sig_id}"))
+        .send().await.unwrap().json().await.unwrap();
+    let candles_len = snap["data"]["candles"].as_array().unwrap().len();
+    assert!(candles_len > 15, "Expected upstream backfill beyond 5 local bars, got {candles_len}");
+
+    // 2. Warm playbook_v2 cache via GET /api/desk/playbook, then cancel signal and confirm non-bypass GET reflects cancellation
+    let pb_before: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/playbook?symbol=XAUUSD&tf=m5&htf=h4&includeBacktest=false"))
+        .send().await.unwrap().json().await.unwrap();
+    assert_eq!(pb_before["data"]["trackedSignal"]["status"], "PENDING");
+
+    let cancel_res = client
+        .post(format!("http://{addr}/api/desk/playbook/signals"))
+        .json(&json!({ "action": "cancel", "id": sig_id }))
+        .send().await.unwrap();
+    assert_eq!(cancel_res.status(), reqwest::StatusCode::OK);
+
+    let pb_after: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/playbook?symbol=XAUUSD&tf=m5&htf=h4&includeBacktest=false"))
+        .send().await.unwrap().json().await.unwrap();
+    assert_eq!(
+        pb_after["data"]["trackedSignal"]["status"],
+        "CANCELLED",
+        "playbook_v2 cache must be invalidated after cancelling signal"
+    );
+}

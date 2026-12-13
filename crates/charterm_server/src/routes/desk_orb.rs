@@ -424,9 +424,10 @@ async fn load_orb_bars_for_symbol(
 
     if need_backfill {
         let from_ms = now_ms - ORB_BACKFILL_DAYS * 86_400_000;
+        let max_chunks = if tf == "m5" { 36 } else { 16 };
         if let Ok(b) = state
             .gate_rest
-            .fetch_klines(canon, tf, Some(from_ms), Some(now_ms), 900)
+            .fetch_klines_with_chunks(canon, tf, Some(from_ms), Some(now_ms), 0, max_chunks)
             .await
         {
             if !b.is_empty() {
@@ -466,11 +467,17 @@ async fn load_orb_bars_for_symbol(
     let mut bars: Vec<CandleBar> = merged.into_values().collect();
     bars.sort_by_key(|b| b.timestamp);
 
-    let live_price = state
+    let mut live_price = state
         .feed_hub
         .active_candle_close(canon, tf)
         .map(|(_, c)| c)
-        .or_else(|| bars.last().map(|b| b.close));
+        .filter(|p| p.is_finite() && *p > 0.0);
+    if live_price.is_none() {
+        live_price = state.gate_rest.fetch_ticker_price(canon).await.ok();
+    }
+    if live_price.is_none() {
+        live_price = bars.last().map(|b| b.close);
+    }
 
     (bars, live_price, source)
 }

@@ -151,3 +151,115 @@ async fn desk_orb_scans_syncs_and_guards_cancel_status() {
     assert_eq!(active_sigs.len(), 1);
     assert_eq!(active_sigs[0].status, "ACTIVE", "Re-sync on same bars must skip b.ts <= entry_filled_at for ACTIVE signal");
 }
+
+#[tokio::test]
+async fn desk_orb_backfills_beyond_900_bars_and_uses_gate_ticker_fallback() {
+    use axum::{extract::Query, routing::get, Json, Router};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let drizzle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let main_db = MainDb::open_in_memory(&drizzle).unwrap();
+    let candle_db = CandleDb::open_in_memory().unwrap();
+
+    #[derive(serde::Deserialize)]
+    struct KlinesQ {
+        begin_time: Option<i64>,
+        end_time: Option<i64>,
+    }
+
+    let kline_calls = Arc::new(AtomicUsize::new(0));
+    let kline_calls_c = Arc::clone(&kline_calls);
+    let ticker_calls = Arc::new(AtomicUsize::new(0));
+    let ticker_calls_c = Arc::clone(&ticker_calls);
+
+    let mock_gate = Router::new()
+        .route(
+            "/api/v4/tradfi/symbols/XAUUSD/klines",
+            get(move |Query(q): Query<KlinesQ>| {
+                let kc = Arc::clone(&kline_calls_c);
+                async move {
+                    kc.fetch_add(1, Ordering::SeqCst);
+                    let begin_s = q.begin_time.unwrap_or(0);
+                    let end_s = q.end_time.unwrap_or(0);
+                    let mut rows = Vec::new();
+                    let mut cur = begin_s - (begin_s % 300) + 300;
+                    while cur <= end_s && rows.len() < 420 {
+                        rows.push(json!({
+                            "t": cur,
+                            "o": 2660.0,
+                            "h": 2662.0,
+                            "l": 2659.0,
+                            "c": 2661.0,
+                            "v": 100.0
+                        }));
+                        cur += 300;
+                    }
+                    Json(json!({ "data": rows }))
+                }
+            }),
+        )
+        .route(
+            "/api/v4/tradfi/symbols/XAUUSD/tickers",
+            get(move || {
+                let tc = Arc::clone(&ticker_calls_c);
+                async move {
+                    tc.fetch_add(1, Ordering::SeqCst);
+                    Json(json!({ "data": { "last_price": "2712.34" } }))
+                }
+            }),
+        );
+
+    let gate_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gate_addr = gate_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(gate_listener, mock_gate).await.unwrap() });
+
+    let tmp = std::env::temp_dir();
+    let mut state = AppState::for_test(main_db, candle_db, tmp.clone(), tmp.clone(), tmp);
+    let no_proxy_http = reqwest::Client::builder().no_proxy().build().unwrap();
+    state.gate_rest = GateRestClient::with_base(
+        no_proxy_http,
+        format!("http://{gate_addr}/api/v4"),
+    );
+    let st_arc = Arc::new(state);
+    let app = build_router(Arc::clone(&st_arc));
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    let orb: serde_json::Value = client
+        .get(format!("http://{addr}/api/desk/orb?symbol=XAUUSD&bypassCache=true"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+
+    assert_eq!(orb["symbol"], "XAUUSD");
+    assert_eq!(orb["liveState"]["latestPrice"], 2712.34);
+    assert!(ticker_calls.load(Ordering::SeqCst) >= 1, "Expected Gate ticker fallback");
+    assert!(
+        kline_calls.load(Ordering::SeqCst) > 8,
+        "Expected 65-day backfill to exceed old 8-chunk / 900-bar cap, got {} chunks",
+        kline_calls.load(Ordering::SeqCst)
+    );
+    let stored = st_arc
+        .candle_db
+        .query_historical_candles(&charterm_server::db::candle_db::QueryCandlesFilter {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            from_ts: None,
+            to_ts: None,
+            before_ts: None,
+            limit: Some(20_000),
+            now_ms: chrono::Utc::now().timestamp_millis(),
+        })
+        .unwrap();
+    assert!(
+        stored.len() > 2000,
+        "Expected > 2000 backfilled m5 bars in SQLite (previously capped at 900), got {}",
+        stored.len()
+    );
+}

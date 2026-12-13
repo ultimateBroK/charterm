@@ -97,14 +97,32 @@ fn sanitize_playbook_symbols(raw: Option<&Vec<Value>>) -> Vec<String> {
     out
 }
 
-fn merge_bars_chronological(hist: Vec<CandleBar>, recent: Vec<CandleBar>) -> Vec<CandleBar> {
+fn merge_bars_chronological(
+    hist: Vec<CandleBar>,
+    recent: Vec<CandleBar>,
+    max_bars: usize,
+) -> Vec<CandleBar> {
     let mut by_ts: BTreeMap<i64, CandleBar> = BTreeMap::new();
     for b in hist.into_iter().chain(recent) {
         if b.timestamp > 0 && b.close.is_finite() {
             by_ts.insert(b.timestamp, b);
         }
     }
-    by_ts.into_values().collect()
+    let mut out: Vec<CandleBar> = by_ts.into_values().collect();
+    if out.len() > max_bars {
+        out = out.split_off(out.len() - max_bars);
+    }
+    out
+}
+
+fn merge_trading_candles(base: Vec<TradingCandle>, extra: Vec<TradingCandle>) -> Vec<TradingCandle> {
+    let mut by_time: BTreeMap<i64, TradingCandle> = BTreeMap::new();
+    for c in base.into_iter().chain(extra) {
+        if c.time > 0 && c.close.is_finite() {
+            by_time.insert(c.time, c);
+        }
+    }
+    by_time.into_values().collect()
 }
 
 async fn fetch_playbook_news_events(
@@ -265,8 +283,8 @@ pub async fn get_desk_playbook(
                 })
                 .unwrap_or_default();
             (
-                merge_bars_chronological(hist_ltf, ltf_series.bars.clone()),
-                merge_bars_chronological(hist_htf, htf_bars.clone()),
+                merge_bars_chronological(hist_ltf, ltf_series.bars.clone(), 2500),
+                merge_bars_chronological(hist_htf, htf_bars.clone(), 600),
             )
         } else {
             (Vec::new(), Vec::new())
@@ -371,18 +389,36 @@ async fn resolve_snapshot_candles_with_fallback(
     })
     .await
     .unwrap_or_default();
-    if !local.is_empty() {
+    let tf_ms = timeframe_ms(&normalize_timeframe(target_tf)).max(60_000);
+    let has_start_coverage = local
+        .first()
+        .is_some_and(|c| c.time * 1000 <= anchor_start_ms + tf_ms);
+    let has_end_coverage = local
+        .last()
+        .is_some_and(|c| c.time * 1000 >= anchor_end_ms - tf_ms * 2);
+    if local.len() >= 16 && has_start_coverage && has_end_coverage {
         return local;
     }
+
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let before_ts = if now_ms - anchor_end_ms > 12 * tf_ms {
+        Some(anchor_end_ms + ((SNAPSHOT_POST_BARS + 6) as i64) * tf_ms)
+    } else {
+        None
+    };
+    let span_days = (((now_ms - anchor_start_ms) as f64) / 86_400_000.0)
+        .ceil()
+        .clamp(4.0, 60.0) as i64
+        + 3;
 
     if let Ok(direct) = fetch_forex_series_for_state(
         state,
         FetchSeriesParams {
             symbol: signal.symbol.clone(),
             timeframe: target_tf.to_string(),
-            lookback_days: None,
-            limit: Some(250),
-            before_ts: None,
+            lookback_days: Some(span_days.min(60)),
+            limit: Some(180),
+            before_ts,
             source: None,
             bypass_cache: false,
         },
@@ -391,7 +427,7 @@ async fn resolve_snapshot_candles_with_fallback(
     {
         let conv = ohlc_bars_to_trading_candles(&direct.bars, Some(ref_entry));
         if !conv.is_empty() {
-            return conv;
+            return merge_trading_candles(local, conv);
         }
     }
 
@@ -402,9 +438,9 @@ async fn resolve_snapshot_candles_with_fallback(
             FetchSeriesParams {
                 symbol: signal.symbol.clone(),
                 timeframe: base_tf,
-                lookback_days: None,
-                limit: Some(300),
-                before_ts: None,
+                lookback_days: Some(span_days.min(60)),
+                limit: Some(250),
+                before_ts,
                 source: None,
                 bypass_cache: false,
             },
@@ -412,10 +448,13 @@ async fn resolve_snapshot_candles_with_fallback(
         .await
         {
             let resampled = resample_ohlc_bars(&base_res.bars, target_tf, &signal.symbol);
-            return ohlc_bars_to_trading_candles(&resampled, Some(ref_entry));
+            let conv = ohlc_bars_to_trading_candles(&resampled, Some(ref_entry));
+            if !conv.is_empty() {
+                return merge_trading_candles(local, conv);
+            }
         }
     }
-    Vec::new()
+    local
 }
 
 pub async fn get_desk_playbook_signals(
@@ -791,7 +830,10 @@ pub async fn post_desk_playbook_signals(
             })
             .await
             {
-                Ok(Ok(data)) => (StatusCode::OK, Json(json!({ "success": true, "data": data }))).into_response(),
+                Ok(Ok(data)) => {
+                    state.forex_cache.purge(Some("playbook_v2:"));
+                    (StatusCode::OK, Json(json!({ "success": true, "data": data }))).into_response()
+                }
                 Ok(Err(err)) => api_error(StatusCode::BAD_REQUEST, "CANCEL_FAILED", &err),
                 Err(err) => api_error(
                     StatusCode::INTERNAL_SERVER_ERROR,
@@ -899,7 +941,10 @@ pub async fn post_desk_playbook_signals(
             })
             .await
             {
-                Ok(Ok(Some(data))) => (StatusCode::OK, Json(json!({ "success": true, "data": data }))).into_response(),
+                Ok(Ok(Some(data))) => {
+                    state.forex_cache.purge(Some("playbook_v2:"));
+                    (StatusCode::OK, Json(json!({ "success": true, "data": data }))).into_response()
+                }
                 Ok(Ok(None)) => api_error(
                     StatusCode::NOT_FOUND,
                     "SIGNAL_NOT_FOUND",
@@ -1094,7 +1139,10 @@ pub async fn post_desk_playbook_signals(
             })
             .await
             {
-                Ok(Ok(data)) => (StatusCode::OK, Json(json!({ "success": true, "data": data }))).into_response(),
+                Ok(Ok(data)) => {
+                    state.forex_cache.purge(Some("playbook_v2:"));
+                    (StatusCode::OK, Json(json!({ "success": true, "data": data }))).into_response()
+                }
                 Ok(Err(err)) => api_error(StatusCode::INTERNAL_SERVER_ERROR, "SCAN_ERR", &err),
                 Err(err) => api_error(
                     StatusCode::INTERNAL_SERVER_ERROR,

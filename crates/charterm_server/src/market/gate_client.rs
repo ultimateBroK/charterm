@@ -112,6 +112,21 @@ impl GateRestClient {
         to_ms: Option<i64>,
         limit: usize,
     ) -> Result<Vec<CandleBar>, String> {
+        self.fetch_klines_with_chunks(symbol, timeframe, from_ms, to_ms, limit, 8)
+            .await
+    }
+
+    /// Fetches klines from Gate Spot or TradFi with caller-controlled chunk count
+    /// so long multi-week backfills (e.g. 65-day ORB) are not capped at 8 chunks.
+    pub async fn fetch_klines_with_chunks(
+        &self,
+        symbol: &str,
+        timeframe: &str,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+        limit: usize,
+        max_chunks: usize,
+    ) -> Result<Vec<CandleBar>, String> {
         let info = pair_info(symbol);
         let (market_type, gate_sym) = canonicalize_gate_symbol(&info.symbol).unwrap_or_else(|| {
             if info.is_crypto {
@@ -137,12 +152,12 @@ impl GateRestClient {
                 };
                 let span_ms = step_ms.saturating_mul(max_bars_per_chunk);
                 if t - f > span_ms {
-                    const MAX_CHUNKS: usize = 8;
+                    let chunk_budget = max_chunks.max(1);
                     let mut all = Vec::new();
                     let mut cursor_end = t;
                     let mut fetched_chunks = 0usize;
                     let mut last_err: Option<String> = None;
-                    while cursor_end > f && fetched_chunks < MAX_CHUNKS {
+                    while cursor_end > f && fetched_chunks < chunk_budget {
                         let chunk_start = (cursor_end - span_ms).max(f);
                         if market_type == GateMarketType::TradFi
                             && chunk_is_hard_closed(&info.symbol, chunk_start, cursor_end, step_ms)
@@ -397,6 +412,76 @@ impl GateRestClient {
         out.sort_by_key(|b| b.timestamp);
         out.dedup_by_key(|b| b.timestamp);
         Ok(out)
+    }
+
+    /// Best-effort single-shot live ticker price lookup from Gate Spot or TradFi.
+    pub async fn fetch_ticker_price(&self, symbol: &str) -> Result<f64, String> {
+        let info = pair_info(symbol);
+        let (market_type, gate_sym) = canonicalize_gate_symbol(&info.symbol).unwrap_or_else(|| {
+            if info.is_crypto {
+                (
+                    GateMarketType::Spot,
+                    info.gate_spot_pair
+                        .clone()
+                        .unwrap_or_else(|| format!("{}_USDT", info.symbol)),
+                )
+            } else {
+                (GateMarketType::TradFi, info.symbol.clone())
+            }
+        });
+
+        if market_type == GateMarketType::Spot {
+            let url = format!("{}/spot/tickers", self.base_url);
+            let resp = self
+                .http
+                .get(&url)
+                .query(&[("currency_pair", gate_sym.as_str())])
+                .timeout(Duration::from_secs(3))
+                .send()
+                .await
+                .map_err(|e| format!("Gate Spot ticker request failed: {e}"))?;
+            if !resp.status().is_success() {
+                return Err(format!("Gate Spot ticker HTTP {}", resp.status()));
+            }
+            let val: serde_json::Value = resp
+                .json()
+                .await
+                .map_err(|e| format!("Gate Spot ticker parse failed: {e}"))?;
+            let px = val
+                .as_array()
+                .and_then(|arr| arr.first())
+                .and_then(|row| parse_json_f64(&row["last"]))
+                .filter(|p| p.is_finite() && *p > 0.0)
+                .ok_or_else(|| "Missing Gate Spot ticker price".to_string())?;
+            return Ok(px);
+        }
+
+        let _permit = self
+            .tradfi_sem
+            .acquire()
+            .await
+            .map_err(|e| format!("tradfi semaphore closed: {e}"))?;
+        let url = format!("{}/tradfi/symbols/{gate_sym}/tickers", self.base_url);
+        let resp = self
+            .http
+            .get(&url)
+            .timeout(Duration::from_secs(3))
+            .send()
+            .await
+            .map_err(|e| format!("Gate TradFi ticker request failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Gate TradFi ticker HTTP {}", resp.status()));
+        }
+        let val: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| format!("Gate TradFi ticker parse failed: {e}"))?;
+        let data = val.get("data").unwrap_or(&val);
+        let px = ["last_price", "bid_price", "ask_price"]
+            .iter()
+            .find_map(|k| parse_json_f64(&data[*k]).filter(|p| p.is_finite() && *p > 0.0))
+            .ok_or_else(|| "Missing Gate TradFi ticker price".to_string())?;
+        Ok(px)
     }
 }
 
