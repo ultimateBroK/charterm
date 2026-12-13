@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env bun
 /**
  * Product packaging helpers for personal (non-commercial) release hygiene.
  *

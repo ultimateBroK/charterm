@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { describe } from "node:test";
 
 import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { isForexDataSource } from "@/lib/forex/data-source";
 import { fetchForexSeries } from "@/lib/forex/series-fetcher";
 import { getDeskPrefs, setWatchlistPrefs } from "@/lib/desk/prefs";
 import { parseTimeframe } from "@/lib/desk/watchlist";
@@ -21,7 +22,10 @@ describe("API Integration & Desk Services", () => {
     const prefs = getDeskPrefs();
     assert.ok(Array.isArray(prefs.symbols));
     assert.ok(prefs.symbols.includes("XAUUSD"));
-    assert.ok(prefs.dataSource === "gate" || prefs.dataSource === "mt5");
+    assert.ok(
+      isForexDataSource(prefs.dataSource),
+      `Expected valid ForexDataSource (mt5|gate|propr), got ${String(prefs.dataSource)}`,
+    );
   });
 
   test("setWatchlistPrefs updates SQLite store", () => {

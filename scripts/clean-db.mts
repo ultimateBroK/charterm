@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env bun
 /**
  * Wipe local SQLite (chat history + desk prefs) and re-seed default watchlist.
  *
