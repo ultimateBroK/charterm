@@ -163,6 +163,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "charterm_curl"
+version = "0.1.0"
+
+[[package]]
 name = "charterm_julia"
 version = "0.1.0"
 dependencies = [
