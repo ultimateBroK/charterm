@@ -5,9 +5,18 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 
-#[tokio::main]
-async fn main() {
+fn main() {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    // Load `.env` and `.env.local` before initializing Tokio worker threads or reading config env vars.
+    let loaded = charterm_server::env_loader::load_dotenv_dir(&cwd);
+    if loaded > 0 {
+        println!("[charterm_server] loaded {loaded} env entries from .env / .env.local");
+    }
+    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    rt.block_on(async_main(cwd));
+}
+
+async fn async_main(cwd: PathBuf) {
     let data_dir = cwd.join("data");
     let drizzle_dir = cwd.join("drizzle");
     let client_dir = cwd.join("dist/client");

@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod charts;
 pub mod db;
+pub mod env_loader;
 pub mod gate;
 pub mod http;
 pub mod market;
