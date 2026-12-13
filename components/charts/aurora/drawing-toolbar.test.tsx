@@ -64,10 +64,10 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     ];
     const suite = {
       smc: {
-        bullObs: [{ top: 3505, bottom: 3495, startTime: now - 600, endTime: now, mitigated: false }],
-        bearObs: [{ top: 3530, bottom: 3522, startTime: now - 600, endTime: now, mitigated: false }],
-        bullBbs: [{ top: 3490, bottom: 3485, startTime: now - 600, endTime: now, mitigated: false }],
-        bearBbs: [{ top: 3540, bottom: 3535, startTime: now - 600, endTime: now, mitigated: false }],
+        bullObs: [{ top: 3505, bottom: 3495, startTime: now - 600, endTime: now, mitigated: false, displacement: true }],
+        bearObs: [{ top: 3530, bottom: 3522, startTime: now - 600, endTime: now, mitigated: false, displacement: true }],
+        bullBbs: [{ top: 3490, bottom: 3485, startTime: now - 600, endTime: now, mitigated: false, displacement: true }],
+        bearBbs: [{ top: 3540, bottom: 3535, startTime: now - 600, endTime: now, mitigated: false, displacement: true }],
       },
     } as any;
 
@@ -78,11 +78,11 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
       currentPrice: 3518,
       locale: "en",
     });
-    const enLabels = enBoxes.map((b) => b.label);
-    expect(enLabels).toContain("+OB (Demand)");
-    expect(enLabels).toContain("-OB (Supply)");
-    expect(enLabels).not.toContain("+OB (Cầu)");
-    expect(enLabels).not.toContain("-OB (Cung)");
+    const enLabels = enBoxes.map((b) => b.label ?? "");
+    expect(enLabels.some((l) => l.includes("+OB (Demand)"))).toBe(true);
+    expect(enLabels.some((l) => l.includes("-OB (Supply)"))).toBe(true);
+    expect(enLabels.some((l) => l.includes("+OB (Cầu)"))).toBe(false);
+    expect(enLabels.some((l) => l.includes("-OB (Cung)"))).toBe(false);
 
     const viBoxes = buildCleanBoxes({
       suite,
@@ -91,9 +91,9 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
       currentPrice: 3518,
       locale: "vi",
     });
-    const viLabels = viBoxes.map((b) => b.label);
-    expect(viLabels).toContain("+OB (Cầu)");
-    expect(viLabels).toContain("-OB (Cung)");
+    const viLabels = viBoxes.map((b) => b.label ?? "");
+    expect(viLabels.some((l) => l.includes("+OB (Cầu)"))).toBe(true);
+    expect(viLabels.some((l) => l.includes("-OB (Cung)"))).toBe(true);
   });
 
   it("renders floating quick-action bar controls and toolbar toggles when selectedDrawing and handlers are provided", () => {

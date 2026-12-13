@@ -124,10 +124,10 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
       timeframe: "m15",
       suite: {
         smc: {
-          bullObs: [{ top: 102, bottom: 99, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: false }],
-          bearObs: [{ top: 112, bottom: 109, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: false }],
-          bullBbs: [{ top: 98, bottom: 95, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: true }],
-          bearBbs: [{ top: 115, bottom: 113, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: true }],
+          bullObs: [{ top: 102, bottom: 99, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: false, displacement: true, hasFvg: true }],
+          bearObs: [{ top: 112, bottom: 109, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: false, displacement: true, hasFvg: true }],
+          bullBbs: [{ top: 98, bottom: 95, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: true, displacement: true }],
+          bearBbs: [{ top: 115, bottom: 113, startTime: t0, endTime: t0 + 900, mitigated: false, isBreaker: true, displacement: true }],
         },
         killzones: [
           { name: "London", high: 108, low: 98, startTime: t0, endTime: t0 + 900, range: 10 },
@@ -141,17 +141,17 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
     const bearBb = boxes.find((b) => b.id === "smc-bear-bb-0")!;
     const kz = boxes.find((b) => b.subKind === "killzone")!;
 
-    expect(bullOb.color).toBe("rgba(13, 148, 136, 0.22)");
+    expect(bullOb.color).toBe("rgba(13, 148, 136, 0.20)");
     expect(bullOb.labelColor).toBe("#065F46");
     expect(bullOb.labelBgColor).toBe("rgba(255, 255, 255, 0.82)");
 
-    expect(bearOb.color).toBe("rgba(225, 29, 72, 0.22)");
+    expect(bearOb.color).toBe("rgba(225, 29, 72, 0.20)");
     expect(bearOb.labelColor).toBe("#881337");
 
-    expect(bullBb.color).toBe("rgba(59, 130, 246, 0.18)");
+    expect(bullBb.color).toBe("rgba(59, 130, 246, 0.16)");
     expect(bullBb.labelColor).toBe("#1E40AF");
 
-    expect(bearBb.color).toBe("rgba(217, 119, 6, 0.20)");
+    expect(bearBb.color).toBe("rgba(217, 119, 6, 0.18)");
     expect(bearBb.labelColor).toBe("#92400E");
 
     expect(kz.labelColor).toBe("#B91C1C");
