@@ -4,7 +4,7 @@ use crate::db::signal_repo::{
     list_tracked_signals, resolve_candles_for_signal_snapshot, sync_playbook_signal_lifecycle,
     update_signal_snapshot_in_db, ListTrackedSignalsFilter, SyncPlaybookSignalInput,
 };
-use crate::http::guard::api_error;
+use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::market::calendar::{build_desk_calendar, CalendarEvent, CalendarFilterParams};
 use crate::market::instruments::resolve_symbol;
 use crate::market::pa_config::{currencies_for_pair, parse_exec_model};
@@ -23,7 +23,7 @@ use crate::market::signal_snapshot::{
 };
 use crate::state::AppState;
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use charterm_core::price_action::ExecModel;
@@ -798,8 +798,15 @@ fn parse_post_filter(body: &Value) -> ListTrackedSignalsFilter {
 
 pub async fn post_desk_playbook_signals(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
+        return forbidden_response(Some(
+            "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để thao tác tín hiệu Playbook.",
+        ));
+    }
     let action = body.get("action").and_then(|v| v.as_str()).unwrap_or("");
     match action {
         "cancel" => {

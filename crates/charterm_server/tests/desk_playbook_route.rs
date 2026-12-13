@@ -5,6 +5,7 @@ use charterm_server::db::signal_repo::{
     sync_playbook_signal_lifecycle, SyncPlaybookSignalInput,
 };
 use charterm_server::market::gate_client::GateRestClient;
+use charterm_server::market::schedule::is_candle_interval_hard_closed;
 use charterm_server::routes::desk_price_action::{
     PriceActionScorecard, PriceActionSignalOut, ScorecardItem,
 };
@@ -423,6 +424,40 @@ async fn evaluate_live_hub_checks_all_ohlc_and_scopes_stats() {
     assert_eq!(cancel_repeat.status(), reqwest::StatusCode::BAD_REQUEST);
 }
 
+fn mk_open_playbook_bars(
+    symbol: &str,
+    count: usize,
+    end_ms: i64,
+    step_ms: i64,
+    base: f64,
+) -> Vec<CandleBar> {
+    let mut ts_list = Vec::with_capacity(count);
+    let mut cur = (end_ms / step_ms) * step_ms - step_ms;
+    while ts_list.len() < count {
+        if !is_candle_interval_hard_closed(symbol, cur, step_ms) {
+            ts_list.push(cur);
+        }
+        cur -= step_ms;
+    }
+    ts_list.reverse();
+    ts_list
+        .into_iter()
+        .enumerate()
+        .map(|(i, timestamp)| {
+            let open = base + ((i as f64) * 0.25).sin() * 2.5 + (i as f64) * 0.08;
+            let close = open + 0.9;
+            CandleBar {
+                timestamp,
+                open,
+                high: close + 1.1,
+                low: open - 0.9,
+                close,
+                volume: 110.0,
+            }
+        })
+        .collect()
+}
+
 #[tokio::test]
 async fn playbook_snapshot_backfills_partial_sqlite_and_cancel_invalidates_playbook_cache() {
     use axum::{extract::Query, routing::get, Json, Router};
@@ -431,17 +466,17 @@ async fn playbook_snapshot_backfills_partial_sqlite_and_cancel_invalidates_playb
     let main_db = MainDb::open_in_memory(&drizzle).unwrap();
     let candle_db = CandleDb::open_in_memory().unwrap();
 
-    // Seed only 5 local m5 bars (incomplete < 16 threshold) so snapshot MUST fall back upstream
+    // Seed only 5 local open m5 bars (incomplete < 16 threshold) so snapshot MUST fall back upstream
     let now_ms = chrono::Utc::now().timestamp_millis();
-    let aligned = (now_ms / 300_000) * 300_000 - 300_000;
-    let partial_bars = mk_playbook_bars(5, aligned - 4 * 300_000, 300_000, 2660.0);
-    let htf_bars = mk_playbook_bars(40, aligned - 39 * 14_400_000, 14_400_000, 2610.0);
+    let partial_bars = mk_open_playbook_bars("XAUUSD", 5, now_ms, 300_000, 2660.0);
+    let latest_open_end_ms = partial_bars.last().unwrap().timestamp + 300_000;
+    let htf_bars = mk_open_playbook_bars("XAUUSD", 40, latest_open_end_ms, 14_400_000, 2610.0);
     candle_db.save_candles_batch("XAUUSD", "m5", &partial_bars, now_ms).unwrap();
     candle_db.save_candles_batch("XAUUSD", "h4", &htf_bars, now_ms).unwrap();
 
-    // Seed an active PENDING signal whose entry sits safely below mock bars so it stays PENDING until cancelled
-    let t_anchor = partial_bars[2].timestamp;
-    let entry_px = partial_bars[2].close - 2.5;
+    // Seed an active PENDING signal at the latest open bar so weekend market gaps cannot auto-expire it
+    let t_anchor = partial_bars[4].timestamp;
+    let entry_px = partial_bars[4].close - 2.5;
     let sig_out = PriceActionSignalOut {
         symbol: "XAUUSD".into(),
         timeframe: "m5".into(),
@@ -482,7 +517,7 @@ async fn playbook_snapshot_backfills_partial_sqlite_and_cancel_invalidates_playb
         symbol: "XAUUSD",
         timeframe: "m5",
         signal: &sig_out,
-        ltf_bars: &partial_bars[..=2],
+        ltf_bars: &partial_bars[4..=4],
         live_bar: None,
         now_ms: t_anchor,
         main_db: &main_db,
@@ -499,20 +534,26 @@ async fn playbook_snapshot_backfills_partial_sqlite_and_cancel_invalidates_playb
     let mock_gate = Router::new().route(
         "/api/v4/tradfi/symbols/XAUUSD/klines",
         get(move |Query(q): Query<GateQ>| async move {
-            let step_s: i64 = if q.kline_type.as_deref() == Some("4h") { 14_400 } else { 300 };
-            let cur_s = (chrono::Utc::now().timestamp() / step_s) * step_s;
-            let mut rows = Vec::new();
-            for i in (0..80).rev() {
-                let t = cur_s - i * step_s;
-                rows.push(json!({
-                    "t": t,
-                    "o": 2660.5,
-                    "h": 2662.0,
-                    "l": 2660.0,
-                    "c": 2661.0,
-                    "v": 100.0
-                }));
-            }
+            let step_ms: i64 = if q.kline_type.as_deref() == Some("4h") { 14_400_000 } else { 300_000 };
+            let end_ms = if step_ms == 300_000 {
+                latest_open_end_ms
+            } else {
+                latest_open_end_ms + step_ms
+            };
+            let bars = mk_open_playbook_bars("XAUUSD", 80, end_ms, step_ms, 2660.0);
+            let rows: Vec<_> = bars
+                .into_iter()
+                .map(|b| {
+                    json!({
+                        "t": b.timestamp / 1000,
+                        "o": 2660.5,
+                        "h": 2662.0,
+                        "l": 2660.0,
+                        "c": 2661.0,
+                        "v": 100.0
+                    })
+                })
+                .collect();
             Json(json!({ "data": rows }))
         }),
     );

@@ -27,8 +27,15 @@ fn db_key_for_login(login: Option<&Value>) -> String {
 
 pub async fn get_mt5_risk_guard(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     Query(q): Query<RiskGuardQuery>,
 ) -> Response {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
+        return forbidden_response(Some(
+            "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để đọc cấu hình risk guard.",
+        ));
+    }
     let login_clean = q.login.as_deref().map(str::trim).filter(|s| !s.is_empty());
     let key = login_clean
         .map(|l| format!("mt5:risk-guard-config:{l}"))

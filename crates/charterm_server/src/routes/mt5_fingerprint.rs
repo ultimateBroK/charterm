@@ -1,9 +1,9 @@
 use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
-use crate::http::guard::api_error;
+use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::mt5::counterfactual::{default_eet_offset_hours, normalize_mt5_symbol, parse_trade_date_ms};
 use crate::state::AppState;
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use charterm_core::ict_smc::IctBar;
@@ -36,8 +36,15 @@ fn to_ict_bars(bars: &[CandleBar]) -> Vec<IctBar> {
 
 pub async fn get_mt5_strategy_fingerprint(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     Query(q): Query<FingerprintQuery>,
 ) -> Response {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
+        return forbidden_response(Some(
+            "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để xem strategy fingerprint MT5.",
+        ));
+    }
     let snap = state.mt5_worker.latest_snapshot();
     let history = snap.history;
     let positions = snap.positions;

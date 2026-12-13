@@ -3,10 +3,10 @@ use crate::db::orb_repo::{
     cancel_orb_pending_signal_in_db, get_orb_portfolio_snapshot, sync_orb_signals_for_symbol,
     OrbPortfolioStats,
 };
-use crate::http::guard::api_error;
+use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::state::AppState;
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use crate::market::instruments::round_dec;
@@ -671,8 +671,15 @@ pub async fn get_desk_orb_signals(
 
 pub async fn post_desk_orb_signals(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     Json(body): Json<OrbSignalsPostBody>,
 ) -> Response {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
+        return forbidden_response(Some(
+            "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để thao tác tín hiệu ORB.",
+        ));
+    }
     let action = body.action.as_deref().unwrap_or("");
     if action == "cancel" {
         let Some(id) = body.id.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string) else {

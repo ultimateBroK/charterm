@@ -1,9 +1,10 @@
+use crate::http::guard::{forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::mt5::counterfactual::evaluate_batch_counterfactuals;
 use crate::mt5::types::Mt5HistoryTrade;
 use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
@@ -28,8 +29,15 @@ pub struct ShadowPostBody {
 
 pub async fn get_mt5_shadow_counterfactuals(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     Query(q): Query<ShadowQuery>,
 ) -> Response {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
+        return forbidden_response(Some(
+            "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để xem dữ liệu counterfactual MT5.",
+        ));
+    }
     let force_refresh = matches!(q.force_refresh.as_deref(), Some("1") | Some("true"));
     let snap = state.mt5_worker.latest_snapshot();
     let end = snap.history.len().min(MAX_BATCH_TRADES);
@@ -50,8 +58,15 @@ pub async fn get_mt5_shadow_counterfactuals(
 
 pub async fn post_mt5_shadow_counterfactuals(
     State(state): State<Arc<AppState>>,
+    OptionalPeerIp(peer_ip): OptionalPeerIp,
+    headers: HeaderMap,
     raw_body: Bytes,
 ) -> Response {
+    if !verify_lan_access_req(&headers, peer_ip).authorized {
+        return forbidden_response(Some(
+            "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để tính và lưu counterfactual MT5.",
+        ));
+    }
     let body: ShadowPostBody = if raw_body.is_empty() {
         ShadowPostBody::default()
     } else {
