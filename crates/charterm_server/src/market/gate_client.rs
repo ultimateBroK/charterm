@@ -137,35 +137,66 @@ impl GateRestClient {
                 };
                 let span_ms = step_ms.saturating_mul(max_bars_per_chunk);
                 if t - f > span_ms {
+                    const MAX_CHUNKS: usize = 8;
                     let mut all = Vec::new();
-                    let mut cursor = f;
-                    while cursor < t {
-                        let chunk_end = (cursor + span_ms).min(t);
-                        let chunk = if market_type == GateMarketType::Spot {
+                    let mut cursor_end = t;
+                    let mut fetched_chunks = 0usize;
+                    let mut last_err: Option<String> = None;
+                    while cursor_end > f && fetched_chunks < MAX_CHUNKS {
+                        let chunk_start = (cursor_end - span_ms).max(f);
+                        if market_type == GateMarketType::TradFi
+                            && chunk_is_hard_closed(&info.symbol, chunk_start, cursor_end, step_ms)
+                        {
+                            cursor_end = chunk_start;
+                            continue;
+                        }
+                        fetched_chunks += 1;
+                        let chunk_res = if market_type == GateMarketType::Spot {
                             self.fetch_spot_klines(
                                 &gate_sym,
                                 &tf,
-                                Some(cursor),
-                                Some(chunk_end),
+                                Some(chunk_start),
+                                Some(cursor_end),
                                 limit,
                             )
-                            .await?
+                            .await
                         } else {
                             self.fetch_tradfi_klines(
                                 &info.symbol,
                                 &gate_sym,
                                 &tf,
-                                Some(cursor),
-                                Some(chunk_end),
+                                Some(chunk_start),
+                                Some(cursor_end),
                                 limit,
                             )
-                            .await?
+                            .await
                         };
-                        all.extend(chunk);
-                        cursor = chunk_end;
+                        match chunk_res {
+                            Ok(chunk) => {
+                                all.extend(chunk);
+                                if limit > 0 && all.len() >= limit {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                last_err = Some(e);
+                                if !all.is_empty() {
+                                    break;
+                                }
+                            }
+                        }
+                        cursor_end = chunk_start;
+                    }
+                    if all.is_empty() {
+                        if let Some(err) = last_err {
+                            return Err(err);
+                        }
                     }
                     all.sort_by_key(|b| b.timestamp);
                     all.dedup_by_key(|b| b.timestamp);
+                    if limit > 0 && all.len() > limit {
+                        all = all.split_off(all.len() - limit);
+                    }
                     return Ok(all);
                 }
             }

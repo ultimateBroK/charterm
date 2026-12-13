@@ -201,13 +201,24 @@ pub fn default_leverage_limits() -> Value {
 }
 
 pub fn load_propr_credentials(state: &AppState) -> (Option<ProprCredentials>, String) {
+    load_propr_credentials_for_paths(
+        &state.propr_config_path,
+        state.propr_api_base_override.as_deref(),
+        state.propr_ws_url_override.as_deref(),
+    )
+}
+
+pub fn load_propr_credentials_for_paths(
+    path: &Path,
+    api_base_override: Option<&str>,
+    ws_url_override: Option<&str>,
+) -> (Option<ProprCredentials>, String) {
     let explicit_env = std::env::var("PROPR_ENV")
         .ok()
         .map(|s| s.trim().to_ascii_lowercase())
         .filter(|s| s == "beta" || s == "live");
     let has_explicit_env = explicit_env.is_some();
 
-    let path: &Path = &state.propr_config_path;
     if path.exists() {
         if let Ok(raw) = std::fs::read_to_string(path) {
             if let Ok(v) = serde_json::from_str::<Value>(&raw) {
@@ -225,8 +236,8 @@ pub fn load_propr_credentials(state: &AppState) -> (Option<ProprCredentials>, St
                                 .filter(|s| !s.is_empty())
                                 .map(String::from),
                             env,
-                            base_url: state.propr_api_base_override.clone().unwrap_or(def_base),
-                            ws_url: state.propr_ws_url_override.clone().unwrap_or(def_ws),
+                            base_url: api_base_override.map(String::from).unwrap_or(def_base),
+                            ws_url: ws_url_override.map(String::from).unwrap_or(def_ws),
                             updated_at: v["updatedAt"].as_str().map(String::from),
                         }),
                         "file".into(),
@@ -308,8 +319,8 @@ pub fn load_propr_credentials(state: &AppState) -> (Option<ProprCredentials>, St
                 api_key: chosen_key,
                 builder_code,
                 env: final_env,
-                base_url: state.propr_api_base_override.clone().unwrap_or(def_base),
-                ws_url: state.propr_ws_url_override.clone().unwrap_or(def_ws),
+                base_url: api_base_override.map(String::from).unwrap_or(def_base),
+                ws_url: ws_url_override.map(String::from).unwrap_or(def_ws),
                 updated_at: None,
             }),
             "env".into(),

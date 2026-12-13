@@ -64,11 +64,14 @@ pub fn sanitize_ohlc_values(open: f64, high: f64, low: f64, close: f64) -> Optio
 }
 
 pub fn is_crypto_symbol(sym: &str) -> bool {
+    if crate::market::instruments::is_registered_tradfi(sym) {
+        return false;
+    }
     if crate::market::instruments::is_registered_crypto(sym) {
         return true;
     }
     let u = sym.trim().to_uppercase().replace(|c: char| !c.is_ascii_alphanumeric() && c != '_', "");
-    u.starts_with("BTC")
+    if u.starts_with("BTC")
         || u.starts_with("ETH")
         || u.starts_with("SOL")
         || u.starts_with("BNB")
@@ -85,6 +88,24 @@ pub fn is_crypto_symbol(sym: &str) -> bool {
         || u.starts_with("UNI")
         || u.starts_with("AAVE")
         || u.contains("USDT")
+        || u.contains("USDC")
+    {
+        return true;
+    }
+    if let Some(base) = u.strip_suffix("USD") {
+        let is_fiat_or_metal = matches!(
+            base,
+            "EUR" | "GBP" | "AUD" | "NZD" | "CAD" | "CHF" | "JPY" | "SGD" | "HKD"
+                | "CNH" | "CNY" | "MXN" | "ZAR" | "TRY" | "SEK" | "NOK" | "DKK"
+                | "PLN" | "CZK" | "HUF" | "INR" | "KRW" | "TWD" | "THB" | "BRL"
+                | "ILS" | "XAU" | "XAG" | "XPT" | "XPD" | "XTI" | "XBR" | "XCU"
+                | "XAL" | "XNI" | "XPB"
+        );
+        if base.len() >= 3 && !is_fiat_or_metal {
+            return true;
+        }
+    }
+    false
 }
 
 #[derive(Clone, Copy)]

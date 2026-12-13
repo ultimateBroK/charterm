@@ -4,9 +4,10 @@ use crate::market::schedule::normalize_timeframe;
 use crate::market::series_fetcher::{
     default_lookback_days, fetch_forex_series_for_state, FetchSeriesParams,
 };
+use crate::routes::prefs::{load_saved_data_source, load_saved_watchlist_symbols};
 use crate::state::AppState;
 use axum::extract::{Query, State};
-use axum::http::{HeaderValue, StatusCode};
+use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::{Deserialize, Serialize};
@@ -100,7 +101,11 @@ pub async fn get_desk_symbols(
     State(state): State<Arc<AppState>>,
     Query(q): Query<SymbolsQuery>,
 ) -> Response {
-    let source = q.source.unwrap_or_else(|| "gate".to_string());
+    let source = q
+        .source
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| load_saved_data_source(&state))
+        .unwrap_or_else(|| "gate".to_string());
     let force_refresh = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
     let catalog = get_source_symbol_catalog(&state, &source, force_refresh).await;
     let mut resp = (StatusCode::OK, Json(catalog)).into_response();
@@ -119,10 +124,21 @@ pub async fn get_desk_watchlist(
     State(state): State<Arc<AppState>>,
     Query(q): Query<WatchlistQuery>,
 ) -> Response {
-    let symbols = parse_watchlist_symbols(q.symbols.as_deref());
+    let symbols = if q.symbols.as_deref().map(str::trim).is_some_and(|s| !s.is_empty()) {
+        parse_watchlist_symbols(q.symbols.as_deref())
+    } else if let Some((saved, _)) = load_saved_watchlist_symbols(&state) {
+        saved
+    } else {
+        parse_watchlist_symbols(None)
+    };
     let tf = normalize_timeframe(q.timeframe.as_deref().unwrap_or("h1"));
     let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
         || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
+    let effective_source = q
+        .source
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| load_saved_data_source(&state));
     let lookback_days = default_lookback_days(&tf);
     let sem = Arc::new(Semaphore::new(4));
     let mut join_set = JoinSet::new();
@@ -131,7 +147,7 @@ pub async fn get_desk_watchlist(
         let state = state.clone();
         let sym = sym.clone();
         let tf = tf.clone();
-        let source = q.source.clone();
+        let source = effective_source.clone();
         let sem = sem.clone();
         join_set.spawn(async move {
             let _permit = sem.acquire().await.ok();
@@ -208,8 +224,12 @@ pub async fn get_desk_watchlist(
     )
         .into_response();
     resp.headers_mut().insert(
-        axum::http::header::CACHE_CONTROL,
-        HeaderValue::from_static("private, max-age=15"),
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store, no-cache, must-revalidate, max-age=0"),
+    );
+    resp.headers_mut().insert(
+        header::PRAGMA,
+        HeaderValue::from_static("no-cache"),
     );
     resp
 }

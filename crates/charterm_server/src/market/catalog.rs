@@ -569,6 +569,54 @@ fn propr_icon_url(provider_symbol: &str) -> String {
     )
 }
 
+async fn fetch_propr_universe_config(state: &AppState, cfg_url: &str) -> Option<Value> {
+    let resp = state
+        .http
+        .get(cfg_url)
+        .header("Accept", "application/json")
+        .timeout(Duration::from_secs(8))
+        .send()
+        .await
+        .ok()?;
+    let st = resp.status().as_u16();
+    let ct = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let srv = resp
+        .headers()
+        .get("server")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let txt = resp.text().await.unwrap_or_default();
+    if (200..300).contains(&st) {
+        return serde_json::from_str::<Value>(&txt).ok();
+    }
+    if state.propr_api_base_override.is_none()
+        && crate::propr::is_cloudflare_html_challenge(st, &ct, &srv, &txt)
+    {
+        let out = tokio::process::Command::new("curl")
+            .args([
+                "-fsSL",
+                "--max-time",
+                "8",
+                "-H",
+                "Accept: application/json",
+                cfg_url,
+            ])
+            .output()
+            .await
+            .ok()?;
+        if out.status.success() {
+            return serde_json::from_slice::<Value>(&out.stdout).ok();
+        }
+    }
+    None
+}
+
 async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
     let hl_url = state
         .propr_api_base_override
@@ -581,7 +629,7 @@ async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
         .map(|b| format!("{}/__universe/config", b.trim_end_matches('/')))
         .unwrap_or_else(|| PROPR_UNIVERSE_CONFIG_URL.to_string());
 
-    let (xyz_res, main_res, cfg_res) = tokio::join!(
+    let (xyz_res, main_res, cfg_val) = tokio::join!(
         state
             .http
             .post(&hl_url)
@@ -594,12 +642,7 @@ async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
             .json(&json!({ "type": "meta" }))
             .timeout(Duration::from_secs(8))
             .send(),
-        state
-            .http
-            .get(&cfg_url)
-            .header("Accept", "application/json")
-            .timeout(Duration::from_secs(8))
-            .send(),
+        fetch_propr_universe_config(state, &cfg_url),
     );
 
     let mut xyz_universe = Vec::new();
@@ -624,35 +667,47 @@ async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
         }
     }
 
+    let mut has_whitelist = false;
     let mut whitelisted = HashSet::new();
     let mut raw_names = HashMap::new();
-    if let Ok(resp) = cfg_res {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<Value>().await {
-                if let Some(arr) = val.get("data").and_then(|v| v.as_array()) {
-                    for entry in arr {
-                        let status = entry
-                            .get("status")
-                            .and_then(|s| s.as_str())
-                            .unwrap_or("");
-                        if !status.eq_ignore_ascii_case("whitelisted") {
-                            continue;
-                        }
-                        if let Some(asset) = entry.get("asset").and_then(|a| a.as_str()) {
-                            let raw = asset.trim();
-                            if !raw.is_empty() {
-                                let upper = raw.to_ascii_uppercase();
-                                whitelisted.insert(upper.clone());
-                                raw_names.insert(upper, raw.to_string());
-                            }
-                        }
+    if let Some(val) = cfg_val {
+        if let Some(arr) = val.get("data").and_then(|v| v.as_array()) {
+            for entry in arr {
+                let status = entry
+                    .get("status")
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                if !status.eq_ignore_ascii_case("whitelisted") {
+                    continue;
+                }
+                if let Some(asset) = entry.get("asset").and_then(|a| a.as_str()) {
+                    let raw = asset.trim();
+                    if !raw.is_empty() {
+                        let upper = raw.to_ascii_uppercase();
+                        whitelisted.insert(upper.clone());
+                        raw_names.insert(upper, raw.to_string());
                     }
                 }
             }
+            has_whitelist = !whitelisted.is_empty();
         }
     }
 
-    let has_whitelist = !whitelisted.is_empty();
+    let is_known_unlisted_propr = |upper_coin: &str| -> bool {
+        matches!(
+            upper_coin,
+            "XYZ:EUR"
+                | "XYZ:GBP"
+                | "XYZ:JPY"
+                | "XYZ:DXY"
+                | "XYZ:PLATINUM"
+                | "XYZ:PALLADIUM"
+                | "XYZ:ALUMINIUM"
+                | "XYZ:JP225"
+                | "XYZ:NATGAS"
+                | "XYZ:WHEAT"
+        )
+    };
     let ws_marks = state.propr_ws.get_latest_marks();
     let mut seen_symbols = HashSet::new();
     let mut seen_assets = HashSet::new();
@@ -676,7 +731,10 @@ async fn scan_propr_symbols(state: &AppState) -> SourceCatalogResponse {
         };
         let coin = coin_raw.trim();
         let upper_coin = coin.to_ascii_uppercase();
-        if coin.is_empty() || (has_whitelist && !whitelisted.contains(&upper_coin)) {
+        if coin.is_empty()
+            || (has_whitelist && !whitelisted.contains(&upper_coin))
+            || (!has_whitelist && is_known_unlisted_propr(&upper_coin))
+        {
             continue;
         }
         let live_mark = ws_marks.get(coin).copied().filter(|p| *p > 0.0);

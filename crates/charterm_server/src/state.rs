@@ -124,7 +124,9 @@ impl AppState {
             .unwrap_or_else(|| root_dir.join("data").join("propr").join("propr-server-config.json"));
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
-        let feed_hub = MarketFeedHub::new(mt5_worker.clone(), http.clone());
+        let propr_ws = Arc::new(crate::propr::ws_hub::ProprWsHub::new());
+        propr_ws.set_defaults(propr_config_path.clone(), None);
+        let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
         Self {
@@ -154,7 +156,7 @@ impl AppState {
             propr_cache: Mutex::new(None),
             propr_prefer_curl_hosts: Mutex::new(HashMap::new()),
             propr_universe_cache: Mutex::new(None),
-            propr_ws: Arc::new(crate::propr::ws_hub::ProprWsHub::new()),
+            propr_ws,
             telegram_api_base: "https://api.telegram.org".to_string(),
             telegram_recent_dispatches: Mutex::new(HashMap::new()),
             ai_key_auth_cache: Mutex::new(HashMap::new()),

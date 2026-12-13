@@ -5,13 +5,12 @@ use crate::market::instruments::{canonicalize_gate_symbol, resolve_symbol, GateM
 use crate::market::schedule::{is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, to_unix_millis};
 use crate::mt5::worker::Mt5BackgroundWorker;
 use crate::propr::symbol_map::resolve_hyperliquid_coin_strict;
+use crate::propr::ws_hub::ProprWsHub;
 use futures_util::{SinkExt, StreamExt};
 use parking_lot::Mutex;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::Command;
 use tokio::sync::{broadcast, Mutex as AsyncMutex};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
@@ -157,10 +156,14 @@ pub struct HubSubscription {
 
 pub struct MarketFeedHub {
     mt5_worker: Arc<Mt5BackgroundWorker>,
+    propr_ws: Arc<ProprWsHub>,
     http: reqwest::Client,
     gate_limiter: Arc<TokenBucketLimiter>,
     aggregator: Mutex<LiveCandleAggregator>,
     reg: Mutex<SymbolRegistry>,
+    gate_rest_base: String,
+    gate_spot_ws_url: String,
+    gate_tradfi_ws_url: String,
 }
 
 fn source_family(src: CandleSource) -> SourceFamily {
@@ -212,68 +215,65 @@ fn resolve_hyperliquid_coin(symbol: &str) -> Option<String> {
     resolve_hyperliquid_coin_strict(symbol)
 }
 
-fn load_propr_ws_config() -> Option<(String, String)> {
-    if let Ok(key) = std::env::var("PROPR_API_KEY") {
-        let trimmed = key.trim();
-        if !trimmed.is_empty() {
-            let ws_url = std::env::var("PROPR_WS_URL")
-                .ok()
-                .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| "wss://api.propr.xyz/ws".into());
-            return Some((ws_url, trimmed.to_string()));
-        }
-    }
-    let path = std::env::var("PROPR_CONFIG_PATH")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| std::path::PathBuf::from("data/propr/propr-server-config.json"));
-    let raw = std::fs::read_to_string(path).ok()?;
-    let json: serde_json::Value = serde_json::from_str(&raw).ok()?;
-    let key = json["apiKey"].as_str()?.trim();
-    if key.is_empty() {
-        return None;
-    }
-    let env = json["env"].as_str().unwrap_or("live");
-    let default_ws = if env == "beta" {
-        "wss://api.beta.propr.xyz/ws"
-    } else {
-        "wss://api.propr.xyz/ws"
-    };
-    let ws_url = json["wsUrl"]
-        .as_str()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(default_ws);
-    Some((ws_url.to_string(), key.to_string()))
-}
-
-fn propr_bridge_binary() -> Option<String> {
-    std::env::var("CHARTERM_WS_BRIDGE")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .or_else(|| {
-            let candidate = std::path::Path::new("target/release/charterm_ws_bridge");
-            candidate.exists().then(|| candidate.to_string_lossy().into_owned())
-        })
+fn canonical_feed_symbol(symbol: &str) -> String {
+    resolve_symbol(symbol).unwrap_or_else(|| symbol.trim().to_uppercase())
 }
 
 impl MarketFeedHub {
     pub fn new(mt5_worker: Arc<Mt5BackgroundWorker>, http: reqwest::Client) -> Arc<Self> {
+        Self::with_propr_ws(mt5_worker, http, Arc::new(ProprWsHub::new()))
+    }
+
+    pub fn with_propr_ws(
+        mt5_worker: Arc<Mt5BackgroundWorker>,
+        http: reqwest::Client,
+        propr_ws: Arc<ProprWsHub>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             mt5_worker,
+            propr_ws,
             http,
             gate_limiter: Arc::new(TokenBucketLimiter::new(2.0, 2.0)),
             aggregator: Mutex::new(LiveCandleAggregator::new()),
             reg: Mutex::new(SymbolRegistry::default()),
+            gate_rest_base: std::env::var("CHARTERM_GATE_BASE")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| "https://api.gateio.ws/api/v4".to_string()),
+            gate_spot_ws_url: "wss://api.gateio.ws/ws/v4/".to_string(),
+            gate_tradfi_ws_url: "wss://fx-ws.gateio.ws/v4/ws/tradfi".to_string(),
+        })
+    }
+
+    pub fn with_gate_endpoints(
+        mt5_worker: Arc<Mt5BackgroundWorker>,
+        http: reqwest::Client,
+        propr_ws: Arc<ProprWsHub>,
+        gate_rest_base: String,
+        gate_spot_ws_url: String,
+        gate_tradfi_ws_url: String,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            mt5_worker,
+            propr_ws,
+            http,
+            gate_limiter: Arc::new(TokenBucketLimiter::new(2.0, 2.0)),
+            aggregator: Mutex::new(LiveCandleAggregator::new()),
+            reg: Mutex::new(SymbolRegistry::default()),
+            gate_rest_base: gate_rest_base.trim_end_matches('/').to_string(),
+            gate_spot_ws_url,
+            gate_tradfi_ws_url,
         })
     }
 
     pub fn active_candle_close(&self, symbol: &str, tf: &str) -> Option<(i64, f64)> {
-        let c = self.aggregator.lock().get_candle(symbol, tf)?;
+        let sym = canonical_feed_symbol(symbol);
+        let c = self.aggregator.lock().get_candle(&sym, tf)?;
         (c.timestamp > 0 && c.close > 0.0).then_some((c.timestamp, c.close))
     }
 
     pub fn get_subscriber_count(&self, symbol: &str) -> usize {
-        let sym = symbol.trim().to_uppercase();
+        let sym = canonical_feed_symbol(symbol);
         self.reg.lock().subscribers.get(&sym).copied().unwrap_or(0)
     }
 
@@ -418,7 +418,7 @@ impl MarketFeedHub {
         if !price.is_finite() || price <= 0.0 {
             return;
         }
-        let sym = symbol.trim().to_uppercase();
+        let sym = canonical_feed_symbol(symbol);
         if source != CandleSource::ProprWs && is_symbol_hard_closed(&sym, timestamp_ms) {
             return;
         }
@@ -459,7 +459,7 @@ impl MarketFeedHub {
     }
 
     pub fn ingest_m1_bar(&self, symbol: &str, mut bar: M1Bar, source: CandleSource) {
-        let sym = symbol.trim().to_uppercase();
+        let sym = canonical_feed_symbol(symbol);
         let ts_ms = to_unix_millis(bar.time);
         if source != CandleSource::ProprWs && is_symbol_hard_closed(&sym, ts_ms) {
             return;
@@ -514,6 +514,12 @@ impl MarketFeedHub {
         }
     }
 
+    async fn try_mt5_tick(&self, symbol: &str) -> Option<f64> {
+        let (ep, key) = self.mt5_worker.active_endpoint()?;
+        let (_, px) = self.mt5_worker.mcp_client().fetch_live_tick(&ep, &key, symbol).await?;
+        Some(px)
+    }
+
     async fn run_mt5_with_gate_failover(&self, symbol: &str) {
         let mut grace = 0u32;
         while !self.mt5_worker.has_resolved_startup() && grace < 16 {
@@ -527,11 +533,13 @@ impl MarketFeedHub {
                 tokio::time::sleep(Duration::from_secs(5)).await;
                 continue;
             }
-            let tick = match self.mt5_worker.active_endpoint() {
-                Some((ep, key)) => self.mt5_worker.mcp_client().fetch_live_tick(&ep, &key, symbol).await,
-                None => None,
-            };
-            if let Some((_, px)) = tick {
+            if self.mt5_worker.has_resolved_startup() && self.mt5_worker.active_endpoint().is_none() {
+                self.run_gate_ws_loop(symbol, true).await;
+                fails = 0;
+                last_px = None;
+                continue;
+            }
+            if let Some(px) = self.try_mt5_tick(symbol).await {
                 fails = 0;
                 let changed = last_px.map(|p| (p - px).abs() > f64::EPSILON).unwrap_or(true);
                 last_px = Some(px);
@@ -591,8 +599,11 @@ impl MarketFeedHub {
 
     async fn run_gate_ws_loop(&self, symbol: &str, stop_when_mt5_recovers: bool) {
         loop {
-            if stop_when_mt5_recovers && self.mt5_worker.is_connected() {
-                return;
+            if stop_when_mt5_recovers {
+                if let Some(px) = self.try_mt5_tick(symbol).await {
+                    self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::Mt5);
+                    return;
+                }
             }
             let (market_type, pair) = canonicalize_gate_symbol(symbol).unwrap_or_else(|| {
                 if is_crypto_symbol(symbol) {
@@ -607,9 +618,9 @@ impl MarketFeedHub {
                 continue;
             }
             let url = if crypto {
-                "wss://api.gateio.ws/ws/v4/"
+                self.gate_spot_ws_url.as_str()
             } else {
-                "wss://fx-ws.gateio.ws/v4/ws/tradfi"
+                self.gate_tradfi_ws_url.as_str()
             };
             if let Ok(Ok((mut ws, _))) = tokio::time::timeout(
                 Duration::from_secs(10),
@@ -647,7 +658,8 @@ impl MarketFeedHub {
                                 }
                             }
                             _ = health_iv.tick(), if stop_when_mt5_recovers => {
-                                if self.mt5_worker.is_connected() {
+                                if let Some(px) = self.try_mt5_tick(symbol).await {
+                                    self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::Mt5);
                                     return;
                                 }
                             }
@@ -677,8 +689,11 @@ impl MarketFeedHub {
                     }
                 }
             }
-            if stop_when_mt5_recovers && self.mt5_worker.is_connected() {
-                return;
+            if stop_when_mt5_recovers {
+                if let Some(px) = self.try_mt5_tick(symbol).await {
+                    self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::Mt5);
+                    return;
+                }
             }
             if crypto || !is_symbol_hard_closed(symbol, chrono::Utc::now().timestamp_millis()) {
                 self.poll_gate_rest_ticker(symbol).await;
@@ -697,10 +712,11 @@ impl MarketFeedHub {
             }
         });
         let crypto = market_type == GateMarketType::Spot;
+        let base = self.gate_rest_base.trim_end_matches('/');
         let url = if crypto {
-            format!("https://api.gateio.ws/api/v4/spot/tickers?currency_pair={pair}")
+            format!("{base}/spot/tickers?currency_pair={pair}")
         } else {
-            format!("https://api.gateio.ws/api/v4/tradfi/symbols/{pair}/tickers")
+            format!("{base}/tradfi/symbols/{pair}/tickers")
         };
         let Ok(resp) = self.http.get(&url).send().await else { return };
         let Ok(v) = resp.json::<serde_json::Value>().await else { return };
@@ -714,45 +730,25 @@ impl MarketFeedHub {
             self.run_gate_ws_loop(symbol, false).await;
             return;
         };
-        if let (Some((ws_url, api_key)), Some(bin)) =
-            (load_propr_ws_config(), propr_bridge_binary())
-        {
-            if let Ok(mut child) = Command::new(&bin)
-                .kill_on_drop(true)
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .spawn()
-            {
-                if let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) {
-                    let init = serde_json::json!({
-                        "url": ws_url,
-                        "headers": {
-                            "Accept-Language": "en",
-                            "X-API-Key": api_key,
-                        }
-                    })
-                    .to_string();
-                    let _ = stdin.write_all(init.as_bytes()).await;
-                    let _ = stdin.write_all(b"\n").await;
-                    let _ = stdin.shutdown().await;
-                    let mut lines = BufReader::new(stdout).lines();
-                    while let Ok(Some(line)) = lines.next_line().await {
-                        let Ok(evt) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
-                        if evt["type"].as_str() != Some("message") {
-                            continue;
-                        }
-                        let Some(raw) = evt["data"].as_str() else { continue };
-                        let Ok(inner) = serde_json::from_str::<serde_json::Value>(raw) else { continue };
-                        if inner["type"].as_str() != Some("mark.updated") {
-                            continue;
-                        }
-                        let mark_val = &inner["data"]["marks"]["hyperliquid"][&target_coin];
-                        if let Some(px) = parse_json_num(mark_val) {
-                            self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
-                        }
-                    }
-                }
-                let _ = child.kill().await;
+        let target_base = target_coin.split(':').next_back().unwrap_or(&target_coin).to_string();
+        let (initial, mut rx, _ws_guard) = self.propr_ws.subscribe_managed();
+
+        let extract_mark = |evt: &serde_json::Value| -> Option<f64> {
+            if evt.get("type").and_then(|v| v.as_str()) != Some("mark.updated") {
+                return None;
+            }
+            let hl = &evt["data"]["marks"]["hyperliquid"];
+            hl.get(&target_coin)
+                .or_else(|| hl.get(&target_base))
+                .and_then(parse_json_num)
+                .filter(|px| px.is_finite() && *px > 0.0)
+        };
+
+        let mut last_ws_mark_at: Option<Instant> = None;
+        for evt in &initial {
+            if let Some(px) = extract_mark(evt) {
+                last_ws_mark_at = Some(Instant::now());
+                self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
             }
         }
 
@@ -761,21 +757,47 @@ impl MarketFeedHub {
         } else {
             serde_json::json!({ "type": "allMids" })
         };
+        let mut fallback_iv = tokio::time::interval(Duration::from_secs(2));
+        fallback_iv.tick().await;
 
         loop {
-            if let Ok(resp) = self
-                .http
-                .post("https://api.hyperliquid.xyz/info")
-                .json(&body)
-                .send()
-                .await
-            {
-                let mids: HashMap<String, serde_json::Value> = resp.json().await.unwrap_or_default();
-                if let Some(px) = mids.get(&target_coin).and_then(parse_json_num) {
-                    self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
+            tokio::select! {
+                evt = rx.recv() => {
+                    match evt {
+                        Ok(val) => {
+                            if let Some(px) = extract_mark(&val) {
+                                last_ws_mark_at = Some(Instant::now());
+                                self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+                _ = fallback_iv.tick() => {
+                    let ws_stale = last_ws_mark_at
+                        .map(|t| t.elapsed() > Duration::from_secs(4))
+                        .unwrap_or(true);
+                    if ws_stale {
+                        if let Ok(resp) = self
+                            .http
+                            .post("https://api.hyperliquid.xyz/info")
+                            .json(&body)
+                            .send()
+                            .await
+                        {
+                            let mids: HashMap<String, serde_json::Value> = resp.json().await.unwrap_or_default();
+                            if let Some(px) = mids
+                                .get(&target_coin)
+                                .or_else(|| mids.get(&target_base))
+                                .and_then(parse_json_num)
+                            {
+                                self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::ProprWs);
+                            }
+                        }
+                    }
                 }
             }
-            tokio::time::sleep(Duration::from_secs(2)).await;
         }
     }
 }

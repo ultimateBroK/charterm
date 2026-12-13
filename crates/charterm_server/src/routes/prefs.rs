@@ -80,17 +80,44 @@ struct StoredDataSource {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct DeskPrefsPayload {
-    symbols: Vec<String>,
-    updated_at: String,
-    data_source: String,
+pub struct DeskPrefsPayload {
+    pub symbols: Vec<String>,
+    pub updated_at: String,
+    pub data_source: String,
 }
 
 fn epoch_iso() -> &'static str {
     "1970-01-01T00:00:00.000Z"
 }
 
-fn load_desk_prefs(state: &AppState) -> DeskPrefsPayload {
+pub fn load_saved_watchlist_symbols(state: &AppState) -> Option<(Vec<String>, String)> {
+    state
+        .main_db
+        .kv_get(WATCHLIST_PREF_KEY)
+        .ok()
+        .flatten()
+        .and_then(|raw| serde_json::from_str::<StoredWatchlist>(&raw).ok())
+        .and_then(|w| {
+            let norm = normalize_symbols(&w.symbols);
+            if norm.is_empty() {
+                None
+            } else {
+                Some((norm, w.updated_at))
+            }
+        })
+}
+
+pub fn load_saved_data_source(state: &AppState) -> Option<String> {
+    state
+        .main_db
+        .kv_get(DATA_SOURCE_PREF_KEY)
+        .ok()
+        .flatten()
+        .and_then(|raw| serde_json::from_str::<StoredDataSource>(&raw).ok())
+        .and_then(|d| is_valid_source(&d.data_source).then_some(d.data_source))
+}
+
+pub fn load_desk_prefs(state: &AppState) -> DeskPrefsPayload {
     let (symbols, w_ts) = state
         .main_db
         .kv_get(WATCHLIST_PREF_KEY)

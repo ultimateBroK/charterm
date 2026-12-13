@@ -1,5 +1,7 @@
 use crate::db::candle_db::CandleBar;
-use crate::market::schedule::{normalize_timeframe, sanitize_ohlc_values, timeframe_ms};
+use crate::market::instruments::resolve_symbol;
+use crate::market::schedule::{normalize_timeframe, sanitize_ohlc_values, timeframe_ms, to_unix_millis};
+use crate::mt5::counterfactual::{default_eet_offset_hours, parse_trade_date_ms};
 use crate::mt5::types::{
     McpEndpointStatus, Mt5AccountSummary, Mt5FetchResult, Mt5HistoryTrade, Mt5Position,
 };
@@ -12,6 +14,7 @@ pub struct Mt5McpClient {
     http: reqwest::Client,
     sessions: Mutex<HashMap<String, String>>,
     handshake_locks: Mutex<HashMap<String, Arc<AsyncMutex<()>>>>,
+    broker_symbols: Mutex<HashMap<(String, String), String>>,
 }
 
 const DEFAULT_PORTS: &[u16] = &[22345, 22346, 22347, 22348, 22349, 22350];
@@ -81,12 +84,110 @@ fn extract_mcp_result(val: &serde_json::Value) -> Result<serde_json::Value, (boo
     serde_json::from_str(txt).map_err(|e| (false, e.to_string()))
 }
 
+fn parse_mcp_response_body(content_type: &str, raw_text: &str) -> serde_json::Value {
+    let ct = content_type.to_ascii_lowercase();
+    let trimmed = raw_text.trim();
+    if trimmed.is_empty() {
+        return serde_json::Value::Null;
+    }
+    if !ct.contains("text/event-stream") && (trimmed.starts_with('{') || trimmed.starts_with('[')) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            return v;
+        }
+    }
+    let mut last_json = serde_json::Value::Null;
+    let normalized = trimmed.replace("\r\n", "\n");
+    for block in normalized.split("\n\n") {
+        let data_lines: Vec<&str> = block
+            .lines()
+            .filter_map(|line| {
+                let l = line.trim_start();
+                l.strip_prefix("data:").map(str::trim)
+            })
+            .collect();
+        if data_lines.is_empty() {
+            continue;
+        }
+        let payload = data_lines.join("\n");
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&payload) {
+            if v.get("result").is_some() || v.get("error").is_some() {
+                return v;
+            }
+            last_json = v;
+        }
+    }
+    if !last_json.is_null() {
+        return last_json;
+    }
+    serde_json::from_str(trimmed).unwrap_or(serde_json::Value::Null)
+}
+
+fn mt5_symbol_aliases(canonical: &str) -> &'static [&'static str] {
+    match canonical {
+        "XAUUSD" => &["XAUUSD", "GOLD"],
+        "XAGUSD" => &["XAGUSD", "SILVER"],
+        "XTIUSD" => &["XTIUSD", "USOIL", "WTI"],
+        "XBRUSD" => &["XBRUSD", "UKOIL", "BRENT"],
+        "NAS100" => &["NAS100", "US100", "USTEC", "NDX"],
+        "US500" => &["US500", "SPX500", "SP500"],
+        "GER40" => &["GER40", "DE40", "DAX"],
+        "UK100" => &["UK100", "FTSE"],
+        "JPN225" => &["JPN225", "JP225", "NIKKEI"],
+        "USIDX" => &["USIDX", "DXY", "USDX"],
+        _ => &[],
+    }
+}
+
+fn match_broker_symbol<'a>(candidates: &'a [String], symbol: &str) -> Option<&'a str> {
+    let upper = symbol.trim().to_ascii_uppercase();
+    let canonical = resolve_symbol(&upper).unwrap_or_else(|| upper.clone());
+    if let Some(exact) = candidates
+        .iter()
+        .find(|c| c.trim().eq_ignore_ascii_case(&upper) || c.trim().eq_ignore_ascii_case(&canonical))
+    {
+        return Some(exact.trim());
+    }
+
+    let mut targets: Vec<&str> = vec![canonical.as_str()];
+    for &alias in mt5_symbol_aliases(&canonical) {
+        if !targets.contains(&alias) {
+            targets.push(alias);
+        }
+    }
+
+    for candidate in candidates {
+        let cu = candidate.trim().to_ascii_uppercase();
+        if resolve_symbol(&cu).as_deref() == Some(canonical.as_str()) {
+            return Some(candidate.trim());
+        }
+        let base = cu.split('.').next().unwrap_or(&cu);
+        let stripped = base
+            .strip_suffix("RAW")
+            .or_else(|| base.strip_suffix("PRO"))
+            .or_else(|| base.strip_suffix("ECN"))
+            .or_else(|| base.strip_suffix('#'))
+            .or_else(|| {
+                if base.len() > 6 && (base.ends_with('M') || base.ends_with('C') || base.ends_with('I')) {
+                    Some(&base[..base.len() - 1])
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(base);
+        if targets.contains(&stripped) {
+            return Some(candidate.trim());
+        }
+    }
+    None
+}
+
 impl Mt5McpClient {
     pub fn new(http: reqwest::Client) -> Self {
         Self {
             http,
             sessions: Mutex::new(HashMap::new()),
             handshake_locks: Mutex::new(HashMap::new()),
+            broker_symbols: Mutex::new(HashMap::new()),
         }
     }
 
@@ -168,7 +269,14 @@ impl Mt5McpClient {
         }
         let resp = req.send().await.map_err(|e| e.to_string())?;
         let status = resp.status().as_u16();
-        let body: serde_json::Value = resp.json().await.unwrap_or(serde_json::Value::Null);
+        let content_type = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let raw_text = resp.text().await.unwrap_or_default();
+        let body = parse_mcp_response_body(&content_type, &raw_text);
         Ok((status, body))
     }
 
@@ -359,24 +467,39 @@ impl Mt5McpClient {
         Mt5FetchResult { success: true, account: Some(account), positions, history, history_fetched, error: None }
     }
 
+    pub async fn resolve_broker_symbol(&self, endpoint: &str, api_key: &str, symbol: &str) -> String {
+        let ep = endpoint.trim().to_string();
+        let canonical = resolve_symbol(symbol).unwrap_or_else(|| symbol.trim().to_ascii_uppercase());
+        let cache_key = (ep.clone(), canonical.clone());
+        if let Some(cached) = self.broker_symbols.lock().get(&cache_key).cloned() {
+            return cached;
+        }
+        let mw = self.get_marketwatch_symbols(&ep, api_key).await;
+        if let Some(matched) = match_broker_symbol(&mw, &canonical) {
+            let resolved = matched.to_string();
+            self.broker_symbols.lock().insert(cache_key, resolved.clone());
+            return resolved;
+        }
+        symbol.trim().to_string()
+    }
+
     pub async fn fetch_live_tick(&self, endpoint: &str, api_key: &str, symbol: &str) -> Option<(String, f64)> {
-        let raw = self.call_tool(endpoint, api_key, "get_marketwatch_symbols", serde_json::json!({ "symbol": symbol }), 1500).await.ok()?;
+        let broker_sym = self.resolve_broker_symbol(endpoint, api_key, symbol).await;
+        let raw = self.call_tool(endpoint, api_key, "get_marketwatch_symbols", serde_json::json!({ "symbol": broker_sym }), 1500).await.ok()?;
         let arr = raw.as_array().cloned().or_else(|| raw["symbols"].as_array().cloned())?;
-        let upper = symbol.trim().to_uppercase();
-        let stripped = upper.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
-        let entry = arr
+        let candidate_names: Vec<String> = arr
             .iter()
-            .find(|s| s["symbol"].as_str().map(|sym| sym.trim().eq_ignore_ascii_case(&upper)).unwrap_or(false))
-            .or_else(|| {
-                arr.iter().find(|s| {
-                    s["symbol"]
-                        .as_str()
-                        .map(|sym| sym.trim().to_uppercase().starts_with(stripped))
-                        .unwrap_or(false)
-                })
-            })
-            .or_else(|| if arr.len() == 1 && arr[0]["symbol"].is_null() { arr.first() } else { None })?;
-        let sym_name = entry["symbol"].as_str().unwrap_or(symbol).to_string();
+            .filter_map(|s| s["symbol"].as_str().map(str::trim).filter(|n| !n.is_empty()).map(str::to_string))
+            .collect();
+        let matched_name = match_broker_symbol(&candidate_names, symbol).map(str::to_string);
+        let entry = if let Some(ref target) = matched_name {
+            arr.iter().find(|s| s["symbol"].as_str().map(|sym| sym.trim().eq_ignore_ascii_case(target)).unwrap_or(false))
+        } else if arr.len() == 1 && arr[0]["symbol"].is_null() {
+            arr.first()
+        } else {
+            None
+        }?;
+        let sym_name = entry["symbol"].as_str().unwrap_or(&broker_sym).to_string();
         let bid = val_f64(&entry["bid"]);
         let ask = val_f64(&entry["ask"]);
         let px = if bid > 0.0 { bid } else { ask };
@@ -394,28 +517,40 @@ impl Mt5McpClient {
         to_ms: i64,
         limit: usize,
     ) -> Vec<CandleBar> {
+        let broker_symbol = self.resolve_broker_symbol(endpoint, api_key, symbol).await;
         let tf = normalize_timeframe(timeframe);
         let period = match tf.as_str() {
             "m1" => "M1",
+            "m2" => "M2",
+            "m3" => "M3",
             "m5" => "M5",
+            "m10" => "M10",
             "m15" => "M15",
             "m30" => "M30",
             "h1" => "H1",
+            "h2" => "H2",
+            "h3" => "H3",
             "h4" => "H4",
+            "h6" => "H6",
+            "h8" => "H8",
+            "h12" => "H12",
             "d1" => "D1",
             "w1" => "W1",
             "mn" => "MN1",
-            _ => "M30",
+            _ => "M1",
         };
         let step_ms = timeframe_ms(&tf).max(60_000);
-        let from_iso = chrono::DateTime::from_timestamp_millis(from_ms.min(to_ms))
+        let lo = from_ms.min(to_ms);
+        let hi = to_ms.max(from_ms);
+        let offset_ms = (default_eet_offset_hours(hi) * 3_600_000.0).round() as i64;
+        let from_iso = chrono::DateTime::from_timestamp_millis(lo + offset_ms)
             .map(|d| d.to_rfc3339())
             .unwrap_or_default();
-        let to_iso = chrono::DateTime::from_timestamp_millis(to_ms.max(from_ms) + step_ms * 4)
+        let to_iso = chrono::DateTime::from_timestamp_millis(hi + offset_ms + step_ms * 4)
             .map(|d| d.to_rfc3339())
             .unwrap_or_default();
         let args = serde_json::json!({
-            "symbol": symbol,
+            "symbol": broker_symbol,
             "period": period,
             "datetime_from": from_iso,
             "datetime_to": to_iso,
@@ -436,15 +571,9 @@ impl Mt5McpClient {
         let mut out = Vec::with_capacity(arr.len());
         for b in arr {
             let ts = if let Some(n) = b["time"].as_i64() {
-                if n > 100_000_000_000 { n } else { n * 1000 }
+                to_unix_millis(n)
             } else if let Some(s) = b["time"].as_str() {
-                chrono::DateTime::parse_from_rfc3339(s)
-                    .map(|d| d.timestamp_millis())
-                    .or_else(|_| {
-                        chrono::NaiveDateTime::parse_from_str(s.trim(), "%Y-%m-%d %H:%M:%S")
-                            .map(|ndt| ndt.and_utc().timestamp_millis())
-                    })
-                    .unwrap_or(0)
+                parse_trade_date_ms(s, None)
             } else {
                 0
             };

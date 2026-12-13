@@ -2,6 +2,7 @@ use crate::market::cache::ttl_for_timeframe_ms;
 use crate::market::instruments::{resolve_symbol, DEFAULT_WATCHLIST};
 use crate::market::schedule::{normalize_timeframe, timeframe_ms};
 use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
+use crate::routes::prefs::load_saved_data_source;
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -84,7 +85,18 @@ pub async fn get_desk_correlation(
     let lookback_days = q.lookback_days.unwrap_or(30).clamp(2, 365);
     let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
         || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
-    let cache_key = format!("desk_corr:{}:{}:{}", symbols.join("_"), tf, lookback_days);
+    let effective_source = q
+        .source
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| load_saved_data_source(&state));
+    let cache_key = format!(
+        "desk_corr:{}:{}:{}:{}",
+        symbols.join("_"),
+        tf,
+        lookback_days,
+        effective_source.as_deref().unwrap_or("auto")
+    );
 
     if !bypass {
         if let Some(hit) = state.forex_cache.get(&cache_key) {
@@ -102,7 +114,7 @@ pub async fn get_desk_correlation(
         let state = state.clone();
         let sym = sym.clone();
         let tf = tf.clone();
-        let source = q.source.clone();
+        let source = effective_source.clone();
         join_set.spawn(async move {
             let res = fetch_forex_series_for_state(
                 &state,

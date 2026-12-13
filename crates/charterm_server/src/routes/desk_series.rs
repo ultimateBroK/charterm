@@ -2,9 +2,10 @@ use crate::market::indicators::{build_desk_series_indicators, DeskSeriesIndicato
 use crate::market::series_fetcher::{
     fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
 };
+use crate::routes::prefs::load_saved_data_source;
 use crate::state::AppState;
 use axum::extract::{Query, State};
-use axum::http::{HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::DateTime;
@@ -20,6 +21,7 @@ pub struct DeskSeriesQuery {
     pub timeframe: Option<String>,
     pub lookback_days: Option<i64>,
     pub limit: Option<usize>,
+    #[serde(alias = "before")]
     pub before_ts: Option<i64>,
     pub source: Option<String>,
     pub refresh: Option<String>,
@@ -147,12 +149,22 @@ pub fn build_series_response(series: ForexSeriesData) -> DeskSeriesResponse {
 
 pub async fn get_desk_series(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Query(q): Query<DeskSeriesQuery>,
 ) -> Response {
     let symbol = q.symbol.unwrap_or_else(|| "XAUUSD".to_string());
     let timeframe = q.timeframe.unwrap_or_else(|| "h1".to_string());
+    let no_cache_hdr = headers
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|s| s.contains("no-cache"));
     let bypass = matches!(q.refresh.as_deref(), Some("1") | Some("true"))
-        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
+        || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"))
+        || no_cache_hdr;
+    let source = q
+        .source
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| load_saved_data_source(&state));
 
     match fetch_forex_series_for_state(
         &state,
@@ -162,7 +174,7 @@ pub async fn get_desk_series(
             lookback_days: q.lookback_days,
             limit: q.limit,
             before_ts: q.before_ts,
-            source: q.source,
+            source,
             bypass_cache: bypass,
         },
     )
@@ -173,7 +185,11 @@ pub async fn get_desk_series(
             let mut resp = (StatusCode::OK, Json(body)).into_response();
             resp.headers_mut().insert(
                 axum::http::header::CACHE_CONTROL,
-                HeaderValue::from_static("private, max-age=15"),
+                HeaderValue::from_static(if bypass {
+                    "no-store, no-cache, must-revalidate"
+                } else {
+                    "private, max-age=15"
+                }),
             );
             resp
         }

@@ -5,7 +5,8 @@ use crate::market::catalog::ensure_source_catalog_loaded;
 use crate::market::gate_client::GateRestClient;
 use crate::market::instruments::{get_dynamic_instrument, pair_info, resolve_symbol, round_dec};
 use crate::market::schedule::{
-    is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, timeframe_ms,
+    is_candle_interval_hard_closed, is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe,
+    timeframe_ms,
 };
 use crate::propr::symbol_map::resolve_hyperliquid_coin_strict;
 use crate::state::AppState;
@@ -234,7 +235,14 @@ async fn fetch_gate_klines_resampled(
         let base_bars = gate
             .fetch_klines(symbol, base_tf, from_ms, to_ms, (limit * mult).min(1000))
             .await?;
-        Ok(aggregate_bars(&base_bars, tf, Some(symbol)))
+        let mut aggregated = aggregate_bars(&base_bars, tf, Some(symbol));
+        if aggregated.len() > 1 && !base_bars.is_empty() && base_bars[0].timestamp > aggregated[0].timestamp {
+            let base_step_ms = timeframe_ms(base_tf).max(60_000);
+            if !is_candle_interval_hard_closed(symbol, aggregated[0].timestamp, base_step_ms) {
+                aggregated.remove(0);
+            }
+        }
+        Ok(aggregated)
     } else {
         gate.fetch_klines(symbol, tf, from_ms, to_ms, limit).await
     }
@@ -389,10 +397,8 @@ pub async fn fetch_forex_series(
     let symbol = resolve_symbol(&params.symbol)
         .ok_or_else(|| format!("Invalid symbol: {}", params.symbol))?;
     let tf = normalize_timeframe(&params.timeframe);
-    let lookback_days = params
-        .lookback_days
-        .unwrap_or_else(|| default_lookback_days(&tf))
-        .clamp(1, 3650);
+    let explicit_lookback = params.lookback_days.map(|d| d.clamp(1, 3650));
+    let lookback_days = explicit_lookback.unwrap_or_else(|| default_lookback_days(&tf));
     let limit = params.limit.unwrap_or(500).clamp(20, 5000);
     let cache_key = format!(
         "series:gate:{}:{}:{}:{}:{}",
@@ -414,7 +420,21 @@ pub async fn fetch_forex_series(
 
     let now = now_ms();
     let end_ms = params.before_ts.unwrap_or(now);
-    let start_ms = end_ms - lookback_days * 86_400_000;
+    let step_ms = timeframe_ms(&tf).max(60_000);
+    let lookback_ms = if let Some(days) = explicit_lookback {
+        days * 86_400_000
+    } else {
+        let default_ms = lookback_days * 86_400_000;
+        let limit_span_ms = (step_ms as f64 * limit as f64 * 2.0).ceil() as i64;
+        let min_weekend_span_ms = if !is_crypto_symbol(&symbol) && step_ms < 86_400_000 {
+            3 * 86_400_000
+        } else {
+            0
+        };
+        default_ms.max(limit_span_ms).max(min_weekend_span_ms)
+    };
+    let start_ms = end_ms - lookback_ms;
+    let query_from_ts = explicit_lookback.map(|_| start_ms);
 
     let mut bars: Vec<CandleBar>;
     let mut was_cached = false;
@@ -482,7 +502,7 @@ pub async fn fetch_forex_series(
             .query_historical_candles(&QueryCandlesFilter {
                 symbol: &symbol,
                 timeframe: &tf,
-                from_ts: Some(start_ms),
+                from_ts: query_from_ts,
                 to_ts: latest_gate_ts,
                 before_ts: None,
                 limit: Some(limit),
@@ -490,7 +510,6 @@ pub async fn fetch_forex_series(
             })
             .unwrap_or_default();
 
-        let step_ms = timeframe_ms(&tf).max(60_000);
         let closed_now = is_symbol_hard_closed(&symbol, now);
         let stale_window_ms = if closed_now {
             step_ms.saturating_mul(12).max(48 * 3_600_000)
@@ -532,7 +551,7 @@ pub async fn fetch_forex_series(
                             .query_historical_candles(&QueryCandlesFilter {
                                 symbol: &symbol,
                                 timeframe: &tf,
-                                from_ts: Some(start_ms),
+                                from_ts: query_from_ts,
                                 to_ts: effective_to,
                                 before_ts: None,
                                 limit: Some(limit),

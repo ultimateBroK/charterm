@@ -1,4 +1,4 @@
-use crate::propr::load_propr_credentials;
+use crate::propr::{load_propr_credentials, load_propr_credentials_for_paths};
 use crate::state::AppState;
 use futures_util::StreamExt;
 use parking_lot::Mutex;
@@ -48,6 +48,17 @@ pub fn resolve_ws_bridge_command(root_dir: Option<&Path>) -> Option<WsBridgeComm
             });
         }
     }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let sibling = dir.join(bin_name);
+            if sibling.is_file() {
+                return Some(WsBridgeCommand {
+                    cmd: sibling.to_string_lossy().into_owned(),
+                    args: Vec::new(),
+                });
+            }
+        }
+    }
     let py = cwd.join("scripts").join("propr_ws_bridge.py");
     if py.is_file() {
         return Some(WsBridgeCommand {
@@ -69,6 +80,8 @@ pub struct ProprWsHub {
     worker: Mutex<Option<JoinHandle<()>>>,
     idle_task: Mutex<Option<JoinHandle<()>>>,
     subscriber_count: AtomicUsize,
+    config_path: Mutex<Option<PathBuf>>,
+    ws_url_override: Mutex<Option<String>>,
 }
 
 impl Default for ProprWsHub {
@@ -104,7 +117,14 @@ impl ProprWsHub {
             worker: Mutex::new(None),
             idle_task: Mutex::new(None),
             subscriber_count: AtomicUsize::new(0),
+            config_path: Mutex::new(None),
+            ws_url_override: Mutex::new(None),
         }
+    }
+
+    pub fn set_defaults(&self, config_path: PathBuf, ws_url_override: Option<String>) {
+        *self.config_path.lock() = Some(config_path);
+        *self.ws_url_override.lock() = ws_url_override;
     }
 
     pub fn is_connected(&self) -> bool {
@@ -252,12 +272,28 @@ impl ProprWsHub {
         *self.idle_task.lock() = Some(handle);
     }
 
-    fn ensure_connected_for_state(self: &Arc<Self>, state: &AppState) {
+    fn ensure_connected_with_creds(
+        self: &Arc<Self>,
+        ws_url: String,
+        api_key: String,
+        builder_code: Option<String>,
+    ) {
         if self.subscriber_count.load(Ordering::SeqCst) == 0 {
             return;
         }
         let mut w_lock = self.worker.lock();
         if w_lock.as_ref().is_some_and(|h| !h.is_finished()) {
+            return;
+        }
+        let hub = Arc::clone(self);
+        let handle = tokio::spawn(async move {
+            hub.run_ws_loop(ws_url, api_key, builder_code).await;
+        });
+        *w_lock = Some(handle);
+    }
+
+    fn ensure_connected_for_state(self: &Arc<Self>, state: &AppState) {
+        if self.subscriber_count.load(Ordering::SeqCst) == 0 {
             return;
         }
         let (creds_opt, _) = load_propr_credentials(state);
@@ -268,13 +304,65 @@ impl ProprWsHub {
             .propr_ws_url_override
             .clone()
             .unwrap_or(creds.ws_url);
-        let api_key = creds.api_key;
-        let builder_code = creds.builder_code;
-        let hub = Arc::clone(self);
-        let handle = tokio::spawn(async move {
-            hub.run_ws_loop(ws_url, api_key, builder_code).await;
-        });
-        *w_lock = Some(handle);
+        self.ensure_connected_with_creds(ws_url, creds.api_key, creds.builder_code);
+    }
+
+    pub fn subscribe_managed(
+        self: &Arc<Self>,
+    ) -> (Vec<Value>, broadcast::Receiver<Value>, ProprWsSubscriberGuard) {
+        if let Some(prev_idle) = self.idle_task.lock().take() {
+            prev_idle.abort();
+        }
+        self.subscriber_count.fetch_add(1, Ordering::SeqCst);
+
+        let marks = self.latest_marks.lock().clone();
+        let is_conn = *self.connected.lock();
+        let last_conn = *self.last_connected_at.lock();
+        let rx = {
+            let mut guard = self.tx.lock();
+            match guard.as_ref() {
+                Some(tx) => tx.subscribe(),
+                None => {
+                    let (tx, rx) = broadcast::channel(256);
+                    *guard = Some(tx);
+                    rx
+                }
+            }
+        };
+
+        let now = chrono::Utc::now().timestamp_millis();
+        let mut initial = vec![json!({
+            "type": "status",
+            "data": {
+                "connected": is_conn,
+                "lastConnectedAt": last_conn,
+                "marksCount": marks.len(),
+            },
+            "timestamp": now
+        })];
+        if !marks.is_empty() {
+            initial.push(json!({
+                "type": "mark.updated",
+                "data": {
+                    "marks": { "hyperliquid": marks },
+                    "timestamp": now
+                },
+                "timestamp": now
+            }));
+        }
+
+        let cfg_path = self
+            .config_path
+            .lock()
+            .clone()
+            .unwrap_or_else(|| PathBuf::from("data/propr/propr-server-config.json"));
+        let ws_ovr = self.ws_url_override.lock().clone();
+        let (creds_opt, _) = load_propr_credentials_for_paths(&cfg_path, None, ws_ovr.as_deref());
+        if let Some(creds) = creds_opt {
+            self.ensure_connected_with_creds(creds.ws_url, creds.api_key, creds.builder_code);
+        }
+
+        (initial, rx, ProprWsSubscriberGuard { hub: Arc::clone(self) })
     }
 
     async fn run_ws_loop(

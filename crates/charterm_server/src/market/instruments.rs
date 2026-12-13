@@ -146,6 +146,18 @@ pub fn is_registered_crypto(symbol: &str) -> bool {
     false
 }
 
+pub fn is_registered_tradfi(symbol: &str) -> bool {
+    let upper = symbol.trim().to_uppercase();
+    if let Some(p) = PAIRS.iter().find(|p| p.symbol == upper) {
+        return !p.is_crypto;
+    }
+    if let Some(dyn_meta) = get_dynamic_instrument(&upper) {
+        return dyn_meta.asset_class != "crypto"
+            && dyn_meta.gate_type.as_deref() != Some("spot");
+    }
+    false
+}
+
 pub fn from_gate_spot_pair(pair: &str) -> String {
     let upper = pair.trim().to_uppercase();
     let mut parts = upper.splitn(2, '_');
@@ -219,11 +231,9 @@ pub fn resolve_symbol(raw: &str) -> Option<String> {
         }
     }
     // Gate Spot format like SUI_USDT -> SUIUSD
-    if upper_raw.ends_with("_USDT") {
-        let converted = from_gate_spot_pair(&upper_raw);
-        if PAIRS.iter().any(|p| p.symbol == converted) || get_dynamic_instrument(&converted).is_some()
-        {
-            return Some(converted);
+    if let Some(base) = upper_raw.strip_suffix("_USDT") {
+        if !base.is_empty() && base.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return Some(from_gate_spot_pair(&upper_raw));
         }
     }
 
@@ -236,15 +246,22 @@ pub fn resolve_symbol(raw: &str) -> Option<String> {
     if clean.is_empty() {
         return None;
     }
-    let stripped = if PAIRS.iter().any(|p| p.symbol == clean)
-        || get_dynamic_instrument(&clean).is_some()
-    {
+    let is_known = |s: &str| {
+        PAIRS.iter().any(|p| p.symbol == s) || get_dynamic_instrument(s).is_some()
+    };
+    let stripped = if is_known(&clean) {
         clean.as_str()
+    } else if let Some(prefix) = ["RAW", "PRO", "ECN"].iter().find_map(|sfx| {
+        clean
+            .strip_suffix(sfx)
+            .filter(|p| p.len() >= 6 && (is_known(p) || p.chars().all(|c| c.is_ascii_alphabetic())))
+    }) {
+        prefix
     } else if clean.len() > 6
         && (clean.ends_with('M') || clean.ends_with('C') || clean.ends_with('I'))
     {
         let prefix = &clean[..clean.len() - 1];
-        if PAIRS.iter().any(|p| p.symbol == prefix) || get_dynamic_instrument(prefix).is_some() {
+        if is_known(prefix) {
             prefix
         } else {
             clean.as_str()

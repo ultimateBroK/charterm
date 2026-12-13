@@ -3,6 +3,7 @@ use crate::market::catalog::ensure_source_catalog_loaded;
 use crate::market::feed_hub::PreferredDataSource;
 use crate::market::instruments::{all_known_pairs, get_dynamic_instrument, resolve_symbol};
 use crate::market::schedule::{is_candle_interval_hard_closed, normalize_timeframe, timeframe_ms, to_unix_millis};
+use crate::routes::prefs::load_saved_data_source;
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{header, HeaderValue};
@@ -41,7 +42,13 @@ pub async fn get_candle_stream(
             .filter(|s| !s.is_empty())
             .unwrap_or("m1"),
     );
-    let preferred = match q.source.as_deref() {
+    let saved_src = if q.source.as_deref().is_none_or(|s| s.trim().is_empty()) {
+        load_saved_data_source(&state)
+    } else {
+        None
+    };
+    let effective_src = q.source.as_deref().or(saved_src.as_deref());
+    let preferred = match effective_src {
         Some("propr") => Some(PreferredDataSource::Propr),
         Some("gate") => Some(PreferredDataSource::Gate),
         Some("mt5") => Some(PreferredDataSource::Mt5),
