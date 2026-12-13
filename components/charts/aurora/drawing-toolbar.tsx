@@ -523,12 +523,13 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 <button
                   type="button"
                   data-testid="drawing-edge-open-btn"
+                  data-chart-theme={isDark ? "dark" : "light"}
                   onClick={onToggleOpen}
                   aria-expanded={isOpen}
                   aria-label={isVi ? "Hiện thanh công cụ vẽ ở cạnh trái (Alt+D)" : "Show left-edge drawing toolbar (Alt+D)"}
                   title={isVi ? "Hiện công cụ vẽ (Alt+D)" : "Show drawing tools (Alt+D)"}
                   className={cn(
-                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-0.5 rounded-r-xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-popover/85 w-5 hover:w-6 py-2 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
+                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-0.5 rounded-r-xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-popover/85 w-6 hover:w-7 pl-0.5 py-2 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
                     FROSTED_POPOVER_SURFACE,
                     "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                     activeTool !== "cursor" && "text-primary border-primary/40",

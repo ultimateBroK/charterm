@@ -450,6 +450,7 @@ export function TerminalCanvas({
   const isLiveBarUnclosed = !barReplay.isReplayActive && Boolean(liveCandle && !liveCandle.isClosed);
 
   const {
+    suite: effectiveSuite,
     currentPrice,
     liquiditySweeps,
     slWarnings,
@@ -1095,7 +1096,7 @@ export function TerminalCanvas({
                       showGrid={chartAppearance.showGrid}
                     />
                     <PerformanceHud
-                      suite={seriesData?.indicators?.suite}
+                      suite={effectiveSuite ?? seriesData?.indicators?.suite}
                       showMtfDash={effectiveIndicators.mtf_dash}
                       currentTimeframe={timeframe}
                       onSelectTimeframe={handleTimeframeChange}

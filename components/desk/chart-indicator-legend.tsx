@@ -318,7 +318,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
       ref={rootRef}
       data-testid="chart-indicator-legend"
       className={cn(
-        "pointer-events-none absolute left-2 top-7 z-20 flex max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
+        "pointer-events-none absolute left-2 top-7 z-20 flex max-h-[calc(100%-2.25rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
         className,
       )}
     >
@@ -326,6 +326,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
       <CollapsibleContent
         open={!collapsed}
         keepMountedAfterOpen={true}
+        className="shrink-0 max-h-[min(16rem,42vh)] max-w-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         innerClassName="flex flex-col items-start gap-1 max-w-full"
       >
         <AnimatePresence initial={false} mode="popLayout">
@@ -581,7 +582,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
       </CollapsibleContent>
 
       {/* Collapse / Expand Chevron Row (exact TradingView ^ button under legend) + Quick Add */}
-      <div className="pointer-events-auto flex items-center gap-1">
+      <div className="pointer-events-auto shrink-0 flex items-center gap-1">
         <Button
           type="button"
           variant="outline"
@@ -757,7 +758,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             }
             transition={windowTransition}
             className={cn(
-              "pointer-events-auto relative mt-1 w-[min(20.5rem,calc(100dvw-1.5rem))] sm:w-[336px] max-w-full rounded-xl overflow-hidden flex flex-col",
+              "pointer-events-auto relative mt-1 min-h-0 max-h-full w-[min(20.5rem,calc(100dvw-1.5rem))] sm:w-[336px] max-w-full rounded-xl overflow-hidden flex flex-col",
               FROSTED_POPOVER_SURFACE,
               "bg-card/96 dark:bg-popover/95 backdrop-blur-none shadow-none",
             )}
@@ -780,7 +781,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             {/* Static Header Locked to the Selected Indicator (no dropdown list) */}
             <div
               className={cn(
-                "relative z-10 flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-border/60",
+                "relative z-10 shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-border/60",
                 FROSTED_PANEL_CHROME,
               )}
             >
@@ -853,16 +854,16 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             <CollapsibleContent
               open={!configMinimized}
               keepMountedAfterOpen={true}
-              className="relative z-10"
-              innerClassName="flex flex-col"
+              className="relative z-10 min-h-0 flex-1 flex flex-col"
+              innerClassName="flex min-h-0 flex-1 flex-col"
             >
               <Tabs
                 variant="underline"
                 value={configTab}
                 onValueChange={(val) => setConfigTab(val as IndicatorConfigTab)}
-                className="flex flex-col w-full gap-0 [--ring:transparent]"
+                className="flex min-h-0 flex-1 flex-col w-full gap-0 [--ring:transparent]"
               >
-                <div className={cn("px-2.5 border-b border-border/60", FROSTED_PANEL_CHROME)}>
+                <div className={cn("shrink-0 px-2.5 border-b border-border/60", FROSTED_PANEL_CHROME)}>
                   <Tabs.List className="h-7 gap-2.5 p-0 border-b-0">
                     <Tabs.Trigger
                       value="inputs"
@@ -886,7 +887,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   </Tabs.List>
                 </div>
 
-                <div className="max-h-[min(21rem,48dvh)] overflow-y-auto p-2.5">
+                <div className="min-h-0 flex-1 max-h-[min(21rem,48dvh)] overflow-y-auto p-2.5">
                   <AnimatedHeightSwitch switchKey={`${configKey}:${configTab}`}>
                     {configTab === "inputs" && (
                       <div className="space-y-2.5">
@@ -969,7 +970,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               {/* Footer */}
               <div
                 className={cn(
-                  "flex items-center justify-between gap-2 px-2.5 py-1.5 border-t border-border/60",
+                  "shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border-t border-border/60",
                   FROSTED_PANEL_CHROME,
                 )}
               >

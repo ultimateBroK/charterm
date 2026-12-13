@@ -77,6 +77,8 @@ describe("ChartIndicatorLegend", () => {
     expect(src).toContain('data-testid="indicator-config-title"');
     expect(src).not.toContain("selectItems");
     expect(src).toContain('data-testid={`pivot-level-toggle-${k}`}');
+    expect(src).toContain("max-h-[calc(100%-2.25rem)]");
+    expect(src).toContain("min-h-0 flex-1");
 
     const paletteRe =
       /\b(bg|text|border|ring)-(emerald|amber|rose|red|green|blue|sky|cyan|indigo|violet|purple|zinc|slate)-[0-9]+/;
