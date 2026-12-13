@@ -1,3 +1,7 @@
+use crate::ai::julia::{
+    JuliaDecisionResult, JuliaManager, JuliaMarketStateInput, JuliaSessionsContext,
+    JuliaSmcContext,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
@@ -454,8 +458,70 @@ fn chat_completions_url(base: &str) -> String {
     }
 }
 
+fn build_julia_input(input: &InterpretInput, pre: &PreScoreSummary) -> JuliaMarketStateInput {
+    let tier_info = resolve_tier(pre.score);
+    let sym = input.symbol.as_deref().unwrap_or("XAUUSD").to_string();
+    let tf = input.timeframe.as_deref().unwrap_or("h1").to_string();
+    let last_price = input.last.unwrap_or(0.0);
+
+    let smc = input.smc.as_ref().map(|s| {
+        let bias = s
+            .get("mtf")
+            .and_then(|m| m.get("ltfBias").or_else(|| m.get("htfBias")))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let zone = s
+            .get("premiumDiscount")
+            .and_then(|p| p.get("zone"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let last_structure = s
+            .get("structure")
+            .and_then(|v| v.as_array())
+            .and_then(|a| a.last())
+            .and_then(|item| item.get("type"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        JuliaSmcContext {
+            bias,
+            zone,
+            last_structure,
+            sweep: None,
+        }
+    });
+
+    let sessions = input.sessions.as_ref().map(|sess| {
+        let killzones = sess
+            .get("activeKillzones")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect::<Vec<_>>()
+            });
+        let silver_bullet = sess.get("silverBulletActive").and_then(|v| v.as_bool());
+        JuliaSessionsContext {
+            killzones,
+            silver_bullet,
+        }
+    });
+
+    JuliaMarketStateInput {
+        symbol: sym,
+        timeframe: tf,
+        stance: tier_info.signal.to_string(),
+        last_price,
+        confluence_score: Some(pre.score),
+        tier: Some(tier_info.tier.to_string()),
+        smc,
+        sessions,
+        macro_context: None,
+    }
+}
+
 pub async fn run_interpret(
     http: &reqwest::Client,
+    julia: Option<&JuliaManager>,
     llm_base: Option<&str>,
     llm_key: Option<&str>,
     input: &InterpretInput,
@@ -504,16 +570,33 @@ pub async fn run_interpret(
     }
 
     let url = chat_completions_url(&base_url);
-    let resp = match http
+    let julia_input = build_julia_input(input, &pre);
+    let llm_fut = http
         .post(url)
         .bearer_auth(api_key)
         .timeout(std::time::Duration::from_secs(20))
         .json(&req_body)
-        .send()
-        .await
-    {
+        .send();
+    let julia_fut = async {
+        match julia {
+            Some(mgr) => mgr.evaluate(julia_input).await,
+            None => JuliaDecisionResult::unavailable("JuliaManager not attached"),
+        }
+    };
+    let (llm_res, jev_res) = tokio::join!(llm_fut, julia_fut);
+    let resp = match llm_res {
         Ok(r) if r.status().is_success() => r,
-        _ => return build_fallback_interpret(input, &pre, &model_name),
+        _ => {
+            let mut fb = build_fallback_interpret(input, &pre, &model_name);
+            if jev_res.available {
+                if let Some(obj) = fb.as_object_mut() {
+                    if let Ok(jev_val) = serde_json::to_value(&jev_res) {
+                        obj.insert("jev".into(), jev_val);
+                    }
+                }
+            }
+            return fb;
+        }
     };
 
     if resp.content_length().is_some_and(|len| len > MAX_LLM_RESPONSE_BYTES as u64) {
@@ -574,7 +657,7 @@ pub async fn run_interpret(
     let sym = input.symbol.as_deref().unwrap_or("XAUUSD");
     let tf = input.timeframe.as_deref().unwrap_or("h1");
 
-    json!({
+    let mut payload = json!({
         "signal": final_sig,
         "confidence": final_conf,
         "headline": parsed.headline,
@@ -593,5 +676,13 @@ pub async fn run_interpret(
         "priceActionScorecard": scorecard,
         "preScore": pre,
         "fallback": false,
-    })
+    });
+    if jev_res.available {
+        if let Some(obj) = payload.as_object_mut() {
+            if let Ok(jev_val) = serde_json::to_value(&jev_res) {
+                obj.insert("jev".into(), jev_val);
+            }
+        }
+    }
+    payload
 }

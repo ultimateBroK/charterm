@@ -77,27 +77,21 @@ function getState(): TtsServerState {
 export interface TtsWorkerCommand {
   cmd: string;
   args: string[];
-  engine: "rust" | "python";
+  engine: "rust";
 }
 
 export function resolveTtsWorkerCommands(
-  env: Record<string, string | undefined> = process.env,
+  _env: Record<string, string | undefined> = process.env,
   root: string = process.cwd(),
 ): TtsWorkerCommand[] {
   const out: TtsWorkerCommand[] = [];
-  const forcePython = env.CHARTERM_TTS_FORCE_PYTHON === "1";
   const rustBin = join(root, "target", "release", "charterm_tts");
-  if (!forcePython && existsSync(rustBin)) {
+  if (existsSync(rustBin)) {
     out.push({ cmd: rustBin, args: [], engine: "rust" });
-  }
-
-  const scriptPath = join(root, "scripts", "tts_worker.py");
-  if (existsSync(scriptPath)) {
-    const pixiPython = join(root, ".pixi", "envs", "default", "bin", "python");
-    if (existsSync(pixiPython)) {
-      out.push({ cmd: pixiPython, args: [scriptPath], engine: "python" });
-    } else {
-      out.push({ cmd: "pixi", args: ["run", "python", scriptPath], engine: "python" });
+  } else {
+    const debugBin = join(root, "target", "debug", "charterm_tts");
+    if (existsSync(debugBin)) {
+      out.push({ cmd: debugBin, args: [], engine: "rust" });
     }
   }
   return out;
@@ -162,11 +156,9 @@ function ensureWorker(state: TtsServerState): ChildProcessWithoutNullStreams {
   }
 
   const cmds = resolveTtsWorkerCommands();
-  const primary = state.rustDisabled
-    ? cmds.find((c) => c.engine === "python")
-    : cmds[0];
+  const primary = state.rustDisabled ? undefined : cmds[0];
   if (!primary) {
-    throw new Error("No TTS worker binary (target/release/charterm_tts) or script available");
+    throw new Error("No TTS worker binary (target/release/charterm_tts) available");
   }
   state.workerEngine = primary.engine;
   const proc = spawn(primary.cmd, primary.args, {
@@ -229,36 +221,11 @@ function ensureWorker(state: TtsServerState): ChildProcessWithoutNullStreams {
   return proc;
 }
 
-function isRustEnvironmentMissingError(msg?: string): boolean {
-  if (!msg) return false;
-  return (
-    msg.includes("libonnxruntime.so not found") ||
-    msg.includes("libespeak-ng.so.1 not found") ||
-    msg.includes("ONNX model not found at") ||
-    msg.includes("Failed to read Kokoro voices") ||
-    msg.includes("Failed to read Piper config")
-  );
-}
-
 async function sendWorkerRequest(
   payload: Record<string, unknown>,
   timeoutMs = WORKER_TIMEOUT_MS,
 ): Promise<WorkerResponse> {
-  const resp = await sendWorkerRequestOnce(payload, timeoutMs);
-  const state = getState();
-  if (
-    !resp.ok &&
-    state.workerEngine === "rust" &&
-    !state.rustDisabled &&
-    isRustEnvironmentMissingError(resp.error) &&
-    resolveTtsWorkerCommands().some((c) => c.engine === "python")
-  ) {
-    console.warn(`[TTS Worker] Disabling Rust worker (${resp.error}); falling back to Python.`);
-    state.rustDisabled = true;
-    shutdownNeuralTtsWorker();
-    return sendWorkerRequestOnce(payload, timeoutMs);
-  }
-  return resp;
+  return sendWorkerRequestOnce(payload, timeoutMs);
 }
 
 function sendWorkerRequestOnce(

@@ -5,8 +5,7 @@
  * - Bun FFI dlopen of native Rust library `crates/charterm_core` (`libcharterm_core.so` / `.dylib`).
  * - Executes Swing Points, FVGs, Order Blocks, Liquidity, and BOS/CHOCH in < 0.2 ms.
  *
- * Fallback tier 1: Native TypeScript in-memory analysis (`analyzeSmc` in `lib/forex/smc/run.ts`) in ~1 ms.
- * Fallback tier 2: Python subprocess via Pixi (`scripts/smc_scanner.py`) in ~600 ms.
+ * Fallback tier: Native TypeScript in-memory analysis (`analyzeSmc` in `lib/forex/smc/run.ts`) in ~1 ms.
  */
 
 import type { OhlcBar } from "../analyze";
@@ -15,15 +14,94 @@ import {
   getChartermCore,
   packBarsToFloat64,
 } from "../native-core";
-import {
-  type PythonSmcBacktestOptions,
-  type PythonSmcBacktestResult,
-  type PythonSmcScanResult,
-  runRawPythonSmcBacktest,
-} from "./python-smc-bridge";
 import { analyzeSmc } from "./run";
 
-export type SmcEngineType = "rust-ffi" | "typescript-fallback" | "python-process";
+export interface SmcScanResult {
+  success: boolean;
+  totalBars: number;
+  fvg: Array<{
+    id: string;
+    index: number;
+    time?: number;
+    direction: "bull" | "bear";
+    top: number;
+    bottom: number;
+    mitigated: boolean;
+    mitigatedIndex?: number | null;
+  }>;
+  orderBlocks: Array<{
+    id: string;
+    index: number;
+    time?: number;
+    direction: "bull" | "bear";
+    top: number;
+    bottom: number;
+    status: "active" | "invalidated";
+    percentage: number;
+    mitigatedIndex?: number | null;
+  }>;
+  bosChoch: Array<{
+    type: "bos" | "choch";
+    direction: "bull" | "bear";
+    index: number;
+    time?: number;
+    level: number;
+    brokenIndex?: number | null;
+  }>;
+  liquidity: Array<{
+    side: "buy_side" | "sell_side";
+    index: number;
+    time?: number;
+    level: number;
+    swept: boolean;
+    endIndex?: number | null;
+  }>;
+}
+
+export interface SmcBacktestOptions {
+  initialBalance?: number;
+  riskPercent?: number;
+  rrRatio?: number;
+  swingLength?: number;
+}
+
+export interface SmcBacktestResult {
+  success: boolean;
+  initialBalance: number;
+  finalBalance: number;
+  netProfit: number;
+  netProfitPercent: number;
+  totalTrades: number;
+  winningTrades: number;
+  losingTrades: number;
+  winRate: number;
+  profitFactor: number;
+  maxDrawdownPercent: number;
+  maxDrawdownDollars: number;
+  equityCurve: Array<{ time: number; equity: number }>;
+  trades: Array<{
+    id: string;
+    direction: "BUY" | "SELL";
+    entry_time: number;
+    entry_price: number;
+    sl: number;
+    tp: number;
+    rr: number;
+    risk_amount: number;
+    setup: string;
+    exit_time?: number;
+    exit_price?: number;
+    exit_reason?: string;
+    pnl?: number;
+    return_pct?: number;
+  }>;
+}
+
+export type PythonSmcScanResult = SmcScanResult;
+export type PythonSmcBacktestOptions = SmcBacktestOptions;
+export type PythonSmcBacktestResult = SmcBacktestResult;
+
+export type SmcEngineType = "rust-ffi" | "typescript-fallback";
 
 /**
  * Returns whether the native Rust FFI library is available and loaded.
@@ -45,14 +123,14 @@ export function getActiveSmcEngineType(): SmcEngineType {
 export async function runNativeSmcScan(
   bars: OhlcBar[],
   swingLength = 5,
-): Promise<PythonSmcScanResult & { _engine: SmcEngineType; _latencyMs: number }> {
+): Promise<SmcScanResult & { _engine: SmcEngineType; _latencyMs: number }> {
   const t0 = performance.now();
   const core = getChartermCore();
 
   if (core && bars.length > 0) {
     try {
       const packed = packBarsToFloat64(bars);
-      const parsed = callRustJsonFree<PythonSmcScanResult & { error?: string }>(
+      const parsed = callRustJsonFree<SmcScanResult & { error?: string }>(
         core.ffi,
         core.symbols.charterm_free_string,
         () =>
@@ -138,16 +216,16 @@ export async function runNativeSmcScan(
  */
 export async function runNativeSmcBacktest(
   bars: OhlcBar[],
-  options: PythonSmcBacktestOptions = {},
-): Promise<PythonSmcBacktestResult & { _engine: SmcEngineType; _latencyMs: number }> {
+  options: SmcBacktestOptions = {},
+): Promise<SmcBacktestResult & { _engine: SmcEngineType; _latencyMs: number }> {
   const t0 = performance.now();
+  const initialBalance =
+    typeof options.initialBalance === "number" &&
+    Number.isFinite(options.initialBalance) &&
+    options.initialBalance > 0
+      ? options.initialBalance
+      : 10000.0;
   if (bars.length === 0) {
-    const initialBalance =
-      typeof options.initialBalance === "number" &&
-      Number.isFinite(options.initialBalance) &&
-      options.initialBalance > 0
-        ? options.initialBalance
-        : 10000.0;
     return {
       success: false,
       initialBalance,
@@ -173,14 +251,14 @@ export async function runNativeSmcBacktest(
   if (core && bars.length > 0) {
     try {
       const packed = packBarsToFloat64(bars);
-      const parsed = callRustJsonFree<PythonSmcBacktestResult & { error?: string }>(
+      const parsed = callRustJsonFree<SmcBacktestResult & { error?: string }>(
         core.ffi,
         core.symbols.charterm_free_string,
         () =>
           core.symbols.charterm_smc_backtest_binary(
             core.ffi.ptr(packed),
             BigInt(bars.length),
-            options.initialBalance ?? 10000.0,
+            initialBalance,
             options.riskPercent ?? 1.0,
             options.rrRatio ?? 2.5,
             BigInt(Math.max(1, Math.trunc(options.swingLength ?? 5))),
@@ -197,12 +275,22 @@ export async function runNativeSmcBacktest(
     }
   }
 
-  // Subprocess fallback if FFI fails for backtest
-  const pyRes = await runRawPythonSmcBacktest(bars, options);
-  const elapsed = performance.now() - t0;
   return {
-    ...pyRes,
-    _engine: "python-process" as const,
-    _latencyMs: Number(elapsed.toFixed(3)),
+    success: false,
+    initialBalance,
+    finalBalance: initialBalance,
+    netProfit: 0,
+    netProfitPercent: 0,
+    totalTrades: 0,
+    winningTrades: 0,
+    losingTrades: 0,
+    winRate: 0,
+    profitFactor: 0,
+    maxDrawdownPercent: 0,
+    maxDrawdownDollars: 0,
+    equityCurve: [],
+    trades: [],
+    _engine: "typescript-fallback" as const,
+    _latencyMs: Number((performance.now() - t0).toFixed(3)),
   };
 }

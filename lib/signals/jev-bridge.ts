@@ -314,23 +314,22 @@ export async function evaluateJevSignal(
   const hasLocalJulia = fs.existsSync(localModelPath);
 
   if (hasLocalJulia) {
-    if (process.env.CHARTERM_JULIA_FORCE_PYTHON !== "1") {
-      const res = await runRustJuliaWorker(input, timeoutMs);
-      if (res && res.available) {
+    const res = await runRustJuliaWorker(input, timeoutMs);
+    if (res) {
+      if (res.available) {
         setCachedJuliaDecision(input, res);
-        return res;
       }
-      // If Rust timed out cleanly, return timeout instead of spawning slower 7s Python;
-      // only fall back to Python when binary is missing or failed to spawn.
-      if (res && !res.available && !res.reason?.includes("failed to spawn") && !res.reason?.includes("exited")) {
-        return res;
-      }
+      return res;
     }
-    const pyRes = await runPythonSubprocess("scripts/julia_meta_filter.py", input, timeoutMs);
-    if (pyRes.available) {
-      setCachedJuliaDecision(input, pyRes);
-    }
-    return pyRes;
+    return {
+      available: false,
+      decision: null,
+      winProbability: null,
+      regime: null,
+      regimeConfidence: null,
+      qualityScore: null,
+      reason: "charterm_julia binary not found (run bun run build:rust)",
+    };
   }
 
   // 4. Fallback to Jev if Julia model files are missing but Jev API key is present
@@ -533,170 +532,6 @@ async function runRustJuliaWorker(
       rustJuliaPending.delete(reqId);
       clearTimeout(timer);
       resolve(null);
-    }
-  });
-}
-
-async function runPythonSubprocess(
-  scriptPath: string,
-  input: JevMarketStateInput,
-  timeoutMs: number,
-  extraEnv: Record<string, string> = {},
-): Promise<JevDecisionResult> {
-  let spawn: typeof import("node:child_process").spawn;
-  try {
-    const cp = await import("node:child_process");
-    spawn = cp.spawn;
-  } catch (err: any) {
-    return {
-      available: false,
-      decision: null,
-      winProbability: null,
-      regime: null,
-      regimeConfidence: null,
-      qualityScore: null,
-      reason: `child_process import failed: ${err?.message || String(err)}`,
-    };
-  }
-
-  return new Promise((resolve) => {
-    let resolved = false;
-
-    const safeResolve = (res: JevDecisionResult) => {
-      if (!resolved) {
-        resolved = true;
-        clearTimeout(timer);
-        resolve(res);
-      }
-    };
-
-    let proc: ReturnType<typeof spawn> | null = null;
-    try {
-      proc = spawn("pixi", ["run", "python", scriptPath], {
-        stdio: ["pipe", "pipe", "pipe"],
-        env: { ...process.env, ...extraEnv },
-      });
-    } catch (err: any) {
-      return safeResolve({
-        available: false,
-        decision: null,
-        winProbability: null,
-        regime: null,
-        regimeConfidence: null,
-        qualityScore: null,
-        reason: `Spawn error: ${err?.message || String(err)}`,
-      });
-    }
-
-    const timer = setTimeout(() => {
-      if (proc && !proc.killed) {
-        try {
-          proc.kill("SIGTERM");
-        } catch {
-          /* ignore */
-        }
-      }
-      safeResolve({
-        available: false,
-        decision: null,
-        winProbability: null,
-        regime: null,
-        regimeConfidence: null,
-        qualityScore: null,
-        reason: `Execution timed out (>${timeoutMs}ms)`,
-      });
-    }, timeoutMs);
-
-    let stdout = "";
-    let stderr = "";
-
-    proc.stdout?.on("data", (data) => {
-      stdout += data.toString();
-    });
-
-    proc.stderr?.on("data", (data) => {
-      stderr += data.toString();
-    });
-
-    proc.on("error", (err) => {
-      safeResolve({
-        available: false,
-        decision: null,
-        winProbability: null,
-        regime: null,
-        regimeConfidence: null,
-        qualityScore: null,
-        reason: `Process error: ${err.message}`,
-      });
-    });
-
-    proc.on("close", (code) => {
-      if (code !== 0) {
-        return safeResolve({
-          available: false,
-          decision: null,
-          winProbability: null,
-          regime: null,
-          regimeConfidence: null,
-          qualityScore: null,
-          reason: `Process exited with code ${code}: ${stderr.trim()}`,
-        });
-      }
-
-      try {
-        const lines = stdout.trim().split("\n");
-        const lastLine = lines[lines.length - 1] ?? "{}";
-        const parsed = JSON.parse(lastLine);
-
-        if (!parsed.available) {
-          return safeResolve({
-            available: false,
-            decision: null,
-            winProbability: null,
-            regime: null,
-            regimeConfidence: null,
-            qualityScore: null,
-            reason: parsed.reason || "Decision model returned unavailable",
-          });
-        }
-
-        safeResolve({
-          available: true,
-          decision: typeof parsed.decision === "boolean" ? parsed.decision : null,
-          winProbability: typeof parsed.win_probability === "number" ? parsed.win_probability : null,
-          regime: parsed.regime ?? null,
-          regimeConfidence:
-            typeof parsed.regime_confidence === "number" ? parsed.regime_confidence : null,
-          qualityScore: typeof parsed.quality_score === "number" ? parsed.quality_score : null,
-          model: parsed.model,
-        });
-      } catch (parseErr: any) {
-        safeResolve({
-          available: false,
-          decision: null,
-          winProbability: null,
-          regime: null,
-          regimeConfidence: null,
-          qualityScore: null,
-          reason: `JSON parse error: ${parseErr.message}`,
-        });
-      }
-    });
-
-    // Write input payload to stdin
-    try {
-      proc.stdin?.write(JSON.stringify(input));
-      proc.stdin?.end();
-    } catch (writeErr: any) {
-      safeResolve({
-        available: false,
-        decision: null,
-        winProbability: null,
-        regime: null,
-        regimeConfidence: null,
-        qualityScore: null,
-        reason: `Stdin write error: ${writeErr.message}`,
-      });
     }
   });
 }

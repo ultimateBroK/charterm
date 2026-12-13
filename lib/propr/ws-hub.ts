@@ -30,7 +30,7 @@ const WS_STALE_TIMEOUT_MS = 25_000;
 export function resolveWsBridgeCommand(rootDir: string = process.cwd()): {
   cmd: string;
   args: string[];
-  kind: "rust" | "python";
+  kind: "rust";
 } | null {
   const binName =
     process.platform === "win32" ? "charterm_ws_bridge.exe" : "charterm_ws_bridge";
@@ -42,10 +42,6 @@ export function resolveWsBridgeCommand(rootDir: string = process.cwd()): {
     if (existsSync(bin)) {
       return { cmd: bin, args: [], kind: "rust" };
     }
-  }
-  const pyScript = path.join(rootDir, "scripts", "propr_ws_bridge.py");
-  if (existsSync(pyScript)) {
-    return { cmd: "python3", args: [pyScript], kind: "python" };
   }
   return null;
 }

@@ -59,13 +59,6 @@ pub fn resolve_ws_bridge_command(root_dir: Option<&Path>) -> Option<WsBridgeComm
             }
         }
     }
-    let py = cwd.join("scripts").join("propr_ws_bridge.py");
-    if py.is_file() {
-        return Some(WsBridgeCommand {
-            cmd: "python3".into(),
-            args: vec![py.to_string_lossy().into_owned()],
-        });
-    }
     None
 }
 

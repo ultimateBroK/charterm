@@ -1,3 +1,4 @@
+pub mod curl_http;
 pub mod order_builder;
 pub mod symbol_map;
 pub mod ws_hub;
@@ -8,10 +9,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::AsyncWriteExt;
 
 pub const PROPR_LIVE_BASE_URL: &str = "https://api.propr.xyz/v1";
 pub const PROPR_LIVE_WS_URL: &str = "wss://api.propr.xyz/ws";
@@ -523,43 +522,42 @@ pub fn build_public_curl_config_stdin(
     lines.join("\n")
 }
 
-async fn curl_raw_fetch(cfg_stdin: String) -> Result<(u16, String), ProprApiError> {
-    let marker = "__PROPR_HTTP_CODE__:";
-    let mut cmd = tokio::process::Command::new("curl");
-    cmd.args(["--config", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = cmd.spawn().map_err(|e| ProprApiError {
+async fn curl_ffi_fetch(
+    url: String,
+    method: String,
+    headers: Vec<(String, String)>,
+    body: Option<Vec<u8>>,
+) -> Result<(u16, String), ProprApiError> {
+    tokio::task::spawn_blocking(move || {
+        curl_http::curl_ffi_request_blocking(&url, &method, &headers, body.as_deref(), 10)
+    })
+    .await
+    .map_err(|e| ProprApiError {
         status: 502,
-        code: Some("CURL_SPAWN_FAILED".into()),
+        code: Some("CURL_FFI_JOIN_FAILED".into()),
         message: e.to_string(),
-    })?;
-    if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(cfg_stdin.as_bytes()).await;
-        let _ = stdin.flush().await;
-        drop(stdin);
-    }
-    let output = child.wait_with_output().await.map_err(|e| ProprApiError {
+    })?
+    .map_err(|e| ProprApiError {
         status: 502,
-        code: Some("CURL_WAIT_FAILED".into()),
-        message: e.to_string(),
-    })?;
-    let raw = String::from_utf8_lossy(&output.stdout).into_owned();
-    let (body_txt, code) = match raw.rsplit_once(marker) {
-        Some((b, c)) => (
-            b.trim().to_string(),
-            c.trim().parse::<u16>().unwrap_or(502),
-        ),
-        None => {
-            return Err(ProprApiError {
-                status: 502,
-                code: Some("CURL_INVALID_OUTPUT".into()),
-                message: String::from_utf8_lossy(&output.stderr).into_owned(),
-            });
-        }
-    };
-    Ok((code, body_txt))
+        code: Some("CURL_FFI_FAILED".into()),
+        message: e,
+    })
+}
+
+async fn curl_public_fetch(
+    url: &str,
+    method: &str,
+    body_json: Option<&Value>,
+) -> Result<(u16, String), ProprApiError> {
+    let mut headers = vec![
+        ("Accept".into(), "application/json".into()),
+        ("Accept-Language".into(), "en".into()),
+    ];
+    let body = body_json.map(|b| {
+        headers.push(("Content-Type".into(), "application/json".into()));
+        b.to_string().into_bytes()
+    });
+    curl_ffi_fetch(url.to_string(), method.to_string(), headers, body).await
 }
 
 async fn curl_fallback_fetch(
@@ -568,7 +566,19 @@ async fn curl_fallback_fetch(
     creds: &ProprCredentials,
     body_json: Option<&Value>,
 ) -> Result<(u16, String), ProprApiError> {
-    curl_raw_fetch(build_curl_config_stdin(url, method, creds, body_json)).await
+    let mut headers = vec![
+        ("Accept".into(), "application/json".into()),
+        ("Accept-Language".into(), "en".into()),
+        ("X-API-Key".into(), creds.api_key.clone()),
+    ];
+    if let Some(ref bc) = creds.builder_code {
+        headers.push(("X-Builder-Code".into(), bc.clone()));
+    }
+    let body = body_json.map(|b| {
+        headers.push(("Content-Type".into(), "application/json".into()));
+        b.to_string().into_bytes()
+    });
+    curl_ffi_fetch(url.to_string(), method.to_string(), headers, body).await
 }
 
 pub async fn fetch_public_json_resilient(
@@ -586,7 +596,7 @@ pub async fn fetch_public_json_resilient(
         .copied()
         .is_some_and(|exp| exp > now_ms);
     if prefer_curl {
-        let (st, txt) = curl_raw_fetch(build_public_curl_config_stdin(url, method, body_json))
+        let (st, txt) = curl_public_fetch(url, method, body_json)
             .await
             .ok()?;
         if (200..300).contains(&st) {
@@ -625,7 +635,7 @@ pub async fn fetch_public_json_resilient(
             }
             if url.starts_with("https://") && is_cloudflare_html_challenge(st, &ct, &srv, &txt) {
                 let (cst, ctxt) =
-                    curl_raw_fetch(build_public_curl_config_stdin(url, method, body_json))
+                    curl_public_fetch(url, method, body_json)
                         .await
                         .ok()?;
                 if (200..300).contains(&cst) {
@@ -640,7 +650,7 @@ pub async fn fetch_public_json_resilient(
         }
         Err(_) if url.starts_with("https://") => {
             let (cst, ctxt) =
-                curl_raw_fetch(build_public_curl_config_stdin(url, method, body_json))
+                curl_public_fetch(url, method, body_json)
                     .await
                     .ok()?;
             if (200..300).contains(&cst) {

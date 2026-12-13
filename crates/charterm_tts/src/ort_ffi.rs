@@ -246,7 +246,7 @@ impl Drop for OrtValueGuard {
     }
 }
 
-fn find_ort_library_candidates(cwd: &Path) -> Vec<String> {
+fn find_ort_library_candidates(_cwd: &Path) -> Vec<String> {
     let mut out = Vec::new();
     if let Ok(explicit) = std::env::var("CHARTERM_ORT_LIB") {
         let trimmed = explicit.trim();
@@ -255,19 +255,18 @@ fn find_ort_library_candidates(cwd: &Path) -> Vec<String> {
         }
     }
 
-    let pixi_capi = cwd.join(".pixi/envs/default/lib");
-    collect_ort_in_python_lib(&pixi_capi, &mut out);
-    collect_ort_in_python_lib(Path::new("/usr/lib"), &mut out);
-    collect_ort_in_python_lib(Path::new("/usr/local/lib"), &mut out);
-
     for name in [
+        "/usr/local/lib/libonnxruntime.so",
+        "/usr/lib/libonnxruntime.so",
+        "/usr/lib/x86_64-linux-gnu/libonnxruntime.so",
         "libonnxruntime.so",
         "libonnxruntime.so.1",
-        "/usr/lib/libonnxruntime.so",
-        "/usr/local/lib/libonnxruntime.so",
     ] {
         out.push(name.to_string());
     }
+
+    collect_ort_in_python_lib(Path::new("/usr/local/lib"), &mut out);
+    collect_ort_in_python_lib(Path::new("/usr/lib"), &mut out);
     out
 }
 

@@ -38,6 +38,7 @@ pub async fn post_desk_interpret(
 
     let out = run_interpret(
         &state.http,
+        Some(&state.julia),
         state.interpret_llm_base.as_deref(),
         state.interpret_llm_key.as_deref(),
         &input,

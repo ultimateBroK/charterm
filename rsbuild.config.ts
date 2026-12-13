@@ -124,7 +124,6 @@ export default defineConfig({
           "**/node_modules/**",
           "**/data/**",
           "**/.data/**",
-          "**/.pixi/**",
           "**/target/**",
           "**/.codegraph/**",
           "**/.dirac-cache/**",

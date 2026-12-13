@@ -10,51 +10,29 @@ const execFileAsync = promisify(execFile);
 export type NewsScraperCommand = {
   cmd: string;
   prefixArgs: string[];
-  kind: "rust" | "pixi" | "python";
+  kind: "rust";
 };
 
 /**
- * Resolves news aggregator command candidates in preference order:
- * native compiled Rust binary `charterm_news` first, then Pixi/Python fallbacks.
+ * Resolves the native compiled Rust binary `charterm_news`.
  */
 export function resolveNewsScraperCommands(rootDir?: string): NewsScraperCommand[] {
   const baseDir = rootDir ?? process.cwd();
   const binName = process.platform === "win32" ? "charterm_news.exe" : "charterm_news";
-  const forcePython = process.env.CHARTERM_NEWS_FORCE_PYTHON === "1";
 
-  const commands: NewsScraperCommand[] = [];
-  if (!forcePython) {
-    const candidates = [
-      path.join(baseDir, "target", "release", binName),
-      path.join(baseDir, "target", "debug", binName),
-    ];
-    if (rootDir === undefined && typeof import.meta.url === "string" && import.meta.url.startsWith("file://")) {
-      const currentDir = path.dirname(fileURLToPath(import.meta.url));
-      candidates.push(
-        path.resolve(currentDir, "../../target/release", binName),
-        path.resolve(currentDir, "../../target/debug", binName),
-      );
-    }
-    const found = candidates.find((p) => fs.existsSync(p));
-    if (found) {
-      commands.push({ cmd: found, prefixArgs: [], kind: "rust" });
-    }
+  const candidates = [
+    path.join(baseDir, "target", "release", binName),
+    path.join(baseDir, "target", "debug", binName),
+  ];
+  if (rootDir === undefined && typeof import.meta.url === "string" && import.meta.url.startsWith("file://")) {
+    const currentDir = path.dirname(fileURLToPath(import.meta.url));
+    candidates.push(
+      path.resolve(currentDir, "../../target/release", binName),
+      path.resolve(currentDir, "../../target/debug", binName),
+    );
   }
-
-  const scriptPath = path.join(baseDir, "scripts", "fetch_forex_news.py");
-  if (fs.existsSync(scriptPath)) {
-    commands.push({
-      cmd: "pixi",
-      prefixArgs: ["run", "python", scriptPath],
-      kind: "pixi",
-    });
-    commands.push({
-      cmd: "python3",
-      prefixArgs: [scriptPath],
-      kind: "python",
-    });
-  }
-  return commands;
+  const found = candidates.find((p) => fs.existsSync(p));
+  return found ? [{ cmd: found, prefixArgs: [], kind: "rust" }] : [];
 }
 
 export type WebArticle = {

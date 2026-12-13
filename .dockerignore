@@ -6,7 +6,6 @@ data
 dist
 dist-meta
 .tanstack
-.pixi
 target
 models
 docs

@@ -158,7 +158,7 @@ describe("Rust charterm_news native integration", () => {
     }
   });
 
-  it("prefers compiled charterm_news Rust binary when available and falls back cleanly when missing", () => {
+  it("resolves compiled charterm_news Rust binary when available and returns empty when missing", () => {
     const cmds = resolveNewsScraperCommands();
     assert.ok(cmds.length >= 1);
     assert.equal(cmds[0]?.kind, "rust");
@@ -166,23 +166,6 @@ describe("Rust charterm_news native integration", () => {
 
     const missingRootCmds = resolveNewsScraperCommands("/nonexistent/charterm-root-missing");
     assert.deepEqual(missingRootCmds, []);
-
-    const prevForce = process.env.CHARTERM_NEWS_FORCE_PYTHON;
-    process.env.CHARTERM_NEWS_FORCE_PYTHON = "1";
-    try {
-      const forcedCmds = resolveNewsScraperCommands();
-      assert.equal(
-        forcedCmds.some((c) => c.kind === "rust"),
-        false,
-      );
-      assert.deepEqual(
-        forcedCmds.map((c) => c.kind),
-        ["pixi", "python"],
-      );
-    } finally {
-      if (prevForce === undefined) delete process.env.CHARTERM_NEWS_FORCE_PYTHON;
-      else process.env.CHARTERM_NEWS_FORCE_PYTHON = prevForce;
-    }
   });
 
   it("executes charterm_news directly against mock HTTP feeds with enrichment, dedup, and filters", async () => {

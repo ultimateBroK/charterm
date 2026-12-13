@@ -24,7 +24,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     libssl-dev \
     libcurl4-openssl-dev \
+    curl \
+    ca-certificates \
   && rm -rf /var/lib/apt/lists/*
+ARG ORT_VERSION=1.20.1
+RUN arch="$(uname -m)" \
+  && case "$arch" in \
+       x86_64) ort_arch="linux-x64" ;; \
+       aarch64|arm64) ort_arch="linux-aarch64" ;; \
+       *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
+     esac \
+  && curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-${ort_arch}-${ORT_VERSION}.tgz" \
+     -o /tmp/ort.tgz \
+  && tar -xzf /tmp/ort.tgz -C /tmp \
+  && mkdir -p /opt/ort \
+  && cp -a "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}/lib"/libonnxruntime.so* /opt/ort/ \
+  && rm -rf /tmp/ort.tgz "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}"
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 RUN cargo build --release --workspace --locked
@@ -43,6 +58,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     libcurl4 \
+    libespeak-ng1 \
+    espeak-ng-data \
   && rm -rf /var/lib/apt/lists/* \
   && groupadd --system --gid 1001 charterm \
   && useradd --system --uid 1001 --gid charterm charterm
@@ -57,9 +74,11 @@ COPY --from=rust-builder /app/target/release/charterm_ws_bridge ./target/release
 COPY --from=rust-builder /app/target/release/charterm_news ./target/release/charterm_news
 COPY --from=rust-builder /app/target/release/charterm_tts ./target/release/charterm_tts
 COPY --from=rust-builder /app/target/release/charterm_julia ./target/release/charterm_julia
+COPY --from=rust-builder /opt/ort/libonnxruntime.so* /usr/local/lib/
+RUN ldconfig
 
-# Runtime dirs for SQLite + OHLC cache
-RUN mkdir -p data .cache/forex \
+# Runtime dirs for SQLite + OHLC + TTS cache
+RUN mkdir -p data .cache/forex .cache/tts \
   && chown -R charterm:charterm /app
 
 USER charterm

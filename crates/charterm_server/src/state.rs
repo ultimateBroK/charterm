@@ -1,3 +1,4 @@
+use crate::ai::julia::JuliaManager;
 use crate::db::candle_db::CandleDb;
 use crate::db::main_db::MainDb;
 use crate::market::cache::ForexCache;
@@ -82,6 +83,7 @@ pub struct AppState {
     pub calendar_stale: Mutex<HashMap<String, CalendarUpstreamResult>>,
     pub calendar_endpoints: CalendarEndpoints,
     pub tts: Arc<TtsManager>,
+    pub julia: Arc<JuliaManager>,
     pub interpret_llm_base: Option<String>,
     pub interpret_llm_key: Option<String>,
     pub gate_api_base: String,
@@ -123,6 +125,7 @@ impl AppState {
             .map(PathBuf::from)
             .unwrap_or_else(|| root_dir.join("data").join("propr").join("propr-server-config.json"));
         let tts = Arc::new(TtsManager::discover(&root_dir));
+        let julia = Arc::new(JuliaManager::discover(&root_dir, http.clone()));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
         let propr_ws = Arc::new(crate::propr::ws_hub::ProprWsHub::new());
         propr_ws.set_defaults(propr_config_path.clone(), None);
@@ -143,6 +146,7 @@ impl AppState {
             calendar_stale: Mutex::new(HashMap::new()),
             calendar_endpoints: CalendarEndpoints::default(),
             tts,
+            julia,
             interpret_llm_base: None,
             interpret_llm_key: None,
             gate_api_base: "https://api.gateio.ws/api/v4".to_string(),

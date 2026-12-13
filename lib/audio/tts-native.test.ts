@@ -14,25 +14,21 @@ const ROOT = process.cwd();
 const RUST_BIN = join(ROOT, "target", "release", "charterm_tts");
 const KOKORO_MODEL = join(ROOT, ".cache", "tts", "kokoro", "kokoro-v1.0.onnx");
 const PIPER_MODEL = join(ROOT, ".cache", "tts", "piper", "vi_VN-vais1000-medium.onnx");
-const PIXI_PY = join(ROOT, ".pixi", "envs", "default", "bin", "python");
 
 afterAll(() => {
   shutdownNeuralTtsWorker();
 });
 
 describe("Native Rust TTS worker (charterm_tts)", () => {
-  it("prefers target/release/charterm_tts when present and respects CHARTERM_TTS_FORCE_PYTHON", () => {
+  it("resolves target/release/charterm_tts when present and returns empty when missing", () => {
     const defaultCmds = resolveTtsWorkerCommands({}, ROOT);
     if (existsSync(RUST_BIN)) {
       expect(defaultCmds[0]?.engine).toBe("rust");
       expect(defaultCmds[0]?.cmd).toBe(RUST_BIN);
     }
 
-    const forcedPythonCmds = resolveTtsWorkerCommands(
-      { CHARTERM_TTS_FORCE_PYTHON: "1" },
-      ROOT,
-    );
-    expect(forcedPythonCmds[0]?.engine).toBe("python");
+    const missingCmds = resolveTtsWorkerCommands({}, "/nonexistent/charterm-tts-missing");
+    expect(missingCmds).toEqual([]);
   });
 
   it("responds to NDJSON ping and warm-free status check", async () => {
@@ -103,31 +99,8 @@ describe("Native Rust TTS worker (charterm_tts)", () => {
     expect(viAudio.buffer.subarray(8, 12).toString("ascii")).toBe("WAVE");
     expect(viAudio.buffer.length).toBeGreaterThan(8_000);
 
-    // Quick optional Python cold+warm comparison if .pixi is present on disk
-    let pyColdSpeakMs: number | null = null;
-    if (existsSync(PIXI_PY)) {
-      const pyStart = performance.now();
-      const pyRes = spawnSync(PIXI_PY, [join(ROOT, "scripts", "tts_worker.py")], {
-        cwd: ROOT,
-        input: `${JSON.stringify({
-          id: "py-1",
-          op: "speak",
-          lang: "en",
-          voice: "af_heart",
-          speed: 1.0,
-          text: "Gold breaks above key resistance.",
-        })}\n`,
-        encoding: "utf8",
-        timeout: 30_000,
-      });
-      if (pyRes.status === 0) {
-        pyColdSpeakMs = performance.now() - pyStart;
-      }
-    }
-
     console.info(
-      `[charterm_tts] enWarm=${enWarmMs.toFixed(1)}ms enSpeak=${enSpeakMs.toFixed(1)}ms viWarm=${viWarmMs.toFixed(1)}ms viSpeak=${viSpeakMs.toFixed(1)}ms` +
-        (pyColdSpeakMs !== null ? ` (pythonCold+EN=${pyColdSpeakMs.toFixed(1)}ms)` : ""),
+      `[charterm_tts] enWarm=${enWarmMs.toFixed(1)}ms enSpeak=${enSpeakMs.toFixed(1)}ms viWarm=${viWarmMs.toFixed(1)}ms viSpeak=${viSpeakMs.toFixed(1)}ms`,
     );
   }, 30_000);
 });

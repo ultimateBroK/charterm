@@ -77,28 +77,17 @@ fn find_espeak_candidates() -> Vec<String> {
     out
 }
 
-fn find_espeak_data_path(cwd: &Path) -> Option<String> {
+fn find_espeak_data_path(_cwd: &Path) -> Option<String> {
     if let Ok(explicit) = std::env::var("ESPEAK_DATA_PATH") {
         if Path::new(&explicit).exists() {
             return Some(explicit);
         }
     }
-    let pixi_lib = cwd.join(".pixi/envs/default/lib");
-    if let Ok(entries) = std::fs::read_dir(&pixi_lib) {
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with("python3.") {
-                let candidate = entry.path().join("site-packages/piper/espeak-ng-data");
-                if candidate.exists() {
-                    return Some(candidate.to_string_lossy().into_owned());
-                }
-            }
-        }
-    }
     let candidates = [
-        cwd.join(".pixi/envs/default/share/espeak-ng-data"),
-        Path::new("/usr/lib/espeak-ng-data").to_path_buf(),
-        Path::new("/usr/share/espeak-ng-data").to_path_buf(),
+        Path::new("/usr/lib/espeak-ng-data"),
+        Path::new("/usr/share/espeak-ng-data"),
+        Path::new("/usr/lib/x86_64-linux-gnu/espeak-ng-data"),
+        Path::new("/usr/local/share/espeak-ng-data"),
     ];
     for p in candidates {
         if p.exists() {
