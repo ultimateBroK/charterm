@@ -39,6 +39,7 @@ import {
   buildOrbChartIndicator,
   type OrbIndicatorStats,
 } from "@/lib/orb/orb-chart-indicator";
+import { syncAnchorWithLiveBar, type MtfAnchorBars } from "./use-mtf-anchor-bars";
 import {
   checkPositionSlExposure,
   computeAnchoredVwap,
@@ -72,6 +73,8 @@ export interface UseTerminalAnnotationsOptions {
   brokerOffsetHours?: number;
   isLiveBarUnclosed?: boolean;
   isPropr?: boolean;
+  mtfAnchors?: MtfAnchorBars;
+  isReplayActive?: boolean;
 }
 
 export function isIndicatorDatasetChanged(
@@ -109,6 +112,8 @@ export function useTerminalAnnotations({
   brokerOffsetHours,
   isLiveBarUnclosed,
   isPropr = false,
+  mtfAnchors,
+  isReplayActive = false,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
   // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
@@ -264,15 +269,63 @@ export function useTerminalAnnotations({
     return needsHtf ? computeHtfLevels(latestSuiteBarsRef.current) : baseSuite?.htf;
   }, [baseSuite, structuralBarSig, indicators.htf, indicators.liq, hasPrependedHistory]);
 
+  const mtfAnchorSig = [
+    mtfAnchors?.m1Bars?.length ?? 0,
+    mtfAnchors?.m5Bars?.length ?? 0,
+    mtfAnchors?.h1Bars?.length ?? 0,
+    mtfAnchors?.h4Bars?.length ?? 0,
+    mtfAnchors?.htfBars?.length ?? 0,
+  ].join(":");
+  const latestBarClose =
+    indicatorCandles.length > 0 ? indicatorCandles[indicatorCandles.length - 1]!.close : 0;
+
   const effectiveMtfDashboard = useMemo(() => {
     if (structuralBarSig === "0") return baseSuite?.mtfDashboard;
     const needsMtf =
       Boolean(indicators.mtf_dash) &&
-      (!baseSuite?.mtfDashboard || hasPrependedHistory);
-    return needsMtf
-      ? computeMtfDashboard(latestSuiteBarsRef.current, { timeframe, decimals })
-      : baseSuite?.mtfDashboard;
-  }, [baseSuite, structuralBarSig, timeframe, decimals, indicators.mtf_dash, hasPrependedHistory]);
+      (!baseSuite?.mtfDashboard || hasPrependedHistory || Boolean(mtfAnchors && !isReplayActive));
+    if (!needsMtf) return baseSuite?.mtfDashboard;
+
+    const curBars = latestCandlesRef.current;
+    const rawLast = curBars.length > 0 ? curBars[curBars.length - 1]! : undefined;
+    const latestBar = rawLast
+      ? {
+          time: toUnixSeconds(rawLast.time),
+          open: rawLast.open,
+          high: rawLast.high,
+          low: rawLast.low,
+          close: rawLast.close,
+        }
+      : undefined;
+
+    // Outside Bar Replay, feed canonical (symbol, source) anchor bars synced with the live price
+    // so all 10 MTF Matrix timeframes stay consistent across 1M / 5M / 15M / 1H / 4H / 1D tabs.
+    const useCanonicalAnchors = Boolean(mtfAnchors) && !isReplayActive;
+    return computeMtfDashboard(latestSuiteBarsRef.current, {
+      timeframe,
+      decimals,
+      ...(useCanonicalAnchors
+        ? {
+            m1Bars: syncAnchorWithLiveBar(mtfAnchors?.m1Bars, latestBar, 60),
+            m5Bars: syncAnchorWithLiveBar(mtfAnchors?.m5Bars, latestBar, 300),
+            h1Bars: syncAnchorWithLiveBar(mtfAnchors?.h1Bars, latestBar, 3600),
+            h4Bars: syncAnchorWithLiveBar(mtfAnchors?.h4Bars, latestBar, 14400),
+            htfBars: syncAnchorWithLiveBar(mtfAnchors?.htfBars, latestBar, 86400),
+          }
+        : {}),
+    });
+  }, [
+    baseSuite,
+    structuralBarSig,
+    timeframe,
+    decimals,
+    indicators.mtf_dash,
+    hasPrependedHistory,
+    mtfAnchors,
+    mtfAnchorSig,
+    latestBarClose,
+    isReplayActive,
+  ]);
 
   const effectiveSuite = useMemo((): DeskIndicatorSuite | undefined => {
     if (indicatorCandles.length === 0) return baseSuite;

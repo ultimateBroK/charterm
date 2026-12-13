@@ -29,46 +29,25 @@ export type MtfDashboardResult = {
   suggestedTf?: string;
 };
 
+export type MtfBarInput = {
+  timestamp?: number;
+  time?: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume?: number;
+};
+
 export type MtfDashboardOptions = {
   lookback?: number;
   sensitivity?: number;
   timeframe?: string;
-  htfBars?: Array<{
-    timestamp?: number;
-    time?: number;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume?: number;
-  }>;
-  h4Bars?: Array<{
-    timestamp?: number;
-    time?: number;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume?: number;
-  }>;
-  h1Bars?: Array<{
-    timestamp?: number;
-    time?: number;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume?: number;
-  }>;
-  m5Bars?: Array<{
-    timestamp?: number;
-    time?: number;
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume?: number;
-  }>;
+  htfBars?: MtfBarInput[];
+  h4Bars?: MtfBarInput[];
+  h1Bars?: MtfBarInput[];
+  m5Bars?: MtfBarInput[];
+  m1Bars?: MtfBarInput[];
   decimals?: number;
 };
 
@@ -297,6 +276,11 @@ export function computeMtfDashboard(
     }));
   };
 
+  const m1B = options?.m1Bars?.length
+    ? mapToSuiteBars(options.m1Bars)
+    : barSec === 60
+      ? candles
+      : undefined;
   const m5B = options?.m5Bars?.length
     ? mapToSuiteBars(options.m5Bars)
     : barSec === 300
@@ -338,21 +322,45 @@ export function computeMtfDashboard(
   for (const s of SCALES) {
     let isBull = false;
 
-    if (s.sec <= 300) {
-      if (Math.abs(s.sec - barSec) < barSec * 0.25) {
+    if (s.sec === 60) {
+      if (m1B && m1B.length >= 5) {
+        isBull = getTwinTrendDir(m1B) === 1;
+      } else if (barSec === 60) {
+        isBull = chartTwinDir === 1;
+      } else if (m5B && m5B.length >= 5) {
+        isBull = getTwinTrendDir(m5B) === 1;
+      } else {
+        isBull = candles[n - 1]!.close >= candles[0]!.close;
+      }
+    } else if (s.sec === 180) {
+      if (barSec === 180 && !options?.m1Bars?.length) {
+        isBull = chartTwinDir === 1;
+      } else if (m1B && m1B.length >= 15) {
+        const agg3m = aggregateBars(m1B, 180);
+        isBull =
+          agg3m.length >= 5
+            ? getTwinTrendDir(agg3m) === 1
+            : getTwinTrendDir(m1B) === 1;
+      } else if (barSec === 180) {
+        isBull = chartTwinDir === 1;
+      } else if (m5B && m5B.length >= 5) {
+        isBull = getTwinTrendDir(m5B) === 1;
+      } else {
+        isBull = candles[n - 1]!.close >= candles[0]!.close;
+      }
+    } else if (s.sec === 300) {
+      if (m5B && m5B.length >= 5) {
+        isBull = getTwinTrendDir(m5B) === 1;
+      } else if (m1B && m1B.length >= 25) {
+        const agg5m = aggregateBars(m1B, 300);
+        isBull =
+          agg5m.length >= 5
+            ? getTwinTrendDir(agg5m) === 1
+            : getTwinTrendDir(m1B) === 1;
+      } else if (barSec === 300) {
         isBull = chartTwinDir === 1;
       } else {
-        const baseBars =
-          m5B && m5B.length >= 5
-            ? m5B
-            : candles && barSec <= 300
-              ? candles
-              : null;
-        if (baseBars) {
-          isBull = getTwinTrendDir(baseBars) === 1;
-        } else {
-          isBull = candles[n - 1]!.close >= candles[0]!.close;
-        }
+        isBull = candles[n - 1]!.close >= candles[0]!.close;
       }
     } else if (s.sec <= 1800) {
       const baseBars =
@@ -393,7 +401,7 @@ export function computeMtfDashboard(
         isBull = candles[n - 1]!.close >= candles[0]!.close;
       }
     } else if (s.sec === 7200) {
-      if (barSec === 7200) {
+      if (barSec === 7200 && !options?.h1Bars?.length) {
         isBull = chartTwinDir === 1;
       } else if (h1B && h1B.length >= 10) {
         const agg2h = aggregateBars(h1B, 7200);
@@ -401,16 +409,18 @@ export function computeMtfDashboard(
           agg2h.length >= 5
             ? getTwinTrendDir(agg2h) === 1
             : getTwinTrendDir(h1B) === 1;
+      } else if (barSec === 7200) {
+        isBull = chartTwinDir === 1;
       } else if (h4B && h4B.length >= 5) {
         isBull = getTwinTrendDir(h4B) === 1;
       } else {
         isBull = candles[n - 1]!.close >= candles[0]!.close;
       }
     } else if (s.sec === 14400) {
-      if (barSec === 14400) {
-        isBull = chartTwinDir === 1;
-      } else if (h4B && h4B.length >= 5) {
+      if (h4B && h4B.length >= 5) {
         isBull = getTwinTrendDir(h4B) === 1;
+      } else if (barSec === 14400) {
+        isBull = chartTwinDir === 1;
       } else if (h1B && h1B.length >= 20) {
         const aggH4 = aggregateBars(h1B, 14400);
         isBull =
@@ -421,7 +431,7 @@ export function computeMtfDashboard(
         isBull = candles[n - 1]!.close >= candles[0]!.close;
       }
     } else if (s.sec === 28800) {
-      if (barSec === 28800) {
+      if (barSec === 28800 && !options?.h4Bars?.length) {
         isBull = chartTwinDir === 1;
       } else if (h4B && h4B.length >= 10) {
         const agg8h = aggregateBars(h4B, 28800);
@@ -429,16 +439,18 @@ export function computeMtfDashboard(
           agg8h.length >= 5
             ? getTwinTrendDir(agg8h) === 1
             : getTwinTrendDir(h4B) === 1;
+      } else if (barSec === 28800) {
+        isBull = chartTwinDir === 1;
       } else if (d1B && d1B.length >= 5) {
         isBull = getTwinTrendDir(d1B) === 1;
       } else {
         isBull = candles[n - 1]!.close >= candles[0]!.close;
       }
     } else if (s.sec === 86400) {
-      if (barSec >= 86400) {
-        isBull = chartTwinDir === 1;
-      } else if (d1B && d1B.length >= 5) {
+      if (d1B && d1B.length >= 5) {
         isBull = getTwinTrendDir(d1B) === 1;
+      } else if (barSec >= 86400) {
+        isBull = chartTwinDir === 1;
       } else {
         isBull = candles[n - 1]!.close >= candles[0]!.close;
       }

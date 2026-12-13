@@ -37,6 +37,7 @@ import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import {
+  useMtfAnchorBars,
   useTerminalStreamData,
   useTerminalAnnotations,
 } from "./terminal-canvas/index";
@@ -449,6 +450,16 @@ export function TerminalCanvas({
 
   const isLiveBarUnclosed = !barReplay.isReplayActive && Boolean(liveCandle && !liveCandle.isClosed);
 
+  const mtfAnchors = useMtfAnchorBars({
+    symbol,
+    dataSource,
+    enabled: Boolean(
+      effectiveIndicators.mtf_dash &&
+        !barReplay.isReplayActive &&
+        !seriesData?.indicators?.suite?.mtfDashboard,
+    ),
+  });
+
   const {
     suite: effectiveSuite,
     currentPrice,
@@ -481,6 +492,8 @@ export function TerminalCanvas({
     brokerOffsetHours: serverOffsetHours,
     isLiveBarUnclosed,
     isPropr: isTrackingPropr,
+    mtfAnchors,
+    isReplayActive: barReplay.isReplayActive,
   });
 
   const chartCountdownTarget = useMemo(
