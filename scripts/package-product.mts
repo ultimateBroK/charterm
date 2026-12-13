@@ -87,17 +87,16 @@ function runCheck() {
 
   section("Required paths");
   for (const p of [
-    "lib/ai/model.ts",
+    "crates/charterm_server/src/lib.rs",
+    "crates/charterm_server/src/ai/mod.rs",
+    "crates/charterm_server/src/routes/chat.rs",
+    "crates/charterm_server/src/routes/desk_watchlist.rs",
+    "crates/charterm_server/src/routes/desk_smc.rs",
     "lib/brand/presets.ts",
     "lib/desk/watchlist.ts",
     "components/brand/product-logo.tsx",
     "components/shell/desk-shell.tsx",
     "components/shell/rail-nav.tsx",
-    "app/api/chat/route.ts",
-    "app/api/desk/watchlist/route.ts",
-    "app/api/desk/smc/route.ts",
-    "app/api/desk/correlation/route.ts",
-    "app/api/desk/prefs/route.ts",
     "Dockerfile",
     "docs/3-operations/branding-packaging.md",
     "docs/2-architecture/system-spec.md",
