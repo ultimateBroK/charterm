@@ -36,24 +36,32 @@ fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
     }
     let acc = snap.get("selectedAccount").filter(|v| !v.is_null())?;
     let dm = &snap["dailyMetrics"];
+    let dr = &snap["derivedRisk"];
     let env = snap["env"].as_str().unwrap_or("live");
-    let balance = val_f64(&dm["startOfDayBalance"])
-        .max(val_f64(&acc["currentBalance"]))
+    let balance = val_f64(&dr["balance"])
+        .max(val_f64(&acc["balance"]))
+        .max(val_f64(&dm["startingBalance"]))
         .max(val_f64(&acc["initialBalance"]));
-    let equity = val_f64(&dm["equity"]).max(val_f64(&acc["equity"])).max(balance);
+    let equity = val_f64(&dr["equity"]).max(balance);
     let floating = equity - balance;
-    let margin_used = val_f64(&dm["marginUsed"]);
+    let margin_used = val_f64(&acc["isolatedPositionMargin"])
+        + val_f64(&acc["crossPositionMargin"])
+        + val_f64(&acc["isolatedOrderMargin"])
+        + val_f64(&acc["crossOrderMargin"]);
 
     let summary = Mt5AccountSummary {
         login: 0,
-        name: acc["accountId"].as_str().map(str::to_string),
+        name: acc["label"]
+            .as_str()
+            .or_else(|| acc["accountId"].as_str())
+            .map(str::to_string),
         broker: "Propr".to_string(),
         server: format!("propr-{env}"),
-        currency: "USD".to_string(),
+        currency: acc["currency"].as_str().unwrap_or("USDC").to_string(),
         balance,
         equity,
         margin: margin_used,
-        free_margin: (equity - margin_used).max(0.0),
+        free_margin: val_f64(&dr["availableBalance"]).max((equity - margin_used).max(0.0)),
         margin_level: if margin_used > 0.0 {
             (equity / margin_used) * 100.0
         } else {
@@ -74,7 +82,10 @@ fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
         .into_iter()
         .enumerate()
         .map(|(i, p)| {
-            let side_raw = p["side"].as_str().unwrap_or("long");
+            let side_raw = p["positionSide"]
+                .as_str()
+                .or_else(|| p["side"].as_str())
+                .unwrap_or("long");
             let side = if side_raw.eq_ignore_ascii_case("short") || side_raw.eq_ignore_ascii_case("sell") {
                 "SELL"
             } else {
@@ -84,14 +95,14 @@ fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
                 ticket: (i + 1) as i64,
                 symbol: p["asset"].as_str().unwrap_or("BTC").to_string(),
                 side: side.to_string(),
-                volume: val_f64(&p["absQty"]).max(val_f64(&p["quantity"]).abs()),
+                volume: val_f64(&p["quantity"]).max(val_f64(&p["absQty"])).abs(),
                 open_price: val_f64(&p["entryPrice"]),
                 current_price: val_f64(&p["markPrice"]),
                 sl: val_f64(&p["slPrice"]),
                 tp: val_f64(&p["tpPrice"]),
                 profit: val_f64(&p["unrealizedPnl"]),
                 swap: 0.0,
-                commission: val_f64(&p["feesPaid"]),
+                commission: val_f64(&p["cumulativeTradingFees"]).max(val_f64(&p["feesPaid"])),
                 open_time: p["openedAt"].as_str().unwrap_or("").to_string(),
                 comment: p["positionId"].as_str().map(str::to_string),
             }
@@ -111,11 +122,17 @@ fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
             } else {
                 "BUY"
             };
+            let ts = t["executedAt"]
+                .as_str()
+                .or_else(|| t["createdAt"].as_str())
+                .or_else(|| t["timestamp"].as_str())
+                .unwrap_or("")
+                .to_string();
             Mt5HistoryTrade {
                 ticket: (i + 1) as i64,
                 symbol: t["asset"].as_str().unwrap_or("BTC").to_string(),
                 side: side.to_string(),
-                volume: val_f64(&t["size"]).abs(),
+                volume: val_f64(&t["quantity"]).max(val_f64(&t["size"])).abs(),
                 open_price: val_f64(&t["price"]),
                 close_price: val_f64(&t["price"]),
                 sl: None,
@@ -123,8 +140,8 @@ fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
                 profit: val_f64(&t["realizedPnl"]),
                 swap: 0.0,
                 commission: -val_f64(&t["fee"]).abs(),
-                open_time: t["timestamp"].as_str().map(str::to_string),
-                close_time: t["timestamp"].as_str().unwrap_or("").to_string(),
+                open_time: Some(ts.clone()),
+                close_time: ts,
                 comment: t["orderId"].as_str().map(str::to_string),
             }
         })
@@ -274,22 +291,37 @@ pub async fn run_account_size(state: &Arc<AppState>, args: Value) -> ToolExecuti
             .map(str::to_string)
             .unwrap_or_else(|| format!("Scenario {}", idx + 1));
 
+        let (_, _, _, pip_mult, _, _) = crate::market::pa_config::get_symbol_spec(&sym);
+        let direction = if entry > sl { "BUY" } else { "SELL" };
+        let dist_pips = round_dec((entry - sl).abs() * pip_mult, 1);
         let (loss_per_lot, unit_label) = calculate_loss_per_lot(&sym, entry, sl);
         let lot = compute_risk_based_lot_size(&sym, entry, sl, r_usd);
         let actual_risk = round_dec(lot * loss_per_lot, 2);
+        let actual_risk_pct = if balance > 0.0 {
+            round_dec((actual_risk / balance) * 100.0, 2)
+        } else {
+            0.0
+        };
         lines.push(format!(
             "- {label}: entry={entry} sl={sl} -> lot={lot:.2} {unit_label} (risk=${r_usd:.2}, actual=${actual_risk:.2})"
         ));
         computed.push(json!({
             "label": label,
             "symbol": sym,
+            "direction": direction,
             "entryPrice": entry,
             "slPrice": sl,
+            "riskPercent": round_dec(r_pct, 2),
             "lotSize": lot,
+            "recommendedLot": lot,
             "unitLabel": unit_label,
             "targetRiskUsd": r_usd,
+            "targetRiskDollars": r_usd,
             "actualRiskUsd": actual_risk,
+            "actualRiskPercent": actual_risk_pct,
+            "lossPerLot": round_dec(loss_per_lot, 2),
             "lossPerLotUsd": round_dec(loss_per_lot, 2),
+            "distancePips": dist_pips,
         }));
     }
 
@@ -298,11 +330,18 @@ pub async fn run_account_size(state: &Arc<AppState>, args: Value) -> ToolExecuti
     let mut ui = json!({
         "kind": "account_size",
         "symbol": sym,
+        "direction": first["direction"],
         "accountBalance": balance,
+        "riskPercent": first["riskPercent"],
         "source": data_source,
         "lotSize": first["lotSize"],
+        "recommendedLot": first["recommendedLot"],
         "targetRiskUsd": first["targetRiskUsd"],
+        "targetRiskDollars": first["targetRiskDollars"],
         "actualRiskUsd": first["actualRiskUsd"],
+        "actualRiskPercent": first["actualRiskPercent"],
+        "lossPerLot": first["lossPerLot"],
+        "distancePips": first["distancePips"],
         "scenarios": computed,
         "summaryVi": summary_vi,
     });
@@ -365,17 +404,71 @@ pub async fn run_account_risk(state: &Arc<AppState>, args: Value) -> ToolExecuti
     }
 
     let bal = data.account.balance.max(1.0);
-    let floating_dd_pct = round_dec((-data.account.floating_profit / bal) * 100.0, 2).max(0.0);
+    let eq = data.account.equity.max(1.0);
+    let floating_dd_abs = round_dec((-data.account.floating_profit / bal) * 100.0, 2).max(0.0);
+    let floating_dd_signed = round_dec((data.account.floating_profit.min(0.0) / eq) * 100.0, 2);
+
+    let mut risk_level = "HEALTHY";
+    let mut warnings: Vec<String> = Vec::new();
+    if data.account.margin_level > 0.0 && data.account.margin_level < 150.0 {
+        risk_level = "CRITICAL";
+        warnings.push(format!("Margin Level quá thấp ({:.1}%).", data.account.margin_level));
+    } else if data.account.margin_level > 0.0 && data.account.margin_level < 300.0 {
+        risk_level = "WARNING";
+        warnings.push(format!("Margin Level thấp ({:.1}%).", data.account.margin_level));
+    }
+    if floating_dd_abs >= 15.0 {
+        risk_level = "CRITICAL";
+        warnings.push(format!("Floating Drawdown cao ({floating_dd_signed}%)."));
+    } else if floating_dd_abs >= 8.0 && risk_level != "CRITICAL" {
+        risk_level = "WARNING";
+        warnings.push(format!("Floating Drawdown ở mức {floating_dd_signed}%."));
+    }
+    if let Some(tone) = data
+        .propr_snapshot
+        .as_ref()
+        .and_then(|s| s["derivedRisk"]["statusTone"].as_str())
+    {
+        if tone == "danger" {
+            risk_level = "CRITICAL";
+        } else if tone == "warn" && risk_level == "HEALTHY" {
+            risk_level = "WARNING";
+        }
+    }
+
     let breakdown: Vec<Value> = by_sym
         .iter()
         .map(|(sym, (buy_l, sell_l, cnt, pnl))| {
+            let tot = round_dec(*buy_l + *sell_l, 2);
+            let rpnl = round_dec(*pnl, 2);
             json!({
                 "symbol": sym,
+                "totalLots": tot,
                 "buyLots": round_dec(*buy_l, 2),
                 "sellLots": round_dec(*sell_l, 2),
                 "netLots": round_dec(*buy_l - *sell_l, 2),
+                "count": cnt,
                 "positions": cnt,
-                "floatingPnl": round_dec(*pnl, 2),
+                "floatingProfit": rpnl,
+                "floatingPnl": rpnl,
+            })
+        })
+        .collect();
+
+    let pos_ui: Vec<Value> = positions
+        .iter()
+        .map(|p| {
+            json!({
+                "ticket": p.ticket,
+                "symbol": p.symbol,
+                "type": p.side,
+                "volume": p.volume,
+                "openPrice": p.open_price,
+                "currentPrice": p.current_price,
+                "sl": p.sl,
+                "tp": p.tp,
+                "profit": p.profit,
+                "openTime": p.open_time,
             })
         })
         .collect();
@@ -402,7 +495,7 @@ pub async fn run_account_risk(state: &Arc<AppState>, args: Value) -> ToolExecuti
         data.account.balance,
         data.account.margin_level,
         total_pnl,
-        floating_dd_pct,
+        floating_dd_abs,
         total_lots,
         sym_lines,
     );
@@ -412,13 +505,28 @@ pub async fn run_account_risk(state: &Arc<AppState>, args: Value) -> ToolExecuti
             "kind": "account_risk",
             "provider": data.provider,
             "source": data.source,
+            "riskLevel": risk_level,
+            "accountSummary": {
+                "balance": round_dec(data.account.balance, 2),
+                "equity": round_dec(data.account.equity, 2),
+                "margin": round_dec(data.account.margin, 2),
+                "freeMargin": round_dec(data.account.free_margin, 2),
+                "marginLevel": round_dec(data.account.margin_level, 2),
+                "floatingProfit": round_dec(data.account.floating_profit, 2),
+                "isLive": data.account.is_live,
+            },
             "equity": round_dec(data.account.equity, 2),
             "balance": round_dec(data.account.balance, 2),
             "marginLevel": round_dec(data.account.margin_level, 2),
-            "floatingDrawdownPct": floating_dd_pct,
+            "floatingDrawdownPct": floating_dd_abs,
+            "floatingDdPercent": floating_dd_signed,
             "openPositionsCount": positions.len(),
+            "totalOpenPositions": positions.len(),
             "totalLots": round_dec(total_lots, 2),
+            "totalOpenLots": round_dec(total_lots, 2),
             "symbolBreakdown": breakdown,
+            "positions": pos_ui,
+            "warnings": warnings,
             "proprDerivedRisk": data.propr_snapshot.as_ref().and_then(|s| s.get("derivedRisk")).cloned(),
             "summaryVi": summary,
         }),
@@ -520,6 +628,28 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
                 "provider": data.provider,
                 "source": data.source,
                 "tradesCount": 0,
+                "totalTrades": 0,
+                "winRate": 0.0,
+                "netProfit": 0.0,
+                "totalPnl": 0.0,
+                "includeJournal": include_journal,
+                "stats": {
+                    "totalTrades": 0,
+                    "winTrades": 0,
+                    "lossTrades": 0,
+                    "winRate": 0.0,
+                    "profitFactor": 0.0,
+                    "totalPnl": 0.0,
+                    "netProfit": 0.0,
+                    "grossProfit": 0.0,
+                    "grossLoss": 0.0,
+                    "maxDrawdown": 0.0,
+                    "avgWin": 0.0,
+                    "avgLoss": 0.0,
+                    "expectancy": 0.0,
+                },
+                "symbolBreakdown": [],
+                "recentTrades": [],
                 "summaryVi": msg,
             }),
             model_text: msg,
@@ -585,6 +715,65 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
         }
     };
 
+    let mut gross_profit = 0.0;
+    let mut gross_loss = 0.0;
+    let mut loss_count = 0usize;
+    let mut best_pnl = f64::NEG_INFINITY;
+    let mut worst_pnl = f64::INFINITY;
+    let mut by_sym: BTreeMap<String, (usize, usize, f64)> = BTreeMap::new();
+    for t in &trades {
+        let net = t.profit + t.swap + t.commission;
+        let ent = by_sym.entry(t.symbol.clone()).or_insert((0, 0, 0.0));
+        ent.0 += 1;
+        ent.2 += net;
+        if net > 0.0 {
+            gross_profit += net;
+            ent.1 += 1;
+        } else if net < 0.0 {
+            gross_loss += net.abs();
+            loss_count += 1;
+        }
+        best_pnl = best_pnl.max(net);
+        worst_pnl = worst_pnl.min(net);
+    }
+    let avg_win = if wins > 0 { round_dec(gross_profit / wins as f64, 2) } else { 0.0 };
+    let avg_loss = if loss_count > 0 { round_dec(gross_loss / loss_count as f64, 2) } else { 0.0 };
+    let expectancy = if total > 0 { round_dec(net_pnl / total as f64, 2) } else { 0.0 };
+    let max_dd = ov
+        .as_ref()
+        .map(|o| round_dec(o.quant_metrics.max_drawdown_pct, 2))
+        .unwrap_or(0.0);
+    let sym_breakdown: Vec<Value> = by_sym
+        .into_iter()
+        .map(|(sym, (cnt, w, pnl))| {
+            let wr = if cnt > 0 { round_dec((w as f64 / cnt as f64) * 100.0, 1) } else { 0.0 };
+            json!({
+                "symbol": sym,
+                "trades": cnt,
+                "count": cnt,
+                "winRate": wr,
+                "pnl": round_dec(pnl, 2),
+                "netProfit": round_dec(pnl, 2),
+            })
+        })
+        .collect();
+    let recent_trades: Vec<Value> = trades
+        .iter()
+        .take(20)
+        .map(|t| {
+            let net = round_dec(t.profit + t.swap + t.commission, 2);
+            json!({
+                "symbol": t.symbol,
+                "type": t.side,
+                "volume": t.volume,
+                "openPrice": t.open_price,
+                "closePrice": t.close_price,
+                "profit": net,
+                "closeTime": t.close_time,
+            })
+        })
+        .collect();
+
     let mut journal_md = String::new();
     if include_journal {
         let mut rows = vec![
@@ -613,11 +802,34 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
             "provider": data.provider,
             "source": data.source,
             "tradesCount": total,
+            "totalTrades": total,
             "wins": wins,
             "winRate": win_rate,
             "profitFactor": pf,
             "netPnl": net_pnl,
+            "netProfit": net_pnl,
+            "totalPnl": net_pnl,
+            "includeJournal": include_journal,
             "journalMarkdown": if journal_md.is_empty() { Value::Null } else { json!(journal_md.trim()) },
+            "stats": {
+                "totalTrades": total,
+                "winTrades": wins,
+                "lossTrades": total.saturating_sub(wins),
+                "winRate": win_rate,
+                "profitFactor": pf,
+                "totalPnl": net_pnl,
+                "netProfit": net_pnl,
+                "grossProfit": round_dec(gross_profit, 2),
+                "grossLoss": round_dec(gross_loss, 2),
+                "maxDrawdown": max_dd,
+                "avgWin": avg_win,
+                "avgLoss": avg_loss,
+                "bestTrade": if best_pnl.is_finite() { json!(round_dec(best_pnl, 2)) } else { Value::Null },
+                "worstTrade": if worst_pnl.is_finite() { json!(round_dec(worst_pnl, 2)) } else { Value::Null },
+                "expectancy": expectancy,
+            },
+            "symbolBreakdown": sym_breakdown,
+            "recentTrades": recent_trades,
             "summaryVi": summary,
         }),
         model_text: summary,
@@ -659,15 +871,27 @@ pub async fn run_propr_account(state: &Arc<AppState>, args: Value) -> ToolExecut
     let acc = &snap["selectedAccount"];
     let dm = &snap["dailyMetrics"];
     let dr = &snap["derivedRisk"];
-    let equity = val_f64(&dm["equity"]).max(val_f64(&acc["equity"]));
-    let bal = val_f64(&dm["startOfDayBalance"]).max(val_f64(&acc["currentBalance"]));
-    let daily_buf = val_f64(&dr["dailyLossBufferUsd"]);
-    let max_dd_buf = val_f64(&dr["maxDrawdownBufferUsd"]);
+    let env = snap["env"].as_str().unwrap_or("live");
+    let selected_id = acc["accountId"].as_str().unwrap_or("");
+    let equity = val_f64(&dr["equity"]).max(val_f64(&acc["balance"]));
+    let bal = val_f64(&dm["startingBalance"])
+        .max(val_f64(&dr["balance"]))
+        .max(val_f64(&acc["balance"]));
+    let daily_buf = val_f64(&dr["dailyBufferUsd"]);
+    let max_dd_buf = val_f64(&dr["ddBufferUsd"]);
 
     let matches_sym = |v: &Value| -> bool {
         let Some(ref f) = sym_filter else { return true };
+        let clean_f = f.trim_end_matches("USDC").trim_end_matches("USD");
         let asset = v["asset"].as_str().unwrap_or("").to_ascii_uppercase();
-        asset.contains(f)
+        let base = v["base"].as_str().unwrap_or("").to_ascii_uppercase();
+        if clean_f == "XAU" && asset.contains("GOLD") {
+            return true;
+        }
+        if clean_f == "XAG" && asset.contains("SILVER") {
+            return true;
+        }
+        asset.contains(clean_f) || base.contains(clean_f)
     };
 
     let mut positions: Vec<Value> = snap["derivedPositions"]
@@ -679,6 +903,75 @@ pub async fn run_propr_account(state: &Arc<AppState>, args: Value) -> ToolExecut
         .collect();
     positions.truncate(20);
 
+    let open_orders: Vec<Value> = snap["openOrders"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(matches_sym)
+        .map(|o| {
+            json!({
+                "orderId": o["orderId"],
+                "asset": o["asset"],
+                "side": o["side"],
+                "positionSide": o["positionSide"],
+                "type": o["type"],
+                "status": o["status"],
+                "quantity": val_f64(&o["quantity"]),
+                "price": o.get("price").filter(|v| !v.is_null()).map(val_f64),
+                "triggerPrice": o.get("triggerPrice").filter(|v| !v.is_null()).map(val_f64),
+                "reduceOnly": o["reduceOnly"].as_bool().unwrap_or(false),
+            })
+        })
+        .collect();
+
+    let closed_filtered: Vec<Value> = snap["closedPositions"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(matches_sym)
+        .collect();
+    let mut closed_wins = 0usize;
+    let mut closed_losses = 0usize;
+    let mut total_realized = 0.0_f64;
+    let mut total_fees = 0.0_f64;
+    let mut total_funding = 0.0_f64;
+    for cp in &closed_filtered {
+        let rpnl = val_f64(&cp["realizedPnl"]);
+        total_realized += rpnl;
+        total_fees += val_f64(&cp["cumulativeTradingFees"]).abs();
+        total_funding += val_f64(&cp["cumulativeFunding"]);
+        if rpnl > 0.001 {
+            closed_wins += 1;
+        } else if rpnl < -0.001 {
+            closed_losses += 1;
+        }
+    }
+    let closed_total = closed_filtered.len();
+    let closed_wr = if closed_total > 0 {
+        round_dec((closed_wins as f64 / closed_total as f64) * 100.0, 1)
+    } else {
+        0.0
+    };
+    let recent_closed: Vec<Value> = closed_filtered
+        .iter()
+        .take(15)
+        .map(|cp| {
+            json!({
+                "positionId": cp["positionId"],
+                "asset": cp["asset"],
+                "side": cp["positionSide"],
+                "leverage": val_f64(&cp["leverage"]).max(1.0),
+                "quantity": val_f64(&cp["quantity"]).abs(),
+                "entryPrice": val_f64(&cp["entryPrice"]),
+                "realizedPnl": round_dec(val_f64(&cp["realizedPnl"]), 2),
+                "fees": round_dec(val_f64(&cp["cumulativeTradingFees"]).abs(), 2),
+                "closedAt": cp["closedAt"].as_str().or_else(|| cp["updatedAt"].as_str()),
+            })
+        })
+        .collect();
+
     let mut trades: Vec<Value> = snap["trades"]
         .as_array()
         .cloned()
@@ -687,13 +980,62 @@ pub async fn run_propr_account(state: &Arc<AppState>, args: Value) -> ToolExecut
         .filter(matches_sym)
         .collect();
     trades.truncate(20);
+    let recent_trades: Vec<Value> = trades
+        .iter()
+        .map(|t| {
+            json!({
+                "tradeId": t["tradeId"],
+                "asset": t["asset"],
+                "type": t["type"],
+                "side": t["side"],
+                "positionSide": t["positionSide"],
+                "quantity": val_f64(&t["quantity"]),
+                "price": val_f64(&t["price"]),
+                "fee": round_dec(val_f64(&t["fee"]), 4),
+                "realizedPnl": round_dec(val_f64(&t["realizedPnl"]), 2),
+                "executedAt": t["executedAt"],
+            })
+        })
+        .collect();
 
-    let acc_label = acc["accountId"].as_str().unwrap_or("N/A");
-    let phase = acc["phase"].as_str().or_else(|| acc["status"].as_str()).unwrap_or("N/A");
+    let accounts_summary: Vec<Value> = snap["accounts"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|a| {
+            let aid = a["accountId"].as_str().unwrap_or("");
+            json!({
+                "accountId": aid,
+                "kind": a["kind"],
+                "status": a["status"],
+                "label": a["label"],
+                "phaseName": a["phaseName"],
+                "balance": val_f64(&a["balance"]),
+                "initialBalance": val_f64(&a["initialBalance"]),
+                "drawdownType": a["drawdownType"],
+                "maxDailyLossPercent": val_f64(&a["maxDailyLossPercent"]),
+                "maxDrawdownPercent": val_f64(&a["maxDrawdownPercent"]),
+                "profitTargetPercent": a.get("profitTargetPercent").cloned().unwrap_or(Value::Null),
+                "profitSplitPercent": a.get("profitSplitPercent").cloned().unwrap_or(Value::Null),
+                "selected": aid == selected_id,
+            })
+        })
+        .collect();
+
+    let acc_label = acc["label"]
+        .as_str()
+        .or_else(|| acc["accountId"].as_str())
+        .unwrap_or("N/A");
+    let phase = acc["phaseName"]
+        .as_str()
+        .or_else(|| acc["kind"].as_str())
+        .or_else(|| acc["status"].as_str())
+        .unwrap_or("N/A");
     let brief = format!(
-        "Propr ({action}) Account={acc_label} [{phase}] | Equity=${equity:.2} | StartDay=${bal:.2} | DailyBuf=${daily_buf:.2} | MaxDDBuf=${max_dd_buf:.2} | OpenPos={} | RecentTrades={}",
+        "Propr ({action} · {env}) {acc_label} [{phase}] | Equity=${equity:.2} | Balance=${bal:.2} | DailyBuf=${daily_buf:.2} | MaxDDBuf=${max_dd_buf:.2} | OpenPos={} | OpenOrd={} | Closed={closed_total} (WR={closed_wr:.1}%)",
         positions.len(),
-        trades.len()
+        open_orders.len(),
     );
 
     ToolExecutionOutput {
@@ -701,11 +1043,26 @@ pub async fn run_propr_account(state: &Arc<AppState>, args: Value) -> ToolExecut
             "kind": "propr_account",
             "action": action,
             "configured": true,
+            "env": env,
+            "accounts": accounts_summary,
             "selectedAccountId": acc["accountId"],
             "selectedAccount": acc,
             "dailyMetrics": dm,
+            "risk": dr,
             "derivedRisk": dr,
             "positions": positions,
+            "openOrders": open_orders,
+            "tradeSummary": {
+                "closedCount": closed_total,
+                "wins": closed_wins,
+                "losses": closed_losses,
+                "winRate": closed_wr,
+                "totalRealizedPnl": round_dec(total_realized, 2),
+                "totalFees": round_dec(total_fees, 2),
+                "totalFunding": round_dec(total_funding, 2),
+            },
+            "recentClosed": recent_closed,
+            "recentTrades": recent_trades,
             "trades": trades,
             "leverageLimits": snap["leverageLimits"],
             "summaryVi": brief,

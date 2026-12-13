@@ -266,7 +266,19 @@ async fn chat_route_handles_auth_slash_fallback_multistep_tools_and_frontend_too
         assert_eq!(recorded[0]["messages"][0]["role"], "system");
         let turn2_msgs = recorded[1]["messages"].as_array().unwrap();
         assert!(turn2_msgs.iter().any(|m| m["role"] == "tool"));
+        let assistant_tc = turn2_msgs
+            .iter()
+            .find(|m| m["role"] == "assistant" && m["tool_calls"].is_array())
+            .expect("missing assistant tool_calls message");
+        assert_eq!(assistant_tc["reasoning_content"], "Thinking...");
     }
+    assert!(
+        chunks4.iter().any(|c| c["type"] == "tool-output-available"
+            && c["output"]["recommendedLot"].as_f64().is_some()
+            && c["output"]["targetRiskDollars"].as_f64().is_some()
+            && c["output"]["scenarios"][0]["recommendedLot"].as_f64().is_some()),
+        "account_size tool output must include recommendedLot and targetRiskDollars for CalculatePositionSizeRender"
+    );
 
     // 4. Bad client key fallback on localhost
     *mock_st.mode.lock().await = "simple_ok".to_string();
@@ -311,7 +323,8 @@ async fn chat_route_handles_auth_slash_fallback_multistep_tools_and_frontend_too
 async fn chat_route_preserves_split_utf8_and_multiturn_tool_order() {
     use axum::body::Body;
     use futures_util::stream;
-    use charterm_server::ai::loop_runner::ui_messages_to_openai;
+    use charterm_server::ai::loop_runner::{ui_messages_to_openai, ui_messages_to_openai_for_provider};
+    use charterm_server::ai::provider::ProviderId;
     use charterm_server::ai::sanitizer::ChatUiMessage;
 
     // 1. Multi-byte UTF-8 'ă' and '🟢' split across chunk boundary
@@ -376,4 +389,227 @@ async fn chat_route_preserves_split_utf8_and_multiturn_tool_order() {
     let roles: Vec<&str> = mapped.iter().filter_map(|m| m["role"].as_str()).collect();
     assert_eq!(roles, vec!["system", "assistant", "tool", "assistant"]);
     assert_eq!(mapped[3]["content"], "Final answer");
+
+    let ds_mapped = ui_messages_to_openai_for_provider(
+        &[ChatUiMessage {
+            id: "a_ds".into(),
+            role: "assistant".into(),
+            content: None,
+            parts: vec![
+                json!({ "type": "reasoning", "text": "Step reasoning" }),
+                json!({ "type": "tool-invocation", "toolName": "market_scan", "toolCallId": "c1", "state": "output-available", "input": {}, "output": "ok" }),
+                json!({ "type": "text", "text": "Done" }),
+            ],
+        }],
+        ProviderId::DeepSeek,
+    );
+    assert_eq!(ds_mapped[1]["reasoning_content"], "Step reasoning");
+    assert_eq!(ds_mapped[3]["reasoning_content"], "");
+}
+
+#[tokio::test]
+async fn server_tools_emit_complete_frontend_renderer_schemas() {
+    use charterm_server::ai::tools::execute_server_tool;
+    use charterm_server::db::candle_db::CandleBar;
+    use charterm_server::market::gate_client::GateRestClient;
+
+    let drizzle_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let tmp = std::env::temp_dir().join(format!("charterm-tools-ui-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&tmp);
+    let main_db = MainDb::open_in_memory(&drizzle_dir).unwrap();
+    let candle_db = CandleDb::open_in_memory().unwrap();
+
+    // Seed synthetic candles during open market hours (Fri 2026-12-11 12:00Z) for XAUUSD + EURUSD
+    let aligned_fri: i64 = 1_796_990_400_000;
+    let now_ms = chrono::Utc::now().timestamp_millis().max(aligned_fri + 600_000);
+    let mut xau_m15 = Vec::new();
+    let mut eur_m15 = Vec::new();
+    let mut xau_h4 = Vec::new();
+    let mut xau_m5 = Vec::new();
+    for i in 0..120i64 {
+        let t15 = aligned_fri - (119 - i) * 900_000;
+        let base = 2640.0 + ((i as f64) * 0.25).sin() * 4.0 + (i as f64) * 0.12;
+        xau_m15.push(CandleBar {
+            timestamp: t15,
+            open: base,
+            high: base + 1.8,
+            low: base - 1.2,
+            close: base + 0.9,
+            volume: 100.0,
+        });
+        let ebase = 1.08 + ((i as f64) * 0.2).sin() * 0.002 + (i as f64) * 0.0001;
+        eur_m15.push(CandleBar {
+            timestamp: t15,
+            open: ebase,
+            high: ebase + 0.001,
+            low: ebase - 0.001,
+            close: ebase + 0.0004,
+            volume: 100.0,
+        });
+        let t5 = aligned_fri - (119 - i) * 300_000;
+        xau_m5.push(CandleBar {
+            timestamp: t5,
+            open: base,
+            high: base + 1.2,
+            low: base - 0.9,
+            close: base + 0.5,
+            volume: 80.0,
+        });
+    }
+    for i in 0..50i64 {
+        let th4 = aligned_fri - (49 - i) * 14_400_000;
+        let base = 2620.0 + (i as f64) * 0.6;
+        xau_h4.push(CandleBar {
+            timestamp: th4,
+            open: base,
+            high: base + 4.0,
+            low: base - 2.0,
+            close: base + 2.5,
+            volume: 400.0,
+        });
+    }
+    candle_db.save_candles_batch("XAUUSD", "m15", &xau_m15, now_ms).unwrap();
+    candle_db.save_candles_batch("XAUUSD", "h1", &xau_h4, now_ms).unwrap();
+    candle_db.save_candles_batch("XAUUSD", "h4", &xau_h4, now_ms).unwrap();
+    candle_db.save_candles_batch("XAUUSD", "m5", &xau_m5, now_ms).unwrap();
+    candle_db.save_candles_batch("EURUSD", "m15", &eur_m15, now_ms).unwrap();
+
+    // Mock Propr upstream returning realistic Propr API payload
+    let propr_app = Router::new()
+        .route("/health/services", get(|| async { Json(json!({ "api": "ok" })) }))
+        .route("/users/me", get(|| async { Json(json!({ "userId": "u1", "profile": { "username": "trader" } })) }))
+        .route("/leverage-limits/effective", get(|| async { Json(json!({ "defaults": { "crypto": 2 }, "overrides": { "xyz:GOLD": 8 } })) }))
+        .route("/book-account-issuances", get(|| async { Json(json!({ "data": [] })) }))
+        .route(
+            "/challenge-attempts",
+            get(|| async {
+                Json(json!({
+                    "data": [{
+                        "accountId": "urn:prp-account:trial",
+                        "type": "free_trial",
+                        "status": "active",
+                        "label": "Free Trial",
+                        "phaseName": "Phase 1",
+                        "initialBalance": "5000",
+                        "phaseStartingBalance": "5000",
+                        "drawdownType": "static",
+                        "maxDailyLossPercent": "3",
+                        "maxDrawdownPercent": "6",
+                        "profitTargetPercent": "10",
+                        "account": {
+                            "accountId": "urn:prp-account:trial",
+                            "balance": "5000.14",
+                            "highWaterMark": "5025",
+                            "isolatedPositionMargin": "0",
+                            "crossPositionMargin": "0",
+                            "isolatedOrderMargin": "0",
+                            "crossOrderMargin": "0"
+                        }
+                    }]
+                }))
+            }),
+        )
+        .route("/accounts/{id}/daily-metrics", get(|| async { Json(json!({ "startingBalance": "5000.14", "startingIsolatedPositionMargin": "0" })) }))
+        .route("/accounts/{id}/positions", get(|| async { Json(json!({ "data": [] })) }))
+        .route("/accounts/{id}/orders", get(|| async { Json(json!({ "data": [] })) }))
+        .route(
+            "/accounts/{id}/trades",
+            get(|| async {
+                Json(json!({
+                    "data": [{
+                        "tradeId": "t1",
+                        "asset": "xyz:GOLD",
+                        "side": "buy",
+                        "type": "close",
+                        "quantity": "1.5",
+                        "price": "3750.3",
+                        "fee": "0.67",
+                        "realizedPnl": "12.5",
+                        "executedAt": "2026-12-10T10:00:00.000Z"
+                    }]
+                }))
+            }),
+        );
+    let propr_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let propr_addr = propr_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(propr_listener, propr_app).await.unwrap() });
+
+    let cfg_path = tmp.join("propr-config.json");
+    std::fs::write(
+        &cfg_path,
+        serde_json::to_string(&json!({
+            "env": "live",
+            "apiKey": "pk_live_test_123456"
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let mut state = AppState::for_test(main_db, candle_db, tmp.clone(), tmp.clone(), tmp);
+    let gate_http = reqwest::Client::builder().no_proxy().build().unwrap();
+    state.gate_rest = GateRestClient::with_base(gate_http, "http://127.0.0.1:1".into());
+    state.propr_config_path = cfg_path;
+    state.propr_api_base_override = Some(format!("http://{propr_addr}"));
+    let st = Arc::new(state);
+
+    // 1. market_analyze -> chart + snapshot + levels.kind
+    let ma = execute_server_tool(&st, "market_analyze", json!({ "symbol": "XAUUSD", "timeframe": "m15" })).await;
+    assert!(!ma.is_error, "market_analyze failed: {}", ma.model_text);
+    assert_eq!(ma.ui_output["chart"]["kind"], "candle");
+    assert_eq!(ma.ui_output["snapshot"]["kind"], "forex_snapshot");
+    assert_eq!(ma.ui_output["levels"]["kind"], "forex_levels");
+
+    // 2. market_smc structure + score + full
+    let smc_struct = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "mode": "structure" })).await;
+    assert_eq!(smc_struct.ui_output["kind"], "forex_smc");
+    assert!(smc_struct.ui_output["structure"].is_array());
+    assert!(smc_struct.ui_output["fvg"].is_array());
+    assert!(smc_struct.ui_output["orderBlocks"].is_array());
+
+    let smc_score = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "mode": "score" })).await;
+    assert_eq!(smc_score.ui_output["kind"], "forex_interpret");
+    assert!(smc_score.ui_output["signal"].as_str().is_some());
+    assert!(smc_score.ui_output["score"].as_i64().is_some());
+
+    let smc_full = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "htfTimeframe": "h4", "mode": "full" })).await;
+    assert_eq!(smc_full.ui_output["kind"], "forex_full");
+    assert_eq!(smc_full.ui_output["smc"]["kind"], "forex_smc");
+    assert_eq!(smc_full.ui_output["smcH4"]["kind"], "forex_smc");
+    assert_eq!(smc_full.ui_output["session"]["kind"], "forex_session");
+
+    // 3. market_playbook evaluate -> top-level topVerdict, setups, sizing, audit
+    let pb = execute_server_tool(&st, "market_playbook", json!({ "symbol": "XAUUSD", "timeframe": "m5", "htfTimeframe": "h4", "mode": "evaluate" })).await;
+    assert!(!pb.is_error);
+    assert!(pb.ui_output["topVerdict"].is_object());
+    assert!(pb.ui_output["setups"].is_object());
+    assert!(pb.ui_output["sizing"].is_object());
+    assert!(pb.ui_output["audit"].is_object());
+
+    // 4. market_compare + market_scan + market_session
+    let cmp = execute_server_tool(&st, "market_compare", json!({ "symbols": ["XAUUSD", "EURUSD"], "timeframe": "m15", "mode": "correlation" })).await;
+    assert!(cmp.ui_output["matrix"].is_array());
+    assert!(cmp.ui_output["pairs"].is_array());
+
+    let scan = execute_server_tool(&st, "market_scan", json!({ "targets": [{ "symbol": "XAUUSD", "timeframe": "m15" }], "minConfluence": 0.0 })).await;
+    assert!(scan.ui_output["topSetups"][0]["entryPrice"].as_f64().is_some());
+    assert!(scan.ui_output["topSetups"][0]["stopLoss"].as_f64().is_some());
+    assert!(scan.ui_output["topSetups"][0]["takeProfit"].as_f64().is_some());
+
+    let sess = execute_server_tool(&st, "market_session", json!({ "symbol": "XAUUSD", "timeframe": "m15" })).await;
+    assert_eq!(sess.ui_output["kind"], "forex_session");
+    assert!(sess.ui_output["sessionStats"].is_array());
+    assert!(sess.ui_output["killzoneStats"].is_array());
+
+    // 5. propr_account + account_journal(source=propr)
+    let prp = execute_server_tool(&st, "propr_account", json!({ "action": "overview", "forceRefresh": true })).await;
+    assert!(!prp.is_error);
+    assert!(prp.ui_output["risk"].is_object());
+    assert!(prp.ui_output["risk"]["equity"].as_f64().unwrap_or(0.0) > 4000.0);
+    assert!(prp.ui_output["accounts"].is_array());
+    assert!(prp.ui_output["tradeSummary"]["closedCount"].is_u64());
+
+    let jrn = execute_server_tool(&st, "account_journal", json!({ "source": "propr", "period": "all", "includeJournal": true })).await;
+    assert!(!jrn.is_error);
+    assert_eq!(jrn.ui_output["stats"]["totalTrades"], 1);
+    assert!(jrn.ui_output["stats"]["netProfit"].as_f64().is_some());
 }

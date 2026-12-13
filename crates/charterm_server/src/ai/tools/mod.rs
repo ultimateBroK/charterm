@@ -411,7 +411,26 @@ mod tests {
         )
         .await;
         assert!(!sz.is_error);
-        assert!(sz.model_text.contains("0.10") || sz.ui_output["lotSize"].as_f64().is_some());
+        assert!(sz.ui_output["recommendedLot"].as_f64().is_some());
+        assert!(sz.ui_output["targetRiskDollars"].as_f64().is_some());
+        assert_eq!(sz.ui_output["direction"], "BUY");
+        assert!(sz.ui_output["scenarios"][0]["recommendedLot"].as_f64().is_some());
+
+        let risk = execute_server_tool(&st, "account_risk", json!({})).await;
+        assert!(!risk.is_error);
+        assert!(risk.ui_output["riskLevel"].as_str().is_some());
+        assert!(risk.ui_output["accountSummary"]["equity"].as_f64().is_some());
+        assert!(risk.ui_output["symbolBreakdown"].is_array());
+
+        let journal = execute_server_tool(&st, "account_journal", json!({ "period": "all" })).await;
+        assert!(!journal.is_error);
+        assert!(journal.ui_output["stats"]["totalTrades"].as_u64().is_some());
+        assert!(journal.ui_output["stats"]["winRate"].as_f64().is_some());
+
+        let orb = execute_server_tool(&st, "market_playbook", json!({ "symbol": "XAUUSD", "mode": "orb" })).await;
+        assert!(!orb.is_error);
+        assert_eq!(orb.ui_output["mode"], "orb");
+        assert!(orb.ui_output["liveState"]["phase"].as_str().is_some());
 
         let rec = execute_server_tool(
             &st,

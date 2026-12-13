@@ -44,6 +44,14 @@ fn sse_bytes(payload: &Value) -> Bytes {
 }
 
 pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
+    ui_messages_to_openai_for_provider(messages, ProviderId::LmStudio)
+}
+
+pub fn ui_messages_to_openai_for_provider(
+    messages: &[ChatUiMessage],
+    provider: ProviderId,
+) -> Vec<Value> {
+    let include_reasoning = provider == ProviderId::DeepSeek;
     let mut out = vec![json!({
         "role": "system",
         "content": immutable_system_prompt(),
@@ -94,11 +102,13 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
 
         if m.role == "assistant" {
             let mut text_buf = Vec::<String>::new();
+            let mut reasoning_buf = Vec::<String>::new();
             let mut pending_tool_calls = Vec::<Value>::new();
             let mut pending_tool_results = Vec::<Value>::new();
 
             let flush_tool_group = |out: &mut Vec<Value>,
                                     tb: &mut Vec<String>,
+                                    rb: &mut Vec<String>,
                                     tcs: &mut Vec<Value>,
                                     trs: &mut Vec<Value>| {
                 if !tcs.is_empty() {
@@ -107,21 +117,34 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
                     } else {
                         json!(std::mem::take(tb).join("\n"))
                     };
-                    out.push(json!({
+                    let mut msg = json!({
                         "role": "assistant",
                         "content": content,
                         "tool_calls": std::mem::take(tcs),
-                    }));
+                    });
+                    if include_reasoning {
+                        msg["reasoning_content"] = json!(std::mem::take(rb).join(""));
+                    } else {
+                        rb.clear();
+                    }
+                    out.push(msg);
                     out.extend(std::mem::take(trs));
                 }
             };
 
             for p in &m.parts {
                 let p_type = p["type"].as_str().unwrap_or("");
-                if p_type == "text" {
+                if p_type == "reasoning" {
+                    if let Some(r) = p["text"].as_str().or_else(|| p["reasoning"].as_str()) {
+                        if !r.is_empty() {
+                            reasoning_buf.push(r.to_string());
+                        }
+                    }
+                } else if p_type == "text" {
                     flush_tool_group(
                         &mut out,
                         &mut text_buf,
+                        &mut reasoning_buf,
                         &mut pending_tool_calls,
                         &mut pending_tool_results,
                     );
@@ -187,6 +210,7 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
             flush_tool_group(
                 &mut out,
                 &mut text_buf,
+                &mut reasoning_buf,
                 &mut pending_tool_calls,
                 &mut pending_tool_results,
             );
@@ -199,7 +223,11 @@ pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
                 m.content.clone().unwrap_or_default()
             };
             if !text.is_empty() {
-                out.push(json!({ "role": "assistant", "content": text }));
+                let mut msg = json!({ "role": "assistant", "content": text });
+                if include_reasoning {
+                    msg["reasoning_content"] = json!(reasoning_buf.join(""));
+                }
+                out.push(msg);
             }
         }
     }
@@ -295,7 +323,7 @@ pub fn spawn_openai_chat_loop(
             return;
         }
 
-        let mut openai_messages = ui_messages_to_openai(&cfg.messages);
+        let mut openai_messages = ui_messages_to_openai_for_provider(&cfg.messages, cfg.provider);
         let tools_payload = if cfg.supports_tools {
             merge_openai_tools(cfg.client_tools.as_ref())
         } else {
@@ -367,6 +395,7 @@ pub fn spawn_openai_chat_loop(
             let reasoning_id = format!("r_{step}");
             let text_id = format!("t_{step}");
             let mut reasoning_open = false;
+            let mut reasoning_accum = String::new();
             let mut text_open = false;
             let mut text_accum = String::new();
             let mut unwrapper = MarkdownStreamUnwrapper::new();
@@ -439,6 +468,7 @@ pub fn spawn_openai_chat_loop(
                             {
                                 return;
                             }
+                            reasoning_accum.push_str(rc);
                         }
                     }
 
@@ -619,11 +649,15 @@ pub fn spawn_openai_chat_loop(
                 })
                 .collect();
 
-            openai_messages.push(json!({
+            let mut assistant_msg = json!({
                 "role": "assistant",
                 "content": if text_accum.is_empty() { Value::Null } else { json!(text_accum) },
                 "tool_calls": openai_tool_calls,
-            }));
+            });
+            if cfg.provider == ProviderId::DeepSeek {
+                assistant_msg["reasoning_content"] = json!(reasoning_accum);
+            }
+            openai_messages.push(assistant_msg);
 
             let futs = parsed_calls.iter().map(|(id, name, _, args)| {
                 let st = Arc::clone(&state);
