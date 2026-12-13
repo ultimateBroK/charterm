@@ -151,6 +151,7 @@ export function useAuroraPointerEvents(
     isVi,
     containerRef,
     containerRectRef,
+    renderStateRef,
     bufferRef,
     viewportRef,
     kinematicsRef,
@@ -452,6 +453,7 @@ export function useAuroraPointerEvents(
       const layout = bufferRef.current.getLayout();
       const plotH = getMainPlotHeight(dimensionsRef.current.height);
       const raw = screenPointToChartCoords(relX, relY, vp, layout.times, plotH);
+      const { chartStyle, rawCandles } = renderStateRef.current;
       const snapRes = snapToCandleBuffer(
         raw.time,
         raw.price,
@@ -461,6 +463,7 @@ export function useAuroraPointerEvents(
         plotH,
         magnetModeRef.current,
         forceStrongMagnet,
+        chartStyle === "heikin_ashi" ? rawCandles : undefined,
       );
       if (snapRes.snapped && snapRes.snapX != null && snapRes.snapY != null) {
         snapIndicatorRef.current = { x: snapRes.snapX, y: snapRes.snapY };

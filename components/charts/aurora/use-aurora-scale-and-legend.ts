@@ -85,6 +85,7 @@ import {
   renderLevels,
   renderLines,
   renderLivePriceLine,
+  resolveLiveMarketCandle,
   renderMarkers,
   renderPolylines,
   renderSegments,
@@ -229,6 +230,8 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       }
 
       const {
+        chartStyle: currentChartStyle,
+        rawCandles: currentRawCandles,
         theme: currentTheme,
         decimals: currentDecimals,
         countdown: currentCountdown,
@@ -238,13 +241,16 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       const basePrice = vp.basePrice;
 
       const layout = bufferRef.current.getLayout();
-      const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+      const lastCandle = resolveLiveMarketCandle(bufferRef.current, layout.count, currentRawCandles);
       const lastPrice = lastCandle ? lastCandle.close : null;
       const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
 
       const targetState = candleAnimatorRef.current.getTarget();
       const rollingLastPrice =
-        lastCandle && targetState.time > 0 && targetState.time === lastCandle.time
+        currentChartStyle !== "heikin_ashi" &&
+        lastCandle &&
+        targetState.time > 0 &&
+        targetState.time === lastCandle.time
           ? targetState.close
           : lastPrice;
 
@@ -463,6 +469,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       const layout = bufferRef.current.getLayout();
       const paneLayouts = getPaneLayouts(vp.dimensions.height);
       const {
+        rawCandles: currentRawCandles,
         theme: currentTheme,
         decimals: currentDecimals,
         levels: currentLevels,
@@ -476,7 +483,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
       sCtx.clearRect(0, 0, clearW, clearH);
 
-      const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+      const lastCandle = resolveLiveMarketCandle(bufferRef.current, layout.count, currentRawCandles);
       const lastPrice = lastCandle ? lastCandle.close : null;
       const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
       const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
@@ -552,6 +559,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
     const layout = bufferRef.current.getLayout();
     const paneLayouts = getPaneLayouts(currentH);
     const {
+      rawCandles: currentRawCandles,
       theme: currentTheme,
       decimals: currentDecimals,
       levels: currentLevels,
@@ -563,7 +571,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
     sCtx.scale(dpr, dpr);
     sCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
 
-    const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+    const lastCandle = resolveLiveMarketCandle(bufferRef.current, layout.count, currentRawCandles);
     const lastPrice = lastCandle ? lastCandle.close : null;
     const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
     const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;

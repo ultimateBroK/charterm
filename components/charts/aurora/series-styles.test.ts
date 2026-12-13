@@ -8,6 +8,7 @@ import {
   CHART_SERIES_STYLES,
   normalizeChartSeriesStyle,
   renderSeriesByStyle,
+  resolveLiveMarketCandle,
   toHeikinAshiCandles,
 } from "./series-styles";
 import type { ChartSeriesStyle, ViewportState } from "./types";
@@ -272,5 +273,22 @@ describe("AuroraChart series styles", () => {
       );
       expect(narrowVisible.length).toBeGreaterThan(0);
     }
+  });
+
+  it("resolveLiveMarketCandle uses real market OHLC instead of synthetic Heikin Ashi close", () => {
+    const raw = [
+      { time: 1000, open: 100, high: 112, low: 98, close: 110, volume: 10 },
+      { time: 1060, open: 110, high: 120, low: 108, close: 118, volume: 20 },
+    ];
+    const ha = toHeikinAshiCandles(raw);
+    const mockBuffer = {
+      getCandle: (idx: number) => {
+        const c = ha[idx];
+        return c ? { time: Number(c.time), open: c.open, high: c.high, low: c.low, close: c.close } : null;
+      },
+    };
+    const resolved = resolveLiveMarketCandle(mockBuffer, ha.length, raw);
+    expect(resolved?.close).toBe(118);
+    expect(resolved?.close).not.toBe(ha[1]!.close);
   });
 });

@@ -1,4 +1,5 @@
 import type { TradingCandle } from "@/lib/charts/types";
+import { toUnixSeconds } from "@/lib/forex/candle";
 import type { AuroraTheme, ChartSeriesStyle, ViewportState } from "./types";
 import { colorToRgba } from "./primitives-utils";
 import {
@@ -838,4 +839,34 @@ export function renderSeriesByStyle(
   }
 
   ctx.restore();
+}
+
+/**
+ * Resolves the latest real market OHLC bar for live price lines/badges even when
+ * the chart buffer holds synthetic Heikin Ashi candles.
+ */
+export function resolveLiveMarketCandle(
+  buffer: { getCandle: (idx: number) => { time: number; open: number; high: number; low: number; close: number } | null },
+  count: number,
+  rawCandles?: ReadonlyArray<TradingCandle>,
+): { time: number; open: number; high: number; low: number; close: number } | null {
+  if (rawCandles && rawCandles.length > 0) {
+    const rawLast = rawCandles[rawCandles.length - 1];
+    if (
+      rawLast &&
+      Number.isFinite(rawLast.open) &&
+      Number.isFinite(rawLast.high) &&
+      Number.isFinite(rawLast.low) &&
+      Number.isFinite(rawLast.close)
+    ) {
+      return {
+        time: toUnixSeconds(rawLast.time),
+        open: rawLast.open,
+        high: rawLast.high,
+        low: rawLast.low,
+        close: rawLast.close,
+      };
+    }
+  }
+  return count > 0 ? buffer.getCandle(count - 1) : null;
 }

@@ -87,6 +87,7 @@ import {
   renderLevels,
   renderLines,
   renderLivePriceLine,
+  resolveLiveMarketCandle,
   renderMarkers,
   renderPolylines,
   renderSegments,
@@ -222,6 +223,7 @@ export function useAuroraRenderLoop(
 
     const {
       chartStyle,
+      rawCandles,
       boxes,
       segments,
       polylines,
@@ -474,7 +476,7 @@ export function useAuroraRenderLoop(
         }
 
         // Live Price Line (dashed line connecting current candle to right price scale)
-        const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
+        const lastCandle = resolveLiveMarketCandle(buffer, layout.count, rawCandles);
         const lastPrice = lastCandle ? lastCandle.close : null;
         const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
         const isLiveTickAnimating = candleAnimatorRef.current.isCurrentlyAnimating();
@@ -550,7 +552,7 @@ export function useAuroraRenderLoop(
           ctx.scale(canvasDpr, canvasDpr);
           ctx.clearRect(0, 0, clearW, clearH);
 
-          const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
+          const lastCandle = resolveLiveMarketCandle(buffer, layout.count, rawCandles);
           const lastPrice = lastCandle ? lastCandle.close : null;
           const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
           const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;

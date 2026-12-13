@@ -35,6 +35,7 @@ export {
   normalizeChartSeriesStyle,
   getChartSeriesStyleMeta,
   toHeikinAshiCandles,
+  resolveLiveMarketCandle,
   renderSeriesByStyle,
   type ChartSeriesStyleMeta,
   type ChartSeriesStyleGroup,

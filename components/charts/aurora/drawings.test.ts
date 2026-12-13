@@ -911,4 +911,31 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
     expect(getDrawingHoverCursor({ drawingId: "box-corner", handle: "p1" }, [box])).toBe("nwse-resize");
     expect(getDrawingHoverCursor({ drawingId: "box-corner", handle: "p1x_p2y" }, [box])).toBe("nesw-resize");
   });
+
+  it("snapToCandleBuffer snaps to rawCandles OHLC when provided (Heikin Ashi protection)", () => {
+    const buf = new CandleDataBuffer();
+    // Synthetic HA candle in buffer has close = 114
+    buf.setCandles([
+      { time: 1000, open: 105, high: 112, low: 98, close: 105 },
+      { time: 1060, open: 105, high: 120, low: 105, close: 114 },
+    ]);
+    const rawCandles = [
+      { time: 1000, open: 100, high: 112, low: 98, close: 110 },
+      { time: 1060, open: 110, high: 120, low: 108, close: 118 },
+    ];
+    const screenYAt118 = priceToScreenY(118, testViewport.priceRange, 474);
+    const snap = snapToCandleBuffer(
+      1060,
+      118,
+      screenYAt118,
+      buf,
+      testViewport,
+      474,
+      "strong",
+      true,
+      rawCandles,
+    );
+    expect(snap.snapped).toBe(true);
+    expect(snap.price).toBe(118);
+  });
 });

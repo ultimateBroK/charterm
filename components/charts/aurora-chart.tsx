@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import type { TimelineMark, TradingCandle } from "@/lib/charts/types";
 import type { AuroraChartProps } from "./aurora/types";
@@ -166,6 +166,10 @@ export const AuroraChart = memo(function AuroraChart({
     drawHudOnlyRef,
   } = rt;
 
+  const handleClearAutoEditLabelId = useCallback(() => {
+    setAutoEditLabelId(null);
+  }, [setAutoEditLabelId]);
+
   return (
     <div
       className={cn(
@@ -220,7 +224,7 @@ export const AuroraChart = memo(function AuroraChart({
           selectedDrawing={selectedDrawing}
           allDrawings={drawings}
           autoEditLabelId={autoEditLabelId}
-          onClearAutoEditLabelId={() => setAutoEditLabelId(null)}
+          onClearAutoEditLabelId={handleClearAutoEditLabelId}
           onSelectDrawingFromManager={actions.handleSelectAndFocusDrawing}
           onUpdateDrawingById={(id, patch) => actions.handleUpdateDrawing(id, patch)}
           onReorderDrawing={actions.handleReorderDrawing}

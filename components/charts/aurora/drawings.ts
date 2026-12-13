@@ -1,3 +1,5 @@
+import type { TradingCandle } from "@/lib/charts/types";
+import { toUnixSeconds } from "@/lib/forex/candle";
 import type {
   AuroraTheme,
   TradingBox,
@@ -549,6 +551,7 @@ export function snapToCandleBuffer(
   plotHeight: number,
   magnetMode: MagnetMode,
   forceStrong = false,
+  rawCandles?: ReadonlyArray<TradingCandle>,
 ): SnapResult {
   const activeMode: MagnetMode = forceStrong ? "strong" : magnetMode;
   if (activeMode === "off" || buffer.count === 0) {
@@ -559,9 +562,46 @@ export function snapToCandleBuffer(
   const times = layout.times;
   const logical = timeToLogical(timeSec, times);
   const idx = Math.max(0, Math.min(layout.count - 1, Math.round(logical)));
-  const candle = buffer.getCandle(idx);
-  if (!candle) {
+  const bufCandle = buffer.getCandle(idx);
+  if (!bufCandle) {
     return { time: timeSec, price, snapped: false };
+  }
+
+  let candle = bufCandle;
+  if (rawCandles && rawCandles.length > 0) {
+    let rawMatch: TradingCandle | undefined;
+    if (rawCandles.length === layout.count) {
+      rawMatch = rawCandles[idx];
+    } else {
+      let lo = 0;
+      let hi = rawCandles.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const c = rawCandles[mid]!;
+        const t = toUnixSeconds(c.time);
+        if (t === bufCandle.time) {
+          rawMatch = c;
+          break;
+        }
+        if (t < bufCandle.time) lo = mid + 1;
+        else hi = mid - 1;
+      }
+    }
+    if (
+      rawMatch &&
+      Number.isFinite(rawMatch.open) &&
+      Number.isFinite(rawMatch.high) &&
+      Number.isFinite(rawMatch.low) &&
+      Number.isFinite(rawMatch.close)
+    ) {
+      candle = {
+        time: bufCandle.time,
+        open: rawMatch.open,
+        high: rawMatch.high,
+        low: rawMatch.low,
+        close: rawMatch.close,
+      };
+    }
   }
 
   const ohlc = [candle.open, candle.high, candle.low, candle.close];

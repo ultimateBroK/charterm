@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlignHorizontalSpaceAroundIcon,
@@ -181,17 +181,40 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState("");
 
+  const prevSelectedIdRef = useRef<string | null>(selectedDrawingId);
+
   useEffect(() => {
-    const shouldAutoEdit = Boolean(autoEditLabelId && selectedDrawingId && autoEditLabelId === selectedDrawingId);
-    setEditingLabel(shouldAutoEdit);
-    setLabelDraft(selectedDrawing?.label ?? "");
+    const prevId = prevSelectedIdRef.current;
+    prevSelectedIdRef.current = selectedDrawingId;
     if (!selectedDrawingId) {
+      setEditingLabel(false);
       setPropertiesOpen(false);
+      setLabelDraft("");
+      return;
     }
-    if (shouldAutoEdit) {
-      onClearAutoEditLabelId?.();
+    if (prevId !== selectedDrawingId) {
+      const shouldAutoEdit = autoEditLabelId === selectedDrawingId;
+      setEditingLabel(shouldAutoEdit);
+      setLabelDraft(selectedDrawing?.label ?? "");
+      if (shouldAutoEdit) {
+        onClearAutoEditLabelId?.();
+      }
     }
   }, [selectedDrawingId, selectedDrawing?.label, autoEditLabelId, onClearAutoEditLabelId]);
+
+  useEffect(() => {
+    if (autoEditLabelId && selectedDrawingId && autoEditLabelId === selectedDrawingId) {
+      setEditingLabel(true);
+      setLabelDraft(selectedDrawing?.label ?? "");
+      onClearAutoEditLabelId?.();
+    }
+  }, [autoEditLabelId, selectedDrawingId, selectedDrawing?.label, onClearAutoEditLabelId]);
+
+  useEffect(() => {
+    if (!editingLabel) {
+      setLabelDraft(selectedDrawing?.label ?? "");
+    }
+  }, [editingLabel, selectedDrawing?.label]);
 
   useEffect(() => {
     if (!isOpen) {

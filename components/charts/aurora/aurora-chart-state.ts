@@ -620,6 +620,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   }
   const renderStateRef = useRef({
     chartStyle: props.chartStyle,
+    rawCandles: props.candles,
     boxes: effectiveBoxes,
     segments: effectiveSegments,
     polylines: effectivePolylines,
@@ -638,6 +639,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   });
   renderStateRef.current = {
     chartStyle: props.chartStyle,
+    rawCandles: props.candles,
     boxes: effectiveBoxes,
     segments: effectiveSegments,
     polylines: effectivePolylines,
