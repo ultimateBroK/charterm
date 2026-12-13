@@ -1,8 +1,7 @@
+import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { getTableColumns } from "drizzle-orm";
-import { gateEquitySnapshots, tradingSignals } from "@/lib/db/schema";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const MAX_IMAGE_BYTES = 650 * 1024; // 650 KB cap per committed doc asset
@@ -66,8 +65,8 @@ function extractRelativeTargets(markdown: string): string[] {
 }
 
 function extractApiRoutesFromCode(): string[] {
-  const src = readRepoFile("src/routes/api.$.ts");
-  const matches = [...src.matchAll(/^\s*"(\/api\/[^"]+)":\s*\(\)\s*=>/gm)];
+  const src = readRepoFile("crates/charterm_server/src/lib.rs");
+  const matches = [...src.matchAll(/\.route\(\s*"(\/api\/[^"]+)",/g)];
   return matches.map((m) => m[1]!).sort();
 }
 
@@ -281,11 +280,32 @@ describe("Charterm docs integrity & live-codebase parity", () => {
   });
 
   test("database.md and docs/README.md match live trading_signals and gate_equity_snapshots column counts and candle cache PRAGMA", () => {
-    const liveColumnCount = Object.keys(getTableColumns(tradingSignals)).length;
-    const gateColumnCount = Object.keys(getTableColumns(gateEquitySnapshots)).length;
+    const journal = JSON.parse(readRepoFile("drizzle/meta/_journal.json")) as {
+      entries: Array<{ idx: number; tag: string }>;
+    };
+    const memDb = new Database(":memory:");
+    let liveColumnCount = 0;
+    let gateColumnCount = 0;
+    try {
+      for (const entry of [...journal.entries].sort((a, b) => a.idx - b.idx)) {
+        const sql = readRepoFile(`drizzle/${entry.tag}.sql`);
+        for (const stmt of sql.split("--> statement-breakpoint")) {
+          const trimmed = stmt.trim();
+          if (trimmed) memDb.run(trimmed);
+        }
+      }
+      liveColumnCount = (
+        memDb.query("PRAGMA table_info(trading_signals)").all() as unknown[]
+      ).length;
+      gateColumnCount = (
+        memDb.query("PRAGMA table_info(gate_equity_snapshots)").all() as unknown[]
+      ).length;
+    } finally {
+      memDb.close();
+    }
     const dbDoc = readRepoFile("docs/2-architecture/database.md");
     const docsIndex = readRepoFile("docs/README.md");
-    const candleStorage = readRepoFile("lib/forex/candle-storage.ts");
+    const candleDbRs = readRepoFile("crates/charterm_server/src/db/candle_db.rs");
 
     expect(liveColumnCount).toBe(47);
     expect(gateColumnCount).toBe(13);
@@ -301,7 +321,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(docsIndex).toContain(`${gateColumnCount}-column`);
     expect(docsIndex).not.toContain("38-col");
 
-    const cacheMatch = candleStorage.match(/PRAGMA cache_size\s*=\s*(-?\d+)/);
+    const cacheMatch = candleDbRs.match(/PRAGMA cache_size\s*=\s*(-?\d+)/);
     expect(cacheMatch).not.toBeNull();
     expect(dbDoc).toContain(`PRAGMA cache_size = ${cacheMatch![1]};`);
     expect(dbDoc).not.toContain("PRAGMA cache_size = -16000;");
@@ -312,8 +332,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     const promptsDoc = readRepoFile("docs/1-user-guide/prompts.md");
     const readme = readRepoFile("README.md");
 
-    // /api/desk/cache supports GET/DELETE in Rust charterm_server and POST in legacy TS
-    expect(toolsApi).toMatch(/`\/api\/desk\/cache`\s*\|\s*`GET`, `DELETE`.*`POST`/);
+    // /api/desk/cache supports GET/DELETE in pure-Rust charterm_server
+    expect(toolsApi).toMatch(/`\/api\/desk\/cache`\s*\|\s*`GET`, `DELETE`/);
+    expect(toolsApi).not.toContain("src/routes/api.$.ts");
     expect(toolsApi).toContain("MAX_TOOL_STEPS = 8");
     expect(toolsApi).not.toContain("MAX_TOOL_STEPS = 10");
     expect(toolsApi).not.toContain("17 tools");

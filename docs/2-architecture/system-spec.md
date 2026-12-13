@@ -30,7 +30,7 @@ flowchart TB
         FEED["MarketFeedHub<br/>MT5 MCP -> Gate WS -> Gate REST (<=2 req/s)"]
         SMC["charterm_core<br/>Linked rlib in prod / cdylib FFI (<0.2ms) in Bun"]
         AUX["Rust Companion Binaries<br/>charterm_tts · charterm_news · charterm_ws_bridge · charterm_julia"]
-        DB["Dual SQLite WAL (rusqlite / node:sqlite)<br/>data/charterm.sqlite + data/market-history.sqlite"]
+        DB["Dual SQLite WAL (rusqlite)<br/>data/charterm.sqlite + data/market-history.sqlite"]
     end
 
     HUBS --> CORE & DESK & MT5API & GATEAPI & PROPRAPI & TGAPI
@@ -58,13 +58,13 @@ flowchart TB
 | **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`, 56 mastered MP3 cues), 7 Trading / 9 Playbook sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen libonnxruntime.so` + `libespeak-ng`. |
 | **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `crates/charterm_server/src/market/` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
 | **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `crates/charterm_server/src/market/` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation (NY 17:00 rollover bucketing). |
-| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `src/routes/api.$.ts`, `app/api/*` | **47 REST & SSE endpoints** (+ `/healthz` in Rust) + signal lifecycle + panoramic milestone snapshot engine. |
+| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **47 REST & SSE endpoints** (+ `/healthz` in Rust) + signal lifecycle + panoramic milestone snapshot engine. |
 | **Propr.xyz Live Gateway** | `crates/charterm_server/src/propr/`, `crates/charterm_ws_bridge`, `lib/propr/` | Signed Propr REST + ULID order execution + `libcurl` WebSocket bridge + `/api/propr/*` (5 endpoints). |
 | **Gate.io Finance** | `crates/charterm_server/src/gate/`, `lib/gate/*`, `components/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
 | **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts`, `crates/charterm_server/src/routes/mt5_shadow.rs` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
 | **MT5, Guard & Telegram** | `crates/charterm_server/src/mt5/`, `crates/charterm_server/src/telegram/`, `crates/charterm_server/src/charts/` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, pure-Rust SVG/PNG chart rasterizer + Telegram suite (6 endpoints). |
-| **AI Copilot & Tools** | `crates/charterm_server/src/ai/`, `app/api/chat/route.ts`, `lib/tools/*` | DeepSeek / LM Studio streaming, **13 unified tools**, `MAX_TOOL_STEPS = 8`, `charterm_julia` optional local decision meta-filter. |
-| **Dual SQLite & Prod Server** | `crates/charterm_server/src/db/`, `lib/db/*`, `scripts/prod-server.ts`, `public/sw.js` | Isolated WAL SQLite databases (`rusqlite` in prod, `node:sqlite` in dev), pure-Rust Axum static SPA server (Bun gzip server fallback), PWA service worker. |
+| **AI Copilot & Tools** | `crates/charterm_server/src/ai/`, `crates/charterm_server/src/routes/chat.rs` | DeepSeek / LM Studio streaming, **13 unified tools**, `MAX_TOOL_STEPS = 8`, `charterm_julia` optional local decision meta-filter. |
+| **Dual SQLite & Prod Server** | `crates/charterm_server/src/db/`, `drizzle/*.sql`, `public/sw.js` | Isolated WAL SQLite databases (`rusqlite`), pure-Rust Axum static SPA server, PWA service worker. |
 
 ---
 
@@ -131,19 +131,19 @@ flowchart LR
 
 ## 6. Dual Runtime, Before vs After Rust Comparison & Design Tokens
 
-### 6.1 Production Runtime (`crates/charterm_server`) vs Dev Fallback (`scripts/prod-server.ts`)
+### 6.1 Unified Pure-Rust Runtime (`crates/charterm_server`) & Dev Proxy (`scripts/dev.ts`)
 - **Primary Pure-Rust Server (`./target/release/charterm_server`, `13M`)**:
   - Loads `.env` and `.env.local` via `env_loader.rs`, opens `MainDb` (`data/charterm.sqlite`) and `CandleDb` (`data/market-history.sqlite`) with `rusqlite` WAL mode, starts `mt5_worker`, and spawns a 300-second background WAL checkpoint loop.
   - Serves all **47 `/api/*` routes**, `/healthz`, immutable `/assets/*` (with bounded 64-entry `flate2` gzip LRU cache), `public/*` (with traversal protection), and SPA fallback `_shell.html` from `dist/client`.
-- **Bun Fallback (`scripts/prod-server.ts`)**: Kept for `bun run start` (`Bun.serve` + `dist/server/index.js` + `idleTimeout: 255`), while `bun dev` runs `rsbuild dev` with `src/routes/api.$.ts`.
+- **Dev Workflow (`bun run dev`)**: `scripts/dev.ts` launches `charterm_server` (`:3001`) alongside `rsbuild dev` (`:3000`) proxying `/api` and `/healthz` to `:3001`, so dev and production execute against the exact same Rust backend.
 
 ### 6.2 Before vs After Rust Migration
 
 | Component | Before (Bun / Node / Python) | After (Pure-Rust Cargo Workspace) | Crate / Artifact |
 | :--- | :--- | :--- | :--- |
-| **HTTP + SSE + SPA** | `Bun.serve` (`scripts/prod-server.ts`) + SSR `dist/server` | Axum `0.8` + Tokio + static `dist/client` SPA | `crates/charterm_server` (`13M`) |
+| **HTTP + SSE + SPA** | `Bun.serve` + SSR `dist/server` (retired) | Axum `0.8` + Tokio + static `dist/client` SPA | `crates/charterm_server` (`13M`) |
 | **SMC / ORB Math** | TS (~1 ms) or Bun `dlopen` FFI (`<0.2 ms`) | Linked in-process as `rlib` + `cdylib` (`1.3M`) for Bun FFI | `crates/charterm_core` |
-| **SQLite Engine** | `node:sqlite` + Drizzle ORM | `rusqlite` bundled WAL + 300s checkpoint (TS Drizzle kept for dev/tests) | `charterm_server/src/db/` |
+| **SQLite Engine** | `node:sqlite` + Drizzle ORM (retired) | `rusqlite` bundled WAL + 300s checkpoint (`drizzle/*.sql` DDL) | `charterm_server/src/db/` |
 | **Chart Rasterizer** | `sharp` (libvips native addon) | Pure-Rust SVG/PNG chart rasterizer | `charterm_server/src/charts/` |
 | **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | NDJSON daemon (`dlopen libonnxruntime.so` + `libespeak-ng`) | `crates/charterm_tts` (`623K`) |
 | **News Aggregator** | TS fetch/parse scripts | `libcurl` FFI multi-source scraper (20 feeds) | `crates/charterm_news` (`675K`) |
@@ -151,7 +151,7 @@ flowchart LR
 | **Decision Model** | Python PyTorch `Julia-1` | Native safetensors + BLAS inference | `crates/charterm_julia` (`712K`) |
 | **Docker Runner** | Required Bun + `node_modules` + Python/PyTorch | `debian:bookworm-slim` + static `dist/client` (zero Bun/Node/Python) | `Dockerfile` |
 
-### 6.2 Core Design Tokens & Type Scale (`app/globals.css`)
+### 6.2 Core Design Tokens & Type Scale (`src/globals.css`)
 
 Typography uses `Inter Variable` + `JetBrains Mono Variable` across a 7-step semantic terminal scale (`--text-micro` `11px` floor through `--text-kpi-hero` `24px`).
 

@@ -28,7 +28,7 @@ EXPECT: exit 0
 STATUS: VERIFIED PASS (exit code 0, 0 errors)
 
 ## Gate 6: Zero Legacy Lagging-Indicator Identifiers
-CHECK: grep -rnE "computeClassicPack|computeVwapPack|computeDivergences|BollingerBands|rsiMatch|emaAlignment|priceVsEma|DeskEmaOverlay|classicOverlay|indicators\.classic" lib components app src toolkit --include="*.ts" --include="*.tsx" | grep -v "\.test\." | grep -v "^components/mt5/"
+CHECK: grep -rnE "computeClassicPack|computeVwapPack|computeDivergences|BollingerBands|rsiMatch|emaAlignment|priceVsEma|DeskEmaOverlay|classicOverlay|indicators\.classic" lib components src toolkit --include="*.ts" --include="*.tsx" | grep -v "\.test\." | grep -v "^components/mt5/"
 EXPECT: 0 lines
 STATUS: VERIFIED PASS (0 lines)
 NOTE: Anti-indicator copy (`TRADER_PLAYBOOK`, system prompts warning against RSI/MACD) and `markdown-sanitizer` are allowed to mention indicator names.
@@ -36,14 +36,14 @@ NOTE: `components/mt5/` is outside this gate — `components/mt5/trading-overvie
 NOTE: Optional visual chart overlays in `lib/forex/indicators/suite-engine.ts` (`computeEmaPack` → EMA 89 only, `computeAnchoredVwap`) toggled via `lib/desk/indicator-profiles.ts` are display-only overlays and excluded from factor scoring (enforced by Gate 1).
 
 ## Gate 7: Forecast Engine Removed
-CHECK: ls lib/desk/forecast.ts lib/tools/forex-forecast.ts lib/forex/indicators/kalman.ts lib/forex/indicators/auto-regression.ts lib/forex/indicators/hybrid-forecast.ts 2>&1
-EXPECT: "No such file" for all 5
-STATUS: VERIFIED PASS (5/5 "No such file or directory")
+CHECK: ls lib/desk/forecast.ts lib/forex/indicators/kalman.ts lib/forex/indicators/auto-regression.ts lib/forex/indicators/hybrid-forecast.ts 2>&1
+EXPECT: "No such file" for all 4
+STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
 ## Gate 8: Full Bun Test Suite Inventory
 CHECK: bun test
 EXPECT: track exact pass/fail baseline across workspace
-STATUS: MEASURED BASELINE (2,274 tests across 256 files; 11 pre-existing non-doc failures on feat/rust-server; 0 docs parity failures once Gate 14 passes)
+STATUS: MEASURED BASELINE (2,059 tests across 239 files; 2,048 pass, 11 pre-existing non-doc failures tracked for Track 2; 0 docs parity failures)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build

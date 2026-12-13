@@ -51,7 +51,7 @@ docs/
 ├── 2-architecture/                    # Engineering specifications
 │   ├── system-spec.md                 # Pure-Rust charterm_server, Before/After Rust, WebGL2 AuroraChart, 66 PanelUI entries
 │   ├── tools-api.md                   # 13 AI tools, MAX_TOOL_STEPS = 8, 47 REST & SSE APIs
-│   └── database.md                    # Dual SQLite (rusqlite/node:sqlite), 47-col trading_signals, 13-col gate, 31-col orb_fvg_signals
+│   └── database.md                    # Dual SQLite (rusqlite WAL), 47-col trading_signals, 13-col gate, 31-col orb_fvg_signals
 ├── 3-operations/                      # Ops & release runbooks
 │   ├── workflows.md                   # Pipelines A–O, MT5/Gate/Telegram/TTS checks, test suite, anti-patterns
 │   └── branding-packaging.md          # 6 brand presets, packaging CLI, Rust workspace, Docker/PWA, doc refresh
@@ -75,9 +75,9 @@ docs/
 - **[Forex, ICT & Pure Price Action Concepts](./1-user-guide/concepts.md)** — Fibonacci Pivots, ICT/SMC arrays, Market Schedule & 3-mode weekend breaks, Gate 6 invariant, 6 setups, 3 execution models, and 5-column no-repaint anchoring.
 
 ### 2. Architecture
-- **[System Spec](./2-architecture/system-spec.md)** — Dual-runtime architecture (Dev Rsbuild/Bun vs Prod pure-Rust `charterm_server` + Before/After Rust comparison), **PanelUI Web design language (66 primitives)**, 5-layer `AuroraChart`, Audio/Neural TTS engine, `charterm_core`, `MarketFeedHub`, and SSR hydration rules.
-- **[13 AI Tools & 47 REST APIs](./2-architecture/tools-api.md)** — Verified Zod input schemas, all **47 REST & SSE endpoints** (+ `/healthz`) mounted in `charterm_server` and `src/routes/api.$.ts`, `MAX_TOOL_STEPS = 8`, KV-cache prefix stabilization, and LAN guard.
-- **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL, `rusqlite` in Rust / `node:sqlite` + Drizzle in TS), **47-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, **13-column `gate_equity_snapshots`**, **31-column `orb_fvg_signals`**, `historical_candles`, and prepared-statement caching.
+- **[System Spec](./2-architecture/system-spec.md)** — Unified Rust runtime (Dev `scripts/dev.ts` proxy vs Prod pure-Rust `charterm_server` + Before/After Rust comparison), **PanelUI Web design language (66 primitives)**, 5-layer `AuroraChart`, Audio/Neural TTS engine, `charterm_core`, `MarketFeedHub`, and SPA hydration rules.
+- **[13 AI Tools & 47 REST APIs](./2-architecture/tools-api.md)** — Verified tool input schemas, all **47 REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs`, `MAX_TOOL_STEPS = 8`, KV-cache prefix stabilization, and LAN guard.
+- **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL, `rusqlite` in `charterm_server` with `drizzle/*.sql` DDL), **47-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, **13-column `gate_equity_snapshots`**, **31-column `orb_fvg_signals`**, `historical_candles`, and prepared-statement caching.
 
 ### 3. Operations
 - **[Workflows, Checks & Anti-Patterns](./3-operations/workflows.md)** — Pipelines `A–O` aligned to the 13 unified tools, MT5/Gate/Propr/Telegram/TTS health checks, Bun + Cargo verification suite, Top-Down format, and runtime limits.

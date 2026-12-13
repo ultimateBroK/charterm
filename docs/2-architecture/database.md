@@ -3,7 +3,7 @@
 # Architecture: Dual SQLite Database
 
 > [!TIP]
-> **TL;DR:** Charterm isolates high-frequency OHLC candle writes (`data/market-history.sqlite`) from application state, AI memory, and no-repaint signal tracking (`data/charterm.sqlite`). Production (`charterm_server`) accesses both via bundled `rusqlite` in WAL mode with a 300s periodic checkpoint, while TS dev/tests use `node:sqlite` + Drizzle ORM with a 200-statement LRU cache.
+> **TL;DR:** Charterm isolates high-frequency OHLC candle writes (`data/market-history.sqlite`) from application state, AI memory, and no-repaint signal tracking (`data/charterm.sqlite`). `charterm_server` accesses both via bundled `rusqlite` in WAL mode with `prepare_cached` and a 300s periodic checkpoint, executing `drizzle/*.sql` migrations at startup.
 
 ---
 
@@ -23,13 +23,13 @@ flowchart LR
         OHLC["historical_candles<br/>PK (symbol, timeframe, timestamp)<br/>Index idx_candles_range<br/>Auto :memory: in tests"]
     end
 
-    APP["charterm_server (rusqlite WAL) / TS Dev (node:sqlite + 200-Stmt LRU)"] --> MainDB
+    APP["charterm_server (rusqlite WAL + prepare_cached)"] --> MainDB
     FEED["MarketFeedHub + SSE Stream + Sanitizer"] --> CandleDB
 ```
 
 ---
 
-## 2. Main App Schema (`lib/db/schema.ts`)
+## 2. Main App Schema (`drizzle/*.sql`, `crates/charterm_server/src/db/main_db.rs`)
 
 ### 2.1 `kv`
 - Columns: `key` (`TEXT PRIMARY KEY`), `value` (`TEXT NOT NULL`), `updated_at` (`TEXT NOT NULL`).
@@ -68,7 +68,7 @@ stateDiagram-v2
   - `UNIQUE(account_uid, bucket_minute)` (`gate_equity_uid_bucket_idx`) — deduplicates 5-minute snapshot buckets per Gate.io UID.
   - `INDEX(account_uid, recorded_at)` (`gate_equity_recorded_idx`).
 
-### 2.5 `orb_fvg_signals` (31 Columns — `crates/charterm_server/src/db/orb_repo.rs` & `lib/orb/orb-repository.ts`)
+### 2.5 `orb_fvg_signals` (31 Columns — `crates/charterm_server/src/db/orb_repo.rs`)
 - **Columns**: `id`, `symbol`, `timeframe`, `session_date`, `or_high`, `or_low`, `fvg_top`, `fvg_bottom`, `confirmed_bar_time`, `stance`, `entry_price`, `stop_loss`, `take_profit`, `rr_ratio`, `risk_percent`, `risk_usd`, `lot_size`, `account_balance`, `status` (`PENDING`, `ACTIVE`, `TP_HIT`, `SL_HIT`, `INVALIDATED`, `EXPIRED`, `CANCELLED`), `bars_elapsed`, `max_pending_bars`, `entry_filled_at`, `entry_filled_price`, `current_price`, `exit_at`, `exit_price`, `realized_rr`, `pnl_usd`, `invalidation_reason`, `created_at`, `updated_at`.
 - **Indexes**:
   - `UNIQUE(symbol, timeframe, confirmed_bar_time)` (`idx_orb_signals_unique_bar`) — prevents duplicate ORB+FVG signals on the same confirmed bar.
@@ -76,7 +76,7 @@ stateDiagram-v2
 
 ---
 
-## 3. Dedicated Candle DB (`lib/forex/candle-storage.ts`)
+## 3. Dedicated Candle DB (`crates/charterm_server/src/db/candle_db.rs`)
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -105,13 +105,13 @@ CREATE INDEX IF NOT EXISTS idx_candles_range
 
 ---
 
-## 4. KV Store Helpers & 200-Stmt LRU Cache (`lib/db/sqlite.ts`)
+## 4. KV Store Helpers & Statement Cache (`crates/charterm_server/src/db/main_db.rs`)
 
-`getCachedStatement(db, sql)` caches up to **200** prepared statements per `DatabaseSync` instance via `WeakMap`.
+`rusqlite` `prepare_cached` reuses compiled SQLite statements across requests inside `MainDb` and `CandleDb`.
 
-- **Helpers**: `kvGet(key)`, `kvSet(key, value)`, `kvRemove(key)`, `kvList(prefix)`, `kvGetFallback(suffix)`, `checkpointMainDb()`.
+- **Helpers**: `kv_get(key)`, `kv_set(key, value, updated_at)`, `kv_delete(key)`, `kv_list(prefix)`, `checkpoint()`.
 - **Key Conventions**:
-  - `desk:watchlist:symbols` — JSON `{ symbols, updatedAt }` (`lib/desk/prefs.ts`)
+  - `desk:watchlist:symbols` — JSON `{ symbols, updatedAt }` (`lib/desk/types.ts`)
   - `desk:dataSource` — JSON `{ dataSource: "mt5" | "gate", updatedAt }`
   - `mt5:account:snapshot` — Latest MT5 account snapshot
   - `mt5:risk-guard:config` — Prop firm reset rules
@@ -123,10 +123,7 @@ CREATE INDEX IF NOT EXISTS idx_candles_range
 ## 5. Admin Commands
 
 ```bash
-bun run db:clean      # Reset SQLite & re-seed default watchlist (XAUUSD)
-bun run db:generate   # Generate Drizzle SQL migrations into ./drizzle
-bun run db:studio     # Launch Drizzle Studio UI
-bun run seed:forex    # Seed historical candle database
+bun run db:clean      # Reset KV & re-seed default watchlist (XAUUSD)
 ```
 
 ---

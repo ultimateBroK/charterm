@@ -3,7 +3,7 @@
 # Architecture: 13 Unified AI Tools & 47 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **13 unified server tools** (`lib/tools/`, `crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **47 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in both `crates/charterm_server/src/lib.rs` (production) and `src/routes/api.$.ts` (dev).
+> **TL;DR:** Exact contracts for all **13 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **47 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -27,7 +27,7 @@ sequenceDiagram
 
 ---
 
-## 2. All 13 Unified AI Tools (`lib/ai/prompts/constants.ts`, `lib/tools/*.ts`)
+## 2. All 13 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)
 
 | # | Tool | Purpose | Output Card |
 | ---: | :--- | :--- | :--- |
@@ -64,9 +64,9 @@ sequenceDiagram
 
 ---
 
-## 3. All 47 REST & SSE APIs (`crates/charterm_server/src/lib.rs` & `src/routes/api.$.ts`)
+## 3. All 47 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-In production, `charterm_server` (Axum `0.8`) serves all **47 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust. In dev (`bun dev`), `src/routes/api.$.ts` lazily imports `app/api/*`, boots the MT5 worker once per process, and maps benign client aborts to `499`.
+`charterm_server` (Axum `0.8`) serves all **47 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
 ### 3.1 Core & Audio APIs (4 Endpoints)
 
@@ -97,7 +97,7 @@ In production, `charterm_server` (Axum `0.8`) serves all **47 `/api/*` endpoints
 | `/api/desk/correlation` | `GET` | `symbols` | Pearson log-returns correlation matrix |
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Watchlist OHLC summary + day change |
 | `/api/desk/symbols` | `GET` | — | Supported Market Watch / Gate / FX symbol catalog |
-| `/api/desk/cache` | `GET`, `DELETE` (Rust) / `POST` (TS) | `key?`, `prefix?` | Inspect cache stats (`GET`) or purge desk caches (`DELETE` in `charterm_server`, `POST` in TS fallback) |
+| `/api/desk/cache` | `GET`, `DELETE` | `key?`, `prefix?` | Inspect cache stats (`GET`) or purge desk caches (`DELETE`) in `charterm_server` |
 | `/api/desk/prefs` | `GET`, `PUT`, `POST` | `{ symbols?, dataSource? ('gate'\|'mt5') }` | Read/save watchlist & feed source in SQLite `kv` |
 | `/api/desk/interpret` | `POST` | `{ symbol, timeframe, last, smc }` | Generates structured Desk Interpretation card |
 
@@ -112,7 +112,7 @@ In production, `charterm_server` (Axum `0.8`) serves all **47 `/api/*` endpoints
 | `/api/mt5/config` | `GET`, `POST`, `PUT` | `{ mcpEndpoint?, apiKey?, mtMarketDataKey?, leverage?, portKeys?, telegramConfig? }` | Configure MT5 MCP endpoint, per-port keys, leverage, and Telegram alerts |
 | `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config and live DD status |
 | `/api/mt5/shadow-counterfactuals` | `GET`, `POST` | `{ trades?, journal? }` | Shadow Audit 6 behavioral biases & counterfactual equity delta |
-| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `format? ('json'\|'png'\|'svg')`, `language?` | Renders `m30` trade review payload (`json` default) or pure-Rust PNG / SVG chart (Sharp in TS) |
+| `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `format? ('json'\|'png'\|'svg')`, `language?` | Renders `m30` trade review payload (`json` default) or pure-Rust PNG / SVG chart |
 | `/api/mt5/strategy-fingerprint` | `GET` | `symbol?` | Multi-TF (`m1`–`d1`) historical candle & execution strategy fingerprint |
 
 ### 3.4 Telegram Suite APIs (6 Endpoints)
@@ -122,7 +122,7 @@ In production, `charterm_server` (Axum `0.8`) serves all **47 `/api/*` endpoints
 | `/api/telegram/test` | `POST` | Verify bot token & chat ID |
 | `/api/telegram/send-positions` | `POST` | Send formatted open MT5 positions |
 | `/api/telegram/send-direct-positions` | `POST` | Send plain-text open MT5 positions |
-| `/api/telegram/send-position-charts` | `POST` | Render and send PNG candlestick chart per open position (pure-Rust rasterizer / Sharp) |
+| `/api/telegram/send-position-charts` | `POST` | Render and send PNG candlestick chart per open position (pure-Rust rasterizer) |
 | `/api/telegram/send-account-growth` | `POST` | Send account summary + PNG equity growth chart |
 | `/api/telegram/test-chart` | `POST` | Render and dispatch a test candlestick PNG to verify media upload |
 

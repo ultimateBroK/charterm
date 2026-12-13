@@ -2,7 +2,7 @@
 
 ## 1. Architecture & Stack
 - **Frontend & Dev**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun); builds static SPA into `dist/client`.
-- **Production Runtime (`crates/charterm_server`)**: Pure-Rust Axum `0.8` + Tokio server (`./target/release/charterm_server`) serving all **47 `/api/*` endpoints**, `/healthz`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (`scripts/prod-server.ts` remains as Bun fallback).
+- **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **47 `/api/*` endpoints**, `/healthz`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
 - **UI**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000`, hairline borders), `motion/react`, `PanelUI` (`components/panelui/*` — 66 entries).
 - **Charts**:
   - WebGL2 `AuroraChart` (`components/charts/aurora/`, `components/charts/aurora-chart.tsx`): GPU instanced SDF rendering, frustum culling, `Float64Array` timestamps, single-pass `label-layer.ts`, `primitives-renderer.ts`, Canvas 2D layers/fallback, **7 indicator presets** (`orb_fvg` added).
@@ -26,18 +26,17 @@
 - Legacy 308 redirects (`src/routes/$.tsx`): `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`.
 
 ## 3. Pure Price Action & Gate 6 Invariant
-- **Gate 6**: NO legacy lagging-indicator identifiers (`computeClassicPack`, `computeVwapPack`, `computeDivergences`, `BollingerBands`, etc.) in `lib/`, `components/`, `app/`, `src/`, `toolkit/` (excluding tests, `components/mt5/` account-curve charts, and display-only chart overlays `computeEmaPack` EMA 89 / `computeAnchoredVwap` excluded from factor scoring).
+- **Gate 6**: NO legacy lagging-indicator identifiers (`computeClassicPack`, `computeVwapPack`, `computeDivergences`, `BollingerBands`, etc.) in `lib/`, `components/`, `src/`, `toolkit/` (excluding tests, `components/mt5/` account-curve charts, and display-only chart overlays `computeEmaPack` EMA 89 / `computeAnchoredVwap` excluded from factor scoring).
 - **6 Setups**: `trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, `smc_a_sequence`.
 - **3 Execution Models**: `confirmation`, `retest`, `limit_ce`.
 - **A+ Scorecard (9 Points)**: Grade A >= 7/9 (`MIN_EXECUTABLE_SCORE = 8` in automated Playbook engine), R:R >= 2.0:1, risk 0.25%–0.50% equity.
 - **No-Repaint Anchor (`confirmed_bar_time`)**: Signals anchor to closed bar timestamps (`UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`).
 
-## 4. Dual SQLite (`lib/db/sqlite.ts`, `lib/forex/candle-storage.ts`, `crates/charterm_server/src/db/`)
-- **Main DB (`data/charterm.sqlite`)**: `kv`, `trade_memories`, `trading_signals` (47 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols). Accessed via `rusqlite` (bundled WAL) in `charterm_server` (with 300s periodic WAL checkpoint) and Drizzle ORM / `node:sqlite` in TS dev/tests.
-- **Candle DB (`data/market-history.sqlite`)**: `historical_candles` (WAL mode, PK `(symbol, timeframe, timestamp)`, index `idx_candles_range`, auto `:memory:` in test env).
-- **Statement Cache**: `prepare_cached` in `rusqlite` and `getCachedStatement` (up to 200 prepared statements) in TS.
+## 4. Dual SQLite (`crates/charterm_server/src/db/`, `drizzle/*.sql`)
+- **Main DB (`data/charterm.sqlite`)**: `kv`, `trade_memories`, `trading_signals` (47 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
+- **Candle DB (`data/market-history.sqlite`)**: `historical_candles` (WAL mode, PK `(symbol, timeframe, timestamp)`, index `idx_candles_range`, auto `:memory:` in Rust tests).
 
-## 5. 13 Unified AI Tools (`lib/tools/`, `lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)
+## 5. 13 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)
 1. `market_analyze` · 2. `market_smc` · 3. `market_playbook` · 4. `market_compare` · 5. `market_scan` · 6. `market_session` · 7. `market_calendar` · 8. `market_news` · 9. `account_size` · 10. `account_risk` · 11. `account_journal` · 12. `propr_account` · 13. `trade_memory`
 - **Settings**: `MAX_TOOL_STEPS = 8`, DeepSeek (`deepseek-flash`, thinking ON, `DEFAULT_REASONING_EFFORT = "high"` or env `max`).
 
@@ -46,7 +45,7 @@
 bun run start:prod                     # Build SPA + Rust release workspace & launch charterm_server
 bun run start:rust                     # Launch ./target/release/charterm_server
 cargo test --workspace --locked        # Rust workspace suite (145 passed, 1 ignored)
-bun test                               # Full Bun suite (2,274 tests across 256 files)
+bun test                               # Full Bun suite (2,059 tests across 239 files; 2,048 pass, 11 pre-existing)
 bun test scripts/verify-docs.test.ts   # Docs & asset parity gate
 bun run test:bun                       # Bun unit tests (risk calc, calendar, interpret, native smc bridge)
 bun run test:forex                     # Forex domain integration suite (alias: test:gate)

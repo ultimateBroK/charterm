@@ -148,8 +148,8 @@ flowchart LR
 | Subsystem | Before (Bun / Node / Python Workers) | After (Pure-Rust `charterm_server` Workspace) |
 | :--- | :--- | :--- |
 | **Production Runtime** | `scripts/prod-server.ts` (`Bun.serve`) + `dist/server/index.js` SSR bundle | `./target/release/charterm_server` (Axum `0.8` + Tokio, static `dist/client` SPA, `/healthz`) |
-| **API Layer** | `src/routes/api.$.ts` lazy TS modules (`app/api/*`) | All **47 `/api/*` endpoints** compiled natively in `crates/charterm_server` (`src/routes/api.$.ts` kept for `bun dev`) |
-| **SQLite Persistence** | `node:sqlite` + Drizzle ORM (`lib/db/sqlite.ts`) | `rusqlite` bundled WAL in prod + 300s periodic WAL checkpoint (`MainDb` / `CandleDb`), sharing the exact same DB files |
+| **API Layer** | `src/routes/api.$.ts` lazy TS modules (`app/api/*`) | All **47 `/api/*` endpoints** compiled natively in `crates/charterm_server` (`bun run dev` proxies `/api` to Rust `:3001`) |
+| **SQLite Persistence** | `node:sqlite` + Drizzle ORM (`lib/db/sqlite.ts`) | `rusqlite` bundled WAL + 300s periodic WAL checkpoint (`MainDb` / `CandleDb`), migrating via `drizzle/*.sql` |
 | **SMC & ORB Engine** | TS in-memory (`~1 ms`) or Bun FFI `dlopen` (`<0.2 ms`) | `crates/charterm_core` linked directly (`rlib`) in `charterm_server` + `cdylib` (`1.3M`) for Bun FFI |
 | **Telegram PNG Charts** | `grammy` + Node `sharp` SVG→PNG | Pure-Rust SVG/PNG chart rasterizer (`charterm_server/src/charts/`) + `reqwest` |
 | **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | Pure-Rust `crates/charterm_tts` (`623K`) NDJSON daemon (`dlopen libonnxruntime.so` + `libespeak-ng`) |
@@ -199,7 +199,7 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | **SMC Acceleration** | `crates/charterm_core` linked directly in `charterm_server` (`rlib`) and loaded via Bun `dlopen` (`cdylib`, `<0.2 ms` → TS `~1 ms`) |
 | **AI & Chat** | `@assistant-ui/react`, AI SDK v7, DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) / LM Studio, **13 unified server tools** |
 | **Audio & TTS** | Web Audio mastering bus (**56 mastered MP3 cues**, 7 Trading / 9 Playbook packs) + `/api/audio/tts` (`charterm_tts` Kokoro EN / Piper VI) |
-| **Database** | Dual SQLite WAL (`rusqlite` in Rust / `node:sqlite` + Drizzle in TS): `data/charterm.sqlite` (5 tables: `kv`, `trade_memories`, `trading_signals`, `gate_equity_snapshots`, `orb_fvg_signals`) + `data/market-history.sqlite` |
+| **Database** | Dual SQLite WAL (`rusqlite` in Rust, DDL in `drizzle/*.sql`): `data/charterm.sqlite` (5 tables: `kv`, `trade_memories`, `trading_signals`, `gate_equity_snapshots`, `orb_fvg_signals`) + `data/market-history.sqlite` |
 | **MT5, Propr, Gate & TG** | MT5 Native MCP (`:22345–22350`), `/api/mt5/events` SSE, Propr.xyz Live & ULID Orders (5 endpoints), Gate.io v4 Read-Only Finance (4 endpoints), Telegram (6 endpoints) |
 
 #### Essential Commands
@@ -229,7 +229,7 @@ bun run scripts/train-gate.ts          # Train optional logistic signal gate
 
 ---
 
-## 13 Grounded AI Tools (`lib/tools/` & `crates/charterm_server/src/ai/tools/`)
+## 13 Grounded AI Tools (`crates/charterm_server/src/ai/tools/`)
 
 AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 8`), using unified `<domain>_<action>` tools across Market, Account, Propr Prop-Firm, and Trade Memory.
 

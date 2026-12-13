@@ -162,7 +162,7 @@ bun run test:bun                              # Core Bun unit tests (risk, calen
 - **AI Tool Steps**: `MAX_TOOL_STEPS = 8` (`lib/ai/prompts/constants.ts`).
 - **Gate REST Rate Limit**: `TokenBucketLimiter` capped at `<= 2 req/s`.
 - **Economic Calendar Cache**: 30-minute TTL with stale cache fallback.
-- **Production Server Idle Timeout**: `charterm_server` handles persistent SSE streams directly via Axum/Tokio (`idleTimeout: 255` on `scripts/prod-server.ts` Bun fallback).
+- **Production Server Idle Timeout**: `charterm_server` handles persistent SSE streams directly via Axum/Tokio.
 
 ---
 

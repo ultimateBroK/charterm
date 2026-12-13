@@ -81,7 +81,7 @@ Tracks DST-aware daily reset clocks, live daily/total drawdown shields, and rema
 
 ---
 
-## 4. Telegram Bot Suite (`app/api/telegram/*`)
+## 4. Telegram Bot Suite (`/api/telegram/*`)
 
 ### 4.1 Environment Variables (`.env.local`)
 
