@@ -154,6 +154,10 @@ export const AuroraChart = memo(function AuroraChart({
     handleDefaultDrawingColorChange,
     selectedDrawingId,
     selectedDrawing,
+    autoEditLabelId,
+    setAutoEditLabelId,
+    setSelectedDrawingId,
+    hoveredDrawingRef,
     statusMessage,
     announceStatus,
     draftRef,
@@ -209,10 +213,27 @@ export const AuroraChart = memo(function AuroraChart({
           hasDrawings={drawings.length > 0}
           onClearDrawings={actions.handleClearDrawings}
           isDark={theme.isDark}
+          decimals={decimals}
           defaultColor={defaultDrawingColor}
           onDefaultColorChange={handleDefaultDrawingColorChange}
           selectedDrawingId={selectedDrawingId}
           selectedDrawing={selectedDrawing}
+          allDrawings={drawings}
+          autoEditLabelId={autoEditLabelId}
+          onClearAutoEditLabelId={() => setAutoEditLabelId(null)}
+          onSelectDrawingFromManager={actions.handleSelectAndFocusDrawing}
+          onUpdateDrawingById={(id, patch) => actions.handleUpdateDrawing(id, patch)}
+          onReorderDrawing={actions.handleReorderDrawing}
+          onDeleteDrawingById={(id) => {
+            hoveredDrawingRef.current = null;
+            actions.commitDrawings(
+              drawings.filter((d) => d.id !== id),
+              isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
+              selectedDrawingId === id ? null : undefined,
+            );
+          }}
+          onExportDrawings={actions.handleExportDrawings}
+          onImportDrawings={actions.handleImportDrawings}
           onUpdateSelectedDrawing={actions.handleUpdateSelectedDrawing}
           onCloneSelected={() => actions.handleCloneDrawing()}
           onDeleteSelected={actions.handleDeleteSelectedDrawing}

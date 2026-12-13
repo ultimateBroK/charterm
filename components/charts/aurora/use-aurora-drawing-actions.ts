@@ -64,6 +64,7 @@ import {
   loadChartDrawings,
   renderDrawingHud,
   resolveAngleLockedCoords,
+  sanitizeDrawing,
   saveChartDrawings,
   screenPointToChartCoords,
   snapToCandleBuffer,
@@ -407,6 +408,106 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     });
   }, [announceStatus]);
 
+  const handleSelectAndFocusDrawing = useCallback(
+    (targetId: string) => {
+      const target = drawingsRef.current.find((d) => d.id === targetId);
+      if (!target) return;
+      if (target.visible === false) {
+        const next = drawingsRef.current.map((d) =>
+          d.id === targetId ? { ...d, visible: true } : d,
+        );
+        commitDrawings(next, isVi ? "Đã hiện & chọn hình vẽ" : "Revealed & selected drawing", targetId);
+      } else {
+        setSelectedDrawingId(targetId);
+      }
+      if (hideAllDrawingsRef.current) {
+        setHideAllDrawings(false);
+      }
+      const ctrl = kinematicsRef.current;
+      const vp = viewportRef.current;
+      const layout = bufferRef.current.getLayout();
+      if (ctrl && vp && layout.count > 0) {
+        const allTimes = [
+          target.t1,
+          ...(target.t2 != null ? [target.t2] : []),
+          ...(target.points ? target.points.map((p) => p.time) : []),
+        ];
+        const minT = Math.min(...allTimes);
+        const maxT = Math.max(...allTimes);
+        const l1 = timeToLogical(minT, layout.times);
+        const l2 = timeToLogical(maxT, layout.times);
+        const curRange = ctrl.getLogicalRange();
+        if (l2 < curRange.from || l1 > curRange.to) {
+          const span = Math.max(20, curRange.to - curRange.from);
+          const center = (l1 + l2) / 2;
+          ctrl.setRange({ from: center - span / 2, to: center + span / 2 }, false);
+        }
+      }
+    },
+    [commitDrawings, isVi],
+  );
+
+  const handleImportDrawings = useCallback(
+    (rawJson: string): { ok: boolean; count: number } => {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (!Array.isArray(parsed)) return { ok: false, count: 0 };
+        const imported: ChartDrawing[] = [];
+        for (const item of parsed) {
+          const sanitized = sanitizeDrawing(item);
+          if (sanitized) {
+            imported.push({
+              ...sanitized,
+              id: `${sanitized.type}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            });
+          }
+        }
+        if (imported.length === 0) return { ok: false, count: 0 };
+        if (hideAllDrawingsRef.current) {
+          setHideAllDrawings(false);
+        }
+        commitDrawings(
+          [...drawingsRef.current, ...imported],
+          isVi ? `Đã nhập ${imported.length} hình vẽ` : `Imported ${imported.length} drawings`,
+          imported[imported.length - 1]!.id,
+        );
+        return { ok: true, count: imported.length };
+      } catch {
+        return { ok: false, count: 0 };
+      }
+    },
+    [commitDrawings, isVi],
+  );
+
+  const handleExportDrawings = useCallback(async (): Promise<boolean> => {
+    const payload = JSON.stringify(drawingsRef.current, null, 2);
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(payload);
+        announceStatus(
+          isVi
+            ? `Đã sao chép JSON (${drawingsRef.current.length} hình vẽ)`
+            : `Copied ${drawingsRef.current.length} drawings JSON`,
+        );
+        return true;
+      }
+    } catch {
+      /* fallback to download */
+    }
+    try {
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(symbol || "aurora").toLowerCase()}-drawings.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      announceStatus(isVi ? "Đã tải xuống JSON hình vẽ" : "Downloaded drawings JSON");
+      return true;
+    } catch {
+      return false;
+    }
+  }, [announceStatus, isVi, symbol]);
 
   return {
     handleResetScale,
@@ -427,6 +528,9 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     handleDeleteSelectedDrawing,
     handleClearDrawings,
     handleCycleMagnet,
+    handleSelectAndFocusDrawing,
+    handleImportDrawings,
+    handleExportDrawings,
   };
 }
 

@@ -5,6 +5,10 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n";
 import { AuroraDrawingToolbar } from "./drawing-toolbar";
+import {
+  DrawingObjectManagerPopover,
+  DrawingPropertiesPopover,
+} from "./drawing-inspector-popovers";
 import { buildCleanBoxes } from "@/lib/desk/chart-cleaner";
 import { DEFAULT_INDICATORS } from "@/lib/desk/indicator-profiles";
 
@@ -224,5 +228,83 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     );
     expect(htmlLight).toContain('aria-label="#0f172a"');
     expect(htmlLight).not.toContain('aria-label="#f8fafc"');
+  });
+
+  it("renders new tools (channel, path, brush, text), extend-left control, object manager, and coordinates inspector", () => {
+    const html = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar
+          {...baseProps}
+          isOpen={true}
+          allDrawings={[
+            { id: "ch1", type: "channel", t1: 1000, p1: 120, t2: 1200, p2: 150, p3: 135 },
+            { id: "h-hidden", type: "horizontal", t1: 1000, p1: 145, visible: false },
+          ]}
+          selectedDrawingId="ch1"
+          selectedDrawing={{
+            id: "ch1",
+            type: "channel",
+            t1: 1000,
+            p1: 120,
+            t2: 1200,
+            p2: 150,
+            p3: 135,
+          }}
+          onUpdateSelectedDrawing={() => {}}
+        />
+      </I18nProvider>,
+    );
+    expect(html).toContain("Kênh giá song song");
+    expect(html).toContain("Đường đa điểm");
+    expect(html).toContain("Bút vẽ tự do");
+    expect(html).toContain("Ghi chú văn bản");
+    expect(html).toContain("Kéo dài sang trái");
+    expect(html).toContain("Thông số &amp; Tọa độ");
+    expect(html).toContain('data-testid="drawing-object-manager-btn"');
+
+    const managerHtml = renderToString(
+      <DrawingObjectManagerPopover
+        drawings={[
+          { id: "ch1", type: "channel", t1: 1000, p1: 120, t2: 1200, p2: 150, p3: 135 },
+          { id: "h-hidden", type: "horizontal", t1: 1000, p1: 145, visible: false, label: "Key" },
+        ]}
+        selectedDrawingId="ch1"
+        decimals={2}
+        isDark={true}
+        isVi={true}
+        isDesktop={true}
+        onClose={() => {}}
+        onSelectDrawing={() => {}}
+        onUpdateDrawing={() => {}}
+        onDeleteDrawing={() => {}}
+      />,
+    );
+    expect(managerHtml).toContain("Danh sách hình vẽ (2)");
+    expect(managerHtml).toContain("Hiện hình vẽ");
+    expect(managerHtml).toContain("Ngang · Key");
+
+    const propsHtml = renderToString(
+      <DrawingPropertiesPopover
+        drawing={{
+          id: "pos-1",
+          type: "position_long",
+          t1: 1000,
+          p1: 2650,
+          t2: 1200,
+          stopPrice: 2640,
+          targetPrice: 2670,
+        }}
+        decimals={2}
+        isVi={true}
+        isOpenToolbar={true}
+        onUpdate={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(propsHtml).toContain("Entry");
+    expect(propsHtml).toContain("SL");
+    expect(propsHtml).toContain("TP");
+    expect(propsHtml).toContain("1:2");
+    expect(propsHtml).toContain("2650.00");
   });
 });

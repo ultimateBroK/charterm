@@ -3,9 +3,12 @@
 import React, { memo, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  AlignHorizontalSpaceAroundIcon,
   ArrowDownRightIcon,
+  ArrowLeftToLineIcon,
   ArrowRightToLineIcon,
   ArrowUpRightIcon,
+  BrushIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -13,6 +16,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   GitCommitHorizontalIcon,
+  LayersIcon,
   LockIcon,
   MagnetIcon,
   MinusIcon,
@@ -26,11 +30,14 @@ import {
   RulerIcon,
   SeparatorVerticalIcon,
   SlashIcon,
+  SlidersHorizontalIcon,
   SquareIcon,
   TagIcon,
   Trash2Icon,
   TrendingUpIcon,
+  TypeIcon,
   UnlockIcon,
+  WaypointsIcon,
   XIcon,
 } from "lucide-react";
 import { AlertDialog } from "@/components/panelui/alert-dialog";
@@ -49,6 +56,10 @@ import {
   type DrawingLineStyle,
   type MagnetMode,
 } from "./drawings";
+import {
+  DrawingObjectManagerPopover,
+  DrawingPropertiesPopover,
+} from "./drawing-inspector-popovers";
 
 export interface AuroraDrawingToolbarProps {
   isOpen: boolean;
@@ -68,10 +79,20 @@ export interface AuroraDrawingToolbarProps {
   hasDrawings: boolean;
   onClearDrawings: () => void;
   isDark?: boolean;
+  decimals?: number;
   defaultColor?: string | null;
   onDefaultColorChange?: (color: string | null) => void;
   selectedDrawingId: string | null;
   selectedDrawing?: ChartDrawing | null;
+  allDrawings?: ChartDrawing[];
+  autoEditLabelId?: string | null;
+  onClearAutoEditLabelId?: () => void;
+  onSelectDrawingFromManager?: (id: string) => void;
+  onUpdateDrawingById?: (id: string, patch: Partial<ChartDrawing>) => void;
+  onReorderDrawing?: (id: string, dir: "front" | "back") => void;
+  onDeleteDrawingById?: (id: string) => void;
+  onExportDrawings?: () => Promise<boolean>;
+  onImportDrawings?: (rawJson: string) => { ok: boolean; count: number };
   onUpdateSelectedDrawing?: (patch: Partial<ChartDrawing>) => void;
   onCloneSelected?: () => void;
   onDeleteSelected: () => void;
@@ -91,14 +112,18 @@ const TOOLS: Array<{
 }> = [
   { id: "cursor", labelVi: "Con trỏ (Pan / Zoom)", labelEn: "Cursor (Pan / Zoom)", shortcut: "Esc", Icon: MousePointer2Icon },
   { id: "measure", labelVi: "Thước đo giá & nến (Shift+Kéo)", labelEn: "Measure price & bars (Shift+Drag)", shortcut: "Shift", Icon: RulerIcon, iconClass: "text-info" },
-  { id: "trendline", labelVi: "Đường xu hướng (Shift khóa góc 45°)", labelEn: "Trendline (Shift 45° lock)", Icon: TrendingUpIcon },
+  { id: "trendline", labelVi: "Đường xu hướng (Alt+T · Shift 45°)", labelEn: "Trendline (Alt+T · Shift 45°)", Icon: TrendingUpIcon },
   { id: "ray", labelVi: "Tia xu hướng (Ray kéo dài)", labelEn: "Trend Ray (extended)", Icon: SlashIcon },
   { id: "arrow", labelVi: "Mũi tên chỉ hướng (Shift khóa góc 45°)", labelEn: "Arrow (Shift 45° lock)", Icon: MoveUpRightIcon },
-  { id: "horizontal", labelVi: "Đường ngang (Key Level)", labelEn: "Horizontal Line (Key Level)", Icon: MinusIcon, iconClass: "text-warn" },
+  { id: "channel", labelVi: "Kênh giá song song (Alt+C)", labelEn: "Parallel Channel (Alt+C)", Icon: AlignHorizontalSpaceAroundIcon, iconClass: "text-info" },
+  { id: "horizontal", labelVi: "Đường ngang (Alt+L)", labelEn: "Horizontal Line (Alt+L)", Icon: MinusIcon, iconClass: "text-warn" },
   { id: "horizontal_ray", labelVi: "Tia ngang (Horizontal Ray)", labelEn: "Horizontal Ray", Icon: GitCommitHorizontalIcon, iconClass: "text-warn" },
   { id: "vertical", labelVi: "Đường dọc (Mốc thời gian)", labelEn: "Vertical Line (Time Marker)", Icon: SeparatorVerticalIcon },
-  { id: "fvg_box", labelVi: "Vùng FVG / OB (CE 50%)", labelEn: "FVG / OB Zone (50% CE)", Icon: SquareIcon, iconClass: "text-info" },
-  { id: "fib_retracement", labelVi: "Fibonacci Thoái lui (OTE)", labelEn: "Fib Retracement (OTE)", Icon: PercentIcon, iconClass: "text-warn" },
+  { id: "fvg_box", labelVi: "Vùng FVG / OB (Alt+B · CE 50%)", labelEn: "FVG / OB Zone (Alt+B · 50% CE)", Icon: SquareIcon, iconClass: "text-info" },
+  { id: "fib_retracement", labelVi: "Fibonacci Thoái lui (Alt+F · OTE)", labelEn: "Fib Retracement (Alt+F · OTE)", Icon: PercentIcon, iconClass: "text-warn" },
+  { id: "path", labelVi: "Đường đa điểm / Sóng (DblClick / Enter)", labelEn: "Multi-point Path (DblClick / Enter)", Icon: WaypointsIcon },
+  { id: "brush", labelVi: "Bút vẽ tự do (Brush)", labelEn: "Freehand Brush", Icon: BrushIcon, iconClass: "text-warn" },
+  { id: "text", labelVi: "Ghi chú văn bản (Alt+N)", labelEn: "Text Note (Alt+N)", Icon: TypeIcon },
   { id: "position_long", labelVi: "Kế hoạch Long (R:R)", labelEn: "Long Position (R:R)", Icon: ArrowUpRightIcon, iconClass: "text-bull" },
   { id: "position_short", labelVi: "Kế hoạch Short (R:R)", labelEn: "Short Position (R:R)", Icon: ArrowDownRightIcon, iconClass: "text-bear" },
 ];
@@ -124,10 +149,20 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   hasDrawings,
   onClearDrawings,
   isDark = true,
+  decimals = 2,
   defaultColor = null,
   onDefaultColorChange,
   selectedDrawingId,
   selectedDrawing = null,
+  allDrawings,
+  autoEditLabelId = null,
+  onClearAutoEditLabelId,
+  onSelectDrawingFromManager,
+  onUpdateDrawingById,
+  onReorderDrawing,
+  onDeleteDrawingById,
+  onExportDrawings,
+  onImportDrawings,
   onUpdateSelectedDrawing,
   onCloneSelected,
   onDeleteSelected,
@@ -140,17 +175,29 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   const prefersReducedMotion = useReducedMotion();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [defaultPaletteOpen, setDefaultPaletteOpen] = useState(false);
+  const [objectManagerOpen, setObjectManagerOpen] = useState(false);
+  const [propertiesOpen, setPropertiesOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState("");
 
   useEffect(() => {
-    setEditingLabel(false);
+    const shouldAutoEdit = Boolean(autoEditLabelId && selectedDrawingId && autoEditLabelId === selectedDrawingId);
+    setEditingLabel(shouldAutoEdit);
     setLabelDraft(selectedDrawing?.label ?? "");
-  }, [selectedDrawingId, selectedDrawing?.label]);
+    if (!selectedDrawingId) {
+      setPropertiesOpen(false);
+    }
+    if (shouldAutoEdit) {
+      onClearAutoEditLabelId?.();
+    }
+  }, [selectedDrawingId, selectedDrawing?.label, autoEditLabelId, onClearAutoEditLabelId]);
 
   useEffect(() => {
-    if (!isOpen) setDefaultPaletteOpen(false);
+    if (!isOpen) {
+      setDefaultPaletteOpen(false);
+      setObjectManagerOpen(false);
+    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -185,14 +232,21 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     selectedDrawing != null &&
     selectedDrawing.type !== "position_long" &&
     selectedDrawing.type !== "position_short";
-  const supportsExtend =
+  const supportsExtendLeft =
     selectedDrawing != null &&
     (selectedDrawing.type === "trendline" ||
       selectedDrawing.type === "ray" ||
       selectedDrawing.type === "arrow" ||
+      selectedDrawing.type === "channel" ||
       selectedDrawing.type === "fvg_box" ||
       selectedDrawing.type === "fib_retracement");
-  const isBoxDrawing = selectedDrawing?.type === "fvg_box";
+  const supportsExtendRight =
+    supportsExtendLeft ||
+    selectedDrawing?.type === "position_long" ||
+    selectedDrawing?.type === "position_short";
+  const supportsMidline =
+    selectedDrawing?.type === "fvg_box" || selectedDrawing?.type === "channel";
+  const supportsArrowEnd = selectedDrawing?.type === "path";
 
   const cycleStrokeWidth = () => {
     if (!onUpdateSelectedDrawing) return;
@@ -372,6 +426,25 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       >
         <Trash2Icon aria-hidden="true" />
       </Toolbar.Button>
+
+      {allDrawings && (
+        <Toolbar.Button
+          data-testid="drawing-object-manager-btn"
+          label={
+            isVi
+              ? `Quản lý hình vẽ (${allDrawings.length})`
+              : `Object Tree (${allDrawings.length})`
+          }
+          aria-expanded={objectManagerOpen}
+          onClick={() => {
+            setDefaultPaletteOpen(false);
+            setObjectManagerOpen((v) => !v);
+          }}
+          className={cn(objectManagerOpen && "bg-primary/18 text-primary")}
+        >
+          <LayersIcon aria-hidden="true" />
+        </Toolbar.Button>
+      )}
 
       <Toolbar.Button
         data-testid="drawing-rail-collapse-btn"
@@ -634,6 +707,27 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         </div>
       )}
 
+      {isOpen && objectManagerOpen && allDrawings && onSelectDrawingFromManager && onUpdateDrawingById && onDeleteDrawingById && (
+        <DrawingObjectManagerPopover
+          drawings={allDrawings}
+          selectedDrawingId={selectedDrawingId}
+          decimals={decimals}
+          isDark={isDark}
+          isVi={isVi}
+          isDesktop={isDesktop}
+          onClose={() => setObjectManagerOpen(false)}
+          onSelectDrawing={(id) => {
+            onSelectDrawingFromManager(id);
+            setObjectManagerOpen(false);
+          }}
+          onUpdateDrawing={onUpdateDrawingById}
+          onReorderDrawing={onReorderDrawing}
+          onDeleteDrawing={onDeleteDrawingById}
+          onExportDrawings={onExportDrawings}
+          onImportDrawings={onImportDrawings}
+        />
+      )}
+
       {selectedDrawingId && (
         <div
           data-slot="aurora-drawing-quickbar"
@@ -701,7 +795,24 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 </>
               )}
 
-              {supportsExtend && (
+              {supportsExtendLeft && (
+                <Button
+                  type="button"
+                  variant={selectedDrawing.extendLeft ? "secondary" : "ghost"}
+                  size="xs"
+                  onClick={() =>
+                    onUpdateSelectedDrawing({ extendLeft: !selectedDrawing.extendLeft })
+                  }
+                  aria-pressed={Boolean(selectedDrawing.extendLeft)}
+                  title={isVi ? "Kéo dài sang trái" : "Extend left"}
+                  aria-label={isVi ? "Kéo dài sang trái" : "Extend left"}
+                  className="h-5 w-5 p-0"
+                >
+                  <ArrowLeftToLineIcon className="size-3" aria-hidden="true" />
+                </Button>
+              )}
+
+              {supportsExtendRight && (
                 <Button
                   type="button"
                   variant={selectedDrawing.extendRight ? "secondary" : "ghost"}
@@ -718,7 +829,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 </Button>
               )}
 
-              {isBoxDrawing && (
+              {supportsMidline && (
                 <Button
                   type="button"
                   variant={selectedDrawing.showMidline !== false ? "secondary" : "ghost"}
@@ -729,12 +840,43 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     })
                   }
                   aria-pressed={selectedDrawing.showMidline !== false}
-                  title={isVi ? "Bật/tắt đường trung bình CE 50%" : "Toggle CE 50% midline"}
+                  title={isVi ? "Bật/tắt đường trung bình 50%" : "Toggle 50% midline"}
                   className="h-5 px-1.5 text-[10px]"
                 >
-                  CE 50%
+                  {selectedDrawing.type === "fvg_box" ? "CE 50%" : "50%"}
                 </Button>
               )}
+
+              {supportsArrowEnd && (
+                <Button
+                  type="button"
+                  variant={selectedDrawing.arrowEnd !== false ? "secondary" : "ghost"}
+                  size="xs"
+                  onClick={() =>
+                    onUpdateSelectedDrawing({
+                      arrowEnd: selectedDrawing.arrowEnd === false,
+                    })
+                  }
+                  aria-pressed={selectedDrawing.arrowEnd !== false}
+                  title={isVi ? "Đầu mũi tên" : "Arrowhead"}
+                  className="h-5 px-1.5 text-[10px]"
+                >
+                  →
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant={propertiesOpen ? "secondary" : "ghost"}
+                size="xs"
+                onClick={() => setPropertiesOpen((v) => !v)}
+                aria-expanded={propertiesOpen}
+                title={isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
+                aria-label={isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
+                className="h-5 w-5 p-0"
+              >
+                <SlidersHorizontalIcon className="size-3" aria-hidden="true" />
+              </Button>
 
               {editingLabel ? (
                 <form
@@ -835,6 +977,22 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             <span>{isVi ? "Xóa" : "Delete"}</span>
           </Button>
         </div>
+      )}
+
+      {selectedDrawingId && selectedDrawing && propertiesOpen && onUpdateSelectedDrawing && (
+        <DrawingPropertiesPopover
+          drawing={selectedDrawing}
+          decimals={decimals}
+          isVi={isVi}
+          isOpenToolbar={isOpen}
+          onUpdate={onUpdateSelectedDrawing}
+          onReorder={
+            onReorderDrawing
+              ? (dir) => onReorderDrawing(selectedDrawing.id, dir)
+              : undefined
+          }
+          onClose={() => setPropertiesOpen(false)}
+        />
       )}
 
       {/* Mobile Compact Bottom-Center Rail (Desktop uses structural left dock above) */}
