@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildDynamicContext, formatSessionNowLine } from "./dynamic-context";
-import { formatLivePriceSnapshot } from "./live-price-snapshot";
+import {
+  buildDynamicContext,
+  formatLivePriceSnapshot,
+  formatSessionNowLine,
+} from "./dynamic-context";
 import type { DeskSessionResponse } from "@/lib/desk/types";
 
 // Summer date → MT5 DST active (UTC+2 / Helsinki)

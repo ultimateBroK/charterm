@@ -2,7 +2,7 @@
 """Build docs/trading-guide/macro-redesign-2026.html from the sibling markdown.
 
 The markdown is the single source of truth; this builder only adds the reading
-chrome (theme tokens copied from app/globals.css dark block), a sticky TOC and
+chrome (theme tokens copied from src/globals.css dark block), a sticky TOC and
 the layout mockups (hand-built HTML, kept here so the generated page is never
 edited by hand).
 
@@ -398,7 +398,7 @@ MOCKUPS = f"""
 <section class="mockups">
   <h2>Bản dựng hình bố cục đề xuất</h2>
   <p class="note">Dữ liệu mẫu, không phải số live. Khung 1120 px, thang chữ và token lấy đúng
-  từ <code>app/globals.css</code> (dark · AMOLED). Mục đích: so hình, không phải so màu pixel.</p>
+  từ <code>src/globals.css</code> (dark · AMOLED). Mục đích: so hình, không phải so màu pixel.</p>
   <h3>1 · Tab Sessions — một trục 24 giờ, một rail 3 dòng</h3>
   {sessions_screen()}
   <h3>2 · Tab Calendar — một hàng lọc, bảng 5 cột, nhóm đã qua gập lại</h3>

@@ -13,15 +13,9 @@ export * from "./macro-timeline";
 export {
   WATCHLIST_PREF_KEY,
   DATA_SOURCE_PREF_KEY,
-  getWatchlistPrefs,
-  setWatchlistPrefs,
-  clearWatchlistPrefs,
-  getDataSourcePrefs,
-  setDataSourcePrefs,
-  getDeskPrefs,
   type DeskWatchlistPrefs,
   type DeskDataSourcePrefs,
   type DeskPrefs,
-} from "./prefs";
+} from "./types";
 export type { ConfluenceScore } from "./interpret-confluence";
 export type { SignalTierInfo } from "./interpret-tiers";

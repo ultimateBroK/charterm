@@ -2,7 +2,7 @@
 """Build docs/trading-guide/portfolio-redesign-2026.html from the sibling markdown.
 
 The markdown is the single source of truth; this builder adds the reading chrome
-(theme tokens copied from the `app/globals.css` dark block), a sticky TOC and the
+(theme tokens copied from the `src/globals.css` dark block), a sticky TOC and the
 layout mockups (hand-built HTML, kept here so the generated page is never edited
 by hand).
 
@@ -322,7 +322,7 @@ def mobile_screen() -> str:
 MOCKUPS = f"""
 <section class="mockups">
 <h2 id="ban-dung-hinh">Bản dựng hình</h2>
-<p class="note">Dựng bằng HTML/CSS viết tay trong <code>scripts/build_portfolio_redesign_page.py</code>, dùng đúng token của <code>app/globals.css</code> (dark). Số liệu là mẫu lấy từ ảnh chụp worktree ngày 2026-11-14, không phải live.</p>
+<p class="note">Dựng bằng HTML/CSS viết tay trong <code>scripts/build_portfolio_redesign_page.py</code>, dùng đúng token của <code>src/globals.css</code> (dark). Số liệu là mẫu lấy từ ảnh chụp worktree ngày 2026-11-14, không phải live.</p>
 
 <h3>1 · Tab mặc định — spine + đường vốn là hero</h3>
 {overview_screen()}

@@ -56,7 +56,7 @@ describe("Theme transition GPU radial wave", () => {
     expect(html).toContain("<button");
     expect(html).toContain("<svg");
 
-    const css = await Bun.file("app/globals.css").text();
+    const css = await Bun.file("src/globals.css").text();
     expect(css).not.toContain("::view-transition-new(root)");
   });
 });

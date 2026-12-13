@@ -5,8 +5,7 @@
  */
 
 import { DEFAULT_MT5_MCP_CONFIG } from "./mcp-client";
-import { loadRuntimeMcpConfig } from "./runtime-config";
-import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
+import { getActiveMt5Endpoint, isMt5Connected, loadRuntimeMcpConfig } from "./runtime-config";
 import {
   TIMEFRAME_MS,
   TIMEFRAME_SECONDS,

@@ -13,7 +13,7 @@ import {
   registerDynamicProprCoin,
 } from "@/lib/propr/symbol-map";
 import { getProprWsHub } from "@/lib/propr/ws-hub";
-import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { isMt5Connected } from "@/lib/mt5/runtime-config";
 import { getMt5MarketWatchSymbols } from "@/lib/mt5/market-stream";
 
 import {

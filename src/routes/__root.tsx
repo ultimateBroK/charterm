@@ -11,7 +11,7 @@ import { Tooltip } from "@/components/panelui/tooltip";
 import { PwaRegister } from "@/components/pwa-register";
 import { getBrand } from "@/lib/brand";
 import { appToaster } from "@/lib/ui/toaster";
-import "@/app/globals.css";
+import "@/src/globals.css";
 
 const brand = getBrand();
 

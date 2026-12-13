@@ -1,5 +1,5 @@
 import type { OhlcBar } from "./analyze";
-import type { ForexSeriesResult } from "./series-fetcher";
+import type { ForexSeriesResult } from "./series-types";
 
 /** Prefer fullBars for indicators/SMC; fall back to chart bars. */
 export function analysisBarsOf(series: ForexSeriesResult): OhlcBar[] {

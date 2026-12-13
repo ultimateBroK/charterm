@@ -213,7 +213,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(deskShellSrc).toContain("RouteProgressBar");
     expect(deskShellSrc).not.toContain("startViewTransition");
 
-    const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    const cssSrc = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     expect(cssSrc).toContain("@keyframes charterm-page-enter-right");
     expect(cssSrc).toContain("@keyframes charterm-page-enter-left");
     expect(cssSrc).toContain("@keyframes charterm-subtab-enter-right");
@@ -262,7 +262,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(statusBarSrc).toContain("data-pinned=true");
     expect(statusBarSrc).toContain("notifyChartLayoutGlideEnd");
 
-    const cssSrc = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+    const cssSrc = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     expect(cssSrc).toContain('main[data-chart-fullscreen="true"]');
     expect(cssSrc).toContain('[data-shell-middle-row][data-chart-fullscreen="true"]');
     expect(deskShellSrc).toContain('data-shell-middle-row');

@@ -109,8 +109,8 @@ const CONSUMER_WINDOW_FILES = [
 ] as const;
 
 describe("Shared frosted-glass window surface framework", () => {
-  it("defines --window-frosted-shadow and --popover-frosted-shadow across all 4 theme scopes in app/globals.css", () => {
-    const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+  it("defines --window-frosted-shadow and --popover-frosted-shadow across all 4 theme scopes in src/globals.css", () => {
+    const css = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     const windowMatches = css.match(/--window-frosted-shadow:/g) ?? [];
     const popoverMatches = css.match(/--popover-frosted-shadow:/g) ?? [];
     expect(windowMatches.length).toBe(4);
