@@ -1,0 +1,1199 @@
+"use client";
+
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import {
+  RotateCcwIcon,
+  RotateCwIcon,
+  ChevronsRightIcon,
+  CameraIcon,
+  CopyIcon,
+  CheckIcon,
+  EyeOffIcon,
+  HistoryIcon,
+  LockIcon,
+  Trash2Icon,
+  UnlockIcon,
+  ArrowUpToLineIcon,
+  ArrowDownToLineIcon,
+} from "lucide-react";
+import { useTheme } from "@/components/theme-provider";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { FROSTED_PANEL_CARD, FROSTED_POPOVER_SURFACE, FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import { Badge } from "@/components/panelui/badge";
+import { Button } from "@/components/panelui/button";
+import { Dialog } from "@/components/panelui/dialog";
+import { Spinner } from "@/components/panelui/spinner";
+import { sanitizeOhlcValues, toUnixSeconds } from "@/lib/forex/candle";
+import { formatFullDateTimeParts, groupByDateAndTime } from "@/lib/time/display";
+import type {
+  TradingCandle,
+  TimelineMark,
+} from "@/lib/charts/types";
+import type { AuroraChartProps } from "./types";
+import { CandleDataBuffer } from "./data-buffer";
+import { AuroraGLPipeline } from "./gl-pipeline";
+import { HUDController, type HoverData } from "./hud-controller";
+import { GestureKinematicsController } from "./kinematics";
+import {
+  getEstimatedBarStep,
+  logicalToScreenX,
+  priceToScreenY,
+  screenXToLogical,
+  screenYToPrice,
+  timeToLogical,
+} from "./spatial-math";
+import { CandleAnimator } from "./candle-animator";
+import { beginLabelFrame, flushLabels, getLastPlacedLabelRects, reserveLabelRect, type LabelRect } from "./label-layer";
+import { RollingTextController } from "./rolling-dom";
+import {
+  applyDrawingHandleDrag,
+  cloneChartDrawing,
+  computeEdgeAutoPanVelocity,
+  createDefaultRiskRewardLevels,
+  drawingsToPrimitives,
+  filterActiveDragPrimitives,
+  getDrawingHoverCursor,
+  getDrawingStorageKey,
+  hitTestDrawings,
+  isIgnoredMouseRelease,
+  isMatchingCapturedPointer,
+  loadChartDrawings,
+  renderDrawingHud,
+  resolveAngleLockedCoords,
+  saveChartDrawings,
+  screenPointToChartCoords,
+  snapToCandleBuffer,
+  type ChartDrawing,
+  type ChartDrawingTool,
+  type DrawingDraftState,
+  type DrawingHandleKind,
+  type DrawingHit,
+  type MagnetMode,
+} from "./drawings";
+import { AuroraDrawingToolbar } from "./drawing-toolbar";
+import type { TradingPriceScaleConfig } from "@/lib/charts/types";
+import {
+  colorToRgba,
+  renderBands,
+  renderBoxes,
+  renderFallbackCandles,
+  renderGrid,
+  renderLevels,
+  renderLines,
+  renderLivePriceLine,
+  renderMarkers,
+  renderPolylines,
+  renderSegments,
+  renderSubPanes,
+  renderTimelineMarks,
+  renderZoomedOutLineChart,
+  shouldRenderZoomedOutLineChart,
+  type RenderedTimelineMarkHit,
+} from "./primitives-renderer";
+import {
+  formatScaledPrice,
+  generatePriceTicks,
+  generateTimeTicks,
+  type PriceTick,
+  ScaleRenderer,
+  type TimeTick,
+} from "./scale-renderer";
+import { getAuroraTheme, getContrastTextColor } from "./theme";
+import type { PaneLayout, PriceRange, ViewportState } from "./types";
+import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
+import {
+  CHART_LAYOUT_GLIDE_END_EVENT,
+  CHART_LAYOUT_GLIDE_EVENT,
+  CHART_LAYOUT_GLIDE_PLAY_EVENT,
+  notifyChartLayoutGlide,
+  projectPriceRangeForHeight,
+  type ChartLayoutGlideDetail,
+} from "@/lib/terminal/layout-glide";
+
+import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
+import type { AuroraDrawingActions } from "./use-aurora-drawing-actions";
+
+export function useAuroraPointerEvents(
+  props: ResolvedAuroraChartProps,
+  rt: AuroraChartRuntime,
+  actions: AuroraDrawingActions,
+  deps: {
+    setContainerCursor: (cursor: string) => void;
+    scheduleHudDraw: () => void;
+    applyCrosshairPosition: (screenX: number | null, screenY: number | null) => void;
+  },
+) {
+  const { setContainerCursor, scheduleHudDraw, applyCrosshairPosition } = deps;
+  const {
+    enableDrawingTools,
+    decimals,
+    onReplayFromTime,
+  } = props;
+  const {
+    handleResetScale,
+    handleJumpToLive,
+    commitDrawings,
+    pushDrawing,
+    handleUndoDrawing,
+    handleRedoDrawing,
+    handleUpdateDrawing,
+    handleCloneDrawing,
+    handleToggleHideAllDrawings,
+    handleDeleteSelectedDrawing,
+    handleCycleMagnet,
+  } = actions;
+  const {
+    theme,
+    isVi,
+    containerRef,
+    containerRectRef,
+    bufferRef,
+    viewportRef,
+    kinematicsRef,
+    hudControllerRef,
+    dimensionsRef,
+    resolvedExtraRightBars,
+    getMainPlotHeight,
+    contextMenu,
+    setContextMenu,
+    setDrawingToolbarOpen,
+    activeTool,
+    setActiveTool,
+    activeToolRef,
+    magnetModeRef,
+    stayInDrawingModeRef,
+    defaultDrawingColorRef,
+    visibleDrawingsRef,
+    drawingsRef,
+    setDrawings,
+    setDrawingHistory,
+    setDrawingRedoHistory,
+    selectedDrawingId,
+    selectedDrawingIdRef,
+    setSelectedDrawingId,
+    setLocalPriceScale,
+    draftRef,
+    draftDownTimeRef,
+    measurePreviewRef,
+    isShiftMeasuringRef,
+    snapIndicatorRef,
+    activeDragDrawingRef,
+    pendingDragCommitRef,
+    hoveredDrawingRef,
+    drawingHudRafRef,
+    hudRafRef,
+    pendingCrosshairRef,
+    activePointerIdRef,
+    cancelActiveDrawingInteractionRef,
+    lastPointerClientRef,
+    syncActiveDrawingFromPointerRef,
+    draggingHandleRef,
+    timelineMarkHitsRef,
+    onMarkClickRef,
+    selectedMarkCluster,
+    setSelectedMarkCluster,
+    pointerDownPosRef,
+    drawFrameRef,
+    drawHudOnlyRef,
+    announceStatus,
+  } = rt;
+
+  const captureContainerPointer = useCallback((pointerId: number) => {
+    activePointerIdRef.current = pointerId;
+    try {
+      containerRef.current?.setPointerCapture?.(pointerId);
+    } catch {
+      /* ignore unsupported pointer capture */
+    }
+  }, []);
+
+  const releaseContainerPointerCapture = useCallback((pointerId?: number | null) => {
+    const id = pointerId ?? activePointerIdRef.current ?? draggingHandleRef.current?.pointerId ?? null;
+    activePointerIdRef.current = null;
+    if (id == null || !containerRef.current) return;
+    try {
+      const el = containerRef.current;
+      if (typeof el.hasPointerCapture !== "function" || el.hasPointerCapture(id)) {
+        el.releasePointerCapture?.(id);
+      }
+    } catch {
+      /* ignore already-released or unsupported pointer capture */
+    }
+  }, []);
+
+  const cancelActiveDrawingInteraction = useCallback(
+    (pointerId?: number) => {
+      if (
+        pointerId != null &&
+        !isMatchingCapturedPointer(activePointerIdRef.current, pointerId)
+      ) {
+        return false;
+      }
+      const hadActive = Boolean(
+        activeDragDrawingRef.current ||
+        pendingDragCommitRef.current ||
+        draggingHandleRef.current ||
+        draftRef.current ||
+        isShiftMeasuringRef.current,
+      );
+      kinematicsRef.current?.setEdgePanVelocity(0);
+      releaseContainerPointerCapture(pointerId);
+      activeDragDrawingRef.current = null;
+      pendingDragCommitRef.current = null;
+      draggingHandleRef.current = null;
+      draftRef.current = null;
+      isShiftMeasuringRef.current = false;
+      snapIndicatorRef.current = null;
+      kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
+      setContainerCursor("crosshair");
+      if (hadActive) {
+        drawFrameRef.current();
+      }
+      return hadActive;
+    },
+    [releaseContainerPointerCapture, setContainerCursor],
+  );
+  cancelActiveDrawingInteractionRef.current = cancelActiveDrawingInteraction;
+
+  const handleContainerKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Shift" && (draftRef.current || draggingHandleRef.current)) {
+        if (lastPointerClientRef.current) {
+          lastPointerClientRef.current.shiftKey = true;
+          syncActiveDrawingFromPointerRef.current();
+          scheduleHudDraw();
+        }
+      }
+      if (e.key === "Escape") {
+        let consumed = false;
+        if (contextMenu) {
+          setContextMenu(null);
+          consumed = true;
+        }
+        if (selectedMarkCluster) {
+          setSelectedMarkCluster(null);
+          consumed = true;
+        }
+        const wasShiftMeasuring = isShiftMeasuringRef.current;
+        if (cancelActiveDrawingInteraction()) {
+          if (wasShiftMeasuring) {
+            measurePreviewRef.current = null;
+            drawFrameRef.current();
+          }
+          e.stopPropagation();
+          return;
+        }
+        if (measurePreviewRef.current) {
+          measurePreviewRef.current = null;
+          drawHudOnlyRef.current();
+          e.stopPropagation();
+          return;
+        }
+        if (activeTool !== "cursor") {
+          setActiveTool("cursor");
+          e.stopPropagation();
+          return;
+        }
+        if (selectedDrawingId) {
+          setSelectedDrawingId(null);
+          e.stopPropagation();
+          return;
+        }
+        if (consumed) {
+          e.stopPropagation();
+        }
+        return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedDrawingId) {
+        e.preventDefault();
+        handleDeleteSelectedDrawing();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          handleRedoDrawing();
+        } else {
+          handleUndoDrawing();
+        }
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedoDrawing();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && selectedDrawingId) {
+        e.preventDefault();
+        handleCloneDrawing(selectedDrawingId);
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "d" && enableDrawingTools) {
+        e.preventDefault();
+        setDrawingToolbarOpen((v) => !v);
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        handleCycleMagnet();
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "h" && enableDrawingTools) {
+        e.preventDefault();
+        handleToggleHideAllDrawings();
+        return;
+      }
+      const ctrl = kinematicsRef.current;
+      if (!ctrl) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        ctrl.panByBars(e.shiftKey ? -24 : -6);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        ctrl.panByBars(e.shiftKey ? 24 : 6);
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        ctrl.zoomByFactor(0.82);
+      } else if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        ctrl.zoomByFactor(1.22);
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        handleResetScale();
+      } else if (e.key === "g" || e.key === "G" || e.key === "End") {
+        e.preventDefault();
+        handleJumpToLive();
+      }
+    },
+    [
+      activeTool,
+      cancelActiveDrawingInteraction,
+      enableDrawingTools,
+      handleCloneDrawing,
+      handleCycleMagnet,
+      handleDeleteSelectedDrawing,
+      handleJumpToLive,
+      handleRedoDrawing,
+      handleResetScale,
+      handleToggleHideAllDrawings,
+      handleUndoDrawing,
+      scheduleHudDraw,
+      selectedDrawingId,
+      setActiveTool,
+      setDrawingToolbarOpen,
+    ],
+  );
+
+  const handleContainerKeyUp = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Shift" && (draftRef.current || draggingHandleRef.current)) {
+        if (lastPointerClientRef.current) {
+          lastPointerClientRef.current.shiftKey = false;
+          syncActiveDrawingFromPointerRef.current();
+          scheduleHudDraw();
+        }
+      }
+    },
+    [scheduleHudDraw],
+  );
+
+  const resolveSnappedChartPoint = useCallback(
+    (relX: number, relY: number, forceStrongMagnet = false) => {
+      const vp = viewportRef.current;
+      if (!vp) return null;
+      const layout = bufferRef.current.getLayout();
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
+      const raw = screenPointToChartCoords(relX, relY, vp, layout.times, plotH);
+      const snapRes = snapToCandleBuffer(
+        raw.time,
+        raw.price,
+        relY,
+        bufferRef.current,
+        vp,
+        plotH,
+        magnetModeRef.current,
+        forceStrongMagnet,
+      );
+      if (snapRes.snapped && snapRes.snapX != null && snapRes.snapY != null) {
+        snapIndicatorRef.current = { x: snapRes.snapX, y: snapRes.snapY };
+      } else {
+        snapIndicatorRef.current = null;
+      }
+      return {
+        time: snapRes.time,
+        price: snapRes.price,
+        logical: raw.logical,
+        vp,
+        plotH,
+        layout,
+      };
+    },
+    [getMainPlotHeight],
+  );
+
+  const applyDrawingPointerUpdate = useCallback(
+    (relX: number, relY: number, ctrlKey: boolean, shiftKey: boolean): boolean => {
+      const resolved = resolveSnappedChartPoint(relX, relY, ctrlKey);
+      if (!resolved) return false;
+
+      if (isShiftMeasuringRef.current && measurePreviewRef.current) {
+        measurePreviewRef.current = {
+          ...measurePreviewRef.current,
+          t2: resolved.time,
+          p2: resolved.price,
+        };
+        return true;
+      }
+
+      if (draftRef.current) {
+        let nextTime = resolved.time;
+        let nextPrice = resolved.price;
+        if (
+          shiftKey &&
+          (draftRef.current.tool === "trendline" ||
+            draftRef.current.tool === "ray" ||
+            draftRef.current.tool === "arrow")
+        ) {
+          const lockedCoords = resolveAngleLockedCoords(
+            draftRef.current.t1,
+            draftRef.current.p1,
+            relX,
+            relY,
+            resolved.vp,
+            resolved.layout.times,
+            resolved.plotH,
+          );
+          nextTime = lockedCoords.time;
+          nextPrice = lockedCoords.price;
+          snapIndicatorRef.current = null;
+        }
+        draftRef.current.t2 = nextTime;
+        draftRef.current.p2 = nextPrice;
+        return true;
+      }
+
+      if (draggingHandleRef.current && activeDragDrawingRef.current) {
+        const drag = draggingHandleRef.current;
+        const baseDrawing = drag.anchorStart ? drag.anchorStart.original : activeDragDrawingRef.current;
+        let nextTime = resolved.time;
+        let nextPrice = resolved.price;
+
+        if (
+          shiftKey &&
+          (baseDrawing.type === "trendline" ||
+            baseDrawing.type === "ray" ||
+            baseDrawing.type === "arrow") &&
+          (drag.handle === "p1" || drag.handle === "p2") &&
+          baseDrawing.t2 != null &&
+          baseDrawing.p2 != null
+        ) {
+          const anchorTime = drag.handle === "p1" ? baseDrawing.t2 : baseDrawing.t1;
+          const anchorPrice = drag.handle === "p1" ? baseDrawing.p2 : baseDrawing.p1;
+          const lockedCoords = resolveAngleLockedCoords(
+            anchorTime,
+            anchorPrice,
+            relX,
+            relY,
+            resolved.vp,
+            resolved.layout.times,
+            resolved.plotH,
+          );
+          nextTime = lockedCoords.time;
+          nextPrice = lockedCoords.price;
+          snapIndicatorRef.current = null;
+        } else if (shiftKey && drag.handle === "body" && drag.anchorStart) {
+          const { plotWidth } = resolved.vp.dimensions;
+          const sxStart = logicalToScreenX(
+            timeToLogical(drag.anchorStart.t, resolved.layout.times),
+            resolved.vp.logicalRange,
+            plotWidth,
+          );
+          const syStart = priceToScreenY(
+            drag.anchorStart.p,
+            resolved.vp.priceRange,
+            resolved.plotH,
+          );
+          if (Math.abs(relX - sxStart) >= Math.abs(relY - syStart)) {
+            nextPrice = drag.anchorStart.p;
+          } else {
+            nextTime = drag.anchorStart.t;
+          }
+          snapIndicatorRef.current = null;
+        }
+
+        drag.moved = true;
+        activeDragDrawingRef.current = applyDrawingHandleDrag(
+          baseDrawing,
+          drag.handle,
+          nextTime,
+          nextPrice,
+          drag.anchorStart,
+        );
+        return true;
+      }
+
+      return false;
+    },
+    [resolveSnappedChartPoint],
+  );
+
+  const syncActiveDrawingFromPointer = useCallback(() => {
+    if (
+      !draggingHandleRef.current &&
+      !draftRef.current &&
+      !isShiftMeasuringRef.current
+    ) {
+      return;
+    }
+    const lastClient = lastPointerClientRef.current;
+    const container = containerRef.current;
+    if (!lastClient || !container) return;
+    const rect =
+      containerRectRef.current ??
+      (containerRectRef.current = container.getBoundingClientRect());
+    const relX = lastClient.x - rect.left;
+    const relY = lastClient.y - rect.top;
+    applyDrawingPointerUpdate(relX, relY, lastClient.ctrlKey, lastClient.shiftKey);
+  }, [applyDrawingPointerUpdate]);
+  syncActiveDrawingFromPointerRef.current = syncActiveDrawingFromPointer;
+
+  const finalizeDraft = useCallback(
+    (draft: DrawingDraftState) => {
+      const vp = viewportRef.current;
+      if (!vp) return;
+      kinematicsRef.current?.setEdgePanVelocity(0);
+      releaseContainerPointerCapture();
+      if (draft.tool === "measure") {
+        measurePreviewRef.current = {
+          t1: draft.t1,
+          p1: draft.p1,
+          t2: draft.t2,
+          p2: draft.p2,
+        };
+        draftRef.current = null;
+        setActiveTool("cursor");
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      const id = `${draft.tool}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      if (draft.tool === "position_long" || draft.tool === "position_short") {
+        const span = Math.abs(vp.priceRange.max - vp.priceRange.min);
+        const { stopPrice, targetPrice } = createDefaultRiskRewardLevels(
+          draft.tool,
+          draft.p1,
+          draft.p2,
+          span,
+        );
+        pushDrawing(
+          {
+            id,
+            type: draft.tool,
+            t1: draft.t1,
+            p1: draft.p1,
+            t2: draft.t2 === draft.t1 ? draft.t1 + 3600 : draft.t2,
+            p2: draft.p2,
+            stopPrice,
+            targetPrice,
+          },
+          draft.tool === "position_long" ? "Đã tạo kế hoạch Long" : "Đã tạo kế hoạch Short",
+        );
+      } else {
+        pushDrawing(
+          {
+            id,
+            type: draft.tool,
+            t1: draft.t1,
+            p1: draft.p1,
+            t2: draft.t2,
+            p2: draft.p2,
+            extendRight: draft.tool === "ray",
+            ...(draft.color ? { color: draft.color } : {}),
+          },
+          "Đã thêm hình vẽ",
+        );
+      }
+
+      draftRef.current = null;
+      snapIndicatorRef.current = null;
+      if (!stayInDrawingModeRef.current) {
+        setActiveTool("cursor");
+      }
+      drawHudOnlyRef.current();
+    },
+    [pushDrawing, releaseContainerPointerCapture, setActiveTool],
+  );
+
+  const handleContainerPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      setContextMenu(null);
+      if (e.button !== 0 || !containerRef.current || !viewportRef.current) return;
+      if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
+      pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+      lastPointerClientRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        ctrlKey: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      };
+
+      const rect = containerRef.current.getBoundingClientRect();
+      containerRectRef.current = rect;
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+      const vp = viewportRef.current;
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
+
+      // Ignore clicks outside main plot (scales handle their own drag/double-click)
+      if (relX < 0 || relX >= vp.dimensions.plotWidth || relY < 0 || relY > plotH) {
+        return;
+      }
+
+      // Skip if clicking a timeline mark
+      for (const h of timelineMarkHitsRef.current) {
+        if (Math.hypot(relX - h.x, relY - h.y) <= h.radius + 6) {
+          return;
+        }
+      }
+
+      const resolved = resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
+      if (!resolved) return;
+
+      // 1. Active drawing / measure tool placement
+      if (activeToolRef.current !== "cursor") {
+        const tool = activeToolRef.current;
+        const preferredColor = defaultDrawingColorRef.current ?? undefined;
+        if (tool === "horizontal" || tool === "horizontal_ray" || tool === "vertical") {
+          const prefix =
+            tool === "horizontal" ? "h" : tool === "horizontal_ray" ? "hr" : "v";
+          const statusMsg =
+            tool === "horizontal"
+              ? `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`
+              : tool === "horizontal_ray"
+                ? `Đã đặt tia ngang ${resolved.price.toFixed(decimals)}`
+                : "Đã đặt đường dọc";
+          pushDrawing(
+            {
+              id: `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              type: tool,
+              t1: resolved.time,
+              p1: resolved.price,
+              ...(tool === "horizontal_ray" ? { extendRight: true } : {}),
+              ...(preferredColor ? { color: preferredColor } : {}),
+            },
+            statusMsg,
+          );
+          snapIndicatorRef.current = null;
+          if (!stayInDrawingModeRef.current) {
+            setActiveTool("cursor");
+          }
+          return;
+        }
+
+        if (!draftRef.current) {
+          measurePreviewRef.current = null;
+          captureContainerPointer(e.pointerId);
+          draftRef.current = {
+            tool,
+            t1: resolved.time,
+            p1: resolved.price,
+            t2: resolved.time,
+            p2: resolved.price,
+            color: preferredColor,
+          };
+          draftDownTimeRef.current = performance.now();
+          drawHudOnlyRef.current();
+        } else {
+          applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+          finalizeDraft(draftRef.current);
+        }
+        return;
+      }
+
+      // 2. Cursor mode: hit-test existing drawings for selection / handle drag
+      // Check drawing handles before Shift+Measure so Shift+dragging an endpoint constrains angle
+      const hit = hitTestDrawings(
+        relX,
+        relY,
+        visibleDrawingsRef.current,
+        vp,
+        resolved.layout.times,
+        plotH,
+      );
+      if (hit && (!e.shiftKey || hit.handle !== "body")) {
+        const targetDrawing = visibleDrawingsRef.current.find((d) => d.id === hit.drawingId);
+        setSelectedDrawingId(hit.drawingId);
+        if (targetDrawing) {
+          if (targetDrawing.locked) {
+            hoveredDrawingRef.current = null;
+            setContainerCursor("default");
+            drawHudOnlyRef.current();
+            return;
+          }
+          hoveredDrawingRef.current = null;
+          pendingDragCommitRef.current = null;
+          draggingHandleRef.current = {
+            drawingId: hit.drawingId,
+            handle: hit.handle,
+            anchorStart:
+              hit.handle === "body"
+                ? { t: resolved.time, p: resolved.price, original: { ...targetDrawing } }
+                : undefined,
+            snapshotBefore: drawingsRef.current,
+            moved: false,
+            pointerId: e.pointerId,
+          };
+          activeDragDrawingRef.current = { ...targetDrawing };
+          captureContainerPointer(e.pointerId);
+          kinematicsRef.current?.setPanPaused(true);
+          setContainerCursor(
+            hit.handle === "stop" ||
+              hit.handle === "target" ||
+              targetDrawing.type === "horizontal"
+              ? "ns-resize"
+              : targetDrawing.type === "vertical"
+                ? "ew-resize"
+                : "grabbing",
+          );
+          drawFrameRef.current();
+        }
+        return;
+      }
+
+      // 3. Shift+Drag instant measure while in cursor mode (when not grabbing a drawing handle)
+      if (e.shiftKey) {
+        isShiftMeasuringRef.current = true;
+        hoveredDrawingRef.current = null;
+        captureContainerPointer(e.pointerId);
+        measurePreviewRef.current = {
+          t1: resolved.time,
+          p1: resolved.price,
+          t2: resolved.time,
+          p2: resolved.price,
+        };
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      if (measurePreviewRef.current) {
+        measurePreviewRef.current = null;
+        drawHudOnlyRef.current();
+      }
+      if (selectedDrawingIdRef.current) {
+        setSelectedDrawingId(null);
+      }
+    },
+    [
+      applyDrawingPointerUpdate,
+      captureContainerPointer,
+      decimals,
+      finalizeDraft,
+      getMainPlotHeight,
+      pushDrawing,
+      resolveSnappedChartPoint,
+      setActiveTool,
+      setContainerCursor,
+    ],
+  );
+
+  const handleContainerPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!containerRef.current || !viewportRef.current) return;
+      if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
+
+      lastPointerClientRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        ctrlKey: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      };
+
+      // Fast short-circuit during normal chart pan/axis scale: zero layout reads or drawing hit-tests
+      if (
+        kinematicsRef.current?.isActivelyDragging() &&
+        !draggingHandleRef.current &&
+        !isShiftMeasuringRef.current &&
+        !draftRef.current &&
+        activeToolRef.current === "cursor"
+      ) {
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          scheduleHudDraw();
+        }
+        setContainerCursor("grabbing");
+        return;
+      }
+
+      const rect =
+        containerRectRef.current ??
+        (containerRectRef.current = containerRef.current.getBoundingClientRect());
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+      const vp = viewportRef.current;
+      const plotH = getMainPlotHeight(dimensionsRef.current.height);
+
+      // 1. Imperative 120fps handle/body drag (ZERO React re-renders, ZERO localStorage writes)
+      if (draggingHandleRef.current) {
+        const drag = draggingHandleRef.current;
+        const isVerticalOnly =
+          drag.handle === "stop" ||
+          drag.handle === "target" ||
+          activeDragDrawingRef.current?.type === "horizontal";
+        const isHorizontalOnly = activeDragDrawingRef.current?.type === "vertical";
+        setContainerCursor(
+          isVerticalOnly
+            ? "ns-resize"
+            : isHorizontalOnly
+              ? "ew-resize"
+              : "grabbing",
+        );
+        kinematicsRef.current?.setEdgePanVelocity(
+          computeEdgeAutoPanVelocity(relX, vp.dimensions.plotWidth),
+        );
+        applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+        scheduleHudDraw();
+        return;
+      }
+
+      // 2. Active draft preview or Shift+Measure drag
+      if (draftRef.current || isShiftMeasuringRef.current) {
+        setContainerCursor("crosshair");
+        kinematicsRef.current?.setEdgePanVelocity(
+          computeEdgeAutoPanVelocity(relX, vp.dimensions.plotWidth),
+        );
+        applyDrawingPointerUpdate(relX, relY, e.ctrlKey || e.metaKey, e.shiftKey);
+        scheduleHudDraw();
+        return;
+      }
+
+      const zone = kinematicsRef.current?.getInteractionZone(relX, relY) ?? "plot";
+
+      // 3. Active drawing tool waiting for first click (preview magnet snap inside plot)
+      if (activeToolRef.current !== "cursor") {
+        if (zone === "price-scale") {
+          setContainerCursor("ns-resize");
+          if (snapIndicatorRef.current) {
+            snapIndicatorRef.current = null;
+            scheduleHudDraw();
+          }
+        } else if (zone === "time-scale") {
+          setContainerCursor("ew-resize");
+          if (snapIndicatorRef.current) {
+            snapIndicatorRef.current = null;
+            scheduleHudDraw();
+          }
+        } else {
+          setContainerCursor("crosshair");
+          resolveSnappedChartPoint(relX, relY, e.ctrlKey || e.metaKey);
+          scheduleHudDraw();
+        }
+        return;
+      }
+
+      // 4. Idle cursor mode: clear snap indicator, update adaptive hover pre-highlight & cursor
+      let needsHudDraw = false;
+      if (snapIndicatorRef.current) {
+        snapIndicatorRef.current = null;
+        needsHudDraw = true;
+      }
+
+      if (zone === "price-scale") {
+        setContainerCursor("ns-resize");
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          needsHudDraw = true;
+        }
+      } else if (zone === "time-scale") {
+        setContainerCursor("ew-resize");
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          needsHudDraw = true;
+        }
+      } else if (
+        visibleDrawingsRef.current.length > 0 &&
+        !kinematicsRef.current?.isInteracting() &&
+        relX >= 0 &&
+        relX < vp.dimensions.plotWidth &&
+        relY >= 0 &&
+        relY <= plotH
+      ) {
+        const layout = bufferRef.current.getLayout();
+        const hit = hitTestDrawings(
+          relX,
+          relY,
+          visibleDrawingsRef.current,
+          vp,
+          layout.times,
+          plotH,
+        );
+        const prevHover = hoveredDrawingRef.current;
+        if (prevHover?.drawingId !== hit?.drawingId || prevHover?.handle !== hit?.handle) {
+          hoveredDrawingRef.current = hit;
+          needsHudDraw = true;
+        }
+        setContainerCursor(getDrawingHoverCursor(hit, visibleDrawingsRef.current));
+      } else {
+        if (hoveredDrawingRef.current) {
+          hoveredDrawingRef.current = null;
+          needsHudDraw = true;
+        }
+        setContainerCursor("crosshair");
+      }
+
+      if (needsHudDraw) {
+        scheduleHudDraw();
+      }
+    },
+    [
+      applyDrawingPointerUpdate,
+      getMainPlotHeight,
+      resolveSnappedChartPoint,
+      scheduleHudDraw,
+      setContainerCursor,
+    ],
+  );
+
+  const handleContainerPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isIgnoredMouseRelease(e.button, e.pointerType)) return;
+      if (!isMatchingCapturedPointer(activePointerIdRef.current, e.pointerId)) return;
+      kinematicsRef.current?.setEdgePanVelocity(0);
+      releaseContainerPointerCapture(e.pointerId);
+
+      if (!draggingHandleRef.current && !isShiftMeasuringRef.current && activeToolRef.current === "cursor") {
+        setContainerCursor("crosshair");
+      }
+      if (isShiftMeasuringRef.current) {
+        isShiftMeasuringRef.current = false;
+        snapIndicatorRef.current = null;
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      if (draggingHandleRef.current) {
+        const drag = draggingHandleRef.current;
+        const finalDrawing = activeDragDrawingRef.current;
+        draggingHandleRef.current = null;
+        snapIndicatorRef.current = null;
+        kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
+
+        const didCommitDrag = Boolean(drag.moved && finalDrawing);
+        if (didCommitDrag && finalDrawing) {
+          if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+            cancelAnimationFrame(drawingHudRafRef.current);
+            drawingHudRafRef.current = null;
+          }
+          if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+            cancelAnimationFrame(hudRafRef.current);
+            hudRafRef.current = null;
+          }
+          if (pendingCrosshairRef.current) {
+            const pending = pendingCrosshairRef.current;
+            pendingCrosshairRef.current = null;
+            applyCrosshairPosition(pending.x, pending.y);
+          }
+          const nextDrawings = drag.snapshotBefore.map((d) =>
+            d.id === drag.drawingId ? finalDrawing : d,
+          );
+          const originalDrawing =
+            drag.snapshotBefore.find((d) => d.id === drag.drawingId) ?? null;
+          pendingDragCommitRef.current = {
+            expectedDrawings: nextDrawings,
+            originalDrawing,
+          };
+          activeDragDrawingRef.current = finalDrawing;
+          drawingsRef.current = nextDrawings;
+          setDrawings(nextDrawings);
+          setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
+          setDrawingRedoHistory([]);
+        } else {
+          pendingDragCommitRef.current = null;
+          activeDragDrawingRef.current = null;
+        }
+
+        if (containerRef.current && viewportRef.current && activeToolRef.current === "cursor") {
+          const rect =
+            containerRectRef.current ??
+            (containerRectRef.current = containerRef.current.getBoundingClientRect());
+          const relX = e.clientX - rect.left;
+          const relY = e.clientY - rect.top;
+          const vp = viewportRef.current;
+          const plotH = getMainPlotHeight(dimensionsRef.current.height);
+          const inPlot =
+            relX >= 0 && relX < vp.dimensions.plotWidth && relY >= 0 && relY <= plotH;
+          if (inPlot) {
+            const layout = bufferRef.current.getLayout();
+            const hit = hitTestDrawings(
+              relX,
+              relY,
+              visibleDrawingsRef.current,
+              vp,
+              layout.times,
+              plotH,
+            );
+            hoveredDrawingRef.current = hit;
+            setContainerCursor(getDrawingHoverCursor(hit, visibleDrawingsRef.current));
+          } else {
+            hoveredDrawingRef.current = null;
+          }
+        }
+
+        if (didCommitDrag) {
+          drawHudOnlyRef.current();
+        } else {
+          drawFrameRef.current();
+        }
+        return;
+      }
+
+      if (draftRef.current && pointerDownPosRef.current) {
+        const dist = Math.hypot(
+          e.clientX - pointerDownPosRef.current.x,
+          e.clientY - pointerDownPosRef.current.y,
+        );
+        // Support both click-click and drag-release workflows
+        if (dist >= 10) {
+          if (containerRef.current) {
+            const rect =
+              containerRectRef.current ??
+              (containerRectRef.current = containerRef.current.getBoundingClientRect());
+            applyDrawingPointerUpdate(
+              e.clientX - rect.left,
+              e.clientY - rect.top,
+              e.ctrlKey || e.metaKey,
+              e.shiftKey,
+            );
+          }
+          finalizeDraft(draftRef.current);
+        }
+      }
+    },
+    [
+      applyCrosshairPosition,
+      applyDrawingPointerUpdate,
+      finalizeDraft,
+      getMainPlotHeight,
+      releaseContainerPointerCapture,
+      setContainerCursor,
+    ],
+  );
+
+  const handleContainerPointerLeave = useCallback(() => {
+    if (
+      !draggingHandleRef.current &&
+      !draftRef.current &&
+      !isShiftMeasuringRef.current &&
+      hoveredDrawingRef.current
+    ) {
+      hoveredDrawingRef.current = null;
+      scheduleHudDraw();
+    }
+  }, [scheduleHudDraw]);
+
+  const handleContainerContextMenu = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current || !viewportRef.current) return;
+    e.preventDefault();
+    const rect = containerRef.current.getBoundingClientRect();
+    const relX = e.clientX - rect.left;
+    const relY = e.clientY - rect.top;
+    const vp = viewportRef.current;
+    const plotH = getMainPlotHeight(dimensionsRef.current.height);
+    const layout = bufferRef.current.getLayout();
+    const cursorPrice =
+      relY >= 0 && relY <= plotH
+        ? screenYToPrice(relY, vp.priceRange, plotH)
+        : null;
+    let timeSec: number | null = null;
+    let barIndex = -1;
+    if (relX >= 0 && relX <= vp.dimensions.plotWidth && layout.count > 0) {
+      const logical = screenXToLogical(relX, vp.logicalRange, vp.dimensions.plotWidth);
+      const idx = Math.max(0, Math.min(layout.count - 1, Math.round(logical)));
+      barIndex = idx;
+      timeSec = layout.times[idx] ?? null;
+    }
+    const drawingHit =
+      relX >= 0 &&
+      relX < vp.dimensions.plotWidth &&
+      relY >= 0 &&
+      relY <= plotH &&
+      visibleDrawingsRef.current.length > 0
+        ? hitTestDrawings(relX, relY, visibleDrawingsRef.current, vp, layout.times, plotH)
+        : null;
+    if (drawingHit) {
+      setSelectedDrawingId(drawingHit.drawingId);
+    }
+    setContextMenu({
+      x: Math.min(Math.max(8, relX), Math.max(8, vp.dimensions.width - 224)),
+      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 360)),
+      price: cursorPrice,
+      timeSec,
+      barIndex,
+      drawingId: drawingHit?.drawingId ?? null,
+    });
+  }, [getMainPlotHeight]);
+
+  const handleContainerDoubleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current || !viewportRef.current || !kinematicsRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    const zone = kinematicsRef.current.getInteractionZone(clickX, clickY);
+    if (zone === "price-scale") {
+      kinematicsRef.current.resetPriceScale();
+      setLocalPriceScale((prev) => ({ ...prev, autoScale: true }));
+    } else if (zone === "time-scale") {
+      handleResetScale();
+    }
+  }, [handleResetScale]);
+  // Handle click on chart elements (Timeline Marks, Pointer clicks with drag guard)
+  const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current || !viewportRef.current) return;
+
+    // Ignore clicks that were actually pan/scale drags (> 4px travel)
+    if (pointerDownPosRef.current) {
+      const dragDist = Math.hypot(
+        e.clientX - pointerDownPosRef.current.x,
+        e.clientY - pointerDownPosRef.current.y,
+      );
+      if (dragDist > 4) return;
+    }
+
+    const rect = containerRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    // Check timeline mark hits
+    const hits = timelineMarkHitsRef.current;
+    for (const h of hits) {
+      if (Math.hypot(clickX - h.x, clickY - h.y) <= h.radius + 6) {
+        const order: Record<string, number> = { news: 0, trade: 1, prop_reset: 2, killzone: 3, custom: 4 };
+        const sorted = [...h.marks].sort(
+          (a, b) => (order[a.group ?? "custom"] ?? 4) - (order[b.group ?? "custom"] ?? 4),
+        );
+        setSelectedMarkCluster(sorted);
+        if (sorted[0]) {
+          onMarkClickRef.current?.(sorted[0]);
+        }
+        return;
+      }
+    }
+  }, []);
+
+
+  return {
+    cancelActiveDrawingInteraction,
+    handleContainerKeyDown,
+    handleContainerKeyUp,
+    handleContainerPointerDown,
+    handleContainerPointerMove,
+    handleContainerPointerUp,
+    handleContainerPointerLeave,
+    handleContainerContextMenu,
+    handleContainerDoubleClick,
+    handleContainerClick,
+  };
+}

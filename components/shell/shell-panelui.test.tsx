@@ -242,12 +242,12 @@ describe("App Shell PanelUI compliance", () => {
     expect(terminalCanvasSrc).toContain("useDeskChartFullscreen");
     expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
 
-    const auroraChartSrc = readFileSync(
-      join(process.cwd(), "components/charts/aurora-chart.tsx"),
+    const auroraResizeGlideSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/use-aurora-resize-glide.ts"),
       "utf8",
     );
-    expect(auroraChartSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');
-    expect(auroraChartSrc).toContain('detail.mode === "snap-crisp"');
+    expect(auroraResizeGlideSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');
+    expect(auroraResizeGlideSrc).toContain('detail.mode === "snap-crisp"');
 
     expect(deskShellSrc).not.toContain('data-shell-chrome="pinned-nav-dock-bay"');
     const railNavSrc = readFileSync(
