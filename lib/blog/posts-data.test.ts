@@ -15,10 +15,10 @@ import {
 import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
 describe("lib/blog/posts-data", () => {
-  it("contains all 42 unique archived posts with valid cover paths", () => {
-    expect(BLOG_POSTS.length).toBe(42);
+  it("contains all 43 unique archived posts with valid cover paths", () => {
+    expect(BLOG_POSTS.length).toBe(43);
     const slugs = new Set(BLOG_POSTS.map((p) => p.slug));
-    expect(slugs.size).toBe(42);
+    expect(slugs.size).toBe(43);
     for (const post of BLOG_POSTS) {
       expect(post.title.trim().length).toBeGreaterThan(0);
       if (post.coverImage) {
@@ -35,7 +35,7 @@ describe("lib/blog/posts-data", () => {
 
     expect(filterBlogPosts(BLOG_POSTS, "prop-firms", "").length).toBe(10);
     expect(filterBlogPosts(BLOG_POSTS, "trading-craft", "").length).toBe(13);
-    expect(filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "").length).toBe(6);
+    expect(filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "").length).toBe(7);
     expect(filterBlogPosts(BLOG_POSTS, "social-political-analysis", "").length).toBe(13);
 
     expect(resolveBlogCategory("prop-firms")).toBe("prop-firms");
@@ -46,7 +46,7 @@ describe("lib/blog/posts-data", () => {
 
   it("filters by category and case-insensitive search query across title/subtitle/tags/author/category/unaccented", () => {
     const tech = filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "");
-    expect(tech.length).toBe(6);
+    expect(tech.length).toBe(7);
 
     const worldModels = filterBlogPosts(BLOG_POSTS, "all", "yann lecun");
     expect(worldModels.some((p) => p.slug === "a-beginners-guide-to-world-models")).toBe(true);
