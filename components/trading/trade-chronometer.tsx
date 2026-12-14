@@ -187,6 +187,8 @@ export interface TradeChronometerProps {
   showPhase?: boolean;
   /** Tighter spacing for compact table cells or mobile rows. */
   compact?: boolean;
+  /** Plain one-line readout (`03:04:46 Intraday`) for dense headers: no dial, no capsule. */
+  inline?: boolean;
   className?: string;
 }
 
@@ -199,6 +201,7 @@ export const TradeChronometer = React.memo(function TradeChronometer({
   showOpenTime = false,
   showPhase = true,
   compact = false,
+  inline = false,
   className,
 }: TradeChronometerProps) {
   const parts = React.useMemo(
@@ -210,6 +213,57 @@ export const TradeChronometer = React.memo(function TradeChronometer({
     () => (showOpenTime && openTime ? formatToLocalDateTime(openTime, false, serverOffsetHours) : ""),
     [showOpenTime, openTime, serverOffsetHours],
   );
+
+  if (inline) {
+    if (!parts) {
+      return (
+        <span
+          data-slot="trade-chronometer"
+          data-mode={mode}
+          className={cn("font-mono tabular-nums text-muted-foreground/60", className)}
+        >
+          —
+        </span>
+      );
+    }
+    const inlineMeta = PHASE_META[parts.phase];
+    return (
+      <span
+        data-slot="trade-chronometer"
+        data-mode={mode}
+        data-phase={parts.phase}
+        title={
+          mode === "live"
+            ? locale === "vi"
+              ? `Đang giữ lệnh ${parts.formatted}`
+              : `Holding for ${parts.formatted}`
+            : locale === "vi"
+              ? `Thời gian giữ lệnh: ${parts.formatted}`
+              : `Held for ${parts.formatted}`
+        }
+        className={cn(
+          "inline-flex items-baseline gap-1.5 whitespace-nowrap font-mono tabular-nums",
+          className,
+        )}
+      >
+        <span>{parts.formatted}</span>
+        {mode === "live" && showPhase && (
+          <span
+            className={cn(
+              "font-medium",
+              parts.phase === "swing"
+                ? "text-warn"
+                : parts.phase === "intraday"
+                  ? "text-bull"
+                  : "text-muted-foreground",
+            )}
+          >
+            {inlineMeta.label}
+          </span>
+        )}
+      </span>
+    );
+  }
 
   if (!parts) {
     return (
