@@ -38,6 +38,10 @@ export interface ProprPositionActionsProps {
   account?: Mt5AccountSummary | null;
   isVi: boolean;
   compact?: boolean;
+  /** Phones: fill the row with two equal, 32px-tall touch targets; `sm+` falls back to inline compact buttons. */
+  stretch?: boolean;
+  /** Terse labels (`Edit TP/SL`, `Close`) for the two-tier position card. */
+  short?: boolean;
   onUpdated?: () => void;
 }
 
@@ -55,6 +59,8 @@ export function ProprPositionActions({
   account,
   isVi,
   compact = false,
+  stretch = false,
+  short = false,
   onUpdated,
 }: ProprPositionActionsProps) {
   const [tpSlOpen, setTpSlOpen] = useState(false);
@@ -278,7 +284,10 @@ export function ProprPositionActions({
   return (
     <>
       <div
-        className="inline-flex items-center gap-1 shrink-0"
+        className={cn(
+          "items-center gap-1 shrink-0",
+          stretch ? "flex w-full gap-2 sm:inline-flex sm:w-auto sm:gap-1" : "inline-flex",
+        )}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
       >
@@ -291,10 +300,14 @@ export function ProprPositionActions({
           className={cn(
             "h-6 px-2 gap-1 text-[10.5px] font-medium border-border/70 bg-card/70 hover:bg-card whitespace-nowrap",
             compact && "h-6 px-1.5 text-[10px]",
+            stretch && "flex-1 h-8 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
+            short && "bg-background hover:bg-muted/60",
           )}
         >
           <SlidersHorizontalIcon className="size-3 text-muted-foreground" />
-          <span>{compact ? "TP/SL" : isVi ? "Chỉnh TP / SL" : "Edit TP / SL"}</span>
+          <span>
+            {compact ? "TP/SL" : short ? (isVi ? "Sửa TP/SL" : "Edit TP/SL") : isVi ? "Chỉnh TP / SL" : "Edit TP / SL"}
+          </span>
         </Button>
 
         <Button
@@ -314,9 +327,19 @@ export function ProprPositionActions({
           className={cn(
             "h-6 px-2 text-[10.5px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 whitespace-nowrap",
             compact && "h-6 px-1.5 text-[10px]",
+            stretch && "flex-1 h-8 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
+            short && "bg-transparent",
           )}
         >
-          {closing ? "..." : compact ? (isVi ? "Đóng" : "Close") : isVi ? "Đóng vị thế" : "Close Position"}
+          {closing
+            ? "..."
+            : compact || short
+              ? isVi
+                ? "Đóng"
+                : "Close"
+              : isVi
+                ? "Đóng vị thế"
+                : "Close Position"}
         </Button>
       </div>
 

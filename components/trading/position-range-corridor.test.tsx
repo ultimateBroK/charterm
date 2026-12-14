@@ -693,8 +693,8 @@ describe("TerminalBottomDock", () => {
     expect(proprHtml).toContain("1 GOLD");
     expect(proprHtml).not.toContain("1.00L");
     expect(proprHtml).not.toContain("Vol 1.00L");
-    expect(proprHtml).toContain("Edit TP / SL");
-    expect(proprHtml).toContain("Close Position");
+    expect(proprHtml).toContain("Edit TP/SL");
+    expect(proprHtml).toContain("Close");
     expect(proprHtml).toContain("Position Value:");
 
     const mt5Html = renderToString(
@@ -735,7 +735,7 @@ describe("TerminalBottomDock", () => {
 
     expect(mt5Html).toContain("1.00L");
     expect(mt5Html).not.toContain("1 GOLD");
-    expect(mt5Html).not.toContain("Edit TP / SL");
+    expect(mt5Html).not.toContain("Edit TP/SL");
   });
 
   it("formats HistoryTradesTable open/close prices without floating point artifacts (2 decimals for XAUUSD)", () => {
