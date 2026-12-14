@@ -126,6 +126,8 @@ export interface PositionRangeCorridorProps {
   compact?: boolean;
   showEstimatedPnl?: boolean;
   fullLabels?: boolean;
+  /** `pro`: terse SL/TP anchors with estimated PnL + distance, outlined R badge, thicker rail. */
+  layout?: "default" | "pro";
   headerLead?: React.ReactNode;
   className?: string;
 }
@@ -137,6 +139,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
   compact = false,
   showEstimatedPnl = false,
   fullLabels = false,
+  layout = "default",
   headerLead,
   className,
 }: PositionRangeCorridorProps) {
@@ -240,6 +243,123 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
         ) : (
           <div className="h-1 w-full rounded-full bg-border/40" />
         )}
+      </div>
+    );
+  }
+
+  if (layout === "pro") {
+    const proTpLabel =
+      m.tpProgressPct !== null
+        ? `${Math.round(m.tpProgressPct)}% ${isVi ? "tới TP" : "to TP"}`
+        : null;
+    return (
+      <div
+        data-slot="position-corridor"
+        data-layout="pro"
+        className={cn("flex flex-col gap-2 sm:gap-2.5 min-w-0 w-full select-none", className)}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs font-mono tabular-nums leading-none">
+          <div className="min-w-0">{headerLead}</div>
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            {rLabel ? (
+              <span
+                className={cn(
+                  "px-1.5 py-1 rounded-md border font-semibold",
+                  (m.rMultiple ?? 0) >= 0
+                    ? "border-bull/45 text-bull"
+                    : "border-bear/45 text-bear",
+                )}
+              >
+                {rLabel}
+              </span>
+            ) : (
+              <span className="px-1.5 py-1 rounded-md border border-border/60 text-muted-foreground">
+                {noSlText}
+              </span>
+            )}
+            {proTpLabel ? (
+              <span
+                className={cn(
+                  "font-medium",
+                  (m.tpProgressPct ?? 0) < 0 ? "text-bear/90" : "text-foreground",
+                )}
+              >
+                {proTpLabel}
+              </span>
+            ) : (
+              <span className="text-muted-foreground/70">{openTpText}</span>
+            )}
+            {m.plannedRr !== null && (
+              <span className="text-muted-foreground/75">1:{m.plannedRr.toFixed(1)}</span>
+            )}
+          </div>
+        </div>
+
+        {m.entryRatio !== null && m.currentRatio !== null ? (
+          <CorridorBar
+            entryRatio={m.entryRatio}
+            currentRatio={m.currentRatio}
+            isFavorable={m.isFavorable}
+            hasSl={m.hasSl}
+            pro
+          />
+        ) : (
+          <div className="relative h-4 flex items-center">
+            <div className="h-[3px] w-full rounded-full bg-border/45" />
+            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-[10px] text-muted-foreground/70 tracking-wider">
+              {unbracketedText}
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-mono tabular-nums leading-none">
+          <span
+            className="inline-flex items-baseline gap-1.5 min-w-0"
+            title={
+              estSlPnl !== null
+                ? `${isVi ? "Ước tính khi chạm Cắt lỗ" : "Est. Profit/Loss at Stop Loss"}: ${formatEstimatedPnlUsd(estSlPnl)}`
+                : undefined
+            }
+          >
+            <span className={cn("font-medium", m.hasSl ? "text-bear" : "text-muted-foreground/50")}>
+              {slText} {formatPx(position.sl)}
+            </span>
+            {(estSlPnl !== null || slDistLabel) && (
+              <span className="text-muted-foreground/80">
+                ({estSlPnl !== null && formatEstimatedPnlUsd(estSlPnl)}
+                {slDistLabel && (
+                  <span className={estSlPnl !== null ? "hidden sm:inline" : undefined}>
+                    {estSlPnl !== null ? " · " : ""}
+                    {slDistLabel}
+                  </span>
+                )})
+              </span>
+            )}
+          </span>
+          <span
+            className="inline-flex items-baseline gap-1.5 min-w-0 ml-auto"
+            title={
+              estTpPnl !== null
+                ? `${isVi ? "Ước tính khi chạm Chốt lời" : "Est. Profit/Loss at Take Profit"}: ${formatEstimatedPnlUsd(estTpPnl)}`
+                : undefined
+            }
+          >
+            <span className={cn("font-medium", m.hasTp ? "text-bull" : "text-muted-foreground/50")}>
+              {tpText} {formatPx(position.tp)}
+            </span>
+            {(estTpPnl !== null || tpDistLabel) && (
+              <span className="text-muted-foreground/80">
+                ({estTpPnl !== null && formatEstimatedPnlUsd(estTpPnl)}
+                {tpDistLabel && (
+                  <span className={estTpPnl !== null ? "hidden sm:inline" : undefined}>
+                    {estTpPnl !== null ? " · " : ""}
+                    {tpDistLabel}
+                  </span>
+                )})
+              </span>
+            )}
+          </span>
+        </div>
       </div>
     );
   }
@@ -397,12 +517,14 @@ function CorridorBar({
   isFavorable,
   hasSl,
   compact = false,
+  pro = false,
 }: {
   entryRatio: number;
   currentRatio: number;
   isFavorable: boolean;
   hasSl: boolean;
   compact?: boolean;
+  pro?: boolean;
 }) {
   const fillLeft = Math.min(entryRatio, currentRatio) * 100;
   const fillWidth = Math.max(0.8, Math.abs(currentRatio - entryRatio) * 100);
@@ -413,7 +535,7 @@ function CorridorBar({
     <div
       className={cn(
         "relative w-full flex items-center",
-        compact ? "h-2" : "h-2.5",
+        pro ? "h-4" : compact ? "h-2" : "h-2.5",
       )}
       aria-hidden="true"
     >
@@ -421,7 +543,7 @@ function CorridorBar({
       <div
         className={cn(
           "relative w-full rounded-full overflow-hidden bg-muted/55 border border-border/40",
-          compact ? "h-[4px]" : "h-[5px]",
+          pro ? "h-[6px] bg-background/60" : compact ? "h-[4px]" : "h-[5px]",
         )}
       >
         {/* Subtle risk zone tint left of entry when SL exists */}
@@ -436,7 +558,7 @@ function CorridorBar({
         <div
           className={cn(
             "absolute inset-y-0 transition-[left,width] duration-300 ease-out",
-            isFavorable ? "bg-bull/80" : "bg-bear/85",
+            isFavorable ? (pro ? "bg-bull" : "bg-bull/80") : "bg-bear/85",
           )}
           style={{
             left: `${fillLeft}%`,
@@ -449,7 +571,7 @@ function CorridorBar({
       <span
         className={cn(
           "absolute -translate-x-1/2 rounded-full bg-foreground/70 pointer-events-none",
-          compact ? "w-[1.5px] h-2" : "w-[1.5px] h-2.5",
+          pro ? "w-[2px] h-4 bg-foreground" : compact ? "w-[1.5px] h-2" : "w-[1.5px] h-2.5",
         )}
         style={{ left: `${entryPct}%` }}
       />
@@ -458,7 +580,7 @@ function CorridorBar({
       <span
         className={cn(
           "absolute -translate-x-1/2 rounded-full border border-background pointer-events-none transition-[left] duration-300 ease-out",
-          compact ? "size-2" : "size-2.5",
+          pro ? "size-3.5 border-2" : compact ? "size-2" : "size-2.5",
           isFavorable
             ? "bg-bull shadow-[0_0_6px_color-mix(in_oklab,var(--bull)_65%,transparent)]"
             : "bg-bear shadow-[0_0_6px_color-mix(in_oklab,var(--bear)_65%,transparent)]",
