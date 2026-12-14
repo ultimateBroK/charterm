@@ -35,7 +35,7 @@ import {
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
 import { toUnixSeconds } from "@/lib/forex/candle";
-import { computePivotPoints } from "@/lib/forex/indicators/pivot-points";
+import { computePivotPoints, resolvePivotAnchor } from "@/lib/forex/indicators/pivot-points";
 import {
   buildOrbChartIndicator,
   type OrbIndicatorStats,
@@ -375,7 +375,11 @@ export function useTerminalAnnotations({
     const earliestHistSec =
       existingHistory.length > 0 ? toUnixSeconds(existingHistory[0]!.startTs) : Infinity;
 
-    if (!customPivotParams && earliestCandleSec >= earliestHistSec - 60) {
+    const resolvedAnchor = resolvePivotAnchor(timeframe, anchor);
+    // Server pivot built for another anchor/method (stale source or TF) must never be mixed with client segments.
+    const baseMismatch = basePivot.anchor !== resolvedAnchor || basePivot.method !== method;
+
+    if (!customPivotParams && !baseMismatch && earliestCandleSec >= earliestHistSec - 60) {
       return basePivot;
     }
 
@@ -401,7 +405,7 @@ export function useTerminalAnnotations({
     if (!fullPivot) {
       return basePivot;
     }
-    if (customPivotParams) {
+    if (customPivotParams || baseMismatch) {
       return fullPivot;
     }
     if (!fullPivot.history || fullPivot.history.length === 0) {

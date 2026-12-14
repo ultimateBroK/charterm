@@ -117,18 +117,21 @@ pub struct DeskSeriesIndicators {
     pub suite: DeskIndicatorSuite,
 }
 
+/// Mirrors `resolvePivotAnchor` (lib/forex/indicators/pivot-points.ts) / Pine Auto:
+/// <=15m -> daily, other intraday -> weekly, d1 -> monthly.
 fn auto_pivot_anchor(timeframe: &str) -> &'static str {
     match timeframe {
-        "m1" | "m2" | "m3" | "m5" | "m10" | "m15" | "m30" | "m45" | "h1" | "h2" | "h3" | "h4" => {
-            "daily"
-        }
-        "h8" | "h12" | "d1" => "weekly",
+        "m1" | "m2" | "m3" | "m5" | "m10" | "m15" => "daily",
+        "m30" | "m45" | "h1" | "h2" | "h3" | "h4" => "weekly",
         _ => "monthly",
     }
 }
 
+/// Period key with the same +2h session shift as the TS `dayKey`/`weekKey`/`monthKey`
+/// (22:00 UTC = NY 17:00 close rolls into the next period), so server and client
+/// pivot segments share identical `periodKey` values.
 fn period_key_for_ts(ts_ms: i64, anchor: &str) -> String {
-    let Some(dt) = DateTime::from_timestamp_millis(ts_ms) else {
+    let Some(dt) = DateTime::from_timestamp_millis(ts_ms + 2 * 3_600_000) else {
         return "unknown".to_string();
     };
     match anchor {
