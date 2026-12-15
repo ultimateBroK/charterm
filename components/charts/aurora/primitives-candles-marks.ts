@@ -368,8 +368,12 @@ export function renderTimelineMarks(
   // 2. Map marks to screen X and filter visible
   type PositionedMark = { mark: TimelineMark; x: number };
   const visible: PositionedMark[] = [];
+  const hasTimes = times.length > 0;
+  const minVisTime = hasTimes ? logicalToTime(viewport.logicalRange.from - 4, times) : -Infinity;
+  const maxVisTime = hasTimes ? logicalToTime(viewport.logicalRange.to + 4, times) : Infinity;
   for (const m of marks) {
     const timeSec = toUnixSeconds(m.time);
+    if (hasTimes && (timeSec < minVisTime || timeSec > maxVisTime)) continue;
     const logical = timeToLogical(timeSec, times);
     const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
     if (x >= -24 && x <= plotWidth + 24) {

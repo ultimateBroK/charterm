@@ -481,7 +481,12 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       sCtx.scale(dpr, dpr);
       const clearW = Math.max(vp.dimensions.width, dimensionsRef.current.width, backingSizeRef.current.w);
       const clearH = Math.max(vp.dimensions.height, dimensionsRef.current.height, backingSizeRef.current.h);
-      sCtx.clearRect(0, 0, clearW, clearH);
+      const pw = Math.floor(vp.dimensions.plotWidth);
+      const clearTop = Math.floor(
+        Math.max(vp.dimensions.plotHeight, vp.dimensions.height - vp.dimensions.timeScaleHeight),
+      );
+      sCtx.clearRect(pw, 0, clearW - pw, clearH);
+      sCtx.clearRect(0, clearTop, pw, clearH - clearTop);
 
       const lastCandle = resolveLiveMarketCandle(bufferRef.current, layout.count, currentRawCandles);
       const lastPrice = lastCandle ? lastCandle.close : null;

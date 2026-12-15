@@ -471,6 +471,7 @@ export class HUDController {
     mainPlotHeight?: number,
     segments?: TradingSegment[],
     occupiedRects?: readonly LabelRect[],
+    fastPass = false,
   ): void {
     const { plotWidth, plotHeight } = viewport.dimensions;
     const activeMainH = mainPlotHeight ?? plotHeight;
@@ -523,8 +524,9 @@ export class HUDController {
       }
     }
 
-    // 2. Interactive Zone Hover Highlight (OB / Breaker / Killzone)
+    // 2. Interactive Zone Hover Highlight (OB / Breaker / Killzone) — skipped during active zoom/pan
     if (
+      !fastPass &&
       boxes &&
       boxes.length > 0 &&
       this.hoverLogical != null &&
@@ -667,8 +669,9 @@ export class HUDController {
       }
     }
 
-    // 2.5 Hover-to-Reveal for closed history trade segments
+    // 2.5 Hover-to-Reveal for closed history trade segments — skipped during active zoom/pan
     if (
+      !fastPass &&
       segments &&
       segments.length > 0 &&
       this.crosshairX != null &&

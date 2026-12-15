@@ -150,11 +150,12 @@ void main() {
     vec2 wickCenter = vec2(centerX, (yHigh + yLow) * 0.5);
     vec2 wickHalf = vec2(wickPx * 0.5, max(0.5, (yLow - yHigh) * 0.5));
 
-    // Bounding box of instance in physical px (covering both wick and body with 2px AA margin)
-    float minX = centerX - max(bodyHalf.x, wickHalf.x) - 2.0;
-    float maxX = centerX + max(bodyHalf.x, wickHalf.x) + 2.0;
-    float minY = min(yHigh, yBodyTop) - 2.0;
-    float maxY = max(yLow, yBodyBottom) + 2.0;
+    // Bounding box of instance in physical px (tighter AA margin when zoomed out to cut fragment overdraw)
+    float aaMargin = (bodyPx <= 2.0 && wickPx <= 1.5) ? 0.85 : 2.0;
+    float minX = centerX - max(bodyHalf.x, wickHalf.x) - aaMargin;
+    float maxX = centerX + max(bodyHalf.x, wickHalf.x) + aaMargin;
+    float minY = min(yHigh, yBodyTop) - aaMargin;
+    float maxY = max(yLow, yBodyBottom) + aaMargin;
 
     // Map aQuad [-1, 1] to bounding box
     float pxX = mix(minX, maxX, (aQuad.x + 1.0) * 0.5);

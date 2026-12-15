@@ -640,8 +640,10 @@ export function useAuroraEngineSetup(
           setIsManualYScale((prev) => (prev === manualY ? prev : manualY));
 
           // Infinite history scroll trigger: when user pans close to earliest candle (left edge)
+          // Defer during active zoom easing so network backfill & indicator recomputation never stall 120Hz+ zoom frames.
           if (
             vp.logicalRange.from < 25 &&
+            !controller.isZoomingActive() &&
             onLoadOlderCandlesRef.current &&
             !isLoadingOlderRef.current &&
             Date.now() - lastLoadOlderRequestTimeRef.current > 1500

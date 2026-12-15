@@ -55,6 +55,13 @@ export function renderLines(
     const [startIdx, endIdx] = findTimeBounds(line.data, fromTime, toTime);
     if (startIdx > endIdx) continue;
 
+    // O(1) index-alignment offset hint when line timestamps align with the candle buffer
+    let idxOffset = 0;
+    const firstPt = line.data[startIdx];
+    if (firstPt && Number.isFinite(firstPt.time)) {
+      idxOffset = Math.round(timeToLogical(firstPt.time, times)) - startIdx;
+    }
+
     ctx.save();
     ctx.strokeStyle = line.color;
     ctx.lineWidth = line.lineWidth ?? 1.5;
@@ -68,23 +75,98 @@ export function renderLines(
 
     ctx.beginPath();
     let started = false;
+    const visiblePts = endIdx - startIdx + 1;
+    const maxVertices = Math.max(200, Math.ceil(plotWidth * (options?.fastPass ? 1 : 2)));
 
-    for (let i = startIdx; i <= endIdx; i++) {
-      const pt = line.data[i];
-      if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
-        started = false;
-        continue;
-      }
-      const logical = timeToLogical(pt.time, times);
-      const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-      const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
+    if (visiblePts <= maxVertices) {
+      for (let i = startIdx; i <= endIdx; i++) {
+        const pt = line.data[i];
+        if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
+          started = false;
+          continue;
+        }
+        const hintIdx = i + idxOffset;
+        const logical =
+          hintIdx >= 0 && hintIdx < times.length && times[hintIdx] === pt.time
+            ? hintIdx
+            : timeToLogical(pt.time, times);
+        const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+        const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
 
-      if (!started) {
-        ctx.moveTo(x, y);
-        started = true;
-      } else {
-        ctx.lineTo(x, y);
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
       }
+    } else {
+      // Column min/max downsampling keeps zoomed-out indicator lines crisp & sub-millisecond
+      const bucketPx = options?.fastPass ? 1.0 : 0.5;
+      let curBucket = -Infinity;
+      let minX = 0;
+      let minY = 0;
+      let minI = -1;
+      let maxX = 0;
+      let maxY = 0;
+      let maxI = -1;
+
+      const emit = (x: number, y: number) => {
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      };
+
+      const flushBucket = () => {
+        if (minI === -1) return;
+        if (minI === maxI) {
+          emit(minX, minY);
+        } else if (minI < maxI) {
+          emit(minX, minY);
+          emit(maxX, maxY);
+        } else {
+          emit(maxX, maxY);
+          emit(minX, minY);
+        }
+        minI = -1;
+        maxI = -1;
+      };
+
+      for (let i = startIdx; i <= endIdx; i++) {
+        const pt = line.data[i];
+        if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
+          flushBucket();
+          curBucket = -Infinity;
+          started = false;
+          continue;
+        }
+        const hintIdx = i + idxOffset;
+        const logical =
+          hintIdx >= 0 && hintIdx < times.length && times[hintIdx] === pt.time
+            ? hintIdx
+            : timeToLogical(pt.time, times);
+        const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+        const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
+        const bucket = Math.floor(x / bucketPx);
+        if (bucket !== curBucket) {
+          flushBucket();
+          curBucket = bucket;
+        }
+        if (minI === -1 || y < minY) {
+          minX = x;
+          minY = y;
+          minI = i;
+        }
+        if (maxI === -1 || y > maxY) {
+          maxX = x;
+          maxY = y;
+          maxI = i;
+        }
+      }
+      flushBucket();
     }
 
     if (!options?.fastPass && (!line.lineStyle || line.lineStyle === 0)) {

@@ -279,7 +279,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     if (!window.matchMedia?.("(min-width: 640px)").matches) return;
     notifyChartLayoutGlide({
       axis: "x",
-      deltaPx: drawingToolbarOpen ? -34 : 34,
+      deltaPx: drawingToolbarOpen ? -46 : 46,
       durationMs: 220,
       mode: "resize-track",
     });

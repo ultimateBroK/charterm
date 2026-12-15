@@ -81,11 +81,13 @@ interface QueuedLabel extends LabelRect {
 let frameQueue: QueuedLabel[] | null = null;
 let reservedRects: LabelRect[] = [];
 let lastPlacedLabelRects: LabelRect[] = [];
+let frameFastPass = false;
 
 /** Start collecting labels for the current frame. */
-export function beginLabelFrame(): void {
+export function beginLabelFrame(fastPass = false): void {
   frameQueue = [];
   reservedRects = [];
+  frameFastPass = fastPass;
 }
 
 /** Snapshot of placed label rectangles from the most recent flushed frame. */
@@ -140,8 +142,10 @@ function overlaps(a: LabelRect, b: LabelRect, gap: number): boolean {
 export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, plotHeight: number): number {
   const queue = frameQueue;
   const reserved = reservedRects;
+  const fastPass = frameFastPass;
   frameQueue = null;
   reservedRects = [];
+  frameFastPass = false;
   if (!queue || queue.length === 0) {
     lastPlacedLabelRects = [];
     return 0;
@@ -154,6 +158,7 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
   const placed: LabelRect[] = [...reserved];
   const placedLabelsOnly: LabelRect[] = [];
   let dropped = 0;
+  const skipNudgeSearch = fastPass && queue.length > 24;
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, plotWidth, plotHeight);
@@ -164,7 +169,7 @@ export function flushLabels(ctx: CanvasRenderingContext2D, plotWidth: number, pl
     const gap = Math.max(2, label.gap ?? 2);
 
     if (placed.some((p) => overlaps(p, resolvedRect, gap))) {
-      if (!label.nudge) {
+      if (!label.nudge || skipNudgeSearch) {
         dropped++;
         continue;
       }
@@ -289,7 +294,7 @@ export function drawFlatLabel(
     ctx.beginPath();
     safeRoundRect(ctx, ix, iy, w, h, LABEL_RADIUS);
     ctx.fill();
-    if (typeof ctx.createLinearGradient === "function") {
+    if (!frameFastPass && typeof ctx.createLinearGradient === "function") {
       const sheenGrad = ctx.createLinearGradient(ix, iy, ix, iy + h);
       if (sheenGrad && typeof sheenGrad.addColorStop === "function") {
         const bgStr = typeof style.background === "string" ? style.background : "";

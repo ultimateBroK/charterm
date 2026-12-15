@@ -115,8 +115,15 @@ export function colorToRgba(color: string, alpha: number): string {
   return result;
 }
 
+const DARK_SURFACE_CACHE_MAX = 256;
+const darkSurfaceCache = new Map<string, boolean>();
+
 export function isDarkSurfaceColor(color: string, fallback: boolean): boolean {
   const trimmed = color.trim();
+  const cacheKey = `${trimmed}\0${fallback ? 1 : 0}`;
+  const cached = darkSurfaceCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+
   let r: number | null = null;
   let g: number | null = null;
   let b: number | null = null;
@@ -148,10 +155,16 @@ export function isDarkSurfaceColor(color: string, fallback: boolean): boolean {
     }
   }
 
-  if (r == null || g == null || b == null || !Number.isFinite(a) || a < 0.35) {
-    return fallback;
+  const result =
+    r == null || g == null || b == null || !Number.isFinite(a) || a < 0.35
+      ? fallback
+      : 0.299 * r + 0.587 * g + 0.114 * b < 140;
+
+  if (darkSurfaceCache.size >= DARK_SURFACE_CACHE_MAX) {
+    darkSurfaceCache.clear();
   }
-  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+  darkSurfaceCache.set(cacheKey, result);
+  return result;
 }
 /**
  * Draws an arrowhead pointing from (fromX, fromY) to (toX, toY).
@@ -187,6 +200,7 @@ export function renderGrid(
   priceTicks: number[],
   timeTicks: Array<{ logical: number; text: string; isDayBoundary?: boolean }>,
   mainPlotHeight: number,
+  options?: { fastPass?: boolean },
 ): void {
   if (theme.showGrid === false) return;
   const { plotWidth } = viewport.dimensions;
@@ -244,8 +258,8 @@ export function renderGrid(
     ctx.setLineDash([]);
   }
 
-  // Telemetry intersection cross-ticks (+) at major grid nodes
-  if (visibleXs.length > 0 && visibleYs.length > 0) {
+  // Telemetry intersection cross-ticks (+) at major grid nodes (skipped mid-motion for higher 120Hz+ FPS)
+  if (!options?.fastPass && visibleXs.length > 0 && visibleYs.length > 0) {
     ctx.strokeStyle = theme.gridCross ?? (theme.isDark !== false ? "rgba(255, 255, 255, 0.085)" : "rgba(100, 116, 139, 0.22)");
     ctx.beginPath();
     const arm = 2.5;

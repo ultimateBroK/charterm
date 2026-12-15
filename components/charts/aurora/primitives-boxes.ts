@@ -1,5 +1,6 @@
 import {
   logicalToScreenX,
+  logicalToTime,
   priceToScreenY,
   safeRoundRect,
   snap,
@@ -254,6 +255,10 @@ export function renderBoxes(
   const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
   const { lastCandleX, marginLeftX, rightMarginPx } = computeRightMarginBounds(times, viewport);
 
+  const hasTimes = times.length > 0;
+  const minVisTime = hasTimes ? logicalToTime(viewport.logicalRange.from - 4, times) : -Infinity;
+  const maxVisTime = hasTimes ? logicalToTime(viewport.logicalRange.to + 4, times) : Infinity;
+
   ctx.save();
   // Clip strictly to main plot area
   ctx.beginPath();
@@ -261,6 +266,22 @@ export function renderBoxes(
   ctx.clip();
 
   for (const b of boxes) {
+    if (
+      hasTimes &&
+      !b.channel &&
+      !b.isLiveHalt &&
+      b.startBarIndex == null &&
+      b.endBarIndex == null &&
+      b.startTime != null &&
+      b.endTime != null
+    ) {
+      const tMin = Math.min(b.startTime, b.endTime);
+      const tMax = Math.max(b.startTime, b.endTime);
+      if (!b.extendLeft && !b.extendRight && (tMax < minVisTime || tMin > maxVisTime)) continue;
+      if (!b.extendLeft && b.extendRight && tMin > maxVisTime) continue;
+      if (b.extendLeft && !b.extendRight && tMax < minVisTime) continue;
+    }
+
     if (b.kind === "session") {
       renderSessionBox(ctx, b, viewport, times, mainPlotHeight, plotWidth, pass, isDark, isZoomedOut, fastPass);
       continue;

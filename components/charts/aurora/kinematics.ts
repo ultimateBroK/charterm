@@ -36,6 +36,11 @@ export class GestureKinematicsController {
   private candleData: Float32Array = new Float32Array(0);
   private candleCount: number = 0;
   private candleStride: number = 8;
+  private readonly priceBlockSize: number = 64;
+  private priceBlockHighs: Float32Array = new Float32Array(0);
+  private priceBlockLows: Float32Array = new Float32Array(0);
+  private priceBlockCount: number = 0;
+  private priceBlocksDirty: boolean = true;
 
   // Kinematic state
   private isDragging: boolean = false;
@@ -126,6 +131,10 @@ export class GestureKinematicsController {
     return this.isDragging || this.isScalingPrice || this.isScalingTime;
   }
 
+  public isZoomingActive(): boolean {
+    return this.isZooming;
+  }
+
   public isInteracting(): boolean {
     return (
       this.isDragging ||
@@ -177,9 +186,21 @@ export class GestureKinematicsController {
   }
 
   public setCandleData(data: Float32Array, count: number, stride: number = 8): void {
+    const sameBuffer =
+      !this.priceBlocksDirty &&
+      data === this.candleData &&
+      count === this.candleCount &&
+      stride === this.candleStride &&
+      this.priceBlockCount > 0;
+
     this.candleData = data;
     this.candleCount = count;
     this.candleStride = stride;
+    if (sameBuffer) {
+      this.refreshLastPriceBlock();
+    } else {
+      this.priceBlocksDirty = true;
+    }
     this.updateTargetPriceRange();
     this.needsRender = true;
     this.wakeUp();
@@ -813,6 +834,9 @@ export class GestureKinematicsController {
     const currentSpan = this.logicalRange.to - this.logicalRange.from;
     const targetSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
     const newSpan = Math.max(6, Math.min(3000, targetSpan * factor));
+    if (Math.abs(newSpan - targetSpan) <= 1e-6) {
+      return;
+    }
 
     const anchorRatio = mouseX / plotWidth;
     // Pin exact bar currently under the cursor so rapid zooms never drift sideways
@@ -839,6 +863,132 @@ export class GestureKinematicsController {
     this.needsRender = true;
     this.wakeUp();
   };
+
+  private rebuildPriceBlocks(): void {
+    const count = this.candleCount;
+    const stride = this.candleStride;
+    const data = this.candleData;
+    const blockSize = this.priceBlockSize;
+    const neededBlocks = Math.ceil(count / blockSize);
+    if (this.priceBlockHighs.length < neededBlocks) {
+      this.priceBlockHighs = new Float32Array(neededBlocks);
+      this.priceBlockLows = new Float32Array(neededBlocks);
+    }
+    for (let b = 0; b < neededBlocks; b++) {
+      const start = b * blockSize;
+      const end = Math.min(count, start + blockSize);
+      let bHigh = -Infinity;
+      let bLow = Infinity;
+      for (let i = start; i < end; i++) {
+        const high = data[i * stride + 3]!;
+        const low = data[i * stride + 4]!;
+        if (high > bHigh) bHigh = high;
+        if (low < bLow) bLow = low;
+      }
+      this.priceBlockHighs[b] = bHigh;
+      this.priceBlockLows[b] = bLow;
+    }
+    this.priceBlockCount = neededBlocks;
+    this.priceBlocksDirty = false;
+  }
+
+  private refreshLastPriceBlock(): void {
+    if (this.candleCount === 0 || this.priceBlockCount === 0) return;
+    const b = this.priceBlockCount - 1;
+    const start = b * this.priceBlockSize;
+    const end = this.candleCount;
+    let bHigh = -Infinity;
+    let bLow = Infinity;
+    for (let i = start; i < end; i++) {
+      const high = this.candleData[i * this.candleStride + 3]!;
+      const low = this.candleData[i * this.candleStride + 4]!;
+      if (high > bHigh) bHigh = high;
+      if (low < bLow) bLow = low;
+    }
+    this.priceBlockHighs[b] = bHigh;
+    this.priceBlockLows[b] = bLow;
+  }
+
+  private computeVisiblePriceRange(
+    range: LogicalRange,
+    margins: { top: number; bottom: number },
+  ): PriceRange {
+    const count = this.candleCount;
+    if (count < 128) {
+      return calculateVisiblePriceRange(
+        this.candleData,
+        count,
+        this.candleStride,
+        range,
+        margins,
+      );
+    }
+    if (this.priceBlocksDirty) {
+      this.rebuildPriceBlocks();
+    }
+    const startIdx = Math.max(0, Math.floor(range.from));
+    const endIdx = Math.min(count - 1, Math.ceil(range.to));
+    if (startIdx > endIdx) {
+      return calculateVisiblePriceRange(
+        this.candleData,
+        count,
+        this.candleStride,
+        range,
+        margins,
+      );
+    }
+
+    const blockSize = this.priceBlockSize;
+    const stride = this.candleStride;
+    const data = this.candleData;
+    const firstFullBlock = Math.ceil(startIdx / blockSize);
+    const lastFullBlock = Math.floor((endIdx + 1) / blockSize) - 1;
+
+    let minLow = Infinity;
+    let maxHigh = -Infinity;
+
+    if (firstFullBlock <= lastFullBlock) {
+      const headEnd = firstFullBlock * blockSize;
+      for (let i = startIdx; i < headEnd; i++) {
+        const high = data[i * stride + 3]!;
+        const low = data[i * stride + 4]!;
+        if (high > maxHigh) maxHigh = high;
+        if (low < minLow) minLow = low;
+      }
+      for (let b = firstFullBlock; b <= lastFullBlock; b++) {
+        const bHigh = this.priceBlockHighs[b]!;
+        const bLow = this.priceBlockLows[b]!;
+        if (bHigh > maxHigh) maxHigh = bHigh;
+        if (bLow < minLow) minLow = bLow;
+      }
+      const tailStart = (lastFullBlock + 1) * blockSize;
+      for (let i = tailStart; i <= endIdx; i++) {
+        const high = data[i * stride + 3]!;
+        const low = data[i * stride + 4]!;
+        if (high > maxHigh) maxHigh = high;
+        if (low < minLow) minLow = low;
+      }
+    } else {
+      for (let i = startIdx; i <= endIdx; i++) {
+        const high = data[i * stride + 3]!;
+        const low = data[i * stride + 4]!;
+        if (high > maxHigh) maxHigh = high;
+        if (low < minLow) minLow = low;
+      }
+    }
+
+    if (!Number.isFinite(minLow) || !Number.isFinite(maxHigh) || minLow > maxHigh) {
+      minLow = 0;
+      maxHigh = 100;
+    }
+
+    const diff = maxHigh - minLow;
+    const padding = diff === 0 ? (maxHigh !== 0 ? Math.abs(maxHigh) * 0.02 : 1) : diff;
+    return {
+      min: minLow - padding * margins.bottom,
+      max: maxHigh + padding * margins.top,
+    };
+  }
   private applyManualPriceZoom(range: PriceRange): PriceRange {
     if (this.manualPriceZoom === 1 && this.manualPriceOffset === 0) return range;
     const mid = (range.min + range.max) / 2;
@@ -865,13 +1015,7 @@ export class GestureKinematicsController {
     if (!this.config.autoScaleEasing) {
       this.priceRange = this.applyScaleFlags(
         this.applyManualPriceZoom(
-          calculateVisiblePriceRange(
-            this.candleData,
-            this.candleCount,
-            this.candleStride,
-            this.logicalRange,
-            margins,
-          ),
+          this.computeVisiblePriceRange(this.logicalRange, margins),
         ),
       );
       this.targetPriceRange = { ...this.priceRange };
@@ -880,13 +1024,7 @@ export class GestureKinematicsController {
 
     this.targetPriceRange = this.applyScaleFlags(
       this.applyManualPriceZoom(
-        calculateVisiblePriceRange(
-          this.candleData,
-          this.candleCount,
-          this.candleStride,
-          this.targetLogicalRange,
-          margins,
-        ),
+        this.computeVisiblePriceRange(this.targetLogicalRange, margins),
       ),
     );
 

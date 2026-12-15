@@ -359,6 +359,7 @@ export function useAuroraRenderLoop(
               sharedPriceTicks.map((t) => t.price),
               sharedTimeTicks,
               totalPlotH,
+              { fastPass: isFastPass },
             );
           }
 
@@ -425,7 +426,7 @@ export function useAuroraRenderLoop(
         }
 
         // Labels from every renderer are queued, then collision-resolved in one flush
-        beginLabelFrame();
+        beginLabelFrame(isFastPass);
         // Tier 9: protect top-left OHLC HUD and bottom timeline rail
         reserveLabelRect({
           x: 4,
@@ -550,7 +551,16 @@ export function useAuroraRenderLoop(
         if (ctx) {
           ctx.save();
           ctx.scale(canvasDpr, canvasDpr);
-          ctx.clearRect(0, 0, clearW, clearH);
+          if (fullClear) {
+            ctx.clearRect(0, 0, clearW, clearH);
+          } else {
+            const pw = Math.floor(vp.dimensions.plotWidth);
+            const clearTop = Math.floor(
+              Math.max(vp.dimensions.plotHeight, vp.dimensions.height - vp.dimensions.timeScaleHeight),
+            );
+            ctx.clearRect(pw, 0, clearW - pw, clearH);
+            ctx.clearRect(0, clearTop, pw, clearH - clearTop);
+          }
 
           const lastCandle = resolveLiveMarketCandle(buffer, layout.count, rawCandles);
           const lastPrice = lastCandle ? lastCandle.close : null;
@@ -668,21 +678,31 @@ export function useAuroraRenderLoop(
               totalPlotH,
               frameSegments,
               placedLabelRectsRef.current,
+              isFastPass,
             );
-            renderDrawingHud(ctx, {
-              viewport: vp,
-              times: layout.times,
-              plotHeight: totalPlotH,
-              decimals,
-              theme,
-              drawings: currentDrawings,
-              selectedDrawingId: currentSelectedId,
-              liveDragDrawing: activeDrag,
-              hoveredDrawing: currentHovered,
-              draft: currentDraft,
-              measurePreview: currentMeasure,
-              snapIndicator: currentSnap,
-            });
+            if (
+              currentDrawings.length > 0 ||
+              activeDrag ||
+              currentHovered ||
+              currentDraft ||
+              currentMeasure ||
+              currentSnap
+            ) {
+              renderDrawingHud(ctx, {
+                viewport: vp,
+                times: layout.times,
+                plotHeight: totalPlotH,
+                decimals,
+                theme,
+                drawings: currentDrawings,
+                selectedDrawingId: currentSelectedId,
+                liveDragDrawing: activeDrag,
+                hoveredDrawing: currentHovered,
+                draft: currentDraft,
+                measurePreview: currentMeasure,
+                snapIndicator: currentSnap,
+              });
+            }
             lastHudKeyRef.current = hudKey;
             lastHudRefsRef.current = {
               drawings: currentDrawings,
@@ -859,20 +879,29 @@ export function useAuroraRenderLoop(
         frameSegments,
         placedLabelRectsRef.current,
       );
-      renderDrawingHud(ctx, {
-        viewport: vp,
-        times: layout.times,
-        plotHeight: totalPlotH,
-        decimals: currentDecimals,
-        theme: currentTheme,
-        drawings: visibleDrawingsRef.current,
-        selectedDrawingId: selectedDrawingIdRef.current,
-        liveDragDrawing: activeDrag,
-        hoveredDrawing: hoveredDrawingRef.current,
-        draft: draftRef.current,
-        measurePreview: measurePreviewRef.current,
-        snapIndicator: snapIndicatorRef.current,
-      });
+      if (
+        visibleDrawingsRef.current.length > 0 ||
+        activeDrag ||
+        hoveredDrawingRef.current ||
+        draftRef.current ||
+        measurePreviewRef.current ||
+        snapIndicatorRef.current
+      ) {
+        renderDrawingHud(ctx, {
+          viewport: vp,
+          times: layout.times,
+          plotHeight: totalPlotH,
+          decimals: currentDecimals,
+          theme: currentTheme,
+          drawings: visibleDrawingsRef.current,
+          selectedDrawingId: selectedDrawingIdRef.current,
+          liveDragDrawing: activeDrag,
+          hoveredDrawing: hoveredDrawingRef.current,
+          draft: draftRef.current,
+          measurePreview: measurePreviewRef.current,
+          snapIndicator: snapIndicatorRef.current,
+        });
+      }
       ctx.restore();
     }
 

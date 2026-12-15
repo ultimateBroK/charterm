@@ -563,5 +563,76 @@ describe("Performance Benchmark Suite", () => {
       expect(priceSum).toBeGreaterThan(0);
       expect(dragElapsed / 240).toBeLessThan(0.05);
     });
+
+    it("downsamples zoomed-out 3,000-bar indicator lines & generates multi-timeframe ticks under 0.6ms", () => {
+      const count = 3000;
+      const baseSec = 1700000000;
+
+      // 1. Multi-timeframe generateTimeTicks across M1, M15, H1, H4, D1 with 3,000 visible bars
+      for (const stepSec of [60, 900, 3600, 14400, 86400]) {
+        const tfTimes = new Float64Array(count);
+        for (let i = 0; i < count; i++) {
+          tfTimes[i] = baseSec + i * stepSec;
+        }
+        generateTimeTicks({ from: 0, to: count - 1 }, tfTimes, 1400);
+        const iters = 20;
+        const t0 = performance.now();
+        let lastCount = 0;
+        for (let i = 0; i < iters; i++) {
+          lastCount = generateTimeTicks({ from: i, to: count - 1 - i }, tfTimes, 1400).length;
+        }
+        const avgMs = (performance.now() - t0) / iters;
+        expect(lastCount).toBeGreaterThan(2);
+        expect(avgMs).toBeLessThan(0.6);
+      }
+
+      // 2. LOD downsampling caps Canvas2D lineTo calls when 3,000 bars are visible on 900px plotWidth
+      const times = new Float64Array(count);
+      const lineData: Array<{ time: number; value: number }> = new Array(count);
+      for (let i = 0; i < count; i++) {
+        const t = baseSec + i * 900;
+        times[i] = t;
+        lineData[i] = { time: t, value: 2000 + Math.sin(i * 0.2) * 15 };
+      }
+      const line: TradingLine = { id: "lod-line", color: "#38bdf8", data: lineData };
+      const viewport: ViewportState = {
+        logicalRange: { from: 0, to: count - 1 },
+        priceRange: { min: 1975, max: 2025 },
+        targetPriceRange: { min: 1975, max: 2025 },
+        dimensions: {
+          width: 966,
+          height: 500,
+          plotWidth: 900,
+          plotHeight: 478,
+          dpr: 1,
+          priceScaleWidth: 66,
+          timeScaleHeight: 22,
+        },
+        subPanes: [],
+      };
+      let drawPoints = 0;
+      const mockCtx = {
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        rect: () => {},
+        clip: () => {},
+        strokeStyle: "",
+        lineWidth: 1,
+        setLineDash: () => {},
+        moveTo: () => {
+          drawPoints++;
+        },
+        lineTo: () => {
+          drawPoints++;
+        },
+        stroke: () => {},
+      } as unknown as CanvasRenderingContext2D;
+
+      renderLines(mockCtx, [line], viewport, times, 478, { fastPass: true });
+      // Without LOD this emitted 3,000+ points; with 1px column extrema LOD during fastPass it stays <= 1,802 points
+      expect(drawPoints).toBeLessThan(1900);
+      expect(drawPoints).toBeGreaterThan(400);
+    });
   });
 });

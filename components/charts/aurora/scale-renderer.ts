@@ -242,18 +242,14 @@ export function generateTimeTicks(
   let prevDay = -1;
   let prevBucket = -1;
   let curDayMidnightSec = -1;
-  let curDayEndSec = -1;
-  let lastDayTickMs = -Infinity;
+  let curDaySafeEndSec = -1;
+  let lastDayTickNum = -Infinity;
   let lastMonthTickIdx = -Infinity;
 
-  // Reuse single Date instances to eliminate per-bar Date & string allocations
+  // Reuse single Date instance; compute local midnight via clock fields (avoids slow Date.setHours ICU lookups)
   const d = new Date(0);
-  const scratchDay = new Date(0);
-  const getDayMidnightSec = (y: number, m: number, day: number): number => {
-    scratchDay.setFullYear(y, m, day);
-    scratchDay.setHours(0, 0, 0, 0);
-    return Math.floor(scratchDay.getTime() / 1000);
-  };
+  const localMidnightFromDate = (sec: number, dt: Date): number =>
+    sec - (dt.getHours() * 3600 + dt.getMinutes() * 60 + dt.getSeconds());
 
   // Seed previous bar's calendar fields when firstIdx > 0 so bar[firstIdx] accurately detects day/month/year transitions
   if (firstIdx > 0 && firstIdx - 1 < times.length) {
@@ -263,9 +259,12 @@ export function generateTimeTicks(
       prevYear = d.getFullYear();
       prevMonth = d.getMonth();
       prevDay = d.getDate();
-      curDayMidnightSec = getDayMidnightSec(prevYear, prevMonth, prevDay);
-      curDayEndSec = getDayMidnightSec(prevYear, prevMonth, prevDay + 1);
-      prevBucket = Math.floor((prevSec - curDayMidnightSec) / stepSec);
+      if (!isDailyStep) {
+        curDayMidnightSec = localMidnightFromDate(prevSec, d);
+        // 82800s (23h) conservative bound safely handles DST spring-forward days without extra Date mutations
+        curDaySafeEndSec = curDayMidnightSec + 82800;
+        prevBucket = Math.floor((prevSec - curDayMidnightSec) / stepSec);
+      }
     }
   }
 
@@ -275,31 +274,29 @@ export function generateTimeTicks(
     if (!Number.isFinite(sec) || sec <= 0) continue;
 
     // Fast path within the same local calendar day (avoids per-bar Date mutations when zoomed out)
-    if (curDayMidnightSec !== -1 && sec >= curDayMidnightSec && sec < curDayEndSec) {
-      if (!isDailyStep) {
-        const elapsedDaySec = sec - curDayMidnightSec;
-        const bucket = Math.floor(elapsedDaySec / stepSec);
-        if (bucket !== prevBucket) {
-          const isExactClock = elapsedDaySec % stepSec < barStep;
-          if (isExactClock || stepSec >= 14400) {
-            d.setTime(sec * 1000);
-            const x = logicalToScreenX(i, logicalRange, plotWidth);
-            candidates.push({
-              logical: i,
-              time: sec,
-              text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
-              weight: isExactClock ? (stepSec >= 3600 ? "hour" : "minute") : "hour",
-              isDayBoundary: false,
-              x,
-              priority: isExactClock
-                ? stepSec >= 3600
-                  ? WEIGHT_PRIORITY.hour
-                  : WEIGHT_PRIORITY.minute
-                : 10,
-            });
-          }
-          prevBucket = bucket;
+    if (!isDailyStep && curDayMidnightSec !== -1 && sec >= curDayMidnightSec && sec < curDaySafeEndSec) {
+      const elapsedDaySec = sec - curDayMidnightSec;
+      const bucket = Math.floor(elapsedDaySec / stepSec);
+      if (bucket !== prevBucket) {
+        const isExactClock = elapsedDaySec % stepSec < barStep;
+        if (isExactClock || stepSec >= 14400) {
+          d.setTime(sec * 1000);
+          const x = logicalToScreenX(i, logicalRange, plotWidth);
+          candidates.push({
+            logical: i,
+            time: sec,
+            text: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+            weight: isExactClock ? (stepSec >= 3600 ? "hour" : "minute") : "hour",
+            isDayBoundary: false,
+            x,
+            priority: isExactClock
+              ? stepSec >= 3600
+                ? WEIGHT_PRIORITY.hour
+                : WEIGHT_PRIORITY.minute
+              : 10,
+          });
         }
+        prevBucket = bucket;
       }
       continue;
     }
@@ -313,14 +310,13 @@ export function generateTimeTicks(
     const monthChanged = prevMonth !== -1 && (mm !== prevMonth || yearChanged);
     const dayChanged = prevDay !== -1 && (dd !== prevDay || monthChanged);
 
-    if (curDayMidnightSec === -1 || dd !== prevDay || mm !== prevMonth || yyyy !== prevYear) {
-      curDayMidnightSec = getDayMidnightSec(yyyy, mm, dd);
-      curDayEndSec = getDayMidnightSec(yyyy, mm, dd + 1);
+    if (!isDailyStep && (curDayMidnightSec === -1 || dd !== prevDay || mm !== prevMonth || yyyy !== prevYear)) {
+      curDayMidnightSec = localMidnightFromDate(sec, d);
+      curDaySafeEndSec = curDayMidnightSec + 82800;
     }
 
-    const x = logicalToScreenX(i, logicalRange, plotWidth);
-
     if (yearChanged) {
+      const x = logicalToScreenX(i, logicalRange, plotWidth);
       candidates.push({
         logical: i,
         time: sec,
@@ -330,9 +326,10 @@ export function generateTimeTicks(
         x,
         priority: WEIGHT_PRIORITY.year,
       });
-      lastDayTickMs = curDayMidnightSec * 1000;
+      lastDayTickNum = Math.floor(Date.UTC(yyyy, mm, dd) / 86_400_000);
       lastMonthTickIdx = yyyy * 12 + mm;
     } else if (monthChanged) {
+      const x = logicalToScreenX(i, logicalRange, plotWidth);
       candidates.push({
         logical: i,
         time: sec,
@@ -342,12 +339,13 @@ export function generateTimeTicks(
         x,
         priority: WEIGHT_PRIORITY.month,
       });
-      lastDayTickMs = curDayMidnightSec * 1000;
+      lastDayTickNum = Math.floor(Date.UTC(yyyy, mm, dd) / 86_400_000);
       lastMonthTickIdx = yyyy * 12 + mm;
     } else if (isMonthlyStep) {
       const mIdx = yyyy * 12 + mm;
       const stepMonths = Math.max(1, Math.round(stepSec / (30 * 86400)));
       if (mIdx - lastMonthTickIdx >= stepMonths) {
+        const x = logicalToScreenX(i, logicalRange, plotWidth);
         candidates.push({
           logical: i,
           time: sec,
@@ -360,9 +358,10 @@ export function generateTimeTicks(
         lastMonthTickIdx = mIdx;
       }
     } else if (dayChanged) {
-      const dayMidnightMs = curDayMidnightSec * 1000;
-      const daysSince = Math.round((dayMidnightMs - lastDayTickMs) / 86_400_000);
-      if (!isDailyStep || daysSince >= stepDays || lastDayTickMs === -Infinity) {
+      const dayNum = Math.floor(Date.UTC(yyyy, mm, dd) / 86_400_000);
+      const daysSince = dayNum - lastDayTickNum;
+      if (!isDailyStep || daysSince >= stepDays || lastDayTickNum === -Infinity) {
+        const x = logicalToScreenX(i, logicalRange, plotWidth);
         const ddStr = pad2(dd);
         const text =
           stepSec <= 86400
@@ -377,7 +376,7 @@ export function generateTimeTicks(
           x,
           priority: WEIGHT_PRIORITY.day,
         });
-        lastDayTickMs = dayMidnightMs;
+        lastDayTickNum = dayNum;
       }
     } else if (!isDailyStep) {
       const elapsedDaySec = Math.max(0, sec - curDayMidnightSec);
@@ -385,6 +384,7 @@ export function generateTimeTicks(
       const isExactClock = elapsedDaySec % stepSec < barStep;
 
       if (isExactClock && bucket !== prevBucket) {
+        const x = logicalToScreenX(i, logicalRange, plotWidth);
         candidates.push({
           logical: i,
           time: sec,
@@ -396,6 +396,7 @@ export function generateTimeTicks(
         });
       } else if (bucket !== prevBucket && stepSec >= 14400) {
         // Fallback tick after session gap on H1/H4 so long days still have an anchor
+        const x = logicalToScreenX(i, logicalRange, plotWidth);
         candidates.push({
           logical: i,
           time: sec,
@@ -409,7 +410,7 @@ export function generateTimeTicks(
       prevBucket = bucket;
     }
 
-    if (dayChanged) {
+    if (dayChanged && !isDailyStep) {
       prevBucket = Math.floor(Math.max(0, sec - curDayMidnightSec) / stepSec);
     }
     prevYear = yyyy;

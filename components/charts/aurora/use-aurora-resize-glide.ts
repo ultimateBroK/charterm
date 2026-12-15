@@ -952,7 +952,7 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
       const h = Math.max(100, fitContainerHeight ? measuredH : exactFallbackH);
       const dpr =
         typeof window !== "undefined"
-          ? Math.min(Math.max(2, window.devicePixelRatio || 1), 2.5)
+          ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2)
           : 1;
 
       if (activeGlideRef.current) {
@@ -1214,7 +1214,7 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
         const rect = container.getBoundingClientRect();
         const nextW = Math.max(100, Math.floor(rect.width));
         const nextH = Math.max(100, fitContainerHeight && rect.height > 0 ? Math.floor(rect.height) : height + panesRef.current.length * 96);
-        const nextDpr = Math.min(Math.max(2, window.devicePixelRatio || 1), 2.5);
+        const nextDpr = Math.min(Math.max(1, window.devicePixelRatio || 1), 2);
         if (nextDpr !== lastDpr || nextW !== lastW || nextH !== lastH) {
           lastDpr = nextDpr;
           backingDprRef.current = nextDpr;

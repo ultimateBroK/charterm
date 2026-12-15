@@ -66,39 +66,114 @@ export function renderBands(
     const [upperStart, upperEnd] = findTimeBounds(band.upperData, fromTime, toTime);
     const [lowerStart, lowerEnd] = findTimeBounds(band.lowerData, fromTime, toTime);
 
-    const upperPts: Array<{ x: number; y: number }> = [];
-    for (let i = upperStart; i <= upperEnd; i++) {
-      const pt = band.upperData[i];
-      if (!pt) continue;
-      const logical = timeToLogical(pt.time, times);
-      const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-      const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
-      if (Number.isFinite(x) && Number.isFinite(y)) upperPts.push({ x, y });
-    }
+    const maxVertices = Math.max(200, Math.ceil(plotWidth * 2));
+    const sampleSide = (
+      data: Array<{ time: number; value: number }>,
+      sIdx: number,
+      eIdx: number,
+    ): { xs: number[]; ys: number[]; minY: number; maxY: number } => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      let minYBound = Infinity;
+      let maxYBound = -Infinity;
+      if (sIdx > eIdx) return { xs, ys, minY: minYBound, maxY: maxYBound };
 
-    const lowerPts: Array<{ x: number; y: number }> = [];
-    for (let i = lowerStart; i <= lowerEnd; i++) {
-      const pt = band.lowerData[i];
-      if (!pt) continue;
-      const logical = timeToLogical(pt.time, times);
-      const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-      const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
-      if (Number.isFinite(x) && Number.isFinite(y)) lowerPts.push({ x, y });
-    }
-    if (upperPts.length >= 2 && lowerPts.length >= 2) {
+      let idxOffset = 0;
+      const firstPt = data[sIdx];
+      if (firstPt && Number.isFinite(firstPt.time)) {
+        idxOffset = Math.round(timeToLogical(firstPt.time, times)) - sIdx;
+      }
+
+      const count = eIdx - sIdx + 1;
+      if (count <= maxVertices) {
+        for (let i = sIdx; i <= eIdx; i++) {
+          const pt = data[i];
+          if (!pt) continue;
+          const hintIdx = i + idxOffset;
+          const logical =
+            hintIdx >= 0 && hintIdx < times.length && times[hintIdx] === pt.time
+              ? hintIdx
+              : timeToLogical(pt.time, times);
+          const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+          const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
+          if (Number.isFinite(x) && Number.isFinite(y)) {
+            xs.push(x);
+            ys.push(y);
+            if (y < minYBound) minYBound = y;
+            if (y > maxYBound) maxYBound = y;
+          }
+        }
+        return { xs, ys, minY: minYBound, maxY: maxYBound };
+      }
+
+      const bucketPx = 0.5;
+      let curBucket = -Infinity;
+      let bMinX = 0;
+      let bMinY = 0;
+      let bMinI = -1;
+      let bMaxX = 0;
+      let bMaxY = 0;
+      let bMaxI = -1;
+
+      const flush = () => {
+        if (bMinI === -1) return;
+        if (bMinI === bMaxI) {
+          xs.push(bMinX);
+          ys.push(bMinY);
+        } else if (bMinI < bMaxI) {
+          xs.push(bMinX, bMaxX);
+          ys.push(bMinY, bMaxY);
+        } else {
+          xs.push(bMaxX, bMinX);
+          ys.push(bMaxY, bMinY);
+        }
+        bMinI = -1;
+        bMaxI = -1;
+      };
+
+      for (let i = sIdx; i <= eIdx; i++) {
+        const pt = data[i];
+        if (!pt) continue;
+        const hintIdx = i + idxOffset;
+        const logical =
+          hintIdx >= 0 && hintIdx < times.length && times[hintIdx] === pt.time
+            ? hintIdx
+            : timeToLogical(pt.time, times);
+        const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+        const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        if (y < minYBound) minYBound = y;
+        if (y > maxYBound) maxYBound = y;
+
+        const bucket = Math.floor(x / bucketPx);
+        if (bucket !== curBucket) {
+          flush();
+          curBucket = bucket;
+        }
+        if (bMinI === -1 || y < bMinY) {
+          bMinX = x;
+          bMinY = y;
+          bMinI = i;
+        }
+        if (bMaxI === -1 || y > bMaxY) {
+          bMaxX = x;
+          bMaxY = y;
+          bMaxI = i;
+        }
+      }
+      flush();
+      return { xs, ys, minY: minYBound, maxY: maxYBound };
+    };
+
+    const upper = sampleSide(band.upperData, upperStart, upperEnd);
+    const lower = sampleSide(band.lowerData, lowerStart, lowerEnd);
+
+    if (upper.xs.length >= 2 && lower.xs.length >= 2) {
       ctx.save();
       let fillStyle: string | CanvasGradient = band.color;
       if (!options?.fastPass && typeof ctx.createLinearGradient === "function") {
-        let bandMinY = Infinity;
-        let bandMaxY = -Infinity;
-        for (const p of upperPts) {
-          if (p.y < bandMinY) bandMinY = p.y;
-          if (p.y > bandMaxY) bandMaxY = p.y;
-        }
-        for (const p of lowerPts) {
-          if (p.y < bandMinY) bandMinY = p.y;
-          if (p.y > bandMaxY) bandMaxY = p.y;
-        }
+        const bandMinY = Math.min(upper.minY, lower.minY);
+        const bandMaxY = Math.max(upper.maxY, lower.maxY);
         if (Number.isFinite(bandMinY) && Number.isFinite(bandMaxY) && bandMaxY - bandMinY > 2) {
           const grad = ctx.createLinearGradient(0, bandMinY, 0, bandMaxY);
           if (grad && typeof grad.addColorStop === "function") {
@@ -113,12 +188,12 @@ export function renderBands(
       }
       ctx.fillStyle = fillStyle;
       ctx.beginPath();
-      ctx.moveTo(upperPts[0]!.x, upperPts[0]!.y);
-      for (let i = 1; i < upperPts.length; i++) {
-        ctx.lineTo(upperPts[i]!.x, upperPts[i]!.y);
+      ctx.moveTo(upper.xs[0]!, upper.ys[0]!);
+      for (let i = 1; i < upper.xs.length; i++) {
+        ctx.lineTo(upper.xs[i]!, upper.ys[i]!);
       }
-      for (let i = lowerPts.length - 1; i >= 0; i--) {
-        ctx.lineTo(lowerPts[i]!.x, lowerPts[i]!.y);
+      for (let i = lower.xs.length - 1; i >= 0; i--) {
+        ctx.lineTo(lower.xs[i]!, lower.ys[i]!);
       }
       ctx.closePath();
       ctx.fill();
@@ -264,6 +339,19 @@ export interface RailClusterResolution {
   suppressedIndices: Set<number>;
 }
 
+const segTagTokenCache = new WeakMap<
+  TradingSegment,
+  { tag: string; tokens: Set<string> }
+>();
+
+function getSegmentTagTokens(seg: TradingSegment, tag: string): Set<string> {
+  const cached = segTagTokenCache.get(seg);
+  if (cached && cached.tag === tag) return cached.tokens;
+  const tokens = new Set(tag.toUpperCase().split(/\s+/).filter(Boolean));
+  segTagTokenCache.set(seg, { tag, tokens });
+  return tokens;
+}
+
 /**
  * Clusters right-extended analysis rail segments that sit within `minGapPx`
  * vertically on screen so overlapping pills collapse into one combined badge.
@@ -313,7 +401,7 @@ export function clusterRightRailAnalysisSegments(
       const rawTag = entry.seg.compactLabel || stripTrailingPrice(entry.seg.label ?? "");
       const tag = rawTag.trim();
       if (!tag) continue;
-      const candidateTokens = new Set(tag.toUpperCase().split(/\s+/).filter(Boolean));
+      const candidateTokens = getSegmentTagTokens(entry.seg, tag);
       const alreadyCovered = tagTokenSets.some((exTokens) => {
         const candidateInExisting = [...candidateTokens].every((tok) => exTokens.has(tok));
         const existingInCandidate = [...exTokens].every((tok) => candidateTokens.has(tok));
@@ -410,6 +498,10 @@ export function renderSegments(
   };
   const batchedStrokes = new Map<string, SegmentBatch>();
 
+  const hasTimes = times.length > 0;
+  const minVisTime = hasTimes ? logicalToTime(viewport.logicalRange.from - 4, times) : -Infinity;
+  const maxVisTime = hasTimes ? logicalToTime(viewport.logicalRange.to + 4, times) : Infinity;
+
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, plotWidth, mainPlotHeight);
@@ -417,6 +509,19 @@ export function renderSegments(
 
   for (let segIdx = 0; segIdx < segments.length; segIdx++) {
     const seg = segments[segIdx]!;
+    if (hasTimes && seg.x1 == null && seg.x2 == null && seg.t1 != null && seg.t2 != null) {
+      const tMin = Math.min(seg.t1, seg.t2);
+      const tMax = Math.max(seg.t1, seg.t2);
+      if (seg.extend !== "left" && seg.extend !== "both" && tMax < minVisTime) {
+        if (seg.extend !== "right") continue;
+      }
+      if (seg.extend !== "right" && seg.extend !== "both" && tMin > maxVisTime) {
+        continue;
+      }
+      if (seg.extend === "right" && tMin > maxVisTime) {
+        continue;
+      }
+    }
     let l1: number | null = null;
     if (seg.x1 != null) l1 = seg.x1;
     else if (seg.t1 != null) l1 = timeToLogical(seg.t1, times);
@@ -850,7 +955,7 @@ export function renderSegments(
             c.beginPath();
             safeRoundRect(c, bx, by, Math.ceil(bw), bh, LABEL_RADIUS);
             c.fill();
-            if (typeof c.createLinearGradient === "function") {
+            if (!fastPass && typeof c.createLinearGradient === "function") {
               const sheenGrad = c.createLinearGradient(bx, by, bx, by + bh);
               if (sheenGrad && typeof sheenGrad.addColorStop === "function") {
                 sheenGrad.addColorStop(

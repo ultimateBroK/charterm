@@ -70,9 +70,14 @@ export function selectVisibleMarkers(
     order: number;
   }> = [];
 
+  const hasTimes = times.length > 0;
+  const minVisTime = hasTimes ? logicalToTime(viewport.logicalRange.from - 4, times) : -Infinity;
+  const maxVisTime = hasTimes ? logicalToTime(viewport.logicalRange.to + 4, times) : Infinity;
+
   for (let i = 0; i < markers.length; i++) {
     const m = markers[i]!;
     if (isZoomedOut && m.kind === "history" && !m.text) continue;
+    if (hasTimes && (m.time < minVisTime || m.time > maxVisTime)) continue;
 
     const logical = timeToLogical(m.time, times);
     const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
@@ -367,22 +372,103 @@ export function renderSubPanes(
         ctx.beginPath();
         let started = false;
 
-        for (let i = startIdx; i <= endIdx; i++) {
-          const pt = s.data[i];
-          if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
-            started = false;
-            continue;
-          }
-          const logical = timeToLogical(pt.time, times);
-          const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-          const y = priceToScreenY(pt.value, subRange, height, top);
+        let idxOffset = 0;
+        const firstPt = s.data[startIdx];
+        if (firstPt && Number.isFinite(firstPt.time)) {
+          idxOffset = Math.round(timeToLogical(firstPt.time, times)) - startIdx;
+        }
 
-          if (!started) {
-            ctx.moveTo(x, y);
-            started = true;
-          } else {
-            ctx.lineTo(x, y);
+        const visiblePts = endIdx - startIdx + 1;
+        const maxVertices = Math.max(200, Math.ceil(plotWidth * 2));
+
+        if (visiblePts <= maxVertices) {
+          for (let i = startIdx; i <= endIdx; i++) {
+            const pt = s.data[i];
+            if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
+              started = false;
+              continue;
+            }
+            const hintIdx = i + idxOffset;
+            const logical =
+              hintIdx >= 0 && hintIdx < times.length && times[hintIdx] === pt.time
+                ? hintIdx
+                : timeToLogical(pt.time, times);
+            const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+            const y = priceToScreenY(pt.value, subRange, height, top);
+
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
           }
+        } else {
+          const bucketPx = 0.5;
+          let curBucket = -Infinity;
+          let minX = 0;
+          let minY = 0;
+          let minI = -1;
+          let maxX = 0;
+          let maxY = 0;
+          let maxI = -1;
+
+          const emit = (x: number, y: number) => {
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          };
+
+          const flushBucket = () => {
+            if (minI === -1) return;
+            if (minI === maxI) {
+              emit(minX, minY);
+            } else if (minI < maxI) {
+              emit(minX, minY);
+              emit(maxX, maxY);
+            } else {
+              emit(maxX, maxY);
+              emit(minX, minY);
+            }
+            minI = -1;
+            maxI = -1;
+          };
+
+          for (let i = startIdx; i <= endIdx; i++) {
+            const pt = s.data[i];
+            if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
+              flushBucket();
+              curBucket = -Infinity;
+              started = false;
+              continue;
+            }
+            const hintIdx = i + idxOffset;
+            const logical =
+              hintIdx >= 0 && hintIdx < times.length && times[hintIdx] === pt.time
+                ? hintIdx
+                : timeToLogical(pt.time, times);
+            const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+            const y = priceToScreenY(pt.value, subRange, height, top);
+            const bucket = Math.floor(x / bucketPx);
+            if (bucket !== curBucket) {
+              flushBucket();
+              curBucket = bucket;
+            }
+            if (minI === -1 || y < minY) {
+              minX = x;
+              minY = y;
+              minI = i;
+            }
+            if (maxI === -1 || y > maxY) {
+              maxX = x;
+              maxY = y;
+              maxI = i;
+            }
+          }
+          flushBucket();
         }
         ctx.stroke();
       }

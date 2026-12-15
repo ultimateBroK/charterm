@@ -1101,5 +1101,147 @@ describe("GestureKinematicsController", () => {
       expect(afterReopenLogical.from).toBeCloseTo(beforeLogical.from, 6);
       expect(afterReopenLogical.to).toBeCloseTo(beforeLogical.to, 6);
     });
+
+    it("matches uncached calculateVisiblePriceRange via 64-bar block cache and tracks live last-bar updates", () => {
+      const count = 1500;
+      const data = new Float32Array(count * 8);
+      for (let i = 0; i < count; i++) {
+        const base = i * 8;
+        const mid = 2000 + Math.sin(i * 0.04) * 50;
+        data[base] = i;
+        data[base + 1] = 1700000000 + i * 60;
+        data[base + 2] = mid;
+        data[base + 3] = mid + 12 + (i % 7);
+        data[base + 4] = mid - 11 - (i % 5);
+        data[base + 5] = mid + 2;
+        data[base + 6] = 100;
+        data[base + 7] = 1;
+      }
+
+      const controller = new GestureKinematicsController(
+        { onViewportChange: () => {} },
+        { autoScaleEasing: false },
+      );
+      controller.setDimensions(1200, 600, 1, 66, 22);
+      controller.setCandleData(data, count, 8);
+
+      // Test ranges across partial head, full 64-bar blocks, and partial tail
+      for (const [from, to] of [
+        [10.2, 420.8],
+        [64, 128],
+        [63, 129],
+        [1000.5, 1499.9],
+        [0, 1499],
+      ] as const) {
+        controller.setRange({ from, to }, true);
+        const pr = controller.getPriceRange();
+        let expectedLow = Infinity;
+        let expectedHigh = -Infinity;
+        for (let i = Math.max(0, Math.floor(from)); i <= Math.min(count - 1, Math.ceil(to)); i++) {
+          expectedHigh = Math.max(expectedHigh, data[i * 8 + 3]!);
+          expectedLow = Math.min(expectedLow, data[i * 8 + 4]!);
+        }
+        const diff = expectedHigh - expectedLow;
+        expect(pr.min).toBeCloseTo(expectedLow - diff * 0.1, 4);
+        expect(pr.max).toBeCloseTo(expectedHigh + diff * 0.1, 4);
+      }
+
+      // Mutate last candle in-place (same buffer & count) and verify tail block refreshes
+      data[(count - 1) * 8 + 3] = 2500;
+      controller.setCandleData(data, count, 8);
+      controller.setRange({ from: count - 80, to: count - 1 }, true);
+      expect(controller.getPriceRange().max).toBeGreaterThan(2500);
+    });
+
+    it("short-circuits clamped wheel zoom at min/max span and reports isZoomingActive() cleanly during 240Hz easing", () => {
+      let nextId = 1;
+      const callbacks = new Map<number, (time: number) => void>();
+      const origRaf = globalThis.requestAnimationFrame;
+      const origCaf = globalThis.cancelAnimationFrame;
+      globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
+        const id = nextId++;
+        callbacks.set(id, cb);
+        return id;
+      };
+      globalThis.cancelAnimationFrame = (id: number) => {
+        callbacks.delete(id);
+      };
+      const flushFrame = (time: number) => {
+        const pending = Array.from(callbacks.entries());
+        callbacks.clear();
+        for (const [, cb] of pending) cb(time);
+      };
+
+      const listeners = new Map<string, Array<EventListenerOrEventListenerObject>>();
+      const mockEl = {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          const list = listeners.get(name) ?? [];
+          list.push(fn);
+          listeners.set(name, list);
+        },
+        removeEventListener: () => {
+          listeners.clear();
+        },
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 600 }),
+        emit: (name: string, event: Record<string, unknown>) => {
+          for (const fn of listeners.get(name) ?? []) {
+            if (typeof fn === "function") fn(event as unknown as Event);
+            else fn.handleEvent(event as unknown as Event);
+          }
+        },
+      } as unknown as HTMLElement & { emit: (name: string, event: Record<string, unknown>) => void };
+
+      try {
+        let viewportCount = 0;
+        const controller = new GestureKinematicsController(
+          {
+            onViewportChange: () => {
+              viewportCount++;
+            },
+          },
+          { zoomEasing: true, zoomEaseRate: 18.5, autoScaleEasing: false },
+        );
+        controller.setDimensions(1200, 600, 1, 66, 22);
+        controller.setRange({ from: 100, to: 106 }, true); // already at min span = 6
+        controller.attach(mockEl);
+        viewportCount = 0;
+
+        // Scrolling in further while already at min span should be a no-op
+        mockEl.emit("wheel", {
+          preventDefault: () => {},
+          clientX: 600,
+          deltaX: 0,
+          deltaY: -120,
+          deltaMode: 0,
+          ctrlKey: false,
+        });
+        expect(controller.isZoomingActive()).toBe(false);
+        expect(controller.isLoopActive()).toBe(false);
+        expect(viewportCount).toBe(0);
+
+        // Zoom out and step at 240Hz (dt = 4.16ms): isZoomingActive stays true while easing, then false on settle
+        mockEl.emit("wheel", {
+          preventDefault: () => {},
+          clientX: 600,
+          deltaX: 0,
+          deltaY: 200,
+          deltaMode: 0,
+          ctrlKey: false,
+        });
+        expect(controller.isZoomingActive()).toBe(true);
+        let t = 1000;
+        for (let i = 0; i < 200 && controller.isLoopActive(); i++) {
+          t += 4.16;
+          flushFrame(t);
+        }
+        expect(controller.isZoomingActive()).toBe(false);
+        expect(controller.getLogicalRange().to - controller.getLogicalRange().from).toBeGreaterThan(8);
+        controller.detach();
+      } finally {
+        callbacks.clear();
+        globalThis.requestAnimationFrame = origRaf;
+        globalThis.cancelAnimationFrame = origCaf;
+      }
+    });
   });
 });
