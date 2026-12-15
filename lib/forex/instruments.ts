@@ -608,14 +608,87 @@ export function resolveDeskSymbol(input: string): string | null {
   return null;
 }
 
+const NON_CRYPTO_USD_BASES = new Set([
+  "EUR", "GBP", "AUD", "NZD", "CAD", "CHF", "JPY", "SGD", "HKD",
+  "CNH", "CNY", "MXN", "ZAR", "TRY", "SEK", "NOK", "DKK", "PLN",
+  "CZK", "HUF", "INR", "KRW", "TWD", "THB", "BRL", "ILS",
+  "COP", "CLP", "RON", "PHP", "IDR", "MYR", "RUB", "AED", "SAR", "BGN", "ISK",
+  "XAU", "XAG", "XPT", "XPD", "XTI", "XBR", "XCU", "XAL", "XNI", "XPB",
+]);
+
+const KNOWN_CRYPTO_TICKER_RE =
+  /^(BTC|ETH|SOL|BNB|XRP|DOGE|SUI|ADA|AVAX|LINK|HYPE|DOT|LTC|BCH|TON|TRX|NEAR|UNI|AAVE|APT|ARB|OP|SHIB|PEPE|XLM|ATOM|FIL|ICP|ETC|INJ|SEI|TIA|WIF|BONK)(USD|USDT|USDC|_USDT|_USDC)?$/;
+
+const CRYPTO_FOREX_PAIRS = new Set(["BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "DOGEUSD"]);
+
+const KNOWN_NON_CRYPTO_INDEX_CODES = new Set([
+  "CHCUSD",
+  "HSCHKD",
+  "SGCSGD",
+  "TW88",
+  "SWI20",
+  "NETH25",
+  "ES35",
+  "SA40",
+  "VOLX",
+  "AUS200",
+  "EUSTX50",
+  "FRA40",
+  "GER40",
+  "HK50",
+  "JPN225",
+  "KR200",
+  "NAS100",
+  "UK100",
+  "US2000",
+  "US30",
+  "US500",
+  "USIDX",
+  "VIX",
+]);
+
+function isFiatOrMetalPairCode(upper: string): boolean {
+  if (upper.length !== 6) return false;
+  const base = upper.slice(0, 3);
+  const quote = upper.slice(3, 6);
+  const baseIsNonCrypto = base === "USD" || NON_CRYPTO_USD_BASES.has(base);
+  const quoteIsNonCrypto = quote === "USD" || NON_CRYPTO_USD_BASES.has(quote);
+  return baseIsNonCrypto && quoteIsNonCrypto;
+}
+
+export function isExplicitCryptoSymbol(symbol: string): boolean {
+  const rawUpper = symbol.trim().toUpperCase();
+  const upper = rawUpper.replace(/[^A-Z0-9_]/g, "");
+  if (
+    isFiatOrMetalPairCode(upper) ||
+    KNOWN_NON_CRYPTO_INDEX_CODES.has(upper) ||
+    (upper in FOREX_PAIRS && !CRYPTO_FOREX_PAIRS.has(upper))
+  ) {
+    return false;
+  }
+  const hasCryptoQuoteSuffix =
+    upper.endsWith("USDT") ||
+    upper.endsWith("_USDT") ||
+    upper.endsWith("USDC") ||
+    upper.endsWith("_USDC") ||
+    /^USD[CT](_|$)/.test(upper);
+  return KNOWN_CRYPTO_TICKER_RE.test(upper) || hasCryptoQuoteSuffix;
+}
+
 export function classifySymbol(symbol: string): {
   assetClass: AssetClass;
   isCrypto: boolean;
   isTradFi: boolean;
 } {
   const rawUpper = symbol.trim().toUpperCase();
+  const upper = rawUpper.replace(/[^A-Z0-9_]/g, "");
+  const isKnownNonCryptoPair =
+    isFiatOrMetalPairCode(upper) ||
+    KNOWN_NON_CRYPTO_INDEX_CODES.has(upper) ||
+    (upper in FOREX_PAIRS && !CRYPTO_FOREX_PAIRS.has(upper));
+
   const dyn = dynamicInstrumentRegistry.get(rawUpper);
-  if (dyn) {
+  if (dyn && !(isKnownNonCryptoPair && dyn.assetClass === "crypto")) {
     const isCrypto = dyn.assetClass === "crypto";
     return {
       assetClass: dyn.assetClass,
@@ -624,16 +697,18 @@ export function classifySymbol(symbol: string): {
     };
   }
 
-  const upper = rawUpper.replace(/[^A-Z0-9_]/g, "");
+  const usdBase = upper.endsWith("USD") && upper.length >= 6 ? upper.slice(0, -3) : null;
+  const hasCryptoQuoteSuffix =
+    upper.endsWith("USDT") ||
+    upper.endsWith("_USDT") ||
+    upper.endsWith("USDC") ||
+    upper.endsWith("_USDC") ||
+    /^USD[CT](_|$)/.test(upper);
   const isCrypto =
-    upper.startsWith("BTC") ||
-    upper.startsWith("ETH") ||
-    upper.startsWith("SOL") ||
-    upper.startsWith("BNB") ||
-    upper.startsWith("XRP") ||
-    upper.startsWith("DOGE") ||
-    upper.includes("_USDT") ||
-    upper.includes("USDT");
+    !isKnownNonCryptoPair &&
+    (KNOWN_CRYPTO_TICKER_RE.test(upper) ||
+      hasCryptoQuoteSuffix ||
+      (usdBase !== null && !NON_CRYPTO_USD_BASES.has(usdBase)));
 
   if (isCrypto) {
     return { assetClass: "crypto", isCrypto: true, isTradFi: false };
@@ -664,6 +739,7 @@ export function classifySymbol(symbol: string): {
   ) {
     assetClass = "commodity";
   } else if (
+    KNOWN_NON_CRYPTO_INDEX_CODES.has(upper) ||
     upper.includes("NAS") ||
     upper.includes("US30") ||
     upper.includes("US500") ||

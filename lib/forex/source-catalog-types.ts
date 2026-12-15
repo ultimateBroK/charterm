@@ -112,22 +112,23 @@ export function buildCountsByClass(
 }
 
 /**
- * Returns the asset ticker as named by the active market data source.
+ * Returns the asset ticker as named by the active market data source in continuous format
+ * (no underscore separators, e.g. `SOL_USDT` -> `SOLUSDT`).
  * For example, Charterm's canonical `XAUUSD` displays as `GOLD` on Propr (Hyperliquid `xyz:GOLD`)
- * and `XAUUSD` on Gate/MT5; Gate Spot `BTCUSD` displays as `BTC_USDT` on Gate and `BTC` on Propr.
+ * and `XAUUSD` on Gate/MT5; Gate Spot `SOL_USDT` displays as `SOLUSDT` on Gate and `SOL` on Propr.
  */
 export function getSourceAssetDisplayName(
   item: Pick<SourceSymbolItem, "symbol" | "providerSymbol" | "source">,
 ): string {
   const raw = item.providerSymbol?.trim();
-  if (!raw) return item.symbol;
+  if (!raw) return item.symbol.replace(/_/g, "");
   if (item.source === "propr") {
     if (raw.toLowerCase().startsWith("xyz:")) {
-      return raw.slice(4).toUpperCase();
+      return raw.slice(4).toUpperCase().replace(/_/g, "");
     }
-    return raw;
+    return raw.replace(/_/g, "");
   }
-  return raw;
+  return raw.replace(/_/g, "");
 }
 
 /**

@@ -63,6 +63,86 @@ pub fn sanitize_ohlc_values(open: f64, high: f64, low: f64, close: f64) -> Optio
     Some((open, real_high, real_low, close))
 }
 
+fn is_non_crypto_code(code: &str) -> bool {
+    matches!(
+        code,
+        "USD" | "EUR" | "GBP" | "AUD" | "NZD" | "CAD" | "CHF" | "JPY" | "SGD" | "HKD"
+            | "CNH" | "CNY" | "MXN" | "ZAR" | "TRY" | "SEK" | "NOK" | "DKK"
+            | "PLN" | "CZK" | "HUF" | "INR" | "KRW" | "TWD" | "THB" | "BRL"
+            | "ILS" | "COP" | "CLP" | "RON" | "PHP" | "IDR" | "MYR" | "RUB"
+            | "AED" | "SAR" | "BGN" | "ISK"
+            | "XAU" | "XAG" | "XPT" | "XPD" | "XTI" | "XBR" | "XCU"
+            | "XAL" | "XNI" | "XPB"
+    )
+}
+
+fn is_known_non_crypto_index(upper: &str) -> bool {
+    matches!(
+        upper,
+        "CHCUSD"
+            | "HSCHKD"
+            | "SGCSGD"
+            | "NAS100"
+            | "US30"
+            | "US500"
+            | "US2000"
+            | "GER40"
+            | "UK100"
+            | "JPN225"
+            | "HK50"
+            | "AUS200"
+            | "FRA40"
+            | "EUSTX50"
+            | "KR200"
+            | "USIDX"
+            | "VIX"
+            | "VOLX"
+            | "TW88"
+            | "SWI20"
+            | "NETH25"
+            | "ES35"
+            | "SA40"
+    )
+}
+
+fn is_known_crypto_ticker(upper: &str) -> bool {
+    let base = ["_USDT", "_USDC", "USDT", "USDC", "USD"]
+        .iter()
+        .find_map(|sfx| upper.strip_suffix(sfx))
+        .unwrap_or(upper);
+    matches!(
+        base,
+        "BTC" | "ETH" | "SOL" | "BNB" | "XRP" | "DOGE" | "SUI" | "ADA" | "AVAX"
+            | "LINK" | "HYPE" | "DOT" | "LTC" | "BCH" | "TON" | "TRX" | "NEAR"
+            | "UNI" | "AAVE" | "APT" | "ARB" | "OP" | "SHIB" | "PEPE" | "XLM"
+            | "ATOM" | "FIL" | "ICP" | "ETC" | "INJ" | "SEI" | "TIA" | "WIF"
+            | "BONK"
+    )
+}
+
+pub fn is_explicit_crypto_symbol(sym: &str) -> bool {
+    if crate::market::instruments::is_registered_tradfi(sym) {
+        return false;
+    }
+    if crate::market::instruments::is_registered_crypto(sym) {
+        return true;
+    }
+    let u = sym
+        .trim()
+        .to_uppercase()
+        .replace(|c: char| !c.is_ascii_alphanumeric() && c != '_', "");
+    if is_known_non_crypto_index(&u)
+        || (u.len() == 6 && is_non_crypto_code(&u[..3]) && is_non_crypto_code(&u[3..]))
+    {
+        return false;
+    }
+    is_known_crypto_ticker(&u)
+        || u.ends_with("USDT")
+        || u.ends_with("_USDT")
+        || u.ends_with("USDC")
+        || u.ends_with("_USDC")
+}
+
 pub fn is_crypto_symbol(sym: &str) -> bool {
     if crate::market::instruments::is_registered_tradfi(sym) {
         return false;
@@ -71,37 +151,21 @@ pub fn is_crypto_symbol(sym: &str) -> bool {
         return true;
     }
     let u = sym.trim().to_uppercase().replace(|c: char| !c.is_ascii_alphanumeric() && c != '_', "");
-    if u.starts_with("BTC")
-        || u.starts_with("ETH")
-        || u.starts_with("SOL")
-        || u.starts_with("BNB")
-        || u.starts_with("XRP")
-        || u.starts_with("DOGE")
-        || u.starts_with("SUI")
-        || u.starts_with("ADA")
-        || u.starts_with("AVAX")
-        || u.starts_with("LINK")
-        || u.starts_with("HYPE")
-        || u.starts_with("DOT")
-        || u.starts_with("LTC")
-        || u.starts_with("NEAR")
-        || u.starts_with("UNI")
-        || u.starts_with("AAVE")
-        || u.contains("USDT")
-        || u.contains("USDC")
+    if is_known_non_crypto_index(&u)
+        || (u.len() == 6 && is_non_crypto_code(&u[..3]) && is_non_crypto_code(&u[3..]))
+    {
+        return false;
+    }
+    if is_known_crypto_ticker(&u)
+        || u.ends_with("USDT")
+        || u.ends_with("_USDT")
+        || u.ends_with("USDC")
+        || u.ends_with("_USDC")
     {
         return true;
     }
     if let Some(base) = u.strip_suffix("USD") {
-        let is_fiat_or_metal = matches!(
-            base,
-            "EUR" | "GBP" | "AUD" | "NZD" | "CAD" | "CHF" | "JPY" | "SGD" | "HKD"
-                | "CNH" | "CNY" | "MXN" | "ZAR" | "TRY" | "SEK" | "NOK" | "DKK"
-                | "PLN" | "CZK" | "HUF" | "INR" | "KRW" | "TWD" | "THB" | "BRL"
-                | "ILS" | "XAU" | "XAG" | "XPT" | "XPD" | "XTI" | "XBR" | "XCU"
-                | "XAL" | "XNI" | "XPB"
-        );
-        if base.len() >= 3 && !is_fiat_or_metal {
+        if base.len() >= 3 && !is_non_crypto_code(base) {
             return true;
         }
     }

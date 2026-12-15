@@ -19,6 +19,7 @@ import {
   XIcon,
 } from "lucide-react";
 import {
+  classifySymbol,
   type AssetClass,
 } from "@/lib/forex/instruments";
 import {
@@ -176,6 +177,25 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
   );
 });
 
+function normalizePickerAssetClass(item: SourceSymbolItem): AssetClass {
+  if (item.marketType === "spot") return "crypto";
+  const inferred = classifySymbol(item.symbol);
+  if (
+    inferred.assetClass === "metal" ||
+    inferred.assetClass === "commodity" ||
+    inferred.assetClass === "index"
+  ) {
+    return inferred.assetClass;
+  }
+  if (item.assetClass === "crypto" && !inferred.isCrypto) {
+    return inferred.assetClass;
+  }
+  if (item.assetClass === "forex" && inferred.isCrypto) {
+    return "crypto";
+  }
+  return item.assetClass;
+}
+
 /**
  * Inner panel body of DeskSymbolPicker, exported for direct SSR/unit verification.
  */
@@ -209,7 +229,7 @@ export function DeskSymbolPickerPanel({
   const availableCategories = useMemo(() => {
     const present = new Set<AssetClass>();
     for (const item of allSymbols) {
-      present.add(item.assetClass);
+      present.add(normalizePickerAssetClass(item));
     }
     return ASSET_ORDER.filter((cat) => present.has(cat));
   }, [allSymbols]);
@@ -227,14 +247,15 @@ export function DeskSymbolPickerPanel({
     for (const cat of ASSET_ORDER) byClass.set(cat, []);
 
     for (const item of allSymbols) {
-      if (assetFilter !== "all" && item.assetClass !== assetFilter) continue;
+      const effectiveClass = normalizePickerAssetClass(item);
+      if (assetFilter !== "all" && effectiveClass !== assetFilter) continue;
       if (q) {
-        const catMeta = ASSET_LABELS[item.assetClass];
+        const catMeta = ASSET_LABELS[effectiveClass];
         const displayName = getSourceAssetDisplayName(item);
         const hay = `${displayName} ${item.symbol} ${item.providerSymbol} ${item.label} ${catMeta.vi} ${catMeta.en}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
-      byClass.get(item.assetClass)?.push(item);
+      byClass.get(effectiveClass)?.push(item);
     }
 
     const isAllUnfiltered = assetFilter === "all" && q.length === 0;

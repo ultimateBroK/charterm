@@ -4,6 +4,7 @@ import {
   classifySymbol,
   fromGateSpotPair,
   inferDecimalsForSymbol,
+  isExplicitCryptoSymbol,
   registerDynamicInstruments,
   type AssetClass,
   type DynamicInstrumentMeta,
@@ -111,6 +112,7 @@ const GATE_CATEGORY_TO_ASSET_CLASS: Record<number, AssetClass> = {
   3: "index",
   4: "forex",
   5: "commodity",
+  13: "crypto",
 };
 
 const FEATURED_PRIORITY: Record<string, number> = {
@@ -307,11 +309,22 @@ export function parseGateTradFiSymbolsPayload(
     if (!sym || seen.has(sym)) continue;
     seen.add(sym);
 
+    const explicitCrypto = isExplicitCryptoSymbol(sym);
+    const inferred = classifySymbol(sym);
     const catClass =
       typeof row.category_id === "number"
         ? GATE_CATEGORY_TO_ASSET_CLASS[row.category_id]
         : undefined;
-    const assetClass: AssetClass = catClass ?? classifySymbol(sym).assetClass;
+    const assetClass: AssetClass =
+      catClass && catClass !== "forex"
+        ? catClass
+        : explicitCrypto
+          ? "crypto"
+          : inferred.assetClass === "metal" ||
+              inferred.assetClass === "commodity" ||
+              inferred.assetClass === "index"
+            ? inferred.assetClass
+            : (catClass ?? inferred.assetClass);
     const precision =
       typeof row.price_precision === "number" &&
       Number.isFinite(row.price_precision) &&
@@ -664,6 +677,12 @@ export async function scanGateSymbols(opts?: {
     }
   }
 
+  const spotMissing = spotItems.length === 0;
+  const tradfiMissing = tradfiItems.length === 0;
+  if (spotMissing && !tradfiMissing) {
+    spotItems = getStaticFallbackSymbols("gate").filter((i) => i.assetClass === "crypto");
+  }
+
   const combined = [...tradfiItems];
   const seen = new Set(combined.map((i) => i.symbol));
   for (const s of spotItems) {
@@ -673,8 +692,10 @@ export async function scanGateSymbols(opts?: {
     }
   }
 
-  const isFallback = combined.length === 0;
-  const symbols = sortCatalogItems(isFallback ? getStaticFallbackSymbols("gate") : combined);
+  const isFallback = combined.length === 0 || spotMissing || tradfiMissing;
+  const symbols = sortCatalogItems(
+    combined.length === 0 ? getStaticFallbackSymbols("gate") : combined,
+  );
   registerCatalogIntoRuntime(symbols);
 
   return {

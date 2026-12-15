@@ -11,14 +11,19 @@ import {
 import type { AssetClass } from "@/lib/forex/instruments";
 
 const CLIENT_CACHE_TTL_MS = 5 * 60_000;
+const CLIENT_FALLBACK_TTL_MS = 30_000;
 
 interface CachedEntry {
   data: SourceCatalogResponse;
-  fetchedAt: number;
+  expiresAt: number;
 }
 
 const clientCatalogCache = new Map<ForexDataSource, CachedEntry>();
 const clientInFlight = new Map<ForexDataSource, Promise<SourceCatalogResponse>>();
+
+function isCatalogCacheValid(entry: CachedEntry | undefined): entry is CachedEntry {
+  return Boolean(entry && entry.expiresAt > Date.now());
+}
 
 async function fetchCatalogFromApi(
   source: ForexDataSource,
@@ -26,7 +31,7 @@ async function fetchCatalogFromApi(
 ): Promise<SourceCatalogResponse> {
   if (!forceRefresh) {
     const cached = clientCatalogCache.get(source);
-    if (cached && Date.now() - cached.fetchedAt < CLIENT_CACHE_TTL_MS) {
+    if (isCatalogCacheValid(cached)) {
       return cached.data;
     }
     const existing = clientInFlight.get(source);
@@ -45,7 +50,10 @@ async function fetchCatalogFromApi(
       }
       const data = (await res.json()) as SourceCatalogResponse;
       if (data && Array.isArray(data.symbols)) {
-        clientCatalogCache.set(source, { data, fetchedAt: Date.now() });
+        const gateMissingSpot =
+          source === "gate" && !data.symbols.some((s) => s.marketType === "spot");
+        const ttl = data.fallback || gateMissingSpot ? CLIENT_FALLBACK_TTL_MS : CLIENT_CACHE_TTL_MS;
+        clientCatalogCache.set(source, { data, expiresAt: Date.now() + ttl });
         return data;
       }
       throw new Error("Invalid catalog response");
@@ -80,7 +88,7 @@ export function useSourceSymbols(
 
   const [catalog, setCatalog] = useState<SourceCatalogResponse | null>(() => {
     const hit = clientCatalogCache.get(source);
-    return hit ? hit.data : null;
+    return isCatalogCacheValid(hit) ? hit.data : null;
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -89,7 +97,7 @@ export function useSourceSymbols(
     if (typeof window === "undefined") return;
 
     const hit = clientCatalogCache.get(source);
-    if (hit && Date.now() - hit.fetchedAt < CLIENT_CACHE_TTL_MS) {
+    if (isCatalogCacheValid(hit)) {
       setCatalog(hit.data);
       setIsLoading(false);
       return;

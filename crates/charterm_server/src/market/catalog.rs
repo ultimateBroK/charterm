@@ -110,6 +110,15 @@ fn asset_class_of(symbol: &str, is_crypto: bool) -> &'static str {
             | "KR200"
             | "USIDX"
             | "VIX"
+            | "VOLX"
+            | "CHCUSD"
+            | "HSCHKD"
+            | "SGCSGD"
+            | "TW88"
+            | "SWI20"
+            | "NETH25"
+            | "ES35"
+            | "SA40"
     ) {
         "index"
     } else if u.len() == 6 && u.chars().all(|c| c.is_ascii_alphabetic()) {
@@ -265,7 +274,7 @@ pub fn build_source_catalog(
     source: &str,
     force_refresh: bool,
 ) -> SourceCatalogResponse {
-    let key = format!("catalog:{source}");
+    let key = format!("catalog:v3:{source}");
     if !force_refresh {
         if let Some(hit) = cache.get(&key) {
             if let Ok(mut parsed) = serde_json::from_value::<SourceCatalogResponse>(hit) {
@@ -335,13 +344,27 @@ pub fn parse_gate_tradfi_symbols(raw_list: &[Value]) -> Vec<SourceSymbolItem> {
         if sym.is_empty() || !seen.insert(sym.clone()) {
             continue;
         }
+        let is_explicit_crypto = all_known_pairs()
+            .iter()
+            .any(|p| p.symbol == sym && p.is_crypto)
+            || crate::market::schedule::is_explicit_crypto_symbol(&sym);
+        let inferred_ac = asset_class_of(&sym, is_explicit_crypto);
         let ac = match row.get("category_id").and_then(|v| v.as_i64()) {
             Some(1) => "metal",
             Some(2) => "equity",
             Some(3) => "index",
-            Some(4) => "forex",
             Some(5) => "commodity",
-            _ => asset_class_of(&sym, false),
+            Some(13) => "crypto",
+            Some(4) => {
+                if is_explicit_crypto {
+                    "crypto"
+                } else if matches!(inferred_ac, "metal" | "commodity" | "index") {
+                    inferred_ac
+                } else {
+                    "forex"
+                }
+            }
+            _ => inferred_ac,
         };
         let precision = row
             .get("price_precision")
@@ -457,50 +480,101 @@ pub fn parse_gate_spot_tickers(raw_tickers: &[Value], limit: usize) -> Vec<Sourc
         .collect()
 }
 
+const GATE_LAST_GOOD_TTL_MS: i64 = 2 * 60 * 60_000;
+const GATE_SPOT_LAST_GOOD_KEY: &str = "catalog:gate:spot-last-good";
+const GATE_TRADFI_LAST_GOOD_KEY: &str = "catalog:gate:tradfi-last-good";
+
+async fn fetch_gate_json_with_retry(
+    client: &reqwest::Client,
+    url: &str,
+    label: &str,
+) -> Option<Value> {
+    let mut last_err = String::new();
+    for attempt in 0..2 {
+        match client
+            .get(url)
+            .header("Accept", "application/json")
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await
+        {
+            Ok(resp) => {
+                let status = resp.status();
+                if status.is_success() {
+                    match resp.json::<Value>().await {
+                        Ok(val) => return Some(val),
+                        Err(e) => last_err = format!("json parse error: {e}"),
+                    }
+                } else {
+                    last_err = format!("HTTP {status}");
+                }
+            }
+            Err(e) => last_err = format!("request error: {e}"),
+        }
+        if attempt == 0 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    }
+    eprintln!("[catalog] Gate {label} fetch failed ({url}): {last_err}");
+    None
+}
+
 async fn scan_gate_symbols(state: &AppState) -> SourceCatalogResponse {
     let base = state.gate_api_base.trim_end_matches('/');
     let tradfi_url = format!("{base}/tradfi/symbols");
     let spot_url = format!("{base}/spot/tickers");
 
-    let (tradfi_res, spot_res) = tokio::join!(
-        state
-            .http
-            .get(&tradfi_url)
-            .header("Accept", "application/json")
-            .timeout(Duration::from_secs(8))
-            .send(),
-        state
-            .http
-            .get(&spot_url)
-            .header("Accept", "application/json")
-            .timeout(Duration::from_secs(8))
-            .send(),
+    let (tradfi_val, spot_val) = tokio::join!(
+        fetch_gate_json_with_retry(&state.http, &tradfi_url, "tradfi/symbols"),
+        fetch_gate_json_with_retry(&state.http, &spot_url, "spot/tickers"),
     );
 
     let mut tradfi_items = Vec::new();
-    if let Ok(resp) = tradfi_res {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<Value>().await {
-                if let Some(list) = val
-                    .get("data")
-                    .and_then(|d| d.get("list"))
-                    .and_then(|l| l.as_array())
-                {
-                    tradfi_items = parse_gate_tradfi_symbols(list);
-                }
-            }
+    if let Some(val) = tradfi_val {
+        if let Some(list) = val
+            .get("data")
+            .and_then(|d| d.get("list"))
+            .and_then(|l| l.as_array())
+        {
+            tradfi_items = parse_gate_tradfi_symbols(list);
+        }
+    }
+    let tradfi_ok = !tradfi_items.is_empty();
+    if tradfi_ok {
+        if let Ok(v) = serde_json::to_value(&tradfi_items) {
+            state
+                .forex_cache
+                .set(GATE_TRADFI_LAST_GOOD_KEY.to_string(), v, GATE_LAST_GOOD_TTL_MS);
+        }
+    } else if let Some(hit) = state.forex_cache.get(GATE_TRADFI_LAST_GOOD_KEY) {
+        if let Ok(cached) = serde_json::from_value::<Vec<SourceSymbolItem>>(hit) {
+            tradfi_items = cached;
         }
     }
 
     let mut spot_items = Vec::new();
-    if let Ok(resp) = spot_res {
-        if resp.status().is_success() {
-            if let Ok(val) = resp.json::<Value>().await {
-                if let Some(arr) = val.as_array() {
-                    spot_items = parse_gate_spot_tickers(arr, 100);
-                }
-            }
+    if let Some(val) = spot_val {
+        if let Some(arr) = val.as_array() {
+            spot_items = parse_gate_spot_tickers(arr, 100);
         }
+    }
+    let spot_ok = !spot_items.is_empty();
+    if spot_ok {
+        if let Ok(v) = serde_json::to_value(&spot_items) {
+            state
+                .forex_cache
+                .set(GATE_SPOT_LAST_GOOD_KEY.to_string(), v, GATE_LAST_GOOD_TTL_MS);
+        }
+    } else if let Some(hit) = state.forex_cache.get(GATE_SPOT_LAST_GOOD_KEY) {
+        if let Ok(cached) = serde_json::from_value::<Vec<SourceSymbolItem>>(hit) {
+            spot_items = cached;
+        }
+    }
+    if spot_items.is_empty() {
+        spot_items = static_fallback_symbols("gate")
+            .into_iter()
+            .filter(|i| i.asset_class == "crypto")
+            .collect();
     }
 
     let mut combined = tradfi_items;
@@ -512,6 +586,7 @@ async fn scan_gate_symbols(state: &AppState) -> SourceCatalogResponse {
     }
 
     let is_fallback = combined.is_empty();
+    let is_partial = !tradfi_ok || !spot_ok;
     let mut symbols = if is_fallback {
         static_fallback_symbols("gate")
     } else {
@@ -527,7 +602,7 @@ async fn scan_gate_symbols(state: &AppState) -> SourceCatalogResponse {
         symbols,
         scanned_at: chrono::Utc::now().to_rfc3339(),
         cached: false,
-        fallback: is_fallback.then_some(true),
+        fallback: (is_fallback || is_partial).then_some(true),
     }
 }
 
@@ -896,7 +971,7 @@ pub async fn get_source_symbol_catalog(
         "mt5" => "mt5",
         _ => "gate",
     };
-    let key = format!("catalog:{norm_src}");
+    let key = format!("catalog:v3:{norm_src}");
     if !force_refresh {
         if let Some(hit) = state.forex_cache.get(&key) {
             if let Ok(mut parsed) = serde_json::from_value::<SourceCatalogResponse>(hit) {
@@ -929,9 +1004,126 @@ pub async fn ensure_source_catalog_loaded(state: &AppState, source: &str) {
         "mt5" => "mt5",
         _ => "gate",
     };
-    let key = format!("catalog:{norm_src}");
+    let key = format!("catalog:v3:{norm_src}");
     if state.forex_cache.get(&key).is_some() {
         return;
     }
     let _ = get_source_symbol_catalog(state, norm_src, false).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::candle_db::CandleDb;
+    use crate::db::main_db::MainDb;
+    use axum::{routing::get, Json, Router};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use tokio::net::TcpListener;
+
+    #[test]
+    fn gate_tradfi_crypto_pairs_classify_as_crypto_not_forex_and_indices_stay_index() {
+        let items = parse_gate_tradfi_symbols(&[
+            json!({ "symbol": "BTCUSD", "symbol_desc": "Bitcoin", "category_id": 13, "price_precision": 2, "is_base": true }),
+            json!({ "symbol": "ETHUSD", "symbol_desc": "Ethereum", "category_id": 13, "price_precision": 2, "is_base": true }),
+            json!({ "symbol": "CHCUSD", "symbol_desc": "China A50", "category_id": 3, "price_precision": 2, "is_base": true }),
+            json!({ "symbol": "HSCHKD", "symbol_desc": "China H-Shares", "category_id": 3, "price_precision": 2, "is_base": true }),
+            json!({ "symbol": "SGCSGD", "symbol_desc": "STI 30", "category_id": 3, "price_precision": 2, "is_base": true }),
+            json!({ "symbol": "EURUSD", "symbol_desc": "EUR / USD", "category_id": 4, "price_precision": 5, "is_base": true }),
+            json!({ "symbol": "USDCHF", "symbol_desc": "USD / CHF", "category_id": 4, "price_precision": 5, "is_base": true }),
+            json!({ "symbol": "USDCAD", "symbol_desc": "USD / CAD", "category_id": 4, "price_precision": 5, "is_base": true }),
+            json!({ "symbol": "USDCNH", "symbol_desc": "USD / CNH", "category_id": 4, "price_precision": 5, "is_base": true }),
+            json!({ "symbol": "USDTWD", "symbol_desc": "USD / TWD", "category_id": 4, "price_precision": 3, "is_base": true }),
+            json!({ "symbol": "USDTRY", "symbol_desc": "USD / TRY", "category_id": 4, "price_precision": 4, "is_base": true }),
+            json!({ "symbol": "NVDA", "symbol_desc": "NVIDIA Corp", "category_id": 2, "price_precision": 2, "is_base": true }),
+            json!({ "symbol": "SOLV", "symbol_desc": "Solventum Corp", "category_id": 2, "price_precision": 2, "is_base": true }),
+        ]);
+
+        assert_eq!(items.iter().find(|i| i.symbol == "BTCUSD").unwrap().asset_class, "crypto");
+        assert_eq!(items.iter().find(|i| i.symbol == "ETHUSD").unwrap().asset_class, "crypto");
+        assert_eq!(items.iter().find(|i| i.symbol == "CHCUSD").unwrap().asset_class, "index");
+        assert_eq!(items.iter().find(|i| i.symbol == "HSCHKD").unwrap().asset_class, "index");
+        assert_eq!(items.iter().find(|i| i.symbol == "SGCSGD").unwrap().asset_class, "index");
+        assert_eq!(items.iter().find(|i| i.symbol == "EURUSD").unwrap().asset_class, "forex");
+        assert_eq!(items.iter().find(|i| i.symbol == "USDCHF").unwrap().asset_class, "forex");
+        assert_eq!(items.iter().find(|i| i.symbol == "USDCAD").unwrap().asset_class, "forex");
+        assert_eq!(items.iter().find(|i| i.symbol == "USDCNH").unwrap().asset_class, "forex");
+        assert_eq!(items.iter().find(|i| i.symbol == "USDTWD").unwrap().asset_class, "forex");
+        assert_eq!(items.iter().find(|i| i.symbol == "USDTRY").unwrap().asset_class, "forex");
+        assert_eq!(items.iter().find(|i| i.symbol == "NVDA").unwrap().asset_class, "equity");
+        assert_eq!(items.iter().find(|i| i.symbol == "SOLV").unwrap().asset_class, "equity");
+    }
+
+    #[tokio::test]
+    async fn gate_spot_failure_falls_back_without_dropping_crypto_and_recovers_on_retry() {
+        let spot_calls = Arc::new(AtomicUsize::new(0));
+        let spot_calls_clone = spot_calls.clone();
+        let app = Router::new()
+            .route(
+                "/tradfi/symbols",
+                get(|| async {
+                    Json(json!({
+                        "data": {
+                            "list": [
+                                { "symbol": "XAUUSD", "symbol_desc": "Gold", "category_id": 1, "price_precision": 2, "is_base": true },
+                                { "symbol": "BTCUSD", "symbol_desc": "Bitcoin", "category_id": 13, "price_precision": 2, "is_base": true },
+                                { "symbol": "CHCUSD", "symbol_desc": "China A50", "category_id": 3, "price_precision": 2, "is_base": true }
+                            ]
+                        }
+                    }))
+                }),
+            )
+            .route(
+                "/spot/tickers",
+                get(move || {
+                    let n = spot_calls_clone.fetch_add(1, Ordering::SeqCst);
+                    async move {
+                        if n < 2 {
+                            (
+                                axum::http::StatusCode::SERVICE_UNAVAILABLE,
+                                Json(json!({ "error": "upstream down" })),
+                            )
+                        } else {
+                            (
+                                axum::http::StatusCode::OK,
+                                Json(json!([
+                                    { "currency_pair": "SOL_USDT", "last": "140.5", "quote_volume": "95000000" },
+                                    { "currency_pair": "HYPE_USDT", "last": "28.4", "quote_volume": "42000000" }
+                                ])),
+                            )
+                        }
+                    }
+                }),
+            );
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+        let dir = std::env::temp_dir().join(format!("charterm_catalog_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let drizzle_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let mut state = AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
+            dir.clone(),
+            dir.clone(),
+            dir.clone(),
+        );
+        state.gate_api_base = format!("http://{addr}");
+
+        // First scan: spot fails both initial + retry -> fallback crypto preserved, fallback flag set (short TTL)
+        let first = get_source_symbol_catalog(&state, "gate", true).await;
+        assert_eq!(first.fallback, Some(true));
+        assert!(first.symbols.iter().any(|s| s.symbol == "SOLUSD" && s.asset_class == "crypto"));
+        assert_eq!(first.symbols.iter().find(|s| s.symbol == "CHCUSD").unwrap().asset_class, "index");
+
+        // Second scan (force_refresh): spot succeeds -> full live spot list restored & fallback cleared
+        let second = get_source_symbol_catalog(&state, "gate", true).await;
+        assert_eq!(second.fallback, None);
+        assert!(second.symbols.iter().any(|s| s.symbol == "HYPEUSD" && s.market_type == "spot"));
+        assert_eq!(second.symbols.iter().find(|s| s.symbol == "CHCUSD").unwrap().asset_class, "index");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

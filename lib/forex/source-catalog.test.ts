@@ -287,4 +287,127 @@ describe("Source Symbol Catalog (Gate & Propr)", () => {
     expect(providerSyms).not.toContain("xyz:WULF");
     expect(providerSyms).not.toContain("IOTA");
   });
+
+  it("classifies Gate TradFi crypto pairs into crypto (not forex) and formats spot display names continuously", () => {
+    const tradfi = parseGateTradFiSymbolsPayload([
+      { symbol: "BTCUSD", symbol_desc: "Bitcoin / USD", category_id: 4, price_precision: 2, is_base: true },
+      { symbol: "ETHUSD", symbol_desc: "Ethereum / USD", category_id: 4, price_precision: 2, is_base: true },
+      { symbol: "EURUSD", symbol_desc: "EUR / USD", category_id: 4, price_precision: 5, is_base: true },
+    ]);
+
+    expect(tradfi.find((i) => i.symbol === "BTCUSD")?.assetClass).toBe("crypto");
+    expect(tradfi.find((i) => i.symbol === "ETHUSD")?.assetClass).toBe("crypto");
+    expect(tradfi.find((i) => i.symbol === "EURUSD")?.assetClass).toBe("forex");
+
+    expect(
+      getSourceAssetDisplayName({ symbol: "SOLUSD", providerSymbol: "SOL_USDT", source: "gate" }),
+    ).toBe("SOLUSDT");
+    expect(
+      getSourceAssetDisplayName({ symbol: "HYPEUSD", providerSymbol: "HYPE_USDT", source: "gate" }),
+    ).toBe("HYPEUSDT");
+
+    const pickerHtml = renderToString(
+      React.createElement(DeskSymbolPickerPanel, {
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        isVi: false,
+        symbolsOverride: [
+          { symbol: "BTCUSD", providerSymbol: "BTCUSD", label: "Bitcoin / USD", assetClass: "forex", decimals: 2, source: "gate", marketType: "tradfi" },
+          { symbol: "SOLUSD", providerSymbol: "SOL_USDT", label: "Solana / USD", assetClass: "crypto", decimals: 2, source: "gate", marketType: "spot" },
+          { symbol: "EURUSD", providerSymbol: "EURUSD", label: "EUR / USD", assetClass: "forex", decimals: 5, source: "gate", marketType: "tradfi" },
+        ],
+        onChoose: () => {},
+      }),
+    );
+    expect(pickerHtml).toContain("SOLUSDT");
+    expect(pickerHtml).not.toContain("SOL_USDT");
+  });
+
+  it("keeps USDCHF, USDCAD, USDCNH, USDTWD, and USDTRY in Forex (never crypto from USDC/USDT substring)", () => {
+    for (const fx of ["USDCHF", "USDCAD", "USDCNH", "USDCNY", "USDTWD", "USDTRY", "USDTHB"]) {
+      const cls = classifySymbol(fx);
+      expect(cls).toEqual({ assetClass: "forex", isCrypto: false, isTradFi: true });
+    }
+
+    const tradfi = parseGateTradFiSymbolsPayload([
+      { symbol: "USDCHF", symbol_desc: "USD / CHF", category_id: 4, price_precision: 5, is_base: true },
+      { symbol: "USDCAD", symbol_desc: "USD / CAD", category_id: 4, price_precision: 5, is_base: true },
+      { symbol: "USDCNH", symbol_desc: "USD / CNH", category_id: 4, price_precision: 5, is_base: true },
+      { symbol: "USDTWD", symbol_desc: "USD / TWD", category_id: 4, price_precision: 3, is_base: true },
+      { symbol: "USDTRY", symbol_desc: "USD / TRY", category_id: 4, price_precision: 4, is_base: true },
+    ]);
+    for (const item of tradfi) {
+      expect(item.assetClass).toBe("forex");
+    }
+
+    const pickerHtml = renderToString(
+      React.createElement(DeskSymbolPickerPanel, {
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        isVi: false,
+        symbolsOverride: [
+          { symbol: "USDCHF", providerSymbol: "USDCHF", label: "USD / CHF", assetClass: "crypto", decimals: 5, source: "gate", marketType: "tradfi" },
+          { symbol: "USDCAD", providerSymbol: "USDCAD", label: "USD / CAD", assetClass: "crypto", decimals: 5, source: "gate", marketType: "tradfi" },
+          { symbol: "BTCUSD", providerSymbol: "BTCUSD", label: "Bitcoin / USD", assetClass: "crypto", decimals: 2, source: "gate", marketType: "tradfi" },
+        ],
+        onChoose: () => {},
+      }),
+    );
+    const forexSectionIdx = pickerHtml.indexOf('aria-label="Forex"');
+    const cryptoSectionIdx = pickerHtml.indexOf('aria-label="Crypto"');
+    expect(forexSectionIdx).toBeGreaterThan(-1);
+    expect(cryptoSectionIdx).toBeGreaterThan(-1);
+    const usdchfIdx = pickerHtml.indexOf("USDCHF");
+    const usdcadIdx = pickerHtml.indexOf("USDCAD");
+    expect(usdchfIdx).toBeGreaterThan(forexSectionIdx);
+    expect(usdchfIdx).toBeLessThan(cryptoSectionIdx);
+    expect(usdcadIdx).toBeGreaterThan(forexSectionIdx);
+    expect(usdcadIdx).toBeLessThan(cryptoSectionIdx);
+  });
+
+  it("keeps CHCUSD, HSCHKD, SGCSGD in Indices and maps Gate category_id=13 to crypto", () => {
+    for (const idxSym of ["CHCUSD", "HSCHKD", "SGCSGD"]) {
+      expect(classifySymbol(idxSym)).toEqual({
+        assetClass: "index",
+        isCrypto: false,
+        isTradFi: true,
+      });
+    }
+
+    const tradfi = parseGateTradFiSymbolsPayload([
+      { symbol: "BTCUSD", symbol_desc: "Bitcoin", category_id: 13, price_precision: 2, is_base: true },
+      { symbol: "ETHUSD", symbol_desc: "Ethereum", category_id: 13, price_precision: 2, is_base: true },
+      { symbol: "CHCUSD", symbol_desc: "China A50", category_id: 3, price_precision: 2, is_base: true },
+      { symbol: "HSCHKD", symbol_desc: "China H-Shares", category_id: 3, price_precision: 2, is_base: true },
+      { symbol: "SGCSGD", symbol_desc: "STI 30", category_id: 3, price_precision: 2, is_base: true },
+      { symbol: "SOLV", symbol_desc: "Solventum Corp", category_id: 2, price_precision: 2, is_base: true },
+    ]);
+
+    expect(tradfi.find((i) => i.symbol === "BTCUSD")?.assetClass).toBe("crypto");
+    expect(tradfi.find((i) => i.symbol === "ETHUSD")?.assetClass).toBe("crypto");
+    expect(tradfi.find((i) => i.symbol === "CHCUSD")?.assetClass).toBe("index");
+    expect(tradfi.find((i) => i.symbol === "HSCHKD")?.assetClass).toBe("index");
+    expect(tradfi.find((i) => i.symbol === "SGCSGD")?.assetClass).toBe("index");
+    expect(tradfi.find((i) => i.symbol === "SOLV")?.assetClass).toBe("equity");
+
+    const pickerHtml = renderToString(
+      React.createElement(DeskSymbolPickerPanel, {
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        isVi: false,
+        symbolsOverride: [
+          { symbol: "CHCUSD", providerSymbol: "CHCUSD", label: "China A50", assetClass: "crypto", decimals: 2, source: "gate", marketType: "tradfi" },
+          { symbol: "BTCUSD", providerSymbol: "BTCUSD", label: "Bitcoin", assetClass: "crypto", decimals: 2, source: "gate", marketType: "tradfi" },
+        ],
+        onChoose: () => {},
+      }),
+    );
+    const indicesIdx = pickerHtml.indexOf('aria-label="Indices"');
+    const cryptoIdx = pickerHtml.indexOf('aria-label="Crypto"');
+    const chcusdIdx = pickerHtml.indexOf("CHCUSD");
+    expect(indicesIdx).toBeGreaterThan(-1);
+    expect(cryptoIdx).toBeGreaterThan(indicesIdx);
+    expect(chcusdIdx).toBeGreaterThan(indicesIdx);
+    expect(chcusdIdx).toBeLessThan(cryptoIdx);
+  });
 });
