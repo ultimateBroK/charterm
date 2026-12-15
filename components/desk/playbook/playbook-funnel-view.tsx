@@ -304,7 +304,7 @@ export function PlaybookFunnelView({
           </div>
         }
         footerSlot={
-          <footer className="shrink-0 flex items-center justify-between gap-2 border-t border-border/60 bg-card/75 px-2.5 py-1 min-h-8">
+          <footer className="shrink-0 flex items-center justify-between gap-2 border-t border-border/60 bg-card/75 dark:border-white/[0.09] dark:bg-black px-2.5 py-1 min-h-8">
             <DealingRangeMiniRibbon
               low={structure.dealingRangeLow}
               high={structure.dealingRangeHigh}
@@ -532,7 +532,7 @@ export function PlaybookFunnelView({
               </Inspector.Panel>
 
               {/* Compact Action Footer inside the inspector card */}
-              <footer className={cn("shrink-0 border-t border-border/65 px-2.5 py-[clamp(5px,0.7dvh,7px)] flex flex-wrap items-center justify-between gap-1.5 min-w-0", FROSTED_PANEL_CHROME)}>
+              <footer className={cn("shrink-0 border-t border-border/65 dark:border-white/[0.09] px-2.5 py-[clamp(5px,0.7dvh,7px)] flex flex-wrap items-center justify-between gap-1.5 min-w-0", FROSTED_PANEL_CHROME, "dark:bg-transparent")}>
                 <Badge
                   variant={passCount === marketStages.length ? "success" : "outline"}
                   size="sm"

@@ -211,13 +211,14 @@ export function ChartStyleButton({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-[228px] p-1.5 rounded-xl z-[110] flex flex-col gap-0.5 pointer-events-auto max-h-[min(72dvh,540px)] overflow-y-auto"
+        collisionPadding={8}
+        className="w-[228px] p-1.5 rounded-xl z-[110] flex flex-col gap-0.5 pointer-events-auto overflow-y-auto"
       >
         {GROUP_ORDER.map((group, groupIdx) => {
           const items = CHART_SERIES_STYLES.filter((s) => s.group === group);
           return (
             <React.Fragment key={group}>
-              {groupIdx > 0 && <div className="my-1 border-t border-border/50" />}
+              {groupIdx > 0 && <div className="my-0.5 border-t border-border/50" />}
               {items.map((item) => {
                 const isSelected = item.id === seriesStyle;
                 const label = isVi ? item.labelVi : item.labelEn;
@@ -233,7 +234,7 @@ export function ChartStyleButton({
                       setOpen(false);
                     }}
                     className={cn(
-                      "h-8 justify-between px-2.5 rounded-lg text-xs font-medium",
+                      "h-7 justify-between px-2.5 rounded-lg text-xs font-medium",
                       isSelected
                         ? cn(FROSTED_PANEL_CARD_ACTIVE, "text-foreground font-semibold")
                         : cn(FROSTED_PANEL_CARD_INTERACTIVE, "border-transparent text-muted-foreground hover:text-foreground"),

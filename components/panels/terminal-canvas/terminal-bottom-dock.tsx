@@ -735,6 +735,27 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </span>
                   </span>
                 )}
+                <span className="hidden xl:inline-flex items-center gap-1 text-[10.5px] font-mono tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">
+                  {(longCount > 0 || shortCount > 0) && (
+                    <>
+                      <span className="inline-flex items-center gap-1 font-sans">
+                        {longCount > 0 && (
+                          <span className="text-bull font-medium">
+                            {longCount} {isVi ? "Mua" : "Long"}
+                          </span>
+                        )}
+                        {longCount > 0 && shortCount > 0 && <span className="text-border/60">/</span>}
+                        {shortCount > 0 && (
+                          <span className="text-bear font-medium">
+                            {shortCount} {isVi ? "Bán" : "Short"}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-border/60">·</span>
+                    </>
+                  )}
+                  <span>{dockVolumeSummary.formatted}</span>
+                </span>
               </>
             )}
 
@@ -800,8 +821,45 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             )}
           </div>
 
-          {/* Right: Expandable Search (open only), Display/Filters Popover & Collapse/Expand */}
+          {/* Right: Expandable Search (open only), Quick View Toggle, Display/Filters Popover & Collapse/Expand */}
           <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
+            {!isChartMaximized && activeTab !== "news" && (
+              <Button
+                data-slot="dock-view-mode-toggle"
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() =>
+                  handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
+                }
+                aria-pressed={positionsViewMode === "table"}
+                className="hidden sm:inline-flex size-7 pointer-fine:size-5 rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
+                title={
+                  positionsViewMode === "deck"
+                    ? isVi
+                      ? "Chuyển sang dạng Bảng"
+                      : "Switch to Table view"
+                    : isVi
+                      ? "Chuyển sang dạng Deck"
+                      : "Switch to Deck view"
+                }
+                aria-label={
+                  positionsViewMode === "deck"
+                    ? isVi
+                      ? "Chuyển sang dạng Bảng"
+                      : "Switch to Table view"
+                    : isVi
+                      ? "Chuyển sang dạng Deck"
+                      : "Switch to Deck view"
+                }
+              >
+                {positionsViewMode === "deck" ? (
+                  <Table2Icon className="size-3.5" />
+                ) : (
+                  <Rows3Icon className="size-3.5" />
+                )}
+              </Button>
+            )}
             {/* Desktop Collapsible Search (only shown when dock is expanded) */}
             {!isChartMaximized && (showDesktopSearch ? (
               <Input.Group
@@ -1326,29 +1384,57 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </>
             ) : activeTab === "orders" ? (
               <>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tabular-nums min-w-0 truncate">
                   <span>
-                    {isVi ? "Lệnh Limit" : "Limit"} {openOrdersLimitCount}
+                    {isVi ? "Limit" : "Limit"} {openOrdersLimitCount}
                   </span>
                   <span className="text-border/60">·</span>
                   <span>
-                    {isVi ? "Chốt lời / Cắt lỗ" : "Take Profit / Stop Loss"} {openOrdersConditionalCount}
+                    {isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
                   </span>
                 </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-pressed={showMobileSearch}
-                  aria-label={isVi ? "Lọc lệnh chờ" : "Filter open orders"}
-                  onClick={() => setMobileSearchOpen((prev) => !prev)}
-                  className={cn(
-                    "size-7 rounded-md shrink-0 text-muted-foreground",
-                    showMobileSearch && "bg-primary/10 text-primary",
+                <div className="flex items-center gap-1 shrink-0">
+                  {filteredOpenOrders.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-xs"
+                      onClick={() =>
+                        handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
+                      }
+                      aria-label={
+                        positionsViewMode === "deck"
+                          ? isVi
+                            ? "Chuyển sang dạng Bảng"
+                            : "Switch to Table view"
+                          : isVi
+                            ? "Chuyển sang dạng Deck"
+                            : "Switch to Deck view"
+                      }
+                      className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
+                    >
+                      {positionsViewMode === "deck" ? (
+                        <Table2Icon className="size-3.5" />
+                      ) : (
+                        <Rows3Icon className="size-3.5" />
+                      )}
+                    </Button>
                   )}
-                >
-                  <SearchIcon className="size-3.5" />
-                </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-pressed={showMobileSearch}
+                    aria-label={isVi ? "Lọc lệnh chờ" : "Filter open orders"}
+                    onClick={() => setMobileSearchOpen((prev) => !prev)}
+                    className={cn(
+                      "size-7 rounded-md shrink-0 text-muted-foreground",
+                      showMobileSearch && "bg-primary/10 text-primary",
+                    )}
+                  >
+                    <SearchIcon className="size-3.5" />
+                  </Button>
+                </div>
               </>
             ) : (
               <>
@@ -1391,6 +1477,32 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
+                  {filteredHistory.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-xs"
+                      onClick={() =>
+                        handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
+                      }
+                      aria-label={
+                        positionsViewMode === "deck"
+                          ? isVi
+                            ? "Chuyển sang dạng Bảng"
+                            : "Switch to Table view"
+                          : isVi
+                            ? "Chuyển sang dạng Deck"
+                            : "Switch to Deck view"
+                      }
+                      className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
+                    >
+                      {positionsViewMode === "deck" ? (
+                        <Table2Icon className="size-3.5" />
+                      ) : (
+                        <Rows3Icon className="size-3.5" />
+                      )}
+                    </Button>
+                  )}
                   <Badge
                     variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
                     size="sm"
@@ -1635,7 +1747,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   key={`${keyPrefix}-ord-${ord.orderId}`}
                   data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
                   onClick={() => onSelectSymbol(displaySym)}
-                  className="group relative shrink-0 overflow-hidden rounded-xl border border-border/55 bg-card/55 p-3.5 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(248px,285px)_minmax(340px,1fr)_minmax(268px,305px)] items-stretch gap-3.5 hover:bg-card/90 hover:border-border-strong/80 transition-[background-color,border-color] duration-150 cursor-pointer"
+                  className="group relative shrink-0 overflow-hidden rounded-xl border border-border/55 bg-card/55 p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2.5 sm:gap-3 hover:bg-card/90 hover:border-border-strong/80 transition-[background-color,border-color] duration-150 cursor-pointer"
                 >
                   <span
                     aria-hidden="true"
@@ -1927,27 +2039,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 </div>
               )}
 
-              {/* Mobile Full-Label Order Spectrum Cards (< sm) */}
-              <div className="sm:hidden flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain scrollbar-thin p-2 space-y-2">
-                {filteredOpenOrders.length === 0 ? (
-                  <div className="m-auto flex flex-col items-center gap-1.5 max-w-md px-4 py-2.5 text-center shrink-0">
-                    <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
-                      <ListOrderedIcon className="size-3.5" />
-                    </div>
-                    <p className="text-xs font-semibold text-foreground/90 leading-tight">
-                      {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
-                    </p>
-                  </div>
-                ) : (
-                  filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "m"))
-                )}
-              </div>
-
-              {/* Desktop Full-Label Order Spectrum Deck (Option O1) */}
+              {/* Responsive Order Spectrum Deck vs Compact Table (all viewports) */}
               {positionsViewMode === "deck" ? (
                 <div
                   data-slot="orders-execution-deck"
-                  className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
+                  className="flex flex-1 min-h-0 flex-col overflow-hidden"
                 >
                   {filteredOpenOrders.length === 0 ? (
                     <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
@@ -1965,7 +2061,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       role="region"
                       aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
                       tabIndex={0}
-                      className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2.5 space-y-2"
+                      className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2.5 space-y-1.5 sm:space-y-2"
                     >
                       {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
                     </div>
@@ -1982,7 +2078,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   rowKey={(ord) => ord.orderId}
                   onRowClick={(ord) => onSelectSymbol(toChartermDisplaySymbol(ord.asset, ord.base))}
                   emptyText={isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
-                  containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                  containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
                 />
               )}
             </div>

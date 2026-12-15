@@ -158,7 +158,10 @@ export function GateFinanceDashboard() {
   );
 
   return (
-    <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden">
+    <div
+      data-amoled-cards="true"
+      className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+    >
       {/* Unified Zero-Scroll Cockpit Toolbar */}
       <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
         {/* Left: View Switcher */}

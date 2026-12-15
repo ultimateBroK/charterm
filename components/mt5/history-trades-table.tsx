@@ -489,8 +489,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         data-slot="history-deck-row"
         data-outcome={isWin ? "win" : "loss"}
         className={cn(
-          "group relative shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-border/55 bg-card/85 px-3 py-2.5",
-          "grid grid-cols-1 lg:grid-cols-[minmax(200px,1.05fr)_minmax(280px,1.5fr)_minmax(230px,1.05fr)] items-stretch gap-3",
+          "group relative shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-border/55 bg-card/85 px-3 py-2 sm:py-2.5",
+          "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(190px,1.05fr)_minmax(260px,1.45fr)_minmax(220px,1.05fr)] items-stretch gap-2.5 sm:gap-3",
           "transition-colors hover:border-border-strong/70 hover:bg-card",
         )}
       >
@@ -710,21 +710,10 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         )}
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2 space-y-2">
-            {sortedHistory.length === 0 ? (
-              <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-                {m.noHistory}
-              </div>
-            ) : (
-              sortedHistory.map((h, idx) =>
-                renderHistorySpectrumCard(h, idx, "m-hist-deck"),
-              )
-            )}
-          </div>
           {effectiveTerminalViewMode === "deck" ? (
             <div
               data-slot="history-execution-deck"
-              className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
+              className="flex flex-1 min-h-0 flex-col overflow-hidden"
             >
               {sortedHistory.length === 0 ? (
                 <div className="flex-1 min-h-[120px] flex items-center justify-center px-3 py-6 text-center text-xs text-muted-foreground">
@@ -735,7 +724,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                   role="region"
                   aria-label={m.tabHistory}
                   tabIndex={0}
-                  className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2.5 space-y-2"
+                  className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2.5 space-y-1.5 sm:space-y-2"
                 >
                   {sortedHistory.map((h, idx) =>
                     renderHistorySpectrumCard(h, idx, "d-hist-deck"),
@@ -753,7 +742,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               columns={terminalColumns}
               rowKey={(h, idx) => (h.ticket ? `hist-t-${h.ticket}-${idx}` : `hist-${idx}`)}
               emptyText={m.noHistory}
-              containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+              containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
             />
           )}
         </div>

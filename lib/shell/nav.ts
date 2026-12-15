@@ -35,7 +35,7 @@ export const SHELL_HUBS: ShellHubItem[] = [
     labelVi: "Portfolio",
     labelEn: "Portfolio",
     mobileLabelVi: "Ví",
-    mobileLabelEn: "Portf.",
+    mobileLabelEn: "Wallet",
     icon: WalletIcon,
   },
   {
@@ -43,8 +43,8 @@ export const SHELL_HUBS: ShellHubItem[] = [
     href: "/playbook",
     labelVi: "Playbook",
     labelEn: "Playbook",
-    mobileLabelVi: "Play",
-    mobileLabelEn: "Play",
+    mobileLabelVi: "Playbook",
+    mobileLabelEn: "Playbook",
     icon: BookOpenCheckIcon,
   },
   {

@@ -1391,19 +1391,24 @@ main[data-chart-fullscreen="true"],
   background-color: oklch(1 0 0 / 0.045);
 }
 
-/* AMOLED pure-black card surfaces for Live Account sub-tabs in dark mode. */
+/* AMOLED pure-black card surfaces for Live Account, Gate Finance, and Playbook in dark mode. */
 .dark [data-amoled-cards] :is(
   [data-slot="card"],
   [data-slot="frame"],
   [data-slot="frame-panel"],
   .frosted-card,
-  [data-slot="position-deck-row"]
+  [data-slot="position-deck-row"],
+  [data-slot="trading-table-container"]
 ) {
   background-color: oklch(0 0 0);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
   border-color: oklch(1 0 0 / 0.11);
+}
+
+.dark [data-amoled-cards] thead.bg-card {
+  background-color: oklch(0 0 0);
 }
 
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] {
@@ -1416,6 +1421,7 @@ main[data-chart-fullscreen="true"],
 
 .dark [data-amoled-cards] :is(
   [data-slot="frame-panel"] [data-slot="card"],
+  [data-slot="card"] .frosted-card,
   [data-slot="config-subpanel"],
   [data-slot="config-subpanel-header"]
 ) {

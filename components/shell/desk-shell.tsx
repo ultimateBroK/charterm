@@ -102,7 +102,7 @@ function formatStatusSessionLabel(
     .join(" · ");
 }
 
-const COCKPIT_COLLAPSED_WIDTH = 38;
+const COCKPIT_COLLAPSED_WIDTH = 42;
 const COCKPIT_TRANSITION_MS = 300;
 const COCKPIT_SETTLE_FALLBACK_MS = 420;
 
@@ -320,7 +320,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-0.5 pr-1 [contain:layout_style]",
         hasToggledSidebar &&
           "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-        !isSidebarCollapsed ? "w-[342px] 2xl:w-[366px]" : "w-[38px]",
+        !isSidebarCollapsed ? "w-[342px] 2xl:w-[366px]" : "w-[42px]",
       )}
     >
       {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
@@ -439,7 +439,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         aria-hidden={cockpitPhase === "closed" || undefined}
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
-          "absolute inset-y-0.5 left-0 z-20 w-[338px] 2xl:w-[362px]",
+          "absolute inset-y-0.5 left-0.5 z-20 w-[336px] 2xl:w-[360px]",
           cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",

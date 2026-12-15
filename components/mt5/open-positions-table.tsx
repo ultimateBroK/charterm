@@ -674,7 +674,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   {/* Tier 1: Command Header (identity · hero PnL · actions) */}
                   <div
                     data-slot="position-tier-header"
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-2.5 px-3 py-2 pl-4 sm:px-4 sm:py-3 sm:pl-5 border-b border-border/40 min-w-0"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-2 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 sm:pl-5 border-b border-border/40 min-w-0"
                   >
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
                       {onSelectSymbol ? (
@@ -778,7 +778,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       </div>
 
                       {canManageProprPositions && proprAccountId && matchedProprPos && (
-                        <div className="col-span-2 sm:col-span-1 sm:order-none w-full sm:w-auto">
+                        <div className="hidden sm:block">
                           <ProprPositionActions
                             position={pos}
                             proprPosition={matchedProprPos}
@@ -800,7 +800,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                   {/* Tier 2: Price Ladder (left, 2/3) | Exposure Matrix (right, 1/3); stacked on phones */}
                   <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/40">
-                    <div className="md:col-span-8 min-w-0 px-3 py-2.5 pl-4 sm:px-4 sm:py-3 sm:pl-5">
+                    <div className="md:col-span-8 min-w-0 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 sm:pl-5">
                       <PositionRangeCorridor
                         position={pos}
                         decimals={dec}
@@ -813,7 +813,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                     <div
                       data-slot="position-exposure-matrix"
-                      className="md:col-span-4 min-w-0 grid grid-cols-4 md:grid-cols-2 content-center gap-x-2 sm:gap-x-4 md:gap-x-6 gap-y-3 px-3 py-2 pl-4 sm:px-4 sm:py-3 md:pl-5 text-[10px] sm:text-xs"
+                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-2 sm:gap-y-2.5 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 md:pl-5 text-[11px] sm:text-xs"
                     >
                       {isPropr && posValue > 0 && (
                         <div
@@ -875,66 +875,68 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       </div>
                     </div>
                   </div>
+
+                  {/* Mobile Action Footer (below metrics so symbol, PnL, and price ladder read first) */}
+                  {canManageProprPositions && proprAccountId && matchedProprPos && (
+                    <div className="sm:hidden border-t border-border/40 px-3 py-2 pl-4">
+                      <ProprPositionActions
+                        position={pos}
+                        proprPosition={matchedProprPos}
+                        proprAccountId={proprAccountId}
+                        proprOpenOrders={proprOpenOrders}
+                        proprAccount={proprAccount}
+                        proprDailyMetrics={proprDailyMetrics}
+                        allProprPositions={proprPositions}
+                        account={account}
+                        isVi={isVi}
+                        stretch
+                        short
+                        onUpdated={onRefreshPropr}
+                      />
+                    </div>
+                  )}
                 </article>
               );
             };
 
-            return (
-              <>
-                {/* Mobile Spatial Spectrum Cards (< sm) */}
-                <div className="sm:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 space-y-1.5">
-                  {sortedPositions.length === 0 ? (
-                    <TerminalEmptyPositions
-                      hasFilter={effectiveSearchTerm.trim().length > 0}
-                      emptyText={m.noPositions}
-                      isVi={isVi}
-                    />
-                  ) : (
-                    sortedPositions.map((pos, idx) => renderPositionSpectrumCard(pos, idx, "m"))
-                  )}
-                </div>
-
-                {/* Desktop Spatial Price Spectrum Deck (Default Non-Table Mode) */}
-                {effectiveViewMode === "deck" ? (
+            return effectiveViewMode === "deck" ? (
+              <div
+                data-slot="positions-execution-deck"
+                className="flex flex-1 min-h-0 flex-col overflow-hidden"
+              >
+                {sortedPositions.length === 0 ? (
+                  <TerminalEmptyPositions
+                    hasFilter={effectiveSearchTerm.trim().length > 0}
+                    emptyText={m.noPositions}
+                    isVi={isVi}
+                  />
+                ) : (
                   <div
-                    data-slot="positions-execution-deck"
-                    className="hidden sm:flex flex-1 min-h-0 flex-col overflow-hidden"
+                    role="region"
+                    aria-label={m.openPositionsTitle}
+                    tabIndex={0}
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2 space-y-1.5"
                   >
-                    {sortedPositions.length === 0 ? (
-                      <TerminalEmptyPositions
-                        hasFilter={effectiveSearchTerm.trim().length > 0}
-                        emptyText={m.noPositions}
-                        isVi={isVi}
-                      />
-                    ) : (
-                      <div
-                        role="region"
-                        aria-label={m.openPositionsTitle}
-                        tabIndex={0}
-                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-2 space-y-1.5"
-                      >
-                        {sortedPositions.map((pos, idx) =>
-                          renderPositionSpectrumCard(pos, idx, "d"),
-                        )}
-                      </div>
+                    {sortedPositions.map((pos, idx) =>
+                      renderPositionSpectrumCard(pos, idx, "d"),
                     )}
                   </div>
-                ) : (
-                  /* Desktop Compact Table Mode */
-                  <TradingTable
-                    variant="terminal"
-                    stickyHeader
-                    maxHeight="100%"
-                    scrollLabel={m.openPositionsTitle}
-                    data={sortedPositions}
-                    columns={columns}
-                    rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
-                    onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
-                    emptyText={m.noPositions}
-                    containerClassName="hidden sm:flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
-                  />
                 )}
-              </>
+              </div>
+            ) : (
+              /* Compact Table Mode (responsive scroll on narrow viewports) */
+              <TradingTable
+                variant="terminal"
+                stickyHeader
+                maxHeight="100%"
+                scrollLabel={m.openPositionsTitle}
+                data={sortedPositions}
+                columns={columns}
+                rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
+                onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
+                emptyText={m.noPositions}
+                containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+              />
             );
           })()}
         </div>

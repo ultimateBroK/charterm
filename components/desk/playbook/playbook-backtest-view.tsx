@@ -731,7 +731,7 @@ function BacktestAuditSection({
   return (
     <div className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* Pinned 1: Proof Verification & Accuracy Banner */}
-      <div className="shrink-0 min-w-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/25 px-3 py-1 text-[12px]">
+      <div className="shrink-0 min-w-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/25 dark:border-white/[0.11] dark:bg-black px-3 py-1 text-[12px]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
             <CheckCircle2Icon className="size-3.5 text-bull shrink-0" aria-hidden="true" />

@@ -367,7 +367,7 @@ export function PlaybookPreTradeView({
 
           <Card.Content className="px-3 pb-2 space-y-2 min-w-0">
             {/* Interactive Balance + Risk % Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/65 bg-background/60 px-2.5 py-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/65 bg-muted/30 dark:border-white/[0.09] dark:bg-white/[0.02] px-2.5 py-1.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground shrink-0">
                   {isVi ? "Vốn" : "Bal"}
