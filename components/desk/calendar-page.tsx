@@ -36,7 +36,7 @@ export function CalendarPage({
   ];
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
+    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-2.5">
       {showHeader ? (
         <PageHeader
           title={t.calendar.title}
@@ -51,10 +51,10 @@ export function CalendarPage({
                   <Button
                     key={s.id}
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     aria-pressed={cal.scope === s.id}
                     onClick={() => cal.setScope(s.id)}
-                    className="h-7 px-2 text-[11px] font-semibold touch-manipulation sm:px-2.5"
+                    className="px-3 text-xs font-semibold touch-manipulation"
                   >
                     {s.label}
                   </Button>
@@ -64,7 +64,7 @@ export function CalendarPage({
               <ButtonGroup aria-label={t.common.refresh}>
                 <Button
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={cal.refetch}
                   disabled={cal.loading}
                 >
@@ -75,7 +75,7 @@ export function CalendarPage({
                   <span className="hidden sm:inline">{t.common.refresh}</span>
                 </Button>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   render={
                     <Link
@@ -93,8 +93,8 @@ export function CalendarPage({
         />
       ) : null}
 
-      <div className="rounded-2xl border border-border/75 bg-background overflow-hidden grid grid-cols-1 lg:grid-cols-[312px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] md:flex-1 md:min-h-0 divide-y lg:divide-y-0 lg:divide-x divide-border/60">
-        <aside className="lg:overflow-y-auto scrollbar-thin">
+      <div className="grid grid-cols-1 lg:grid-cols-[348px_minmax(0,1fr)] xl:grid-cols-[376px_minmax(0,1fr)] md:flex-1 md:min-h-0 gap-3">
+        <aside className="lg:overflow-y-auto scrollbar-thin pr-0.5">
           <MacroCatalystSidebarSection cal={cal} />
         </aside>
         <MacroCalendarDock cal={cal} />

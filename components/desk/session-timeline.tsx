@@ -1,13 +1,19 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
+import { AlertTriangleIcon, MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import {
   FROSTED_POPOVER_SURFACE,
   FROSTED_TOOLTIP_SURFACE,
 } from "@/components/panelui/frosted-surface";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/panelui/popover";
 import { Slider } from "@/components/panelui/slider";
 import {
   buildTimelineNewsPins,
@@ -40,8 +46,8 @@ const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
 const MINOR_HOURS = Array.from({ length: 25 }, (_, i) => i);
 const GRID_CROSS_HOURS = [3, 6, 9, 12, 15, 18, 21] as const;
 const GRID_CROSS_LEVELS = [25, 50, 75] as const;
-const LEFT_GUTTER_W_PX = 76;
-const RIGHT_SCALE_W_PX = 40;
+const LEFT_GUTTER_W_PX = 96;
+const RIGHT_SCALE_W_PX = 48;
 
 function hourPct(h: number): number {
   return (h / 24) * 100;
@@ -103,82 +109,142 @@ function FloatingCanvasHud({
 }) {
   const isInspecting = isPinned || isHovering;
   const activeTone = isPinned ? "text-info" : isInspecting ? "text-foreground" : "text-primary";
+  const newsCount = snapshot.nearbyNews.length;
+  const leadNews = snapshot.nearbyNews[0];
 
   return (
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-2.5 py-1 text-[11px] font-mono select-none transition-colors duration-150",
-        FROSTED_POPOVER_SURFACE,
-        isPinned && "border-info/45",
+        "flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/55 bg-background px-4 py-2 text-xs font-mono select-none shrink-0",
+        isPinned && "border-b-info/45 bg-info/[0.04]",
       )}
     >
-      <span className={cn("inline-flex items-center gap-1.5 font-bold tabular-nums", activeTone)}>
-        <span
-          className={cn(
-            "size-1.5 rounded-full shrink-0",
-            isPinned ? "bg-info" : isClosed ? "bg-warn" : "bg-primary",
-          )}
-        />
-        <span className="text-primary font-bold">{snapshot.utc7Label} +7</span>
-        <span className="text-muted-foreground/50">·</span>
-        <span>{snapshot.utcLabel} UTC</span>
-        <span className="hidden sm:inline text-muted-foreground/60 font-normal">
-          · {snapshot.etLabel} ET
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+        <span className={cn("inline-flex items-center gap-1.5 font-bold tabular-nums", activeTone)}>
+          <span
+            className={cn(
+              "size-2 rounded-full shrink-0",
+              isPinned ? "bg-info" : isClosed ? "bg-warn" : "bg-primary",
+            )}
+          />
+          <span className="text-primary font-bold">{snapshot.utc7Label} +7</span>
+          <span className="text-muted-foreground/50">·</span>
+          <span>{snapshot.utcLabel} UTC</span>
+          <span className="hidden sm:inline text-muted-foreground/70 font-normal">
+            · {snapshot.etLabel} ET
+          </span>
         </span>
-      </span>
 
-      <span className="hidden md:inline text-border/80">|</span>
+        <span className="hidden md:inline text-border/80">|</span>
 
-      <span className="font-sans text-[11px] font-medium text-foreground/90 truncate">
-        {isClosed && !isInspecting
-          ? isVi
-            ? "Đóng cửa cuối tuần"
-            : "Market Closed"
-          : snapshot.activeSessions.length > 0
-            ? snapshot.activeSessions.join(" × ")
-            : offHoursLabel}
-      </span>
-
-      {snapshot.activeKillzones.map((kz) => (
-        <span
-          key={kz}
-          className="rounded border border-primary/35 bg-primary/12 px-1.5 py-0 text-[10px] font-semibold text-primary"
-        >
-          {kz}
+        <span className="font-sans text-xs font-semibold text-foreground truncate">
+          {isClosed && !isInspecting
+            ? isVi
+              ? "Đóng cửa cuối tuần"
+              : "Market Closed"
+            : snapshot.activeSessions.length > 0
+              ? snapshot.activeSessions.join(" × ")
+              : offHoursLabel}
         </span>
-      ))}
 
-      {snapshot.activeMacros.map((m) => (
-        <span
-          key={m}
-          className="rounded border border-info/35 bg-info/12 px-1.5 py-0 text-[10px] font-semibold text-info"
-        >
-          {shortMacroLabel(m)}
-        </span>
-      ))}
+        {snapshot.activeKillzones.map((kz) => (
+          <Badge
+            key={kz}
+            variant="success"
+            size="sm"
+            className="rounded-full font-mono font-semibold"
+          >
+            {kz}
+          </Badge>
+        ))}
 
-      {snapshot.activeSilverBullets.map((sb) => (
-        <span
-          key={sb}
-          className="hidden sm:inline rounded border border-primary/35 bg-primary/10 px-1.5 py-0 text-[10px] font-semibold text-primary"
-        >
-          {sb.replace(" Silver Bullet", " SB")}
-        </span>
-      ))}
+        {snapshot.activeMacros.map((m) => (
+          <Badge
+            key={m}
+            variant="info"
+            size="sm"
+            className="rounded-full font-mono font-semibold"
+          >
+            {shortMacroLabel(m)}
+          </Badge>
+        ))}
 
-      <span className="tabular-nums text-[10.5px] text-muted-foreground">
-        Liq{" "}
-        <span className={cn("font-bold", isClosed ? "text-muted-foreground" : "text-foreground")}>
-          {snapshot.liquidityPct}%
-        </span>
-      </span>
+        {snapshot.activeSilverBullets.map((sb) => (
+          <Badge
+            key={sb}
+            variant="outline"
+            size="sm"
+            className="hidden sm:inline-flex rounded-full border-primary/40 text-primary font-mono font-semibold"
+          >
+            {sb.replace(" Silver Bullet", " SB")}
+          </Badge>
+        ))}
 
-      {snapshot.nearbyNews.length > 0 ? (
-        <span className="rounded border border-bear/40 bg-bear/12 px-1.5 py-0 text-[10px] font-semibold text-bear">
-          {nearbyNewsLabel}:{" "}
-          {snapshot.nearbyNews.map((n) => `${n.currency} ${n.title}`).join(" · ")}
+        <span className="tabular-nums text-xs text-muted-foreground">
+          Liq{" "}
+          <span className={cn("font-bold", isClosed ? "text-muted-foreground" : "text-foreground")}>
+            {snapshot.liquidityPct}%
+          </span>
         </span>
+      </div>
+
+      {newsCount > 0 && leadNews ? (
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button
+                variant="outline"
+                size="xs"
+                shape="pill"
+                className="h-6 max-w-full sm:max-w-[300px] gap-1.5 border-bear/45 bg-bear/10 px-2.5 text-xs font-semibold text-bear hover:not-disabled:bg-bear/18 hover:not-disabled:text-bear shrink-0"
+              >
+                <AlertTriangleIcon className="size-3.5 shrink-0" />
+                <span className="truncate font-sans">
+                  {nearbyNewsLabel}: {leadNews.currency} {leadNews.title}
+                </span>
+                {newsCount > 1 ? (
+                  <Badge
+                    variant="destructive"
+                    size="sm"
+                    className="rounded-full px-1.5 font-mono font-bold shrink-0"
+                  >
+                    +{newsCount - 1}
+                  </Badge>
+                ) : null}
+              </Button>
+            }
+          />
+          <PopoverContent align="end" className="w-80 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-bear">
+                {nearbyNewsLabel}
+              </span>
+              <Badge variant="destructive" size="sm" className="rounded-full font-mono">
+                {newsCount}
+              </Badge>
+            </div>
+            <ul className="max-h-60 space-y-1.5 overflow-y-auto scrollbar-thin pr-0.5">
+              {snapshot.nearbyNews.map((n, idx) => (
+                <li
+                  key={`${n.currency}-${n.title}-${idx}`}
+                  className="flex items-start gap-2 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs"
+                >
+                  <Badge
+                    variant="destructive"
+                    size="sm"
+                    className="mt-0.5 rounded-md font-mono font-bold shrink-0"
+                  >
+                    {n.currency}
+                  </Badge>
+                  <span className="font-sans leading-snug text-foreground">
+                    {n.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </PopoverContent>
+        </Popover>
       ) : null}
     </div>
   );
@@ -314,7 +380,7 @@ function LiquidityCurveCanvas({
         className="pointer-events-none absolute top-1.5 flex justify-center whitespace-nowrap"
         style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
       >
-        <span className="rounded border border-primary/25 bg-primary/[0.08] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-primary/90">
+        <span className="rounded-md border border-primary/30 bg-primary/[0.1] px-2 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-primary">
           <span className="sm:hidden">{isVi ? "ĐỈNH" : "PEAK"}</span>
           <span className="hidden sm:inline">
             {isVi ? "ĐỈNH " : "PEAK "}
@@ -421,14 +487,14 @@ function RibbonLane({
     <div
       className={cn(
         "flex border-b border-border/45 shrink-0",
-        twoLanes ? "h-10 sm:h-11" : "h-6 sm:h-7",
+        twoLanes ? "h-12 sm:h-[52px]" : "h-7 sm:h-8",
       )}
     >
       <div
-        className="shrink-0 border-r border-border/50 bg-background flex items-center px-2.5 select-none"
+        className="shrink-0 border-r border-border/50 bg-background flex items-center px-3 select-none"
         style={{ width: LEFT_GUTTER_W_PX }}
       >
-        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           {label}
         </span>
       </div>
@@ -438,8 +504,8 @@ function RibbonLane({
       {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => {
         const lanePosClass = twoLanes
           ? lane === 0
-            ? "top-1 bottom-[calc(50%+1px)]"
-            : "top-[calc(50%+1px)] bottom-1"
+            ? "top-1 bottom-[calc(50%+1.5px)]"
+            : "top-[calc(50%+1.5px)] bottom-1"
           : "top-1 bottom-1";
 
         if (kind === "session") {
@@ -448,12 +514,12 @@ function RibbonLane({
               key={key}
               title={tooltip}
               className={cn(
-                "absolute flex items-center px-1.5 overflow-hidden transition-colors",
+                "absolute flex items-center px-2 overflow-hidden transition-colors",
                 lanePosClass,
-                "border-t-[1.5px] rounded-b-[3px]",
+                "border-t-2 rounded-md",
                 isActive
-                  ? "border-t-primary bg-primary/[0.09] text-primary font-semibold"
-                  : "border-t-foreground/20 bg-foreground/[0.025] text-muted-foreground/80",
+                  ? "border-t-primary bg-primary/[0.11] text-primary font-semibold"
+                  : "border-t-foreground/25 bg-foreground/[0.03] text-muted-foreground/85",
                 isClosed && "opacity-60",
               )}
               style={{
@@ -462,7 +528,7 @@ function RibbonLane({
               }}
             >
               {seg.widthPct >= 6 ? (
-                <span className="truncate font-mono text-[9.5px] sm:text-[10px] uppercase tracking-wider select-none leading-none">
+                <span className="truncate font-mono text-[10.5px] sm:text-[11px] uppercase tracking-wider select-none leading-none">
                   <span className="sm:hidden">{shortName}</span>
                   <span className="hidden sm:inline">
                     {seg.widthPct >= 11 ? cleanName : shortName}
@@ -478,12 +544,12 @@ function RibbonLane({
             key={key}
             title={tooltip}
             className={cn(
-              "absolute flex items-center justify-center px-1 overflow-hidden transition-colors",
+              "absolute flex items-center justify-center px-1.5 overflow-hidden transition-colors",
               lanePosClass,
-              "rounded-[2px] border-x border-y",
+              "rounded-md border",
               isActive
                 ? "border-primary/70 bg-primary/18 text-primary font-semibold"
-                : "border-border/55 bg-foreground/[0.03] text-muted-foreground",
+                : "border-border/55 bg-foreground/[0.035] text-muted-foreground",
               isClosed && "opacity-60",
             )}
             style={{
@@ -492,7 +558,7 @@ function RibbonLane({
             }}
           >
             {seg.widthPct >= 5.5 ? (
-              <span className="truncate font-mono text-[9px] sm:text-[10px] uppercase tracking-wider select-none leading-none">
+              <span className="truncate font-mono text-[10px] sm:text-[11px] uppercase tracking-wider select-none leading-none">
                 <span className="sm:hidden">{shortName}</span>
                 <span className="hidden sm:inline">
                   {seg.widthPct >= 11 ? cleanName : shortName}
@@ -541,12 +607,12 @@ function MacroTicksLane({
   }, [windows, baseDate, isClosed]);
 
   return (
-    <div className="flex h-6 sm:h-7 border-b border-border/45 shrink-0">
+    <div className="flex h-7 sm:h-8 border-b border-border/45 shrink-0">
       <div
-        className="shrink-0 border-r border-border/50 bg-background flex items-center px-2.5 select-none"
+        className="shrink-0 border-r border-border/50 bg-background flex items-center px-3 select-none"
         style={{ width: LEFT_GUTTER_W_PX }}
       >
-        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           MACROS
         </span>
       </div>
@@ -574,7 +640,7 @@ function MacroTicksLane({
               type="button"
               aria-label={tooltip}
               className={cn(
-                "inline-flex items-center gap-1 rounded px-1 py-0.5 font-mono text-[9px] font-semibold leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
+                "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
                 isActive
                   ? "text-info"
                   : "text-info/80 hover:text-info",
@@ -642,14 +708,14 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
     <div
       className={cn(
         "flex border-b border-border/45 shrink-0",
-        hasTwoLanes ? "h-10" : "h-6",
+        hasTwoLanes ? "h-12" : "h-7",
       )}
     >
       <div
-        className="shrink-0 border-r border-border/50 bg-background flex items-center px-2.5 select-none"
+        className="shrink-0 border-r border-border/50 bg-background flex items-center px-3 select-none"
         style={{ width: LEFT_GUTTER_W_PX }}
       >
-        <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           NEWS
         </span>
       </div>
@@ -669,8 +735,8 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
               "absolute z-20 flex items-center",
               hasTwoLanes
                 ? lane === 0
-                  ? "top-0.5 h-[17px]"
-                  : "bottom-0.5 h-[17px]"
+                  ? "top-1 h-5"
+                  : "bottom-1 h-5"
                 : "inset-y-0",
             )}
             style={{ left: `${pin.leftPct}%`, transform: "translateX(-50%)" }}
@@ -689,7 +755,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
               }
               aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
               className={cn(
-                "h-4 px-1.5 py-0 text-[9.5px] font-mono font-bold leading-none",
+                "h-5 px-2 py-0 text-[10.5px] font-mono font-bold leading-none",
                 isHigh
                   ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
                   : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
@@ -783,11 +849,11 @@ function HourAxis({
   return (
     <div className="relative flex bg-background select-none shrink-0 border-t border-border/50">
       <div
-        className="shrink-0 border-r border-border/50 flex flex-col items-start justify-end px-2.5 pb-1 font-mono text-[8.5px] uppercase leading-tight"
+        className="shrink-0 border-r border-border/50 flex flex-col items-start justify-end px-3 pb-1.5 font-mono text-[10.5px] uppercase leading-tight"
         style={{ width: LEFT_GUTTER_W_PX }}
       >
         <span className="font-semibold text-primary">+7</span>
-        <span className="text-muted-foreground/65">{LABEL_UTC}</span>
+        <span className="text-muted-foreground/75">{LABEL_UTC}</span>
       </div>
 
       <div className="relative flex-1 min-w-0 py-1">
@@ -795,7 +861,7 @@ function HourAxis({
         {isInspecting ? (
           <div
             className={cn(
-              "pointer-events-none absolute top-1.5 z-30 rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none tabular-nums",
+              "pointer-events-none absolute top-1.5 z-30 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold leading-none tabular-nums",
               isPinned
                 ? "border border-info/60 bg-info text-info-foreground shadow-sm"
                 : FROSTED_TOOLTIP_SURFACE,
@@ -829,13 +895,13 @@ function HourAxis({
           })}
         </div>
 
-        <div className="relative mt-0.5 h-3.5 w-full">
+        <div className="relative mt-0.5 h-4 w-full">
           {MAJOR_HOURS.map((h) => {
             const local = h === 24 ? 7 : Math.floor(shiftMin(h * 60, 7) / 60);
             return (
               <span
                 key={`v-${h}`}
-                className="absolute font-mono text-[9.5px] sm:text-[10.5px] font-semibold tabular-nums leading-none text-primary"
+                className="absolute font-mono text-[11px] sm:text-xs font-semibold tabular-nums leading-none text-primary"
                 style={{
                   left: `${hourPct(h)}%`,
                   transform: tickTransform(h),
@@ -847,15 +913,15 @@ function HourAxis({
           })}
         </div>
 
-        <div className="relative mt-0.5 h-3.5 w-full border-t border-dashed border-border/50 pt-0.5">
+        <div className="relative mt-0.5 h-4 w-full border-t border-dashed border-border/50 pt-1">
           {MAJOR_HOURS.map((h) => (
             <span
               key={`u-${h}`}
               className={cn(
-                "absolute font-mono text-[9.5px] sm:text-[10px] font-medium tabular-nums leading-none",
+                "absolute font-mono text-[10.5px] sm:text-[11px] font-medium tabular-nums leading-none",
                 h === 0 || h === 12 || h === 24
-                  ? "text-foreground/75"
-                  : "text-muted-foreground/75",
+                  ? "text-foreground/80"
+                  : "text-muted-foreground/80",
               )}
               style={{
                 left: `${hourPct(h)}%`,
@@ -905,7 +971,7 @@ function RightLiquidityScale({
       {GRID_CROSS_LEVELS.map((lvl) => (
         <span
           key={lvl}
-          className="pointer-events-none absolute right-1.5 translate-y-1/2 font-mono text-[9px] tabular-nums text-muted-foreground/55"
+          className="pointer-events-none absolute right-2 translate-y-1/2 font-mono text-[10.5px] tabular-nums text-muted-foreground/70"
           style={{ bottom: `${6 + (lvl / 100) * 82}%` }}
         >
           {lvl}%
@@ -915,7 +981,7 @@ function RightLiquidityScale({
       {hasLiveClock ? (
         <span
           className={cn(
-            "pointer-events-none absolute inset-x-0.5 translate-y-1/2 rounded px-1 py-0.5 text-center font-mono text-[9px] font-bold tabular-nums leading-none",
+            "pointer-events-none absolute inset-x-1 translate-y-1/2 rounded-md px-1 py-0.5 text-center font-mono text-[10.5px] font-bold tabular-nums leading-none",
             isInspecting
               ? isPinned
                 ? "bg-info text-info-foreground"
@@ -1025,6 +1091,17 @@ export function SessionTimeline({
 
   return (
     <div className={cn("flex flex-col flex-1 min-h-0 bg-background", className)}>
+      {/* Docked Telemetry HUD Strip (never obscures the 100% liquidity curve or PEAK badge) */}
+      <FloatingCanvasHud
+        snapshot={hudSnapshot}
+        isPinned={isPinned}
+        isHovering={isHovering}
+        isClosed={isClosed}
+        isVi={isVi}
+        offHoursLabel={t.sessions.offHours}
+        nearbyNewsLabel={t.sessions.nearbyNews}
+      />
+
       {/* Main Aurora-style 24H Plot + Docked Right Scale */}
       <div
         ref={plotRef}
@@ -1036,24 +1113,6 @@ export function SessionTimeline({
           onInspectMinute && "cursor-crosshair",
         )}
       >
-        {/* Floating Frosted Glass HUD Pill (MtfHud / Terminal style) */}
-        <div
-          className="pointer-events-none absolute top-2.5 z-30 flex items-start justify-between gap-2"
-          style={{
-            left: LEFT_GUTTER_W_PX + 10,
-            right: showLiquidityCurve ? RIGHT_SCALE_W_PX + 10 : 10,
-          }}
-        >
-          <FloatingCanvasHud
-            snapshot={hudSnapshot}
-            isPinned={isPinned}
-            isHovering={isHovering}
-            isClosed={isClosed}
-            isVi={isVi}
-            offHoursLabel={t.sessions.offHours}
-            nearbyNewsLabel={t.sessions.nearbyNews}
-          />
-        </div>
 
         {/* Continuous 24H Grid + Overlap Corridor + Laser + Crosshair (aligned to plot width) */}
         <div
@@ -1115,7 +1174,7 @@ export function SessionTimeline({
               {!hideLivePillNearInspect ? (
                 <div
                   className={cn(
-                    "absolute bottom-1 rounded px-1.5 py-0.5 text-[9.5px] font-mono font-bold leading-none tabular-nums shadow-sm",
+                    "absolute bottom-1.5 rounded-md px-2 py-0.5 text-[11px] font-mono font-bold leading-none tabular-nums shadow-sm",
                     isClosed
                       ? "border border-border bg-muted text-muted-foreground"
                       : "bg-primary text-primary-foreground",
@@ -1134,10 +1193,10 @@ export function SessionTimeline({
         {showLiquidityCurve ? (
           <div className="flex flex-1 min-h-[96px] sm:min-h-[110px] border-b border-border/50">
             <div
-              className="shrink-0 border-r border-border/50 bg-background flex items-end px-2.5 pb-1.5 select-none"
+              className="shrink-0 border-r border-border/50 bg-background flex items-end px-3 pb-2 select-none"
               style={{ width: LEFT_GUTTER_W_PX }}
             >
-              <span className="font-mono text-[8.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 whitespace-nowrap">
+              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 {isVi ? "Liq 24H" : "24H Liq"}
               </span>
             </div>
@@ -1202,15 +1261,15 @@ export function SessionTimeline({
         hasRightScale={showLiquidityCurve}
       />
 
-      {/* Flush Hairline Scrub Rail (keyboard ←/→ & touch precision) */}
+      {/* PanelUI Scrub Rail (keyboard ←/→ & touch precision) */}
       {onInspectMinute ? (
-        <div className="flex items-center gap-2 border-t border-border/50 bg-background px-2.5 py-0.5 shrink-0">
-          <span className="hidden sm:inline font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground/65 shrink-0">
+        <div className="flex items-center gap-3 border-t border-border/50 bg-background px-4 py-2 shrink-0">
+          <span className="hidden sm:inline font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
             {t.sessions.timeScrubber}
           </span>
           <Slider
             variant="line"
-            size="sm"
+            size="md"
             color={isPinned ? "info" : "neutral"}
             min={0}
             max={1439}
@@ -1236,12 +1295,12 @@ export function SessionTimeline({
           </Slider>
           {isPinned ? (
             <Button
-              variant="ghost"
-              size="xs"
+              variant="outline"
+              size="sm"
               onClick={() => onInspectMinute(null)}
-              className="h-5 gap-1 px-1.5 font-mono text-[10px] font-semibold text-info hover:text-info shrink-0"
+              className="gap-1.5 rounded-xl font-mono text-xs font-semibold text-info hover:text-info shrink-0"
             >
-              <RotateCcwIcon className="size-2.5" />
+              <RotateCcwIcon className="size-3.5" />
               <span className="hidden sm:inline">{t.sessions.resetToLive}</span>
             </Button>
           ) : null}

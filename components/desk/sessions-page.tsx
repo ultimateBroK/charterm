@@ -11,9 +11,15 @@ import {
 import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { SessionOrbitalDial } from "@/components/macro/session-orbital-dial";
+import { Badge } from "@/components/panelui/badge";
 import { DeskLoadingState } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Frame } from "@/components/panelui/frame";
+import {
+  FROSTED_PANEL_CARD_TINTED,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import { Progress } from "@/components/panelui/progress";
 import { Dialog } from "@/components/panelui/dialog";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -373,7 +379,7 @@ export function SessionsPage({
       : null;
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
+    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-2.5">
       {showHeader ? (
         <PageHeader
           title={t.sessions.title}
@@ -382,7 +388,7 @@ export function SessionsPage({
             <ButtonGroup aria-label={t.common.refresh}>
               <Button
                 variant="outline"
-                size="xs"
+                size="sm"
                 onClick={refetch}
                 disabled={loading}
               >
@@ -392,7 +398,7 @@ export function SessionsPage({
                 {t.common.refresh}
               </Button>
               <Button
-                size="xs"
+                size="sm"
                 variant="outline"
                 render={
                   <Link
@@ -423,276 +429,285 @@ export function SessionsPage({
           className="min-h-48"
         />
       ) : (
-        <div className="rounded-2xl border border-border/75 bg-background flex flex-col lg:grid lg:grid-cols-[316px_minmax(0,1fr)] xl:grid-cols-[344px_minmax(0,1fr)] lg:flex-1 lg:min-h-0 divide-y lg:divide-y-0 lg:divide-x divide-border/60 overflow-hidden">
-          {/* LEFT RAIL: 24H Chronometer + ICT Regime */}
-          <section className="flex flex-col bg-background lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
-            <div className="flex h-9 items-center justify-between gap-2 border-b border-border/60 bg-card/30 px-3 shrink-0 sticky top-0 z-10 backdrop-blur-md">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-[12.5px] font-semibold tracking-tight text-foreground truncate">
-                  {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
-                </h2>
-                <span className="font-mono text-[10px] font-medium text-muted-foreground/75">
-                  <span className="text-primary">+7</span> / UTC
-                </span>
-              </div>
-
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase leading-none",
-                  isClosed ? "text-warn" : "text-primary",
-                )}
-              >
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    isClosed ? "bg-warn" : "bg-primary",
-                  )}
-                />
-                {isClosed ? (isVi ? "Nghỉ" : "Closed") : "Live"}
-              </span>
-            </div>
-
-            {/* Horological Orbital Dial */}
-            <div className="flex flex-1 items-center justify-center px-3 py-3">
-              <SessionOrbitalDial
-                minuteOfDay={minuteOfDay}
-                inspectedMinute={inspectedMinute}
-                onInspectMinute={setInspectedMinute}
-                baseDate={baseDate}
-                newsPins={newsPins}
-                isClosed={isClosed}
-                hasLiveClock={now != null}
-                activeLabel={dialPrimaryLabel}
-                remainingMins={dialRemainingMins}
-                isVi={isVi}
-                className="max-w-[232px] xl:max-w-[252px]"
-              />
-            </div>
-
-            {/* Flush Machined ICT Telemetry Rows */}
-            <div className="divide-y divide-border/50 border-t border-border/60 bg-background shrink-0">
-              <div
-                className={cn(
-                  "px-3 py-2 space-y-1.5",
-                  (railSummary.activeKz || railSummary.sessionActive) &&
-                    "bg-primary/[0.04]",
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="block font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {railSummary.activeKz
-                        ? isVi
-                          ? "Killzone đang mở"
-                          : "Active Killzone"
-                        : railSummary.sessionActive
-                          ? isVi
-                            ? "Phiên đang mở"
-                            : "Active Session"
-                          : isVi
-                            ? "Killzone kế tiếp"
-                            : "Next Killzone"}
-                    </span>
-                    <div className="flex items-baseline gap-1.5 min-w-0">
-                      <span className="truncate text-[13px] font-bold text-foreground">
-                        {railSummary.activeKz?.label ??
-                          railSummary.nextKz?.label.replace(" Killzone", "") ??
-                          railSummary.primarySession?.label ??
-                          t.sessions.offHours}
-                      </span>
-                      {railSummary.activeSessions.length > 0 ? (
-                        <span className="truncate text-[11px] font-medium text-muted-foreground">
-                          · {railSummary.activeSessions.map((s) => s.label).join(" + ")}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <span
-                    className={cn(
-                      "font-mono text-sm font-bold tabular-nums shrink-0",
-                      railSummary.activeKz || railSummary.sessionActive
-                        ? "text-primary"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {railSummary.nextKz ? (
-                      <DurationFlow
-                        totalMinutes={railSummary.kzMins}
-                        locale={isVi ? "vi" : "en"}
-                      />
-                    ) : (
-                      "--"
-                    )}
-                  </span>
+        <div className="flex flex-col lg:grid lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)] lg:flex-1 lg:min-h-0 gap-3">
+          {/* LEFT FRAME: 24H Chronometer + ICT Regime */}
+          <Frame className="flex flex-col lg:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
+            <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
+                    {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
+                  </Frame.Title>
+                  <Badge variant="secondary" size="sm" className="rounded-md font-mono">
+                    +7 / UTC
+                  </Badge>
                 </div>
 
-                <p className="text-[11px] leading-snug text-muted-foreground/85 line-clamp-1">
-                  {killzoneCue}
-                </p>
+                <Badge
+                  variant={isClosed ? "warning" : "success"}
+                  size="md"
+                  dot={!isClosed ? "pulse" : true}
+                  className="rounded-full font-mono font-semibold uppercase"
+                >
+                  {isClosed ? (isVi ? "Nghỉ" : "Closed") : "Live"}
+                </Badge>
+              </div>
+            </Frame.Header>
 
-                <div className="space-y-1 pt-0.5">
-                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] tabular-nums">
+            <div className="flex flex-1 flex-col justify-between lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
+              {/* Horological Orbital Dial */}
+              <div className="flex flex-1 items-center justify-center px-4 py-4">
+                <SessionOrbitalDial
+                  minuteOfDay={minuteOfDay}
+                  inspectedMinute={inspectedMinute}
+                  onInspectMinute={setInspectedMinute}
+                  baseDate={baseDate}
+                  newsPins={newsPins}
+                  isClosed={isClosed}
+                  hasLiveClock={now != null}
+                  activeLabel={dialPrimaryLabel}
+                  remainingMins={dialRemainingMins}
+                  isVi={isVi}
+                  className="max-w-[268px] xl:max-w-[288px]"
+                />
+              </div>
+
+              {/* Rounded ICT Telemetry Cards */}
+              <div className="flex flex-col gap-2.5 border-t border-border/55 p-3.5 shrink-0">
+                <div
+                  className={cn(
+                    "rounded-xl p-3.5 space-y-2.5",
+                    railSummary.activeKz || railSummary.sessionActive
+                      ? FROSTED_PANEL_CARD_TINTED
+                      : FROSTED_PANEL_SUBCARD,
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {railSummary.activeKz
+                          ? isVi
+                            ? "Killzone đang mở"
+                            : "Active Killzone"
+                          : railSummary.sessionActive
+                            ? isVi
+                              ? "Phiên đang mở"
+                              : "Active Session"
+                            : isVi
+                              ? "Killzone kế tiếp"
+                              : "Next Killzone"}
+                      </span>
+                      <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
+                        <span className="truncate text-base font-bold text-foreground">
+                          {railSummary.activeKz?.label ??
+                            railSummary.nextKz?.label.replace(" Killzone", "") ??
+                            railSummary.primarySession?.label ??
+                            t.sessions.offHours}
+                        </span>
+                        {railSummary.activeSessions.length > 0 ? (
+                          <span className="truncate text-xs font-medium text-muted-foreground">
+                            · {railSummary.activeSessions.map((s) => s.label).join(" + ")}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
                     <span
                       className={cn(
-                        "inline-flex items-baseline gap-1 font-semibold",
-                        overlapStatus.isActive
+                        "font-mono text-base font-bold tabular-nums shrink-0",
+                        railSummary.activeKz || railSummary.sessionActive
                           ? "text-primary"
                           : "text-muted-foreground",
                       )}
                     >
-                      {overlapStatus.mins != null ? (
-                        overlapStatus.isActive ? (
-                          <>
-                            <span>Overlap ·</span>
-                            <DurationFlow
-                              totalMinutes={overlapStatus.mins}
-                              locale={isVi ? "vi" : "en"}
-                              className="font-mono"
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <span>{isVi ? "LDN–NY sau" : "LDN–NY in"}</span>
-                            <DurationFlow
-                              totalMinutes={overlapStatus.mins}
-                              locale={isVi ? "vi" : "en"}
-                              className="font-mono"
-                            />
-                          </>
-                        )
+                      {railSummary.nextKz ? (
+                        <DurationFlow
+                          totalMinutes={railSummary.kzMins}
+                          locale={isVi ? "vi" : "en"}
+                        />
                       ) : (
-                        overlapStatus.label
+                        "--"
                       )}
                     </span>
-                    <span className="text-muted-foreground/75">
-                      <span className="text-primary/85">20–23 +7</span> · 13–16 UTC
-                    </span>
                   </div>
-                  <Progress
-                    value={overlapStatus.pct}
-                    size="sm"
-                    color={overlapStatus.isActive ? "primary" : "muted"}
-                  />
-                </div>
-              </div>
 
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-                <div className="min-w-0">
-                  <span className="block font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Silver Bullet
-                  </span>
-                  <span className="block truncate text-xs font-semibold text-foreground">
-                    {railSummary.sbInfo?.label ?? "--"}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "font-mono text-xs font-bold tabular-nums shrink-0",
-                    railSummary.sbInfo?.active ? "text-primary" : "text-info",
-                  )}
-                >
-                  {railSummary.sbInfo ? (
-                    <DurationFlow
-                      totalMinutes={railSummary.sbInfo.mins}
-                      locale={isVi ? "vi" : "en"}
-                    />
-                  ) : (
-                    "--"
-                  )}
-                </span>
-              </div>
+                  <p className="text-xs leading-relaxed text-muted-foreground line-clamp-2">
+                    {killzoneCue}
+                  </p>
 
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-                <div className="min-w-0">
-                  <span className="block font-mono text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {railSummary.activeMacro
-                      ? isVi
-                        ? "Macro đang mở"
-                        : "Active Macro"
-                      : isVi
-                        ? "Macro kế tiếp"
-                        : "Next ICT Macro"}
-                  </span>
-                  <span className="block truncate text-xs font-semibold text-foreground">
-                    {railSummary.nextMacro?.label.replace(/\s*\(.*?\)/, "") ?? "--"}
-                  </span>
-                </div>
-                <span className="font-mono text-[11px] font-semibold tabular-nums text-info shrink-0">
-                  {railSummary.macroTimeLabel ?? "--"}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {/* RIGHT STAGE: 24H Seismograph Map */}
-          <section className="flex flex-col bg-background lg:flex-1 min-h-[380px] lg:min-h-0 overflow-hidden">
-            <div className="flex h-9 items-center justify-between gap-2 border-b border-border/60 bg-card/30 px-3 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-[12.5px] font-semibold tracking-tight text-foreground truncate">
-                  {t.sessions.dayMapTitle}
-                </h2>
-                <span className="hidden sm:inline font-mono text-[10px] font-medium text-muted-foreground/75">
-                  24H
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                {weekCells.length ? (
-                  <div
-                    className="hidden xl:flex items-center gap-0.5 rounded-lg border border-border/60 bg-background px-1 py-0.5"
-                    aria-label={isVi ? "Trạng thái 7 ngày" : "7-Day status"}
-                  >
-                    {weekCells.map((cell) => (
+                  <div className="space-y-1.5 pt-0.5">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11.5px] tabular-nums">
                       <span
-                        key={cell.short}
-                        title={cell.label}
-                        aria-label={cell.label}
                         className={cn(
-                          "inline-flex items-center justify-center rounded px-1 py-0 font-mono text-[9.5px] font-semibold leading-tight transition-colors",
-                          cell.isToday
-                            ? cell.isOpen
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-warn text-warning-foreground"
-                            : cell.isOpen
-                              ? "text-foreground/75"
-                              : "text-muted-foreground/40",
+                          "inline-flex items-baseline gap-1 font-semibold",
+                          overlapStatus.isActive
+                            ? "text-primary"
+                            : "text-muted-foreground",
                         )}
                       >
-                        {cell.short}
+                        {overlapStatus.mins != null ? (
+                          overlapStatus.isActive ? (
+                            <>
+                              <span>Overlap ·</span>
+                              <DurationFlow
+                                totalMinutes={overlapStatus.mins}
+                                locale={isVi ? "vi" : "en"}
+                                className="font-mono"
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <span>{isVi ? "LDN–NY sau" : "LDN–NY in"}</span>
+                              <DurationFlow
+                                totalMinutes={overlapStatus.mins}
+                                locale={isVi ? "vi" : "en"}
+                                className="font-mono"
+                              />
+                            </>
+                          )
+                        ) : (
+                          overlapStatus.label
+                        )}
                       </span>
-                    ))}
+                      <span className="text-muted-foreground">
+                        <span className="text-primary font-semibold">20–23 +7</span> · 13–16 UTC
+                      </span>
+                    </div>
+                    <Progress
+                      value={overlapStatus.pct}
+                      size="sm"
+                      color={overlapStatus.isActive ? "primary" : "muted"}
+                    />
                   </div>
-                ) : null}
+                </div>
 
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setScheduleOpen(true)}
-                  className="h-6 px-2 text-[10.5px] font-semibold"
-                >
-                  <CalendarDaysIcon className="size-3" />
-                  <span className="hidden sm:inline">
-                    {isVi ? "Lịch 7 ngày" : "7-Day"}
-                  </span>
-                </Button>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div
+                    className={cn(
+                      "flex flex-col justify-between gap-1 rounded-xl p-3",
+                      FROSTED_PANEL_SUBCARD,
+                    )}
+                  >
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Silver Bullet
+                    </span>
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {railSummary.sbInfo?.label ?? "--"}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-mono text-sm font-bold tabular-nums",
+                        railSummary.sbInfo?.active ? "text-primary" : "text-info",
+                      )}
+                    >
+                      {railSummary.sbInfo ? (
+                        <DurationFlow
+                          totalMinutes={railSummary.sbInfo.mins}
+                          locale={isVi ? "vi" : "en"}
+                        />
+                      ) : (
+                        "--"
+                      )}
+                    </span>
+                  </div>
 
-                <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
-                  <Dialog.Content variant="plain" className="max-w-5xl">
-                    <Dialog.Title className="sr-only">
-                      {t.marketSchedule.cardTitle}
-                    </Dialog.Title>
-                    <Dialog.Body className="pt-12">
-                      <MarketScheduleChart
-                        initialSymbol={focusSymbol}
-                        onSymbolChange={setFocusSymbol}
-                      />
-                    </Dialog.Body>
-                  </Dialog.Content>
-                </Dialog>
+                  <div
+                    className={cn(
+                      "flex flex-col justify-between gap-1 rounded-xl p-3",
+                      FROSTED_PANEL_SUBCARD,
+                    )}
+                  >
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {railSummary.activeMacro
+                        ? isVi
+                          ? "Macro đang mở"
+                          : "Active Macro"
+                        : isVi
+                          ? "Macro kế tiếp"
+                          : "Next Macro"}
+                    </span>
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {railSummary.nextMacro?.label.replace(/\s*\(.*?\)/, "") ?? "--"}
+                    </span>
+                    <span className="font-mono text-sm font-bold tabular-nums text-info">
+                      {railSummary.macroTimeLabel ?? "--"}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
+          </Frame>
 
-            <div className="flex flex-col flex-1 min-h-0">
+          {/* RIGHT FRAME: 24H Seismograph Map */}
+          <Frame className="flex flex-col lg:flex-1 min-h-[420px] lg:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
+            <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
+                    {t.sessions.dayMapTitle}
+                  </Frame.Title>
+                  <Badge variant="secondary" size="sm" className="hidden sm:inline-flex rounded-md font-mono">
+                    24H
+                  </Badge>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {weekCells.length ? (
+                    <div
+                      className="hidden xl:flex items-center gap-1 rounded-xl border border-border/65 bg-background/60 px-2 py-1"
+                      aria-label={isVi ? "Trạng thái 7 ngày" : "7-Day status"}
+                    >
+                      {weekCells.map((cell) => (
+                        <span
+                          key={cell.short}
+                          title={cell.label}
+                          aria-label={cell.label}
+                          className={cn(
+                            "inline-flex items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none transition-colors",
+                            cell.isToday
+                              ? cell.isOpen
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-warn text-warning-foreground"
+                              : cell.isOpen
+                                ? "text-foreground/80"
+                                : "text-muted-foreground/45",
+                          )}
+                        >
+                          {cell.short}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setScheduleOpen(true)}
+                    className="gap-1.5 rounded-xl px-3 text-xs font-semibold"
+                  >
+                    <CalendarDaysIcon className="size-3.5" />
+                    <span className="hidden sm:inline">
+                      {isVi ? "Lịch 7 ngày" : "7-Day"}
+                    </span>
+                  </Button>
+
+                  <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+                    <Dialog.Content variant="plain" className="max-w-5xl">
+                      <Dialog.Title className="sr-only">
+                        {t.marketSchedule.cardTitle}
+                      </Dialog.Title>
+                      <Dialog.Body className="pt-12">
+                        <MarketScheduleChart
+                          initialSymbol={focusSymbol}
+                          onSymbolChange={setFocusSymbol}
+                        />
+                      </Dialog.Body>
+                    </Dialog.Content>
+                  </Dialog>
+                </div>
+              </div>
+            </Frame.Header>
+
+            <div className="flex flex-col flex-1 min-h-0 bg-background">
               <SessionTimeline
                 minuteOfDay={minuteOfDay}
                 inspectedMinute={inspectedMinute}
@@ -704,7 +719,7 @@ export function SessionsPage({
                 isClosed={isClosed}
               />
             </div>
-          </section>
+          </Frame>
         </div>
       )}
     </div>

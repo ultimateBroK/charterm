@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import {
   Popover,
@@ -10,7 +11,6 @@ import {
 } from "@/components/panelui/popover";
 import {
   ChevronDownIcon,
-  ChevronLeftIcon,
   ChevronRightIcon,
   MessageSquareIcon,
 } from "lucide-react";
@@ -413,22 +413,22 @@ function EventRow({
     <li
       id={e.isNext ? "cal-next" : e.isNextHigh ? "cal-next-high" : undefined}
       className={cn(
-        "group relative border-b border-border/60 px-2.5 py-1 last:border-0",
+        "group relative border-b border-border/50 px-4 py-2 last:border-0 transition-colors hover:bg-muted/25",
         e.status === "past" && !e.isNext && "opacity-65",
         e.isNext && "bg-primary/5 ring-1 ring-inset ring-primary/20",
         e.impact === "high" &&
           !e.isNext &&
           e.status !== "past" &&
-          "bg-bear/5",
+          "bg-bear/[0.04]",
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full",
+          "absolute top-2 bottom-2 left-0 w-0.5 rounded-full",
           e.isNext && "bg-primary",
-          !e.isNext && e.impact === "high" && "bg-bear/70",
-          !e.isNext && e.impact === "medium" && "bg-warn/50",
+          !e.isNext && e.impact === "high" && "bg-bear/75",
+          !e.isNext && e.impact === "medium" && "bg-warn/55",
           !e.isNext &&
             e.impact !== "high" &&
             e.impact !== "medium" &&
@@ -438,10 +438,10 @@ function EventRow({
 
       <div
         className={cn(
-          "grid grid-cols-1 gap-1 sm:items-center sm:gap-1.5",
+          "grid grid-cols-1 gap-1.5 sm:items-center sm:gap-2.5",
           compact
-            ? "sm:grid-cols-[10rem_minmax(0,1fr)_3.75rem_3.75rem_4.75rem_1.75rem]"
-            : "sm:grid-cols-[13.5rem_minmax(0,1fr)_4.75rem_4.75rem_5.75rem_2rem]",
+            ? "sm:grid-cols-[11rem_minmax(0,1fr)_4.5rem_4.5rem_5.25rem_2.25rem]"
+            : "sm:grid-cols-[14.5rem_minmax(0,1fr)_5.25rem_5.25rem_6.25rem_2.5rem]",
         )}
       >
         {/* Col 1: Time (UTC+7 / UTC) */}
@@ -455,23 +455,23 @@ function EventRow({
               : undefined
           }
           className={cn(
-            "min-w-0 pl-1.5 sm:pl-1 flex items-center gap-1.5 font-mono text-[11px] tabular-nums whitespace-nowrap",
+            "min-w-0 pl-1.5 sm:pl-1 flex items-center gap-2 font-mono text-xs tabular-nums whitespace-nowrap",
             onInspectEvent && showTime && "cursor-pointer hover:text-info transition-colors",
           )}
         >
           {showTime ? (
             <>
-              <span className="font-semibold text-[12px] text-primary">
+              <span className="font-semibold text-[13px] text-primary">
                 {short.utc7.replace(/^.*?,\s*/, "")}
               </span>
               {!compact ? (
-                <span className="text-[11px] text-muted-foreground/80">
+                <span className="text-xs text-muted-foreground/80">
                   {short.utc.replace(/^.*?,\s*/, "")}
                 </span>
               ) : null}
               <span
                 className={cn(
-                  "ml-auto sm:ml-0 rounded px-1 py-0 text-[11px] font-medium whitespace-nowrap shrink-0",
+                  "ml-auto sm:ml-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0",
                   e.status === "live"
                     ? "bg-warn/15 text-warn font-semibold"
                     : e.isNext
@@ -492,7 +492,12 @@ function EventRow({
               </span>
             </>
           ) : (
-            <span className="text-[11px] text-muted-foreground/50">↳</span>
+            <span
+              className="inline-flex items-center pl-2 text-muted-foreground/45"
+              aria-hidden
+            >
+              <span className="size-1.5 rounded-full bg-border" />
+            </span>
           )}
         </div>
 
@@ -504,34 +509,35 @@ function EventRow({
                 variant="ghost"
                 size="sm"
                 title={rowTitle}
-                className="h-auto min-w-0 justify-start gap-1.5 rounded-md pl-1.5 sm:pl-0 pr-1 py-0.5 text-left font-normal hover:not-disabled:bg-accent/40"
+                className="h-auto min-w-0 justify-start gap-2 rounded-lg pl-1.5 sm:pl-0 pr-1.5 py-0.5 text-left font-normal hover:not-disabled:bg-accent/40"
               >
                 <span
-                  className={cn("size-2 rounded-full shrink-0", impactDotClass(e.impact))}
+                  className={cn("size-2.5 rounded-full shrink-0", impactDotClass(e.impact))}
                   aria-label={e.impact}
                 />
-                <span className="rounded bg-muted/80 px-1 py-0 font-mono text-[11px] font-bold tracking-wide shrink-0">
+                <Badge
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-md font-mono text-xs font-bold tracking-wide shrink-0"
+                >
                   {e.currency}
-                </span>
-                <span className="truncate text-[12.5px] font-medium tracking-tight text-foreground/95 leading-snug">
+                </Badge>
+                <span className="truncate text-[13.5px] font-medium tracking-tight text-foreground leading-snug">
                   {e.title}
                 </span>
                 {(e.status === "live" || e.isNext) && (
-                  <span
-                    className={cn(
-                      "shrink-0 rounded px-1 py-0 text-[10px] font-semibold uppercase",
-                      e.status === "live"
-                        ? "bg-warn/15 text-warn"
-                        : "bg-primary/15 text-primary",
-                    )}
+                  <Badge
+                    variant={e.status === "live" ? "warning" : "info"}
+                    size="sm"
+                    className="shrink-0 rounded-full font-semibold uppercase"
                   >
                     {statusLabel}
-                  </span>
+                  </Badge>
                 )}
               </Button>
             }
           />
-          <PopoverContent align="start" className="w-72 p-2.5 space-y-1.5 text-[11px]">
+          <PopoverContent align="start" className="w-80 p-3.5 space-y-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 font-mono">
                 <span className="font-bold text-foreground">{e.currency}</span>
@@ -599,12 +605,12 @@ function EventRow({
         </Popover>
 
         {/* Col 3, 4 & 5: Previous, Forecast & Actual */}
-        <div className="grid grid-cols-3 gap-2 border-t border-border/40 pt-1 pl-1.5 sm:contents sm:border-0 sm:pt-0 sm:pl-0">
+        <div className="grid grid-cols-3 gap-2 border-t border-border/40 pt-1.5 pl-1.5 sm:contents sm:border-0 sm:pt-0 sm:pl-0">
           <div className="min-w-0 sm:text-right">
             <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
               {t.calendar.previous}
             </span>
-            <span className="block truncate font-mono text-[12px] tabular-nums text-muted-foreground">
+            <span className="block truncate font-mono text-[13px] tabular-nums text-muted-foreground">
               {prevText}
             </span>
           </div>
@@ -613,7 +619,7 @@ function EventRow({
             <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
               {t.calendar.forecast}
             </span>
-            <span className="block truncate font-mono text-[12px] tabular-nums text-foreground/85">
+            <span className="block truncate font-mono text-[13px] tabular-nums text-foreground/90">
               {cell(e.forecast)}
             </span>
           </div>
@@ -625,7 +631,7 @@ function EventRow({
             <div className="flex items-baseline gap-1 sm:justify-end">
               <span
                 className={cn(
-                  "truncate font-mono text-[12px] tabular-nums",
+                  "truncate font-mono text-[13px] tabular-nums",
                   !e.actual?.trim() && "text-muted-foreground",
                   e.actual?.trim() && tone === "beat" && "font-semibold text-bull",
                   e.actual?.trim() && tone === "miss" && "font-semibold text-bear",
@@ -639,7 +645,7 @@ function EventRow({
               {surprise && !compact ? (
                 <span
                   className={cn(
-                    "shrink-0 font-mono text-[11px] font-semibold tabular-nums",
+                    "shrink-0 font-mono text-xs font-semibold tabular-nums",
                     surprise.direction === "beat"
                       ? "text-bull"
                       : surprise.direction === "miss"
@@ -660,10 +666,10 @@ function EventRow({
           <Link
             to="/chat"
             search={{ q: `/plan ${e.currency} news ${e.title}` }}
-            className="inline-flex size-6 items-center justify-center rounded-md border border-border/40 bg-muted/20 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/15 hover:text-primary"
+            className="inline-flex size-7 items-center justify-center rounded-lg border border-border/50 bg-muted/25 text-muted-foreground transition-colors hover:border-primary/45 hover:bg-primary/15 hover:text-primary"
             title={isVi ? `Hỏi AI ${e.currency} ${e.title}` : `Plan AI ${e.currency} ${e.title}`}
           >
-            <MessageSquareIcon className="size-3" />
+            <MessageSquareIcon className="size-3.5" />
           </Link>
         </div>
       </div>
@@ -678,90 +684,6 @@ type AgendaDayGroup = {
   highCount: number;
   allPast: boolean;
 };
-
-type AgendaRenderItem =
-  | { kind: "heading"; key: string; group: AgendaDayGroup; height: number }
-  | { kind: "now"; key: string; height: number }
-  | {
-      kind: "event";
-      key: string;
-      event: Enriched;
-      showTime: boolean;
-      isNowTarget: boolean;
-      height: number;
-    };
-
-const AGENDA_HEADING_PX = 26;
-const AGENDA_NOW_PX = 20;
-const AGENDA_ROW_PX = 33;
-
-function buildAgendaColumns(
-  groups: AgendaDayGroup[],
-  firstNowEvent: Enriched | null,
-  pastEventCount: number,
-  colBudgetPx: number,
-): AgendaRenderItem[][] {
-  const flat: AgendaRenderItem[] = [];
-  for (const g of groups) {
-    flat.push({
-      kind: "heading",
-      key: `h-${g.key}`,
-      group: g,
-      height: AGENDA_HEADING_PX,
-    });
-    g.events.forEach((e, i) => {
-      const showTime = i === 0 || g.events[i - 1]?.at !== e.at;
-      const showNowLine =
-        e === firstNowEvent &&
-        (pastEventCount > 0 || (i > 0 && g.events[i - 1]?.status === "past"));
-      if (showNowLine) {
-        flat.push({
-          kind: "now",
-          key: `now-${g.key}-${i}`,
-          height: AGENDA_NOW_PX,
-        });
-      }
-      flat.push({
-        kind: "event",
-        key: `ev-${e.at}-${e.currency}-${e.title}-${i}`,
-        event: e,
-        showTime,
-        isNowTarget: e.isNext || e === firstNowEvent,
-        height: AGENDA_ROW_PX,
-      });
-    });
-  }
-
-  if (flat.length === 0) return [];
-
-  const columns: AgendaRenderItem[][] = [];
-  let curr: AgendaRenderItem[] = [];
-  let currH = 0;
-
-  for (let i = 0; i < flat.length; i++) {
-    const item = flat[i]!;
-    const next = flat[i + 1];
-    // Prevent orphan heading at bottom of column
-    const needed =
-      item.kind === "heading" && next ? item.height + next.height : item.height;
-
-    if (curr.length > 0 && currH + needed > colBudgetPx) {
-      columns.push(curr);
-      curr = [];
-      currH = 0;
-    }
-
-    const placed =
-      curr.length === 0 && item.kind === "event" && !item.showTime
-        ? { ...item, showTime: true }
-        : item;
-    curr.push(placed);
-    currH += item.height;
-  }
-  if (curr.length > 0) columns.push(curr);
-
-  return columns;
-}
 
 export function CalendarTimeline({
   events,
@@ -786,40 +708,6 @@ export function CalendarTimeline({
   const isVi = locale === "vi";
   const [internalDay, setInternalDay] = useState<string>("all");
   const [pastExpanded, setPastExpanded] = useState(false);
-  const [pageIndex, setPageIndex] = useState(0);
-  const [hasManualPage, setHasManualPage] = useState(false);
-  const [viewport, setViewport] = useState<{ width: number; height: number }>({
-    width: 0,
-    height: 0,
-  });
-  const [isMdUp, setIsMdUp] = useState(false);
-  const viewportRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mql = window.matchMedia("(min-width: 768px)");
-    setIsMdUp(mql.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsMdUp(e.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    const el = viewportRef.current;
-    if (!el) return;
-    const measure = () => {
-      setViewport((prev) =>
-        prev.width === el.clientWidth && prev.height === el.clientHeight
-          ? prev
-          : { width: el.clientWidth, height: el.clientHeight },
-      );
-    };
-    measure();
-    const ro =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [events.length]);
 
   const activeDayInput = onSelectDay ? selectedDay : internalDay;
   const setDay = onSelectDay ?? setInternalDay;
@@ -929,50 +817,6 @@ export function CalendarTimeline({
     [pastExpanded, pastGroups, currentAndFutureGroups],
   );
 
-  const canPaginate = isMdUp && viewport.height >= 120;
-
-  const { pages, defaultPageIdx } = useMemo(() => {
-    if (!canPaginate) {
-      return { pages: [] as AgendaRenderItem[][][], defaultPageIdx: 0 };
-    }
-    const cols = buildAgendaColumns(
-      visibleGroups,
-      firstNowEvent,
-      pastEventCount,
-      Math.max(132, viewport.height - 4),
-    );
-    const groupedPages: AgendaRenderItem[][][] = cols.map((col) => [col]);
-    let nowIdx = 0;
-    for (let p = 0; p < groupedPages.length; p++) {
-      const hasNow = groupedPages[p]!.some((col) =>
-        col.some((item) => item.kind === "event" && item.isNowTarget),
-      );
-      if (hasNow) {
-        nowIdx = p;
-        break;
-      }
-    }
-    return { pages: groupedPages, defaultPageIdx: nowIdx };
-  }, [
-    canPaginate,
-    visibleGroups,
-    firstNowEvent,
-    pastEventCount,
-    viewport.height,
-  ]);
-
-  // Reset manual page override when filters or dataset change
-  useEffect(() => {
-    setHasManualPage(false);
-  }, [events, activeDayKey, pastExpanded]);
-
-  const totalPages = pages.length;
-  const safePageIndex = hasManualPage
-    ? Math.min(pageIndex, Math.max(0, totalPages - 1))
-    : Math.min(defaultPageIdx, Math.max(0, totalPages - 1));
-
-  const currentPageCols = pages[safePageIndex] ?? [];
-
   if (events.length === 0) {
     return (
       <div
@@ -992,8 +836,8 @@ export function CalendarTimeline({
   }
 
   const renderGroupHeading = (g: AgendaDayGroup) => (
-    <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-2.5 py-1 text-[11px]">
-      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+    <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-card px-4 py-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
         {g.heading.utc7 === g.heading.utc ? (
           <span className="font-semibold text-primary whitespace-nowrap">
             {g.heading.utc7}
@@ -1009,12 +853,12 @@ export function CalendarTimeline({
           </>
         )}
       </div>
-      <div className="tabular-nums text-muted-foreground shrink-0">
-        <span className="text-foreground/85">
+      <div className="font-mono tabular-nums text-muted-foreground shrink-0">
+        <span className="font-semibold text-foreground">
           <RollingNumber value={g.events.length} />
         </span>
         {g.highCount > 0 ? (
-          <span className="ml-1.5 text-bear">
+          <span className="ml-2 font-semibold text-bear">
             · <RollingNumber value={g.highCount} /> high
           </span>
         ) : null}
@@ -1025,12 +869,12 @@ export function CalendarTimeline({
   const renderNowDivider = () => (
     <div
       aria-hidden
-      className="flex items-center gap-2 bg-primary/[0.06] border-b border-primary/25 px-2.5 py-0.5"
+      className="flex items-center gap-2.5 bg-primary/[0.06] border-b border-primary/25 px-4 py-1"
     >
-      <span className="font-mono text-[10px] font-bold tracking-widest uppercase text-primary">
+      <span className="font-mono text-[11px] font-bold tracking-widest uppercase text-primary">
         {isVi ? "BÂY GIỜ" : "NOW"}
       </span>
-      <span className="h-px flex-1 bg-primary/25" />
+      <span className="h-px flex-1 bg-primary/30" />
     </div>
   );
 
@@ -1062,10 +906,10 @@ export function CalendarTimeline({
   const renderColumnHeader = (compact: boolean) => (
     <div
       className={cn(
-        "hidden sm:grid items-center gap-1.5 border-b border-border/60 bg-muted/20 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
+        "hidden sm:grid items-center gap-2.5 border-b border-border/60 bg-muted/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
         compact
-          ? "sm:grid-cols-[10rem_minmax(0,1fr)_3.75rem_3.75rem_4.75rem_1.75rem]"
-          : "sm:grid-cols-[13.5rem_minmax(0,1fr)_4.75rem_4.75rem_5.75rem_2rem]",
+          ? "sm:grid-cols-[11rem_minmax(0,1fr)_4.5rem_4.5rem_5.25rem_2.25rem]"
+          : "sm:grid-cols-[14.5rem_minmax(0,1fr)_5.25rem_5.25rem_6.25rem_2.5rem]",
       )}
     >
       <span className="pl-1">
@@ -1088,18 +932,18 @@ export function CalendarTimeline({
     >
       {/* Top Context Bars (Day Filter / Past Events Collapse) */}
       {(activeDayKey !== "all" || pastEventCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/15 px-2.5 py-1 text-[11px] shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-4 py-2 text-xs shrink-0">
           {pastEventCount > 0 ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setPastExpanded((v) => !v)}
-              className="h-auto justify-start rounded-none gap-1.5 px-0 py-0 text-left text-[11px] font-medium text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-transparent"
+              className="h-auto justify-start rounded-lg gap-2 px-1.5 py-0.5 text-left text-xs font-medium text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-accent/40"
             >
               {pastExpanded ? (
-                <ChevronDownIcon className="size-3.5 shrink-0" />
+                <ChevronDownIcon className="size-4 shrink-0" />
               ) : (
-                <ChevronRightIcon className="size-3.5 shrink-0" />
+                <ChevronRightIcon className="size-4 shrink-0" />
               )}
               <span>
                 {isVi
@@ -1108,17 +952,17 @@ export function CalendarTimeline({
               </span>
             </Button>
           ) : (
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground font-medium">
               {isVi ? "Đang lọc 1 ngày" : "Filtered to 1 day"}
             </span>
           )}
 
           {activeDayKey !== "all" ? (
             <Button
-              variant="link"
+              variant="outline"
               size="sm"
               onClick={() => setDay("all")}
-              className="ml-auto h-auto p-0 text-[11px] font-semibold text-primary"
+              className="ml-auto rounded-lg text-xs font-semibold text-primary"
             >
               {isVi ? "Hiện cả tuần" : "Show all days"}
             </Button>
@@ -1131,170 +975,46 @@ export function CalendarTimeline({
         {renderColumnHeader(false)}
       </div>
 
-      {/* Zero-Scroll Measured Viewport on md+, Natural Flow on Mobile */}
-      <div
-        ref={viewportRef}
-        className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden"
-      >
-        {canPaginate ? (
-          <div
-            className={cn(
-              "flex flex-col min-h-0",
-              recentPastHighlights.length > 0 && totalPages <= 1
-                ? "flex-1 overflow-y-auto scrollbar-thin"
-                : "flex-1 overflow-hidden",
-            )}
-          >
-            <div
-              className={cn(
-                "grid grid-cols-1 overflow-hidden",
-                recentPastHighlights.length > 0 && totalPages <= 1
-                  ? "shrink-0"
-                  : "flex-1 min-h-0",
-              )}
-            >
-              {currentPageCols.map((col, colIdx) => (
-                <div key={colIdx} className="min-w-0 overflow-hidden">
-                  <ul>
-                    {col.map((item) => {
-                      if (item.kind === "heading") {
-                        return (
-                          <li key={item.key}>{renderGroupHeading(item.group)}</li>
-                        );
-                      }
-                      if (item.kind === "now") {
-                        return <li key={item.key}>{renderNowDivider()}</li>;
-                      }
-                      return (
-                        <EventRow
-                          key={item.key}
-                          e={item.event}
-                          nowMs={nowMs}
-                          showTime={item.showTime}
-                          compact={false}
-                          onInspectEvent={onInspectEvent}
-                        />
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-
-            {recentPastHighlights.length > 0 && totalPages <= 1 ? (
-              <div className="border-t border-border/60 bg-background/30 mt-2">
-                <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-2.5 py-1.5 text-[11px]">
-                  <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                    {isVi
-                      ? "Tin đáng chú ý đã công bố trong tuần"
-                      : "Recent Releases This Week"}
-                  </span>
-                  <Button
-                    variant="link"
-                    size="xs"
-                    onClick={() => setPastExpanded(true)}
-                    className="h-auto p-0 text-[11px] font-semibold text-primary"
-                  >
-                    {isVi
-                      ? `Hiện toàn bộ ${pastEventCount} tin`
-                      : `Show all ${pastEventCount} past`}
-                  </Button>
-                </div>
-                <ul>
-                  {recentPastHighlights.map((e, i) => (
-                    <EventRow
-                      key={`recent-${e.at}-${e.currency}-${e.title}-${i}`}
-                      e={e}
-                      nowMs={nowMs}
-                      showTime
-                      onInspectEvent={onInspectEvent}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div>
-            {renderColumnHeader(false)}
-            {pastExpanded && pastGroups.length > 0
-              ? pastGroups.map(renderGroupMobile)
-              : null}
-            {currentAndFutureGroups.map(renderGroupMobile)}
-            {recentPastHighlights.length > 0 ? (
-              <div className="border-t border-border/60 bg-background/30 mt-2">
-                <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-muted/20 px-2.5 py-1.5 text-[11px]">
-                  <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                    {isVi ? "Tin đã ra trong tuần" : "Recent Releases"}
-                  </span>
-                  <Button
-                    variant="link"
-                    size="xs"
-                    onClick={() => setPastExpanded(true)}
-                    className="h-auto p-0 text-[11px] font-semibold text-primary"
-                  >
-                    {isVi
-                      ? `Hiện ${pastEventCount} tin`
-                      : `Show all ${pastEventCount}`}
-                  </Button>
-                </div>
-                <ul>
-                  {recentPastHighlights.map((e, i) => (
-                    <EventRow
-                      key={`recent-m-${e.at}-${e.currency}-${e.title}-${i}`}
-                      e={e}
-                      nowMs={nowMs}
-                      showTime
-                      onInspectEvent={onInspectEvent}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        )}
-      </div>
-
-      {/* Compact Pagination Bar (only when events exceed 1 viewport page on md+) */}
-      {canPaginate && totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-2 border-t border-border/50 bg-muted/15 px-2.5 py-1 text-[11px] shrink-0">
-          <span className="font-mono text-muted-foreground tabular-nums">
-            {isVi
-              ? `Trang ${safePageIndex + 1} / ${totalPages} · ${events.length} tin`
-              : `Page ${safePageIndex + 1} / ${totalPages} · ${events.length} events`}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={safePageIndex <= 0}
-              onClick={() => {
-                setHasManualPage(true);
-                setPageIndex(Math.max(0, safePageIndex - 1));
-              }}
-              aria-label={isVi ? "Trang trước" : "Previous page"}
-              className="h-6 gap-0.5 px-2 text-[11px] font-semibold"
-            >
-              <ChevronLeftIcon className="size-3" />
-              <span>{isVi ? "Trước" : "Prev"}</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={safePageIndex >= totalPages - 1}
-              onClick={() => {
-                setHasManualPage(true);
-                setPageIndex(Math.min(totalPages - 1, safePageIndex + 1));
-              }}
-              aria-label={isVi ? "Trang sau" : "Next page"}
-              className="h-6 gap-0.5 px-2 text-[11px] font-semibold"
-            >
-              <span>{isVi ? "Sau" : "Next"}</span>
-              <ChevronRightIcon className="size-3" />
-            </Button>
-          </div>
+      {/* Scrollable Timeline Viewport */}
+      <div className="flex flex-col md:flex-1 md:min-h-0 md:overflow-y-auto scrollbar-thin bg-background">
+        <div className="md:hidden">
+          {renderColumnHeader(false)}
         </div>
-      ) : null}
+        {visibleGroups.map(renderGroupMobile)}
+
+        {recentPastHighlights.length > 0 ? (
+          <div className="border-t border-border/60 bg-background mt-2">
+            <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-card px-4 py-2 text-xs">
+              <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+                {isVi
+                  ? "Tin đáng chú ý đã công bố trong tuần"
+                  : "Recent Releases This Week"}
+              </span>
+              <Button
+                variant="link"
+                size="xs"
+                onClick={() => setPastExpanded(true)}
+                className="h-auto p-0 text-xs font-semibold text-primary"
+              >
+                {isVi
+                  ? `Hiện toàn bộ ${pastEventCount} tin`
+                  : `Show all ${pastEventCount} past`}
+              </Button>
+            </div>
+            <ul>
+              {recentPastHighlights.map((e, i) => (
+                <EventRow
+                  key={`recent-${e.at}-${e.currency}-${e.title}-${i}`}
+                  e={e}
+                  nowMs={nowMs}
+                  showTime
+                  onInspectEvent={onInspectEvent}
+                />
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

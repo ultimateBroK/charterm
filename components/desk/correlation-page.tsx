@@ -10,9 +10,11 @@ import {
 } from "lucide-react";
 
 import { CorrelationPanel } from "@/components/desk/correlation-panel";
+import { Badge } from "@/components/panelui/badge";
 import { DeskLoadingState } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Frame } from "@/components/panelui/frame";
 import {
   Popover,
   PopoverContent,
@@ -136,7 +138,7 @@ export function CorrelationPage({
   const chatQ = `market_compare mode correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-1.5">
+    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-2.5">
       {showHeader ? (
         <PageHeader
           title={t.correlation.title}
@@ -150,10 +152,10 @@ export function CorrelationPage({
                     <Button
                       key={tf}
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       aria-pressed={active}
                       onClick={() => setTimeframe(tf)}
-                      className="h-7 px-2.5 font-mono text-[11px] font-semibold uppercase touch-manipulation"
+                      className="px-3 font-mono text-xs font-semibold uppercase touch-manipulation"
                     >
                       {tf}
                     </Button>
@@ -164,7 +166,7 @@ export function CorrelationPage({
               <ButtonGroup aria-label={t.common.refresh}>
                 <Button
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={refetch}
                   disabled={loading || picked.length < 2}
                 >
@@ -175,7 +177,7 @@ export function CorrelationPage({
                   <span className="hidden sm:inline">{t.common.refresh}</span>
                 </Button>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   render={<Link to="/chat" search={{ q: chatQ }} />}
                 >
@@ -188,18 +190,17 @@ export function CorrelationPage({
         />
       ) : null}
 
-      {/* OBSERVATORY MATRIX WORKSTATION */}
-      <section className="rounded-2xl border border-border/75 bg-background overflow-hidden flex flex-col md:flex-1 md:min-h-0 min-h-[280px]">
-        {/* Wrap-Friendly Control Bar (never clips Timeframe / Lookback / Pairs on mobile) */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/60 bg-card/30 px-3 py-1.5 shrink-0">
+      {/* OBSERVATORY CONTROL FRAME */}
+      <Frame className="rounded-2xl shrink-0 bg-background dark:bg-background">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           {/* Left: Basket Presets */}
           <ButtonGroup
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
             className="shrink-0 max-w-full overflow-x-auto scrollbar-none"
           >
             <ButtonGroup.Text
-              size="xs"
-              className="h-6 px-2 text-[10.5px] font-semibold uppercase tracking-wider"
+              size="sm"
+              className="px-2.5 text-xs font-semibold uppercase tracking-wider"
             >
               {isVi ? "Rổ" : "Basket"}
             </ButtonGroup.Text>
@@ -214,10 +215,10 @@ export function CorrelationPage({
                 <Button
                   key={preset.id}
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   aria-pressed={isMatch}
                   onClick={() => setPicked(validPreset)}
-                  className="h-6 px-1.5 text-[11px] font-semibold touch-manipulation"
+                  className="px-2.5 text-xs font-semibold touch-manipulation"
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
                 </Button>
@@ -226,7 +227,7 @@ export function CorrelationPage({
           </ButtonGroup>
 
           {/* Right: Timeframe + Lookback + Pair Picker Popover */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <ButtonGroup aria-label={t.common.timeframe}>
               {TIMEFRAMES.map((tf) => {
                 const active = timeframe === tf;
@@ -234,10 +235,10 @@ export function CorrelationPage({
                   <Button
                     key={tf}
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     aria-pressed={active}
                     onClick={() => setTimeframe(tf)}
-                    className="h-6 px-1.5 font-mono text-[11px] font-semibold uppercase touch-manipulation"
+                    className="px-2.5 font-mono text-xs font-semibold uppercase touch-manipulation"
                   >
                     {tf}
                   </Button>
@@ -253,7 +254,7 @@ export function CorrelationPage({
                   Number(e.target.value) as (typeof LOOKBACK_OPTIONS)[number],
                 )
               }
-              className="h-6 rounded-md border border-border bg-background px-1.5 font-mono text-[11px] font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
+              className="h-8 rounded-xl border border-border bg-card/75 px-3 font-mono text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
             >
               {LOOKBACK_OPTIONS.map((days) => (
                 <option key={days} value={days}>
@@ -267,28 +268,29 @@ export function CorrelationPage({
                 render={
                   <Button
                     variant="outline"
-                    size="xs"
+                    size="sm"
                     aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                    className="h-6 gap-1 border-primary/50 px-2 font-mono text-[11px] font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+                    className="gap-2 rounded-xl border-primary/45 px-3 font-mono text-xs font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
                   >
-                    <SlidersHorizontalIcon className="size-3" />
-                    <span>
-                      {isVi ? "Cặp" : "Pairs"} · {picked.length}/6
-                    </span>
+                    <SlidersHorizontalIcon className="size-3.5" />
+                    <span>{isVi ? "Cặp" : "Pairs"}</span>
+                    <Badge variant="info" size="sm" className="rounded-full font-mono">
+                      {picked.length}/6
+                    </Badge>
                   </Button>
                 }
               />
               <PopoverContent
                 align="end"
-                className="w-80 sm:w-96 p-3 space-y-2.5"
+                className="w-80 sm:w-[400px] p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-foreground">
+                  <span className="text-sm font-semibold text-foreground">
                     {isVi ? "Chọn cặp" : "Select Pairs"}
                   </span>
-                  <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                  <Badge variant="secondary" size="md" className="rounded-full font-mono">
                     {picked.length}/6 · {t.correlation.maxPairs}
-                  </span>
+                  </Badge>
                 </div>
 
                 <ButtonGroup
@@ -310,10 +312,10 @@ export function CorrelationPage({
                       <Button
                         key={cat.id}
                         variant="ghost"
-                        size="xs"
+                        size="sm"
                         aria-pressed={active}
                         onClick={() => setAssetCategory(cat.id)}
-                        className="h-6 px-2 text-[11px] font-semibold"
+                        className="px-2.5 text-xs font-semibold"
                       >
                         {cat.label}
                       </Button>
@@ -322,18 +324,18 @@ export function CorrelationPage({
                 </ButtonGroup>
 
                 <div className="relative">
-                  <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                  <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <input
                     type="text"
                     value={symbolQuery}
                     onChange={(e) => setSymbolQuery(e.target.value)}
                     placeholder={t.correlation.searchSymbol}
                     aria-label={t.correlation.searchSymbol}
-                    className="h-8 w-full rounded-md border border-border bg-background pl-8 pr-2 font-mono text-[11px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary"
+                    className="h-9 w-full rounded-xl border border-border bg-background pl-9 pr-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary"
                   />
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1 max-h-56 overflow-y-auto scrollbar-thin pr-0.5">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-60 overflow-y-auto scrollbar-thin pr-0.5">
                   {visibleSymbols.map((s) => {
                     const on = picked.includes(s);
                     const atMax = !on && picked.length >= 6;
@@ -346,12 +348,12 @@ export function CorrelationPage({
                         aria-pressed={on}
                         onClick={() => toggle(s)}
                         className={cn(
-                          "h-7 rounded-md px-1.5 font-mono text-[11px] touch-manipulation",
+                          "h-8 rounded-lg px-2 font-mono text-xs touch-manipulation",
                           on
-                            ? "border-primary/60 bg-primary/10 text-primary font-bold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                            ? "border-primary/60 bg-primary/12 text-primary font-bold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
                             : atMax
                               ? "border-transparent text-muted-foreground/50 opacity-50"
-                              : "border-border/50 bg-background text-muted-foreground font-medium hover:not-disabled:border-border hover:not-disabled:text-foreground",
+                              : "border-border/55 bg-background text-muted-foreground font-medium hover:not-disabled:border-border hover:not-disabled:text-foreground",
                         )}
                       >
                         {s}
@@ -363,44 +365,50 @@ export function CorrelationPage({
             </Popover>
           </div>
         </div>
+      </Frame>
 
-        {/* Matrix Hero Content */}
-        <div className="flex flex-col flex-1 min-h-0">
-          {picked.length < 2 ? (
+      {/* Matrix Hero Content */}
+      <div className="flex flex-col flex-1 min-h-0">
+        {picked.length < 2 ? (
+          <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
             <EmptyState
               title={t.correlation.symbolsDesc}
               description={t.correlation.selectPairs}
-              className="min-h-64 border-0 bg-transparent"
+              className="border-0 bg-transparent"
             />
-          ) : error ? (
+          </Frame>
+        ) : error ? (
+          <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
             <EmptyState
               title={t.correlation.failed}
               description={localizeError(error, locale)}
               chatQuery={chatQ}
-              className="min-h-64 border-0 bg-transparent"
+              className="border-0 bg-transparent"
             />
-          ) : loading && !data ? (
+          </Frame>
+        ) : loading && !data ? (
+          <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
             <DeskLoadingState
               pattern="scan"
               label={t.correlation.computing}
-              className="min-h-64 border-0 bg-transparent"
+              className="border-0 bg-transparent"
             />
-          ) : data ? (
-            <CorrelationPanel
-              variant="desk"
-              symbols={data.symbols}
-              matrix={data.matrix}
-              pairs={data.pairs}
-              timeframe={data.timeframe}
-              from={data.from}
-              to={data.to}
-              lookbackDays={lookbackDays}
-              todayEvents={todayEvents}
-              className="max-w-none flex-1 min-h-0"
-            />
-          ) : null}
-        </div>
-      </section>
+          </Frame>
+        ) : data ? (
+          <CorrelationPanel
+            variant="desk"
+            symbols={data.symbols}
+            matrix={data.matrix}
+            pairs={data.pairs}
+            timeframe={data.timeframe}
+            from={data.from}
+            to={data.to}
+            lookbackDays={lookbackDays}
+            todayEvents={todayEvents}
+            className="max-w-none flex-1 min-h-0"
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

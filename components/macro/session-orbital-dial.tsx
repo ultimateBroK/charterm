@@ -227,7 +227,7 @@ export function SessionOrbitalDial({
   return (
     <div
       className={cn(
-        "relative mx-auto w-full max-w-[252px] aspect-square select-none",
+        "relative mx-auto w-full max-w-[288px] aspect-square select-none",
         className,
       )}
     >
@@ -479,19 +479,19 @@ export function SessionOrbitalDial({
       </svg>
 
       {/* Center Readout */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-12">
-        <span className="font-mono text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-10">
+        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-widest text-muted-foreground">
           {isVi ? "Thanh khoản" : "Liquidity"}
         </span>
         <span
           className={cn(
-            "font-mono text-2xl font-bold tracking-tight tabular-nums leading-tight",
+            "font-mono text-[28px] font-bold tracking-tight tabular-nums leading-tight",
             isClosed ? "text-muted-foreground" : "text-foreground",
           )}
         >
           {liquidityPct}%
         </span>
-        <span className="max-w-[96px] truncate text-[11px] font-semibold text-primary leading-tight">
+        <span className="max-w-[112px] truncate text-xs font-semibold text-primary leading-tight">
           {isClosed
             ? isVi
               ? "Đóng cửa"
@@ -499,14 +499,14 @@ export function SessionOrbitalDial({
             : activeLabel}
         </span>
         {inspectedMinute != null ? (
-          <span className="mt-0.5 font-mono text-[10px] font-semibold text-info tabular-nums">
+          <span className="mt-1 font-mono text-[11px] font-semibold text-info tabular-nums">
             {inspectUtc7} +7
           </span>
         ) : remainingMins != null && !isClosed ? (
           <DurationFlow
             totalMinutes={remainingMins}
             locale={isVi ? "vi" : "en"}
-            className="mt-0.5 text-[10px] font-medium text-muted-foreground"
+            className="mt-1 text-[11px] font-medium text-muted-foreground"
           />
         ) : null}
       </div>
