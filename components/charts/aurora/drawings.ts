@@ -1502,6 +1502,49 @@ export function hitTestDrawings(
   return null;
 }
 
+function parseCssColorRgb(color: string): [number, number, number] | null {
+  const c = color.trim();
+  if (c.startsWith("#")) {
+    let hex = c.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      hex = hex
+        .split("")
+        .map((ch) => ch + ch)
+        .join("");
+    }
+    if (hex.length < 6) return null;
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return [r, g, b].every(Number.isFinite) ? [r, g, b] : null;
+  }
+  const m = c.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const lin = (v: number) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/**
+ * Candle colors can match the canvas (e.g. Monochrome Paper: white bull on white). Overlay strokes
+ * and fills derived from such a color vanish, so fall back to the theme text color when the
+ * contrast ratio against the background is too low.
+ */
+export function resolveOverlayAccent(accent: string, background: string, fallback: string): string {
+  const fg = parseCssColorRgb(accent);
+  const bg = parseCssColorRgb(background);
+  if (!fg || !bg) return accent;
+  const a = relativeLuminance(fg);
+  const b = relativeLuminance(bg);
+  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return ratio < 2.2 ? fallback : accent;
+}
+
 export function renderMeasureOverlay(
   ctx: CanvasRenderingContext2D,
   draft: { t1: number; p1: number; t2: number; p2: number },
@@ -1521,7 +1564,7 @@ export function renderMeasureOverlay(
 
   const stats = computeMeasureStats(draft.t1, draft.p1, draft.t2, draft.p2, times, decimals);
   const isUp = stats.priceDelta >= 0;
-  const accent = isUp ? theme.bull : theme.bear;
+  const accent = resolveOverlayAccent(isUp ? theme.bull : theme.bear, theme.background, theme.text);
   const isDark = theme.isDark !== false;
 
   const minX = Math.min(x1, x2);

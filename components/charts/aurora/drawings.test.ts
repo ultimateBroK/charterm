@@ -20,6 +20,7 @@ import {
   resolveAngleLockedCoords,
   resolveDefaultDrawingColor,
   resolveDrawingDisplayColor,
+  resolveOverlayAccent,
   resolveSegmentScreenEndpoints,
   sanitizeDrawing,
   screenPointToChartCoords,
@@ -937,5 +938,21 @@ describe("AuroraChart Interactive Drawings, Measure & Axis Kinematics", () => {
     );
     expect(snap.snapped).toBe(true);
     expect(snap.price).toBe(118);
+  });
+});
+
+describe("resolveOverlayAccent (Monochrome Paper measure visibility)", () => {
+  it("falls back to text color when the candle color matches the canvas", () => {
+    expect(resolveOverlayAccent("#ffffff", "#ffffff", "#131722")).toBe("#131722");
+    expect(resolveOverlayAccent("rgb(250, 250, 250)", "#ffffff", "#131722")).toBe("#131722");
+  });
+
+  it("keeps readable candle colors untouched", () => {
+    expect(resolveOverlayAccent("#111111", "#ffffff", "#131722")).toBe("#111111");
+    expect(resolveOverlayAccent("#26a69a", "#0b0e14", "#e5e7eb")).toBe("#26a69a");
+  });
+
+  it("ignores unparseable colors instead of throwing", () => {
+    expect(resolveOverlayAccent("var(--bull)", "#ffffff", "#131722")).toBe("var(--bull)");
   });
 });

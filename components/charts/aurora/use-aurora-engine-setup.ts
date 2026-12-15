@@ -129,6 +129,8 @@ export function useAuroraEngineSetup(
   },
 ) {
   const { drawFrame, applyCrosshairPosition, updateDomLegend } = deps;
+  const updateDomLegendRef = useRef(updateDomLegend);
+  updateDomLegendRef.current = updateDomLegend;
   const {
     candles: rawCandles,
     chartStyle,
@@ -698,13 +700,17 @@ export function useAuroraEngineSetup(
           if (glPipelineRef.current) {
             glPipelineRef.current.updateLastCandle(buffer.data, lastIdx);
           }
-          if (hudControllerRef.current && hudControllerRef.current.getHoverData() !== null && viewportRef.current) {
-            const layout = buffer.getLayout();
-            hudControllerRef.current.refreshHoverData(
-              layout.buffer,
-              layout.count,
-              layout.times,
-            );
+          if (hudControllerRef.current && viewportRef.current) {
+            if (hudControllerRef.current.getHoverData() !== null) {
+              const layout = buffer.getLayout();
+              hudControllerRef.current.refreshHoverData(
+                layout.buffer,
+                layout.count,
+                layout.times,
+              );
+            } else if (!animator.isCurrentlyAnimating()) {
+              updateDomLegendRef.current(null);
+            }
           }
           return true;
         },
