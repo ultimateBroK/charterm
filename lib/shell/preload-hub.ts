@@ -44,11 +44,6 @@ export function preloadHubRoute(href: string): void {
     return;
   }
 
-  if (pathPart === "/playbook" || pathPart.startsWith("/playbook/")) {
-    preloadOnce("hub:/playbook", () => import("@/components/desk/playbook-page"));
-    return;
-  }
-
   if (pathPart === "/chat" || pathPart.startsWith("/chat/")) {
     preloadOnce("hub:/chat", () => import("@/components/layout/chat-workspace"));
     return;

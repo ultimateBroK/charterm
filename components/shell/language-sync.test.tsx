@@ -393,7 +393,7 @@ describe("UI Language & Settings Synchronization", () => {
     expect(aliasCurrent[0]).toContain('href="/macro?tab=calendar"');
   });
 
-  it("CommandBar resolves portfolio and playbook subtabs with aria-current=page", async () => {
+  it("CommandBar resolves portfolio subtabs with aria-current=page", async () => {
     const shadowHtml = await renderCommandBarAt("/portfolio?tab=shadow", "en");
     const shadowCurrent = (shadowHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
       a.includes('aria-current="page"')
@@ -407,41 +407,6 @@ describe("UI Language & Settings Synchronization", () => {
     );
     expect(journalCurrent).toHaveLength(1);
     expect(journalCurrent[0]).toContain('href="/portfolio?tab=backtest"');
-
-    const playbookPreTradeHtml = await renderCommandBarAt("/playbook?tab=pretrade", "en");
-    const playbookPreTradeCurrent = (playbookPreTradeHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
-    expect(playbookPreTradeCurrent).toHaveLength(1);
-    expect(playbookPreTradeCurrent[0]).toContain('href="/playbook?tab=pretrade"');
-
-    const playbookScorecardAliasHtml = await renderCommandBarAt("/playbook?tab=scorecard", "en");
-    const playbookScorecardCurrent = (playbookScorecardAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
-    expect(playbookScorecardCurrent).toHaveLength(1);
-    expect(playbookScorecardCurrent[0]).toContain('href="/playbook?tab=pretrade"');
-
-    const playbookSizingAliasHtml = await renderCommandBarAt("/playbook?tab=sizing", "en");
-    const playbookSizingCurrent = (playbookSizingAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
-    expect(playbookSizingCurrent).toHaveLength(1);
-    expect(playbookSizingCurrent[0]).toContain('href="/playbook?tab=pretrade"');
-
-    const playbookLiveHtml = await renderCommandBarAt("/playbook?tab=live", "en");
-    const playbookLiveCurrent = (playbookLiveHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
-    expect(playbookLiveCurrent).toHaveLength(1);
-    expect(playbookLiveCurrent[0]).toContain('href="/playbook?tab=live"');
-
-    const playbookBacktestAliasHtml = await renderCommandBarAt("/playbook?tab=audit", "en");
-    const playbookBacktestCurrent = (playbookBacktestAliasHtml.match(/<a\b[^>]*>/g) ?? []).filter((a) =>
-      a.includes('aria-current="page"')
-    );
-    expect(playbookBacktestCurrent).toHaveLength(1);
-    expect(playbookBacktestCurrent[0]).toContain('href="/playbook?tab=backtest"');
   });
 
   it("RailNav uses PanelUI Floating Dock with 5-dot Workspace Compass, upward subtabs, and aria-current=page", async () => {
@@ -479,16 +444,16 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).not.toContain("Settings");
   });
 
-  it("removes /algo and /orb from SHELL_HUBS and HUB_SUBTABS while keeping 6 top-level hubs", () => {
+  it("removes /algo, /orb, and /playbook from SHELL_HUBS and HUB_SUBTABS while keeping 5 top-level hubs", () => {
     expect(SHELL_HUBS.map((h) => h.key)).toEqual([
       "terminal",
       "macro",
       "portfolio",
-      "playbook",
       "ai",
       "blog",
     ]);
     expect(HUB_SUBTABS["/algo"]).toBeUndefined();
     expect(HUB_SUBTABS["/orb"]).toBeUndefined();
+    expect(HUB_SUBTABS["/playbook"]).toBeUndefined();
   });
 });

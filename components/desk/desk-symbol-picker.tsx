@@ -19,7 +19,6 @@ import {
   XIcon,
 } from "lucide-react";
 import {
-  classifySymbol,
   type AssetClass,
 } from "@/lib/forex/instruments";
 import {
@@ -70,19 +69,11 @@ export interface DeskSymbolPickerProps {
   onSelect: (nextSymbol: string) => void;
   /** Active market data source whose scanned symbol catalog should be shown. */
   dataSource?: ForexDataSource;
-  /** Optional multi-pair selection state for Playbook scanning/monitoring. */
-  selectedSymbols?: string[];
-  onToggleSymbol?: (targetSymbol: string) => void;
-  onResetSymbols?: () => void;
-  /** Visual variant matching Terminal header or Playbook Command Deck. */
-  variant?: "terminal" | "playbook";
   /** Optional live price pill for terminal mode. */
   livePrice?: number | null;
   /** Tick/candle direction for semantic livePrice badge color. */
   priceTrend?: "bull" | "bear" | "flat";
   decimals?: number;
-  /** Semantic stance spine indicator for playbook mode. */
-  stanceTone?: "buy" | "sell" | "wait" | null;
   /** Accepted for backward compatibility; footer shortcut was removed in sleek list layout. */
   onOpenCommandPalette?: () => void;
   triggerTestId?: string;
@@ -96,10 +87,6 @@ export interface DeskSymbolPickerPanelProps {
   dataSource?: ForexDataSource;
   /** Optional explicit catalog list (useful for unit tests or custom subsets). */
   symbolsOverride?: SourceSymbolItem[];
-  selectedSymbols?: string[];
-  onToggleSymbol?: (targetSymbol: string) => void;
-  onResetSymbols?: () => void;
-  isMultiMode: boolean;
 }
 
 interface SymbolPickerRowProps {
@@ -107,15 +94,10 @@ interface SymbolPickerRowProps {
   flatIdx: number;
   isHighlighted: boolean;
   isSelected: boolean;
-  isChecked: boolean;
-  canUncheck: boolean;
-  isMultiMode: boolean;
   effectiveSource: ForexDataSource;
-  isVi: boolean;
   setRowRef: (flatIdx: number, el: HTMLDivElement | null) => void;
   onPointerMove: (flatIdx: number, e: PointerEvent<HTMLDivElement>) => void;
   onChoose: (sym: string) => void;
-  onToggleSymbol?: (sym: string) => void;
 }
 
 const SymbolPickerRow = memo(function SymbolPickerRow({
@@ -123,15 +105,10 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
   flatIdx,
   isHighlighted,
   isSelected,
-  isChecked,
-  canUncheck,
-  isMultiMode,
   effectiveSource,
-  isVi,
   setRowRef,
   onPointerMove,
   onChoose,
-  onToggleSymbol,
 }: SymbolPickerRowProps) {
   const displaySymbol = getSourceAssetDisplayName(item);
   return (
@@ -149,9 +126,7 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
             ? "border-primary/30 bg-primary/10 text-primary"
             : isHighlighted
               ? "border-border-strong/80 bg-foreground/[0.09] text-foreground"
-              : isChecked && isMultiMode
-                ? "border-primary/25 bg-primary/5 text-foreground"
-                : "border-transparent bg-transparent text-foreground",
+              : "border-transparent bg-transparent text-foreground",
       )}
     >
       <button
@@ -191,52 +166,12 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
         >
           {item.label}
         </span>
-        {!isMultiMode ? (
-          <span className="w-4 shrink-0 flex items-center justify-center">
-            {isSelected ? (
-              <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
-            ) : null}
-          </span>
-        ) : null}
+        <span className="w-4 shrink-0 flex items-center justify-center">
+          {isSelected ? (
+            <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+          ) : null}
+        </span>
       </button>
-
-      {isMultiMode && onToggleSymbol ? (
-        <button
-          type="button"
-          disabled={!canUncheck}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleSymbol(item.symbol);
-          }}
-          aria-pressed={isChecked}
-          aria-label={
-            isChecked
-              ? isVi
-                ? `Bỏ chọn ${item.symbol}`
-                : `Unselect ${item.symbol}`
-              : isVi
-                ? `Thêm ${item.symbol}`
-                : `Add ${item.symbol}`
-          }
-          title={
-            isChecked
-              ? isVi
-                ? "Bỏ khỏi danh sách quét"
-                : "Remove from scan list"
-              : isVi
-                ? "Thêm vào danh sách quét"
-                : "Add to scan list"
-          }
-          className={cn(
-            "mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-            isChecked
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border/80 bg-background/60 text-transparent hover:border-primary/60",
-          )}
-        >
-          <CheckIcon className="size-3" aria-hidden="true" />
-        </button>
-      ) : null}
     </div>
   );
 });
@@ -250,10 +185,6 @@ export function DeskSymbolPickerPanel({
   onChoose,
   dataSource: propDataSource,
   symbolsOverride,
-  selectedSymbols,
-  onToggleSymbol,
-  onResetSymbols,
-  isMultiMode,
 }: DeskSymbolPickerPanelProps) {
   const deskCtx = useDeskContext();
   const effectiveSource: ForexDataSource =
@@ -289,11 +220,6 @@ export function DeskSymbolPickerPanel({
       setHighlightedIndex(0);
     }
   }, [assetFilter, availableCategories]);
-
-  const multiSet = useMemo(
-    () => new Set((selectedSymbols ?? [symbol]).map((s) => s.toUpperCase())),
-    [selectedSymbols, symbol],
-  );
 
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -423,62 +349,6 @@ export function DeskSymbolPickerPanel({
       onKeyDown={handlePanelKeyDown}
       className="flex flex-col"
     >
-      {isMultiMode && selectedSymbols ? (
-        <div className="border-b border-border/55 bg-foreground/[0.03] px-3 py-2 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-[10.5px]">
-            <span className="font-medium text-muted-foreground">
-              {isVi
-                ? `Cặp Playbook đang chọn (${selectedSymbols.length})`
-                : `Playbook Pairs (${selectedSymbols.length})`}
-            </span>
-            {onResetSymbols && (selectedSymbols.length > 1 || selectedSymbols[0] !== "XAUUSD") ? (
-              <button
-                type="button"
-                onClick={() => onResetSymbols()}
-                className="font-mono text-[10px] text-primary hover:underline cursor-pointer"
-              >
-                {isVi ? "Chỉ XAUUSD" : "XAUUSD only"}
-              </button>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {selectedSymbols.map((sel) => {
-              const isActive = sel.toUpperCase() === symbol.toUpperCase();
-              return (
-                <div
-                  key={sel}
-                  className={cn(
-                    "inline-flex items-center rounded-md border font-mono text-[10.5px] transition-colors",
-                    isActive
-                      ? "border-primary/45 bg-primary/12 text-primary font-semibold"
-                      : "border-border/70 bg-card text-foreground",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onChoose(sel)}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 cursor-pointer"
-                  >
-                    <SymbolLogo symbol={sel} size="xs" ringClassName="ring-card" />
-                    <span>{resolveDisplaySymbolForSource(sel, effectiveSource, allSymbols)}</span>
-                  </button>
-                  {selectedSymbols.length > 1 && onToggleSymbol ? (
-                    <button
-                      type="button"
-                      onClick={() => onToggleSymbol(sel)}
-                      aria-label={isVi ? `Bỏ ${sel}` : `Remove ${sel}`}
-                      className="pr-1 py-0.5 text-muted-foreground hover:text-bear cursor-pointer"
-                    >
-                      <XIcon className="size-2.5" aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
       {/* Active Data Source Indicator Strip */}
       <div
         data-slot="symbol-picker-source-bar"
@@ -654,8 +524,6 @@ export function DeskSymbolPickerPanel({
                     const flatIdx = itemIndexMap.get(item.symbol) ?? -1;
                     const isHighlighted = flatIdx === safeHighlightedIndex;
                     const isSelected = item.symbol === symbol;
-                    const isChecked = multiSet.has(item.symbol.toUpperCase());
-                    const canUncheck = !isChecked || (selectedSymbols?.length ?? 1) > 1;
 
                     return (
                       <SymbolPickerRow
@@ -664,15 +532,10 @@ export function DeskSymbolPickerPanel({
                         flatIdx={flatIdx}
                         isHighlighted={isHighlighted}
                         isSelected={isSelected}
-                        isChecked={isChecked}
-                        canUncheck={canUncheck}
-                        isMultiMode={isMultiMode}
                         effectiveSource={effectiveSource}
-                        isVi={isVi}
                         setRowRef={setRowRef}
                         onPointerMove={handleRowPointerMove}
                         onChoose={onChoose}
-                        onToggleSymbol={onToggleSymbol}
                       />
                     );
                   })}
@@ -706,7 +569,7 @@ export function DeskSymbolPickerPanel({
 }
 
 /**
- * Shared PanelUI instrument selector across Terminal and Playbook.
+ * Shared PanelUI instrument selector for Terminal.
  * Uses PanelUI Button, ScrollArea, Badge, RollingNumber, and bespoke inline SVG SymbolLogo badges.
  */
 export function DeskSymbolPicker({
@@ -714,14 +577,9 @@ export function DeskSymbolPicker({
   isVi,
   onSelect,
   dataSource: propDataSource,
-  selectedSymbols,
-  onToggleSymbol,
-  onResetSymbols,
-  variant = "terminal",
   livePrice = null,
   priceTrend = "flat",
   decimals = 2,
-  stanceTone = null,
   onOpenCommandPalette: _onOpenCommandPalette,
   triggerTestId,
   className,
@@ -746,17 +604,6 @@ export function DeskSymbolPicker({
     [symbol, effectiveSource, catalog.symbols],
   );
 
-  const activeAssetClass = useMemo(() => classifySymbol(symbol).assetClass, [symbol]);
-  const activeAssetLabel = isVi
-    ? ASSET_LABELS[activeAssetClass].shortVi
-    : ASSET_LABELS[activeAssetClass].shortEn;
-
-  const isMultiMode =
-    variant === "playbook" &&
-    Array.isArray(selectedSymbols) &&
-    typeof onToggleSymbol === "function";
-  const extraCount = isMultiMode && selectedSymbols.length > 1 ? selectedSymbols.length - 1 : 0;
-
   const handleChoose = useCallback(
     (nextSymbol: string) => {
       onSelect(nextSymbol);
@@ -764,15 +611,6 @@ export function DeskSymbolPicker({
     },
     [onSelect],
   );
-
-  const spineToneClass =
-    stanceTone === "buy"
-      ? "bg-bull"
-      : stanceTone === "sell"
-        ? "bg-bear"
-        : stanceTone === "wait"
-          ? "bg-warn"
-          : "bg-primary";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -782,87 +620,44 @@ export function DeskSymbolPicker({
             variant="outline"
             size="xs"
             data-testid={triggerTestId}
-            aria-label={
-              variant === "playbook"
-                ? isVi
-                  ? "Chọn mã tài sản"
-                  : "Select symbol"
-                : isVi
-                  ? "Đổi cặp giao dịch"
-                  : "Switch symbol"
-            }
+            aria-label={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
             title={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
             className={cn(
-              variant === "terminal"
-                ? `h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-lg border-border bg-card font-mono touch-manipulation shrink-0`
-                : "h-9 @[1180px]/deck:h-8 gap-1.5 px-2 rounded-lg font-mono text-[11px] border-border bg-card hover:not-disabled:border-primary/50 touch-manipulation shrink-0",
+              `h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-lg border-border bg-card font-mono touch-manipulation shrink-0`,
               className,
             )}
           >
-            {variant === "terminal" ? (
-              <>
-                <SymbolLogo
-                  symbol={symbol}
-                  iconUrl={activeCatalogItem?.iconUrl}
-                  iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
-                  size="sm"
-                  ringClassName="ring-card"
+            <SymbolLogo
+              symbol={symbol}
+              iconUrl={activeCatalogItem?.iconUrl}
+              iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
+              size="sm"
+              ringClassName="ring-card"
+            />
+            <span className="font-bold text-xs tracking-tight text-foreground">{displaySymbol}</span>
+            {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
+              <Badge
+                variant={
+                  priceTrend === "bull"
+                    ? "success"
+                    : priceTrend === "bear"
+                      ? "destructive"
+                      : "outline"
+                }
+                size="sm"
+                className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
+              >
+                <RollingNumber
+                  value={livePrice}
+                  format={{
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals,
+                    useGrouping: false,
+                  }}
+                  duration={120}
                 />
-                <span className="font-bold text-xs tracking-tight text-foreground">{displaySymbol}</span>
-                {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
-                  <Badge
-                    variant={
-                      priceTrend === "bull"
-                        ? "success"
-                        : priceTrend === "bear"
-                          ? "destructive"
-                          : "outline"
-                    }
-                    size="sm"
-                    className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
-                  >
-                    <RollingNumber
-                      value={livePrice}
-                      format={{
-                        minimumFractionDigits: decimals,
-                        maximumFractionDigits: decimals,
-                        useGrouping: false,
-                      }}
-                      duration={120}
-                    />
-                  </Badge>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <span className={cn("w-[3px] h-4 rounded-full shrink-0", spineToneClass)} aria-hidden="true" />
-                <SymbolLogo
-                  symbol={symbol}
-                  iconUrl={activeCatalogItem?.iconUrl}
-                  iconAsset={effectiveSource === "propr" ? activeCatalogItem?.providerSymbol : undefined}
-                  size="sm"
-                  ringClassName="ring-card"
-                />
-                <span className="font-bold text-foreground tracking-tight">{displaySymbol}</span>
-                <Badge
-                  variant="secondary"
-                  size="sm"
-                  className="hidden @[560px]/deck:inline-flex h-4 px-1 text-[9px] font-medium"
-                >
-                  {activeAssetLabel}
-                </Badge>
-                {extraCount > 0 ? (
-                  <Badge
-                    variant="default"
-                    size="sm"
-                    data-testid="playbook-multi-symbol-count"
-                    className="h-4 px-1 font-mono text-[9.5px] font-semibold"
-                  >
-                    {`+${extraCount}`}
-                  </Badge>
-                ) : null}
-              </>
-            )}
+              </Badge>
+            ) : null}
             <ChevronDownIcon
               className={cn(
                 "size-3 text-muted-foreground shrink-0 transition-transform duration-150",
@@ -885,10 +680,6 @@ export function DeskSymbolPicker({
           isVi={isVi}
           dataSource={effectiveSource}
           onChoose={handleChoose}
-          selectedSymbols={selectedSymbols}
-          onToggleSymbol={onToggleSymbol}
-          onResetSymbols={onResetSymbols}
-          isMultiMode={isMultiMode}
         />
       </PopoverContent>
     </Popover>

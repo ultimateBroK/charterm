@@ -91,7 +91,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     titleEn: "12 AI Copilot Tools Inventory",
     hintVi: "Xem các công cụ thị trường, Propr, MT5 và rủi ro đã đăng ký",
     hintEn: "Inspect all registered market, Propr, MT5, and risk tools",
-    keywords: ["tools", "cong cu", "market_analyze", "market_smc", "propr_account", "playbook", "risk"],
+    keywords: ["tools", "cong cu", "market_analyze", "market_smc", "propr_account", "risk"],
   },
   {
     id: "ai-provider",
@@ -142,16 +142,6 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     hintVi: "Đọc sự kiện, giá khớp, TP/SL và lãi lỗ offline 100%",
     hintEn: "Offline neural voice callout with price, TP/SL, and P/L",
     keywords: ["voice", "tts", "kokoro", "piper", "speech", "speed", "giong doc", "toc do", "callout", "offline"],
-  },
-  {
-    id: "audio-playbook",
-    deck: "audio",
-    sectionId: "audio-playbook",
-    titleVi: "Âm thanh Playbook (9 gói)",
-    titleEn: "Playbook Sound Alerts (9 packs)",
-    hintVi: "Báo kèo mới, khớp lệnh, TP1/TP2 và SL kèm clip tùy chỉnh",
-    hintEn: "Chimes and custom clips for setups, fills, TP1/2, and SL",
-    keywords: ["playbook", "meme", "signal", "fill", "tp1", "tp2", "keo", "chime"],
   },
   {
     id: "mt5-mcp",

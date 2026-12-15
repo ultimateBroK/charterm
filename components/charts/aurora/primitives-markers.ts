@@ -40,7 +40,7 @@ function defaultMarkerPriority(m: TradingMarker): number {
   if (typeof m.priority === "number") return m.priority;
   if (m.kind === "position") return 90;
   if (m.kind === "sweep") return 80;
-  if (m.kind === "playbook") return 75;
+  if (m.kind === "signal") return 75;
   if (m.kind === "history") return 25;
   return m.text ? 60 : 40;
 }

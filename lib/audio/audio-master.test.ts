@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 import {
-  DEFAULT_PLAYBOOK_SOUND_SETTINGS,
   DEFAULT_TRADING_SOUND_SETTINGS,
 } from "@/lib/lab-settings";
 import {
@@ -34,9 +33,8 @@ describe("Audio Mastering Bus & Defaults", () => {
     }
   });
 
-  it("sets default MT5 and Playbook sound volumes to 100% (1.0)", () => {
+  it("sets default MT5 sound volume to 100% (1.0)", () => {
     expect(DEFAULT_TRADING_SOUND_SETTINGS.volume).toBe(1);
-    expect(DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume).toBe(1);
   });
 
   it("handles SSR safely when window is undefined", async () => {

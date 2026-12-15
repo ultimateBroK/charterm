@@ -20,20 +20,6 @@ import {
 } from "@/lib/ai/providers";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 
-export const PLAYBOOK_SOUND_PACKS = [
-  "meme",
-  "studio",
-  "tos",
-  "mt5",
-  "ctrader",
-  "bloomberg",
-  "binance",
-  "robinhood",
-  "voice",
-] as const;
-
-export type PlaybookSoundPack = (typeof PLAYBOOK_SOUND_PACKS)[number];
-
 export const TRADING_SOUND_PACKS = [
   "tos",
   "mt5",
@@ -220,72 +206,8 @@ export function sanitizeTradingSoundSettings(
   };
 }
 
-export type PlaybookSoundSettings = {
-  enabled: boolean;
-  volume: number; // 0..1
-  pack?: PlaybookSoundPack;
-  /** Optional: speak Local AI (Kokoro/Piper) callout after Playbook chime ends */
-  voiceAfterSound?: boolean;
-  onSignal: boolean;
-  onFill: boolean;
-  onTp1: boolean;
-  onTp2: boolean;
-  onSl: boolean;
-};
-
-export const DEFAULT_PLAYBOOK_SOUND_SETTINGS: PlaybookSoundSettings = {
-  enabled: true,
-  volume: 1,
-  pack: "meme",
-  onSignal: true,
-  onFill: true,
-  onTp1: true,
-  onTp2: true,
-  onSl: true,
-};
-
-function isPlaybookSoundPack(v: unknown): v is PlaybookSoundPack {
-  return (
-    typeof v === "string" &&
-    (PLAYBOOK_SOUND_PACKS as readonly string[]).includes(v)
-  );
-}
-
-export function sanitizePlaybookSoundSettings(
-  raw?: Partial<PlaybookSoundSettings> | null,
-): PlaybookSoundSettings {
-  if (!raw || typeof raw !== "object") {
-    return { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS };
-  }
-  const vol =
-    typeof raw.volume === "number" && Number.isFinite(raw.volume)
-      ? Math.max(0, Math.min(1, Number(raw.volume.toFixed(2))))
-      : DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume;
-  const pack: PlaybookSoundPack = isPlaybookSoundPack(raw.pack) ? raw.pack : "meme";
-  const result: PlaybookSoundSettings = {
-    enabled: typeof raw.enabled === "boolean" ? raw.enabled : DEFAULT_PLAYBOOK_SOUND_SETTINGS.enabled,
-    volume: vol,
-    pack,
-    onSignal: typeof raw.onSignal === "boolean" ? raw.onSignal : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onSignal,
-    onFill: typeof raw.onFill === "boolean" ? raw.onFill : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onFill,
-    onTp1: typeof raw.onTp1 === "boolean" ? raw.onTp1 : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onTp1,
-    onTp2: typeof raw.onTp2 === "boolean" ? raw.onTp2 : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onTp2,
-    onSl: typeof raw.onSl === "boolean" ? raw.onSl : DEFAULT_PLAYBOOK_SOUND_SETTINGS.onSl,
-  };
-  if (typeof raw.voiceAfterSound === "boolean") {
-    result.voiceAfterSound = raw.voiceAfterSound;
-  }
-  return result;
-}
-
 export function isTradingSoundAudible(
   sound: Pick<TradingSoundSettings, "enabled" | "volume">,
-): boolean {
-  return Boolean(sound.enabled && sound.volume > 0);
-}
-
-export function isPlaybookSoundAudible(
-  sound: Pick<PlaybookSoundSettings, "enabled" | "volume">,
 ): boolean {
   return Boolean(sound.enabled && sound.volume > 0);
 }
@@ -304,39 +226,6 @@ export function toggleTradingSoundMute(
         ? restoreVolume
         : DEFAULT_TRADING_SOUND_SETTINGS.volume;
   return sanitizeTradingSoundSettings({ ...sound, enabled: true, volume: nextVolume });
-}
-
-export function togglePlaybookSoundMute(
-  sound: PlaybookSoundSettings,
-  restoreVolume?: number,
-): PlaybookSoundSettings {
-  if (isPlaybookSoundAudible(sound)) {
-    return sanitizePlaybookSoundSettings({ ...sound, enabled: false });
-  }
-  const nextVolume =
-    sound.volume > 0
-      ? sound.volume
-      : restoreVolume && restoreVolume > 0
-        ? restoreVolume
-        : DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume;
-  return sanitizePlaybookSoundSettings({ ...sound, enabled: true, volume: nextVolume });
-}
-
-export const DEFAULT_PLAYBOOK_SYMBOLS = ["XAUUSD"] as const;
-
-export function sanitizePlaybookSymbols(raw?: unknown): string[] {
-  if (!Array.isArray(raw)) return [...DEFAULT_PLAYBOOK_SYMBOLS];
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const item of raw) {
-    if (typeof item !== "string") continue;
-    const clean = item.trim().toUpperCase();
-    if (!clean || seen.has(clean)) continue;
-    seen.add(clean);
-    out.push(clean);
-    if (out.length >= 12) break;
-  }
-  return out.length > 0 ? out : [...DEFAULT_PLAYBOOK_SYMBOLS];
 }
 
 export const TRACKING_ACCOUNT_MODES = ["auto", "mt5", "propr"] as const;
@@ -387,10 +276,6 @@ export type LabSettings = {
   modelId: string;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
-  /** Active pairs tracked/scanned in Playbook (defaults to XAUUSD only) */
-  playbookSymbols?: string[];
-  /** Playbook audio notifications for setups, fills, TP1/TP2, and SL */
-  playbookSounds?: PlaybookSoundSettings;
   /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
   tradingSounds?: TradingSoundSettings;
 };
@@ -406,8 +291,6 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
-  playbookSymbols: [...DEFAULT_PLAYBOOK_SYMBOLS],
-  playbookSounds: { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS },
   tradingSounds: { ...DEFAULT_TRADING_SOUND_SETTINGS },
 };
 
@@ -420,8 +303,6 @@ export function loadLabSettings(): LabSettings {
   let trackingAccount: TrackingAccountPreference = { ...DEFAULT_TRACKING_ACCOUNT };
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
-  let playbookSymbols: string[] = [...DEFAULT_PLAYBOOK_SYMBOLS];
-  let playbookSounds: PlaybookSoundSettings = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS };
   let tradingSounds: TradingSoundSettings = { ...DEFAULT_TRADING_SOUND_SETTINGS };
   const apiKeys = loadApiKeys();
 
@@ -437,12 +318,6 @@ export function loadLabSettings(): LabSettings {
       }
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
-      if (Array.isArray(parsed.playbookSymbols)) {
-        playbookSymbols = sanitizePlaybookSymbols(parsed.playbookSymbols);
-      }
-      if (parsed.playbookSounds) {
-        playbookSounds = sanitizePlaybookSoundSettings(parsed.playbookSounds);
-      }
       if (parsed.tradingSounds) {
         tradingSounds = sanitizeTradingSoundSettings(parsed.tradingSounds);
       }
@@ -472,8 +347,6 @@ export function loadLabSettings(): LabSettings {
     provider,
     modelId,
     apiKeys,
-    playbookSymbols,
-    playbookSounds,
     tradingSounds,
   };
 }

@@ -143,7 +143,7 @@ export type MtfHudProps = {
   onSelectTimeframe?: (tf: string) => void;
   chartTheme?: "light" | "dark";
   topOffset?: boolean;
-  /** Shift top-left dock below floating Playbook pill when overlaid on <1160px chart containers */
+  /** Optional top-left dock offset on narrow chart containers */
   leftOffset?: boolean;
   /** Shift left-docked HUD clear of the 44px desktop left drawing rail */
   drawingRailOffset?: boolean;

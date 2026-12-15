@@ -731,7 +731,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
         </div>
       )}
 
-      {/* Optional stacked slot (e.g., narrow-screen floating Playbook pill) */}
+      {/* Optional stacked slot below the legend pill */}
       {extraBelowSlot}
 
       {/* Floating On-Chart Indicator Parameter Configuration Window (locked to selected indicator) */}

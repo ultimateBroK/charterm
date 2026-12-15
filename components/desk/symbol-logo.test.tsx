@@ -83,7 +83,6 @@ describe("DeskSymbolPickerPanel & redesigned DeskSymbolPicker", () => {
         symbol="EURUSD"
         isVi={false}
         onChoose={() => {}}
-        isMultiMode={false}
       />,
     );
 
@@ -107,31 +106,11 @@ describe("DeskSymbolPickerPanel & redesigned DeskSymbolPicker", () => {
     expect(html).not.toContain("Navigate");
   });
 
-  it("renders Playbook multi-select strip with chip logos and checkboxes", () => {
-    const html = renderToString(
-      <DeskSymbolPickerPanel
-        symbol="XAUUSD"
-        isVi={true}
-        onChoose={() => {}}
-        isMultiMode={true}
-        selectedSymbols={["XAUUSD", "EURUSD", "BTCUSD"]}
-        onToggleSymbol={() => {}}
-        onResetSymbols={() => {}}
-      />,
-    );
-
-    expect(html).toContain("Cặp Playbook đang chọn (3)");
-    expect(html).toContain("Chỉ XAUUSD");
-    expect(html).toContain("Tìm mã (XAUUSD, EURUSD, BTC...)");
-    expect(html).toContain('aria-pressed="true"');
-  });
-
-  it("renders SymbolLogo inside DeskSymbolPicker triggers for both terminal and playbook", () => {
+  it("renders SymbolLogo inside DeskSymbolPicker trigger", () => {
     const terminalHtml = renderToString(
       <DeskSymbolPicker
         symbol="XAUUSD"
         isVi={false}
-        variant="terminal"
         livePrice={2654.35}
         decimals={2}
         onSelect={() => {}}
@@ -139,17 +118,5 @@ describe("DeskSymbolPickerPanel & redesigned DeskSymbolPicker", () => {
     );
     expect(terminalHtml).toContain('data-slot="symbol-logo"');
     expect(terminalHtml).toContain('data-symbol="XAUUSD"');
-
-    const playbookHtml = renderToString(
-      <DeskSymbolPicker
-        symbol="NAS100"
-        isVi={true}
-        variant="playbook"
-        stanceTone="buy"
-        onSelect={() => {}}
-      />,
-    );
-    expect(playbookHtml).toContain('data-slot="symbol-logo"');
-    expect(playbookHtml).toContain('data-symbol="NAS100"');
   });
 });

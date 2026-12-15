@@ -66,7 +66,7 @@ export interface DeskChartFrameProps {
 }
 
 /**
- * Shared PanelUI chart workstation container synchronizing Terminal and Playbook.
+ * Shared PanelUI chart workstation container for Terminal.
  * Supports `"framed"` (PanelUI `Frame` two-surface tray) and `"flush"` (`Frame variant="plain"`
  * for nested panes that already own an outer border).
  */

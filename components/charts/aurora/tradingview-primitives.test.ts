@@ -1164,7 +1164,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     const theme = getAuroraTheme(true);
     const segments: TradingSegment[] = [
       {
-        id: "playbook-htf-pdh",
+        id: "signal-htf-pdh",
         x1: 2,
         y1: 150,
         x2: 9,
@@ -1178,7 +1178,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
         kind: "ray",
       },
       {
-        id: "playbook-exec-entry",
+        id: "signal-exec-entry",
         x1: 5,
         y1: 150,
         x2: 8,
@@ -1538,7 +1538,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.find((t) => t.text === "SL HIT")?.color).toBe("#1e293b");
   });
 
-  it("places right-extended zero-width playbook position rays in the far-right position rail", () => {
+  it("places right-extended zero-width signal position rays in the far-right position rail", () => {
     const { ctx, texts } = createMockCtx();
     const theme = getAuroraTheme(false);
     const wideMarginViewport: ViewportState = {
@@ -1552,7 +1552,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     };
     const segments: TradingSegment[] = [
       {
-        id: "playbook-exec-entry",
+        id: "signal-exec-entry",
         x1: 8,
         y1: 150,
         x2: 8,
@@ -1592,7 +1592,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     };
     const rrBox: TradingBox[] = [
       {
-        id: "playbook-risk-reward",
+        id: "signal-risk-reward",
         top: 180,
         bottom: 130,
         startBarIndex: 5,
@@ -1625,7 +1625,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     const { ctx, fills, texts } = createMockCtx();
     const drBox: TradingBox[] = [
       {
-        id: "playbook-dealing-range",
+        id: "signal-dealing-range",
         top: 180,
         bottom: 120,
         startBarIndex: 2,
@@ -1748,7 +1748,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     };
     const drBox: TradingBox[] = [
       {
-        id: "playbook-dealing-range",
+        id: "signal-dealing-range",
         top: 190,
         bottom: 110,
         startBarIndex: 1,
@@ -1760,7 +1760,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       },
     ];
     const farRay: TradingSegment = {
-      id: "playbook-liq-bsl",
+      id: "signal-liq-bsl",
       x1: 1,
       y1: 185,
       x2: 10,
@@ -1778,7 +1778,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     };
 
     const fvgBox: TradingBox = {
-      id: "playbook-poi-fvg",
+      id: "signal-poi-fvg",
       top: 170,
       bottom: 140,
       startBarIndex: 2,

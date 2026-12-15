@@ -63,7 +63,7 @@ export type TradingMarker = {
   text?: string;
   price?: number;
   /** Semantic category used for spatial decluttering and visual weight */
-  kind?: "sweep" | "position" | "history" | "playbook" | "custom";
+  kind?: "sweep" | "position" | "history" | "signal" | "custom";
   /** Higher priority wins when markers collide on the same bar or pixel slot */
   priority?: number;
 };

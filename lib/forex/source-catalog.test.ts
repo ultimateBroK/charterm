@@ -183,7 +183,6 @@ describe("Source Symbol Catalog (Gate & Propr)", () => {
         dataSource: "propr",
         isVi: true,
         onChoose: () => {},
-        isMultiMode: false,
       }),
     );
     expect(proprHtml).toContain("Propr (Hyperliquid)");
@@ -199,7 +198,6 @@ describe("Source Symbol Catalog (Gate & Propr)", () => {
         symbol: "XAUUSD",
         dataSource: "propr",
         isVi: true,
-        variant: "terminal",
         onSelect: () => {},
       }),
     );
@@ -215,7 +213,6 @@ describe("Source Symbol Catalog (Gate & Propr)", () => {
         dataSource: "gate",
         isVi: false,
         onChoose: () => {},
-        isMultiMode: false,
       }),
     );
     expect(gateHtml).toContain("Gate");

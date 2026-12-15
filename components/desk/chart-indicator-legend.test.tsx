@@ -114,12 +114,12 @@ describe("ChartIndicatorLegend", () => {
           onParamsChange={() => {}}
           collapsed={false}
           onCollapsedChange={() => {}}
-          extraBelowSlot={<div data-testid="playbook-slot">PB</div>}
+          extraBelowSlot={<div data-testid="extra-slot">EXTRA</div>}
         />
       </I18nProvider>,
     );
 
-    expect(withSlotHtml).toContain('data-testid="playbook-slot"');
+    expect(withSlotHtml).toContain('data-testid="extra-slot"');
     expect(withSlotHtml).not.toContain('data-testid="indicator-legend-collapse-btn"');
     expect(withSlotHtml).not.toContain('data-testid="indicator-legend-add-btn"');
     expect(withSlotHtml).not.toContain("Indicators");

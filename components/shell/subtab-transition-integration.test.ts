@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { resolveSubtabDirection } from "@/lib/shell/page-transition";
 
 describe("Hub subtab 120fps transitions", () => {
-  it("wires SubtabTransitionStage across Macro, Portfolio, and Playbook pages", () => {
+  it("wires SubtabTransitionStage across Macro and Portfolio pages", () => {
     const macroSrc = readFileSync(
       join(process.cwd(), "components/macro/macro-intelligence-page.tsx"),
       "utf8",
@@ -18,16 +18,9 @@ describe("Hub subtab 120fps transitions", () => {
     );
     expect(portfolioSrc).toContain("SubtabTransitionStage");
     expect(portfolioSrc).toContain("PORTFOLIO_TAB_ORDER");
-
-    const playbookSrc = readFileSync(
-      join(process.cwd(), "components/desk/playbook-page.tsx"),
-      "utf8",
-    );
-    expect(playbookSrc).toContain("SubtabTransitionStage");
-    expect(playbookSrc).toContain("PLAYBOOK_TAB_ORDER");
   });
 
-  it("resolves directional subtab order consistently for Macro, Portfolio, and Playbook", () => {
+  it("resolves directional subtab order consistently for Macro and Portfolio", () => {
     const macroOrder = ["sessions", "calendar", "correlation"] as const;
     expect(resolveSubtabDirection(macroOrder, "sessions", "calendar")).toBe("forward");
     expect(resolveSubtabDirection(macroOrder, "correlation", "sessions")).toBe("backward");
@@ -35,9 +28,5 @@ describe("Hub subtab 120fps transitions", () => {
     const portfolioOrder = ["mt5", "journal", "shadow", "gate"] as const;
     expect(resolveSubtabDirection(portfolioOrder, "mt5", "shadow")).toBe("forward");
     expect(resolveSubtabDirection(portfolioOrder, "gate", "shadow")).toBe("backward");
-
-    const playbookOrder = ["funnel", "pretrade", "live", "backtest"] as const;
-    expect(resolveSubtabDirection(playbookOrder, "funnel", "pretrade")).toBe("forward");
-    expect(resolveSubtabDirection(playbookOrder, "backtest", "live")).toBe("backward");
   });
 });

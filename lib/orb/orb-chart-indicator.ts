@@ -694,7 +694,7 @@ export function buildOrbChartIndicator(opts: {
       color: isBuy ? "#10b981" : "#ef4444",
       shape: isBuy ? "arrowUp" : "arrowDown",
       text: isBuy ? "ORB BUY" : "ORB SELL",
-      kind: "playbook",
+      kind: "signal",
       priority: isLatest ? 12 : 8,
     });
 

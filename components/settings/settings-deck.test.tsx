@@ -16,7 +16,6 @@ import { SettingsSheet } from "@/components/layout/settings-sheet";
 import { DeskDisplayDeck } from "./decks/desk-display-deck";
 import { AiCopilotDeck } from "./decks/ai-copilot-deck";
 import { AudioStudioDeck } from "./decks/audio-studio-deck";
-import { PlaybookSoundPanel } from "./decks/playbook-sound-panel";
 
 function walkTsxFiles(dir: string): string[] {
   const out: string[] = [];
@@ -74,7 +73,7 @@ describe("Charterm Settings Command Deck", () => {
     expect(html).toContain("Telegram Bot");
   });
 
-  it("renders DeskDisplayDeck with Obsidian & Paper swatches and all 13 AI tools count", () => {
+  it("renders DeskDisplayDeck with Obsidian & Paper swatches and all 12 AI tools count", () => {
     const html = renderToString(
       <ThemeProvider defaultTheme="dark">
         <I18nProvider locale="en">
@@ -88,7 +87,7 @@ describe("Charterm Settings Command Deck", () => {
     );
     expect(html).toContain("AMOLED Obsidian");
     expect(html).toContain("Bone Paper Light");
-    expect(html).toContain("Registered AI Copilot Tools (13)");
+    expect(html).toContain("Registered AI Copilot Tools (12)");
   });
 
   it("renders AiCopilotDeck and AudioStudioDeck cleanly without raw range inputs", () => {
@@ -111,24 +110,11 @@ describe("Charterm Settings Command Deck", () => {
         <AudioStudioDeck
           settings={DEFAULT_LAB_SETTINGS}
           onChange={() => {}}
-          channel="mt5"
-          onChannelChange={() => {}}
           highlightedSection={null}
         />
       </I18nProvider>,
     );
-    expect(audioHtml).toContain("MT5 Live");
-    expect(audioHtml).toContain("Playbook");
     expect(audioHtml).toContain('data-slot="slider"');
-
-    const playbookHtml = renderToString(
-      <I18nProvider locale="en">
-        <PlaybookSoundPanel settings={DEFAULT_LAB_SETTINGS} onChange={() => {}} />
-      </I18nProvider>,
-    );
-    expect(playbookHtml).toContain('data-slot="slider"');
-    expect(playbookHtml).toContain('data-variant="fill"');
-    expect(playbookHtml).toContain('role="switch"');
   });
 
   it("uses exclusively PanelUI primitives and semantic border tokens across all settings files", () => {

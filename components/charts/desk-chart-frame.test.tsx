@@ -61,12 +61,11 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     expect(html).not.toContain('rounded-2xl border');
   });
 
-  it("renders DeskSymbolPicker cleanly in both terminal and playbook variants", () => {
+  it("renders DeskSymbolPicker cleanly in terminal mode", () => {
     const terminalHtml = renderToString(
       <DeskSymbolPicker
         symbol="XAUUSD"
         isVi={false}
-        variant="terminal"
         livePrice={2654.35}
         decimals={2}
         onSelect={() => {}}
@@ -75,34 +74,6 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     expect(terminalHtml).toContain("XAUUSD");
     expect(terminalHtml).toContain("2654.35");
     expect(terminalHtml).toContain('data-slot="badge"');
-
-    const playbookHtml = renderToString(
-      <DeskSymbolPicker
-        symbol="EURUSD"
-        isVi={true}
-        variant="playbook"
-        stanceTone="buy"
-        triggerTestId="playbook-symbol-picker-trigger"
-        onSelect={() => {}}
-      />,
-    );
-    expect(playbookHtml).toContain('data-testid="playbook-symbol-picker-trigger"');
-    expect(playbookHtml).toContain("EURUSD");
-    expect(playbookHtml).toContain("bg-bull");
-
-    const multiPlaybookHtml = renderToString(
-      <DeskSymbolPicker
-        symbol="XAUUSD"
-        isVi={true}
-        variant="playbook"
-        selectedSymbols={["XAUUSD", "EURUSD", "BTCUSD"]}
-        onToggleSymbol={() => {}}
-        triggerTestId="playbook-symbol-picker-trigger"
-        onSelect={() => {}}
-      />,
-    );
-    expect(multiPlaybookHtml).toContain('data-testid="playbook-multi-symbol-count"');
-    expect(multiPlaybookHtml).toContain("+2");
   });
 
   it("wraps DeskChartFrame right controls with ml-auto and aligns narrow draw hiding to @[700px]/toolbar", () => {

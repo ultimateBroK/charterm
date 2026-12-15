@@ -68,8 +68,8 @@ export interface PageTransitionStageProps {
 }
 
 /**
- * Pure GPU-composited directional route stage for Charterm's 5 primary hubs.
- * - Keyed by canonical hub key (`terminal` | `macro` | `portfolio` | `playbook` | `ai`) so
+ * Pure GPU-composited directional route stage for Charterm's primary hubs.
+ * - Keyed by canonical hub key (`terminal` | `macro` | `portfolio` | `ai` | `blog`) so
  *   symbol/timeframe search changes and `/chat/$threadId` switches NEVER remount children.
  * - Zero `document.startViewTransition` readback (WebGL2 AuroraChart stays tear-free at 120Hz).
  * - Zero entrance animation on SSR / initial hydration (deterministic HTML, 0ms LCP penalty).
@@ -152,7 +152,7 @@ export interface SubtabTransitionStageProps {
 }
 
 /**
- * Directional GPU compositor stage for in-hub subtabs (Macro, Portfolio, Playbook).
+ * Directional GPU compositor stage for in-hub subtabs (Macro, Portfolio).
  */
 export function SubtabTransitionStage({
   tabKey,

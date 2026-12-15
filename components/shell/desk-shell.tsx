@@ -493,7 +493,6 @@ export function DeskShell({
   const isTerminal = pathname === "/";
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
-  const isPlaybook = pathname === "/playbook";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const isBlog = pathname === "/blog" || pathname.startsWith("/blog/");
   const shellRootRef = useRef<HTMLDivElement>(null);
@@ -604,9 +603,9 @@ export function DeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // P6: phím tắt chuyển hub Ctrl/Cmd+1..6 (Terminal · Macro · Portfolio · Playbook · AI · Blog).
+  // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · AI · Blog).
   useEffect(() => {
-    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/playbook", "/chat", "/blog"] as const;
+    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/chat", "/blog"] as const;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const idx = Number(e.key) - 1;
@@ -716,7 +715,7 @@ export function DeskShell({
                 ? "overflow-hidden p-1.5"
                 : isMacro
                   ? "overflow-y-auto md:overflow-hidden p-1.5 scrollbar-thin"
-                  : isPortfolio || isPlaybook
+                  : isPortfolio
                     ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
                     : isBlog
                       ? "overflow-y-auto p-0 scrollbar-thin"

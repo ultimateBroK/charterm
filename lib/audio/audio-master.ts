@@ -1,6 +1,6 @@
 /**
  * Shared Web Audio mastering bus, decoded AudioBuffer LRU cache, and playback
- * helpers for MT5 Live and Playbook notification audio.
+ * helpers for MT5 Live notification audio.
  */
 
 export type MasterBusKind = "chime" | "voice";

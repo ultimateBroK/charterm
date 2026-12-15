@@ -63,7 +63,6 @@ export function SettingsShell({
   const [activeDeck, setActiveDeck] = useState<SettingsDeckId>(() =>
     resolveInitialDeck(defaultDeck, defaultTab),
   );
-  const [audioChannel, setAudioChannel] = useState<"mt5" | "playbook">("mt5");
   const [searchQuery, setSearchQuery] = useState("");
   const [highlightedSection, setHighlightedSection] = useState<string | null>(null);
 
@@ -102,11 +101,6 @@ export function SettingsShell({
   const handleJumpToResult = useCallback(
     (entry: SettingsSearchEntry) => {
       setActiveDeck(entry.deck);
-      if (entry.sectionId === "audio-playbook") {
-        setAudioChannel("playbook");
-      } else if (entry.sectionId === "audio-mt5") {
-        setAudioChannel("mt5");
-      }
       scrollToSection(entry.sectionId);
     },
     [scrollToSection],
@@ -222,8 +216,6 @@ export function SettingsShell({
                   <AudioStudioDeck
                     settings={settings}
                     onChange={onChange}
-                    channel={audioChannel}
-                    onChannelChange={setAudioChannel}
                     highlightedSection={highlightedSection}
                   />
                 )}

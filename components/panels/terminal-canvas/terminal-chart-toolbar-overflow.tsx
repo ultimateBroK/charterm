@@ -10,7 +10,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/po
 import { PHONE_CHROME_SIZE } from "@/lib/desk/chart-viewport";
 import { cn } from "@/lib/utils";
 import {
-  BookOpenCheckIcon,
   EllipsisIcon,
   HistoryIcon,
   PenToolIcon,
@@ -33,8 +32,6 @@ export type TerminalChartToolbarOverflowProps = {
   chartDrawingCount: number;
   isReplayActive: boolean;
   onToggleReplay: () => void;
-  playbookOverlayEnabled: boolean;
-  onTogglePlaybookOverlay: () => void;
 };
 
 export function TerminalChartToolbarOverflow({
@@ -53,8 +50,6 @@ export function TerminalChartToolbarOverflow({
   chartDrawingCount,
   isReplayActive,
   onToggleReplay,
-  playbookOverlayEnabled,
-  onTogglePlaybookOverlay,
 }: TerminalChartToolbarOverflowProps) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -148,24 +143,6 @@ export function TerminalChartToolbarOverflow({
           >
             <HistoryIcon className="size-3.5 shrink-0" />
             <span className="truncate">{isVi ? "Tua nến" : "Replay"}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="md"
-            fullWidth
-            aria-pressed={playbookOverlayEnabled}
-            onClick={() => {
-              onOpenChange(false);
-              onTogglePlaybookOverlay();
-            }}
-            className={cn(
-              "justify-start gap-2 px-3 font-mono text-xs font-semibold touch-manipulation",
-              playbookOverlayEnabled &&
-                "border-primary/50 bg-primary/15 text-primary hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary",
-            )}
-          >
-            <BookOpenCheckIcon className="size-3.5 shrink-0" />
-            <span className="truncate">Playbook</span>
           </Button>
         </div>
       </PopoverContent>

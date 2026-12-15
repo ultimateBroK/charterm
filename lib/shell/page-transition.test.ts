@@ -13,23 +13,21 @@ describe("page-transition directional geometry", () => {
     expect(resolveHubKey("/?symbol=EURUSD&tf=m15")).toBe("terminal");
     expect(resolveHubKey("/macro")).toBe("macro");
     expect(resolveHubKey("/portfolio")).toBe("portfolio");
-    expect(resolveHubKey("/playbook")).toBe("playbook");
     expect(resolveHubKey("/chat")).toBe("ai");
     expect(resolveHubKey("/chat/thread-123")).toBe("ai");
     expect(resolveHubKey("/chat/thread-456")).toBe("ai");
     expect(resolveHubKey("/blog")).toBe("blog");
   });
 
-  it("computes spatial forward/backward direction along the 6-hub dock order", () => {
+  it("computes spatial forward/backward direction along the 5-hub dock order", () => {
     expect(resolveHubIndex("/")).toBe(0);
     expect(resolveHubIndex("/macro")).toBe(1);
     expect(resolveHubIndex("/portfolio")).toBe(2);
-    expect(resolveHubIndex("/playbook")).toBe(3);
-    expect(resolveHubIndex("/chat/xyz")).toBe(4);
-    expect(resolveHubIndex("/blog")).toBe(5);
+    expect(resolveHubIndex("/chat/xyz")).toBe(3);
+    expect(resolveHubIndex("/blog")).toBe(4);
 
     expect(computeHubDirection("terminal", "macro")).toBe("forward");
-    expect(computeHubDirection("playbook", "terminal")).toBe("backward");
+    expect(computeHubDirection("portfolio", "terminal")).toBe("backward");
     expect(computeHubDirection("ai", "ai")).toBe("none");
   });
 
@@ -47,6 +45,5 @@ describe("page-transition directional geometry", () => {
     expect(() => preloadHubRoute("/unknown")).not.toThrow();
     expect(() => preloadHubRoute("/macro?tab=calendar")).not.toThrow();
     expect(() => preloadHubRoute("/macro?tab=calendar")).not.toThrow();
-    expect(() => preloadHubRoute("/playbook")).not.toThrow();
   });
 });

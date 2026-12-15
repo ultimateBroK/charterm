@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpenCheckIcon, BookOpenIcon, BotIcon, CandlestickChartIcon, ClockIcon, WalletIcon } from "lucide-react";
+import { BookOpenIcon, BotIcon, CandlestickChartIcon, ClockIcon, WalletIcon } from "lucide-react";
 
-export type ShellHubKey = "terminal" | "macro" | "portfolio" | "playbook" | "ai" | "blog";
+export type ShellHubKey = "terminal" | "macro" | "portfolio" | "ai" | "blog";
 export type ShellHubItem = {
   key: ShellHubKey;
   href: string;
@@ -39,15 +39,6 @@ export const SHELL_HUBS: ShellHubItem[] = [
     icon: WalletIcon,
   },
   {
-    key: "playbook",
-    href: "/playbook",
-    labelVi: "Playbook",
-    labelEn: "Playbook",
-    mobileLabelVi: "Playbook",
-    mobileLabelEn: "Playbook",
-    icon: BookOpenCheckIcon,
-  },
-  {
     key: "ai",
     href: "/chat",
     labelVi: "AI",
@@ -75,12 +66,6 @@ export type SubtabItem = {
 export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   "/": [
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
-  ],
-  "/playbook": [
-    { id: "funnel", href: "/playbook", labelVi: "Đọc Thị Trường", labelEn: "Market Read", shortLabelVi: "Đọc Chart", shortLabelEn: "Read" },
-    { id: "pretrade", href: "/playbook?tab=pretrade", labelVi: "Cổng Vào Lệnh", labelEn: "Pre-Trade Gate", shortLabelVi: "Vào Lệnh", shortLabelEn: "Gate" },
-    { id: "live", href: "/playbook?tab=live", labelVi: "Tín Hiệu Live", labelEn: "Live Signals", shortLabelVi: "Live", shortLabelEn: "Live" },
-    { id: "backtest", href: "/playbook?tab=backtest", labelVi: "Kiểm Chứng 100T", labelEn: "100T Backtest", shortLabelVi: "Backtest", shortLabelEn: "Audit" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
@@ -118,14 +103,6 @@ export function isSubtabActive(
     if (tabItem.id === "backtest") {
       return currentTab === "backtest" || currentTab === "quant" || currentTab === "journal";
     }
-    return currentTab === tabItem.id;
-  }
-  if (pathname === "/playbook") {
-    if (tabItem.id === "funnel") return !currentTab || currentTab === "funnel";
-    if (tabItem.id === "pretrade") {
-      return currentTab === "pretrade" || currentTab === "scorecard" || currentTab === "sizing";
-    }
-    if (tabItem.id === "backtest") return currentTab === "backtest" || currentTab === "audit";
     return currentTab === tabItem.id;
   }
   return pathname.startsWith(tabItem.href);

@@ -102,7 +102,7 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(INDICATOR_PRESETS_META.pa_sr.labelEn).toBe("Reaction Zones (S/R)");
   });
 
-  it("mounts the Playbook pill inline in leftSlot with @container/chart fallback without expanding the chart alert banner", () => {
+  it("keeps chart alert banner compact without floating Playbook pill", () => {
     const terminalCanvasSrc = readFileSync(
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
@@ -112,7 +112,6 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     );
     expect(terminalCanvasSrc).toContain("appToaster.add(");
     expect(terminalCanvasSrc).toContain("@container/chart");
-    expect(terminalCanvasSrc).toContain('{playbookOverlayEnabled && renderPlaybookPill("inline")}');
-    expect(terminalCanvasSrc).toContain('{renderPlaybookPill("floating")}');
+    expect(terminalCanvasSrc).not.toContain("playbookOverlayEnabled");
   });
 });

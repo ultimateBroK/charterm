@@ -3,18 +3,14 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import {
   DEFAULT_LAB_SETTINGS,
-  DEFAULT_PLAYBOOK_SOUND_SETTINGS,
-  DEFAULT_PLAYBOOK_SYMBOLS,
   DEFAULT_TRACKING_ACCOUNT,
   DEFAULT_TRADING_SOUND_SETTINGS,
   LAB_SETTINGS_KEY,
   fetchServerDataSource,
-  isPlaybookSoundAudible,
   isTradingSoundAudible,
   loadLabSettings,
   persistDataSourceToServer,
   saveLabSettings,
-  togglePlaybookSoundMute,
   toggleTradingSoundMute,
   type LabSettings,
 } from "./lab-settings";
@@ -139,30 +135,6 @@ test("saveLabSettings persists settings and separates api keys", () => {
   assert.equal(ls.getItem("charterm:locale"), "en");
 });
 
-test("saveLabSettings and loadLabSettings round-trip playbookSounds configuration", () => {
-  const settings: LabSettings = {
-    thinking: true,
-    locale: "vi",
-    dataSource: "mt5",
-    provider: "deepseek",
-    modelId: "deepseek-flash",
-    apiKeys: {},
-    playbookSounds: {
-      enabled: true,
-      volume: 0.4,
-      pack: "meme",
-      onSignal: true,
-      onFill: false,
-      onTp1: true,
-      onTp2: false,
-      onSl: true,
-    },
-  };
-  saveLabSettings(settings);
-  const loaded = loadLabSettings();
-  assert.deepEqual(loaded.playbookSounds, settings.playbookSounds);
-});
-
 test("loadLabSettings migrates legacy chat-lab keys transparently", () => {
   ls.setItem(
     "chat-lab:settings",
@@ -199,8 +171,6 @@ test("save then load round-trips the settings", () => {
   assert.deepEqual(loadLabSettings(), {
     ...settings,
     trackingAccount: DEFAULT_TRACKING_ACCOUNT,
-    playbookSymbols: [...DEFAULT_PLAYBOOK_SYMBOLS],
-    playbookSounds: DEFAULT_PLAYBOOK_SOUND_SETTINGS,
     tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
   });
 });
@@ -221,16 +191,6 @@ test("saveLabSettings and loadLabSettings round-trip propr dataSource and tracki
     mode: "propr",
     proprAccountId: "urn:prp-account:EVHany1w7hCy",
   });
-});
-
-test("saveLabSettings and loadLabSettings round-trip playbookSymbols (defaulting to XAUUSD)", () => {
-  assert.deepEqual(loadLabSettings().playbookSymbols, ["XAUUSD"]);
-  const settings: LabSettings = {
-    ...DEFAULT_LAB_SETTINGS,
-    playbookSymbols: ["xauusd", "eurusd", "XAUUSD"],
-  };
-  saveLabSettings(settings);
-  assert.deepEqual(loadLabSettings().playbookSymbols, ["XAUUSD", "EURUSD"]);
 });
 
 test("saveLabSettings and loadLabSettings round-trip tradingSounds configuration", () => {
@@ -335,29 +295,4 @@ test("toggleTradingSoundMute toggles mute and restores non-zero volume when volu
   assert.equal(restoredCustom.enabled, true);
   assert.equal(restoredCustom.volume, 0.45);
   assert.equal(isTradingSoundAudible(restoredCustom), true);
-});
-
-test("togglePlaybookSoundMute toggles mute and restores non-zero volume when volume is 0", () => {
-  const audible = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS, enabled: true, volume: 0.6 };
-  assert.equal(isPlaybookSoundAudible(audible), true);
-  const muted = togglePlaybookSoundMute(audible);
-  assert.equal(muted.enabled, false);
-  assert.equal(muted.volume, 0.6);
-  assert.equal(isPlaybookSoundAudible(muted), false);
-
-  const unmuted = togglePlaybookSoundMute(muted);
-  assert.equal(unmuted.enabled, true);
-  assert.equal(unmuted.volume, 0.6);
-
-  const silentEnabled = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS, enabled: true, volume: 0 };
-  assert.equal(isPlaybookSoundAudible(silentEnabled), false);
-  const restored = togglePlaybookSoundMute(silentEnabled);
-  assert.equal(restored.enabled, true);
-  assert.equal(restored.volume, DEFAULT_PLAYBOOK_SOUND_SETTINGS.volume);
-  assert.equal(isPlaybookSoundAudible(restored), true);
-
-  const mutedZero = { ...DEFAULT_PLAYBOOK_SOUND_SETTINGS, enabled: false, volume: 0 };
-  const restoredCustom = togglePlaybookSoundMute(mutedZero, 0.5);
-  assert.equal(restoredCustom.enabled, true);
-  assert.equal(restoredCustom.volume, 0.5);
 });

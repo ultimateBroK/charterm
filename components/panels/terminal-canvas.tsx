@@ -56,7 +56,6 @@ import {
 } from "@/lib/lab-settings";
 import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
 import {
-  BookOpenCheckIcon,
   HistoryIcon,
   SlidersHorizontalIcon,
   MoonIcon,
@@ -67,7 +66,6 @@ import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
 import { Badge } from "@/components/panelui/badge";
-import { FROSTED_DOCK_SURFACE } from "@/components/panelui/frosted-surface";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { appToaster } from "@/lib/ui/toaster";
 import { cn } from "@/lib/utils";
@@ -96,7 +94,7 @@ import {
 } from "./terminal-canvas/use-terminal-layout";
 import { useTerminalProprStream } from "./terminal-canvas/use-terminal-propr-stream";
 import { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timeline-marks";
-import { useTerminalPlaybookPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
+import { useTerminalIndicatorPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
 import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-position-hud";
 import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
 
@@ -608,24 +606,7 @@ export function TerminalCanvas({
     };
   }, []);
 
-  const {
-    playbookOverlayEnabled,
-    togglePlaybookOverlay,
-    cyclePlaybookOverlayLayer,
-    playbookSignal,
-    playbookOverlayReport,
-    playbookHasLiveSignal,
-    playbookStance,
-    playbookStanceLabel,
-    playbookLayerLabel,
-    playbookTooltip,
-    effectiveChartOverlays,
-  } = useTerminalPlaybookPipeline({
-    symbol,
-    accountBalance: account?.balance ?? account?.equity,
-    candles,
-    isVi,
-    isDark: resolvedAuroraTheme.isDark,
+  const { effectiveChartOverlays } = useTerminalIndicatorPipeline({
     barReplay,
     chartBoxes,
     chartBands,
@@ -636,95 +617,6 @@ export function TerminalCanvas({
     chartPolylines,
     timelineMarks,
   });
-
-  const renderPlaybookPill = (variant: "inline" | "floating") => (
-    <div
-      title={playbookTooltip}
-      className={cn(
-        "items-center gap-1 border border-info/30 pl-1.5 pr-1 font-mono text-[11px] leading-none tabular-nums text-[color-mix(in_oklab,var(--info),var(--foreground)_25%)] whitespace-nowrap",
-        variant === "inline"
-          ? `hidden @[1160px]/chart:inline-flex h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg bg-info/[0.08] shrink-0`
-          : cn("@[1160px]/chart:hidden pointer-events-auto inline-flex h-6 rounded-full", FROSTED_DOCK_SURFACE, "ring-info/35"),
-      )}
-    >
-      <span className="inline-flex items-center gap-1">
-        {playbookHasLiveSignal ? (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "relative inline-flex size-1.5 shrink-0 rounded-full bg-current",
-              playbookStance === "buy"
-                ? "text-bull"
-                : playbookStance === "sell"
-                  ? "text-bear"
-                  : "text-info",
-            )}
-          >
-            <span className="absolute inset-0 rounded-full bg-current opacity-60 animate-ping motion-reduce:hidden" />
-          </span>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="inline-flex size-1.5 shrink-0 rounded-full bg-info/70"
-          />
-        )}
-        <span className="font-semibold tracking-tight">PB</span>
-        {playbookSignal.loading && !playbookOverlayReport ? (
-          <span className="text-info/75 animate-pulse">…</span>
-        ) : playbookOverlayReport?.topVerdict ? (
-          <>
-            <span
-              className={cn(
-                "hidden @[1380px]/chart:inline font-semibold",
-                playbookStance === "buy"
-                  ? "text-bull"
-                  : playbookStance === "sell"
-                    ? "text-bear"
-                    : "text-info",
-              )}
-            >
-              {playbookStanceLabel}
-            </span>
-            <span
-              className={cn(
-                "font-semibold",
-                playbookStance === "buy"
-                  ? "text-bull"
-                  : playbookStance === "sell"
-                    ? "text-bear"
-                    : "text-info/85",
-              )}
-            >
-              {playbookOverlayReport.topVerdict.totalScore}/9
-            </span>
-          </>
-        ) : null}
-      </span>
-      <span aria-hidden="true" className="h-3 w-px bg-info/25 shrink-0" />
-      <button
-        type="button"
-        onClick={cyclePlaybookOverlayLayer}
-        aria-label={isVi ? "Đổi lớp hiển thị Playbook" : "Cycle Playbook overlay layer"}
-        title={
-          isVi
-            ? "Bấm để đổi lớp hiển thị (Lệnh / POI / Cấu trúc / Tất cả)"
-            : "Click to cycle overlay layer (Exec / POI / Struct / All)"
-        }
-        className="inline-flex items-center justify-center rounded-md h-4.5 px-1.5 bg-info/15 hover:bg-info/25 active:bg-info/30 text-[10px] text-info font-semibold leading-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
-      >
-        {playbookLayerLabel}
-      </button>
-      <button
-        type="button"
-        onClick={togglePlaybookOverlay}
-        aria-label={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
-        title={isVi ? "Tắt lớp phủ Playbook" : "Disable Playbook overlay"}
-        className="inline-flex size-4 items-center justify-center rounded-md text-info/75 hover:text-info hover:bg-info/20 active:bg-info/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info"
-      >
-        <XIcon className="size-3" />
-      </button>
-    </div>
-  );
 
   const showChartPositionHud =
     tradeOverlayConfig.showPositionHud &&
@@ -825,7 +717,6 @@ export function TerminalCanvas({
                       symbol={symbol}
                       dataSource={dataSource}
                       isVi={isVi}
-                      variant="terminal"
                       livePrice={liveCandle?.close ?? null}
                       priceTrend={
                         liveCandle
@@ -851,7 +742,6 @@ export function TerminalCanvas({
                       onIndicatorsChange={handleIndicatorsChange}
                       isLiveFeedActive={isLiveFeedActive}
                     />
-                    {playbookOverlayEnabled && renderPlaybookPill("inline")}
                   </>
                 }
                 controlsSlot={
@@ -925,8 +815,6 @@ export function TerminalCanvas({
                       if (barReplay.isReplayActive) barReplay.stopReplay();
                       else barReplay.startReplay();
                     }}
-                    playbookOverlayEnabled={playbookOverlayEnabled}
-                    onTogglePlaybookOverlay={togglePlaybookOverlay}
                   />
                 }
                 extraActionsSlot={
@@ -944,28 +832,6 @@ export function TerminalCanvas({
                       className="border border-transparent"
                     >
                       <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
-                    </Toolbar.Button>
-
-                    <Toolbar.Button
-                      label={
-                        isVi
-                          ? "Tín hiệu Playbook H4 → M5: Bật/tắt lớp chiếu Entry, SL, TP, POI lên biểu đồ"
-                          : "Playbook H4 → M5 Signal: Toggle Entry, SL, TP, and POI chart overlay"
-                      }
-                      aria-pressed={playbookOverlayEnabled}
-                      onClick={togglePlaybookOverlay}
-                      className={cn(
-                        "hidden @[700px]/toolbar:inline-flex relative border border-transparent",
-                        playbookOverlayEnabled &&
-                        (playbookHasLiveSignal
-                          ? "border-bull/45 bg-bull/15 text-bull hover:bg-bull/20 hover:text-bull"
-                          : "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary")
-                      )}
-                    >
-                      <BookOpenCheckIcon aria-hidden="true" />
-                      {playbookOverlayEnabled && playbookSignal.loading && !playbookOverlayReport ? (
-                        <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn animate-pulse ring-1 ring-card shrink-0" />
-                      ) : null}
                     </Toolbar.Button>
 
                     <Toolbar.Button
@@ -1115,7 +981,6 @@ export function TerminalCanvas({
                       onSelectTimeframe={handleTimeframeChange}
                       chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
                       topOffset={showChartPositionHud}
-                      leftOffset={playbookOverlayEnabled}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       className=""
                     />
@@ -1125,7 +990,6 @@ export function TerminalCanvas({
                       visible={Boolean(effectiveIndicators.orb_fvg && indicatorParams.orb_fvg.showStatsHud)}
                       isVi={isVi}
                       topOffset={showChartPositionHud}
-                      leftOffset={playbookOverlayEnabled}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       onSelectTimeframe={handleTimeframeChange}
                     />
@@ -1147,13 +1011,6 @@ export function TerminalCanvas({
                         setChartSettingsTab("indicators");
                         setChartSettingsOpen(true);
                       }}
-                      extraBelowSlot={
-                        playbookOverlayEnabled ? (
-                          <div className="@[1160px]/chart:hidden pointer-events-none max-w-full">
-                            {renderPlaybookPill("floating")}
-                          </div>
-                        ) : undefined
-                      }
                     />
 
                     {barReplay.isReplayActive && (
