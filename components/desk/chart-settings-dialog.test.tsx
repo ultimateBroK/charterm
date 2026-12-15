@@ -102,6 +102,15 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(INDICATOR_PRESETS_META.pa_sr.labelEn).toBe("Reaction Zones (S/R)");
   });
 
+  it("shows only the 7 curated indicators in Tab 2 and omits the 5 removed indicators", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("ACTIVE_INDICATOR_META_LIST");
+    expect(src).toContain("sm:col-span-2");
+  });
+
   it("keeps chart alert banner compact without floating Playbook pill", () => {
     const terminalCanvasSrc = readFileSync(
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),

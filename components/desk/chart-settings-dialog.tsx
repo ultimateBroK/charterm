@@ -23,15 +23,11 @@ import { useI18n } from "@/lib/i18n";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import { AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import {
-  PRESETS,
-  INDICATOR_META_LIST,
-  INDICATOR_PRESETS_META,
-  INDICATOR_PRESET_ORDER,
+  ACTIVE_INDICATOR_KEYS,
+  ACTIVE_INDICATOR_META_LIST,
   type IndicatorKey,
   type IndicatorMetaGroup,
-  type IndicatorPresetId,
   type IndicatorVisibility,
-  detectPreset,
 } from "@/lib/desk/indicator-profiles";
 import type {
   NewsPriorityFilter,
@@ -69,8 +65,6 @@ import {
   ZapIcon,
   ClockIcon,
   ShieldCheckIcon,
-  SparklesIcon,
-  BoxesIcon,
   TrendingUpIcon,
   TargetIcon,
   WavesIcon,
@@ -85,7 +79,7 @@ import {
   RotateCcwIcon,
   XIcon,
 } from "lucide-react";
-import { renderPresetIcon, renderIndicatorIcon } from "@/components/desk/preset-icon";
+import { renderIndicatorIcon } from "@/components/desk/preset-icon";
 
 export type ChartSettingsDialogProps = {
   open: boolean;
@@ -119,24 +113,18 @@ const INDICATOR_GROUP_SECTIONS: Array<{
   group: IndicatorMetaGroup;
   titleVi: string;
   titleEn: string;
-  icon: "layers" | "boxes" | "sliders";
+  icon: "layers" | "sliders";
 }> = [
   {
     group: "reaction_structure",
-    titleVi: "Vùng Phản Ứng & Cấu Trúc",
-    titleEn: "Reaction Zones & Structure",
+    titleVi: "Mức Giá, Phiên & SMC",
+    titleEn: "Key Levels, Sessions & SMC",
     icon: "layers",
   },
   {
-    group: "smc_session",
-    titleVi: "SMC & Phiên Giao Dịch",
-    titleEn: "SMC & Sessions",
-    icon: "boxes",
-  },
-  {
     group: "pivot_trend_ui",
-    titleVi: "Pivot, Xu Hướng & Tiện Ích",
-    titleEn: "Pivot, Trend & Utilities",
+    titleVi: "Xu Hướng & Tiện Ích",
+    titleEn: "Trend & Utilities",
     icon: "sliders",
   },
 ];
@@ -168,7 +156,6 @@ export function ChartSettingsDialog({
   const { resolvedTheme } = useTheme();
   const appIsDark = resolvedTheme !== "light";
   const appBaseAurora = getAuroraTheme(appIsDark);
-  const activePreset = detectPreset(indicators);
   const activeAppearanceTemplate = detectChartAppearanceTemplate(chartAppearance);
   const activeSeriesStyle = normalizeChartSeriesStyle(chartAppearance.seriesStyle);
   const activeTextScale = normalizeUiTextScale(chartAppearance.textScale);
@@ -182,17 +169,23 @@ export function ChartSettingsDialog({
     }
   }, [open, defaultTab]);
 
-  const presetList = INDICATOR_PRESET_ORDER;
-
-  const handlePresetSelect = (presetId: IndicatorPresetId) => {
-    onIndicatorsChange({ ...PRESETS[presetId] });
-  };
-
   const handleIndicatorToggle = (key: IndicatorKey) => {
     onIndicatorsChange({
       ...indicators,
       [key]: !indicators[key],
     });
+  };
+
+  const activeIndicatorCount = ACTIVE_INDICATOR_KEYS.filter((k) =>
+    Boolean(indicators[k]),
+  ).length;
+
+  const handleClearIndicators = () => {
+    const next = { ...indicators };
+    for (const k of Object.keys(next) as IndicatorKey[]) {
+      next[k] = false;
+    }
+    onIndicatorsChange(next);
   };
 
   const handleOverlayToggle = (key: keyof TradeOverlayConfig) => {
@@ -565,88 +558,75 @@ export function ChartSettingsDialog({
           {/* TAB 2: INDICATORS & SMC */}
           <Tabs.Content value="indicators" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
             <div className="space-y-4 min-w-0">
-              {/* Focus Presets */}
-              <div className="space-y-2 min-w-0">
-                <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
-                  <SparklesIcon className="size-3.5 text-primary" />
-                  <span>{isVi ? "Mẫu nhanh (Presets)" : "Focus Presets"}</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {presetList.map((id) => {
-                    const meta = INDICATOR_PRESETS_META[id];
-                    const isSelected = activePreset === id;
-                    return (
-                      <Button
-                        key={id}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePresetSelect(id)}
-                        className={cn(
-                          "group w-full min-w-0 h-auto min-h-9 py-2 px-3 justify-between whitespace-normal text-left rounded-xl font-normal",
-                          isSelected
-                            ? cn(FROSTED_PANEL_CARD_ACTIVE, "text-primary font-semibold")
-                            : FROSTED_PANEL_CARD_INTERACTIVE
-                        )}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={cn(
-                              "flex size-5 items-center justify-center rounded-md shrink-0",
-                              isSelected ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
-                            )}
-                          >
-                            {renderPresetIcon(id, "size-3")}
-                          </span>
-                          <span className="text-xs leading-snug text-left">{isVi ? meta.labelVi : meta.labelEn}</span>
-                        </div>
-                        {isSelected && <CheckIcon className="size-3 text-primary shrink-0" />}
-                      </Button>
-                    );
-                  })}
-                </div>
+              <div className="flex items-center justify-between gap-2 pb-1 border-b border-border/50">
+                <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                  {isVi
+                    ? `Đang bật ${activeIndicatorCount}/${ACTIVE_INDICATOR_META_LIST.length} chỉ báo`
+                    : `${activeIndicatorCount}/${ACTIVE_INDICATOR_META_LIST.length} active`}
+                </span>
+                {activeIndicatorCount > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={handleClearIndicators}
+                    className="h-6 px-2 text-[11px] gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcwIcon className="size-3" />
+                    <span>{isVi ? "Tắt hết" : "Clear all"}</span>
+                  </Button>
+                )}
               </div>
 
-              {/* 3 Role-Separated Indicator Groups (All 12 Indicators Preserved) */}
               {INDICATOR_GROUP_SECTIONS.map((section) => {
-                const items = INDICATOR_META_LIST.filter((item) => item.group === section.group);
+                const items = ACTIVE_INDICATOR_META_LIST.filter(
+                  (item) => item.group === section.group,
+                );
+                const hasOddTrailing = items.length % 2 === 1;
                 return (
-                  <div key={section.group} className="space-y-2.5 min-w-0">
+                  <div key={section.group} className="space-y-2 min-w-0">
                     <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                       {section.icon === "layers" ? (
                         <LayersIcon className="size-3.5 text-primary" />
-                      ) : section.icon === "boxes" ? (
-                        <BoxesIcon className="size-3.5 text-primary" />
                       ) : (
                         <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
                       )}
                       <span>{isVi ? section.titleVi : section.titleEn}</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {items.map((item) => {
+                      {items.map((item, idx) => {
                         const isChecked = Boolean(indicators[item.key]);
                         const itemLabel = isVi ? item.labelVi : item.labelEn;
+                        const itemDesc = isVi ? item.descVi : item.descEn;
+                        const spanFull = hasOddTrailing && idx === items.length - 1;
                         return (
                           <div
                             key={item.key}
                             className={cn(
-                              "flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
-                              FROSTED_PANEL_CARD,
+                              "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
+                              spanFull && "sm:col-span-2",
+                              isChecked ? FROSTED_PANEL_CARD_ACTIVE : FROSTED_PANEL_CARD,
                             )}
                           >
-                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               <span
-                                className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
+                                className="flex size-7 items-center justify-center rounded-lg shrink-0 border"
                                 style={{
                                   backgroundColor: `${item.color}18`,
                                   borderColor: `${item.color}38`,
                                   color: item.color,
                                 }}
                               >
-                                {renderIndicatorIcon(item.key, "size-3")}
+                                {renderIndicatorIcon(item.key, "size-3.5")}
                               </span>
-                              <span className="text-xs font-medium text-foreground leading-snug">
-                                {itemLabel}
-                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-foreground leading-snug">
+                                  {itemLabel}
+                                </div>
+                                <div className="text-[11px] text-muted-foreground leading-snug">
+                                  {itemDesc}
+                                </div>
+                              </div>
                             </div>
                             <Switch
                               className="shrink-0"

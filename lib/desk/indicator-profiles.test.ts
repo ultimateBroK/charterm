@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 
 import {
   INDICATOR_KEYS,
+  ACTIVE_INDICATOR_KEYS,
+  REMOVED_INDICATOR_KEYS,
   INDICATOR_META,
   INDICATOR_META_LIST,
+  ACTIVE_INDICATOR_META_LIST,
   INDICATOR_PRESETS_META,
   DEFAULT_INDICATORS,
   PRESETS,
@@ -45,7 +48,7 @@ afterEach(() => {
 });
 
 describe("Indicator presets & constants", () => {
-  it("preserves all 12 indicator keys, single-source metadata, and clean Reaction S/R default preset", () => {
+  it("exposes curated 7 active indicators while preserving underlying 12-key type and clean HTF default", () => {
     for (const k of [
       "sr",
       "structure",
@@ -65,18 +68,29 @@ describe("Indicator presets & constants", () => {
     }
     assert.equal(INDICATOR_KEYS.length, 12);
     assert.equal(INDICATOR_META_LIST.length, 12);
+    assert.deepEqual(ACTIVE_INDICATOR_KEYS, [
+      "htf",
+      "ob",
+      "kz",
+      "pp",
+      "ema",
+      "mtf_dash",
+      "breaks",
+    ]);
+    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 7);
+    assert.equal(REMOVED_INDICATOR_KEYS.length, 5);
     assert.equal(Object.keys(PRESETS).length, 7);
     assert.equal(Object.keys(INDICATOR_PRESETS_META).length, 7);
 
-    assert.deepEqual(DEFAULT_INDICATORS, PRESETS.pa_sr);
-    assert.equal(DEFAULT_INDICATORS.sr, true);
-    assert.equal(DEFAULT_INDICATORS.orb_fvg, false);
+    assert.equal(DEFAULT_INDICATORS.htf, true);
+    for (const k of REMOVED_INDICATOR_KEYS) {
+      assert.equal(DEFAULT_INDICATORS[k], false);
+    }
     assert.equal(DEFAULT_INDICATORS.ema, false);
-    assert.equal(DEFAULT_INDICATORS.vwap, false);
     assert.equal(DEFAULT_INDICATORS.pp, false);
     assert.equal(DEFAULT_INDICATORS.breaks, false);
 
-    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v26-specialized-templates");
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v27-curated");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
         assert.equal(typeof PRESETS[id][k], "boolean");
@@ -156,10 +170,12 @@ describe("sanitizeVisibility", () => {
     assert.deepEqual(sanitizeVisibility("nope"), DEFAULT_INDICATORS);
   });
 
-  it("overlays only boolean keys onto the defaults", () => {
-    const out = sanitizeVisibility({ vwap: true, junk: 5 });
-    assert.equal(out.vwap, true);
-    assert.equal(out.sr, DEFAULT_INDICATORS.sr);
+  it("overlays only curated boolean keys onto defaults and forces removed keys off", () => {
+    const out = sanitizeVisibility({ pp: true, vwap: true, sr: true, junk: 5 });
+    assert.equal(out.pp, true);
+    assert.equal(out.vwap, false);
+    assert.equal(out.sr, false);
+    assert.equal(out.htf, DEFAULT_INDICATORS.htf);
     assert.ok(!("junk" in out));
   });
 });
@@ -205,9 +221,14 @@ describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
     assert.deepEqual(loadIndicatorPrefs(), DEFAULT_INDICATORS);
   });
 
-  it("round-trips a saved visibility", () => {
-    saveIndicatorPrefs(PRESETS.xau_session_edge);
-    assert.deepEqual(loadIndicatorPrefs(), PRESETS.xau_session_edge);
+  it("round-trips a saved curated visibility and forces removed keys off", () => {
+    const target: IndicatorVisibility = {
+      ...DEFAULT_INDICATORS,
+      ob: true,
+      kz: true,
+    };
+    saveIndicatorPrefs(target);
+    assert.deepEqual(loadIndicatorPrefs(), target);
   });
 
   it("recovers from corrupt storage payload", () => {

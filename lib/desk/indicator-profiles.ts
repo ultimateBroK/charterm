@@ -62,6 +62,26 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "breaks",
 ];
 
+/** Curated indicator keys exposed in the Chart Settings & Legend UI. */
+export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
+  "htf",
+  "ob",
+  "kz",
+  "pp",
+  "ema",
+  "mtf_dash",
+  "breaks",
+] as const;
+
+/** Deprecated/hidden indicator keys excluded from the UI and forced off on sanitize. */
+export const REMOVED_INDICATOR_KEYS: readonly IndicatorKey[] = [
+  "sr",
+  "structure",
+  "liq",
+  "orb_fvg",
+  "vwap",
+] as const;
+
 /** Keys compared when matching active preset (`breaks` is controlled independently from Market Status Badge). */
 const PRESET_MATCH_KEYS: readonly IndicatorKey[] = INDICATOR_KEYS.filter(
   (k) => k !== "breaks",
@@ -117,13 +137,14 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
   clean: allOff(),
 };
 
-/** Default Preset: Vùng Giá Phản Ứng (clean 1-layer S/R reaction map) */
+/** Default Indicators: clean 1-layer HTF Key Levels map */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  ...PRESETS.pa_sr,
+  ...allOff(),
+  htf: true,
 };
 
-/** Bump to v26-specialized-templates to migrate browsers cleanly to the 6 role-separated templates */
-export const IND_PREF_KEY = "desk:analyze:indicators:v26-specialized-templates";
+/** Bump to v27-curated to clear deprecated indicator toggles from browser storage */
+export const IND_PREF_KEY = "desk:analyze:indicators:v27-curated";
 
 export type IndicatorPresetMeta = {
   icon: string;
@@ -232,10 +253,10 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   htf: {
     key: "htf",
     group: "reaction_structure",
-    labelVi: "Khung Lớn HTF Key Levels",
-    labelEn: "HTF Key Levels (PDH/PDL · PWH/PWL)",
-    descVi: "Đỉnh/Đáy ngày hôm trước, 2 ngày và tuần trước (tự gộp trùng khi bật cùng Liquidity)",
-    descEn: "Previous day, 2-day & previous week High/Low levels (deduped when paired with Liquidity)",
+    labelVi: "HTF Key Levels",
+    labelEn: "HTF Key Levels",
+    descVi: "PDH/PDL · 2D · PWH/PWL",
+    descEn: "PDH/PDL · 2D · PWH/PWL",
     color: "#F59E0B",
   },
   structure: {
@@ -249,11 +270,11 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   },
   ob: {
     key: "ob",
-    group: "smc_session",
-    labelVi: "Khối Lệnh SMC (OB / BB / FVG Tươi)",
-    labelEn: "SMC Order Blocks, Breakers & FVG",
-    descVi: "Mọi khối OB/BB/FVG tươi trong tầm giá chạm (không giới hạn số lượng; ★ ưu tiên hợp lưu cao)",
-    descEn: "All reachable active OB/BB & qualified FVG CE 50% (★ highlights high-reaction POIs)",
+    group: "reaction_structure",
+    labelVi: "Khối Lệnh SMC",
+    labelEn: "SMC Order Blocks",
+    descVi: "OB · Breaker · FVG tươi",
+    descEn: "Order Blocks, Breakers & FVG",
     color: "#10B981",
   },
   liq: {
@@ -267,11 +288,11 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   },
   kz: {
     key: "kz",
-    group: "smc_session",
-    labelVi: "Phiên ICT Killzones (Á Q25/Q75)",
-    labelEn: "ICT Killzone Sessions (Asia Q25/Q75)",
-    descVi: "Khung giá phiên Á (kèm phân vị Q25/Q75), London, NY Open ≤ M30 (tự ẩn trên Crypto 24/7)",
-    descEn: "Asia (with Q25/Q75 range quantile), London & NY session boxes ≤ M30 (auto-hidden on 24/7 Crypto)",
+    group: "reaction_structure",
+    labelVi: "Phiên ICT Killzones",
+    labelEn: "ICT Killzone Sessions",
+    descVi: "Á Q25/Q75 · London · NY",
+    descEn: "Asia Q25/Q75 · London · NY",
     color: "#A855F7",
   },
   orb_fvg: {
@@ -285,11 +306,11 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   },
   pp: {
     key: "pp",
-    group: "pivot_trend_ui",
+    group: "reaction_structure",
     labelVi: "Điểm Xoay Pivot Fibonacci",
     labelEn: "Fibonacci Pivot Points",
-    descVi: "Điểm xoay P, R1–R3, S1–S3 chuẩn TradingView theo từng phiên",
-    descEn: "TradingView-style multi-timeframe Fibonacci pivot points (P, R1–R3, S1–S3)",
+    descVi: "P · R1–R3 · S1–S3 theo phiên",
+    descEn: "P · R1–R3 · S1–S3 multi-TF levels",
     color: "#FB8C00",
   },
   vwap: {
@@ -304,10 +325,10 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   ema: {
     key: "ema",
     group: "pivot_trend_ui",
-    labelVi: "Đường EMA 89 Xu Hướng",
+    labelVi: "Đường EMA 89",
     labelEn: "EMA 89 Trend Filter",
-    descVi: "Đường trung bình hàm mũ lọc xu hướng trực quan",
-    descEn: "Visual exponential moving average trend filter",
+    descVi: "Bộ lọc xu hướng trực quan",
+    descEn: "Visual trend filter",
     color: "#EF4444",
   },
   mtf_dash: {
@@ -315,8 +336,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "pivot_trend_ui",
     labelVi: "Bảng Đồng Thuận MTF",
     labelEn: "MTF Confluence Matrix",
-    descVi: "Ma trận xu hướng đa khung thời gian m1–m15–h1–h4",
-    descEn: "Multi-timeframe trend alignment matrix m1–m15–h1–h4",
+    descVi: "Xu hướng m1–m15–h1–h4",
+    descEn: "Alignment m1–m15–h1–h4",
     color: "#06B6D4",
   },
   breaks: {
@@ -324,8 +345,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "pivot_trend_ui",
     labelVi: "Vùng Nghỉ Thị Trường",
     labelEn: "Market Breaks & Closures",
-    descVi: "Tô sáng vùng đóng cửa cuối tuần và ngày nghỉ lễ của sàn (không làm đổi Preset)",
-    descEn: "Weekend closure gaps and exchange holiday halts (does not override active preset)",
+    descVi: "Đóng cửa cuối tuần & ngày nghỉ lễ của sàn",
+    descEn: "Weekend closures & exchange holidays",
     color: "#F43F5E",
   },
 };
@@ -334,12 +355,18 @@ export const INDICATOR_META_LIST: readonly IndicatorItemMeta[] = INDICATOR_KEYS.
   (k) => INDICATOR_META[k],
 );
 
+export const ACTIVE_INDICATOR_META_LIST: readonly IndicatorItemMeta[] =
+  ACTIVE_INDICATOR_KEYS.map((k) => INDICATOR_META[k]);
+
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
   if (!raw || typeof raw !== "object") return base;
   const obj = raw as Record<string, unknown>;
-  for (const k of INDICATOR_KEYS) {
+  for (const k of ACTIVE_INDICATOR_KEYS) {
     if (typeof obj[k] === "boolean") base[k] = obj[k];
+  }
+  for (const k of REMOVED_INDICATOR_KEYS) {
+    base[k] = false;
   }
   return base;
 }

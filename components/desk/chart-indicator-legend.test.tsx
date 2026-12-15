@@ -6,15 +6,15 @@ import { renderToString } from "react-dom/server";
 
 import { ChartIndicatorLegend } from "./chart-indicator-legend";
 import { DEFAULT_INDICATOR_PARAMS } from "@/lib/desk/indicator-params";
-import { PRESETS } from "@/lib/desk/indicator-profiles";
+import { DEFAULT_INDICATORS, PRESETS } from "@/lib/desk/indicator-profiles";
 import { I18nProvider } from "@/lib/i18n";
 
 describe("ChartIndicatorLegend", () => {
-  it("renders active indicator rows with TradingView-style action buttons and collapse chevron", () => {
+  it("renders active curated indicator rows with TradingView-style action buttons and hides removed indicators", () => {
     const html = renderToString(
       <I18nProvider locale="vi">
         <ChartIndicatorLegend
-          indicators={{ ...PRESETS.pivot_range, ema: true }}
+          indicators={{ ...DEFAULT_INDICATORS, pp: true, ema: true, vwap: true, sr: true }}
           onIndicatorsChange={() => {}}
           muted={{}}
           onMutedChange={() => {}}
@@ -27,9 +27,11 @@ describe("ChartIndicatorLegend", () => {
     );
 
     expect(html).toContain('data-testid="chart-indicator-legend"');
-    expect(html).toContain("Anchored VWAP");
+    expect(html).toContain("HTF Key Levels");
     expect(html).toContain("Điểm Xoay Pivot");
     expect(html).toContain("Đường EMA 89");
+    expect(html).not.toContain("Anchored VWAP");
+    expect(html).not.toContain("Vùng Hỗ Trợ / Kháng Cự");
     expect(html).toContain('data-testid="indicator-settings-btn-ema"');
     expect(html).toContain('data-testid="indicator-source-btn-ema"');
     expect(html).toContain('data-testid="indicator-remove-btn-ema"');
@@ -41,7 +43,7 @@ describe("ChartIndicatorLegend", () => {
     const html = renderToString(
       <I18nProvider locale="en">
         <ChartIndicatorLegend
-          indicators={PRESETS.pivot_range}
+          indicators={{ ...DEFAULT_INDICATORS, pp: true }}
           onIndicatorsChange={() => {}}
           muted={{ pp: true }}
           onMutedChange={() => {}}

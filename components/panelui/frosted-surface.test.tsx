@@ -99,7 +99,6 @@ const CONSUMER_WINDOW_FILES = [
   "components/blog/blog-article-shell.tsx",
   "components/layout/chat-drawer.tsx",
   "components/shell/desk-shell.tsx",
-  "components/desk/chart-template-button.tsx",
   "components/desk/timeframe-bar.tsx",
   "components/portfolio/prop-buffer-cell.tsx",
   "components/charts/chart-market-status-badge.tsx",
@@ -234,14 +233,12 @@ describe("Shared frosted-glass window surface framework", () => {
     expect(toastSrc).not.toContain("dark:bg-popover/96");
   });
 
-  it("wires inner-card frosted surface tokens in ChartSettingsDialog and ChartTemplateButton", () => {
-    for (const rel of [
-      "components/desk/chart-settings-dialog.tsx",
-      "components/desk/chart-template-button.tsx",
-    ]) {
-      const src = readFileSync(join(process.cwd(), rel), "utf8");
-      expect(src).toContain("@/components/panelui/frosted-surface");
-    }
+  it("wires inner-card frosted surface tokens in ChartSettingsDialog", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("@/components/panelui/frosted-surface");
   });
 
   it("wires consumer HUDs, cards, and toolkit panels to frosted-surface tokens without opaque overrides", () => {

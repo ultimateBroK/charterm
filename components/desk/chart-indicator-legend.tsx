@@ -21,8 +21,8 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
+  ACTIVE_INDICATOR_META_LIST,
   INDICATOR_META,
-  INDICATOR_META_LIST,
   PRESETS,
   type IndicatorKey,
   type IndicatorVisibility,
@@ -189,7 +189,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
 
   const [configOpen, setConfigOpen] = useState(false);
   const [configMinimized, setConfigMinimized] = useState(false);
-  const [configKey, setConfigKey] = useState<IndicatorKey>("sr");
+  const [configKey, setConfigKey] = useState<IndicatorKey>("htf");
   const [configTab, setConfigTab] = useState<IndicatorConfigTab>("inputs");
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [openRowMenuKey, setOpenRowMenuKey] = useState<IndicatorKey | null>(null);
@@ -198,11 +198,11 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const rootRef = useRef<HTMLDivElement>(null);
 
   const activeItems = useMemo(
-    () => INDICATOR_META_LIST.filter((item) => Boolean(indicators[item.key])),
+    () => ACTIVE_INDICATOR_META_LIST.filter((item) => Boolean(indicators[item.key])),
     [indicators],
   );
   const inactiveItems = useMemo(
-    () => INDICATOR_META_LIST.filter((item) => !indicators[item.key]),
+    () => ACTIVE_INDICATOR_META_LIST.filter((item) => !indicators[item.key]),
     [indicators],
   );
 
@@ -685,12 +685,12 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                           }}
                           className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
                         >
-                          {isVi ? "Bộ mẫu" : "Presets"}
+                          {isVi ? "Quản lý" : "Manage"}
                         </Button>
                       )}
                     </div>
                     <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
-                      {(inactiveItems.length > 0 ? inactiveItems : INDICATOR_META_LIST).map((item) => {
+                      {(inactiveItems.length > 0 ? inactiveItems : ACTIVE_INDICATOR_META_LIST).map((item) => {
                         const isActive = Boolean(indicators[item.key]);
                         return (
                           <button

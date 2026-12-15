@@ -13,7 +13,6 @@ import type { DeskSmcResponse } from "@/lib/desk";
 import { AuroraChart } from "@/components/charts/aurora-chart";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import { PerformanceHud } from "@/components/desk/mtf-hud";
-import { OrbIndicatorHud } from "@/components/desk/orb/orb-indicator-hud";
 import {
   DEFAULT_TRADE_OVERLAY_CONFIG,
   loadTradeOverlayPrefs,
@@ -31,7 +30,6 @@ import {
 } from "@/lib/desk/chart-appearance";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
-import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
 import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
@@ -57,6 +55,7 @@ import {
 import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
 import {
   HistoryIcon,
+  LayersIcon,
   SlidersHorizontalIcon,
   MoonIcon,
   ShieldAlertIcon,
@@ -66,12 +65,14 @@ import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
 import { Badge } from "@/components/panelui/badge";
+import { Button } from "@/components/panelui/button";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { appToaster } from "@/lib/ui/toaster";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import {
   type IndicatorVisibility,
+  ACTIVE_INDICATOR_KEYS,
   DEFAULT_INDICATORS,
   loadIndicatorPrefs,
   saveIndicatorPrefs,
@@ -224,6 +225,11 @@ export function TerminalCanvas({
   const effectiveIndicators = useMemo(
     () => applyMutedVisibility(indicators, mutedIndicators),
     [indicators, mutedIndicators],
+  );
+
+  const activeIndicatorCount = useMemo(
+    () => ACTIVE_INDICATOR_KEYS.filter((k) => Boolean(indicators[k])).length,
+    [indicators],
   );
 
   const handleTradeOverlayConfigChange = useCallback((nextConfig: TradeOverlayConfig) => {
@@ -470,7 +476,6 @@ export function TerminalCanvas({
     currentPrice,
     liquiditySweeps,
     slWarnings,
-    orbIndicatorStats,
     chartLines,
     chartBoxes,
     chartPolylines,
@@ -766,21 +771,30 @@ export function TerminalCanvas({
 
                     <div
                       role="group"
-                      aria-label={isVi ? "Kiểu nến & mẫu chỉ báo" : "Chart style & indicator template"}
+                      aria-label={isVi ? "Kiểu nến & chỉ báo" : "Chart style & indicators"}
                       className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
                     >
                       <ChartStyleButton
                         seriesStyle={activeSeriesStyle}
                         onSeriesStyleChange={handleSeriesStyleChange}
                       />
-                      <ChartTemplateButton
-                        indicators={indicators}
-                        onIndicatorsChange={handleIndicatorsChange}
-                        onOpenAdvancedSettings={() => {
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => {
                           setChartSettingsTab("indicators");
                           setChartSettingsOpen(true);
                         }}
-                      />
+                        className={`gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border-border/75 bg-background/60 font-mono text-xs touch-manipulation`}
+                        title={isVi ? "Chỉ báo trên biểu đồ" : "Chart Indicators"}
+                        aria-label={isVi ? "Chỉ báo" : "Indicators"}
+                      >
+                        <LayersIcon className="size-3.5 text-primary shrink-0" />
+                        <span className="font-semibold text-xs">
+                          {isVi ? "Chỉ báo" : "Indicators"}
+                          {activeIndicatorCount > 0 ? ` (${activeIndicatorCount})` : ""}
+                        </span>
+                      </Button>
                       {isMarketClosed ? (
                         <Badge
                           variant="destructive"
@@ -802,8 +816,7 @@ export function TerminalCanvas({
                     onOpenChange={setMobileToolsOpen}
                     seriesStyle={activeSeriesStyle}
                     onSeriesStyleChange={handleSeriesStyleChange}
-                    indicators={indicators}
-                    onIndicatorsChange={handleIndicatorsChange}
+                    activeIndicatorCount={activeIndicatorCount}
                     onOpenAdvancedSettings={() => {
                       setChartSettingsTab("indicators");
                       setChartSettingsOpen(true);
@@ -990,15 +1003,6 @@ export function TerminalCanvas({
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       className=""
-                    />
-
-                    <OrbIndicatorHud
-                      stats={orbIndicatorStats}
-                      visible={Boolean(effectiveIndicators.orb_fvg && indicatorParams.orb_fvg.showStatsHud)}
-                      isVi={isVi}
-                      topOffset={showChartPositionHud}
-                      drawingRailOffset={chartDrawingToolbarOpen}
-                      onSelectTimeframe={handleTimeframeChange}
                     />
 
                     <ChartIndicatorLegend

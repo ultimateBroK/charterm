@@ -1,10 +1,8 @@
 "use client";
 
-import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
-import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { Button } from "@/components/panelui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 import { PHONE_CHROME_SIZE } from "@/lib/desk/chart-viewport";
@@ -12,6 +10,7 @@ import { cn } from "@/lib/utils";
 import {
   EllipsisIcon,
   HistoryIcon,
+  LayersIcon,
   PenToolIcon,
   RulerIcon,
 } from "lucide-react";
@@ -22,8 +21,7 @@ export type TerminalChartToolbarOverflowProps = {
   onOpenChange: (open: boolean) => void;
   seriesStyle: ChartSeriesStyle;
   onSeriesStyleChange: (style: ChartSeriesStyle) => void;
-  indicators: IndicatorVisibility;
-  onIndicatorsChange: (next: IndicatorVisibility) => void;
+  activeIndicatorCount: number;
   onOpenAdvancedSettings: () => void;
   chartActiveDrawingTool: ChartDrawingTool;
   onToggleMeasure: () => void;
@@ -40,8 +38,7 @@ export function TerminalChartToolbarOverflow({
   onOpenChange,
   seriesStyle,
   onSeriesStyleChange,
-  indicators,
-  onIndicatorsChange,
+  activeIndicatorCount,
   onOpenAdvancedSettings,
   chartActiveDrawingTool,
   onToggleMeasure,
@@ -60,7 +57,7 @@ export function TerminalChartToolbarOverflow({
             size="icon-xs"
             className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
             aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
-            title={isVi ? "Mẫu biểu đồ, tua nến" : "Template, replay"}
+            title={isVi ? "Kiểu nến, chỉ báo, tua nến" : "Style, indicators, replay"}
           >
             <EllipsisIcon className="size-3.5" />
           </Button>
@@ -79,16 +76,26 @@ export function TerminalChartToolbarOverflow({
           }}
           placement="menu"
         />
-        <ChartTemplateButton
-          indicators={indicators}
-          onIndicatorsChange={onIndicatorsChange}
-          onOpenAdvancedSettings={() => {
+        <Button
+          variant="outline"
+          size="md"
+          fullWidth
+          onClick={() => {
             onOpenChange(false);
             onOpenAdvancedSettings();
           }}
-          openOnHover={false}
-          placement="menu"
-        />
+          className="w-full justify-between px-3 rounded-lg border-border/75 bg-background/60 font-mono text-xs font-semibold touch-manipulation"
+        >
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <LayersIcon className="size-3.5 text-primary shrink-0" />
+            <span className="truncate">{isVi ? "Chỉ báo" : "Indicators"}</span>
+          </span>
+          {activeIndicatorCount > 0 ? (
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              {activeIndicatorCount}
+            </span>
+          ) : null}
+        </Button>
         <div className="grid grid-cols-2 gap-1.5">
           <Button
             variant="outline"
