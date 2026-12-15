@@ -355,7 +355,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           <span
             aria-hidden="true"
             className={cn(
-              "size-3 rounded-full border",
+              "size-3.5 rounded-full border",
               isDark ? "border-foreground/50" : "border-foreground/35",
               defaultColor == null && "ring-1 ring-primary/55 ring-offset-1 ring-offset-background",
             )}
@@ -495,24 +495,17 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         {statusMessage}
       </p>
 
-      {/* Desktop Structural Left Drawing Rail (0px <-> 34px compact flex sibling with MTF frosted glass sheen) */}
+      {/* Desktop Structural Left Drawing Rail (0px <-> 46px rounded pill dock with MTF frosted glass sheen) */}
       <aside
         data-slot="aurora-drawing-dock"
         aria-hidden={!isOpen || undefined}
         className={cn(
-          "relative hidden sm:flex shrink-0 flex-col overflow-hidden transition-[width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "relative hidden sm:flex shrink-0 flex-col overflow-hidden transition-[width,padding] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           isOpen
-            ? "w-[34px] border-r border-border-strong/75 bg-card/72 dark:bg-popover/68 backdrop-blur-md backdrop-saturate-150"
-            : "w-0 border-r-0",
+            ? "w-[46px] p-1 bg-transparent"
+            : "w-0 p-0",
         )}
       >
-        {isOpen && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0"
-            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-          />
-        )}
         <AnimatePresence initial={false}>
           {isOpen && (
             <motion.div
@@ -522,14 +515,19 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               animate={{ opacity: 1, x: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
               transition={slideTransition}
-              className="relative z-10 flex h-full w-[34px] flex-col items-center overflow-y-auto scrollbar-none py-1"
+              className="relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl border border-border-strong/75 bg-card/82 dark:bg-popover/76 backdrop-blur-md backdrop-saturate-150 shadow-sm py-1.5"
             >
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+              />
               <Toolbar
                 variant="inline"
                 size="sm"
                 orientation="vertical"
                 aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-                className="min-h-full items-center gap-px py-0.5 [--toolbar-item:1.375rem] [--toolbar-icon:0.8125rem] [--toolbar-radius:0.375rem] [--toolbar-pad:0.125rem]"
+                className="relative z-10 min-h-full items-center gap-0.5 py-0.5 [--toolbar-item:1.75rem] [--toolbar-icon:0.9375rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.1875rem]"
               >
                 {renderToolbarItems(true)}
               </Toolbar>
@@ -559,6 +557,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   size="sm"
                   orientation="vertical"
                   aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
+                  className="rounded-2xl [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]"
                 >
                   <Toolbar.Button
                     label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
@@ -625,7 +624,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   aria-label={isVi ? "Hiện thanh công cụ vẽ ở cạnh trái (Alt+D)" : "Show left-edge drawing toolbar (Alt+D)"}
                   title={isVi ? "Hiện công cụ vẽ (Alt+D)" : "Show drawing tools (Alt+D)"}
                   className={cn(
-                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-0.5 rounded-r-xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-popover/85 w-6 hover:w-7 pl-0.5 py-2 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
+                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-1 rounded-r-2xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-popover/85 w-7 hover:w-8 pl-0.5 py-2.5 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
                     FROSTED_POPOVER_SURFACE,
                     "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                     activeTool !== "cursor" && "text-primary border-primary/40",
@@ -638,13 +637,13 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   />
                   <PenToolIcon
                     className={cn(
-                      "relative z-10 size-2.5 shrink-0 transition-transform duration-150 group-hover/edge:scale-110",
+                      "relative z-10 size-3 shrink-0 transition-transform duration-150 group-hover/edge:scale-110",
                       activeTool !== "cursor" && "text-primary",
                     )}
                     aria-hidden="true"
                   />
                   <ChevronRightIcon
-                    className="relative z-10 size-3 shrink-0 transition-transform duration-150 group-hover/edge:translate-x-0.5"
+                    className="relative z-10 size-3.5 shrink-0 transition-transform duration-150 group-hover/edge:translate-x-0.5"
                     aria-hidden="true"
                   />
                   {drawingCount > 0 && (
@@ -665,9 +664,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           data-testid="drawing-default-color-popover"
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "pointer-events-auto absolute z-[16] flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[10px] font-mono",
+            "pointer-events-auto absolute z-[16] flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
             isDesktop
-              ? "left-[40px] top-1/2 -translate-y-1/2"
+              ? "left-[52px] top-1/2 -translate-y-1/2"
               : "bottom-20 left-1/2 -translate-x-1/2",
             FROSTED_POPOVER_SURFACE,
             "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
@@ -756,8 +755,8 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           data-slot="aurora-drawing-quickbar"
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-mono transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            isOpen && "sm:left-[calc(50%+17px)]",
+            "pointer-events-auto absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            isOpen && "sm:left-[calc(50%+23px)]",
             FROSTED_TOOLTIP_SURFACE,
             "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
           )}
@@ -781,7 +780,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                           aria-label={preset}
                           aria-pressed={active}
                           className={cn(
-                            "size-3.5 rounded-full border transition-transform hover:scale-110",
+                            "size-4 rounded-full border transition-transform hover:scale-110",
                             active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-foreground/20",
                           )}
                           style={{ backgroundColor: preset }}
@@ -799,7 +798,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     onClick={cycleStrokeWidth}
                     title={isVi ? "Độ dày nét" : "Stroke width"}
                     aria-label={isVi ? "Đổi độ dày nét" : "Cycle stroke width"}
-                    className="h-5 px-1.5 text-[10px] tabular-nums text-foreground"
+                    className="h-6 rounded-lg px-2 text-[10.5px] tabular-nums text-foreground"
                   >
                     {Math.round(currentWidth)}px
                   </Button>
@@ -811,7 +810,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     onClick={cycleLineStyle}
                     title={isVi ? `Kiểu nét: ${currentLineStyle}` : `Line style: ${currentLineStyle}`}
                     aria-label={isVi ? "Đổi kiểu nét" : "Cycle line style"}
-                    className="h-5 px-1.5 text-[10px] text-foreground"
+                    className="h-6 rounded-lg px-2 text-[10.5px] text-foreground"
                   >
                     {currentLineStyle === "solid" ? "—" : currentLineStyle === "dashed" ? "- -" : "···"}
                   </Button>
@@ -829,9 +828,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   aria-pressed={Boolean(selectedDrawing.extendLeft)}
                   title={isVi ? "Kéo dài sang trái" : "Extend left"}
                   aria-label={isVi ? "Kéo dài sang trái" : "Extend left"}
-                  className="h-5 w-5 p-0"
+                  className="h-6 w-6 rounded-lg p-0"
                 >
-                  <ArrowLeftToLineIcon className="size-3" aria-hidden="true" />
+                  <ArrowLeftToLineIcon className="size-3.5" aria-hidden="true" />
                 </Button>
               )}
 
@@ -845,9 +844,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   }
                   aria-pressed={Boolean(selectedDrawing.extendRight)}
                   title={isVi ? "Kéo dài sang phải" : "Extend right"}
-                  className="h-5 gap-1 px-1.5 text-[10px]"
+                  className="h-6 gap-1 rounded-lg px-2 text-[10.5px]"
                 >
-                  <ArrowRightToLineIcon className="size-3" aria-hidden="true" />
+                  <ArrowRightToLineIcon className="size-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{isVi ? "Kéo dài" : "Extend"}</span>
                 </Button>
               )}
@@ -864,7 +863,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   }
                   aria-pressed={selectedDrawing.showMidline !== false}
                   title={isVi ? "Bật/tắt đường trung bình 50%" : "Toggle 50% midline"}
-                  className="h-5 px-1.5 text-[10px]"
+                  className="h-6 rounded-lg px-2 text-[10.5px]"
                 >
                   {selectedDrawing.type === "fvg_box" ? "CE 50%" : "50%"}
                 </Button>
@@ -882,7 +881,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   }
                   aria-pressed={selectedDrawing.arrowEnd !== false}
                   title={isVi ? "Đầu mũi tên" : "Arrowhead"}
-                  className="h-5 px-1.5 text-[10px]"
+                  className="h-6 rounded-lg px-2 text-[10.5px]"
                 >
                   →
                 </Button>
@@ -896,9 +895,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 aria-expanded={propertiesOpen}
                 title={isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
                 aria-label={isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
-                className="h-5 w-5 p-0"
+                className="h-6 w-6 rounded-lg p-0"
               >
-                <SlidersHorizontalIcon className="size-3" aria-hidden="true" />
+                <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
               </Button>
 
               {editingLabel ? (
@@ -921,16 +920,16 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     }}
                     placeholder={isVi ? "Nhãn..." : "Label..."}
                     autoFocus
-                    className="h-5 w-24 px-1.5 py-0 text-[10px] font-mono"
+                    className="h-6 w-24 rounded-lg px-1.5 py-0 text-[10.5px] font-mono"
                   />
                   <Button
                     type="submit"
                     variant="secondary"
                     size="xs"
                     aria-label={isVi ? "Lưu nhãn" : "Save label"}
-                    className="h-5 w-5 p-0"
+                    className="h-6 w-6 rounded-lg p-0"
                   >
-                    <CheckIcon className="size-3" aria-hidden="true" />
+                    <CheckIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 </form>
               ) : (
@@ -944,9 +943,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   }}
                   title={isVi ? "Sửa nhãn chữ" : "Edit label"}
                   aria-label={isVi ? "Sửa nhãn chữ" : "Edit label"}
-                  className="h-5 gap-1 px-1.5 text-[10px]"
+                  className="h-6 gap-1 rounded-lg px-2 text-[10.5px]"
                 >
-                  <TagIcon className="size-3" aria-hidden="true" />
+                  <TagIcon className="size-3.5" aria-hidden="true" />
                 </Button>
               )}
 
@@ -960,9 +959,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   onClick={onCloneSelected}
                   title={isVi ? "Nhân bản (Ctrl+D)" : "Clone (Ctrl+D)"}
                   aria-label={isVi ? "Nhân bản hình vẽ (Ctrl+D)" : "Clone drawing (Ctrl+D)"}
-                  className="h-5 w-5 p-0"
+                  className="h-6 w-6 rounded-lg p-0"
                 >
-                  <CopyIcon className="size-3" aria-hidden="true" />
+                  <CopyIcon className="size-3.5" aria-hidden="true" />
                 </Button>
               )}
 
@@ -976,12 +975,12 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 aria-pressed={Boolean(selectedDrawing.locked)}
                 title={selectedDrawing.locked ? (isVi ? "Mở khóa" : "Unlock") : (isVi ? "Khóa vị trí" : "Lock position")}
                 aria-label={selectedDrawing.locked ? (isVi ? "Mở khóa hình vẽ" : "Unlock drawing") : (isVi ? "Khóa hình vẽ" : "Lock drawing")}
-                className={cn("h-5 w-5 p-0", selectedDrawing.locked && "text-warn")}
+                className={cn("h-6 w-6 rounded-lg p-0", selectedDrawing.locked && "text-warn")}
               >
                 {selectedDrawing.locked ? (
-                  <LockIcon className="size-3" aria-hidden="true" />
+                  <LockIcon className="size-3.5" aria-hidden="true" />
                 ) : (
-                  <UnlockIcon className="size-3" aria-hidden="true" />
+                  <UnlockIcon className="size-3.5" aria-hidden="true" />
                 )}
               </Button>
             </>
@@ -994,9 +993,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             onClick={onDeleteSelected}
             aria-label={isVi ? "Xóa hình vẽ đã chọn (Delete)" : "Delete selected drawing (Delete)"}
             title={isVi ? "Xóa hình vẽ đã chọn (Delete / Backspace)" : "Delete selected drawing (Delete / Backspace)"}
-            className="h-5 gap-1 px-1.5 text-[10px]"
+            className="h-6 gap-1 rounded-lg px-2 text-[10.5px]"
           >
-            <Trash2Icon className="size-3" aria-hidden="true" />
+            <Trash2Icon className="size-3.5" aria-hidden="true" />
             <span>{isVi ? "Xóa" : "Delete"}</span>
           </Button>
         </div>
@@ -1037,7 +1036,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   size="sm"
                   orientation="horizontal"
                   aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-                  className="overflow-x-auto scrollbar-none [--toolbar-item:1.5rem] [--toolbar-icon:0.8125rem] [--toolbar-radius:0.375rem] [--toolbar-pad:0.1875rem]"
+                  className="rounded-2xl overflow-x-auto scrollbar-none [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]"
                 >
                   {renderToolbarItems(false)}
                 </Toolbar>

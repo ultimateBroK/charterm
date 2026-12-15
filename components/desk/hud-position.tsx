@@ -57,7 +57,7 @@ export function getHudPositionClasses(
 ): string {
   const { topOffset = false, leftOffset = false, drawingRailOffset = false } = opts;
   const leftInsetCls = drawingRailOffset
-    ? "left-2.5 sm:left-[44px] transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+    ? "left-2.5 sm:left-[56px] transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
     : "left-2.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
   switch (pos) {
     case "top-left":

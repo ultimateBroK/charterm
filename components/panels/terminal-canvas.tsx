@@ -456,6 +456,13 @@ export function TerminalCanvas({
         !barReplay.isReplayActive &&
         !seriesData?.indicators?.suite?.mtfDashboard,
     ),
+    htfEnabled: Boolean(
+      !barReplay.isReplayActive &&
+        (effectiveIndicators.pp ||
+          effectiveIndicators.htf ||
+          effectiveIndicators.liq ||
+          effectiveIndicators.mtf_dash),
+    ),
   });
 
   const {
@@ -1005,7 +1012,7 @@ export function TerminalCanvas({
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
                       className={cn(
                         "transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                        chartDrawingToolbarOpen && "sm:left-[42px] sm:max-w-[calc(100%-7.75rem)]",
+                        chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",
                       )}
                       onOpenFullSettings={() => {
                         setChartSettingsTab("indicators");

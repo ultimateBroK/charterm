@@ -171,9 +171,10 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
     );
-    expect(canvasSrc).toContain("sm:left-[42px]");
+    expect(canvasSrc).toContain("sm:left-[54px]");
     expect(src).toContain("hud-glass-sheen");
-    expect(src).toContain("w-[34px]");
+    expect(src).toContain("w-[46px]");
+    expect(src).toContain("rounded-2xl");
   });
 
   it("renders extended basic tools (arrow, horizontal_ray, vertical, fib_retracement) and theme-aware color picker", () => {
