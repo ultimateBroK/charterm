@@ -883,6 +883,52 @@ fn hl_interval(tf: &str) -> &'static str {
     }
 }
 
+fn hl_interval_supported(tf: &str) -> bool {
+    matches!(
+        tf,
+        "m1" | "m3" | "m5" | "m15" | "m30" | "h1" | "h2" | "h4" | "h8" | "h12" | "d1" | "w1" | "mn"
+    )
+}
+
+/// Groups finer Hyperliquid bars into `step_ms` buckets on the plain UTC grid (the grid Hyperliquid
+/// itself uses). A leading bucket that starts before the first base bar is partial and dropped.
+fn aggregate_utc_grid(
+    base: &[crate::db::candle_db::CandleBar],
+    step_ms: i64,
+) -> Vec<crate::db::candle_db::CandleBar> {
+    use crate::db::candle_db::CandleBar;
+    let mut out: Vec<CandleBar> = Vec::new();
+    let mut first_bucket_complete = true;
+    for (idx, b) in base.iter().enumerate() {
+        let bucket = b.timestamp.div_euclid(step_ms) * step_ms;
+        match out.last_mut() {
+            Some(cur) if cur.timestamp == bucket => {
+                cur.high = cur.high.max(b.high);
+                cur.low = cur.low.min(b.low);
+                cur.close = b.close;
+                cur.volume += b.volume;
+            }
+            _ => {
+                if idx == 0 {
+                    first_bucket_complete = b.timestamp == bucket;
+                }
+                out.push(CandleBar {
+                    timestamp: bucket,
+                    open: b.open,
+                    high: b.high,
+                    low: b.low,
+                    close: b.close,
+                    volume: b.volume,
+                });
+            }
+        }
+    }
+    if !first_bucket_complete && out.len() > 1 {
+        out.remove(0);
+    }
+    out
+}
+
 pub async fn fetch_hyperliquid_klines(
     state: &AppState,
     symbol: &str,
@@ -894,6 +940,28 @@ pub async fn fetch_hyperliquid_klines(
         return Ok(Vec::new());
     };
     let tf = crate::market::schedule::normalize_timeframe(timeframe);
+    if !hl_interval_supported(&tf) {
+        // Hyperliquid has no m2/m10/m45/h3 interval. Never fall back to 1h and label it with the
+        // requested timeframe: build it from a finer interval on the UTC grid instead.
+        let Some((base_tf, mult)) = crate::market::series_fetcher::resample_source_tf(&tf) else {
+            return Err(format!("Hyperliquid does not support timeframe {tf}"));
+        };
+        let step_ms = crate::market::schedule::timeframe_ms(&tf).max(60_000);
+        let want = count.clamp(50, 5000);
+        let base = Box::pin(fetch_hyperliquid_klines(
+            state,
+            symbol,
+            base_tf,
+            want.saturating_mul(mult).min(5000),
+            before_ts,
+        ))
+        .await?;
+        let mut bars = aggregate_utc_grid(&base, step_ms);
+        if bars.len() > want {
+            bars = bars.split_off(bars.len() - want);
+        }
+        return Ok(bars);
+    }
     let interval = hl_interval(&tf);
     let step_ms = crate::market::schedule::timeframe_ms(&tf).max(60_000);
     let count = count.clamp(50, 5000);
@@ -1799,6 +1867,45 @@ pub async fn fetch_propr_snapshot(
     });
     *state.propr_cache.lock() = Some(snapshot.clone());
     Ok(snapshot)
+}
+
+#[cfg(test)]
+mod hl_resample_tests {
+    use super::{aggregate_utc_grid, hl_interval_supported};
+    use crate::db::candle_db::CandleBar;
+
+    fn bar(ts: i64, o: f64, h: f64, l: f64, c: f64) -> CandleBar {
+        CandleBar { timestamp: ts, open: o, high: h, low: l, close: c, volume: 1.0 }
+    }
+
+    #[test]
+    fn unsupported_intervals_are_flagged_not_mapped_to_1h() {
+        for tf in ["m2", "m10", "m45", "h3"] {
+            assert!(!hl_interval_supported(tf), "{tf}");
+        }
+        for tf in ["m1", "h4", "d1", "w1"] {
+            assert!(hl_interval_supported(tf), "{tf}");
+        }
+    }
+
+    #[test]
+    fn aggregate_utc_grid_builds_h3_and_drops_partial_leading_bucket() {
+        let h = 3_600_000_i64;
+        // 02:00Z is the tail of the 00:00Z h3 bucket (partial); 03:00..05:00 is a full bucket.
+        let base = vec![
+            bar(2 * h, 10.0, 11.0, 9.0, 10.5),
+            bar(3 * h, 20.0, 22.0, 19.0, 21.0),
+            bar(4 * h, 21.0, 25.0, 20.0, 24.0),
+            bar(5 * h, 24.0, 24.5, 18.0, 19.5),
+            bar(6 * h, 19.5, 20.0, 19.0, 19.8),
+        ];
+        let out = aggregate_utc_grid(&base, 3 * h);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].timestamp, 3 * h);
+        assert_eq!((out[0].open, out[0].high, out[0].low, out[0].close), (20.0, 25.0, 18.0, 19.5));
+        assert_eq!(out[0].volume, 3.0);
+        assert_eq!(out[1].timestamp, 6 * h);
+    }
 }
 
 #[cfg(test)]

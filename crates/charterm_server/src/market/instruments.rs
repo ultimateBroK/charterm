@@ -369,6 +369,16 @@ pub fn to_gate_tradfi_symbol(symbol: &str) -> String {
 
 pub fn canonicalize_gate_symbol(symbol: &str) -> Option<(GateMarketType, String)> {
     let canonical = resolve_symbol(symbol)?;
+    if let Some(p) = PAIRS.iter().find(|p| p.symbol == canonical) {
+        if p.is_crypto {
+            return Some((
+                GateMarketType::Spot,
+                p.gate_spot_pair
+                    .map(str::to_string)
+                    .unwrap_or_else(|| to_gate_spot_pair(&canonical)),
+            ));
+        }
+    }
     if let Some(dyn_meta) = get_dynamic_instrument(&canonical) {
         if let (Some(gt), Some(gs)) = (dyn_meta.gate_type.as_deref(), dyn_meta.gate_symbol) {
             return Some((

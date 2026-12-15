@@ -76,10 +76,27 @@ pub fn get_tradfi_session_start_ms(timestamp_ms: i64) -> i64 {
 }
 
 pub fn get_bucket_times(timestamp_ms: i64, timeframe: &str, symbol: Option<&str>) -> (i64, i64) {
+    get_bucket_times_for_source(timestamp_ms, timeframe, symbol, None)
+}
+
+/// Bucket alignment that matches the candle grid of the data source.
+///
+/// Propr/Hyperliquid `candleSnapshot` returns UTC-aligned buckets (h4 = 00/04/08/..Z, d1 = 00:00Z)
+/// for every instrument, including TradFi-style perps such as `XYZ100`. Aligning Propr live
+/// candles to the NY 17:00 session grid instead produced a second, overlapping candle offset
+/// from the real one, so ProprWs always uses the plain UTC grid.
+pub fn get_bucket_times_for_source(
+    timestamp_ms: i64,
+    timeframe: &str,
+    symbol: Option<&str>,
+    source: Option<CandleSource>,
+) -> (i64, i64) {
     let canon_tf = normalize_timeframe(timeframe);
     let tf_ms = timeframe_ms(&canon_tf);
 
-    let bucket_ms = if SESSION_ALIGNED_TFS.contains(&canon_tf.as_str()) {
+    let bucket_ms = if source == Some(CandleSource::ProprWs) {
+        timestamp_ms.div_euclid(tf_ms) * tf_ms
+    } else if SESSION_ALIGNED_TFS.contains(&canon_tf.as_str()) {
         if let Some(sym) = symbol {
             if is_crypto_symbol(sym) {
                 timestamp_ms.div_euclid(tf_ms) * tf_ms
@@ -113,9 +130,9 @@ pub fn aggregate_tick(
     let canon_tf = normalize_timeframe(timeframe);
     let tick_ms = tick.timestamp.unwrap_or(now_ms);
     let sym_upper = tick.symbol.trim().to_uppercase();
-    let (_, bucket_sec) = get_bucket_times(tick_ms, &canon_tf, Some(&sym_upper));
-    let tick_vol = tick.volume.filter(|v| v.is_finite()).unwrap_or(1.0);
     let source = tick.source.unwrap_or(CandleSource::Gate);
+    let (_, bucket_sec) = get_bucket_times_for_source(tick_ms, &canon_tf, Some(&sym_upper), Some(source));
+    let tick_vol = tick.volume.filter(|v| v.is_finite()).unwrap_or(1.0);
 
     if !tick.price.is_finite() || tick.price <= 0.0 {
         if let Some(cur) = current {
@@ -217,8 +234,8 @@ pub fn aggregate_m1_bar(
     let canon_tf = normalize_timeframe(timeframe);
     let sym_upper = symbol.trim().to_uppercase();
     let bar_ms = to_unix_millis(bar.time);
-    let (_, bucket_sec) = get_bucket_times(bar_ms, &canon_tf, Some(&sym_upper));
     let source = bar.source.unwrap_or(CandleSource::Mt5);
+    let (_, bucket_sec) = get_bucket_times_for_source(bar_ms, &canon_tf, Some(&sym_upper), Some(source));
     let bar_vol = bar.volume.filter(|v| v.is_finite()).unwrap_or(0.0);
 
     let Some((open, high, low, close)) = sanitize_ohlc_values(bar.open, bar.high, bar.low, bar.close) else {
@@ -447,5 +464,35 @@ mod tests {
         let fall_ms = 1_793_574_000_000_i64;
         let (_, d1_fall) = get_bucket_times(fall_ms, "d1", Some("XAUUSD"));
         assert_eq!(d1_fall, 1_793_570_400); // 2026-11-01 22:00:00Z (EST)
+    }
+
+    #[test]
+    fn test_propr_ws_uses_utc_grid_even_for_tradfi_symbols() {
+        // 2026-12-14 14:10:00Z. NY grid (winter rollover 22:00Z) puts h4 at 14:00Z,
+        // Hyperliquid candleSnapshot puts it at 12:00Z.
+        let ts = 1_797_257_400_000_i64;
+        let (ny_ms, _) = get_bucket_times(ts, "h4", Some("XYZ100"));
+        assert_eq!(ny_ms, 1_797_256_800_000); // 14:00Z
+        let (hl_ms, hl_sec) =
+            get_bucket_times_for_source(ts, "h4", Some("XYZ100"), Some(CandleSource::ProprWs));
+        assert_eq!(hl_ms, 1_797_249_600_000); // 12:00Z
+        assert_eq!(hl_sec, 1_797_249_600);
+        let (d1_ms, _) =
+            get_bucket_times_for_source(ts, "d1", Some("XYZ100"), Some(CandleSource::ProprWs));
+        assert_eq!(d1_ms, 1_797_206_400_000); // 2026-12-14 00:00Z
+    }
+
+    #[test]
+    fn test_propr_tick_joins_hyperliquid_h4_bucket() {
+        let ts = 1_797_257_400_000_i64;
+        let tick = LiveTick {
+            symbol: "XYZ100".to_string(),
+            price: 26_540.0,
+            volume: Some(1.0),
+            timestamp: Some(ts),
+            source: Some(CandleSource::ProprWs),
+        };
+        let res = aggregate_tick(None, &tick, "h4", ts);
+        assert_eq!(res.current.time, 1_797_249_600);
     }
 }

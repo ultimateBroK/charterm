@@ -397,3 +397,118 @@ async fn refreshes_latest_bars_even_when_sqlite_has_30_plus_bars_and_routes_prop
     assert!(propr_older.bars.iter().any(|b| b.timestamp == old_ts && (b.close - 88652.0).abs() < 1e-6));
     assert!(!propr_older.bars.iter().any(|b| (b.close - 3102.0).abs() < 1e-6));
 }
+
+#[tokio::test]
+async fn backfills_internal_m1_gate_gaps_even_when_sqlite_reaches_limit() {
+    use charterm_server::db::candle_db::CandleBar;
+    use charterm_server::market::series_fetcher::find_open_market_gaps;
+
+    let candle_db = CandleDb::open_in_memory().unwrap();
+    // Use 24/7 BTCUSD m1 so the test is immune to weekend TradFi closes.
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let min_ms = 60_000_i64;
+    let cur_min_ms = (now_ms / min_ms) * min_ms;
+
+    // Seed 50 older bars [-120m .. -71m], leaving an open-market gap [-70m .. -21m],
+    // plus 20 recent bars [-20m .. -1m]. Total in DB = 70, and we request limit = 60.
+    // Previously `bars.len() == limit` skipped history fetching and left the 50m hole permanently!
+    let mut seed = Vec::new();
+    for i in (71..=120).rev() {
+        let ts = cur_min_ms - i * min_ms;
+        seed.push(CandleBar {
+            timestamp: ts,
+            open: 90000.0,
+            high: 90020.0,
+            low: 89990.0,
+            close: 90010.0,
+            volume: 5.0,
+        });
+    }
+    for i in (1..=20).rev() {
+        let ts = cur_min_ms - i * min_ms;
+        seed.push(CandleBar {
+            timestamp: ts,
+            open: 90050.0,
+            high: 90070.0,
+            low: 90040.0,
+            close: 90060.0,
+            volume: 6.0,
+        });
+    }
+    candle_db
+        .save_candles_batch("BTCUSD", "m1", &seed, now_ms)
+        .unwrap();
+
+    // Also verify CME daily break (e.g. XAUUSD 2026-12-14 21:59Z -> 23:00Z, 17:00-18:00 NY) is NOT flagged as a gap.
+    let cme_before = 1_797_285_540_000_i64; // 2026-12-14 21:59:00Z
+    let cme_after = 1_797_289_200_000_i64; // 2026-12-14 23:00:00Z
+    let cme_pair = [
+        CandleBar { timestamp: cme_before, open: 3660.0, high: 3661.0, low: 3659.0, close: 3660.5, volume: 1.0 },
+        CandleBar { timestamp: cme_after, open: 3660.5, high: 3662.0, low: 3660.0, close: 3661.5, volume: 1.0 },
+    ];
+    assert!(find_open_market_gaps("XAUUSD", "m1", &cme_pair, min_ms).is_empty());
+
+    let range_calls = Arc::new(AtomicUsize::new(0));
+    let range_calls_clone = range_calls.clone();
+    let mock_gate = Router::new().route(
+        "/spot/candlesticks",
+        get(move |Query(q): Query<HashMap<String, String>>| {
+            let calls = range_calls_clone.clone();
+            async move {
+                if let (Some(f_str), Some(t_str)) = (q.get("from"), q.get("to")) {
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    let f: i64 = f_str.parse().unwrap_or(0);
+                    let t: i64 = t_str.parse().unwrap_or(0);
+                    let mut rows = Vec::new();
+                    let mut cursor = (f / 60) * 60;
+                    while cursor <= t {
+                        rows.push(json!([cursor.to_string(), "10", "90030", "90040", "90020", "90025"]));
+                        cursor += 60;
+                    }
+                    return (axum::http::StatusCode::OK, Json(json!(rows)));
+                }
+                // Live head request (limit only): return latest 5 minutes [-4m .. 0m]
+                let cur_s = cur_min_ms / 1000;
+                let rows: Vec<_> = (0..=4)
+                    .rev()
+                    .map(|i| {
+                        let ts = cur_s - i * 60;
+                        json!([ts.to_string(), "12", "90080", "90090", "90070", "90075"])
+                    })
+                    .collect();
+                (axum::http::StatusCode::OK, Json(json!(rows)))
+            }
+        }),
+    );
+
+    let gate_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gate_addr = gate_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(gate_listener, mock_gate).await.unwrap() });
+
+    let http = reqwest::Client::builder().no_proxy().build().unwrap();
+    let gate = GateRestClient::with_base(http, format!("http://{gate_addr}"));
+    let cache = ForexCache::new();
+
+    let res = fetch_forex_series(
+        &cache,
+        &candle_db,
+        &gate,
+        FetchSeriesParams {
+            symbol: "BTCUSD".to_string(),
+            timeframe: "m1".to_string(),
+            lookback_days: Some(1),
+            limit: Some(60),
+            before_ts: None,
+            source: Some("gate".to_string()),
+            bypass_cache: false,
+        },
+    )
+    .await
+    .unwrap();
+
+    assert!(range_calls.load(Ordering::SeqCst) >= 1, "must backfill internal gap via range request");
+    assert_eq!(res.bars.len(), 60);
+    for w in res.bars.windows(2) {
+        assert_eq!(w[1].timestamp - w[0].timestamp, min_ms, "m1 series must have zero gaps after backfill");
+    }
+}

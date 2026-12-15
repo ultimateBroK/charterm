@@ -139,6 +139,7 @@ fn classify_schedule(sym: &str) -> ScheduleKind {
         || u == "NG"
         || u.contains("OIL")
         || u.contains("NAS")
+        || u.contains("XYZ100")
         || u.contains("US30")
         || u.contains("US500")
         || u.contains("US2000")

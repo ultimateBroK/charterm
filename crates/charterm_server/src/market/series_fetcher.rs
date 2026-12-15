@@ -1,5 +1,5 @@
 use crate::db::candle_db::{CandleBar, CandleDb, QueryCandlesFilter};
-use crate::market::aggregator::get_bucket_times;
+use crate::market::aggregator::{get_bucket_times, get_bucket_times_for_source, CandleSource};
 use crate::market::cache::{now_ms, ttl_for_timeframe_ms, ForexCache};
 use crate::market::catalog::ensure_source_catalog_loaded;
 use crate::market::gate_client::GateRestClient;
@@ -159,7 +159,7 @@ fn round2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
 
-fn resample_source_tf(tf: &str) -> Option<(&'static str, usize)> {
+pub(crate) fn resample_source_tf(tf: &str) -> Option<(&'static str, usize)> {
     match normalize_timeframe(tf).as_str() {
         "m2" => Some(("m1", 2)),
         "m10" => Some(("m5", 2)),
@@ -203,14 +203,23 @@ fn overlay_live_price(bars: &mut Vec<CandleBar>, live_px: f64, tf: &str, symbol:
     if !live_px.is_finite() || live_px <= 0.0 || bars.is_empty() {
         return;
     }
-    let (live_bucket_ms, _) = get_bucket_times(now_ms, tf, Some(symbol));
+    let step_ms = timeframe_ms(tf).max(60_000);
     let last = bars.last_mut().expect("non-empty bars");
-    let (last_bucket_ms, _) = get_bucket_times(last.timestamp, tf, Some(symbol));
-    if live_bucket_ms == last_bucket_ms {
+    // Hyperliquid candles sit on their own UTC grid: if "now" is still inside the last bar's
+    // window the live price belongs to it, whatever the session-aligned grid would say.
+    if now_ms >= last.timestamp && now_ms < last.timestamp + step_ms {
         last.close = live_px;
         last.high = last.high.max(live_px);
         last.low = last.low.min(live_px);
-    } else if live_bucket_ms > last_bucket_ms {
+        return;
+    }
+    let canon_tf = normalize_timeframe(tf);
+    if canon_tf == "w1" || canon_tf == "mn" {
+        return;
+    }
+    let (live_bucket_ms, _) =
+        get_bucket_times_for_source(now_ms, tf, Some(symbol), Some(CandleSource::ProprWs));
+    if live_bucket_ms > last.timestamp {
         let prev_close = last.close;
         bars.push(CandleBar {
             timestamp: live_bucket_ms,
@@ -251,6 +260,103 @@ async fn fetch_gate_klines_resampled(
     } else {
         gate.fetch_klines(symbol, tf, from_ms, to_ms, limit).await
     }
+}
+
+/// Detects open-market internal gaps of 3+ missing bars in an ascending bar slice
+/// while ignoring scheduled market breaks (CME daily break, weekends, exchange closures).
+pub fn find_open_market_gaps(
+    symbol: &str,
+    tf: &str,
+    bars: &[CandleBar],
+    step_ms: i64,
+) -> Vec<(i64, i64)> {
+    let canon_tf = normalize_timeframe(tf);
+    if bars.len() < 2 || step_ms <= 0 || canon_tf == "w1" || canon_tf == "mn" {
+        return Vec::new();
+    }
+    let gap_threshold = step_ms.saturating_mul(3);
+    let probe_step = step_ms.clamp(60_000, 3_600_000);
+    let mut gaps = Vec::new();
+    for pair in bars.windows(2) {
+        let prev_ts = pair[0].timestamp;
+        let curr_ts = pair[1].timestamp;
+        if curr_ts - prev_ts <= gap_threshold {
+            continue;
+        }
+        let mut cursor = prev_ts + step_ms;
+        let mut open_slots = 0usize;
+        let mut first_open: Option<i64> = None;
+        let mut last_open: Option<i64> = None;
+        while cursor < curr_ts {
+            if !is_candle_interval_hard_closed(symbol, cursor, step_ms) {
+                open_slots += 1;
+                if first_open.is_none() {
+                    first_open = Some(cursor);
+                }
+                last_open = Some(cursor);
+            }
+            cursor += probe_step;
+        }
+        if open_slots >= 3 {
+            if let (Some(f), Some(l)) = (first_open, last_open) {
+                let from_ms = (f - step_ms).max(prev_ts);
+                let to_ms = (l + step_ms * 2).min(curr_ts);
+                if to_ms > from_ms {
+                    gaps.push((from_ms, to_ms));
+                }
+            }
+        }
+    }
+    gaps
+}
+
+async fn backfill_gate_internal_gaps(
+    cache: &ForexCache,
+    candle_db: &CandleDb,
+    gate: &GateRestClient,
+    symbol: &str,
+    tf: &str,
+    bars: &[CandleBar],
+    step_ms: i64,
+    now: i64,
+    bypass_cache: bool,
+) -> bool {
+    let gaps = find_open_market_gaps(symbol, tf, bars, step_ms);
+    if gaps.is_empty() {
+        return false;
+    }
+    let mut filled_any = false;
+    for &(gap_from, gap_to) in gaps.iter().rev().take(4) {
+        let neg_key = format!("gap_empty:gate:{symbol}:{tf}:{gap_from}:{gap_to}");
+        if !bypass_cache && cache.get(&neg_key).is_some() {
+            continue;
+        }
+        let gap_limit = (((gap_to - gap_from) / step_ms).max(1) as usize)
+            .saturating_add(32)
+            .clamp(20, 5000);
+        match fetch_gate_klines_resampled(gate, symbol, tf, Some(gap_from), Some(gap_to), gap_limit).await {
+            Ok(fetched) => {
+                let interior_count = fetched
+                    .iter()
+                    .filter(|b| b.timestamp > gap_from && b.timestamp < gap_to)
+                    .count();
+                if !fetched.is_empty() {
+                    if let Ok(saved) =
+                        candle_db.save_candles_batch_for_source(symbol, tf, "gate", &fetched, now)
+                    {
+                        if saved > 0 && interior_count > 0 {
+                            filled_any = true;
+                        }
+                    }
+                }
+                if interior_count == 0 {
+                    cache.set(neg_key, serde_json::Value::Bool(true), 30 * 60_000);
+                }
+            }
+            Err(_) => {}
+        }
+    }
+    filled_any
 }
 
 pub async fn fetch_forex_series_for_state(
@@ -382,7 +488,7 @@ pub async fn fetch_forex_series_for_state(
             return Err(format!("No older Propr candles available for {symbol} {tf}"));
         }
 
-        if let Ok(mut bars) = crate::propr::fetch_hyperliquid_klines(
+        match crate::propr::fetch_hyperliquid_klines(
             state,
             &symbol,
             &tf,
@@ -391,9 +497,17 @@ pub async fn fetch_forex_series_for_state(
         )
         .await
         {
-            if !bars.is_empty() {
+            Ok(mut bars) if !bars.is_empty() => {
                 if let Some(live_px) = crate::propr::fetch_propr_live_mark(state, &symbol).await {
                     overlay_live_price(&mut bars, live_px, &tf, &symbol, now);
+                }
+                if let Some(last_bar) = bars.last() {
+                    state.feed_hub.seed_from_series_bar(
+                        &symbol,
+                        &tf,
+                        last_bar,
+                        CandleSource::ProprWs,
+                    );
                 }
                 let _ = state.candle_db.save_candles_batch_for_source(
                     &symbol,
@@ -435,6 +549,48 @@ pub async fn fetch_forex_series_for_state(
                     state.forex_cache.set(propr_key, v, 8_000);
                 }
                 return Ok(data);
+            }
+            Ok(_) | Err(_) => {
+                // Never silently fall back to Gate TradFi CFD bars for an explicit Propr request:
+                // serve cached `propr` CandleDb bars (with live mark overlay if available) or error.
+                let mut cached_bars = state
+                    .candle_db
+                    .query_historical_candles_for_source(
+                        &QueryCandlesFilter {
+                            symbol: &symbol,
+                            timeframe: &tf,
+                            from_ts: None,
+                            to_ts: None,
+                            before_ts: None,
+                            limit: Some(limit),
+                            now_ms: now,
+                        },
+                        Some("propr"),
+                    )
+                    .unwrap_or_default();
+                if !cached_bars.is_empty() {
+                    if let Some(live_px) = crate::propr::fetch_propr_live_mark(state, &symbol).await {
+                        overlay_live_price(&mut cached_bars, live_px, &tf, &symbol, now);
+                    }
+                    if let Some(last_bar) = cached_bars.last() {
+                        state.feed_hub.seed_from_series_bar(
+                            &symbol,
+                            &tf,
+                            last_bar,
+                            CandleSource::ProprWs,
+                        );
+                    }
+                    return Ok(build_series_payload(
+                        &symbol,
+                        &tf,
+                        "propr",
+                        cached_bars,
+                        true,
+                        start_ms,
+                        end_ms,
+                    ));
+                }
+                return Err(format!("No Propr candles available for {symbol} {tf}"));
             }
         }
     }
@@ -707,11 +863,45 @@ pub async fn fetch_forex_series(
         } else {
             was_cached = true;
         }
+
+        if !degraded_fallback
+            && backfill_gate_internal_gaps(
+                cache,
+                candle_db,
+                gate,
+                &symbol,
+                &tf,
+                &bars,
+                step_ms,
+                now,
+                params.bypass_cache,
+            )
+            .await
+        {
+            let requeried = candle_db
+                .query_historical_candles_for_source(
+                    &QueryCandlesFilter {
+                        symbol: &symbol,
+                        timeframe: &tf,
+                        from_ts: None,
+                        to_ts: None,
+                        before_ts: params.before_ts,
+                        limit: Some(limit),
+                        now_ms: now,
+                    },
+                    Some("gate"),
+                )
+                .unwrap_or_default();
+            if !requeried.is_empty() {
+                bars = requeried;
+                was_cached = false;
+            }
+        }
     } else {
         // Recent / live series: always fetch latest live bars (gated by RAM cache TTL)
         let mut latest_gate_ts: Option<i64> = None;
         let mut live_err: Option<String> = None;
-        match fetch_gate_klines_resampled(gate, &symbol, &tf, None, None, limit.min(300)).await {
+        match fetch_gate_klines_resampled(gate, &symbol, &tf, None, None, limit.min(450)).await {
             Ok(live_bars) if !live_bars.is_empty() => {
                 latest_gate_ts = live_bars.last().map(|b| b.timestamp);
                 let _ = candle_db.save_candles_batch_for_source(&symbol, &tf, "gate", &live_bars, now);
@@ -807,6 +997,40 @@ pub async fn fetch_forex_series(
                         degraded_fallback = true;
                     }
                 }
+            }
+        }
+
+        if !degraded_fallback
+            && backfill_gate_internal_gaps(
+                cache,
+                candle_db,
+                gate,
+                &symbol,
+                &tf,
+                &bars,
+                step_ms,
+                now,
+                params.bypass_cache,
+            )
+            .await
+        {
+            let effective_to = latest_gate_ts.or_else(|| bars.last().map(|b| b.timestamp));
+            let requeried = candle_db
+                .query_historical_candles_for_source(
+                    &QueryCandlesFilter {
+                        symbol: &symbol,
+                        timeframe: &tf,
+                        from_ts: query_from_ts,
+                        to_ts: effective_to,
+                        before_ts: None,
+                        limit: Some(limit),
+                        now_ms: now,
+                    },
+                    Some("gate"),
+                )
+                .unwrap_or_default();
+            if !requeried.is_empty() {
+                bars = requeried;
             }
         }
 

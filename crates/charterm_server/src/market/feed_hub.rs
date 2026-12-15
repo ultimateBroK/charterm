@@ -1,8 +1,12 @@
+use crate::db::candle_db::CandleBar;
 use crate::market::aggregator::{
-    get_bucket_times, CandleSource, LiveCandle, LiveCandleAggregator, LiveTick, M1Bar,
+    get_bucket_times_for_source, CandleSource, LiveCandle, LiveCandleAggregator, LiveTick, M1Bar,
 };
 use crate::market::instruments::{canonicalize_gate_symbol, resolve_symbol, GateMarketType};
-use crate::market::schedule::{is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, to_unix_millis};
+use crate::market::schedule::{
+    is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, sanitize_ohlc_values,
+    to_unix_millis,
+};
 use crate::mt5::worker::Mt5BackgroundWorker;
 use crate::propr::symbol_map::resolve_hyperliquid_coin_strict;
 use crate::propr::ws_hub::ProprWsHub;
@@ -272,6 +276,86 @@ impl MarketFeedHub {
         (c.timestamp > 0 && c.close > 0.0).then_some((c.timestamp, c.close))
     }
 
+    /// Seeds the live aggregator with an authoritative historical/forming bar for the active bucket
+    /// so mid-candle subscribers never render a synthetic 1-tick doji (`open = close = mark`).
+    pub fn seed_from_series_bar(&self, symbol: &str, tf: &str, bar: &CandleBar, source: CandleSource) {
+        let Some((open, high, low, close)) =
+            sanitize_ohlc_values(bar.open, bar.high, bar.low, bar.close)
+        else {
+            return;
+        };
+        let sym = canonical_feed_symbol(symbol);
+        let canon_tf = normalize_timeframe(tf);
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let (_, cur_bucket_sec) =
+            get_bucket_times_for_source(now_ms, &canon_tf, Some(&sym), Some(source));
+        let bar_sec = to_unix_millis(bar.timestamp).div_euclid(1000);
+        if bar_sec != cur_bucket_sec {
+            return;
+        }
+        self.switch_family_if_needed(&sym, source);
+        let bar_vol = if bar.volume.is_finite() { bar.volume.max(0.0) } else { 0.0 };
+        let seeded = {
+            let mut agg = self.aggregator.lock();
+            if let Some(cur) = agg.get_candle(&sym, &canon_tf) {
+                if cur.time == bar_sec && source_family(cur.source) == source_family(source) {
+                    let merged = LiveCandle {
+                        symbol: sym.clone(),
+                        timeframe: canon_tf.clone(),
+                        time: bar_sec,
+                        open,
+                        high: cur.high.max(high),
+                        low: cur.low.min(low),
+                        close: if cur.close > 0.0 { cur.close } else { close },
+                        volume: cur.volume.max(bar_vol),
+                        is_closed: false,
+                        timestamp: cur.timestamp.max(now_ms),
+                        source: cur.source,
+                    };
+                    agg.set_candle(merged.clone());
+                    Some(merged)
+                } else if cur.time < bar_sec {
+                    Some(agg.seed_from_history(
+                        &sym,
+                        &canon_tf,
+                        &M1Bar {
+                            time: bar_sec,
+                            open,
+                            high,
+                            low,
+                            close,
+                            volume: Some(bar_vol),
+                            source: Some(source),
+                            is_closed: Some(false),
+                        },
+                        now_ms,
+                    ))
+                } else {
+                    None
+                }
+            } else {
+                Some(agg.seed_from_history(
+                    &sym,
+                    &canon_tf,
+                    &M1Bar {
+                        time: bar_sec,
+                        open,
+                        high,
+                        low,
+                        close,
+                        volume: Some(bar_vol),
+                        source: Some(source),
+                        is_closed: Some(false),
+                    },
+                    now_ms,
+                ))
+            }
+        };
+        if let Some(candle) = seeded {
+            self.fan_out(&sym, vec![(canon_tf, candle)]);
+        }
+    }
+
     pub fn get_subscriber_count(&self, symbol: &str) -> usize {
         let sym = canonical_feed_symbol(symbol);
         self.reg.lock().subscribers.get(&sym).copied().unwrap_or(0)
@@ -329,8 +413,13 @@ impl MarketFeedHub {
             self.aggregator.lock().clear(Some(&sym));
         }
 
-        let (_, cur_bucket_sec) =
-            get_bucket_times(chrono::Utc::now().timestamp_millis(), &tf, Some(&sym));
+        let bucket_source = (preferred == Some(PreferredDataSource::Propr)).then_some(CandleSource::ProprWs);
+        let (_, cur_bucket_sec) = get_bucket_times_for_source(
+            chrono::Utc::now().timestamp_millis(),
+            &tf,
+            Some(&sym),
+            bucket_source,
+        );
         let initial_candle = self
             .aggregator
             .lock()
@@ -909,5 +998,57 @@ mod tests {
         hub.ingest_tick("XAUUSD", 3300.0, sat_ms, CandleSource::ProprWs);
         let c = tokio::time::timeout(Duration::from_secs(1), s_propr.rx.recv()).await.unwrap().unwrap();
         assert_eq!(c.close, 3300.0);
+    }
+
+    #[tokio::test]
+    async fn test_seed_from_series_bar_preserves_propr_open_high_low_against_ticks() {
+        let dir = std::env::temp_dir().join(format!("charterm_feed_seed_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let worker = Arc::new(Mt5BackgroundWorker::new(dir, http.clone()));
+        let hub = MarketFeedHub::new(worker, http);
+
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let (bucket_ms, bucket_sec) = crate::market::aggregator::get_bucket_times_for_source(
+            now_ms,
+            "h4",
+            Some("XYZ100"),
+            Some(CandleSource::ProprWs),
+        );
+
+        let mut sub = hub.subscribe("XYZ100", "h4", Some(PreferredDataSource::Propr));
+        // Seed authoritative forming bar from Hyperliquid series fetch
+        hub.seed_from_series_bar(
+            "XYZ100",
+            "h4",
+            &CandleBar {
+                timestamp: bucket_ms,
+                open: 26350.0,
+                high: 26560.0,
+                low: 26320.0,
+                close: 26540.0,
+                volume: 1200.0,
+            },
+            CandleSource::ProprWs,
+        );
+        let seeded = tokio::time::timeout(Duration::from_secs(1), sub.rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(seeded.time, bucket_sec);
+        assert_eq!(seeded.open, 26350.0);
+
+        // Subsequent live tick must update close without collapsing open/low to tick price
+        hub.ingest_tick("XYZ100", 26548.5, now_ms, CandleSource::ProprWs);
+        let updated = tokio::time::timeout(Duration::from_secs(1), sub.rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(updated.time, bucket_sec);
+        assert_eq!(updated.open, 26350.0);
+        assert_eq!(updated.high, 26560.0);
+        assert_eq!(updated.low, 26320.0);
+        assert_eq!(updated.close, 26548.5);
     }
 }

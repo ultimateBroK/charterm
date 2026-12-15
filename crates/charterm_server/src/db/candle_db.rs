@@ -63,6 +63,16 @@ pub struct CandleDb {
     conn: Mutex<Connection>,
 }
 
+/// Propr/Hyperliquid candles sit on the plain UTC grid for every instrument (TradFi perps included),
+/// so session-aligned (NY 17:00) canonical rules must not be applied to them.
+fn is_utc_grid_bar(ts_ms: i64, canon_tf: &str) -> bool {
+    if canon_tf == "w1" || canon_tf == "mn" {
+        return true;
+    }
+    let step_ms = timeframe_ms(canon_tf);
+    step_ms <= 0 || ts_ms.rem_euclid(step_ms) == 0
+}
+
 fn should_replace_overlapping_bar(
     prev_ts: i64,
     prev_vol: f64,
@@ -70,8 +80,18 @@ fn should_replace_overlapping_bar(
     curr_vol: f64,
     canon_tf: &str,
     symbol: &str,
+    utc_grid: bool,
 ) -> bool {
-    if canon_tf == "h4" || canon_tf == "d1" {
+    if utc_grid {
+        let prev_can = is_utc_grid_bar(prev_ts, canon_tf);
+        let curr_can = is_utc_grid_bar(curr_ts, canon_tf);
+        if !prev_can && curr_can {
+            return true;
+        }
+        if prev_can && !curr_can {
+            return false;
+        }
+    } else if canon_tf == "h4" || canon_tf == "d1" {
         let prev_can = is_canonical_session_bar(prev_ts, canon_tf, symbol);
         let curr_can = is_canonical_session_bar(curr_ts, canon_tf, symbol);
         if !prev_can && curr_can {
@@ -124,10 +144,6 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
              PRAGMA user_version = 2;",
         )
         .map_err(|e| format!("CandleDb migration v2 failed: {}", e))?;
-        if sanitize {
-            sanitize_existing_candles(&conn)?;
-            sanitize_closed_market_candles(&conn)?;
-        }
     }
 
     if ver < 3 {
@@ -169,6 +185,11 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
             .map_err(|e| format!("CandleDb set user_version=3 failed: {}", e))?;
     }
 
+    if sanitize && ver < 2 {
+        sanitize_existing_candles(&conn)?;
+        sanitize_closed_market_candles(&conn)?;
+    }
+
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_candles_range
             ON historical_candles(symbol, timeframe, source, timestamp DESC);
@@ -183,17 +204,18 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
 }
 
 fn sanitize_existing_candles(conn: &Connection) -> Result<(), String> {
-    let series: Vec<(String, String)> = {
+    let series: Vec<(String, String, String)> = {
         let mut s = conn
-            .prepare("SELECT DISTINCT symbol, timeframe FROM historical_candles")
+            .prepare("SELECT DISTINCT symbol, timeframe, source FROM historical_candles")
             .map_err(|e| e.to_string())?;
         let rows = s
-            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
             .map_err(|e| e.to_string())?;
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?
     };
 
-    for (sym, tf) in series {
+    for (sym, tf, src) in series {
+        let utc_grid = normalize_candle_source(&src) == "propr";
         let canon_tf = normalize_timeframe(&tf);
         let step_ms = timeframe_ms(&canon_tf);
         if step_ms <= 60_000 {
@@ -201,10 +223,10 @@ fn sanitize_existing_candles(conn: &Connection) -> Result<(), String> {
         }
         let rows: Vec<(i64, f64)> = {
             let mut stmt = conn
-                .prepare("SELECT timestamp, COALESCE(volume, 0) FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 ORDER BY timestamp ASC")
+                .prepare("SELECT timestamp, COALESCE(volume, 0) FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND source = ?3 ORDER BY timestamp ASC")
                 .map_err(|e| e.to_string())?;
             let mapped = stmt
-                .query_map(params![sym, tf], |r| Ok((r.get(0)?, r.get(1)?)))
+                .query_map(params![sym, tf, src], |r| Ok((r.get(0)?, r.get(1)?)))
                 .map_err(|e| e.to_string())?;
             mapped.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?
         };
@@ -216,7 +238,7 @@ fn sanitize_existing_candles(conn: &Connection) -> Result<(), String> {
         let mut prev = rows[0];
         for &curr in rows.iter().skip(1) {
             if curr.0 - prev.0 < min_step_ms {
-                if should_replace_overlapping_bar(prev.0, prev.1, curr.0, curr.1, &canon_tf, &sym) {
+                if should_replace_overlapping_bar(prev.0, prev.1, curr.0, curr.1, &canon_tf, &sym, utc_grid) {
                     to_del.insert(prev.0);
                     prev = curr;
                 } else {
@@ -229,10 +251,10 @@ fn sanitize_existing_candles(conn: &Connection) -> Result<(), String> {
         if !to_del.is_empty() {
             conn.execute_batch("BEGIN").map_err(|e| e.to_string())?;
             let mut del = conn
-                .prepare_cached("DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND timestamp = ?3")
+                .prepare_cached("DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND source = ?3 AND timestamp = ?4")
                 .map_err(|e| e.to_string())?;
             for ts in to_del {
-                del.execute(params![sym, tf, ts]).map_err(|e| e.to_string())?;
+                del.execute(params![sym, tf, src, ts]).map_err(|e| e.to_string())?;
             }
             conn.execute_batch("COMMIT").map_err(|e| e.to_string())?;
         }
@@ -241,11 +263,13 @@ fn sanitize_existing_candles(conn: &Connection) -> Result<(), String> {
 }
 
 fn sanitize_closed_market_candles(conn: &Connection) -> Result<(), String> {
+    // Propr/Hyperliquid perps trade through the TradFi "closed" windows, so their rows are never purged here.
     let rows: Vec<(String, String, i64)> = {
         let mut stmt = conn
             .prepare(
                 "SELECT symbol, timeframe, timestamp FROM historical_candles
                  WHERE timeframe IN ('m1','m2','m3','m5','m15','m30','h1','h2','h4')
+                   AND source != 'propr'
                  ORDER BY timestamp ASC",
             )
             .map_err(|e| e.to_string())?;
@@ -266,7 +290,7 @@ fn sanitize_closed_market_candles(conn: &Connection) -> Result<(), String> {
     if !to_del.is_empty() {
         conn.execute_batch("BEGIN").map_err(|e| e.to_string())?;
         let mut del = conn
-            .prepare_cached("DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND timestamp = ?3")
+            .prepare_cached("DELETE FROM historical_candles WHERE symbol = ?1 AND timeframe = ?2 AND source != 'propr' AND timestamp = ?3")
             .map_err(|e| e.to_string())?;
         for (sym, tf, ts) in to_del {
             del.execute(params![sym, tf, ts]).map_err(|e| e.to_string())?;
@@ -318,6 +342,7 @@ impl CandleDb {
         let step_ms = timeframe_ms(&canon_tf);
         let min_step_ms = (step_ms as f64 * 0.70).floor() as i64;
         let max_allowed_ts = now_ms + 60_000;
+        let utc_grid = norm_src == "propr";
 
         let mut valid = Vec::<CandleBar>::new();
         for bar in bars {
@@ -346,7 +371,13 @@ impl CandleDb {
             if ts < MIN_VALID_TS_MS || ts > max_allowed_ts {
                 continue;
             }
-            if step_ms <= 14_400_000 && is_candle_interval_hard_closed(&sym, ts, step_ms) {
+            if utc_grid {
+                // Hyperliquid has no TradFi session breaks, and stale session-aligned rows
+                // (e.g. 14:00Z h4) must never be stored next to the real UTC-grid bars.
+                if !is_utc_grid_bar(ts, &canon_tf) {
+                    continue;
+                }
+            } else if step_ms <= 14_400_000 && is_candle_interval_hard_closed(&sym, ts, step_ms) {
                 continue;
             }
             let vol = if bar.volume.is_finite() { bar.volume } else { 0.0 };
@@ -377,6 +408,7 @@ impl CandleDb {
                         b.volume,
                         &canon_tf,
                         &sym,
+                        utc_grid,
                     ) {
                         *prev = b;
                     }
@@ -469,6 +501,7 @@ impl CandleDb {
         let sym = filter.symbol.trim().to_uppercase();
         let canon_tf = normalize_timeframe(filter.timeframe);
         let norm_src = source.map(normalize_candle_source);
+        let utc_grid = norm_src == Some("propr");
         let now_tol = filter.now_ms + 60_000;
         let upper = filter
             .before_ts
@@ -564,6 +597,7 @@ impl CandleDb {
                     r.volume,
                     &canon_tf,
                     &sym,
+                    utc_grid,
                 ) {
                     *prev = r;
                 }
@@ -862,5 +896,47 @@ mod tests {
         assert_eq!(gate_after[0].close, 3205.0);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+    fn propr_bar(ts: i64, close: f64) -> CandleBar {
+        CandleBar { timestamp: ts, open: close - 1.0, high: close + 2.0, low: close - 2.0, close, volume: 5.0 }
+    }
+
+    #[test]
+    fn test_propr_rows_use_utc_grid_and_survive_tradfi_closed_windows() {
+        let db = CandleDb::open_in_memory().unwrap();
+        let now = 1_797_264_000_000_i64; // 2026-12-14 16:00Z
+        // 2026-12-12 12:00Z and 13:00Z are inside the TradFi weekend close, but Hyperliquid trades.
+        let saturday = [propr_bar(1_797_076_800_000, 3700.0), propr_bar(1_797_080_400_000, 3701.0)];
+        assert_eq!(db.save_candles_batch_for_source("XAUUSD", "h1", "propr", &saturday, now).unwrap(), 2);
+        assert_eq!(db.save_candles_batch_for_source("XAUUSD", "h1", "gate", &saturday, now).unwrap(), 0);
+
+        // h4 on 2026-12-14: real HL bar 12:00Z, stale NY-session bar 14:00Z must be rejected.
+        let h4 = [propr_bar(1_797_249_600_000, 26_500.0), propr_bar(1_797_256_800_000, 26_540.0)];
+        assert_eq!(db.save_candles_batch_for_source("XYZ100", "h4", "propr", &h4, now).unwrap(), 1);
+        let rows = db
+            .query_historical_candles_for_source(
+                &QueryCandlesFilter {
+                    symbol: "XYZ100",
+                    timeframe: "h4",
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: None,
+                    limit: None,
+                    now_ms: now,
+                },
+                Some("propr"),
+            )
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].timestamp, 1_797_249_600_000);
+    }
+
+    #[test]
+    fn test_propr_overlap_keeps_utc_grid_bar_not_session_canonical() {
+        // 12:00Z is the Hyperliquid bar, 14:00Z the NY-session-canonical (winter) one.
+        assert!(!should_replace_overlapping_bar(1_797_249_600_000, 1.0, 1_797_256_800_000, 9.0, "h4", "XYZ100", true));
+        assert!(should_replace_overlapping_bar(1_797_256_800_000, 9.0, 1_797_249_600_000, 1.0, "h4", "XYZ100", true));
+        // Non-Propr sources keep the session-canonical preference.
+        assert!(should_replace_overlapping_bar(1_797_249_600_000, 1.0, 1_797_256_800_000, 1.0, "h4", "XYZ100", false));
     }
 }
