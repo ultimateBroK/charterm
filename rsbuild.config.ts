@@ -86,6 +86,7 @@ export default defineConfig({
   },
   performance: {
     removeConsole: process.env.NODE_ENV === "production" ? ["log"] : false,
+    buildCache: true,
   },
   output: {
     sourceMap: {

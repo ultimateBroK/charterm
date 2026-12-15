@@ -14,7 +14,7 @@
     "clean:cache": "rm -rf .cache/forex",
     "build": "rsbuild build",
     "build:rust": "cargo build --release --workspace --locked",
-    "build:prod": "bun run build && cargo build --release --workspace --locked",
+    "build:prod": "bun run scripts/build-prod.ts",
     "test:rust": "cargo test --workspace --locked",
     "start": "./target/release/charterm_server",
     "start:rust": "./target/release/charterm_server",
