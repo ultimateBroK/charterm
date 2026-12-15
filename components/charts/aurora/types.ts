@@ -247,6 +247,8 @@ export type AuroraChartProps = {
   drawingStorageKey?: string;
   /** Callback when user toggles price scale settings (Auto/Log/%/Invert) from chart UI */
   onPriceScaleChange?: (config: TradingPriceScaleConfig) => void;
+  /** Optional callback to open host chart appearance/scale settings dialog */
+  onOpenChartSettings?: () => void;
   /** Optional callback to launch Bar Replay starting from a specific candle */
   onReplayFromTime?: (timeSec: number, barIndex: number) => void;
   /** Show latest bar OHLC strip in legend when not hovering (default: true) */

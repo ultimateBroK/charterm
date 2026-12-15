@@ -839,6 +839,15 @@ export class ScaleRenderer {
     ctx.lineTo(width, Math.floor(timeScaleTop) + 0.5);
     ctx.stroke();
 
+    // Seamless T-junction vertical divider down into the bottom-right scale corner
+    if (viewport.priceScale?.borderVisible !== false && plotWidth < width) {
+      ctx.strokeStyle = viewport.priceScale?.borderColor ?? theme.border;
+      ctx.beginPath();
+      ctx.moveTo(Math.floor(plotWidth) + 0.5, Math.floor(timeScaleTop) + 1);
+      ctx.lineTo(Math.floor(plotWidth) + 0.5, height);
+      ctx.stroke();
+    }
+
     // Time ticks
     const timeFont = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 500, theme.textScale) : SCALE_FONT;
     const timeFontBold = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 700, theme.textScale) : SCALE_FONT_BOLD;

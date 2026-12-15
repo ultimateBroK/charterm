@@ -993,6 +993,10 @@ export function TerminalCanvas({
                       isDark={resolvedAuroraTheme.isDark}
                       theme={resolvedAuroraTheme}
                       showGrid={chartAppearance.showGrid}
+                      onOpenChartSettings={() => {
+                        setChartSettingsTab("appearance");
+                        setChartSettingsOpen(true);
+                      }}
                     />
                     <PerformanceHud
                       suite={effectiveSuite ?? seriesData?.indicators?.suite}

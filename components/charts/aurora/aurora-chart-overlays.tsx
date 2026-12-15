@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcwIcon, ChevronsRightIcon } from "lucide-react";
+import { ChevronsRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -12,6 +12,7 @@ import { isMatchingCapturedPointer } from "./drawings";
 import { colorToRgba } from "./primitives-renderer";
 import { AuroraChartMarkModal } from "./aurora-chart-mark-modal";
 import { AuroraChartContextMenu } from "./aurora-chart-context-menu";
+import { AuroraCornerScaleMenu } from "./corner-scale-menu";
 import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
 import type { AuroraDrawingActions } from "./use-aurora-drawing-actions";
 
@@ -51,6 +52,7 @@ export function AuroraChartOverlays({
     showScaleReset,
     isLoadingOlder,
     onReplayFromTime,
+    onOpenChartSettings,
     theme: propTheme,
   } = chartProps;
   const {
@@ -512,8 +514,6 @@ export function AuroraChartOverlays({
           paneLabels.length > 0;
         if (!showScaleReset && !hasLegend) return null;
 
-        const isPct = effectivePriceScale.mode === "percentage";
-        const isLog = effectivePriceScale.mode === "logarithmic";
         const hasMarksRail = marks.length > 0;
         const floatBottomCls = hasMarksRail ? "bottom-[50px]" : "bottom-[26px]";
         const hasDynamicChip =
@@ -622,68 +622,20 @@ export function AuroraChartOverlays({
                   </div>
                 ) : null}
 
-                {/* Corner Scale Controls seated inside the 60/66×22px bottom-right axis intersection */}
-                <div
-                  ref={cornerScaleRef}
-                  role="group"
-                  aria-label={isVi ? "Điều khiển góc nhìn biểu đồ" : "Chart viewport controls"}
-                  className="absolute right-0 bottom-0 z-[7] flex h-[22px] w-[60px] sm:w-[66px] items-center justify-center gap-0.5 border-t border-l font-mono text-[10px] leading-none"
-                  style={{
-                    backgroundColor: theme.scaleBackground,
-                    borderColor: theme.border,
-                    color: theme.scaleText,
-                  }}
-                >
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={isPct}
-                    onClick={() =>
-                      updatePriceScale({
-                        mode: isPct ? "normal" : "percentage",
-                      })
-                    }
-                    title={isVi ? "Chuyển trục giá Phần trăm (%)" : "Toggle Percentage scale (%)"}
-                    aria-label={isVi ? "Chuyển trục giá Phần trăm" : "Toggle Percentage scale"}
-                    style={{ color: isPct ? theme.text : theme.scaleText }}
-                    className={cn(
-                      "hidden h-4 min-w-0 px-1 font-mono text-[9.5px] leading-none touch-manipulation sm:inline-flex",
-                      isPct && "font-bold text-primary",
-                    )}
-                  >
-                    %
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={isLog}
-                    onClick={() =>
-                      updatePriceScale({
-                        mode: isLog ? "normal" : "logarithmic",
-                      })
-                    }
-                    title={isVi ? "Chuyển trục giá Logarit (Log)" : "Toggle Logarithmic scale (Log)"}
-                    aria-label={isVi ? "Chuyển trục giá Logarit" : "Toggle Logarithmic scale"}
-                    style={{ color: isLog ? theme.text : theme.scaleText }}
-                    className={cn(
-                      "hidden h-4 min-w-0 px-1 font-mono text-[9.5px] leading-none touch-manipulation sm:inline-flex",
-                      isLog && "font-bold text-primary",
-                    )}
-                  >
-                    Log
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={handleResetScale}
-                    title={isVi ? "Đặt lại góc nhìn biểu đồ (R)" : "Reset chart view (R)"}
-                    aria-label={isVi ? "Đặt lại góc nhìn biểu đồ" : "Reset chart view"}
-                    style={{ color: theme.scaleText }}
-                    className="size-4 min-w-0 p-0 touch-manipulation"
-                  >
-                    <RotateCcwIcon className="size-3" />
-                  </Button>
-                </div>
+                {/* Corner Scale Settings button & frosted menu seated inside the canvas-drawn axis T-junction */}
+                <AuroraCornerScaleMenu
+                  cornerScaleRef={cornerScaleRef}
+                  theme={theme}
+                  isVi={isVi}
+                  effectivePriceScale={effectivePriceScale}
+                  isManualYScale={isManualYScale}
+                  isAwayFromLive={isAwayFromLive}
+                  updatePriceScale={updatePriceScale}
+                  handleResetAutoYOnly={handleResetAutoYOnly}
+                  handleResetScale={handleResetScale}
+                  handleJumpToLive={handleJumpToLive}
+                  onOpenChartSettings={onOpenChartSettings}
+                />
               </>
             ) : null}
           </>

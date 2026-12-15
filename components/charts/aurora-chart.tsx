@@ -71,6 +71,7 @@ export const AuroraChart = memo(function AuroraChart({
   onDrawingCountChange,
   drawingStorageKey,
   onPriceScaleChange,
+  onOpenChartSettings,
   onReplayFromTime,
   showLatestOhlcLegend = true,
 }: AuroraChartProps) {
@@ -115,6 +116,7 @@ export const AuroraChart = memo(function AuroraChart({
     onDrawingCountChange,
     drawingStorageKey,
     onPriceScaleChange,
+    onOpenChartSettings,
     onReplayFromTime,
     showLatestOhlcLegend,
   };

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/panelui/button";
 import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
@@ -21,15 +23,56 @@ import {
   UnlockIcon,
 } from "lucide-react";
 
+export type ChartContextMenuState = {
+  x: number;
+  y: number;
+  clientX?: number;
+  clientY?: number;
+  chartRect?: { left: number; top: number; width: number; height: number };
+  price: number | null;
+  timeSec: number | null;
+  barIndex: number;
+  drawingId?: string | null;
+};
+
+export function clampContextMenuPosition(params: {
+  anchorX: number;
+  anchorY: number;
+  menuWidth: number;
+  menuHeight: number;
+  bounds: { left: number; top: number; width: number; height: number };
+  viewport?: { width: number; height: number };
+  margin?: number;
+}): { left: number; top: number; maxWidth: number; maxHeight: number } {
+  const m = params.margin ?? 8;
+  const safeLeft = Math.max(m, params.bounds.left + m);
+  const safeTop = Math.max(m, params.bounds.top + m);
+  const rawRight = params.bounds.left + params.bounds.width - m;
+  const rawBottom = params.bounds.top + params.bounds.height - m;
+  const safeRight = params.viewport ? Math.min(rawRight, params.viewport.width - m) : rawRight;
+  const safeBottom = params.viewport ? Math.min(rawBottom, params.viewport.height - m) : rawBottom;
+  const maxWidth = Math.max(180, safeRight - safeLeft);
+  const maxHeight = Math.max(160, safeBottom - safeTop);
+  const w = Math.min(params.menuWidth, maxWidth);
+  const h = Math.min(params.menuHeight, maxHeight);
+
+  let left = params.anchorX;
+  if (left + w > safeRight) {
+    left = params.anchorX - w;
+  }
+  left = Math.max(safeLeft, Math.min(left, Math.max(safeLeft, safeRight - w)));
+
+  let top = params.anchorY;
+  if (top + h > safeBottom) {
+    top = params.anchorY - h;
+  }
+  top = Math.max(safeTop, Math.min(top, Math.max(safeTop, safeBottom - h)));
+
+  return { left, top, maxWidth, maxHeight };
+}
+
 export type AuroraChartContextMenuProps = {
-  contextMenu: {
-    x: number;
-    y: number;
-    price: number | null;
-    timeSec: number | null;
-    barIndex: number;
-    drawingId?: string | null;
-  } | null;
+  contextMenu: ChartContextMenuState | null;
   onClose: () => void;
   drawings: ChartDrawing[];
   decimals: number;
@@ -95,15 +138,89 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
     dimensions,
   } = props;
 
-  return (
-    <>
-        {contextMenu && (
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{
+    left: number;
+    top: number;
+    maxWidth: number;
+    maxHeight: number;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    if (!contextMenu) {
+      setMenuPos(null);
+      return;
+    }
+    const el = menuRef.current;
+    const menuWidth = el?.offsetWidth || 232;
+    const menuHeight = el?.offsetHeight || 380;
+    const bounds = contextMenu.chartRect ?? {
+      left: 0,
+      top: 0,
+      width: dimensions.width || 640,
+      height: dimensions.height || 480,
+    };
+    const anchorX = contextMenu.clientX ?? bounds.left + contextMenu.x;
+    const anchorY = contextMenu.clientY ?? bounds.top + contextMenu.y;
+    const viewport =
+      typeof window !== "undefined"
+        ? { width: window.innerWidth, height: window.innerHeight }
+        : undefined;
+    setMenuPos(
+      clampContextMenuPosition({
+        anchorX,
+        anchorY,
+        menuWidth,
+        menuHeight,
+        bounds,
+        viewport,
+      }),
+    );
+  }, [contextMenu, dimensions.width, dimensions.height, drawings.length, onReplayFromTime]);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) {
+        return;
+      }
+      onClose();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [contextMenu, onClose]);
+
+  const fallbackLeft = contextMenu?.clientX ?? contextMenu?.x ?? 8;
+  const fallbackTop = contextMenu?.clientY ?? contextMenu?.y ?? 8;
+
+  const menuNode = contextMenu ? (
           <div
+            ref={menuRef}
             role="menu"
             aria-label={isVi ? "Menu tùy chọn biểu đồ" : "Chart context menu"}
-            className={cn("absolute z-[30] flex w-56 flex-col rounded-xl p-1 text-xs", FROSTED_POPOVER_SURFACE)}
-            style={{ left: contextMenu.x, top: contextMenu.y }}
+            className={cn(
+              "z-50 flex w-58 flex-col overflow-y-auto rounded-xl p-1 text-xs",
+              contextMenu.chartRect ? "fixed" : "absolute",
+              FROSTED_POPOVER_SURFACE,
+              "bg-popover/78 dark:bg-popover/68 backdrop-blur-xl backdrop-saturate-150 shadow-xl",
+            )}
+            style={{
+              left: menuPos?.left ?? fallbackLeft,
+              top: menuPos?.top ?? fallbackTop,
+              maxWidth: menuPos?.maxWidth,
+              maxHeight: menuPos?.maxHeight,
+            }}
             onClick={(e) => e.stopPropagation()}
+            onContextMenu={(e) => e.preventDefault()}
           >
             {(() => {
               const ctxDrawing = contextMenu.drawingId
@@ -378,7 +495,11 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
               </>
             )}
           </div>
-        )}
-    </>
-  );
+  ) : null;
+
+  if (!menuNode) return null;
+  if (typeof document !== "undefined") {
+    return createPortal(menuNode, document.body);
+  }
+  return menuNode;
 }

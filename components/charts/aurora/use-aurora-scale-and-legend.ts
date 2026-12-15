@@ -124,6 +124,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
     scalesCanvasRef,
     getScalesCtx,
     scaleOverlayRef,
+    cornerScaleRef,
     livePriceBadgeRef,
     livePriceTextRef,
     countdownBadgeRef,
@@ -219,7 +220,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       if (!overlay) return;
 
       const cache = scaleOverlayCacheRef.current;
-      const { priceScaleWidth } = vp.dimensions;
+      const { priceScaleWidth, plotWidth, plotHeight, width, height, timeScaleHeight } = vp.dimensions;
       if (cache.width !== priceScaleWidth) {
         cache.width = priceScaleWidth;
         overlay.style.width = `${priceScaleWidth}px`;
@@ -227,6 +228,15 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       if (cache.height !== totalPlotH) {
         cache.height = totalPlotH;
         overlay.style.height = `${totalPlotH}px`;
+      }
+
+      const corner = cornerScaleRef.current;
+      if (corner) {
+        const cornerW = Math.max(0, width - Math.floor(plotWidth) - 1);
+        const timeScaleTop = Math.max(plotHeight, height - timeScaleHeight);
+        const cornerH = Math.max(0, height - Math.floor(timeScaleTop) - 1);
+        corner.style.width = `${cornerW}px`;
+        corner.style.height = `${cornerH}px`;
       }
 
       const {

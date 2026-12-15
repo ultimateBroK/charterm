@@ -156,6 +156,7 @@ export type ResolvedAuroraChartProps = {
   onDrawingCountChange: AuroraChartProps["onDrawingCountChange"];
   drawingStorageKey: AuroraChartProps["drawingStorageKey"];
   onPriceScaleChange: AuroraChartProps["onPriceScaleChange"];
+  onOpenChartSettings: AuroraChartProps["onOpenChartSettings"];
   onReplayFromTime: AuroraChartProps["onReplayFromTime"];
   showLatestOhlcLegend: boolean;
 };
@@ -246,6 +247,9 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
+    clientX?: number;
+    clientY?: number;
+    chartRect?: { left: number; top: number; width: number; height: number };
     price: number | null;
     timeSec: number | null;
     barIndex: number;

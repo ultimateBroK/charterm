@@ -138,6 +138,13 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(html).toContain("2px");
     expect(html).toContain("Clone drawing (Ctrl+D)");
     expect(html).toContain("Lock drawing");
+
+    const toolbarSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      "utf8",
+    );
+    expect(toolbarSrc).toContain("flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1");
+    expect(toolbarSrc).not.toContain("flex-wrap items-center gap-1 rounded-2xl");
   });
 
   it("renders flush left-edge toggle handle when hidden and uses motion/react transitions", () => {

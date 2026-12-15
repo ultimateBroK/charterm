@@ -178,6 +178,8 @@ export function useAuroraPointerEvents(
     selectedDrawingIdRef,
     setSelectedDrawingId,
     setAutoEditLabelId,
+    effectivePriceScale,
+    updatePriceScale,
     setLocalPriceScale,
     draftRef,
     draftDownTimeRef,
@@ -356,6 +358,28 @@ export function useAuroraPointerEvents(
         setDrawingToolbarOpen((v) => !v);
         return;
       }
+      if (e.altKey && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        const nextInverted = !effectivePriceScale.invertScale;
+        updatePriceScale({ invertScale: nextInverted });
+        announceStatus(
+          isVi
+            ? (nextInverted ? "Đã đảo ngược trục giá" : "Đã tắt đảo ngược trục giá")
+            : (nextInverted ? "Inverted price scale" : "Restored normal price scale"),
+        );
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        const nextMode = effectivePriceScale.mode === "percentage" ? "normal" : "percentage";
+        updatePriceScale({ mode: nextMode });
+        announceStatus(
+          isVi
+            ? (nextMode === "percentage" ? "Đã chuyển trục giá Phần trăm (%)" : "Đã chuyển trục giá Thông thường")
+            : (nextMode === "percentage" ? "Switched to Percentage (%) scale" : "Switched to Regular price scale"),
+        );
+        return;
+      }
       if (e.altKey && e.key.toLowerCase() === "m") {
         e.preventDefault();
         handleCycleMagnet();
@@ -414,7 +438,10 @@ export function useAuroraPointerEvents(
     },
     [
       activeTool,
+      announceStatus,
       cancelActiveDrawingInteraction,
+      effectivePriceScale.invertScale,
+      effectivePriceScale.mode,
       enableDrawingTools,
       handleCloneDrawing,
       handleCycleMagnet,
@@ -424,11 +451,13 @@ export function useAuroraPointerEvents(
       handleResetScale,
       handleToggleHideAllDrawings,
       handleUndoDrawing,
+      isVi,
       scheduleHudDraw,
       selectedDrawingId,
       setActiveTool,
       setDrawingToolbarOpen,
       setStayInDrawingMode,
+      updatePriceScale,
     ],
   );
   const finalizeDraftRef = useRef<(draft: DrawingDraftState) => void>(() => {});
@@ -1355,8 +1384,16 @@ export function useAuroraPointerEvents(
       setSelectedDrawingId(drawingHit.drawingId);
     }
     setContextMenu({
-      x: Math.min(Math.max(8, relX), Math.max(8, vp.dimensions.width - 224)),
-      y: Math.min(Math.max(8, relY), Math.max(8, vp.dimensions.height - 360)),
+      x: Math.min(Math.max(8, relX), Math.max(8, rect.width - 240)),
+      y: Math.min(Math.max(8, relY), Math.max(8, rect.height - 200)),
+      clientX: e.clientX,
+      clientY: e.clientY,
+      chartRect: {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      },
       price: cursorPrice,
       timeSec,
       barIndex,

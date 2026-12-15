@@ -287,7 +287,6 @@ export function useAuroraRenderLoop(
     }
     if (cornerScaleRef.current) {
       cornerScaleRef.current.style.backgroundColor = theme.scaleBackground;
-      cornerScaleRef.current.style.borderColor = theme.border;
       cornerScaleRef.current.style.color = theme.scaleText;
     }
 
