@@ -86,7 +86,9 @@ export default defineConfig({
   },
   performance: {
     removeConsole: process.env.NODE_ENV === "production" ? ["log"] : false,
-    buildCache: true,
+    // Disable persistent buildCache in production so SSR prerender (_shell.html)
+    // never embeds stale client chunk hashes after editing UI routes/articles.
+    buildCache: process.env.NODE_ENV !== "production",
   },
   output: {
     sourceMap: {
