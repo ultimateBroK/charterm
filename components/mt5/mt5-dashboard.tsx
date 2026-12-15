@@ -697,7 +697,7 @@ export function Mt5Dashboard({
               size="icon-xs"
               onClick={handleRefresh}
               disabled={loading}
-              className="h-full w-7 rounded-none text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
+              className="h-full w-7 rounded-none first:rounded-l-[7px] last:rounded-r-[7px] focus-visible:ring-2 focus-visible:ring-inset text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
               title={t.common.refresh}
               aria-label={t.common.refresh}
             >
@@ -714,7 +714,7 @@ export function Mt5Dashboard({
                       <Button
                         variant="ghost"
                         size="xs"
-                        className="h-full px-1.5 rounded-none font-mono text-micro text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50 gap-0.5"
+                        className="h-full px-1.5 rounded-none first:rounded-l-[7px] last:rounded-r-[7px] focus-visible:ring-2 focus-visible:ring-inset font-mono text-micro text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50 gap-0.5"
                         title={
                           isVi
                             ? "Chọn chu kỳ làm mới dữ liệu"

@@ -714,7 +714,7 @@ export function DeskShell({
               : isChat
                 ? "overflow-hidden p-1.5"
                 : isMacro
-                  ? "overflow-y-auto md:overflow-hidden p-1.5 scrollbar-thin"
+                  ? "overflow-hidden p-1.5"
                   : isPortfolio
                     ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
                     : isBlog

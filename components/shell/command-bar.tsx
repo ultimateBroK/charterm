@@ -128,7 +128,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.125rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
+        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -156,9 +156,9 @@ export function CommandBar({
               <Breadcrumb.Link
                 render={<NavAnchor to="/" />}
                 title={`${brand.name} · Terminal`}
-                className="inline-flex items-center justify-center gap-2 min-h-9 pointer-fine:min-h-6 min-w-9 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
+                className="inline-flex items-center justify-center gap-2 min-h-10 md:min-h-8 pointer-fine:min-h-6 min-w-10 md:min-w-8 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
-                <ProductLogo markClassName="size-[18px]" showName={false} />
+                <ProductLogo markClassName="size-[22px] md:size-[18px]" showName={false} />
                 <span className="font-semibold text-body tracking-tight hidden sm:inline">
                   {brand.name}
                 </span>
@@ -236,7 +236,7 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={tab.href} />}
                     className={cn(
-                      "relative h-7 pointer-fine:h-[26px] rounded-full px-2.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150",
+                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-3 text-[13px] md:text-caption font-medium touch-manipulation transition-[color,background-color] duration-150",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]"
@@ -347,9 +347,9 @@ export function CommandBar({
         </Button>
 
         {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
-        <div className={cn("inline-flex items-center h-7 pointer-fine:h-6 gap-0.5 rounded-full border border-border/80 shadow-[var(--btn-frosted-shadow)] p-0.5", FROSTED_GLASS_FILL)}>
+        <div className={cn("inline-flex items-center h-9 md:h-7 pointer-fine:h-6 gap-1 md:gap-0.5 rounded-full border border-border/80 shadow-[var(--btn-frosted-shadow)] px-1 md:p-0.5", FROSTED_GLASS_FILL)}>
           {!isChatHub && (
-            <ChatDrawer className="size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-3.5" />
+            <ChatDrawer className="size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-4 md:size-3.5" />
           )}
 
           {/* Quick Trading Sound Mute Toggle */}
@@ -380,7 +380,7 @@ export function CommandBar({
                   });
                 }}
                 className={cn(
-                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-150",
+                  "inline-flex size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-150",
                   soundEnabled
                     ? "text-foreground/85 hover:text-foreground"
                     : "text-muted-foreground/55 hover:text-foreground",
@@ -407,15 +407,15 @@ export function CommandBar({
               >
                 <IconMorph
                   active={soundEnabled}
-                  iconOn={<Volume2Icon className="size-3.5" aria-hidden="true" />}
-                  iconOff={<VolumeXIcon className="size-3.5" aria-hidden="true" />}
+                  iconOn={<Volume2Icon className="size-4 md:size-3.5" aria-hidden="true" />}
+                  iconOff={<VolumeXIcon className="size-4 md:size-3.5" aria-hidden="true" />}
                 />
               </Button>
             );
           })()}
 
           {/* Theme Toggle */}
-          <ThemeToggle className="size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-3.5" />
+          <ThemeToggle className="size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-4 md:size-3.5" />
 
           {/* Settings Sheet */}
           <SettingsSheet
@@ -430,7 +430,7 @@ export function CommandBar({
                 size="icon-xs"
                 aria-expanded={Boolean(settingsOpen)}
                 className={cn(
-                  "inline-flex size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-200",
+                  "inline-flex size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-200",
                   settingsOpen
                     ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong"
                     : "text-muted-foreground hover:text-foreground",
@@ -440,7 +440,7 @@ export function CommandBar({
               >
                 <Settings2Icon
                   className={cn(
-                    "size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                    "size-4 md:size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                     settingsOpen && "rotate-90",
                   )}
                   aria-hidden="true"

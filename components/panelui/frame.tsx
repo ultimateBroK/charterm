@@ -114,10 +114,10 @@ const frameVariants = tv({
       `group-data-[variant=inset]/frame:rounded-xl group-data-[variant=inset]/frame:text-popover-foreground ${FROSTED_INSET_PANEL_SURFACE}`,
       `group-data-[variant=band]/frame:rounded-xl ${FROSTED_PANEL_CARD}`,
     ],
-    row: 'flex w-full items-center gap-3 px-3.5 py-2.5 text-start',
+    row: 'flex w-full items-center gap-3 px-3.5 py-2.5 text-start first:rounded-t-[11px] last:rounded-b-[11px] group-data-[variant=default]/frame:last:rounded-b-[15px]',
     rowPressable: [
       'cursor-pointer outline-none transition-colors hover:bg-muted/60',
-      'focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      'focus-visible:z-10 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
     ],
     chevron: 'size-4 shrink-0 text-muted-foreground/70 rtl:-scale-x-100',
     media: 'flex shrink-0 items-center justify-center',

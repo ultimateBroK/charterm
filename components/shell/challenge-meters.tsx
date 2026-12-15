@@ -817,7 +817,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           </div>
 
           {/* 3. Unified Compact Flight Recorder Footer (Account Age + Discipline) */}
-          <div className="rounded-lg bg-muted/20 border border-border-subtle divide-y divide-border-subtle text-xs font-sans">
+          <div className="rounded-lg bg-muted/20 border border-border-subtle divide-y divide-border-subtle overflow-hidden text-xs font-sans">
             <div className="px-2 py-1.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">
                 <CalendarDaysIcon className="size-3.5 text-primary shrink-0" />

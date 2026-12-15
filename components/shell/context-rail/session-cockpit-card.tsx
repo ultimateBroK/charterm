@@ -427,7 +427,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone & Overlap Transponder Ledger */}
-              <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle text-xs">
+              <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle overflow-hidden text-xs">
                 <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                   <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
                     <ZapIcon className="size-3 text-warn shrink-0" />

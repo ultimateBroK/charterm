@@ -1148,8 +1148,15 @@ pre,
   [data-shell-chrome="status"] {
     display: none;
   }
+  [data-shell-chrome="mobile-nav"] [data-slot="navigation-menu-bar"] {
+    height: 2.375rem;
+  }
+  [data-shell-chrome="mobile-nav"] [data-slot="navigation-menu-label"],
   [data-shell-chrome="mobile-nav"] [data-mobile-nav-label="true"] {
     display: none;
+  }
+  [data-shell-chrome="mobile-nav"] [data-slot="navigation-menu-link"] {
+    height: 2.125rem;
   }
 }
 
@@ -1167,6 +1174,17 @@ pre,
   .text-\[11px\] {
     font-size: 12px;
     line-height: 1.35;
+  }
+
+  [data-shell-chrome="mobile-nav"] [data-slot="navigation-menu-label"] {
+    font-size: 10.5px;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+
+  [data-timeline-news-pill="true"] {
+    font-size: 10px;
+    line-height: 1;
   }
 }
 
