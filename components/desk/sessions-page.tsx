@@ -101,6 +101,7 @@ export function SessionsPage({
   const [focusSymbol, setFocusSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [inspectedMinute, setInspectedMinute] = useState<number | null>(null);
+  const [mobileView, setMobileView] = useState<"dial" | "map">("dial");
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>(
       `/api/desk/session?symbol=${encodeURIComponent(focusSymbol)}`,
@@ -379,7 +380,7 @@ export function SessionsPage({
       : null;
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-2.5">
+    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
       {showHeader ? (
         <PageHeader
           title={t.sessions.title}
@@ -429,10 +430,52 @@ export function SessionsPage({
           className="min-h-48"
         />
       ) : (
-        <div className="flex flex-col lg:grid lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)] lg:flex-1 lg:min-h-0 gap-3">
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden gap-2 md:gap-2.5">
+          {/* Mobile/Tablet View Switcher (< lg, Locked) */}
+          <div
+            role="tablist"
+            aria-label={isVi ? "Chế độ xem phiên" : "Session view mode"}
+            className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-muted/45 p-1 shrink-0 lg:hidden"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileView === "dial"}
+              onClick={() => setMobileView("dial")}
+              className={cn(
+                "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation",
+                mobileView === "dial"
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileView === "map"}
+              onClick={() => setMobileView("map")}
+              className={cn(
+                "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation",
+                mobileView === "map"
+                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {isVi ? "Bản đồ 24H" : "24H Session Map"}
+            </button>
+          </div>
+
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)] gap-2.5 md:gap-3">
           {/* LEFT FRAME: 24H Chronometer + ICT Regime */}
-          <Frame className="flex flex-col lg:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
-            <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+          <Frame
+            className={cn(
+              "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background",
+              mobileView === "dial" ? "flex" : "hidden lg:flex",
+            )}
+          >
+            <Frame.Header className="px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
@@ -454,9 +497,9 @@ export function SessionsPage({
               </div>
             </Frame.Header>
 
-            <div className="flex flex-1 flex-col justify-between lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
+            <div className="flex flex-1 flex-col justify-between min-h-0 overflow-y-auto scrollbar-thin">
               {/* Horological Orbital Dial */}
-              <div className="flex flex-1 items-center justify-center px-4 py-4">
+              <div className="flex flex-1 items-center justify-center px-3 py-2 sm:px-4 sm:py-4">
                 <SessionOrbitalDial
                   minuteOfDay={minuteOfDay}
                   inspectedMinute={inspectedMinute}
@@ -468,15 +511,15 @@ export function SessionsPage({
                   activeLabel={dialPrimaryLabel}
                   remainingMins={dialRemainingMins}
                   isVi={isVi}
-                  className="max-w-[268px] xl:max-w-[288px]"
+                  className="max-w-[224px] sm:max-w-[260px] lg:max-w-[268px] xl:max-w-[288px]"
                 />
               </div>
 
               {/* Rounded ICT Telemetry Cards */}
-              <div className="flex flex-col gap-2.5 border-t border-border/55 p-3.5 shrink-0">
+              <div className="flex flex-col gap-2 sm:gap-2.5 border-t border-border/55 p-2.5 sm:p-3.5 shrink-0">
                 <div
                   className={cn(
-                    "rounded-xl p-3.5 space-y-2.5",
+                    "rounded-xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5",
                     railSummary.activeKz || railSummary.sessionActive
                       ? FROSTED_PANEL_CARD_TINTED
                       : FROSTED_PANEL_SUBCARD,
@@ -580,10 +623,10 @@ export function SessionsPage({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                   <div
                     className={cn(
-                      "flex flex-col justify-between gap-1 rounded-xl p-3",
+                      "flex flex-col justify-between gap-1 rounded-xl p-2.5 sm:p-3",
                       FROSTED_PANEL_SUBCARD,
                     )}
                   >
@@ -612,7 +655,7 @@ export function SessionsPage({
 
                   <div
                     className={cn(
-                      "flex flex-col justify-between gap-1 rounded-xl p-3",
+                      "flex flex-col justify-between gap-1 rounded-xl p-2.5 sm:p-3",
                       FROSTED_PANEL_SUBCARD,
                     )}
                   >
@@ -638,8 +681,13 @@ export function SessionsPage({
           </Frame>
 
           {/* RIGHT FRAME: 24H Seismograph Map */}
-          <Frame className="flex flex-col lg:flex-1 min-h-[420px] lg:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
-            <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+          <Frame
+            className={cn(
+              "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background",
+              mobileView === "map" ? "flex" : "hidden lg:flex",
+            )}
+          >
+            <Frame.Header className="px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
@@ -720,6 +768,7 @@ export function SessionsPage({
               />
             </div>
           </Frame>
+        </div>
         </div>
       )}
     </div>

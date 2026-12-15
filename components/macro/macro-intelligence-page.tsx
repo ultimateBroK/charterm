@@ -107,7 +107,7 @@ export function MacroIntelligencePage() {
   }, [activeTab]);
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full md:overflow-hidden gap-2.5">
+    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
       <MacroPulseBar
         activeTab={activeTab}
         nowMs={nowMs}
@@ -128,7 +128,7 @@ export function MacroIntelligencePage() {
         <SubtabTransitionStage
           tabKey={activeTab}
           order={MACRO_TAB_ORDER}
-          className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden"
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
         >
           {activeTab === "sessions" && (
             <SessionsPage

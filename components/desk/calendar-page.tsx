@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
+import { FlameIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
 import {
   MacroCalendarDock,
@@ -10,6 +11,7 @@ import {
 import { useMacroCalendar } from "@/components/desk/use-macro-calendar";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Sheet } from "@/components/panelui/sheet";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -25,8 +27,10 @@ export function CalendarPage({
   refreshKey?: number;
   nowMs?: number | null;
 } = {}) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const cal = useMacroCalendar({ refreshKey, nowMs });
+  const [briefingOpen, setBriefingOpen] = useState(false);
 
   const scopes: { id: DeskCalendarScope; label: string }[] = [
     { id: "today", label: t.calendar.today },
@@ -36,7 +40,7 @@ export function CalendarPage({
   ];
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-2.5">
+    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
       {showHeader ? (
         <PageHeader
           title={t.calendar.title}
@@ -93,12 +97,36 @@ export function CalendarPage({
         />
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[348px_minmax(0,1fr)] xl:grid-cols-[376px_minmax(0,1fr)] md:flex-1 md:min-h-0 gap-3">
-        <aside className="lg:overflow-y-auto scrollbar-thin pr-0.5">
+      <div className="flex flex-col flex-1 min-h-0 lg:grid lg:grid-cols-[348px_minmax(0,1fr)] xl:grid-cols-[376px_minmax(0,1fr)] gap-2.5 md:gap-3">
+        <aside className="hidden lg:block lg:overflow-y-auto scrollbar-thin pr-0.5">
           <MacroCatalystSidebarSection cal={cal} />
         </aside>
-        <MacroCalendarDock cal={cal} />
+        <MacroCalendarDock
+          cal={cal}
+          headerActions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBriefingOpen(true)}
+              className="lg:hidden gap-1.5 rounded-xl px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
+            >
+              <FlameIcon className="size-3.5 text-primary" aria-hidden />
+              <span>{isVi ? "Tâm điểm" : "Briefing"}</span>
+            </Button>
+          }
+        />
       </div>
+
+      <Sheet side="bottom" open={briefingOpen} onOpenChange={setBriefingOpen}>
+        <Sheet.Content className="max-h-[82dvh] lg:hidden">
+          <Sheet.Header
+            title={isVi ? "Tâm điểm & Tóm tắt tin" : "Catalyst Briefing"}
+          />
+          <Sheet.Body className="pb-4">
+            <MacroCatalystSidebarSection cal={cal} />
+          </Sheet.Body>
+        </Sheet.Content>
+      </Sheet>
     </div>
   );
 }

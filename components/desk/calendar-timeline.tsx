@@ -434,7 +434,7 @@ function EventRow({
       className={cn(
         "group relative px-3.5 sm:px-4 py-2.5 transition-colors hover:bg-muted/25",
         e.status === "past" && !e.isNext && "opacity-75",
-        e.isNext && "bg-primary/[0.06] ring-1 ring-inset ring-primary/25",
+        e.isNext && "bg-primary/[0.06]",
         isHighUpcoming && !e.isNext && "bg-bear/[0.045] hover:bg-bear/[0.075]",
       )}
     >
@@ -1035,13 +1035,13 @@ export function CalendarTimeline({
   return (
     <div
       className={cn(
-        "flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden",
+        "flex flex-col flex-1 min-h-0 overflow-hidden",
         className,
       )}
     >
       {/* Top Context Bars (Day Filter / Past Events Collapse) */}
       {(activeDayKey !== "all" || pastEventCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-4 py-2 text-xs shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-3 sm:px-4 py-1.5 sm:py-2 text-xs shrink-0">
           {pastEventCount > 0 ? (
             <Button
               variant="ghost"
@@ -1079,16 +1079,13 @@ export function CalendarTimeline({
         </div>
       )}
 
-      {/* Single-Column Table Header */}
-      <div className="hidden md:grid grid-cols-1 shrink-0">
+      {/* Single-Column Table Header (Locked on sm+) */}
+      <div className="grid grid-cols-1 shrink-0">
         {renderColumnHeader(false)}
       </div>
 
       {/* Scrollable Timeline Viewport */}
-      <div className="flex flex-col md:flex-1 md:min-h-0 md:overflow-y-auto scrollbar-thin bg-background">
-        <div className="md:hidden">
-          {renderColumnHeader(false)}
-        </div>
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-y-auto scrollbar-thin bg-background">
         {visibleGroups.map(renderGroupMobile)}
 
         {recentPastHighlights.length > 0 ? (

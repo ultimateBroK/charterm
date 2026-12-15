@@ -510,12 +510,14 @@ function LiquidityCurveCanvas({
 
 function RibbonLane({
   label,
+  shortLabel,
   windows,
   kind,
   isClosed,
   baseDate,
 }: {
   label: string;
+  shortLabel?: string;
   windows: SessionWindow[];
   kind: "session" | "killzone";
   isClosed?: boolean;
@@ -566,15 +568,21 @@ function RibbonLane({
       )}
     >
       <div
-        className="shrink-0 border-r border-border/50 bg-background flex items-center px-3 select-none"
-        style={{ width: LEFT_GUTTER_W_PX }}
+        className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-          {label}
+          {shortLabel ? (
+            <>
+              <span className="sm:hidden">{shortLabel}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
         </span>
       </div>
 
-      <div className="relative flex-1 min-w-0">
+      <div data-timeline-track="true" className="relative flex-1 min-w-0">
 
       {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => {
         const lanePosClass = twoLanes
@@ -682,11 +690,11 @@ function MacroTicksLane({
   return (
     <div className="flex h-7 sm:h-8 border-b border-border/45 shrink-0">
       <div
-        className="shrink-0 border-r border-border/50 bg-background flex items-center px-3 select-none"
-        style={{ width: LEFT_GUTTER_W_PX }}
+        className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-          MACROS
+          <span className="sm:hidden">MAC</span>
+          <span className="hidden sm:inline">MACROS</span>
         </span>
       </div>
 
@@ -774,7 +782,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
   const [openPinId, setOpenPinId] = useState<string | null>(null);
 
   const { lanePins, laneCount } = useMemo(() => {
-    const minGapPct = 7.8;
+    const minGapPct = 15.5;
     const laneLastLeft = [-100, -100, -100];
     const packed = pins.map((pin) => {
       let chosen = -1;
@@ -810,8 +818,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
       )}
     >
       <div
-        className="shrink-0 border-r border-border/50 bg-background flex items-center px-3 select-none"
-        style={{ width: LEFT_GUTTER_W_PX }}
+        className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           NEWS
@@ -823,12 +830,12 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
       {lanePins.map(({ pin, lane }) => {
         const isHigh = pin.highestImpact === "high";
         const isOpen = openPinId === pin.id;
-        const alignRight = pin.leftPct > 72;
-        const alignLeft = pin.leftPct < 22;
+        const alignRight = pin.leftPct > 68;
+        const alignLeft = pin.leftPct < 26;
         const pinTransform =
-          pin.leftPct < 4
+          pin.leftPct < 10
             ? "translateX(0)"
-            : pin.leftPct > 96
+            : pin.leftPct > 90
               ? "translateX(-100%)"
               : "translateX(-50%)";
         const lanePosClass =
@@ -863,12 +870,13 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
               variant="outline"
               size="sm"
               shape="pill"
+              data-timeline-news-pill="true"
               onClick={() =>
                 setOpenPinId((curr) => (curr === pin.id ? null : pin.id))
               }
               aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
               className={cn(
-                "h-5 gap-1 px-2 py-0 text-[10.5px] font-mono font-bold leading-none whitespace-nowrap",
+                "h-5 gap-1 px-1.5 sm:px-2 py-0 text-[10px] sm:text-[10.5px] font-mono font-bold leading-none whitespace-nowrap",
                 isHigh
                   ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
                   : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
@@ -1021,8 +1029,7 @@ function HourAxis({
   return (
     <div className="relative flex bg-background select-none shrink-0 border-t border-border/50">
       <div
-        className="shrink-0 border-r border-border/50 flex items-center px-3 font-mono text-[10.5px] uppercase leading-tight"
-        style={{ width: LEFT_GUTTER_W_PX }}
+        className="w-(--tl-left) shrink-0 border-r border-border/50 flex items-center px-1.5 sm:px-3 font-mono text-[10.5px] uppercase leading-tight"
       >
         <span className="font-semibold text-primary">{LABEL_UTC7}</span>
       </div>
@@ -1088,8 +1095,7 @@ function HourAxis({
       {/* Right Y-axis corner */}
       {hasRightScale ? (
         <div
-          className="shrink-0 border-l border-border/50"
-          style={{ width: RIGHT_SCALE_W_PX }}
+          className="w-(--tl-right) shrink-0 border-l border-border/50"
         />
       ) : null}
     </div>
@@ -1116,8 +1122,7 @@ function RightLiquidityScale({
 
   return (
     <div
-      className="relative shrink-0 border-l border-border/50 bg-background select-none"
-      style={{ width: RIGHT_SCALE_W_PX }}
+      className="w-(--tl-right) relative shrink-0 border-l border-border/50 bg-background select-none"
     >
       {GRID_CROSS_LEVELS.map((lvl) => (
         <span
@@ -1201,7 +1206,7 @@ export function SessionTimeline({
   const nowPct = (minuteOfDay / 1440) * 100;
   const nowUtc7Min = shiftMin(minuteOfDay, 7);
   const needleTranslate =
-    nowPct < 8 ? "translate-x-0" : nowPct > 92 ? "-translate-x-full" : "-translate-x-1/2";
+    nowPct < 10 ? "translate-x-0" : nowPct > 90 ? "-translate-x-full" : "-translate-x-1/2";
   const inspectPct = isPinned ? (inspectedMinute / 1440) * 100 : null;
   const hoverPct = isHovering ? (hoverMinute / 1440) * 100 : null;
 
@@ -1213,10 +1218,20 @@ export function SessionTimeline({
   const resolveMinuteFromClientX = (clientX: number, snapStep: number): number | null => {
     const el = plotRef.current;
     if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    const scaleW = showLiquidityCurve ? RIGHT_SCALE_W_PX : 0;
-    const trackW = rect.width - LEFT_GUTTER_W_PX - scaleW;
-    const x = clientX - rect.left - LEFT_GUTTER_W_PX;
+    const trackEl = el.querySelector<HTMLElement>('[data-timeline-track="true"]');
+    let trackLeft: number;
+    let trackW: number;
+    if (trackEl) {
+      const trackRect = trackEl.getBoundingClientRect();
+      trackLeft = trackRect.left;
+      trackW = trackRect.width;
+    } else {
+      const rect = el.getBoundingClientRect();
+      const scaleW = showLiquidityCurve ? RIGHT_SCALE_W_PX : 0;
+      trackLeft = rect.left + LEFT_GUTTER_W_PX;
+      trackW = rect.width - LEFT_GUTTER_W_PX - scaleW;
+    }
+    const x = clientX - trackLeft;
     if (x < 0 || x > trackW || trackW <= 0) return null;
     const raw = Math.round(((x / trackW) * 1440) / snapStep) * snapStep;
     return clampMinute(raw);
@@ -1241,7 +1256,12 @@ export function SessionTimeline({
   };
 
   return (
-    <div className={cn("flex flex-col flex-1 min-h-0 bg-background", className)}>
+    <div
+      className={cn(
+        "flex flex-col flex-1 min-h-0 bg-background [--tl-left:3.25rem] sm:[--tl-left:6rem] [--tl-right:2.375rem] sm:[--tl-right:3rem]",
+        className,
+      )}
+    >
       {/* Docked Telemetry HUD Strip (never obscures the 100% liquidity curve or PEAK badge) */}
       <FloatingCanvasHud
         snapshot={hudSnapshot}
@@ -1269,8 +1289,8 @@ export function SessionTimeline({
         <div
           className="pointer-events-none absolute inset-y-0 z-10"
           style={{
-            left: LEFT_GUTTER_W_PX,
-            right: showLiquidityCurve ? RIGHT_SCALE_W_PX : 0,
+            left: "var(--tl-left)",
+            right: showLiquidityCurve ? "var(--tl-right)" : "0px",
           }}
         >
           {MINOR_HOURS.map((h) => {
@@ -1344,11 +1364,11 @@ export function SessionTimeline({
         {showLiquidityCurve ? (
           <div className="flex flex-1 min-h-[96px] sm:min-h-[110px] border-b border-border/50">
             <div
-              className="shrink-0 border-r border-border/50 bg-background flex items-end px-3 pb-2 select-none"
-              style={{ width: LEFT_GUTTER_W_PX }}
+              className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-end px-1.5 sm:px-3 pb-2 select-none"
             >
               <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-                {isVi ? "Liq 24H" : "24H Liq"}
+                <span className="sm:hidden">Liq</span>
+                <span className="hidden sm:inline">{isVi ? "Liq 24H" : "24H Liq"}</span>
               </span>
             </div>
             <LiquidityCurveCanvas
@@ -1375,6 +1395,7 @@ export function SessionTimeline({
           <div className="flex-1 min-w-0 flex flex-col">
             <RibbonLane
               label={isVi ? "Phiên" : "Sessions"}
+              shortLabel={isVi ? "Phiên" : "Sess"}
               windows={FOREX_SESSIONS}
               kind="session"
               isClosed={isClosed}
@@ -1382,6 +1403,7 @@ export function SessionTimeline({
             />
             <RibbonLane
               label="Killzone"
+              shortLabel="KZ"
               windows={ICT_KILLZONES}
               kind="killzone"
               isClosed={isClosed}
@@ -1397,8 +1419,7 @@ export function SessionTimeline({
           {showLiquidityCurve ? (
             <div
               aria-hidden
-              className="shrink-0 border-l border-border/50 bg-background"
-              style={{ width: RIGHT_SCALE_W_PX }}
+              className="w-(--tl-right) shrink-0 border-l border-border/50 bg-background"
             />
           ) : null}
         </div>

@@ -138,7 +138,7 @@ export function CorrelationPage({
   const chatQ = `market_compare mode correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
 
   return (
-    <div className="flex flex-col md:flex-1 md:min-h-0 md:h-full gap-2.5">
+    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
       {showHeader ? (
         <PageHeader
           title={t.correlation.title}
@@ -190,9 +190,9 @@ export function CorrelationPage({
         />
       ) : null}
 
-      {/* OBSERVATORY CONTROL FRAME */}
+      {/* OBSERVATORY CONTROL FRAME (Locked) */}
       <Frame className="rounded-2xl shrink-0 bg-background dark:bg-background">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-4 sm:py-2.5">
           {/* Left: Basket Presets */}
           <ButtonGroup
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
@@ -200,7 +200,7 @@ export function CorrelationPage({
           >
             <ButtonGroup.Text
               size="sm"
-              className="px-2.5 text-xs font-semibold uppercase tracking-wider"
+              className="px-2 sm:px-2.5 text-xs font-semibold uppercase tracking-wider shrink-0"
             >
               {isVi ? "Rổ" : "Basket"}
             </ButtonGroup.Text>
@@ -218,7 +218,7 @@ export function CorrelationPage({
                   size="sm"
                   aria-pressed={isMatch}
                   onClick={() => setPicked(validPreset)}
-                  className="px-2.5 text-xs font-semibold touch-manipulation"
+                  className="px-2 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
                 </Button>
@@ -227,8 +227,8 @@ export function CorrelationPage({
           </ButtonGroup>
 
           {/* Right: Timeframe + Lookback + Pair Picker Popover */}
-          <div className="flex flex-wrap items-center gap-2">
-            <ButtonGroup aria-label={t.common.timeframe}>
+          <div className="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
+            <ButtonGroup aria-label={t.common.timeframe} className="shrink-0">
               {TIMEFRAMES.map((tf) => {
                 const active = timeframe === tf;
                 return (
@@ -238,7 +238,7 @@ export function CorrelationPage({
                     size="sm"
                     aria-pressed={active}
                     onClick={() => setTimeframe(tf)}
-                    className="px-2.5 font-mono text-xs font-semibold uppercase touch-manipulation"
+                    className="px-2 sm:px-2.5 font-mono text-xs font-semibold uppercase touch-manipulation"
                   >
                     {tf}
                   </Button>
@@ -246,6 +246,7 @@ export function CorrelationPage({
               })}
             </ButtonGroup>
 
+            <div className="flex items-center gap-1.5 shrink-0">
             <select
               aria-label={t.correlation.lookbackLabel}
               value={lookbackDays}
@@ -254,7 +255,7 @@ export function CorrelationPage({
                   Number(e.target.value) as (typeof LOOKBACK_OPTIONS)[number],
                 )
               }
-              className="h-8 rounded-xl border border-border bg-card/75 px-3 font-mono text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
+              className="h-8 rounded-xl border border-border bg-card/75 px-2.5 sm:px-3 font-mono text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
             >
               {LOOKBACK_OPTIONS.map((days) => (
                 <option key={days} value={days}>
@@ -363,12 +364,13 @@ export function CorrelationPage({
                 </div>
               </PopoverContent>
             </Popover>
+            </div>
           </div>
         </div>
       </Frame>
 
-      {/* Matrix Hero Content */}
-      <div className="flex flex-col flex-1 min-h-0">
+      {/* Scrollable Matrix + Inspector Content */}
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-hidden scrollbar-thin pb-1 md:pb-0">
         {picked.length < 2 ? (
           <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
             <EmptyState
@@ -405,7 +407,7 @@ export function CorrelationPage({
             to={data.to}
             lookbackDays={lookbackDays}
             todayEvents={todayEvents}
-            className="max-w-none flex-1 min-h-0"
+            className="max-w-none md:flex-1 md:min-h-0"
           />
         ) : null}
       </div>

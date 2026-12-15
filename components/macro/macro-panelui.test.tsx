@@ -185,4 +185,82 @@ describe("Macro hub PanelUI & readability guards", () => {
     expect(calendarSrc).toContain("md:overflow-y-auto");
     expect(calendarSrc).not.toContain("buildAgendaColumns");
   });
+
+  it("enforces compact MobileBottomNav dock and locked-vs-scrollable boundaries across Macro views", () => {
+    const railNavSrc = readFileSync(
+      join(process.cwd(), "components/shell/rail-nav.tsx"),
+      "utf8",
+    );
+    expect(railNavSrc).toContain("h-12 w-full justify-between gap-0 rounded-[18px] p-[2px]");
+    expect(railNavSrc).toContain("h-11 gap-[2px] rounded-[15px]");
+
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain('isMacro\n                  ? "overflow-hidden p-1.5"');
+
+    const macroPageSrc = readFileSync(
+      join(process.cwd(), "components/macro/macro-intelligence-page.tsx"),
+      "utf8",
+    );
+    expect(macroPageSrc).toContain("flex flex-col flex-1 min-h-0 h-full overflow-hidden");
+
+    const calendarPageSrc = readFileSync(
+      join(process.cwd(), "components/desk/calendar-page.tsx"),
+      "utf8",
+    );
+    expect(calendarPageSrc).toContain("hidden lg:block lg:overflow-y-auto");
+    expect(calendarPageSrc).toContain('<Sheet side="bottom"');
+
+    const calendarTimelineSrc = readFileSync(
+      join(process.cwd(), "components/desk/calendar-timeline.tsx"),
+      "utf8",
+    );
+    expect(calendarTimelineSrc).toContain("flex flex-col flex-1 min-h-0 overflow-y-auto");
+
+    const sessionTimelineSrc = readFileSync(
+      join(process.cwd(), "components/desk/session-timeline.tsx"),
+      "utf8",
+    );
+    expect(sessionTimelineSrc).toContain("[--tl-left:3.25rem]");
+    expect(sessionTimelineSrc).toContain('data-timeline-track="true"');
+
+    const sessionsPageSrc = readFileSync(
+      join(process.cwd(), "components/desk/sessions-page.tsx"),
+      "utf8",
+    );
+    expect(sessionsPageSrc).toContain('role="tablist"');
+    expect(sessionsPageSrc).toContain("lg:hidden");
+
+    const correlationPageSrc = readFileSync(
+      join(process.cwd(), "components/desk/correlation-page.tsx"),
+      "utf8",
+    );
+    expect(correlationPageSrc).toContain("flex flex-col flex-1 min-h-0 h-full overflow-hidden");
+    expect(correlationPageSrc).toContain("flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-hidden");
+    expect(correlationPageSrc).toContain('className="max-w-none md:flex-1 md:min-h-0"');
+  });
+
+  it("prevents square border/ring clipping inside rounded list and frame containers", () => {
+    const corrPanelSrc = readFileSync(
+      join(process.cwd(), "components/desk/correlation-panel.tsx"),
+      "utf8",
+    );
+    expect(corrPanelSrc).not.toContain('ring-1 ring-inset ring-foreground/60');
+    expect(corrPanelSrc).not.toContain('variant={active ? "secondary" : "ghost"}');
+    expect(corrPanelSrc).toContain("first:rounded-t-[11px] last:rounded-b-[11px]");
+
+    const frameSrc = readFileSync(
+      join(process.cwd(), "components/panelui/frame.tsx"),
+      "utf8",
+    );
+    expect(frameSrc).toContain("first:rounded-t-[11px] last:rounded-b-[11px]");
+
+    const calTimelineSrc = readFileSync(
+      join(process.cwd(), "components/desk/calendar-timeline.tsx"),
+      "utf8",
+    );
+    expect(calTimelineSrc).not.toContain("ring-1 ring-inset ring-primary/25");
+  });
 });

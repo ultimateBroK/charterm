@@ -448,9 +448,9 @@ export function MacroCalendarDock({
         className,
       )}
     >
-      {/* Clean PanelUI Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-card/60 dark:bg-card/55 px-4 py-2.5 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Clean PanelUI Filter Toolbar (Locked) */}
+      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 bg-card/60 dark:bg-card/55 px-2.5 py-2 sm:px-4 sm:py-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
           <ButtonGroup aria-label={t.calendar.window} className="shrink-0">
             {scopes.map((s) => {
               const active = effectiveScope === s.id;
@@ -466,7 +466,7 @@ export function MacroCalendarDock({
                     setScope(s.id);
                     setSelectedDay("all");
                   }}
-                  className="px-2.5 text-xs font-semibold"
+                  className="px-2 sm:px-2.5 text-xs font-semibold touch-manipulation"
                 >
                   {s.label}
                 </Button>
@@ -496,7 +496,7 @@ export function MacroCalendarDock({
                   ? t.calendar.thisWeek
                   : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
               }
-              className="px-2.5 font-mono text-xs font-semibold tabular-nums"
+              className="px-2 sm:px-2.5 font-mono text-xs font-semibold tabular-nums"
             >
               {weekOffset === 0
                 ? weekRangeLabel || t.calendar.thisWeek
@@ -515,7 +515,7 @@ export function MacroCalendarDock({
           </ButtonGroup>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
           <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0">
             {(
               [
@@ -530,7 +530,7 @@ export function MacroCalendarDock({
                 size="sm"
                 aria-pressed={impacts.has(opt.id)}
                 onClick={() => toggleImpact(opt.id)}
-                className="gap-1.5 px-2.5 text-xs font-semibold"
+                className="gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-xs font-semibold touch-manipulation"
               >
                 <span className={cn("size-2 rounded-full shrink-0", opt.dot)} />
                 <span>{opt.label}</span>
@@ -553,32 +553,33 @@ export function MacroCalendarDock({
             ))}
           </ButtonGroup>
 
-          <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={t.calendar.currencyFilter}
-                  className={cn(
-                    "gap-1.5 rounded-xl px-3 text-xs font-semibold shrink-0",
-                    activeExtraCount > 0 && "border-primary/45 text-primary",
-                  )}
-                >
-                  <SlidersHorizontalIcon className="size-3.5" />
-                  <span>{isVi ? "Bộ lọc" : "Filters"}</span>
-                  <Badge
-                    variant={activeExtraCount > 0 ? "info" : "secondary"}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="outline"
                     size="sm"
-                    className="rounded-full font-mono"
+                    aria-label={t.calendar.currencyFilter}
+                    className={cn(
+                      "gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation",
+                      activeExtraCount > 0 && "border-primary/45 text-primary",
+                    )}
                   >
-                    {sessionFilter !== "all"
-                      ? `${sessionFilter.toUpperCase()} · ${ccySelected.size}`
-                      : `${ccySelected.size}/${currencies.length}`}
-                  </Badge>
-                </Button>
-              }
-            />
+                    <SlidersHorizontalIcon className="size-3.5" />
+                    <span className="hidden sm:inline">{isVi ? "Bộ lọc" : "Filters"}</span>
+                    <Badge
+                      variant={activeExtraCount > 0 ? "info" : "secondary"}
+                      size="sm"
+                      className="rounded-full font-mono"
+                    >
+                      {sessionFilter !== "all"
+                        ? `${sessionFilter.toUpperCase()} · ${ccySelected.size}`
+                        : `${ccySelected.size}/${currencies.length}`}
+                    </Badge>
+                  </Button>
+                }
+              />
             <PopoverContent align="end" className="w-72 p-3.5 space-y-3">
               <div className="space-y-2 sm:hidden">
                 <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -715,18 +716,20 @@ export function MacroCalendarDock({
             variant="outline"
             size="sm"
             onClick={() => setWeekDialogOpen(true)}
-            className="gap-1.5 rounded-xl px-3 text-xs font-semibold shrink-0"
+            aria-label={isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
+            className="gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
           >
             <CalendarDaysIcon className="size-3.5" />
             <span className="hidden sm:inline">{isVi ? "Mật độ" : "Density"}</span>
           </Button>
 
           {headerActions}
+          </div>
         </div>
       </div>
 
-      {/* Rounded 7-Day Volatility Rhythm Strip */}
-      <div className="border-b border-border/50 bg-background px-4 py-2.5 shrink-0">
+      {/* Rounded 7-Day Volatility Rhythm Strip (Locked) */}
+      <div className="border-b border-border/50 bg-background px-2.5 py-1.5 sm:px-4 sm:py-2.5 shrink-0">
         <div className="flex items-stretch gap-2 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-2">
           {weekStrip.map((d) => {
             const active = selectedDay === d.key;
@@ -813,8 +816,8 @@ export function MacroCalendarDock({
         />
       </div>
 
-      {/* Status Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-background px-4 py-2 text-xs shrink-0">
+      {/* Status Footer (Locked) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-background px-3 py-1.5 sm:px-4 sm:py-2 text-xs shrink-0">
         <span className="inline-flex items-baseline gap-1.5 font-mono tabular-nums text-muted-foreground">
           <RollingNumber value={displayEvents.length} className="font-semibold text-foreground" />
           <span>{isVi ? "sự kiện" : "events"}</span>

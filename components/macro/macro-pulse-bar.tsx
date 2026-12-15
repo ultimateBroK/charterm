@@ -362,53 +362,33 @@ export function MacroPulseBar({
         ) : null}
       </div>
 
-      {/* Mobile Compact 2-Row Card (< md) */}
-      <div className="flex flex-col md:hidden divide-y divide-border/50">
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex items-baseline gap-1 shrink-0">
-              <span className="font-mono text-sm font-semibold tracking-tight tabular-nums text-foreground">
-                <TimeFlow time={clock.utc7} duration={280} />
-              </span>
-              <span className="font-mono text-[11px] font-semibold uppercase text-primary">
-                {LABEL_UTC7}
-              </span>
-            </div>
-            <Badge
-              variant={
-                isClosed
-                  ? "warning"
-                  : ictState.sessions.length > 0
-                    ? "success"
-                    : "outline"
-              }
-              size="md"
-              dot={!isClosed && ictState.sessions.length > 0 ? "pulse" : true}
-              className="rounded-full truncate"
-            >
-              {isClosed ? t.sessions.marketClosed : mobileSessionSummary}
-            </Badge>
-          </div>
-
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            aria-label={t.common.refresh}
-            title={t.common.refresh}
+      {/* Mobile Compact Single-Row Locked Pulse Strip (< md) */}
+      <div className="flex items-center justify-between gap-1.5 md:hidden min-h-[42px] px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="font-mono text-xs font-semibold tracking-tight tabular-nums text-foreground">
+            <TimeFlow time={clock.utc7} duration={280} />
+          </span>
+          <Badge
+            variant={
+              isClosed
+                ? "warning"
+                : ictState.sessions.length > 0
+                  ? "success"
+                  : "outline"
+            }
+            size="sm"
+            dot={!isClosed && ictState.sessions.length > 0 ? "pulse" : true}
+            className="rounded-full shrink-0"
           >
-            <RefreshCwIcon
-              className={cn("size-4", isRefreshing && "animate-spin")}
-            />
-          </Button>
+            {isClosed ? (isVi ? "Đóng" : "Closed") : mobileSessionSummary}
+          </Badge>
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
           {activeTab === "calendar" ? (
             <div
               className={cn(
-                "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs min-w-0 flex-1",
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs min-w-0 flex-1",
                 hazardToneClass,
               )}
             >
@@ -417,7 +397,7 @@ export function MacroPulseBar({
               ) : (
                 <CalendarIcon className="size-3.5 shrink-0 opacity-75" />
               )}
-              <span className="truncate">
+              <span className="truncate font-medium">
                 {hazardState.kind === "hazard" && hazardState.event
                   ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
                   : hazardState.kind === "upcoming" && hazardState.event
@@ -432,7 +412,7 @@ export function MacroPulseBar({
               to="/macro"
               search={{ tab: "calendar" }}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs min-w-0 flex-1",
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs min-w-0 flex-1",
                 hazardToneClass,
               )}
             >
@@ -441,7 +421,7 @@ export function MacroPulseBar({
               ) : (
                 <CalendarIcon className="size-3.5 shrink-0 opacity-75" />
               )}
-              <span className="truncate">
+              <span className="truncate font-medium">
                 {hazardState.kind === "hazard" && hazardState.event
                   ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
                   : hazardState.kind === "upcoming" && hazardState.event
@@ -456,16 +436,35 @@ export function MacroPulseBar({
           {highTodayCount > 0 ? (
             <Badge
               variant="secondary"
-              size="md"
-              className="gap-1.5 rounded-full font-mono shrink-0"
+              size="sm"
+              title={
+                isVi
+                  ? `${highTodayCount} tin tác động mạnh hôm nay`
+                  : `${highTodayCount} high-impact events today`
+              }
+              className="gap-1 rounded-full px-1.5 font-mono shrink-0"
             >
               <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
               <RollingNumber value={highTodayCount} />
-              <span className="font-sans text-[11px] font-medium">
+              <span className="sr-only sm:not-sr-only font-sans text-[11px] font-medium">
                 {isVi ? "tin mạnh" : "high"}
               </span>
             </Badge>
           ) : null}
+
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label={t.common.refresh}
+            title={t.common.refresh}
+            className="size-8 rounded-lg shrink-0 touch-manipulation"
+          >
+            <RefreshCwIcon
+              className={cn("size-3.5", isRefreshing && "animate-spin")}
+            />
+          </Button>
         </div>
       </div>
     </Frame>

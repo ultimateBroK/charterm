@@ -784,14 +784,14 @@ export function CorrelationPanel({
     return (
       <div
         className={cn(
-          "grid w-full grid-cols-1 md:flex-1 md:min-h-0 md:grid-cols-[minmax(0,1fr)_356px] xl:grid-cols-[minmax(0,1fr)_384px] gap-3",
+          "grid w-full grid-cols-1 md:flex-1 md:min-h-0 md:grid-cols-[minmax(0,1fr)_356px] xl:grid-cols-[minmax(0,1fr)_384px] gap-2.5 md:gap-3",
           className,
         )}
         data-slot="forex-correlation"
         data-variant={variant}
       >
         {/* LEFT HERO FRAME: Sculpted Matrix + Basket Telemetry Cards */}
-        <Frame className="flex flex-col md:min-h-0 justify-between rounded-2xl overflow-hidden bg-background dark:bg-background">
+        <Frame className="flex flex-col shrink-0 md:shrink md:min-h-0 justify-between rounded-2xl overflow-hidden bg-background dark:bg-background">
           <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -870,7 +870,7 @@ export function CorrelationPanel({
                 {renderDesktopMatrix(false)}
               </div>
             ) : (
-              <div className="flex flex-col divide-y divide-border/45 rounded-xl border border-border/60 overflow-hidden">
+              <div className="flex flex-col divide-y divide-border/45 rounded-xl border border-border/60 bg-card/35 overflow-hidden">
                 {allRanked.map((p) => {
                   const r = p.pearson!;
                   const pos = r >= 0;
@@ -882,10 +882,10 @@ export function CorrelationPanel({
                       (effectiveSelected.a === p.b &&
                         effectiveSelected.b === p.a));
                   return (
-                    <Button
+                    <button
+                      type="button"
                       key={`${p.a}-${p.b}`}
-                      variant={active ? "secondary" : "ghost"}
-                      fullWidth
+                      aria-pressed={active}
                       onClick={() =>
                         setSelectedPair({
                           a: p.a,
@@ -896,10 +896,25 @@ export function CorrelationPanel({
                         })
                       }
                       className={cn(
-                        "h-auto justify-start gap-3 px-3.5 py-2.5 rounded-none font-mono tabular-nums",
-                        active && "ring-1 ring-inset ring-foreground/60",
+                        "relative flex w-full items-center justify-start gap-3 px-3.5 py-2.5 text-left font-mono tabular-nums cursor-pointer outline-none touch-manipulation transition-colors",
+                        "first:rounded-t-[11px] last:rounded-b-[11px]",
+                        "focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        active
+                          ? pos
+                            ? "bg-bull/[0.08] font-semibold"
+                            : "bg-bear/[0.08] font-semibold"
+                          : "hover:bg-muted/35",
                       )}
                     >
+                      {active ? (
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full",
+                            pos ? "bg-bull" : "bg-bear",
+                          )}
+                        />
+                      ) : null}
                       <span className="w-36 truncate text-left text-[13px] font-semibold text-foreground">
                         {p.a}/{p.b}
                       </span>
@@ -926,7 +941,7 @@ export function CorrelationPanel({
                         {pos ? "+" : ""}
                         {r.toFixed(2)}
                       </span>
-                    </Button>
+                    </button>
                   );
                 })}
               </div>
@@ -939,10 +954,10 @@ export function CorrelationPanel({
           </div>
 
           {/* Rounded Basket Risk Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 px-4 pb-3 pt-1 shrink-0">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 pb-2.5 sm:px-4 sm:pb-3 pt-1 shrink-0">
             <div
               className={cn(
-                "flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5",
+                "col-span-2 sm:col-span-1 flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5",
                 FROSTED_PANEL_SUBCARD,
               )}
             >
@@ -1050,7 +1065,7 @@ export function CorrelationPanel({
         </Frame>
 
         {/* RIGHT INSPECTOR FRAME (Phase Coupling Console + Bipolar Spectrum) */}
-        <Frame className="flex flex-col md:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
+        <Frame className="flex flex-col shrink-0 md:shrink md:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
           {effectiveSelected ? (
             <>
               <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
@@ -1088,7 +1103,7 @@ export function CorrelationPanel({
                 </div>
               </Frame.Header>
 
-              <div className="flex flex-1 flex-col gap-3 min-h-0 overflow-y-auto scrollbar-thin p-3.5">
+              <div className="flex flex-1 flex-col gap-3 md:min-h-0 md:overflow-y-auto scrollbar-thin p-3 sm:p-3.5">
                 {/* Card 1: 180° Phase Coupling Arc Gauge + Strength & Samples */}
                 <div className={cn("rounded-xl p-3.5 space-y-3 shrink-0", FROSTED_PANEL_SUBCARD)}>
                   <PhaseArcGauge
@@ -1308,14 +1323,25 @@ export function CorrelationPanel({
                               })
                             }
                             className={cn(
-                              "w-full flex flex-col gap-1.5 px-3.5 py-2.5 font-mono tabular-nums text-left transition-colors border-l-2",
+                              "relative w-full flex flex-col gap-1.5 px-3.5 py-2.5 font-mono tabular-nums text-left transition-colors outline-none cursor-pointer",
+                              "first:rounded-t-[11px] last:rounded-b-[11px]",
+                              "focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                               active
                                 ? pos
-                                  ? "border-l-bull bg-bull/[0.08]"
-                                  : "border-l-bear bg-bear/[0.08]"
-                                : "border-l-transparent hover:bg-muted/35",
+                                  ? "bg-bull/[0.08]"
+                                  : "bg-bear/[0.08]"
+                                : "hover:bg-muted/35",
                             )}
                           >
+                            {active ? (
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full",
+                                  pos ? "bg-bull" : "bg-bear",
+                                )}
+                              />
+                            ) : null}
                             <div className="flex items-center justify-between gap-2 w-full">
                               <span className="text-xs font-semibold truncate text-foreground">
                                 {p.a}
