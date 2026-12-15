@@ -4,6 +4,7 @@ import {
   aggregateTick,
   aggregateM1Bar,
   getBucketTimes,
+  isCanonicalSessionBar,
   normalizeTimeframe,
   fillCandleGaps,
   type LiveCandle,
@@ -746,5 +747,72 @@ describe("candle-aggregator", () => {
       expect(res[1]!.high).toBe(3762.08);
       expect(res[1]!.close).toBe(3762.08);
     });
+  });
+});
+
+describe("getBucketTimes with Propr source", () => {
+  // 2026-12-14 14:10:00Z: NY winter grid puts h4 at 14:00Z, Hyperliquid at 12:00Z.
+  const ts = Date.UTC(2026, 11, 14, 14, 10, 0);
+
+  it("uses the plain UTC grid for TradFi-style perps when source is propr", () => {
+    expect(getBucketTimes(ts, "h4", "XYZ100", "propr").bucketMs).toBe(Date.UTC(2026, 11, 14, 12));
+    expect(getBucketTimes(ts, "h4", "XYZ100", "propr-ws").bucketMs).toBe(Date.UTC(2026, 11, 14, 12));
+    expect(getBucketTimes(ts, "d1", "XYZ100", "propr").bucketMs).toBe(Date.UTC(2026, 11, 14, 0));
+  });
+
+  it("keeps the NY session grid for other sources", () => {
+    expect(getBucketTimes(ts, "h4", "XYZ100").bucketMs).toBe(Date.UTC(2026, 11, 14, 14));
+    expect(getBucketTimes(ts, "h4", "XYZ100", "mt5").bucketMs).toBe(Date.UTC(2026, 11, 14, 14));
+  });
+
+  it("treats UTC-grid bars as canonical for Propr and preserves propr-ws live candles on weekends & daily breaks", () => {
+    const utcH4 = Date.UTC(2026, 11, 14, 12, 0, 0);
+    const nyH4 = Date.UTC(2026, 11, 14, 14, 0, 0);
+    expect(isCanonicalSessionBar(utcH4, "h4", "XYZ100", "propr")).toBe(true);
+    expect(isCanonicalSessionBar(nyH4, "h4", "XYZ100", "propr")).toBe(false);
+
+    // Saturday 12:00 UTC + Monday CME daily maintenance break 22:15 UTC (17:15 NY)
+    const satSec = Math.floor(Date.UTC(2026, 11, 12, 12, 0, 0) / 1000);
+    const cmeBreakSec = Math.floor(Date.UTC(2026, 11, 14, 22, 15, 0) / 1000);
+    const base: TradingCandle[] = [
+      { time: satSec - 14400, open: 26300, high: 26350, low: 26280, close: 26340, volume: 100 },
+    ];
+    const proprSat: LiveCandle = {
+      symbol: "XYZ100",
+      timeframe: "h4",
+      time: satSec,
+      open: 26340,
+      high: 26365,
+      low: 26330,
+      close: 26359,
+      volume: 330,
+      isClosed: false,
+      timestamp: satSec * 1000 + 60_000,
+      source: "propr-ws",
+    };
+    const satRes = fillCandleGaps(base, proprSat, "h4");
+    expect(satRes.length).toBe(2);
+    expect(satRes[1]!.close).toBe(26359);
+
+    const proprBreak: LiveCandle = {
+      symbol: "XYZ100",
+      timeframe: "m5",
+      time: cmeBreakSec,
+      open: 26540,
+      high: 26552,
+      low: 26535,
+      close: 26548.5,
+      volume: 42,
+      isClosed: false,
+      timestamp: cmeBreakSec * 1000 + 10_000,
+      source: "propr-ws",
+    };
+    const breakRes = fillCandleGaps(
+      [{ time: cmeBreakSec - 300, open: 26530, high: 26542, low: 26525, close: 26540, volume: 20 }],
+      proprBreak,
+      "m5",
+    );
+    expect(breakRes.length).toBe(2);
+    expect(breakRes[1]!.close).toBe(26548.5);
   });
 });

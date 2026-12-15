@@ -313,7 +313,7 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
   }
 
   // 4. US Indices: CME Globex (23/5)
-  if (resolved === "NAS100" || resolved === "US30" || resolved === "US500") {
+  if (resolved === "NAS100" || resolved === "XYZ100" || resolved === "US30" || resolved === "US500") {
     return {
       symbol: resolved,
       assetClass: "indices_us",

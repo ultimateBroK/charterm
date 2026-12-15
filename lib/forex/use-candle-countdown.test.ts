@@ -76,4 +76,11 @@ describe("use-candle-countdown", () => {
       getCandleRemainingSeconds("h1", "XAUUSD", saturday, { ignoreHolidayClosed: true }),
     ).toBe(0);
   });
+
+  it("counts down to the Hyperliquid UTC h4 close when source is propr", () => {
+    // 14:36:03Z -> UTC grid closes at 16:00Z (1h23m57s); NY grid would wrongly say 3h23m57s.
+    const at = Date.UTC(2026, 11, 14, 14, 36, 3);
+    expect(getCandleRemainingSeconds("h4", "XYZ100", at, { source: "propr" })).toBe(5037);
+    expect(getCandleRemainingSeconds("h4", "XYZ100", at, { source: "mt5" })).toBe(12237);
+  });
 });

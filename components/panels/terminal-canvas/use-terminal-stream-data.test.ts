@@ -217,4 +217,59 @@ describe("use-terminal-stream-data candle continuity", () => {
     expect(r2.reachedCap).toBe(true);
     expect(r2.merged.map((c) => c.time)).toEqual([940, 1000, 1060, 1120]);
   });
+
+  it("prefers UTC-grid H4 bars for Propr XYZ100 and keeps weekend ProprWs live updates", () => {
+    const utc12 = Math.floor(Date.UTC(2026, 11, 14, 12, 0, 0) / 1000);
+    const ny14 = Math.floor(Date.UTC(2026, 11, 14, 14, 0, 0) / 1000);
+    // If a stale NY-grid 14:00Z bar ever appears after a Propr 12:00Z UTC bar, keep 12:00Z
+    const deduped = normalizeBaseCandles(
+      [
+        { time: utc12, open: 26342, high: 26685, low: 26268, close: 26599.5 },
+        { time: ny14, open: 26358, high: 26704, low: 26055, close: 26125.12 },
+      ],
+      "h4",
+      "XYZ100",
+      ny14 + 3600,
+      "propr",
+    );
+    expect(deduped.length).toBe(1);
+    expect(deduped[0]!.time).toBe(utc12);
+    expect(deduped[0]!.close).toBe(26599.5);
+
+    // Weekend ProprWs tick for XYZ100 must reconcile cleanly
+    const satSec = Math.floor(Date.UTC(2026, 11, 12, 16, 0, 0) / 1000);
+    const buffer = new Map<number, BufferedLiveCandle>();
+    const liveSat: LiveCandle = {
+      symbol: "XYZ100",
+      timeframe: "h4",
+      time: satSec,
+      open: 26400,
+      high: 26406,
+      low: 26371,
+      close: 26387,
+      volume: 234,
+      isClosed: false,
+      timestamp: satSec * 1000 + 5000,
+      source: "propr-ws",
+    };
+    const res = reconcileLiveStreamCandles({
+      baseCandles: [
+        { time: satSec - 14400, open: 26358, high: 26416, low: 26346, close: 26399 },
+      ],
+      incoming: [liveSat],
+      buffer,
+      prevSameBarOverlay: null,
+      timeframe: "h4",
+      symbol: "XYZ100",
+      isMarketClosed: false,
+      chartLoading: false,
+      liveCandle: liveSat,
+      liveSource: "propr-ws",
+      baseSource: "propr",
+      nowSec: satSec + 300,
+    });
+    expect(res.candles.length).toBe(2);
+    expect(res.candles[1]!.time).toBe(satSec);
+    expect(res.candles[1]!.close).toBe(26387);
+  });
 });

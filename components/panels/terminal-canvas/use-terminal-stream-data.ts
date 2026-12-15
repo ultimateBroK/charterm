@@ -88,7 +88,11 @@ function applyOverlayToLastBar(candles: TradingCandle[], overlay: LiveCandle): T
   return next;
 }
 
-export type BufferedLiveCandle = TradingCandle & { symbol?: string; isClosed?: boolean };
+export type BufferedLiveCandle = TradingCandle & {
+  symbol?: string;
+  isClosed?: boolean;
+  source?: string;
+};
 export type SameBarOverlayState = { time: number; candle: LiveCandle } | null;
 
 export function normalizeBaseCandles(
@@ -96,6 +100,7 @@ export function normalizeBaseCandles(
   timeframe: string,
   symbol: string,
   nowSec = Math.floor(Date.now() / 1000) + 60,
+  source?: string | null,
 ): TradingCandle[] {
   const map = new Map<number, TradingCandle>();
   for (const d of rawList) {
@@ -135,8 +140,8 @@ export function normalizeBaseCandles(
     if (c.time - prev.time >= minThresholdSec) {
       dedupedByStep.push(c);
     } else if (canonTf === "h4" || canonTf === "d1") {
-      const prevCanonical = isCanonicalSessionBar(prev.time * 1000, canonTf, symbol);
-      const currCanonical = isCanonicalSessionBar(c.time * 1000, canonTf, symbol);
+      const prevCanonical = isCanonicalSessionBar(prev.time * 1000, canonTf, symbol, source);
+      const currCanonical = isCanonicalSessionBar(c.time * 1000, canonTf, symbol, source);
       if (!prevCanonical && currCanonical) {
         dedupedByStep[dedupedByStep.length - 1] = c;
       }
@@ -237,7 +242,7 @@ export function reconcileLiveStreamCandles(params: {
           volume: Math.max(lastHistoricalBar.volume ?? 0, promotedFromBuffer.volume ?? 0),
           isClosed: Boolean(promotedFromBuffer.isClosed),
           timestamp: Date.now(),
-          source: (liveSource as LiveCandle["source"]) || "mt5",
+          source: (promotedFromBuffer.source ?? liveSource ?? "mt5") as LiveCandle["source"],
         }
       : null);
 
@@ -259,6 +264,7 @@ export function reconcileLiveStreamCandles(params: {
 
       const existing = buffer.get(liveTime);
       const isClosed = Boolean(existing?.isClosed) || Boolean(candle.isClosed);
+      const entrySource = candle.source ?? existing?.source ?? liveSource ?? undefined;
       if (existing) {
         buffer.set(liveTime, {
           symbol,
@@ -272,6 +278,7 @@ export function reconcileLiveStreamCandles(params: {
             : Math.min(existing.low, clean.low, clean.close),
           close: existing.isClosed ? existing.close : clean.close,
           volume: Math.max(existing.volume ?? 0, candle.volume ?? 0),
+          ...(entrySource ? { source: entrySource } : {}),
           ...(isClosed ? { isClosed: true } : {}),
         });
       } else {
@@ -283,6 +290,7 @@ export function reconcileLiveStreamCandles(params: {
           low: clean.low,
           close: clean.close,
           volume: candle.volume,
+          ...(entrySource ? { source: entrySource } : {}),
           ...(isClosed ? { isClosed: true } : {}),
         });
       }
@@ -305,10 +313,14 @@ export function reconcileLiveStreamCandles(params: {
     : [...baseCandles];
 
   const bufferedBars = Array.from(buffer.values()).sort((a, b) => a.time - b.time);
+  const fallbackSource = (liveSource ?? baseSource ?? undefined) as LiveCandle["source"] | undefined;
   for (const bar of bufferedBars) {
+    const barSource = (bar.source ?? fallbackSource) as LiveCandle["source"] | undefined;
     combined = fillCandleGaps(
       combined,
-      bar as unknown as LiveCandle,
+      barSource
+        ? ({ ...bar, source: barSource } as unknown as LiveCandle)
+        : (bar as unknown as LiveCandle),
       timeframe,
     );
   }
@@ -561,8 +573,14 @@ export function useTerminalStreamData({
     const seriesCandles = seriesData?.candle?.data;
     if (!seriesCandles && prependedCandles.length === 0) return [];
     const rawList = [...prependedCandles, ...(seriesCandles || [])];
-    return normalizeBaseCandles(rawList, timeframe, symbol);
-  }, [seriesData?.candle?.data, prependedCandles, timeframe, symbol]);
+    return normalizeBaseCandles(
+      rawList,
+      timeframe,
+      symbol,
+      undefined,
+      seriesData?.source ?? dataSource,
+    );
+  }, [seriesData?.candle?.data, seriesData?.source, dataSource, prependedCandles, timeframe, symbol]);
 
   const liveStreamBufferRef = useRef<Map<number, BufferedLiveCandle>>(new Map());
   const sameBarOverlayRef = useRef<SameBarOverlayState>(null);
@@ -622,7 +640,15 @@ export function useTerminalStreamData({
       TIMEFRAME_MS[normalizeTimeframe(timeframe)] || 15 * 60 * 1000;
     const tfSec = Math.floor(tfMs / 1000);
 
-    if (liveTime - lastHistoricalTime > tfSec * 1.5) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const isUnseededRolloverBar =
+      liveTime - lastHistoricalTime >= tfSec &&
+      nowSec - liveTime >= 5 &&
+      liveCandle.open === liveCandle.high &&
+      liveCandle.high === liveCandle.low &&
+      liveCandle.low === liveCandle.close;
+
+    if (liveTime - lastHistoricalTime > tfSec * 1.5 || isUnseededRolloverBar) {
       triggerSeriesRefetch(true);
     }
   }, [liveCandle, baseCandles, timeframe, triggerSeriesRefetch, isMarketClosed]);

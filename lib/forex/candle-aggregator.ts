@@ -155,27 +155,35 @@ export function isCanonicalSessionBar(
   timestampMs: number,
   timeframe: string,
   symbol?: string,
+  source?: string | null,
 ): boolean {
   const canonTf = normalizeTimeframe(timeframe);
   const utcHour = new Date(timestampMs).getUTCHours();
-  const isCrypto = symbol ? isCryptoSymbol(symbol) : false;
+  const isUtcGrid = isProprBucketSource(source) || (symbol ? isCryptoSymbol(symbol) : false);
 
   if (canonTf === "h4") {
-    if (isCrypto) return utcHour % 4 === 0;
+    if (isUtcGrid) return utcHour % 4 === 0;
     const rolloverHour = getNyRolloverUtcHour(timestampMs);
     return (utcHour - rolloverHour + 24) % 4 === 0;
   }
   if (canonTf === "d1") {
-    if (isCrypto) return utcHour === 0;
+    if (isUtcGrid) return utcHour === 0;
     return utcHour === getNyRolloverUtcHour(timestampMs);
   }
   return true;
+}
+
+function isProprBucketSource(source?: string | null): boolean {
+  if (!source) return false;
+  const s = source.trim().toLowerCase();
+  return s === "propr" || s === "propr-ws";
 }
 
 const SESSION_ALIGNED_TFS = new Set(["h2", "h3", "h4", "h8", "h12", "d1"]);
 
 /**
  * Returns bucket time in unix milliseconds and unix seconds for a given timestamp and timeframe.
+ * When `source` is Propr (`propr` / `propr-ws`) every timeframe uses the plain UTC grid.
  * When `symbol` is provided:
  * - Crypto aligns to 00:00 UTC.
  * - TradFi aligns multi-hour/daily bars (h2..d1) to 17:00 America/New_York (DST-aware).
@@ -184,12 +192,17 @@ export function getBucketTimes(
   timestampMs: number,
   timeframe: string,
   symbol?: string,
+  source?: string | null,
 ): { bucketMs: number; bucketSec: number } {
   const canonTf = normalizeTimeframe(timeframe);
   const tfMs = TIMEFRAME_MS[canonTf] ?? 60_000;
 
   let bucketMs: number;
-  if (SESSION_ALIGNED_TFS.has(canonTf)) {
+  if (isProprBucketSource(source)) {
+    // Hyperliquid/Propr candleSnapshot buckets sit on the plain UTC grid for every instrument
+    // (mirrors `get_bucket_times_for_source(.., ProprWs)` in charterm_server).
+    bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
+  } else if (SESSION_ALIGNED_TFS.has(canonTf)) {
     if (symbol) {
       if (isCryptoSymbol(symbol)) {
         bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
@@ -534,7 +547,7 @@ export function fillCandleGaps(
     const liveTimeSec = toUnixSeconds(liveCandle.time);
     const canonTf = normalizeTimeframe(timeframe);
     const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
-    if (liveCandle.symbol && isCandleIntervalHardClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
+    if (liveCandle.symbol && isCandleIntervalHardClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs, liveCandle.source)) {
       return [];
     }
     return [
@@ -564,7 +577,7 @@ export function fillCandleGaps(
 
   // If live candle falls entirely in hard-closed market hours (weekend or maintenance break),
   // halt appending or synthesizing any candles into closed time
-  if (liveCandle.symbol && isCandleIntervalHardClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs)) {
+  if (liveCandle.symbol && isCandleIntervalHardClosed(liveCandle.symbol, liveTimeSec * 1000, stepMs, liveCandle.source)) {
     return baseCandles;
   }
   const minThresholdSec = Math.floor(stepSec * 0.70);
@@ -597,7 +610,7 @@ export function fillCandleGaps(
     if (gapBars > 1 && gapBars <= 3) {
       let currTime = lastTimeSec + stepSec;
       while (currTime < liveTimeSec) {
-        if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, currTime * 1000, stepMs)) {
+        if (liveCandle.symbol && isCandleIntervalMarketClosed(liveCandle.symbol, currTime * 1000, stepMs, liveCandle.source)) {
           currTime += stepSec;
           continue;
         }

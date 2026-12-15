@@ -119,7 +119,11 @@ export function useCandleStream(
             ) {
               const candleTimeMs = data.time > 1e11 ? data.time : data.time * 1000;
               const stepMs = TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000;
-              if (!isCandleIntervalHardClosed(symbol, candleTimeMs, stepMs)) {
+              const effectiveSource =
+                typeof data.source === "string" && data.source.trim()
+                  ? data.source
+                  : preferredSource;
+              if (!isCandleIntervalHardClosed(symbol, candleTimeMs, stepMs, effectiveSource)) {
                 scheduleBatchUpdate(data as LiveCandle);
               }
             }
