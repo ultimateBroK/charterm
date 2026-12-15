@@ -105,7 +105,7 @@ const KPI_CARDS = [
   },
   {
     value: ">= 7 / 9",
-    label: "Ngưỡng điểm A+ Scorecard tối thiểu trước khi bấm lệnh (Auto Playbook yêu cầu >= 8/9)",
+    label: "Ngưỡng điểm A+ Scorecard tối thiểu trước khi bấm lệnh (Auto Engine yêu cầu >= 8/9)",
   },
   {
     value: "R:R >= 2.0",
@@ -634,7 +634,7 @@ export function IndicatorConfluenceGuideArticle() {
       readTime="20 phút đọc"
     >
       <ArticleEpigraph
-        kicker="Charterm Indicator Playbook · Pure Price Action & Confluence Engineering"
+        kicker="Charterm Indicator Guide · Pure Price Action & Confluence Engineering"
         icon={CompassIcon}
         themeColor="emerald"
         quote="Chỉ báo không có khả năng tiên tri giá tương lai. Giá trị duy nhất của một chỉ báo tốt là nén bốn câu hỏi phức tạp — thị trường đang nghiêng về đâu, giá đang đắt hay rẻ, thanh khoản nằm ở đâu và bây giờ có phải giờ tiền lớn làm việc hay không — thành một quyết định kỷ luật trong chưa đầy ba mươi giây."
@@ -1043,7 +1043,7 @@ export function IndicatorConfluenceGuideArticle() {
         icon={SparklesIcon}
       >
         <ArticleParagraph>
-          Hệ thống Playbook tự động của Charterm sử dụng chuẩn <strong>A+ Scorecard 9 điểm</strong>: từ <strong>7/9</strong> là đạt hạng A để cân nhắc giao dịch thủ công có xác nhận, còn từ <strong>8/9</strong> trở lên (<code>MIN_EXECUTABLE_SCORE = 8</code>) mới đạt chuẩn thực thi tự động hạng A+. Hãy thử bấm chọn từng tiêu chí bên dưới để quan sát cách phân hạng và định cỡ rủi ro thay đổi theo mức độ hợp lưu:
+          Hệ thống chấm điểm tự động của Charterm sử dụng chuẩn <strong>A+ Scorecard 9 điểm</strong>: từ <strong>7/9</strong> là đạt hạng A để cân nhắc giao dịch thủ công có xác nhận, còn từ <strong>8/9</strong> trở lên (<code>MIN_EXECUTABLE_SCORE = 8</code>) mới đạt chuẩn thực thi tự động hạng A+. Hãy thử bấm chọn từng tiêu chí bên dưới để quan sát cách phân hạng và định cỡ rủi ro thay đổi theo mức độ hợp lưu:
         </ArticleParagraph>
 
         <ConfluenceScorecardLab />

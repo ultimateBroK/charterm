@@ -15,10 +15,10 @@ import {
 import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
 describe("lib/blog/posts-data", () => {
-  it("contains all 43 unique archived posts with valid cover paths", () => {
-    expect(BLOG_POSTS.length).toBe(43);
+  it("contains all 42 unique archived posts with valid cover paths", () => {
+    expect(BLOG_POSTS.length).toBe(42);
     const slugs = new Set(BLOG_POSTS.map((p) => p.slug));
-    expect(slugs.size).toBe(43);
+    expect(slugs.size).toBe(42);
     for (const post of BLOG_POSTS) {
       expect(post.title.trim().length).toBeGreaterThan(0);
       if (post.coverImage) {
@@ -34,7 +34,7 @@ describe("lib/blog/posts-data", () => {
     expect(getBlogPostBySlug("non-existent-slug")).toBeUndefined();
 
     expect(filterBlogPosts(BLOG_POSTS, "prop-firms", "").length).toBe(10);
-    expect(filterBlogPosts(BLOG_POSTS, "trading-craft", "").length).toBe(13);
+    expect(filterBlogPosts(BLOG_POSTS, "trading-craft", "").length).toBe(12);
     expect(filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "").length).toBe(7);
     expect(filterBlogPosts(BLOG_POSTS, "social-political-analysis", "").length).toBe(13);
 
@@ -101,12 +101,12 @@ describe("lib/blog/posts-data", () => {
     expect(commandBarSrc).not.toContain("@/lib/blog/posts-data");
   });
 
-  it("parses read minutes, curates 6 featured posts, sorts chronologically, computes adjacent neighbors, and filters meta-tags out of popular tags", () => {
+  it("parses read minutes, curates 5 featured posts, sorts chronologically, computes adjacent neighbors, and filters meta-tags out of popular tags", () => {
     expect(parseReadMinutes("15 phút đọc")).toBe(15);
     expect(parseReadMinutes("unknown")).toBe(0);
 
     const featuredPosts = BLOG_POSTS.filter((p) => p.featured);
-    expect(featuredPosts.length).toBe(6);
+    expect(featuredPosts.length).toBe(5);
     expect(new Set(featuredPosts.map((p) => p.category)).size).toBe(4);
 
     const shortest = sortBlogPosts(BLOG_POSTS, "shortest");
@@ -120,8 +120,8 @@ describe("lib/blog/posts-data", () => {
 
     const featured = sortBlogPosts(BLOG_POSTS, "featured");
     expect(featured[0]?.featured).toBe(true);
-    expect(featured[5]?.featured).toBe(true);
-    expect(featured[6]?.featured).toBe(false);
+    expect(featured[4]?.featured).toBe(true);
+    expect(featured[5]?.featured).toBe(false);
 
     const newest = sortBlogPosts(BLOG_POSTS, "newest");
     expect(newest.length).toBe(BLOG_POSTS.length);

@@ -443,10 +443,8 @@ async function main(): Promise<void> {
     if (want("macro")) await capturePage(cdp, dark.sessionId, "/macro", "macro.png", { settleMs: 2200 });
     if (want("portfolio")) await capturePage(cdp, dark.sessionId, "/portfolio", "portfolio.png", { settleMs: 2200 });
     if (want("shadow-audit")) await capturePage(cdp, dark.sessionId, "/portfolio?tab=shadow", "shadow-audit.png", { settleMs: 2200 });
-    if (want("playbook")) await capturePage(cdp, dark.sessionId, "/playbook", "playbook.png", { settleMs: 2600 });
     if (want("copilot")) await capturePage(cdp, dark.sessionId, "/chat", "copilot.png", { settleMs: 2200 });
     if (want("gate-finance")) await capturePage(cdp, dark.sessionId, "/portfolio?tab=gate", "gate-finance.png", { settleMs: 2200 });
-    if (want("pretrade-gate")) await capturePage(cdp, dark.sessionId, "/playbook?tab=pretrade", "pretrade-gate.png", { settleMs: 2400 });
 
     console.log(`[capture-docs] Done! Captured live views into ${RAW_DIR}`);
   } finally {

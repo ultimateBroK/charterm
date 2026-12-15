@@ -64,10 +64,6 @@ export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentT
     import("./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article").then((m) => ({
       default: m.TinhGianChiBaoDonGianHoaDocThiTruong2026Article,
     })),
-  "cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so": () =>
-    import("./articles/price-action-playbook-2026-article").then((m) => ({
-      default: m.PriceActionPlaybook2026Article,
-    })),
   "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026": () =>
     import("./articles/hypernova-prop-firm-article").then((m) => ({
       default: m.HypernovaPropFirmArticle,
@@ -85,8 +81,8 @@ export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentT
       default: m.E8MarketsPropFirmArticle,
     })),
   "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": () =>
-    import("./articles/prop-firm-4-way-playbook-2026-article").then((m) => ({
-      default: m.PropFirm4WayPlaybook2026Article,
+    import("./articles/prop-firm-4-way-2026-article").then((m) => ({
+      default: m.PropFirm4Way2026Article,
     })),
   "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te": () =>
     import("./articles/xauusd-fundamentals-real-chart-guide-article").then((m) => ({

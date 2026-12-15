@@ -34,10 +34,8 @@ const REQUIRED_VISUAL_ASSETS: ReadonlyArray<{ path: string; width: number; heigh
   { path: "docs/assets/screens/macro.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/portfolio.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/shadow-audit.png", width: 1280, height: 800 },
-  { path: "docs/assets/screens/playbook.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/copilot.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/gate-finance.png", width: 1280, height: 800 },
-  { path: "docs/assets/screens/pretrade-gate.png", width: 1280, height: 800 },
 ];
 
 function readRepoFile(relPath: string): string {
@@ -137,10 +135,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).toContain("docs/assets/hubs-showcase.png");
     expect(readme).toContain("docs/assets/theme-split.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
-    expect(readme).toContain("docs/assets/screens/pretrade-gate.png");
     expect(readme).toContain("66 PanelUI Primitives");
-    expect(readme).toContain("47 APIs");
-    expect(readme).toContain("13 Grounded AI Tools");
+    expect(readme).toContain("45 APIs");
+    expect(readme).toContain("12 Grounded AI Tools");
     expect(readme).toContain("charterm_server");
     expect(readme).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(readme).toContain("```mermaid");
@@ -169,9 +166,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("tools-api.md and charterm_server document all 47 live REST API routes and zero removed endpoints", () => {
+  test("tools-api.md and charterm_server document all 45 live REST API routes and zero removed endpoints", () => {
     const liveRoutes = extractApiRoutesFromCode();
-    expect(liveRoutes.length).toBe(47);
+    expect(liveRoutes.length).toBe(45);
 
     const rustLib = readRepoFile("crates/charterm_server/src/lib.rs");
     for (const route of liveRoutes) {
@@ -200,9 +197,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("all 13 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
+  test("all 12 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
     const liveTools = extractServerToolNamesFromCode();
-    expect(liveTools.length).toBe(13);
+    expect(liveTools.length).toBe(12);
 
     for (const targetDoc of [
       "README.md",
@@ -216,7 +213,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("overview.md documents all 7 indicator presets and Playbook/Trading sound packs + Rust neural TTS", () => {
+  test("overview.md documents all 7 indicator presets, Trading sound packs, and Rust neural TTS", () => {
     const presets = extractIndicatorPresetsFromCode();
     expect(presets.length).toBe(7);
 
@@ -224,7 +221,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     for (const preset of presets) {
       expect(overview, `Missing indicator preset "${preset}" in overview.md`).toContain(preset);
     }
-    for (const pack of ["tos", "mt5", "ctrader", "bloomberg", "binance", "robinhood", "voice", "studio", "meme"]) {
+    for (const pack of ["tos", "mt5", "ctrader", "bloomberg", "binance", "robinhood", "voice"]) {
       expect(overview, `Missing sound pack "${pack}" in overview.md`).toContain(pack);
     }
     expect(overview).toContain("/api/audio/tts");
@@ -232,7 +229,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (66), 47 APIs, Rust comparison, and Mermaid diagrams", () => {
+  test("system-spec.md matches live PanelUI primitive count (66), 45 APIs, Rust comparison, and Mermaid diagrams", () => {
     const primitiveCount = countPanelUiPrimitives();
     expect(primitiveCount).toBe(66);
 
@@ -244,14 +241,14 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(spec).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(spec).toContain("```mermaid");
     expect(spec).toContain("/api/audio/tts");
-    expect(spec).toContain("47 REST");
+    expect(spec).toContain("45 REST");
     expect(spec).not.toContain("38 REST");
     expect(spec).not.toContain("38 Routes");
     expect(spec).not.toContain("34 REST");
     expect(spec).not.toContain("34 Routes");
     expect(spec).not.toContain("54 primitives");
     expect(spec).not.toContain("38 primitives");
-    expect(docsIndex).toContain("47 REST");
+    expect(docsIndex).toContain("45 REST");
     expect(docsIndex).toContain("66 primitives");
     expect(docsIndex).not.toContain("38 REST");
     expect(docsIndex).not.toContain("38 APIs");
@@ -327,7 +324,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(dbDoc).not.toContain("PRAGMA cache_size = -16000;");
   });
 
-  test("tools-api.md and prompts.md match live REST handler methods, MAX_TOOL_STEPS = 8, and 13 tools", () => {
+  test("tools-api.md and prompts.md match live REST handler methods, MAX_TOOL_STEPS = 8, and 12 tools", () => {
     const toolsApi = readRepoFile("docs/2-architecture/tools-api.md");
     const promptsDoc = readRepoFile("docs/1-user-guide/prompts.md");
     const readme = readRepoFile("README.md");
@@ -338,7 +335,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(toolsApi).toContain("MAX_TOOL_STEPS = 8");
     expect(toolsApi).not.toContain("MAX_TOOL_STEPS = 10");
     expect(toolsApi).not.toContain("17 tools");
-    expect(promptsDoc).toContain("13 Unified Tools");
+    expect(promptsDoc).toContain("12 Unified Tools");
     expect(promptsDoc).not.toContain("17 Tools");
     // /api/desk/interpret payload requires symbol, timeframe, last, smc
     expect(toolsApi).toContain("{ symbol, timeframe, last, smc }");
@@ -356,7 +353,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).not.toContain("verified against live server tool output through `GroundingGate`");
   });
 
-  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, Gate Finance, Pre-Trade Gate, scorecard, and SSR defaults", () => {
+  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, Gate Finance, scorecard, and SSR defaults", () => {
     const overview = readRepoFile("docs/1-user-guide/overview.md");
     const mt5Doc = readRepoFile("docs/1-user-guide/mt5-telegram.md");
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
@@ -374,8 +371,6 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("`ray`");
     expect(overview).toContain("8 tools");
     expect(overview).toContain("/portfolio?tab=gate");
-    expect(overview).toContain("/playbook?tab=pretrade");
-    expect(overview).toContain("../assets/screens/pretrade-gate.png");
     expect(overview).not.toContain("price-action-strategy-dock.tsx");
     expect(mt5Doc).toContain("/portfolio?tab=gate");
     expect(mt5Doc).toContain("../assets/screens/gate-finance.png");

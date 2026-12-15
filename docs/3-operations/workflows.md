@@ -43,7 +43,7 @@ Pipeline H — Risk Sizing & Position Evaluation
 </details>
 
 <details open>
-<summary><b>Pipelines I–O: Telegram Charts, Playbook Signals, Shadow Audit &amp; Replay</b></summary>
+<summary><b>Pipelines I–O: Telegram Charts, ORB Signals, Shadow Audit &amp; Replay</b></summary>
 
 ```text
 Pipeline I — Telegram Position Charts & Account Growth
@@ -55,9 +55,8 @@ Pipeline J — Live Risk, Analytics, Journal, Propr & Trade Memory
     || propr_account(action="overview")
     -> trade_memory(action="record_setup", symbol="XAUUSD", ...)
 
-Pipeline K — Offline Playbooks & Live /playbook
+Pipeline K — Offline Trading Guides
   Offline HTML manuals live in docs/trading-guide/*.html.
-  Live 8-stage funnel runs at /playbook via GET /api/desk/playbook.
 
 Pipeline L — Concurrent Batch Scan
   market_scan(
@@ -66,10 +65,7 @@ Pipeline L — Concurrent Batch Scan
     sessionCheck=true
   )
 
-Pipeline M — Playbook Signals, ORB, Audio Alerts & Backtest APIs
-  GET  /api/desk/playbook?symbol=XAUUSD&timeframe=m15&htf=h4&executionModel=limit_ce
-  GET  /api/desk/playbook/signals?symbol=ALL&source=live
-  POST /api/desk/playbook/signals   # { action: "scan_all" | "evaluate_live" | "cancel" }
+Pipeline M — ORB, Audio Alerts & Backtest APIs
   GET  /api/desk/orb?symbol=XAUUSD&timeframe=m15
   GET  /api/desk/orb/signals?symbol=XAUUSD
   GET  /api/desk/price-action-signal?symbol=XAUUSD&timeframe=m15
@@ -131,7 +127,6 @@ cargo test --workspace --locked               # Rust workspace suite (145 passed
 bun run typecheck                             # tsc --noEmit (0 errors)
 bun test                                      # Full Bun suite (2,274 tests across 256 files)
 bun test scripts/verify-docs.test.ts          # Docs parity, links, and <=650 KB asset checks
-bun test scripts/verify-playbook-docs.test.ts # Playbook math & HTML/MD parity checks
 bun run test:forex                            # Forex domain integration gate (alias: test:gate)
 bun run test:bun                              # Core Bun unit tests (risk, calendar, interpret, bridge)
 ```

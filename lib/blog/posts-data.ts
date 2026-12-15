@@ -48,6 +48,45 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
+    title: "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.6 và dữ liệu onchain 2026",
+    subtitle:
+      "Nghiên cứu chuyên sâu từ Official Rulebook 24 mục (v1.0.6) và dữ liệu thời gian thực 15/12/2026 trên Transparency Dashboard: $7,54M doanh thu, $5,06M chi trả USDC, tỷ lệ đậu 14,52%, tuổi thọ trung vị 1,32 ngày, nâng cấp 1-Step Max No-DLL & drop BTC 100x.",
+    excerpt:
+      "Bản phân tích toàn diện quỹ cấp vốn Propr trên hạ tầng Hyperliquid: bảng phí 5 gói chính (từ $25 đến gói 1-Step Max 40x tùy chọn No-DLL tắt lỗ ngày & 160+ cặp), drop BTC 100x, công thức Max Daily Loss v1.0.5, đối chiếu Static vs. Trailing HWM Drawdown, cơ chế Full Profit Sweep khi rút tiền USDC 80%, tỷ trọng 97,7% B-Book / 2,3% A-Book và 12 ranh giới đỏ Anti-Farming.",
+    category: "prop-firms",
+    categoryName: "Hạ tầng Quỹ & Perps Onchain",
+    themeColor: "emerald",
+    readTime: "24 phút đọc",
+    date: "15 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/cover.jpg",
+    sourceUrl: "https://www.propr.xyz/rules",
+    featured: false,
+    tags: [
+      "Propr",
+      "Prop Firm",
+      "Hyperliquid",
+      "Perpetual Futures",
+      "Quản trị rủi ro",
+      "Drawdown",
+      "USDC Payout",
+      "A-Book B-Book",
+      "1-Step Max",
+      "BTC 100x",
+      "Onchain Transparency",
+    ],
+    stats: [
+      { label: "Chi trả onchain", value: "$5,06M USDC · 8.929 lệnh" },
+      { label: "Tỷ lệ đậu trả phí", value: "14,52% · Trung vị 1,32 ngày" },
+      { label: "Phiên bản luật", value: "Rulebook v1.0.6 · Max No-DLL" },
+    ],
+  },
+  {
     slug: "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026",
     title: "Charterm Di Chuyển Sang Rust: Đối Chiếu Tốc Độ 14 Tác Vụ Trước & Sau Cutover (1.580× Nhanh Hơn, Giảm 93% RAM)",
     subtitle:
@@ -298,43 +337,6 @@ export const BLOG_POSTS: BlogPost[] = [
       { label: "S/R Breakout + Limit CE + KZ", value: "+0,45R · PF 1,82 (XAUUSD)" },
       { label: "SMC Sweep thiếu POI vs Chuỗi A", value: "-0,52R vs +0,19R (XAUUSD)" },
       { label: "Giảm Max Drawdown XAUUSD", value: "13,13% -> 5,58% (Limit CE + KZ)" },
-    ],
-  },
-  {
-    slug: "cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so",
-    title: "Cẩm nang Price Action 2026: Đọc giá, chờ đúng lúc, vào lệnh có số — Giải phẫu nến ATR, Chuỗi SMC 'A', Toán học R:R & Bảng điểm A+ 9 điểm",
-    subtitle:
-      "Tổng hợp và kiểm toán toàn bộ 14 chương Cẩm nang Price Action 2026: bằng chứng học thuật (Lo-Mamaysky-Wang & Carol Osler), giải phẫu nến theo ATR, phân cấp BOS/CHoCH/MSS, Dealing Range & OTE, bộ PD Array, đồng hồ Killzone mùa đông EST vs EDT, 6 setup cốt lõi, đệm Bid/Ask, toán học chuỗi thua 100 lệnh, hiểm họa DCA ngược và máy tính Lot XAUUSD tương tác.",
-    excerpt:
-      "Cẩm nang thực chiến Price Action thuần túy (Gate 6) cập nhật 12/2026: cách đọc bối cảnh cấu trúc trước khi tìm nến, quy tắc phá cấu trúc 2 điều kiện bắt buộc, bộ lọc 6 setup & 3 model vào lệnh, công thức làm tròn lot XAUUSD, phân biệt Bảng điểm 9.2 (7/9 vs 8/9) với Checklist 9 câu Hard Veto, cùng 2 kịch bản XAUUSD và quy trình kiểm chứng 100 lệnh.",
-    category: "trading-craft",
-    categoryName: "Cẩm nang Thực chiến · Price Action 2026",
-    themeColor: "amber",
-    readTime: "26 phút đọc",
-    date: "5 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Price Action & Quản trị Rủi ro",
-    },
-    coverImage: "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/cover.jpg",
-    featured: true,
-    tags: [
-      "Price Action",
-      "SMC",
-      "ICT Killzones",
-      "XAUUSD",
-      "Quản trị vốn",
-      "R:R 2:1",
-      "Order Block",
-      "FVG CE 50%",
-      "A+ Scorecard",
-      "SOP Giao dịch",
-    ],
-    stats: [
-      { label: "Chuẩn lọc R:R & Điểm", value: "R:R >= 2,0 · >= 7/9 (máy 8/9)" },
-      { label: "Rủi ro & Nhịp phiên", value: "0,25%–0,50% · 1–3 lệnh/ngày" },
-      { label: "Bộ khung thực thi", value: "6 Setups · 3 Models · 100+ mẫu" },
     ],
   },
   {
@@ -823,44 +825,6 @@ export const BLOG_POSTS: BlogPost[] = [
       { label: "Quy mô công bố", value: "20.000+ Trader · $5,5M+ Payout" },
       { label: "Trustpilot (697)", value: "4,7/5 (89% 5 sao · 12% reply)" },
       { label: "Split & Đệm rủi ro", value: "90/10 phẳng · EoD khóa vốn gốc" },
-    ],
-  },
-  {
-    slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
-    title: "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.5 và dữ liệu onchain 2026",
-    subtitle:
-      "Nghiên cứu chuyên sâu từ Official Rulebook 24 mục và dữ liệu thời gian thực trên Transparency Dashboard: $7,02M doanh thu, $4,58M chi trả USDC, tỷ lệ đậu 14,05%, tuổi thọ trung vị 1,32 ngày và cẩm nang sống sót trước hai sàn Equity.",
-    excerpt:
-      "Bản phân tích toàn diện quỹ cấp vốn Propr trên hạ tầng Hyperliquid: bảng phí 5 gói Challenge (từ $25 đến gói 1-Step Max 40x Nasdaq/S&P 500), công thức Max Daily Loss v1.0.5, đối chiếu Static vs. Trailing HWM Drawdown, cơ chế Full Profit Sweep khi rút tiền USDC 80%, tỷ trọng thực thi 97,7% B-Book / 2,3% A-Book và 12 ranh giới đỏ Anti-Farming.",
-    category: "prop-firms",
-    categoryName: "Hạ tầng Quỹ & Perps Onchain",
-    themeColor: "emerald",
-    readTime: "22 phút đọc",
-    date: "2 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/cover.jpg",
-    sourceUrl: "https://www.propr.xyz/rules",
-    featured: false,
-    tags: [
-      "Propr",
-      "Prop Firm",
-      "Hyperliquid",
-      "Perpetual Futures",
-      "Quản trị rủi ro",
-      "Drawdown",
-      "USDC Payout",
-      "A-Book B-Book",
-      "1-Step Max",
-      "Onchain Transparency",
-    ],
-    stats: [
-      { label: "Chi trả onchain", value: "$4,58M USDC · 8.155 lệnh" },
-      { label: "Tỷ lệ đậu trả phí", value: "14,05% · Trung vị 1,32 ngày" },
-      { label: "Phiên bản luật", value: "Rulebook v1.0.5 · 24 mục" },
     ],
   },
   {

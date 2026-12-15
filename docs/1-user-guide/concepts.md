@@ -3,7 +3,7 @@
 # User Guide: Forex, ICT & Pure Price Action Concepts
 
 > [!TIP]
-> **TL;DR:** Exact definitions for every price-action term, ICT array, market-hour schedule, execution model, and behavioral bias used across Charterm charts, Playbook, and AI tools.
+> **TL;DR:** Exact definitions for every price-action term, ICT array, market-hour schedule, execution model, and behavioral bias used across Charterm charts and AI tools.
 
 <p align="center">
   <img src="../assets/screens/macro.png" alt="Charterm Macro & Intelligence hub showing live FX sessions, ICT Killzones, liquidity profile, and dual UTC/UTC+7 timeline" width="100%" />
@@ -83,7 +83,7 @@
 
 ### 5.3 No-Repaint Anchor & Replay Integrity
 - **5-Column DB Anchor**: Every persisted signal locks to a closed bar timestamp (`confirmed_bar_time`) under `UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`.
-- **Strict Engine Gate & Execution Guards**: The Playbook engine enforces `MIN_EXECUTABLE_SCORE = 8` (`>= 8/9` on the 9-point scorecard), blocks phantom fills and same-POI re-entries, and filters divergent live ticks against the bar range.
+- **Strict Engine Gate & Execution Guards**: The automated signal engine enforces `MIN_EXECUTABLE_SCORE = 8` (`>= 8/9` on the 9-point scorecard), blocks phantom fills and same-POI re-entries, and filters divergent live ticks against the bar range.
 - **Vela Bar Replay**: Strictly slices bars to `[0..T]` so overlays and structure math never peek past bar `T`.
 - **6 Behavioral Biases**: `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit` measured via counterfactual delta `Delta = Equity_shadow - Equity_actual`.
 

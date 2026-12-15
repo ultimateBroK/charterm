@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 13 Unified AI Tools & 47 REST APIs
+# Architecture: 12 Unified AI Tools & 45 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **13 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **47 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **45 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -15,7 +15,7 @@ sequenceDiagram
     participant R as POST /api/chat
     participant C as Context Builder (KV-Cache Prefix)
     participant M as DeepSeek / LM Studio
-    participant T as 13 Unified Server Tools
+    participant T as 12 Unified Server Tools
 
     U->>R: Messages + activeSymbol
     R->>C: Freeze immutable system prefix + append live UTC/UTC+7/MT5 context
@@ -27,23 +27,22 @@ sequenceDiagram
 
 ---
 
-## 2. All 13 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)
+## 2. All 12 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)
 
 | # | Tool | Purpose | Output Card |
 | ---: | :--- | :--- | :--- |
 | 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, Order Flow (`POC`/`VAH`/`VAL`/`VPOC`), HTF Levels, and live Buy/Sell TP/SL position evaluation | Candle + Levels + Eval |
 | 2 | `market_smc` | Unified SMC/PA: `structure` (FVG/OB/BOS/Liquidity Sweeps/POI Rejections/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score) | SMC / Full / Interpret Card |
-| 3 | `market_playbook` | Playbook 2026 & Quant Engine: `evaluate` (6 setups + 3 execution models + 9-pt A+ scorecard), `backtest` (SQN, Wilson CI, MAE/MFE, session attribution), `signals`, `orb` | Playbook / Quant Card |
-| 4 | `market_compare` | Base-100 performance chart and/or Pearson log-return correlation matrix (2–6 symbols) | Chart / Correlation Matrix |
-| 5 | `market_scan` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets with confluence & Killzone filtering | Scanner Panel |
-| 6 | `market_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
-| 7 | `market_calendar` | TradingView / Biquote / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
-| 8 | `market_news` | Aggregates 20 curated news feeds (`analysis`: 13 portals, `hot_news`: 7 hot feeds incl. Telegram) | News Card |
-| 9 | `account_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance?, source?, accountId? }` | Position Size Card |
-| 10 | `account_risk` | Total lots, margin level, floating DD, SL liquidity-pool exposure warnings & Prop Guard warnings across MT5 or Propr (`{ symbolFilter?, source?, accountId? }`) | Risk Exposure Card |
-| 11 | `account_journal` | Realized win rate, profit factor, R:R analytics, Shadow Audit behavioral biases & optional Markdown journal (`{ period, symbolFilter?, includeJournal?, includeAudit?, source?, accountId? }`) | Analytics / Journal Card |
-| 12 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded overview, Daily/Max DD buffers, Profit Target, open positions (`dailyBreachPrice`/`drawdownBreachPrice`), trades & leverage limits | Propr Account Card |
-| 13 | `trade_memory` | SQLite trade memory (`lookup`, `pattern_probabilities`, `asset_profile`, `record_setup`, `evaluate`) | Trade Memory Card |
+| 3 | `market_compare` | Base-100 performance chart and/or Pearson log-return correlation matrix (2–6 symbols) | Chart / Correlation Matrix |
+| 4 | `market_scan` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets with confluence & Killzone filtering | Scanner Panel |
+| 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
+| 6 | `market_calendar` | TradingView / Biquote / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
+| 7 | `market_news` | Aggregates 20 curated news feeds (`analysis`: 13 portals, `hot_news`: 7 hot feeds incl. Telegram) | News Card |
+| 8 | `account_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance?, source?, accountId? }` | Position Size Card |
+| 9 | `account_risk` | Total lots, margin level, floating DD, SL liquidity-pool exposure warnings & Prop Guard warnings across MT5 or Propr (`{ symbolFilter?, source?, accountId? }`) | Risk Exposure Card |
+| 10 | `account_journal` | Realized win rate, profit factor, R:R analytics, Shadow Audit behavioral biases & optional Markdown journal (`{ period, symbolFilter?, includeJournal?, includeAudit?, source?, accountId? }`) | Analytics / Journal Card |
+| 11 | `propr_account` | Propr Prop-Firm inspector: Challenge/Funded overview, Daily/Max DD buffers, Profit Target, open positions (`dailyBreachPrice`/`drawdownBreachPrice`), trades & leverage limits | Propr Account Card |
+| 12 | `trade_memory` | SQLite trade memory (`lookup`, `pattern_probabilities`, `asset_profile`, `record_setup`, `evaluate`) | Trade Memory Card |
 
 <details>
 <summary><b>Verified Zod Input Contracts</b></summary>
@@ -51,7 +50,6 @@ sequenceDiagram
 #### Key Input Contracts
 - `market_analyze`: `{ symbol, timeframe?, fromDate?, toDate?, lookbackDays?, chartStyle? ('candle'|'close'|'range'), intent? ('overview'|'strategy'|'levels'|'position_eval'), modules? (['atr','pivot_fib','sr','session','orderflow','price_action']), position? }`
 - `market_smc`: `{ symbol, mode? ('structure'|'full'|'score'), timeframe?, htfTimeframe?, includeM5?, calendarScope?, includeSilverBullet?, lookbackDays?, position? }`
-- `market_playbook`: `{ symbol, mode? ('evaluate'|'backtest'|'signals'|'orb'), timeframe?, htfTimeframe?, executionModel? ('confirmation'|'retest'|'limit_ce'), accountBalance?, riskPercent? }`
 - `market_compare`: `{ symbols (2..6), mode? ('performance'|'correlation'|'both'), timeframe?, lookbackDays?, fromDate?, toDate? }`
 - `market_scan`: `{ targets: 1..10 { symbol, timeframe? }, minConfluence? (0–100, default 60), sessionCheck? (default true) }`
 - `account_size`: `{ symbol, entryPrice, slPrice, riskPercent? (default 0.5), riskAmountUsd?, accountBalance?, source? ('auto'|'mt5'|'propr'), accountId? }`
@@ -64,20 +62,20 @@ sequenceDiagram
 
 ---
 
-## 3. All 47 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 45 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **47 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **45 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
 ### 3.1 Core & Audio APIs (4 Endpoints)
 
 | Endpoint | Methods | Purpose |
 | :--- | :---: | :--- |
-| `/api/chat` | `POST` | AI Copilot multi-step stream (13 unified tools, `MAX_TOOL_STEPS = 8`) |
+| `/api/chat` | `POST` | AI Copilot multi-step stream (12 unified tools, `MAX_TOOL_STEPS = 8`) |
 | `/api/models` | `GET` | Lists available models for `deepseek` and `lmstudio` |
 | `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`charterm_tts`: Kokoro EN / Piper VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
 
-### 3.2 Desk, Playbook & ORB APIs (19 Endpoints)
+### 3.2 Desk & ORB APIs (17 Endpoints)
 
 | Endpoint | Methods | Key Params / Body | Purpose |
 | :--- | :---: | :--- | :--- |
@@ -88,8 +86,6 @@ sequenceDiagram
 | `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?` | Rust `charterm_core` SMC scan or backtest |
 | `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
 | `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
-| `/api/desk/playbook` | `GET` | `symbol`, `timeframe`, `htf?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Live 8-stage Playbook funnel for `/playbook` |
-| `/api/desk/playbook/signals` | `GET`, `POST` | `GET`: filters or `?action=snapshot&id=...`<br>`POST`: `action` (`scan_all` \| `evaluate_live` \| `cancel`) | Tracked signal lifecycle CRUD, batch 5-pair scan, live bar evaluation, and frozen panoramic milestone snapshots (`TP1_HIT`, `TP2_HIT`, `BE_HIT`, `SL_HIT`) |
 | `/api/desk/orb` | `GET` | `symbol`, `timeframe?`, `lookbackDays?` | Live NY Opening Range Breakout (30m) + FVG detector |
 | `/api/desk/orb/signals` | `GET`, `POST` | `GET`: `symbol?`, `status?`<br>`POST`: `action` (`scan` \| `evaluate` \| `cancel`) | Tracked `orb_fvg_signals` SQLite lifecycle CRUD & bar evaluation |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar with stale cache fallback |
@@ -149,7 +145,7 @@ sequenceDiagram
 
 ## 4. Provider Routing, KV-Cache Prefixing & LAN Guard
 
-- **DeepSeek (`deepseek`, default)**: Uses `deepseek-flash` (`DEEPSEEK_MODEL` overrides), thinking ON by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`), all 13 unified tools enabled, `MAX_TOOL_STEPS = 8`.
+- **DeepSeek (`deepseek`, default)**: Uses `deepseek-flash` (`DEEPSEEK_MODEL` overrides), thinking ON by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`), all 12 unified tools enabled, `MAX_TOOL_STEPS = 8`.
 - **LM Studio (`lmstudio`)**: OpenAI-compatible local server (`http://localhost:1234/v1`); tool calling disabled (`supportsTools = false`).
 - **Message Sanitizer (`lib/chat/message-sanitizer.ts`)**: Strips unsupported binary parts and flattens history for text-only local models.
 - **KV-Cache Prefix Stabilization (`lib/chat/chat-context-builder.ts`)**: Keeps the static system prompt immutable from byte 0 while injecting dynamic UTC / UTC+7 / MT5 DST timestamps, live prices, and session/calendar snapshots in trailing context.

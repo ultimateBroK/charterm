@@ -698,7 +698,7 @@ function DailyFloorSimulator() {
 /* Main Article Component                                             */
 /* ------------------------------------------------------------------ */
 
-export function PropFirm4WayPlaybook2026Article() {
+export function PropFirm4Way2026Article() {
   return (
     <BlogArticleShell
       sections={SECTIONS}

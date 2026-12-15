@@ -68,22 +68,17 @@ EXPECT: 0 fail
 STATUS: VERIFIED PASS (36 pass, 0 fail — 4 files)
 NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond Rust FFI (`libcharterm_core`) no-lookahead SMC scan/backtest.
 
-## Gate 13: Playbook & Pre-Trade Gate Math
-CHECK: bun test lib/playbook/
-EXPECT: 0 fail
-STATUS: VERIFIED PASS (28 pass, 0 fail — 2 files)
-
-## Gate 14: Docs & Live-Codebase Parity
+## Gate 13: Docs & Live-Codebase Parity
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (14 pass, 0 fail)
-NOTE: Enforces parity for 47 REST APIs, 13 AI tools, 66 PanelUI entries, 7 indicator presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 12 doc screenshots.
+STATUS: VERIFIED PASS
+NOTE: Enforces parity for 45 REST APIs, 12 AI tools, 66 PanelUI entries, 7 indicator presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 10 doc screenshots.
 
-## Gate 15: Pure-Rust Server & Workspace Parity
+## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (145 passed, 0 failed, 1 ignored live network test)
-NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 47 `/api/*` endpoints without Bun or Python.
+STATUS: VERIFIED PASS
+NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 45 `/api/*` endpoints without Bun or Python.
 
 ---
 
@@ -92,9 +87,9 @@ NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/cl
 | Invariant | Check / Source | Status |
 |---|---|---|
 | Zero gamification references | `grep -rnE "lib/progression\|RankChip\|QuestList\|StreakStrip" src components hooks lib --include="*.ts" --include="*.tsx"` → 0 lines; risk guard isolated to `components/shell/challenge-meters.tsx` + `hooks/use-desk-risk.ts` | VERIFIED PASS (0 lines) |
-| 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/playbook`, `/chat` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
+| 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/chat`, `/blog` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
 | Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (14 legacy paths; `next.config.js` and Vite stack removed) | VERIFIED |
-| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 47 APIs | VERIFIED |
+| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 45 APIs | VERIFIED |
 
 ---
 

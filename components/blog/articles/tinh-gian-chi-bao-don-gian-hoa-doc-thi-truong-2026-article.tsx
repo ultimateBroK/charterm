@@ -544,7 +544,7 @@ export function TinhGianChiBaoDonGianHoaDocThiTruong2026Article() {
           <code>trend_pullback</code> đã bật sẵn <strong>6 trên 9 công tắc</strong> (<code>mtf_dash</code>,{" "}
           <code>ema</code>, <code>vwap</code>, <code>ob</code>, <code>kz</code>, <code>breaks</code>).
           Nếu chuyển sang gói <code>smc_pro</code>, con số tăng lên <strong>8 trên 9 công tắc</strong> —
-          chưa tính lớp Playbook overlay và các đường lệnh đang mở. Dù hệ thống đã có chế độ{" "}
+          chưa tính các đường lệnh đang mở. Dù hệ thống đã có chế độ{" "}
           <em>Auto-Focus</em> (<code>clarityMode = "focus"</code>), gộp tia trùng và giới hạn 2–3
           tia mỗi phía giá, não người dùng vẫn rơi vào quá tải vì ba lỗi cấu trúc dưới đây:
         </ArticleParagraph>
@@ -672,7 +672,7 @@ export function TinhGianChiBaoDonGianHoaDocThiTruong2026Article() {
       <ArticleSection
         id="nguyen-ly-ba-cau-hoi-doc-lap"
         title="Nguyên lý tái thiết: 1 Câu hỏi — 1 Lớp dữ liệu (Tính trực giao)"
-        subtitle="Trong Price Action Playbook 2026, mọi quyết định chỉ xoay quanh đúng ba câu hỏi; hai chỉ báo trả lời cùng một câu hỏi thì phải xóa một"
+        subtitle="Trong Pure Price Action 2026, mọi quyết định chỉ xoay quanh đúng ba câu hỏi; hai chỉ báo trả lời cùng một câu hỏi thì phải xóa một"
         icon={CompassIcon}
       >
         <ArticleParagraph>
@@ -860,7 +860,7 @@ export function TinhGianChiBaoDonGianHoaDocThiTruong2026Article() {
             title="Giữ Nến Trơn & Nhật ký đối chiếu"
             badgeColor="emerald"
           >
-            Đọc H4/H1 trong 60 giây, vào lệnh theo đúng Bảng điểm A+ trên /playbook rồi giữ màn hình
+            Đọc H4/H1 trong 60 giây, vào lệnh theo đúng Bảng điểm A+ rồi giữ màn hình
             trống suốt thời gian lệnh chạy (Set &amp; Forget) để chống bệnh cắt lãi non.
           </ArticlePillarCard>
         </div>
@@ -958,7 +958,7 @@ export function TinhGianChiBaoDonGianHoaDocThiTruong2026Article() {
             <p className="text-xs text-muted-foreground leading-relaxed">
               Chuyển giờ mở phiên London/NY thành vạch màu mảnh dọc theo trục đáy (giống
               TimelineMark) thay vì vẽ hộp chữ nhật đè lên nến; giữ bảng MTF và Scorecard ở bước lọc
-              trước lệnh trên <code>/playbook</code>.
+              trước lệnh ngoài biểu đồ chính.
             </p>
           </ArticleCard>
 

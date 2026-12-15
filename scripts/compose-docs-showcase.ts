@@ -139,8 +139,8 @@ async function buildHubsMosaic(): Promise<void> {
   const tiles = [
     { file: "macro.png", tag: "02 · /macro", title: "Sessions, ICT Killzones &amp; Correlation", col: 0, row: 0 },
     { file: "portfolio.png", tag: "03 · /portfolio", title: "MT5 Live, Gate Finance &amp; Shadow Audit", col: 1, row: 0 },
-    { file: "playbook.png", tag: "04 · /playbook", title: "8-Stage Price Action Playbook Funnel", col: 0, row: 1 },
-    { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · 13 Grounded Server Tools", col: 1, row: 1 },
+    { file: "shadow-audit.png", tag: "04 · Shadow Audit", title: "Behavioral Biases &amp; Counterfactual Equity", col: 0, row: 1 },
+    { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · 12 Grounded Server Tools", col: 1, row: 1 },
   ] as const;
 
   const cardSvgs = tiles
@@ -240,16 +240,14 @@ async function main(): Promise<void> {
     ["macro.png", "macro.png"],
     ["portfolio.png", "portfolio.png"],
     ["shadow-audit.png", "shadow-audit.png"],
-    ["playbook.png", "playbook.png"],
     ["copilot.png", "copilot.png"],
     ["gate-finance.png", "gate-finance.png"],
-    ["pretrade-gate.png", "pretrade-gate.png"],
   ];
 
   for (const [rawName, outName] of screenMap) {
     await buildFramedScreen(rawName, outName);
   }
-  console.log("[compose-docs] All 12 visual assets generated cleanly.");
+  console.log("[compose-docs] All 10 visual assets generated cleanly.");
 }
 
 main().catch((err) => {

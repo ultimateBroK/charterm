@@ -67,19 +67,19 @@ const SECTIONS: BlogSectionItem[] = [
   },
   {
     id: "ty-le-dau-va-tuoi-tho",
-    label: "Nghịch lý 1,32 ngày: Phân tích Pass Rate 14,05% và lý do 63% cháy sớm",
+    label: "Nghịch lý 1,32 ngày: Phân tích Pass Rate 14,52% và lý do 63% cháy sớm",
     icon: ActivityIcon,
     cat: "Thống kê thực nghiệm",
   },
   {
     id: "payout-va-bay-sweep",
-    label: "Cơ chế rút tiền USDC 80%, tốc độ 2h 58m & “bẫy” Full Profit Sweep",
+    label: "Cơ chế rút tiền USDC 80%, tốc độ 9h 56m & “bẫy” Full Profit Sweep",
     icon: CoinsIcon,
     cat: "Thanh toán & KYC",
   },
   {
     id: "don-bay-va-thi-truong",
-    label: "Đòn bẩy 11 nhóm tài sản, 148+ thị trường 24/7 & gói 1-Step Max 40x",
+    label: "Đòn bẩy 11 nhóm tài sản, 160+ thị trường 24/7, 1-Step Max 40x & BTC 100x",
     icon: ZapIcon,
     cat: "Thị trường & Phí",
   },
@@ -97,28 +97,28 @@ const SECTIONS: BlogSectionItem[] = [
   },
   {
     id: "checklist-va-nguon",
-    label: "Checklist sống sót cho Trader Việt Nam, Changelog v1.0→v1.0.5 & Nguồn",
+    label: "Checklist sống sót cho Trader Việt Nam, Changelog v1.0→v1.0.6 & Nguồn",
     icon: BookOpenIcon,
     cat: "Thực chiến & Kiểm chứng",
   },
 ];
 
 /* ------------------------------------------------------------------ */
-/* Verified Data Constants (Snapshot: 02/12/2026)                     */
+/* Verified Data Constants (Snapshot: 15/12/2026)                     */
 /* ------------------------------------------------------------------ */
 
 const KPI_CARDS = [
   {
-    value: "$4,58M",
-    label: "Tổng chi trả USDC onchain (8.155 giao dịch · ~$1,0M trong 30 ngày gần nhất)",
+    value: "$5,06M",
+    label: "Tổng chi trả USDC onchain (8.929 giao dịch · ~$990K trong 30 ngày gần nhất)",
   },
   {
-    value: "2h 58m",
-    label: "Thời gian trả thưởng trung vị (446 lệnh 7 ngày qua · trung bình 4,83 giờ)",
+    value: "9h 56m",
+    label: "Thời gian trả thưởng trung vị (347 lệnh 7 ngày qua · trung bình 10,33 giờ)",
   },
   {
-    value: "14,05 %",
-    label: "Tỷ lệ đậu tổng thể các gói trả phí (6.694 / 47.651 lượt thi)",
+    value: "14,52 %",
+    label: "Tỷ lệ đậu tổng thể các gói trả phí (7.446 / 51.281 lượt thi)",
   },
   {
     value: "1,32 ngày",
@@ -133,47 +133,47 @@ const KPI_CARDS = [
 const TRANSPARENCY_METRICS = [
   {
     metric: "Tổng doanh thu tích lũy (Lifetime Revenue)",
-    value: "$7.019.335",
-    note: "$1,335M trong 30 ngày gần nhất → tốc độ doanh thu năm (ARR) ~$16,25M",
+    value: "$7.538.135",
+    note: "$1,321M trong 30 ngày gần nhất → tốc độ doanh thu năm (ARR) ~$16,08M",
   },
   {
     metric: "Tổng chi trả thưởng (Total Payouts)",
-    value: "$4.578.087",
-    note: "8.155 lệnh USDC onchain (chiếm 65,2 % tổng doanh thu tích lũy)",
+    value: "$5.058.211",
+    note: "8.929 lệnh USDC onchain (chiếm 67,1 % tổng doanh thu tích lũy)",
   },
   {
     metric: "Hoa hồng Affiliate & Lợi nhuận gộp",
-    value: "$508.591 / $1.932.657",
-    note: "Biên lợi nhuận gộp tích lũy ~27,5 % sau khi trừ payout và hoa hồng",
+    value: "$508.591 / $1.973.828",
+    note: "Biên lợi nhuận gộp tích lũy ~26,2 % sau khi trừ payout và hoa hồng",
   },
   {
     metric: "Dự trữ công khai onchain (Total Reserve)",
-    value: "$547.293",
-    note: "$300K Base hot reserve + $167,6K Ethereum hot reserve + $79,7K ví chi trả",
+    value: "$390.533",
+    note: "$300K Base hot reserve + $70K Ethereum hot reserve + $20,5K ví chi trả",
   },
   {
     metric: "Quy mô cộng đồng & KYC",
-    value: "18.121 / 7.144 / 2.191",
-    note: "18.121 tổng trader · 7.144 Paid Traders · 2.191 Funded · 3.366 KYC đã duyệt",
+    value: "18.705 / 7.435 / 2.385",
+    note: "18.705 tổng trader · 7.435 Paid Traders · 2.385 Funded · 3.730 KYC đã duyệt",
   },
   {
     metric: "Trader hoạt động 30 ngày (Active Traders)",
-    value: "4.171 (2.905 Paid)",
-    note: "Đang nắm giữ $125,66M vốn Challenge & $18,33M vốn Funded thực tại (526 trader)",
+    value: "4.268 (2.881 Paid)",
+    note: "Đang nắm giữ $99,22M vốn Challenge & $19,38M vốn Funded thực tại (543 trader)",
   },
   {
     metric: "Phân bổ vốn thi: 1-Step vs. 2-Step",
-    value: "92,5 % vs. 7,5 %",
-    note: "$116,23M (3.329 trader) chọn 1-Step · chỉ $9,43M (264 trader) chọn 2-Step",
+    value: "91,6 % vs. 8,4 %",
+    note: "$90,86M (3.160 trader) chọn 1-Step · $8,36M (249 trader) chọn 2-Step",
   },
   {
     metric: "Tổng khối lượng giao dịch tích lũy",
-    value: "$35,10 tỷ USD",
-    note: "713.775 lệnh giao dịch được ghi nhận trên 289 mã tài sản từng niêm yết",
+    value: "$39,98 tỷ USD",
+    note: "775.460 lệnh giao dịch được ghi nhận trên 294 mã tài sản từng niêm yết",
   },
 ];
 
-type ChallengePlanId = "classic-1" | "turbo-1" | "pro-1" | "classic-2" | "max-1";
+type ChallengePlanId = "classic-1" | "turbo-1" | "pro-1" | "classic-2" | "max-1" | "max-1-ndl";
 
 interface ChallengePlanConfig {
   id: ChallengePlanId;
@@ -200,8 +200,8 @@ const CHALLENGE_PLANS: Record<ChallengePlanId, ChallengePlanConfig> = {
     dailyPct: 3,
     drawdownPct: 6,
     drawdownMode: "static",
-    passRate: "14,56 % (2.301 / 15.802)",
-    marketsNote: "140+ thị trường · đòn bẩy chuẩn (10x BTC/Index, 25x FX)",
+    passRate: "15,14 % (2.471 / 16.317)",
+    marketsNote: "160+ thị trường · đòn bẩy chuẩn (10x BTC/Index, 25x FX)",
     sizes: [5000, 10000, 25000, 50000, 100000, 200000],
     fees: { 5000: 60, 10000: 110, 25000: 275, 50000: 495, 100000: 999, 200000: 1998 },
     mathRatio: "1,67x (Target 10 % / DD 6 %)",
@@ -214,8 +214,8 @@ const CHALLENGE_PLANS: Record<ChallengePlanId, ChallengePlanConfig> = {
     dailyPct: 3,
     drawdownPct: 3,
     drawdownMode: "static",
-    passRate: "14,98 % (3.879 / 25.903)",
-    marketsNote: "140+ thị trường · Max DD bằng đúng 1 ngày Daily Loss (3 %)",
+    passRate: "15,33 % (4.298 / 28.041)",
+    marketsNote: "160+ thị trường · Max DD bằng đúng 1 ngày Daily Loss (3 %)",
     sizes: [5000, 10000, 25000, 50000, 100000, 200000],
     fees: { 5000: 25, 10000: 50, 25000: 125, 50000: 245, 100000: 450, 200000: 899 },
     mathRatio: "3,00x (Target 9 % / DD 3 %)",
@@ -228,8 +228,8 @@ const CHALLENGE_PLANS: Record<ChallengePlanId, ChallengePlanConfig> = {
     dailyPct: 3,
     drawdownPct: 5,
     drawdownMode: "static",
-    passRate: "9,73 % (322 / 3.309)",
-    marketsNote: "140+ thị trường · trung gian giữa Classic và Turbo",
+    passRate: "10,15 % (349 / 3.438)",
+    marketsNote: "160+ thị trường · trung gian giữa Classic và Turbo",
     sizes: [5000, 10000, 25000, 50000, 100000, 200000],
     fees: { 5000: 45, 10000: 85, 25000: 185, 50000: 355, 100000: 699, 200000: 1399 },
     mathRatio: "2,40x (Target 12 % / DD 5 %)",
@@ -243,25 +243,39 @@ const CHALLENGE_PLANS: Record<ChallengePlanId, ChallengePlanConfig> = {
     dailyPct: 5,
     drawdownPct: 8,
     drawdownMode: "trailing",
-    passRate: "7,28 % (157 / 2.158)",
-    marketsNote: "140+ thị trường · tổng 2 vòng 15 % (5 % → 10 %)",
+    passRate: "7,36 % (164 / 2.228)",
+    marketsNote: "160+ thị trường · tổng 2 vòng 15 % (5 % → 10 %)",
     sizes: [5000, 10000, 25000, 50000, 100000, 200000],
     fees: { 5000: 50, 10000: 100, 25000: 250, 50000: 450, 100000: 749, 200000: 1499 },
     mathRatio: "1,88x (Tổng 15 % / Trailing DD 8 %)",
   },
   "max-1": {
     id: "max-1",
-    name: "1-Step Max",
-    badge: "Chuyên Index 40x · 24/7",
+    name: "1-Step Max (3% DLL)",
+    badge: "Index 40x · 160+ cặp",
     targetPct: 10,
     dailyPct: 3,
     drawdownPct: 5,
     drawdownMode: "static",
-    passRate: "7,31 % (35 / 479)",
-    marketsNote: "S&P 500 & Nasdaq 40x, Gold 20x, Oil 10x · phí 0,001 %/fill",
+    passRate: "13,05 % (153 / 1.172)",
+    marketsNote: "S&P 500 & Nasdaq 40x, Gold 20x, Oil 10x (0,001 %/fill) + 160+ cặp chuẩn",
     sizes: [5000, 10000, 25000, 50000],
-    fees: { 5000: 49, 10000: 99, 25000: 249, 50000: 489 },
+    fees: { 5000: 49, 10000: 95, 25000: 249, 50000: 495 },
     mathRatio: "2,00x (Target 10 % / DD 5 %)",
+  },
+  "max-1-ndl": {
+    id: "max-1-ndl",
+    name: "1-Step Max (No-DLL)",
+    badge: "Mới 11/12 · Không lỗ ngày",
+    targetPct: 10,
+    dailyPct: 0,
+    drawdownPct: 5,
+    drawdownMode: "static",
+    passRate: "11,90 % (5 / 42)",
+    marketsNote: "Tắt Daily Loss Limit khi thanh toán · Chỉ giữ sàn 5 % static · 160+ cặp",
+    sizes: [5000, 10000, 25000, 50000],
+    fees: { 5000: 91, 10000: 177, 25000: 438, 50000: 872 },
+    mathRatio: "2,00x (Target 10 % / DD 5 % · Không Daily Loss)",
   },
 };
 
@@ -310,55 +324,57 @@ const TRAILING_HWM_STEPS = [
 ];
 
 const PASS_RATE_BARS = [
-  { label: "Turbo 1-Step (Target 9 % · DD 3 %)", rate: 14.98, passed: "3.879 / 25.903" },
-  { label: "Classic 1-Step (Target 10 % · DD 6 %)", rate: 14.56, passed: "2.301 / 15.802" },
-  { label: "All Paid Combined (Tổng gói trả phí)", rate: 14.05, passed: "6.694 / 47.651" },
-  { label: "Pro 1-Step (Target 12 % · DD 5 %)", rate: 9.73, passed: "322 / 3.309" },
-  { label: "1-Step Max (Index 40x · Target 10 % · DD 5 %)", rate: 7.31, passed: "35 / 479" },
-  { label: "Classic 2-Step (5 % → 10 % · Trailing 8 %)", rate: 7.28, passed: "157 / 2.158" },
-  { label: "Free Trial (Dùng thử miễn phí)", rate: 7.26, passed: "1.269 / 17.474" },
+  { label: "Turbo 1-Step (Target 9 % · DD 3 %)", rate: 15.33, passed: "4.298 / 28.041" },
+  { label: "Classic 1-Step (Target 10 % · DD 6 %)", rate: 15.14, passed: "2.471 / 16.317" },
+  { label: "All Paid Combined (Tổng gói trả phí)", rate: 14.52, passed: "7.446 / 51.281" },
+  { label: "BTC 100x (Drop thử nghiệm · Target 18 % · DD 6 %)", rate: 13.95, passed: "6 / 43" },
+  { label: "1-Step Max (Index 40x · Target 10 % · DD 5 %)", rate: 13.05, passed: "153 / 1.172" },
+  { label: "1-Step Max No-DLL (Tắt lỗ ngày · Mới 11/12)", rate: 11.9, passed: "5 / 42" },
+  { label: "Pro 1-Step (Target 12 % · DD 5 %)", rate: 10.15, passed: "349 / 3.438" },
+  { label: "Classic 2-Step (5 % → 10 % · Trailing 8 %)", rate: 7.36, passed: "164 / 2.228" },
+  { label: "Free Trial (Dùng thử miễn phí)", rate: 7.34, passed: "1.328 / 18.081" },
 ];
 
 const LIFESPAN_BUCKETS = [
-  { bucket: "1–3 ngày", count: "32.712 tài khoản", pct: 63, note: "Gói Turbo $25K có trung vị chỉ 0,52 ngày (77 % xong trong 1–3 ngày)" },
-  { bucket: "4–7 ngày", count: "6.980 tài khoản", pct: 13, note: "Nhóm swing ngắn hạn qua tuần đầu" },
-  { bucket: "8–14 ngày", count: "4.776 tài khoản", pct: 9, note: "Nhóm đi vốn 0,5 %–1 %/lệnh" },
-  { bucket: "15–21 ngày", count: "2.162 tài khoản", pct: 4, note: "Nhóm giữ nhịp ổn định" },
-  { bucket: "22–30 ngày", count: "1.474 tài khoản", pct: 3, note: "Nhóm kiên nhẫn chờ thiết lập đẹp" },
-  { bucket: "30+ ngày", count: "3.907 tài khoản", pct: 8, note: "Tài khoản sống sót dài hạn & Funded" },
+  { bucket: "1–3 ngày", count: "35.609 tài khoản", pct: 63, note: "Gói Turbo $25K có trung vị chỉ 0,52 ngày (76 % xong trong 1–3 ngày)" },
+  { bucket: "4–7 ngày", count: "7.589 tài khoản", pct: 13, note: "Nhóm swing ngắn hạn qua tuần đầu" },
+  { bucket: "8–14 ngày", count: "5.158 tài khoản", pct: 9, note: "Nhóm đi vốn 0,5 %–1 %/lệnh" },
+  { bucket: "15–21 ngày", count: "2.293 tài khoản", pct: 4, note: "Nhóm giữ nhịp ổn định" },
+  { bucket: "22–30 ngày", count: "1.543 tài khoản", pct: 3, note: "Nhóm kiên nhẫn chờ thiết lập đẹp" },
+  { bucket: "30+ ngày", count: "4.383 tài khoản", pct: 8, note: "Tài khoản sống sót dài hạn & Funded" },
 ];
 
 const LEVERAGE_TABLE = [
-  { asset: "FX Perpetuals (EUR, JPY...)", standard: "25x", maxPlan: "Không áp dụng", note: "Đòn bẩy cao nhất hệ thống" },
-  { asset: "BTC / ETH / SOL Perpetuals", standard: "10x", maxPlan: "Không áp dụng", note: "Thanh khoản sâu nhất trên Hyperliquid" },
-  { asset: "S&P 500 & XYZ100 (Nasdaq-100)", standard: "10x", maxPlan: "40x (24/7)", note: "1-Step Max giữ nguyên 40x cả cuối tuần" },
+  { asset: "FX Perpetuals (EUR, JPY...)", standard: "25x", maxPlan: "25x (chuẩn)", note: "Đòn bẩy cao nhất hệ thống chuẩn" },
+  { asset: "BTC / ETH / SOL Perpetuals", standard: "10x", maxPlan: "10x (chuẩn)", note: "Riêng drop BTC 100x nâng BTC lên 100x (1 % margin)" },
+  { asset: "S&P 500 & XYZ100 (Nasdaq-100)", standard: "10x", maxPlan: "40x (24/7)", note: "1-Step Max giữ nguyên 40x cả cuối tuần · phí 0,001 %" },
   { asset: "Gold (XAU) & Silver (XAG)", standard: "8x", maxPlan: "20x (Gold)", note: "Không bị cắt đòn bẩy chiều thứ Sáu" },
   { asset: "Dầu thô CL (WTI) & Brent Oil", standard: "8x", maxPlan: "10x (Oil)", note: "Giao dịch liên tục 24/7" },
-  { asset: "Chỉ số & Hàng hóa khác", standard: "5x", maxPlan: "Không áp dụng", note: "Tùy cặp trên /universe" },
-  { asset: "Cổ phiếu & Pre-IPO (NVDA, TSLA, OpenAI, SpaceX)", standard: "4x", maxPlan: "Không áp dụng", note: "51 mã Equities trên Hyperliquid" },
-  { asset: "Altcoin khác (Other Crypto Perps)", standard: "2x", maxPlan: "Không áp dụng", note: "90+ altcoin Open Interest > $1M" },
+  { asset: "Chỉ số & Hàng hóa khác", standard: "5x", maxPlan: "5x (chuẩn)", note: "Mở toàn bộ 160+ cặp trên Max từ 11/12/2026" },
+  { asset: "Cổ phiếu & Pre-IPO (NVDA, TSLA, OpenAI, SpaceX)", standard: "4x", maxPlan: "4x (chuẩn)", note: "50+ mã Equities trên Hyperliquid" },
+  { asset: "Altcoin khác (Other Crypto Perps)", standard: "2x", maxPlan: "2x (chuẩn)", note: "90+ altcoin Open Interest > $1M" },
 ];
 
 const TOP_TRADED_ASSETS = [
-  { asset: "BTC", volume: "$13,17 tỷ", trades: "154.512 lệnh", pct: 37.52 },
-  { asset: "ETH", volume: "$4,91 tỷ", trades: "53.205 lệnh", pct: 13.99 },
-  { asset: "XYZ100 (Nasdaq-100)", volume: "$3,86 tỷ", trades: "20.730 lệnh", pct: 11.01 },
-  { asset: "GOLD (Vàng)", volume: "$3,31 tỷ", trades: "32.460 lệnh", pct: 9.44 },
-  { asset: "SOL", volume: "$1,12 tỷ", trades: "28.787 lệnh", pct: 3.20 },
-  { asset: "HYPE", volume: "$0,99 tỷ", trades: "46.568 lệnh", pct: 2.83 },
-  { asset: "CL (Dầu WTI)", volume: "$0,91 tỷ", trades: "8.849 lệnh", pct: 2.60 },
-  { asset: "SOXL", volume: "$0,74 tỷ", trades: "10.810 lệnh", pct: 2.11 },
+  { asset: "BTC", volume: "$14,28 tỷ", trades: "169.780 lệnh", pct: 35.71 },
+  { asset: "XYZ100 (Nasdaq-100)", volume: "$5,83 tỷ", trades: "27.904 lệnh", pct: 14.59 },
+  { asset: "ETH", volume: "$5,15 tỷ", trades: "56.994 lệnh", pct: 12.87 },
+  { asset: "GOLD (Vàng)", volume: "$4,00 tỷ", trades: "37.437 lệnh", pct: 10.0 },
+  { asset: "SOL", volume: "$1,16 tỷ", trades: "30.611 lệnh", pct: 2.9 },
+  { asset: "HYPE", volume: "$1,04 tỷ", trades: "48.546 lệnh", pct: 2.6 },
+  { asset: "CL (Dầu WTI)", volume: "$1,00 tỷ", trades: "9.629 lệnh", pct: 2.49 },
+  { asset: "SP500 (S&P 500)", volume: "$0,94 tỷ", trades: "8.596 lệnh", pct: 2.35 },
 ];
 
 const ALLOWED_FREEDOMS = [
   { rule: "Consistency rule", status: "Không có — lãi 100 % trong 1 ngày vẫn được tính" },
   { rule: "Số ngày giao dịch tối thiểu", status: "Không có — có thể pass ngay trong 1 lệnh duy nhất" },
   { rule: "Giới hạn thời gian (Time limit)", status: "Không có — thi bao lâu tùy ý" },
-  { rule: "Trần lợi nhuận (Profit cap)", status: "Không giới hạn mức tiền tối đa kiếm được" },
-  { rule: "Giao dịch tin tức (News trading)", status: "Tự do ở 4 gói chuẩn · Lưu ý: Funded 1-Step Max cấm ±2 phút quanh tin mạnh" },
+  { rule: "Trần lợi nhuận (Profit cap)", status: "Không giới hạn ở 5 gói chính (riêng drop BTC 100x giới hạn thưởng tối đa 25 % vốn)" },
+  { rule: "Giao dịch tin tức (News trading)", status: "Tự do ở 4 gói chuẩn · Funded 1-Step Max cấm ±2 phút quanh tin mạnh; BTC 100x đóng lệnh ±5 phút quanh tin vĩ mô Mỹ" },
   { rule: "Giữ lệnh qua đêm & cuối tuần", status: "Cho phép toàn bộ — thị trường Hyperliquid chạy 24/7" },
-  { rule: "Giới hạn khối lượng / Stop-Loss", status: "Không bắt buộc SL và không giới hạn risk/lệnh (chỉ giới hạn đòn bẩy)" },
-  { rule: "Bot, EA, AI Agent & Copy Trade", status: "Cung cấp sẵn REST/WebSocket API + Python/JS SDK (>300 agent đang chạy)" },
+  { rule: "Giới hạn khối lượng / Stop-Loss", status: "Không bắt buộc SL và không giới hạn risk/lệnh (chỉ giới hạn đòn bẩy & tổng exposure 40x trên Max)" },
+  { rule: "Bot, EA, AI Agent & Copy Trade", status: "Cung cấp sẵn REST/WebSocket API + Python/JS SDK (>2.000 API user, >300 agent)" },
 ];
 
 const PROHIBITED_CONDUCT = [
@@ -378,7 +394,7 @@ const COMPETITOR_COMPARISON = [
     fee100k: "$450 – $999",
     split: "80 %",
     maxFunded: "$300.000",
-    markets: "148+ (Crypto, Stock, Index, Hàng hóa, FX · 24/7)",
+    markets: "160+ (Crypto, Stock, Index, Hàng hóa, FX · 24/7)",
     api: "Có (REST/WS + SDK)",
   },
   {
@@ -420,6 +436,8 @@ const COMPETITOR_COMPARISON = [
 ];
 
 const CHANGELOG_ROWS = [
+  { ver: "11/12 Max + BTC 100x", date: "11/12/2026", change: "Bổ sung tùy chọn No-DLL (tắt giới hạn lỗ ngày, $91–$872) và mở toàn bộ 160+ thị trường cho 1-Step Max; ra mắt drop thử nghiệm BTC 100x (100 suất) & chiến dịch Propr Christmas (chia 10% doanh thu tháng 12)." },
+  { ver: "v1.0.6", date: "25/11/2026", change: "Đưa gói 1-Step Max ($5K–$50K) vào Rulebook chính thức: Target 10 %, Static DD 5 %, Daily 3 %, đòn bẩy 40x SP500/XYZ100, 20x Gold, 10x Oil, phí 0,001 %/fill, cấm giao dịch ±2 phút quanh tin mạnh ở vòng Funded." },
   { ver: "v1.0.5", date: "27/07/2026", change: "Daily Loss tính theo % của Start-of-Day Balance (co giãn theo Balance chốt lời/lỗ; reset 00:00 UTC)." },
   { ver: "v1.0.4", date: "21/07/2026", change: "Neo Daily Loss vào max(Starting Balance, Day-Start Balance) trước khi tinh chỉnh thành v1.0.5." },
   { ver: "v1.0.3", date: "29/06/2026", change: "Ra mắt gói Turbo 1-Step (Target 9 %, DD 3 %) và nâng trần tổng vốn Funded từ $200K lên $300K." },
@@ -431,23 +449,23 @@ const CHANGELOG_ROWS = [
 const SOURCES = [
   {
     source: "Official Rulebook (propr.xyz/rules)",
-    date: "v1.0.5 · Chụp 02/12/2026",
-    note: "Toàn văn 24 mục luật chính thức: bảng phí 4 gói chuẩn, công thức Equity, KYC, 12 quy tắc Anti-Farming và Changelog.",
+    date: "v1.0.6 · Chụp 15/12/2026",
+    note: "Toàn văn 24 mục luật chính thức: bảng phí 5 gói (gồm 1-Step Max $49/$95/$249/$495), công thức Equity, KYC, 12 quy tắc Anti-Farming và Changelog.",
   },
   {
     source: "Transparency Dashboard & API",
-    date: "Live · 02/12/2026",
-    note: "Dữ liệu trực tiếp từ api.propr.xyz & propr.xyz/api/transparency/*: doanh thu $7,02M, payout $4,58M, pass rate 14,05 %, tuổi thọ 1,32 ngày, A/B-Book.",
+    date: "Live · 15/12/2026",
+    note: "Dữ liệu trực tiếp từ api.propr.xyz & propr.xyz/api/transparency/*: doanh thu $7,54M, payout $5,06M, pass rate 14,52 %, tuổi thọ 1,32 ngày, A/B-Book.",
+  },
+  {
+    source: "1-Step Max, BTC 100x & Christmas",
+    date: "Cập nhật 11–15/12/2026",
+    note: "Trang propr.xyz/max (No-DLL Max $91–$872, 160+ thị trường), propr.xyz/btc-100x (100 suất 100x BTC) và propr.xyz/christmas (quỹ thưởng $56,8K).",
   },
   {
     source: "Propr Facts & Disclosures",
-    date: "Cập nhật 11/11/2026",
+    date: "Cập nhật 11/12/2026",
     note: "Thông tin pháp nhân Propr Limited (BVI Reg. No. 2211330), hậu thuẫn SwissBorg và tuyên bố miễn trừ pháp lý.",
-  },
-  {
-    source: "1-Step Max Portal (propr.xyz/max)",
-    date: "02/12/2026",
-    note: "Thông số gói Max 40x S&P 500/Nasdaq, 20x Gold, phí 0,001 %, ngoại lệ tin ±2 phút ở vòng Funded.",
   },
   {
     source: "Propr Benchmark Study",
@@ -491,18 +509,18 @@ export function ProprHyperliquidPropFirmArticle() {
       sections={SECTIONS}
       themeColor="emerald"
       topicLabel="Hạ tầng Quỹ & Perps Onchain"
-      readTime="22 phút đọc"
+      readTime="24 phút đọc"
     >
         {/* Opening Epigraph */}
         <ArticleEpigraph
-          kicker="Official Rulebook v1.0.5 · Transparency Audit 02/12/2026"
+          kicker="Official Rulebook v1.0.6 · Transparency Audit 15/12/2026"
           icon={LayersIcon}
           themeColor="emerald"
           sourceUrl="https://www.propr.xyz/rules"
           sourceLabel="propr.xyz/rules"
           quote={`“${quotePhilosophy}” — Hai giới hạn Equity (lỗ ngày và sụt giảm tối đa) là hai luật giao dịch duy nhất. Cách bạn giao dịch bên trong ranh giới đó hoàn toàn do bạn quyết định.`}
           author="Propr Official Rulebook · Section 14"
-          date="Phiên bản v1.0.5 · 27/07/2026"
+          date="Phiên bản v1.0.6 · Cập nhật Max & BTC 100x (11–15/12/2026)"
         />
 
         {/* ============================================================ */}
@@ -515,7 +533,7 @@ export function ProprHyperliquidPropFirmArticle() {
           icon={SparklesIcon}
         >
           <ArticleParagraph lead>
-            Ra mắt chính thức ngày <strong>14/04/2026</strong> (sau khi công bố bộ luật v1.0 ngày 25/02/2026), <strong>Propr</strong> (<code>propr.xyz</code>) định vị là một <strong>Perps Prop Firm</strong> (quỹ cấp vốn hợp đồng tương lai vĩnh cửu) xây dựng trực tiếp trên hạ tầng giá và thanh khoản của <strong>Hyperliquid</strong>. Thay vì chỉ bó hẹp trong tiền mã hóa, quỹ tận dụng các thị trường HIP-3/Perp trên Hyperliquid để cung cấp hơn <strong>148 cặp giao dịch 24/7</strong>: từ Bitcoin, Ethereum, altcoin đến chỉ số S&amp;P 500, Nasdaq-100, vàng, dầu thô, ngoại hối và cổ phiếu Mỹ (NVDA, TSLA, AAPL, thậm chí các mã pre-IPO như OpenAI, SpaceX).
+            Ra mắt chính thức ngày <strong>14/04/2026</strong> (sau khi công bố bộ luật v1.0 ngày 25/02/2026), <strong>Propr</strong> (<code>propr.xyz</code>) định vị là một <strong>Perps Prop Firm</strong> (quỹ cấp vốn hợp đồng tương lai vĩnh cửu) xây dựng trực tiếp trên hạ tầng giá và thanh khoản của <strong>Hyperliquid</strong>. Thay vì chỉ bó hẹp trong tiền mã hóa, quỹ tận dụng các thị trường HIP-3/Perp trên Hyperliquid để cung cấp hơn <strong>160 cặp giao dịch 24/7</strong>: từ Bitcoin, Ethereum, altcoin đến chỉ số S&amp;P 500, Nasdaq-100, vàng, dầu thô, ngoại hối và cổ phiếu Mỹ (NVDA, TSLA, AAPL, thậm chí các mã pre-IPO như OpenAI, SpaceX).
           </ArticleParagraph>
 
           <ArticleParagraph>
@@ -551,11 +569,11 @@ export function ProprHyperliquidPropFirmArticle() {
         <ArticleSection
           id="so-lieu-transparency"
           title="Bức tranh tài chính & dữ liệu thực từ Transparency Dashboard"
-          subtitle="Đối chiếu trực tiếp từ hệ thống API công khai của Propr tại thời điểm 02/12/2026: dòng tiền thật sự đi đâu, tốc độ tăng trưởng và điểm nhạy cảm trong quỹ dự trữ."
+          subtitle="Đối chiếu trực tiếp từ hệ thống API công khai của Propr tại thời điểm 15/12/2026: dòng tiền thật sự đi đâu, tốc độ tăng trưởng và điểm nhạy cảm trong quỹ dự trữ."
           icon={BarChart3Icon}
         >
           <ArticleParagraph>
-            Điểm khác biệt lớn nhất giúp Propr tạo được sức hút nhanh trong năm 2026 là bảng <strong>Transparency Dashboard</strong> cập nhật liên tục doanh thu, số tiền chi trả, tỷ lệ đậu, độ tuổi tài khoản, tỷ lệ A-Book/B-Book và số dư ví onchain. Tổng hợp dữ liệu trực tiếp ngày <strong>02/12/2026</strong> cho thấy quy mô vận hành của quỹ sau hơn 7 tháng hoạt động:
+            Điểm khác biệt lớn nhất giúp Propr tạo được sức hút nhanh trong năm 2026 là bảng <strong>Transparency Dashboard</strong> cập nhật liên tục doanh thu, số tiền chi trả, tỷ lệ đậu, độ tuổi tài khoản, tỷ lệ A-Book/B-Book và số dư ví onchain. Tổng hợp dữ liệu trực tiếp ngày <strong>15/12/2026</strong> cho thấy quy mô vận hành của quỹ sau đúng 8 tháng hoạt động:
           </ArticleParagraph>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
@@ -579,7 +597,7 @@ export function ProprHyperliquidPropFirmArticle() {
             <Table density="comfortable" striped framed>
               <Table.Header>
                 <Table.Row>
-                  <Table.Head>Chỉ số hệ thống (Live 02/12/2026)</Table.Head>
+                  <Table.Head>Chỉ số hệ thống (Live 15/12/2026)</Table.Head>
                   <Table.Head>Giá trị ghi nhận</Table.Head>
                   <Table.Head>Ý nghĩa &amp; Ghi chú phân tích</Table.Head>
                 </Table.Row>
@@ -600,10 +618,10 @@ export function ProprHyperliquidPropFirmArticle() {
 
           <ArticleCallout
             variant="info"
-            title="Đọc vị sức khỏe dòng tiền: Biên gộp $1,93M nhưng Reserve onchain chỉ $547K"
+            title="Đọc vị sức khỏe dòng tiền: Vượt mốc $5,06M Payout nhưng Reserve giảm còn $390,5K"
             icon={TrendingUpIcon}
           >
-            Trong gần 8 tháng, Propr thu về <strong>$7,02M</strong> doanh thu, chi trả <strong>$4,58M</strong> (tỷ lệ payout/revenue <strong>65,2 %</strong> — rất hào phóng so với mặt bằng prop firm) và còn lại <strong>$1,93M</strong> lợi nhuận gộp sau hoa hồng affiliate. Tuy nhiên, góc nhìn phân tích rủi ro đối tác cần lưu ý một con số: tổng dự trữ nóng công khai trên chuỗi (Base + Ethereum + ví payout) tại thời điểm 02/12/2026 là <strong>$547.293</strong>, trong khi tốc độ chi trả 30 ngày qua là <strong>~$989K – $1,0M/tháng</strong>. Điều đó nghĩa là lượng USDC nằm sẵn trên ví công khai tương đương khoảng <strong>16 ngày chi trả</strong> — quỹ vận hành dựa vào dòng tiền luân chuyển từ phí thi mới ($1,335M/tháng) hơn là giữ toàn bộ dự phòng thanh khoản dài hạn trên ví nóng.
+            Sau 8 tháng (tính tới 15/12/2026), Propr thu về <strong>$7,54M</strong> doanh thu, chi trả <strong>$5,06M</strong> (tỷ lệ payout/revenue nâng lên <strong>67,1 %</strong> — tăng từ 65,2 % đầu tháng) và giữ <strong>$1,97M</strong> lợi nhuận gộp sau hoa hồng affiliate. Tuy nhiên, góc nhìn phân tích rủi ro đối tác ghi nhận hai tín hiệu đáng theo dõi: (1) tổng dự trữ nóng công khai trên chuỗi (Base + Ethereum + ví payout) giảm từ $547,3K xuống <strong>$390.533</strong> (~$391K) trong khi tốc độ chi trả 30 ngày giữ ở mức <strong>~$990K/tháng</strong> (~$33K/ngày), tức lượng USDC sẵn trên ví công khai chỉ tương đương <strong>~12 ngày chi trả</strong>; và (2) thời gian trả thưởng trung vị 7 ngày qua giãn từ 2h 58m lên <strong>9h 56m</strong> (vẫn dưới cam kết 24h). Trong tháng 12, Propr cũng chạy chiến dịch <strong>Propr Christmas</strong> trích 10 % doanh thu tháng 12 vào quỹ thưởng quay số onchain tháng 1/2027 (đạt <strong>$56.791</strong> tính tới 15/12).
           </ArticleCallout>
         </ArticleSection>
 
@@ -613,11 +631,11 @@ export function ProprHyperliquidPropFirmArticle() {
         <ArticleSection
           id="nam-goi-challenge"
           title="Giải phẫu 5 gói Challenge & Bộ mô phỏng thông số tương tác"
-          subtitle="Từ gói Turbo giá $25 đến gói 1-Step Max 40x cho chỉ số Nasdaq/S&P 500: chọn đúng cấu trúc gói quyết định hơn nửa xác suất vượt qua thử thách."
+          subtitle="Từ gói Turbo giá $25 đến gói 1-Step Max 40x tùy chọn tắt Daily Loss Limit (No-DLL): chọn đúng cấu trúc gói quyết định hơn nửa xác suất vượt qua thử thách."
           icon={CalculatorIcon}
         >
           <ArticleParagraph>
-            Trong bộ luật v1.0.5, Propr cung cấp <strong>4 gói tiêu chuẩn</strong> (<code>Classic 1-Step</code>, <code>Turbo 1-Step</code>, <code>Pro 1-Step</code>, <code>Classic 2-Step</code>) với 6 mệnh giá từ $5.000 đến $200.000, cộng thêm gói chuyên biệt mới ra mắt cuối năm 2026 là <strong>1-Step Max</strong> dành riêng cho trader giao dịch chỉ số và vàng/dầu ở đòn bẩy tới 40x. Trên thực tế, có tới <strong>92,5 % lượng vốn đang thi</strong> ($116,23M / $125,66M) tập trung ở các gói 1-Step vì trader muốn tránh cơ chế Trailing Drawdown của gói 2-Step.
+            Trong bộ luật <strong>v1.0.6</strong> (hiệu lực 25/11/2026), Propr chính thức hóa <strong>5 gói chủ lực</strong>: 4 gói tiêu chuẩn (<code>Classic 1-Step</code>, <code>Turbo 1-Step</code>, <code>Pro 1-Step</code>, <code>Classic 2-Step</code>) với 6 mệnh giá $5.000–$200.000, cùng gói <strong>1-Step Max</strong> ($5.000–$50.000) chuyên đòn bẩy 40x cho chỉ số. Đặc biệt, ngày <strong>11/12/2026</strong>, Propr nâng cấp 1-Step Max với hai thay đổi lớn: <strong>mở toàn bộ 160+ thị trường</strong> và cho phép <strong>tắt Daily Loss Limit (No-DLL)</strong> ngay lúc thanh toán. Trên thực tế, <strong>91,6 % lượng vốn đang thi</strong> ($90,86M / $99,22M) tập trung ở các gói 1-Step vì trader muốn tránh Trailing Drawdown của gói 2-Step.
           </ArticleParagraph>
 
           {/* Interactive Challenge Simulator */}
@@ -625,7 +643,7 @@ export function ProprHyperliquidPropFirmArticle() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                  Công cụ mô phỏng thông số · Rulebook v1.0.5 + Max
+                  Công cụ mô phỏng thông số · Rulebook v1.0.6 + Max No-DLL
                 </div>
                 <h4 className="font-serif text-lg font-semibold text-foreground mt-1">
                   So sánh mức sàn Equity, Mục tiêu &amp; Độ khó toán học
@@ -689,7 +707,7 @@ export function ProprHyperliquidPropFirmArticle() {
               <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
                 <div className="text-[11px] font-mono text-muted-foreground">Max Daily Loss</div>
                 <div className="font-mono text-base sm:text-lg font-bold text-warn mt-1 tabular-nums">
-                  −{formatUsd(dailyLossUsd)} ({plan.dailyPct}%)
+                  {plan.dailyPct === 0 ? "Không giới hạn" : `−${formatUsd(dailyLossUsd)} (${plan.dailyPct}%)`}
                 </div>
               </div>
               <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
@@ -755,8 +773,16 @@ export function ProprHyperliquidPropFirmArticle() {
           </ArticleCard>
 
           <ArticleParagraph>
-            Riêng gói <strong>1-Step Max</strong> nhắm trực tiếp tới các trader CME NQ/ES chuyển sang: chỉ giao dịch nhóm chỉ số và hàng hóa chủ chốt (<strong>S&amp;P 500 &amp; Nasdaq 40x</strong>, <strong>Gold 20x</strong>, <strong>Oil 10x</strong>, giữ nguyên 24/7 cả cuối tuần), mục tiêu <strong>10 %</strong>, lỗ ngày <strong>3 %</strong>, sàn <strong>5 % static</strong>, phí khớp lệnh siêu thấp <strong>0,001 %/fill</strong> ($10 cho vị thế $1M). Giá niêm yết $249 cho tài khoản $25.000 (hoặc giảm 30 % lần đầu với mã <code>MAX30</code> xuống còn từ $34,30 cho gói nhỏ nhất). Lưu ý mọi phí challenge đều <strong>không hoàn lại</strong> sau khi tài khoản được kích hoạt.
+            Riêng gói <strong>1-Step Max</strong> nhắm trực tiếp tới các trader CME NQ/ES chuyển sang: giữ <strong>S&amp;P 500 &amp; Nasdaq 40x</strong>, <strong>Gold 20x</strong>, <strong>Oil 10x</strong> (24/7 cả cuối tuần, phí siêu thấp <strong>0,001 %/fill</strong> = $10 cho vị thế $1M, tổng exposure tối đa 40x), đồng thời từ <strong>11/12/2026</strong> mở thêm toàn bộ <strong>160+ cặp thị trường</strong> trên Propr theo đòn bẩy và phí chuẩn. Mục tiêu <strong>10 %</strong>, sàn <strong>5 % static</strong>, đi kèm 2 tùy chọn giá lúc thanh toán: bản tiêu chuẩn có Daily Loss 3 % (<strong>$49 / $95 / $249 / $495</strong> cho $5K–$50K, ưu đãi mã <code>MAX4</code> giảm 25 % khi mua 4 gói) hoặc bản <strong>No-DLL tắt hoàn toàn giới hạn lỗ ngày</strong> (<strong>$91 / $177 / $438 / $872</strong>, chỉ còn duy nhất sàn 5 % static, không thể đổi sau khi mua).
           </ArticleParagraph>
+
+          <ArticleCallout
+            variant="info"
+            title="Sản phẩm thử nghiệm mới tháng 12: BTC 100x (Giới hạn 100 suất)"
+            icon={ZapIcon}
+          >
+            Song song với 5 gói chính, Propr mở drop giới hạn <strong>100 tài khoản BTC 100x</strong> (mỗi người tối đa 1 suất): 4 mệnh giá <strong>Starter $5K ($35)</strong>, <strong>Core $10K ($65)</strong>, <strong>Pro $25K ($159)</strong>, <strong>Elite $50K ($319)</strong>. Cơ chế khác biệt hoàn toàn với 5 gói chính: đòn bẩy tối đa <strong>100x</strong> trên BTC-PERP (ký quỹ 1 %), mục tiêu <strong>18 %</strong>, Daily Loss <strong>6 %</strong> và Static Drawdown <strong>6 %</strong>, phí cố định 0,03 %/lệnh (hệ thống tự từ chối lệnh nếu phí khứ hồi vượt phần room còn lại để tránh bị phí làm cháy), buộc đóng vị thế <strong>±5 phút</strong> quanh các tin vĩ mô Mỹ (CPI, PPI, NFP, PCE, GDP, FOMC), và chia thưởng bậc thang nghịch đảo từ <strong>90 %</strong> (2 % rút đầu tiên) giảm dần xuống <strong>10 %</strong>, trần thưởng tối đa <strong>25 % quy mô tài khoản</strong> ($1.250–$12.500). Lưu ý mọi phí challenge đều <strong>không hoàn lại</strong> sau khi kích hoạt.
+          </ArticleCallout>
         </ArticleSection>
 
         {/* ============================================================ */}
@@ -882,19 +908,19 @@ export function ProprHyperliquidPropFirmArticle() {
         {/* ============================================================ */}
         <ArticleSection
           id="ty-le-dau-va-tuoi-tho"
-          title="Nghịch lý 1,32 ngày: Phân tích Pass Rate 14,05% và lý do 63% cháy sớm"
+          title="Nghịch lý 1,32 ngày: Phân tích Pass Rate 14,52% và lý do 63% cháy sớm"
           subtitle="Dù không giới hạn thời gian và không có luật consistency, gần hai phần ba tài khoản vẫn kết thúc cuộc chơi trong vòng 72 giờ đầu tiên."
           icon={ActivityIcon}
         >
           <ArticleParagraph>
-            Nhìn vào dữ liệu thực tế từ API thống kê của Propr (<code>v1/stats/challenges/pass-rates</code> và <code>v1/stats/accounts/lifespan</code>), tỷ lệ đậu trung bình trên <strong>47.651 lượt thi trả phí</strong> đạt <strong>14,05 %</strong> (6.694 lượt đậu). Con số này cao hơn mặt bằng một số quỹ CFD cổ điển vốn dao động 5–10 %, nhưng khi bóc tách theo từng gói và theo vòng đời tài khoản, một bức tranh hành vi cực kỳ rõ nét hiện ra:
+            Nhìn vào dữ liệu thực tế từ API thống kê của Propr (<code>v1/stats/challenges/pass-rates</code> và <code>v1/stats/accounts/lifespan</code>), tỷ lệ đậu trung bình trên <strong>51.281 lượt thi trả phí</strong> đạt <strong>14,52 %</strong> (7.446 lượt đậu). Con số này cao hơn mặt bằng một số quỹ CFD cổ điển vốn dao động 5–10 %, đồng thời gói 1-Step Max sau gần 3 tuần vận hành đã ghi nhận tỷ lệ đậu nhảy lên <strong>13,05 %</strong> (153/1.172) khi thu hút nhóm trader chỉ số chuyên biệt:
           </ArticleParagraph>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <ArticleCard className="space-y-4">
               <div className="space-y-1">
                 <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                  Pass Rate theo gói · Dữ liệu 02/12/2026
+                  Pass Rate theo gói · Dữ liệu 15/12/2026
                 </div>
                 <h4 className="font-serif text-lg font-semibold text-foreground">
                   Tỷ lệ vượt qua thử thách (%)
@@ -905,7 +931,7 @@ export function ProprHyperliquidPropFirmArticle() {
                   <Progress
                     key={item.label}
                     value={(item.rate / 16) * 100}
-                    color={item.rate >= 14 ? "success" : item.rate >= 9 ? "info" : "warning"}
+                    color={item.rate >= 14 ? "success" : item.rate >= 10 ? "info" : "warning"}
                     size="md"
                     label={
                       <span className="flex flex-wrap items-baseline gap-x-2">
@@ -922,7 +948,7 @@ export function ProprHyperliquidPropFirmArticle() {
             <ArticleCard className="space-y-4">
               <div className="space-y-1">
                 <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                  Account Lifespan · Trung vị 1,32 ngày · TB 8,41 ngày
+                  Account Lifespan · Trung vị 1,32 ngày · TB 8,82 ngày
                 </div>
                 <h4 className="font-serif text-lg font-semibold text-foreground">
                   Phân bố tuổi thọ tài khoản trước khi kết thúc
@@ -964,12 +990,12 @@ export function ProprHyperliquidPropFirmArticle() {
         {/* ============================================================ */}
         <ArticleSection
           id="payout-va-bay-sweep"
-          title="Cơ chế rút tiền USDC 80%, tốc độ 2h 58m & “bẫy” Full Profit Sweep"
-          subtitle="Rút tiền theo yêu cầu bất kỳ lúc nào từ $20 và nhận USDC trong vài giờ — nhưng có một quy tắc quét sạch lợi nhuận thay đổi hoàn toàn cách quản trị vốn Funded."
+          title="Cơ chế rút tiền USDC 80%, tốc độ 9h 56m & “bẫy” Full Profit Sweep"
+          subtitle="Rút tiền theo yêu cầu bất kỳ lúc nào từ $20 và nhận USDC trong ngày — nhưng có một quy tắc quét sạch lợi nhuận thay đổi hoàn toàn cách quản trị vốn Funded."
           icon={CoinsIcon}
         >
           <ArticleParagraph>
-            Khi đã lên tài khoản <strong>Funded</strong>, mục tiêu lợi nhuận biến mất hoàn toàn. Mọi gói và mọi mức vốn đều hưởng chung một tỷ lệ chia thưởng: <strong>80 % thuộc về trader</strong>, 20 % thuộc về Propr. Yêu cầu rút tiền mở <strong>on-demand</strong> (bất kỳ lúc nào, không cần đợi đủ 14 ngày hay 5 ngày giao dịch như nhiều quỹ khác), hạn mức tối thiểu chỉ <strong>$20</strong>, không giới hạn số lần rút, không tính phí rút và cam kết xử lý trong vòng 24 giờ bằng <strong>USDC onchain</strong>. Số liệu thực nghiệm 7 ngày gần nhất trên 446 lệnh rút cho thấy thời gian trung vị từ lúc bấm nút đến khi tiền về ví chỉ là <strong>2 giờ 58 phút</strong> (trung bình 4,83 giờ).
+            Khi đã lên tài khoản <strong>Funded</strong>, mục tiêu lợi nhuận biến mất hoàn toàn. Mọi gói chính và mọi mức vốn đều hưởng chung một tỷ lệ chia thưởng: <strong>80 % thuộc về trader</strong>, 20 % thuộc về Propr (ngoại trừ gói thử nghiệm <code>BTC 100x</code> chia bậc thang 90%→10%). Yêu cầu rút tiền mở <strong>on-demand</strong> (bất kỳ lúc nào, không cần đợi đủ 14 ngày hay 5 ngày giao dịch như nhiều quỹ khác), hạn mức tối thiểu chỉ <strong>$20</strong>, không giới hạn số lần rút, không tính phí rút và cam kết xử lý trong vòng 24 giờ bằng <strong>USDC onchain</strong>. Số liệu thực nghiệm 7 ngày gần nhất (tính tới 15/12/2026) trên 347 lệnh rút cho thấy thời gian trung vị từ lúc bấm nút đến khi tiền về ví là <strong>9 giờ 56 phút</strong> (trung bình 10,33 giờ — chậm hơn mức 2h 58m hồi đầu tháng 12 nhưng vẫn giữ vững cam kết dưới 24 giờ).
           </ArticleParagraph>
 
           <ArticleCallout
@@ -995,7 +1021,7 @@ export function ProprHyperliquidPropFirmArticle() {
           </ArticleParagraph>
           <ul className="list-disc ps-6 space-y-2 text-[0.96em] leading-relaxed text-[var(--md-ink)]">
             <li>
-              <strong>KYC không cần lúc mua/thi:</strong> Bạn có thể đăng ký và giao dịch Challenge ngay. KYC chỉ bắt buộc sau khi đậu vòng thi để mở khóa tài khoản Funded và nhận tiền (chỉ cần CCCD/Hộ chiếu + ảnh selfie xác thực gương mặt, <strong>không yêu cầu hóa đơn địa chỉ</strong>, duyệt trong vài phút; đã có 3.366 hồ sơ KYC được duyệt).
+              <strong>KYC không cần lúc mua/thi:</strong> Bạn có thể đăng ký và giao dịch Challenge ngay. KYC chỉ bắt buộc sau khi đậu vòng thi để mở khóa tài khoản Funded và nhận tiền (chỉ cần CCCD/Hộ chiếu + ảnh selfie xác thực gương mặt, <strong>không yêu cầu hóa đơn địa chỉ</strong> trừ một số trường hợp rà soát riêng, duyệt trong vài phút; đã có 3.730 hồ sơ KYC được duyệt).
             </li>
             <li>
               <strong>Thị trường Việt Nam &amp; Quốc gia bị cấm:</strong> Propr phục vụ hơn 160 quốc gia (bao gồm <strong>Việt Nam, Mỹ và Anh</strong>). Danh sách cấm hoàn toàn (kể cả dùng VPN) gồm 31 quốc gia/vùng lãnh thổ thuộc diện trừng phạt hoặc rủi ro cao như Nga, Belarus, Iran, Triều Tiên, Cuba, Venezuela, Myanmar, Pakistan, Nigeria, Crimea/Donetsk/Luhansk...
@@ -1011,12 +1037,12 @@ export function ProprHyperliquidPropFirmArticle() {
         {/* ============================================================ */}
         <ArticleSection
           id="don-bay-va-thi-truong"
-          title="Đòn bẩy 11 nhóm tài sản, 148+ thị trường 24/7 & gói 1-Step Max 40x"
-          subtitle="Dòng tiền $35,10 tỷ USD volume trên Propr chảy vào đâu, chi phí ẩn có tồn tại không và hạ tầng API dành cho bot giao dịch hoạt động ra sao?"
+          title="Đòn bẩy 11 nhóm tài sản, 160+ thị trường 24/7, 1-Step Max 40x & BTC 100x"
+          subtitle="Dòng tiền $39,98 tỷ USD volume trên Propr chảy vào đâu, chi phí ẩn có tồn tại không và hạ tầng API dành cho bot giao dịch hoạt động ra sao?"
           icon={ZapIcon}
         >
           <ArticleParagraph>
-            Propr niêm yết toàn bộ các hợp đồng perpetual trên Hyperliquid có Open Interest trên $1 triệu USD (hiện có <strong>148+ thị trường</strong> đang mở gồm crypto, cổ phiếu Mỹ, chỉ số chứng khoán, hàng hóa và ngoại hối, hoạt động liên tục 24/7). Bảng đòn bẩy tối đa theo Mục 12 được phân tầng rõ theo thanh khoản của từng lớp tài sản:
+            Propr niêm yết toàn bộ các hợp đồng perpetual trên Hyperliquid có Open Interest trên $1 triệu USD (hiện đã mở rộng lên <strong>160+ thị trường</strong> đang hoạt động gồm crypto, cổ phiếu Mỹ, chỉ số chứng khoán, hàng hóa và ngoại hối, giao dịch liên tục 24/7). Bảng đòn bẩy tối đa theo Mục 12 được phân tầng rõ theo thanh khoản của từng lớp tài sản:
           </ArticleParagraph>
 
           <ArticleCard className="p-0 overflow-hidden">
@@ -1045,10 +1071,10 @@ export function ProprHyperliquidPropFirmArticle() {
           <ArticleCard className="space-y-4">
             <div className="space-y-1">
               <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                Phân bổ khối lượng giao dịch thực tế · Tổng $35,10 tỷ USD (713.775 lệnh)
+                Phân bổ khối lượng giao dịch thực tế · Tổng $39,98 tỷ USD (775.460 lệnh)
               </div>
               <h4 className="font-serif text-lg font-semibold text-foreground">
-                Top 8 tài sản chiếm hơn 82 % thanh khoản trên Propr
+                Top 8 tài sản chiếm hơn 83 % thanh khoản trên Propr
               </h4>
             </div>
             <div className="space-y-3 pt-1">
@@ -1073,7 +1099,7 @@ export function ProprHyperliquidPropFirmArticle() {
           </ArticleCard>
 
           <ArticleParagraph>
-            Đáng chú ý trong bảng thanh khoản: <strong>XYZ100 (Nasdaq-100)</strong> và <strong>GOLD</strong> đã vượt qua Solana để lọt thẳng vào Top 4 tài sản có volume lớn nhất (lần lượt $3,86 tỷ và $3,31 tỷ USD), chứng minh lực hút cực lớn của việc cho phép trader chỉ số và vàng giao dịch <strong>24/7 cả thứ Bảy &amp; Chủ Nhật</strong>. Về phí giao dịch (Mục 20), các gói chuẩn áp dụng phí maker/taker gốc từ Hyperliquid (<strong>không cộng markup</strong>), phí funding rate chuẩn perps tính thẳng vào Equity, và <strong>không có bất kỳ phí ẩn nào</strong> (không phí duy trì tháng, không phí dữ liệu, không phí rút). Ngoài ra, Propr là một trong số ít quỹ xây dựng theo hướng <strong>API-first</strong> với REST API, WebSocket và SDK Python/JS chính thức (hiện có hơn 300 bot/AI agent đang giao dịch và quỹ tài trợ <strong>$1M Builders Grant</strong>).
+            Biến động đáng chú ý nhất giữa tháng 12/2026: nhờ lực đẩy từ gói 1-Step Max 40x, <strong>XYZ100 (Nasdaq-100)</strong> đã bứt phá lên <strong>$5,83 tỷ USD (14,59 %)</strong>, chính thức <strong>vượt qua Ethereum ($5,15 tỷ)</strong> để trở thành tài sản có khối lượng giao dịch lớn thứ hai toàn sàn, trong khi <strong>GOLD ($4,00 tỷ)</strong> giữ vững #4 và <strong>SP500 ($0,94 tỷ)</strong> lọt Top 8. Về phí giao dịch (Mục 20), các gói chuẩn áp dụng phí maker/taker gốc từ Hyperliquid (<strong>không cộng markup</strong>), gói 1-Step Max tính 0,001 %/fill trên chỉ số/vàng/dầu, gói BTC 100x tính 0,03 %/fill, và <strong>không có bất kỳ phí ẩn nào</strong> (không phí duy trì tháng, không phí dữ liệu, không phí rút). Hệ sinh thái <strong>API-first</strong> (REST API, WebSocket và SDK Python/JS, kèm quỹ <strong>$1M Builders Grant</strong>) đã thu hút <strong>hơn 2.000 người dùng API</strong> và hơn 300 bot/AI agent hoạt động.
           </ArticleParagraph>
         </ArticleSection>
 
@@ -1138,7 +1164,7 @@ export function ProprHyperliquidPropFirmArticle() {
                 <strong>Dùng chung Wi-Fi / Thiết bị (Mục 15.11):</strong> Luật cấm chia sẻ tài khoản hoặc giao dịch nhiều tài khoản từ <em>cùng một hộ gia đình, thiết bị hoặc địa chỉ IP</em>. Nếu hai anh em hoặc hai bạn cùng phòng trọ cùng trade hai tài khoản Propr trên một mạng Wi-Fi, hệ thống quét IP/device fingerprinting có thể gắn cờ thông đồng và tịch thu tài khoản không hoàn tiền.
               </li>
               <li>
-                <strong>Ngoại lệ tin tức trên gói 1-Step Max (FAQ Max):</strong> Ở 4 gói chuẩn, đánh tin tức hoàn toàn tự do cả hai vòng. Nhưng riêng với gói <strong>1-Step Max</strong>, khi đã sang vòng <strong>Funded</strong>, bạn <strong>không được mở hoặc đóng lệnh trong khoảng 2 phút trước và sau các tin tức high-impact</strong>.
+                <strong>Ngoại lệ tin tức trên gói 1-Step Max (FAQ Max) &amp; BTC 100x:</strong> Ở 4 gói chuẩn, đánh tin tức hoàn toàn tự do cả hai vòng. Nhưng với gói <strong>1-Step Max</strong> ở vòng <strong>Funded</strong>, bạn <strong>không được mở hoặc đóng lệnh trong khoảng ±2 phút quanh các tin high-impact</strong>; còn với drop <strong>BTC 100x</strong>, hệ thống tự đóng vị thế và chặn lệnh <strong>±5 phút</strong> quanh các bản tin vĩ mô Mỹ (CPI, PPI, NFP, PCE, GDP, FOMC).
               </li>
             </ol>
           </ArticleCallout>
@@ -1160,11 +1186,11 @@ export function ProprHyperliquidPropFirmArticle() {
           <ArticleImage
             src="/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/mo-hinh-abook-bbook-hyperliquid.jpg"
             alt="Sơ đồ lăng kính tách dòng lệnh: một tia xanh mảnh đi thẳng ra khối blockchain Hyperliquid (A-Book) và dòng chảy rộng đi vào buồng mô phỏng nội bộ (B-Book)"
-            caption="Cơ chế định tuyến lai trên Propr: tại thời điểm 02/12/2026, 97,70 % khối lượng được ghi sổ nội bộ (B-Book) và 2,30 % được đẩy thẳng lên chuỗi Hyperliquid (A-Book). Kết quả P&L hiển thị cho trader là giống hệt nhau."
+            caption="Cơ chế định tuyến lai trên Propr: tại thời điểm 15/12/2026, 97,70 % khối lượng được ghi sổ nội bộ (B-Book) và 2,30 % được đẩy thẳng lên chuỗi Hyperliquid (A-Book). Kết quả P&L hiển thị cho trader là giống hệt nhau."
           />
 
           <ArticleParagraph>
-            Với <strong>A-Book (2,30 % khối lượng tại ngày 02/12/2026)</strong>, lệnh được định tuyến ra thị trường Hyperliquid thật, kiểm chứng được bằng hash giao dịch và quỹ chịu rủi ro biến động thị trường. Với <strong>B-Book (97,70 %)</strong>, lệnh chỉ ghi nhận trên sổ nội bộ dựa theo bảng giá Hyperliquid; trader nhận P&amp;L giả lập y hệt nhưng quỹ là bên đối ứng trực tiếp. Điểm tiến bộ của Propr là mọi lệnh trên dashboard cá nhân đều gắn nhãn rõ ràng là A-booked hay B-booked, đồng thời công khai tỷ trọng tổng hợp.
+            Với <strong>A-Book (2,30 % khối lượng tại ngày 15/12/2026)</strong>, lệnh được định tuyến ra thị trường Hyperliquid thật, kiểm chứng được bằng hash giao dịch và quỹ chịu rủi ro biến động thị trường. Với <strong>B-Book (97,70 %)</strong>, lệnh chỉ ghi nhận trên sổ nội bộ dựa theo bảng giá Hyperliquid; trader nhận P&amp;L giả lập y hệt nhưng quỹ là bên đối ứng trực tiếp. Điểm tiến bộ của Propr là mọi lệnh trên dashboard cá nhân đều gắn nhãn rõ ràng là A-booked hay B-booked, đồng thời công khai tỷ trọng tổng hợp.
           </ArticleParagraph>
 
           <ArticleParagraph>
@@ -1213,8 +1239,8 @@ export function ProprHyperliquidPropFirmArticle() {
         {/* ============================================================ */}
         <ArticleSection
           id="checklist-va-nguon"
-          title="Checklist sống sót cho Trader Việt Nam, Changelog v1.0→v1.0.5 & Nguồn"
-          subtitle="Ba nguyên tắc vận hành thực chiến để đứng vào nhóm 14 % vượt qua thử thách và tránh mất tài khoản vì lỗi kỹ thuật."
+          title="Checklist sống sót cho Trader Việt Nam, Changelog v1.0→v1.0.6 & Nguồn"
+          subtitle="Ba nguyên tắc vận hành thực chiến để đứng vào nhóm ~14,5 % vượt qua thử thách và tránh mất tài khoản vì lỗi kỹ thuật."
           icon={BookOpenIcon}
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1223,7 +1249,7 @@ export function ProprHyperliquidPropFirmArticle() {
               title="Ưu tiên Classic 1-Step thay vì Turbo hay 2-Step"
               badgeColor="emerald"
             >
-              Với tỷ lệ Target/MaxDD chỉ 1,67x (10 % chia 6 % static), Classic 1-Step có biên an toàn cao gần gấp đôi Turbo (3,00x) và không bị dính HWM Trailing theo lãi thả nổi như Classic 2-Step (tỷ lệ đậu thực tế chỉ 7,28 %).
+              Với tỷ lệ Target/MaxDD chỉ 1,67x (10 % chia 6 % static), Classic 1-Step có biên an toàn cao gần gấp đôi Turbo (3,00x) và không bị dính HWM Trailing theo lãi thả nổi như Classic 2-Step (tỷ lệ đậu thực tế chỉ 7,36 %).
             </ArticlePillarCard>
 
             <ArticlePillarCard
@@ -1231,7 +1257,7 @@ export function ProprHyperliquidPropFirmArticle() {
               title="Canh mốc 07:00 sáng VN & Tách biệt IP/Thiết bị"
               badgeColor="amber"
             >
-              Daily Loss (3 % hoặc 5 %) reset lúc 00:00 UTC (07:00 sáng VN) theo Start-of-Day Balance (v1.0.5). Tuyệt đối không đăng nhập nhiều tài khoản của các cá nhân khác nhau trên cùng một Wi-Fi/máy tính, và nhớ cấm mở/đóng lệnh ±2 phút quanh tin mạnh nếu dùng gói Funded 1-Step Max.
+              Daily Loss (3 % hoặc 5 %) reset lúc 00:00 UTC (07:00 sáng VN) theo Start-of-Day Balance (hoặc chọn 1-Step Max No-DLL để tắt lỗ ngày). Tuyệt đối không đăng nhập nhiều tài khoản của các cá nhân khác nhau trên cùng một Wi-Fi/máy tính, và nhớ cấm mở/đóng lệnh ±2 phút quanh tin mạnh trên Funded 1-Step Max (±5 phút trên BTC 100x).
             </ArticlePillarCard>
 
             <ArticlePillarCard
@@ -1245,7 +1271,7 @@ export function ProprHyperliquidPropFirmArticle() {
 
           <ArticleSubheading
             badge="10.1"
-            title="Lịch sử sửa luật công khai (Changelog v1.0 → v1.0.5)"
+            title="Lịch sử sửa luật công khai (Changelog v1.0 → v1.0.6 & Nâng cấp 12/2026)"
           />
 
           <ArticleParagraph>

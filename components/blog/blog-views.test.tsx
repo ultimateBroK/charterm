@@ -22,12 +22,11 @@ import { GftVsTradersyard25kArticle } from "./articles/gft-vs-tradersyard-25k-ar
 import { IqCapitalPropFirmArticle } from "./articles/iq-capital-prop-firm-article";
 import { FuturesCfdXauusdGuideArticle } from "./articles/futures-cfd-xauusd-guide-article";
 import { XauusdFundamentalsRealChartGuideArticle } from "./articles/xauusd-fundamentals-real-chart-guide-article";
-import { PropFirm4WayPlaybook2026Article } from "./articles/prop-firm-4-way-playbook-2026-article";
+import { PropFirm4Way2026Article } from "./articles/prop-firm-4-way-2026-article";
 import { E8MarketsPropFirmArticle } from "./articles/e8-markets-prop-firm-article";
 import { ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle } from "./articles/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-article";
 import { EquityEdgePropFirmArticle } from "./articles/equity-edge-prop-firm-article";
 import { HypernovaPropFirmArticle } from "./articles/hypernova-prop-firm-article";
-import { PriceActionPlaybook2026Article } from "./articles/price-action-playbook-2026-article";
 import { TinhGianChiBaoDonGianHoaDocThiTruong2026Article } from "./articles/tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026-article";
 import { SrPriceActionSmcResearch2026Article } from "./articles/sr-price-action-smc-research-2026-article";
 import { IndicatorFreeStrategiesSessionCorrelation2026Article } from "./articles/indicator-free-strategies-session-correlation-2026-article";
@@ -58,7 +57,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("43 bài");
+    expect(html).toContain("42 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -81,7 +80,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("md:sticky md:top-0");
     expect(html).toContain("relative lg:absolute lg:inset-0 flex flex-col");
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("43 chuyên khảo");
+    expect(html).toContain("42 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -180,9 +179,11 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
       "/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu",
       <ProprHyperliquidPropFirmArticle />,
     );
-    expect(html).toContain("$4,58M");
-    expect(html).toContain("14,05 %");
-    expect(html).toContain("v1.0.5");
+    expect(html).toContain("$5,06M");
+    expect(html).toContain("14,52 %");
+    expect(html).toContain("v1.0.6");
+    expect(html).toContain("No-DLL");
+    expect(html).toContain("BTC 100x");
     expect(html).toContain("Hyperliquid");
     expect(html).toContain("Full Profit Sweep");
     expect(html).toContain("/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/co-che-drawdown-va-equity.jpg");
@@ -339,10 +340,10 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
   });
 
-  it("renders PropFirm4WayPlaybook2026Article cleanly under SSR with verified 12/2026 metrics, reset clock, and illustrations", async () => {
+  it("renders PropFirm4Way2026Article cleanly under SSR with verified 12/2026 metrics, reset clock, and illustrations", async () => {
     const html = await renderWithRouter(
       "/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets",
-      <PropFirm4WayPlaybook2026Article />,
+      <PropFirm4Way2026Article />,
     );
     expect(html).toContain("$4.000");
     expect(html).toContain("max(Balance, Equity)");
@@ -458,32 +459,6 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     );
     expect(html).not.toContain(
       "/images/blog/hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026/cover.jpg",
-    );
-  });
-
-  it("renders PriceActionPlaybook2026Article cleanly under SSR with verified math, EST/EDT killzones, calculator, checklist & illustrations", async () => {
-    const html = await renderWithRouter(
-      "/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so",
-      <PriceActionPlaybook2026Article />,
-    );
-    expect(html).toContain("Lo, Mamaysky &amp; Wang");
-    expect(html).toContain("0,62 – 0,705 – 0,79");
-    expect(html).toContain("MIN_EXECUTABLE_SCORE = 8");
-    expect(html).toContain("0,08 lot");
-    expect(html).toContain("0,15 lot");
-    expect(html).toContain("10,75%");
-    expect(html).toContain("92,0%");
-    expect(html).toContain(
-      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/giai-phau-nen-cau-truc-va-vung-poi.jpg",
-    );
-    expect(html).toContain(
-      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/chuoi-smc-a-va-ba-model-vao-lenh.jpg",
-    );
-    expect(html).toContain(
-      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/kien-nhan-va-quan-tri-rui-ro-9-diem.jpg",
-    );
-    expect(html).not.toContain(
-      "/images/blog/cam-nang-price-action-2026-doc-gia-cho-dung-luc-vao-lenh-co-so/cover.jpg",
     );
   });
 

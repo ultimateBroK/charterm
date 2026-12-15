@@ -43,9 +43,6 @@ import { E8MarketsCostMatrixChart } from "./charts/e8-markets-cost-matrix-chart"
 import { EquityEdgeDrawdownMechanicsChart } from "./charts/equity-edge-drawdown-mechanics-chart";
 import { HypernovaDrawdownMechanicsChart } from "./charts/hypernova-drawdown-mechanics-chart";
 import { HypernovaTierPassrateChart } from "./charts/hypernova-tier-passrate-chart";
-import { PlaybookExpectancyRrChart } from "./charts/playbook-expectancy-rr-chart";
-import { PlaybookDcaHazardChart } from "./charts/playbook-dca-hazard-chart";
-import { PlaybookLosingStreakChart } from "./charts/playbook-losing-streak-chart";
 import { SimplifyIndicatorOverloadChart } from "./charts/simplify-indicator-overload-chart";
 import { StrategyFamilyExpectancyChart } from "./charts/strategy-family-expectancy-chart";
 import { ExecutionModelKillzoneChart } from "./charts/execution-model-killzone-chart";
@@ -234,7 +231,7 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(rangeHtml).toContain("Combo 3");
   });
 
-  it("renders 4-way prop firm playbook charts with PanelUI Frame under SSR", () => {
+  it("renders 4-way prop firm charts with PanelUI Frame under SSR", () => {
     const floorHtml = renderToString(<PropFourWayDrawdownFloorChart />);
     expect(floorHtml).toContain('data-slot="frame"');
     expect(floorHtml).toContain("4 KIỂU SÀN TỔNG");
@@ -286,23 +283,6 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
     expect(passHtml).toContain('data-slot="frame"');
     expect(passHtml).toContain("ON-CHAIN STATS");
     expect(passHtml).toContain("30,7%");
-  });
-
-  it("renders Price Action Playbook 2026 charts with PanelUI Frame under SSR", () => {
-    const expHtml = renderToString(<PlaybookExpectancyRrChart />);
-    expect(expHtml).toContain('data-slot="frame"');
-    expect(expHtml).toContain("MỤC 8.2");
-    expect(expHtml).toContain("+0,35R");
-
-    const dcaHtml = renderToString(<PlaybookDcaHazardChart />);
-    expect(dcaHtml).toContain('data-slot="frame"');
-    expect(dcaHtml).toContain("MỤC 8.7");
-    expect(dcaHtml).toContain("10,75%");
-
-    const streakHtml = renderToString(<PlaybookLosingStreakChart />);
-    expect(streakHtml).toContain('data-slot="frame"');
-    expect(streakHtml).toContain("MỤC 8.4");
-    expect(streakHtml).toContain("92,0%");
   });
 
   it("renders SimplifyIndicatorOverloadChart with PanelUI Frame under SSR", () => {

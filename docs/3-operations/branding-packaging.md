@@ -37,11 +37,10 @@ bun run package:dist    # Production Rsbuild + emit dist-meta/product.json
 
 ---
 
-## 3. Offline Playbooks & Logistic Signal Gate
+## 3. Offline Trading Guides & Logistic Signal Gate
 
 Self-contained offline HTML reading pages live in `docs/trading-guide/` (open directly in any browser without a server):
-- [`price-action-playbook-2026.html`](../trading-guide/price-action-playbook-2026.html) (synced live at `/playbook`)
-- [`prop-firm-playbook-2026.html`](../trading-guide/prop-firm-playbook-2026.html)
+- [`price-action-market-structure.html`](../trading-guide/price-action-market-structure.html)
 - [`vest-markets-guide-2026.html`](../trading-guide/vest-markets-guide-2026.html)
 - [`prop-firms-4way-2026.html`](../trading-guide/prop-firms-4way-2026.html) (rebuilt via `scripts/build_prop_firms_page.py`)
 - [`quy-cfd-10k-25k-2026.html`](../trading-guide/quy-cfd-10k-25k-2026.html) (rebuilt via `scripts/build_cfd_firms_page.py`)

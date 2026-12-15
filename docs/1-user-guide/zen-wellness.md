@@ -29,9 +29,9 @@ A dockable, collapsible multi-timeframe confluence HUD on `/` (exported as `MtfH
 
 ---
 
-## 3. The 9-Point A+ Scorecard (`/playbook?tab=pretrade`)
+## 3. The 9-Point A+ Scorecard
 
-Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 points**) and integrated into the 3-column **Pre-Trade Gate** (`/playbook?tab=pretrade`; legacy aliases `?tab=scorecard`, `?tab=sizing`). **Grade A** requires **>= 7/9** (`5–6` = Grade B wait; `< 5` = Grade C skip) with `R:R >= 2.0:1`, while the automated Playbook signal engine enforces an even stricter **`MIN_EXECUTABLE_SCORE = 8`** (`>= 8/9`):
+Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 points**). **Grade A** requires **>= 7/9** (`5–6` = Grade B wait; `< 5` = Grade C skip) with `R:R >= 2.0:1`, while the automated signal engine enforces **`MIN_EXECUTABLE_SCORE = 8`** (`>= 8/9`):
 
 | # | Criterion | Max Pts | Scoring Rule |
 | ---: | :--- | :---: | :--- |
@@ -70,12 +70,4 @@ Powered by `lib/desk/behavioral-bias-engine.ts`, Shadow Audit replays your close
 ## 5. 230° Risk Guard Dials & Calm Desk Acoustics
 
 - **230° `ChallengeMeters` & Avionics `ContextRail` (`components/shell/challenge-meters.tsx`, `components/shell/context-rail.tsx`)**: Tracks Profit Target progress, Daily Shield remaining R-buffer, Max DD Shield floor, 24H session radar, and Prop Firm reset countdown (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`) right inside the Terminal cockpit alongside the simplified `RiskGuardCard` on `/portfolio`.
-- **Calm Audio Cues (`lib/audio/sound-packs.ts`)**: Choose `robinhood` (warm soft SL cue) or `bloomberg` (composed studio cues) in Settings to avoid jarring buzzer sounds that trigger emotional re-entries after a stop-out.
-
-**Reference Playbooks (Vietnamese):**
-- [Price Action Playbook 2026](../trading-guide/price-action-playbook-2026.md)
-- [Prop Firm Playbook 2026](../trading-guide/prop-firm-playbook-2026.md)
-
----
-
-**Next → [Prompt Library (13 AI Tools)](./prompts.md)**
+**Next → [Prompt Library (12 AI Tools)](./prompts.md)**
