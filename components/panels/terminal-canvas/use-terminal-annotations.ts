@@ -213,12 +213,12 @@ export function useTerminalAnnotations({
     if (suiteBars.length === 0) return baseSuite?.ema;
     const emaPeriod = indicatorParams.ema.period;
     const emaSource = indicatorParams.ema.source;
-    const emaFirstSec = baseSuite?.ema?.ema89?.[0]?.time ?? Infinity;
+    const basePoints = baseSuite?.ema?.ema89;
     const needsEma =
       Boolean(indicators.ema) &&
-      (!baseSuite?.ema || emaPeriod !== 89 || emaSource !== "close" || hasPrependedHistory || emaFirstSec > earliestCandleSec + 60);
+      (!basePoints || basePoints.length === 0 || emaPeriod !== 89 || emaSource !== "close" || hasPrependedHistory);
     return needsEma ? computeEmaPack(suiteBars, { period: emaPeriod, source: emaSource }) : baseSuite?.ema;
-  }, [baseSuite, suiteBars, indicators.ema, indicatorParams.ema.period, indicatorParams.ema.source, hasPrependedHistory, earliestCandleSec]);
+  }, [baseSuite, suiteBars, indicators.ema, indicatorParams.ema.period, indicatorParams.ema.source, hasPrependedHistory]);
 
   const effectiveVwap = useMemo(() => {
     if (suiteBars.length === 0) return baseSuite?.vwap;
@@ -262,14 +262,6 @@ export function useTerminalAnnotations({
       : baseSuite?.smc;
   }, [baseSuite, structuralBarSig, timeframe, indicators.ob, indicatorParams.ob.swingLen, indicatorParams.ob.maxCount, hasPrependedHistory]);
 
-  const effectiveHtf = useMemo(() => {
-    if (structuralBarSig === "0") return baseSuite?.htf;
-    const needsHtf =
-      Boolean(indicators.htf || indicators.liq) &&
-      (!baseSuite?.htf || hasPrependedHistory);
-    return needsHtf ? computeHtfLevels(latestSuiteBarsRef.current) : baseSuite?.htf;
-  }, [baseSuite, structuralBarSig, indicators.htf, indicators.liq, hasPrependedHistory]);
-
   const mtfAnchorSig = [
     mtfAnchors?.m1Bars?.length ?? 0,
     mtfAnchors?.m5Bars?.length ?? 0,
@@ -279,6 +271,46 @@ export function useTerminalAnnotations({
   ].join(":");
   const latestBarClose =
     indicatorCandles.length > 0 ? indicatorCandles[indicatorCandles.length - 1]!.close : 0;
+
+  const syncedD1AnchorBars = useMemo(() => {
+    if (isReplayActive || !mtfAnchors?.htfBars?.length) return undefined;
+    const curBars = latestCandlesRef.current;
+    const rawLast = curBars.length > 0 ? curBars[curBars.length - 1]! : undefined;
+    const latestBar = rawLast
+      ? {
+          time: toUnixSeconds(rawLast.time),
+          open: rawLast.open,
+          high: rawLast.high,
+          low: rawLast.low,
+          close: rawLast.close,
+        }
+      : undefined;
+    const chartBucketSec = TIMEFRAME_SECONDS[normalizeTimeframe(timeframe)] ?? 3600;
+    const synced = syncAnchorWithLiveBar(mtfAnchors.htfBars, latestBar, 86400, chartBucketSec);
+    if (!synced || synced.length === 0) return undefined;
+    return synced.map((b) => {
+      const sec = toUnixSeconds(b.time ?? (b.timestamp ? Math.floor(b.timestamp / 1000) : 0));
+      return {
+        timestamp: sec * 1000,
+        time: sec,
+        open: b.open,
+        high: b.high,
+        low: b.low,
+        close: b.close,
+        volume: b.volume ?? 0,
+      };
+    });
+  }, [isReplayActive, mtfAnchors?.htfBars, latestBarClose, timeframe]);
+
+  const effectiveHtf = useMemo(() => {
+    if (structuralBarSig === "0") return baseSuite?.htf;
+    const needsHtf =
+      Boolean(indicators.htf || indicators.liq) &&
+      (Boolean(syncedD1AnchorBars?.length) || !baseSuite?.htf || hasPrependedHistory);
+    return needsHtf
+      ? computeHtfLevels(latestSuiteBarsRef.current, { htfBars: syncedD1AnchorBars })
+      : baseSuite?.htf;
+  }, [baseSuite, structuralBarSig, indicators.htf, indicators.liq, hasPrependedHistory, syncedD1AnchorBars]);
 
   const effectiveMtfDashboard = useMemo(() => {
     if (structuralBarSig === "0") return baseSuite?.mtfDashboard;
@@ -366,28 +398,31 @@ export function useTerminalAnnotations({
   const effectivePivot = useMemo(() => {
     const basePivot = seriesData?.indicators?.pivot;
     const curCandles = latestCandlesRef.current;
-    if (!basePivot || !indicators.pp || curCandles.length === 0) return basePivot;
+    if (!indicators.pp || curCandles.length === 0) return basePivot;
 
     const { method, anchor } = indicatorParams.pp;
     const customPivotParams = method !== "fibonacci" || anchor !== "auto";
+    const hasCanonicalHtf = Boolean(syncedD1AnchorBars && syncedD1AnchorBars.length > 0);
 
-    const existingHistory = basePivot.history ?? [];
+    const existingHistory = basePivot?.history ?? [];
     const earliestHistSec =
       existingHistory.length > 0 ? toUnixSeconds(existingHistory[0]!.startTs) : Infinity;
 
     const resolvedAnchor = resolvePivotAnchor(timeframe, anchor);
     // Server pivot built for another anchor/method (stale source or TF) must never be mixed with client segments.
-    const baseMismatch = basePivot.anchor !== resolvedAnchor || basePivot.method !== method;
+    const baseMismatch =
+      !basePivot || basePivot.anchor !== resolvedAnchor || basePivot.method !== method;
 
-    if (!customPivotParams && !baseMismatch && earliestCandleSec >= earliestHistSec - 60) {
+    if (
+      !customPivotParams &&
+      !baseMismatch &&
+      !hasCanonicalHtf &&
+      earliestCandleSec >= earliestHistSec - 60
+    ) {
       return basePivot;
     }
 
-    const boundedCandles =
-      curCandles.length > MAX_HEAVY_ANNOTATION_BARS
-        ? curCandles.slice(-MAX_HEAVY_ANNOTATION_BARS)
-        : curCandles;
-    const ohlcBars = boundedCandles.map((c) => ({
+    const ohlcBars = curCandles.map((c) => ({
       timestamp: toUnixSeconds(c.time) * 1000,
       open: c.open,
       high: c.high,
@@ -401,30 +436,67 @@ export function useTerminalAnnotations({
       chartTimeframe: timeframe,
       decimals,
       maxHistory: 200,
+      ...(hasCanonicalHtf ? { htfBars: syncedD1AnchorBars } : {}),
     });
     if (!fullPivot) {
       return basePivot;
     }
-    if (customPivotParams || baseMismatch) {
+    if (customPivotParams || baseMismatch || hasCanonicalHtf) {
       return fullPivot;
     }
     if (!fullPivot.history || fullPivot.history.length === 0) {
       return basePivot;
     }
 
+    // Reconcile scrolled/prepended client history with server segments:
+    // replace any overlapping earliest server period (which may have been truncated) AND prepend older periods.
+    const fullByKey = new Map(fullPivot.history.map((h) => [h.periodKey, h]));
+    const updatedExisting = existingHistory.map((h) => fullByKey.get(h.periodKey) ?? h);
     const existingKeys = new Set(existingHistory.map((h) => h.periodKey));
     const olderSegments = fullPivot.history.filter(
       (h) => !existingKeys.has(h.periodKey) && toUnixSeconds(h.startTs) < earliestHistSec,
     );
-    if (olderSegments.length === 0) {
-      return basePivot;
-    }
+    const mergedHistory =
+      olderSegments.length > 0 ? [...olderSegments, ...updatedExisting] : updatedExisting;
+    const latestSeg = mergedHistory[mergedHistory.length - 1];
 
     return {
       ...basePivot,
-      history: [...olderSegments, ...existingHistory],
+      ...(latestSeg
+        ? {
+            pivot: latestSeg.levels.pivot,
+            r1: latestSeg.levels.r1,
+            r2: latestSeg.levels.r2,
+            r3: latestSeg.levels.r3,
+            r4: latestSeg.levels.r4,
+            r5: latestSeg.levels.r5,
+            s1: latestSeg.levels.s1,
+            s2: latestSeg.levels.s2,
+            s3: latestSeg.levels.s3,
+            s4: latestSeg.levels.s4,
+            s5: latestSeg.levels.s5,
+            basis: {
+              ...basePivot.basis,
+              high: latestSeg.basis.high,
+              low: latestSeg.basis.low,
+              close: latestSeg.basis.close,
+              periodKey: latestSeg.periodKey,
+            },
+          }
+        : {}),
+      history: mergedHistory,
     };
-  }, [seriesData?.indicators?.pivot, indicators.pp, indicatorParams.pp.method, indicatorParams.pp.anchor, structuralBarSig, earliestCandleSec, timeframe, decimals]);
+  }, [
+    seriesData?.indicators?.pivot,
+    indicators.pp,
+    indicatorParams.pp.method,
+    indicatorParams.pp.anchor,
+    structuralBarSig,
+    earliestCandleSec,
+    timeframe,
+    decimals,
+    syncedD1AnchorBars,
+  ]);
 
   const tradeOverlays = useMemo(() => {
     return buildTradeOverlays({

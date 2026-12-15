@@ -1,4 +1,6 @@
-use crate::market::indicators::{build_desk_series_indicators, DeskSeriesIndicators};
+use crate::db::candle_db::CandleBar;
+use crate::market::indicators::{build_desk_series_indicators_with_htf, DeskSeriesIndicators};
+use crate::market::schedule::normalize_timeframe;
 use crate::market::series_fetcher::{
     fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
 };
@@ -88,18 +90,27 @@ pub struct DeskSeriesResponse {
 }
 
 pub fn build_series_response(series: ForexSeriesData) -> DeskSeriesResponse {
-    build_series_response_with_options(series, false)
+    build_series_response_with_htf(series, None, false)
 }
 
 pub fn build_series_response_with_options(
     series: ForexSeriesData,
     candles_only: bool,
 ) -> DeskSeriesResponse {
+    build_series_response_with_htf(series, None, candles_only)
+}
+
+pub fn build_series_response_with_htf(
+    series: ForexSeriesData,
+    htf_bars: Option<&[CandleBar]>,
+    candles_only: bool,
+) -> DeskSeriesResponse {
     let indicators = if candles_only {
         None
     } else {
-        Some(build_desk_series_indicators(
+        Some(build_desk_series_indicators_with_htf(
             &series.bars,
+            htf_bars,
             &series.timeframe,
             series.decimals,
         ))
@@ -183,22 +194,61 @@ pub async fn get_desk_series(
         .filter(|s| !s.trim().is_empty())
         .or_else(|| load_saved_data_source(&state));
 
-    match fetch_forex_series_for_state(
-        &state,
-        FetchSeriesParams {
-            symbol,
-            timeframe,
-            lookback_days: q.lookback_days,
-            limit: q.limit,
-            before_ts: q.before_ts,
-            source,
-            bypass_cache: bypass,
-        },
-    )
-    .await
-    {
+    let norm_tf = normalize_timeframe(&timeframe);
+    let needs_htf_anchor = !candles_only && !matches!(norm_tf.as_str(), "d1" | "w1" | "mn");
+
+    let (series_res, htf_res) = if needs_htf_anchor {
+        let primary_fut = fetch_forex_series_for_state(
+            &state,
+            FetchSeriesParams {
+                symbol: symbol.clone(),
+                timeframe,
+                lookback_days: q.lookback_days,
+                limit: q.limit,
+                before_ts: q.before_ts,
+                source: source.clone(),
+                bypass_cache: bypass,
+            },
+        );
+        let htf_fut = fetch_forex_series_for_state(
+            &state,
+            FetchSeriesParams {
+                symbol: symbol.clone(),
+                timeframe: "d1".to_string(),
+                lookback_days: Some(400),
+                limit: Some(400),
+                before_ts: None,
+                source,
+                bypass_cache: bypass,
+            },
+        );
+        let (p, h) = tokio::join!(primary_fut, htf_fut);
+        (p, Some(h))
+    } else {
+        let p = fetch_forex_series_for_state(
+            &state,
+            FetchSeriesParams {
+                symbol,
+                timeframe,
+                lookback_days: q.lookback_days,
+                limit: q.limit,
+                before_ts: q.before_ts,
+                source,
+                bypass_cache: bypass,
+            },
+        )
+        .await;
+        (p, None)
+    };
+
+    match series_res {
         Ok(series) => {
-            let body = build_series_response_with_options(series, candles_only);
+            let htf_bars = htf_res.and_then(Result::ok);
+            let body = build_series_response_with_htf(
+                series,
+                htf_bars.as_ref().map(|h| h.bars.as_slice()),
+                candles_only,
+            );
             let mut resp = (StatusCode::OK, Json(body)).into_response();
             resp.headers_mut().insert(
                 axum::http::header::CACHE_CONTROL,

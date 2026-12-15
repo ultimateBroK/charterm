@@ -513,4 +513,100 @@ describe("useTerminalAnnotations", () => {
     expect(res1m.suite?.mtfDashboard?.bullCount).toBe(res1h.suite?.mtfDashboard?.bullCount);
     expect(res1m.suite?.mtfDashboard?.timeframes).toEqual(res1h.suite?.mtfDashboard?.timeframes);
   });
+
+  it("synchronizes Pivot Points and HTF Levels across m1 and m5 when canonical D1 mtfAnchors.htfBars are supplied", () => {
+    const d1Bars: TradingCandle[] = [
+      {
+        time: Math.floor(Date.UTC(2026, 11, 13, 23, 0, 0) / 1000),
+        open: 3650,
+        high: 3725,
+        low: 3639,
+        close: 3704,
+      },
+      {
+        time: Math.floor(Date.UTC(2026, 11, 14, 23, 0, 0) / 1000),
+        open: 3704,
+        high: 3715,
+        low: 3660,
+        close: 3697,
+      },
+    ];
+
+    const m1Candles: TradingCandle[] = [
+      {
+        time: Math.floor(Date.UTC(2026, 11, 14, 15, 0, 0) / 1000),
+        open: 3670,
+        high: 3700,
+        low: 3650,
+        close: 3676,
+      },
+      {
+        time: Math.floor(Date.UTC(2026, 11, 15, 10, 0, 0) / 1000),
+        open: 3690,
+        high: 3702,
+        low: 3685,
+        close: 3697,
+      },
+    ];
+
+    const m5Candles: TradingCandle[] = [
+      {
+        time: Math.floor(Date.UTC(2026, 11, 13, 23, 5, 0) / 1000),
+        open: 3650,
+        high: 3725,
+        low: 3639,
+        close: 3680,
+      },
+      {
+        time: Math.floor(Date.UTC(2026, 11, 14, 21, 55, 0) / 1000),
+        open: 3680,
+        high: 3710,
+        low: 3665,
+        close: 3704,
+      },
+      {
+        time: Math.floor(Date.UTC(2026, 11, 15, 10, 0, 0) / 1000),
+        open: 3690,
+        high: 3702,
+        low: 3685,
+        close: 3697,
+      },
+    ];
+
+    const runChart = (tf: string, chartCandles: TradingCandle[]) => {
+      let out: ReturnType<typeof useTerminalAnnotations> | null = null;
+      function C() {
+        out = useTerminalAnnotations({
+          candles: chartCandles,
+          liveCandle: null,
+          seriesData: null,
+          smcData: null,
+          positions: [],
+          history: [],
+          symbol: "XAUUSD",
+          timeframe: tf,
+          indicators: { ...DEFAULT_INDICATORS, pp: true, htf: true },
+          tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
+          locale: "vi",
+          isDark: true,
+          mtfAnchors: { htfBars: d1Bars },
+        });
+        return <div />;
+      }
+      renderToString(<C />);
+      return out!;
+    };
+
+    const resM1 = runChart("m1", m1Candles);
+    const resM5 = runChart("m5", m5Candles);
+
+    const ppM1 = resM1.combinedSegments.filter((s) => s.id.startsWith("pp-2026-12-15-")).map((s) => s.y1);
+    const ppM5 = resM5.combinedSegments.filter((s) => s.id.startsWith("pp-2026-12-15-")).map((s) => s.y1);
+
+    expect(ppM1.length).toBeGreaterThan(3);
+    expect(ppM1).toEqual(ppM5);
+    expect(resM1.suite?.htf?.pdh).toBe(3725);
+    expect(resM1.suite?.htf?.pdl).toBe(3639);
+    expect(resM1.suite?.htf).toEqual(resM5.suite?.htf);
+  });
 });

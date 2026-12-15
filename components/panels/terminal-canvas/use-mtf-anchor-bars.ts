@@ -27,36 +27,43 @@ export function useMtfAnchorBars({
   symbol,
   dataSource,
   enabled,
+  htfEnabled = false,
 }: {
   symbol: string;
   dataSource: string;
   enabled: boolean;
+  htfEnabled?: boolean;
 }): MtfAnchorBars {
-  const fetchOpts = {
+  const mtfFetchOpts = {
     enabled: Boolean(enabled && symbol),
+    staleTime: 60_000,
+    refreshIntervalMs: 120_000,
+  };
+  const d1FetchOpts = {
+    enabled: Boolean((enabled || htfEnabled) && symbol),
     staleTime: 60_000,
     refreshIntervalMs: 120_000,
   };
 
   const m1Res = useDeskFetch<DeskSeriesResponse>(
     enabled ? buildAnchorUrl(symbol, "m1", dataSource, 500) : null,
-    fetchOpts,
+    mtfFetchOpts,
   );
   const m5Res = useDeskFetch<DeskSeriesResponse>(
     enabled ? buildAnchorUrl(symbol, "m5", dataSource, 500) : null,
-    fetchOpts,
+    mtfFetchOpts,
   );
   const h1Res = useDeskFetch<DeskSeriesResponse>(
     enabled ? buildAnchorUrl(symbol, "h1", dataSource, 400) : null,
-    fetchOpts,
+    mtfFetchOpts,
   );
   const h4Res = useDeskFetch<DeskSeriesResponse>(
     enabled ? buildAnchorUrl(symbol, "h4", dataSource, 300) : null,
-    fetchOpts,
+    mtfFetchOpts,
   );
   const d1Res = useDeskFetch<DeskSeriesResponse>(
-    enabled ? buildAnchorUrl(symbol, "d1", dataSource, 200) : null,
-    fetchOpts,
+    enabled || htfEnabled ? buildAnchorUrl(symbol, "d1", dataSource, 400) : null,
+    d1FetchOpts,
   );
 
   const m1Bars = m1Res.data?.candle?.data;

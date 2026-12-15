@@ -79,26 +79,34 @@ export type PivotHistorySegment = {
   };
 };
 
-/** Pine autoAnchor from chart timeframe */
+/** Pine autoAnchor from chart timeframe (aligned 1:1 with Rust `auto_pivot_anchor`) */
 export function resolvePivotAnchor(
   chartTimeframe: string,
   anchor: PivotAnchor = "auto",
 ): PivotResolvedAnchor {
   if (anchor !== "auto") return anchor;
-  switch (chartTimeframe) {
+  switch (chartTimeframe.trim().toLowerCase()) {
     case "m1":
+    case "m2":
+    case "m3":
     case "m5":
+    case "m10":
     case "m15":
       return "daily";
     case "m30":
+    case "m45":
     case "h1":
     case "h2":
+    case "h3":
     case "h4":
       return "weekly";
+    case "h8":
+    case "h12":
     case "d1":
+    case "w1":
+    case "mn":
       return "monthly";
     default:
-      // Unknown TF: treat as ≤15m style daily
       return "daily";
   }
 }
@@ -294,15 +302,19 @@ export function computePivotPoints(
 
   const history: PivotHistorySegment[] = [];
 
-  // If using htfBars, map chart period keys to HTF buckets
+  // If using htfBars, map each chart period key to its latest completed HTF bucket strictly < onKey
   if (options?.htfBars && options.htfBars.length > 0) {
     for (let i = 0; i < chartKeys.length; i++) {
       const onKey = chartKeys[i]!;
       const cur = chartBuckets.get(onKey)!;
-      // Find prior key in HTF buckets
-      const htfIndex = keys.indexOf(onKey);
-      if (htfIndex <= 0) continue;
-      const fromKey = keys[htfIndex - 1]!;
+      let fromKey: string | undefined;
+      for (let k = keys.length - 1; k >= 0; k--) {
+        if (keys[k]! < onKey) {
+          fromKey = keys[k]!;
+          break;
+        }
+      }
+      if (!fromKey) continue;
       const prior = buckets.get(fromKey)!;
       if (!(prior.high > prior.low)) continue;
 

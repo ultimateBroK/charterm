@@ -6,6 +6,7 @@ import {
   computePivotPoints,
   resolvePivotAnchor,
 } from "./pivot-points";
+import { computeHtfLevels } from "./suite/levels/htf-levels";
 import {
   computeSupportResistance,
   detectAioSrZones,
@@ -20,13 +21,21 @@ import {
 
 describe("resolvePivotAnchor (Pine Auto)", () => {
   it("maps ≤15m → daily, other intraday → weekly, d1 → monthly", () => {
+    assert.equal(resolvePivotAnchor("m1", "auto"), "daily");
+    assert.equal(resolvePivotAnchor("m2", "auto"), "daily");
     assert.equal(resolvePivotAnchor("m5", "auto"), "daily");
     assert.equal(resolvePivotAnchor("m15", "auto"), "daily");
     assert.equal(resolvePivotAnchor("m30", "auto"), "weekly");
+    assert.equal(resolvePivotAnchor("m45", "auto"), "weekly");
     assert.equal(resolvePivotAnchor("h1", "auto"), "weekly");
     assert.equal(resolvePivotAnchor("h2", "auto"), "weekly");
+    assert.equal(resolvePivotAnchor("h3", "auto"), "weekly");
     assert.equal(resolvePivotAnchor("h4", "auto"), "weekly");
+    assert.equal(resolvePivotAnchor("h8", "auto"), "monthly");
+    assert.equal(resolvePivotAnchor("h12", "auto"), "monthly");
     assert.equal(resolvePivotAnchor("d1", "auto"), "monthly");
+    assert.equal(resolvePivotAnchor("w1", "auto"), "monthly");
+    assert.equal(resolvePivotAnchor("mn", "auto"), "monthly");
   });
 });
 
@@ -111,6 +120,40 @@ describe("computePivotPoints fibonacci auto", () => {
     assert.equal(pM5!.pivot, pM15!.pivot);
     assert.equal(pM5!.r1, pM15!.r1);
     assert.equal(pM5!.s1, pM15!.s1);
+  });
+
+  it("matches truncated m1 chart against full m5 and works when current day is not yet in htfBars", () => {
+    const d1Bars: OhlcBar[] = [
+      { timestamp: Date.UTC(2026, 11, 13, 23, 0, 0), open: 3650, high: 3725, low: 3639, close: 3704 },
+    ];
+    // m1 starts mid-day Dec 14 (missing Dec 14 morning low 3639) + extends into Dec 15
+    const m1Truncated: OhlcBar[] = [
+      { timestamp: Date.UTC(2026, 11, 14, 15, 0, 0), open: 3670, high: 3700, low: 3650, close: 3676 },
+      { timestamp: Date.UTC(2026, 11, 15, 10, 0, 0), open: 3690, high: 3702, low: 3685, close: 3697 },
+    ];
+    const m5Full: OhlcBar[] = [
+      { timestamp: Date.UTC(2026, 11, 13, 23, 5, 0), open: 3650, high: 3725, low: 3639, close: 3680 },
+      { timestamp: Date.UTC(2026, 11, 14, 21, 55, 0), open: 3680, high: 3710, low: 3665, close: 3704 },
+      { timestamp: Date.UTC(2026, 11, 15, 10, 0, 0), open: 3690, high: 3702, low: 3685, close: 3697 },
+    ];
+
+    const pM1 = computePivotPoints(m1Truncated, { anchor: "auto", chartTimeframe: "m1", decimals: 2, htfBars: d1Bars });
+    const pM5 = computePivotPoints(m5Full, { anchor: "auto", chartTimeframe: "m5", decimals: 2, htfBars: d1Bars });
+
+    assert.ok(pM1);
+    assert.ok(pM5);
+    assert.equal(pM1!.pivot, pM5!.pivot);
+    assert.equal(pM1!.r1, pM5!.r1);
+    assert.equal(pM1!.s1, pM5!.s1);
+    assert.equal(pM1!.r2, pM5!.r2);
+    assert.equal(pM1!.s2, pM5!.s2);
+
+    // HTF Levels parity across truncated m1 and full m5
+    const htfM1 = computeHtfLevels(m1Truncated, { htfBars: d1Bars });
+    const htfM5 = computeHtfLevels(m5Full, { htfBars: d1Bars });
+    assert.equal(htfM1.pdh, 3725);
+    assert.equal(htfM1.pdl, 3639);
+    assert.deepEqual(htfM1, htfM5);
   });
 });
 

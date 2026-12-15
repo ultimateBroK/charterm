@@ -192,6 +192,10 @@ export type DeskSeriesIndicators = {
         s1: number;
         s2: number;
         s3: number;
+        r4?: number;
+        s4?: number;
+        r5?: number;
+        s5?: number;
       };
       basis: {
         high: number;

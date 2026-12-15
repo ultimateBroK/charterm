@@ -89,7 +89,7 @@ function buildIndicators(
   const ema = computeEmaPack(suiteBars);
   const orderFlow = computeOrderFlowSession(suiteBars, { anchor: "Daily", vaPct: 70 });
   const smcBlocks = computeSmcOrderBlocks(suiteBars, { timeframe, maxCount: 24 });
-  const htf = computeHtfLevels(suiteBars);
+  const htf = computeHtfLevels(suiteBars, { htfBars });
   const killzones = computeIctKillzones(suiteBars, { maxSessions: 150 });
   const mtfDashboard = computeMtfDashboard(suiteBars, {
     timeframe,
