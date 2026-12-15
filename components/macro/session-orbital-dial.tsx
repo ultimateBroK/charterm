@@ -113,7 +113,7 @@ function buildRingArcs(
     const radius = ringForIndex(w, idx);
     const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
     const d = describeArc(CX, CY, radius, utcWin.startMin, utcWin.endMin);
-    const title = `${w.label} · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7 · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC`;
+    const title = `${w.label} · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7`;
     return { id: w.id, label: w.label, d, isActive, title };
   });
 }
@@ -297,7 +297,7 @@ export function SessionOrbitalDial({
           </g>
         ) : null}
 
-        {/* 24-hour bezel ticks + UTC & UTC+7 numerals */}
+        {/* 24-hour bezel ticks + local numerals */}
         {ALL_HOURS.map((h) => {
           const isMajor = h % 3 === 0;
           const p1 = polar(CX, CY, isMajor ? 119 : 120.5, h * 60);
@@ -317,7 +317,6 @@ export function SessionOrbitalDial({
         })}
 
         {MAJOR_HOURS.map((h) => {
-          const utcPos = polar(CX, CY, 111, h * 60);
           const localH = Math.floor(shiftMin(h * 60, 7) / 60);
           const localPos = polar(CX, CY, 133, h * 60);
           return (
@@ -338,19 +337,6 @@ export function SessionOrbitalDial({
                 fontFamily="var(--font-mono)"
               >
                 {pad2(localH)}
-              </text>
-              <text
-                x={utcPos.x}
-                y={utcPos.y}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fill="var(--muted-foreground)"
-                fillOpacity={0.65}
-                fontSize={7.5}
-                fontWeight={500}
-                fontFamily="var(--font-mono)"
-              >
-                {pad2(h)}
               </text>
             </g>
           );
@@ -500,7 +486,7 @@ export function SessionOrbitalDial({
         </span>
         {inspectedMinute != null ? (
           <span className="mt-1 font-mono text-[11px] font-semibold text-info tabular-nums">
-            {inspectUtc7} +7
+            {inspectUtc7}
           </span>
         ) : remainingMins != null && !isClosed ? (
           <DurationFlow

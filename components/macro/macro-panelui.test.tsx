@@ -3,9 +3,28 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "react-dom/server";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 
 import { SessionOrbitalDial } from "./session-orbital-dial";
+import { MacroPulseBar } from "./macro-pulse-bar";
 import { SessionTimeline } from "@/components/desk/session-timeline";
+import { CalendarTimeline, enrichEvents } from "@/components/desk/calendar-timeline";
+import { I18nProvider } from "@/lib/i18n";
+
+async function renderWithRouter(node: React.ReactElement) {
+  const root = createRootRoute({ component: () => node });
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ["/macro"] }),
+  });
+  await router.load();
+  return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+}
 
 const MACRO_UI_FILES = [
   "components/macro/macro-pulse-bar.tsx",
@@ -20,7 +39,7 @@ const MACRO_UI_FILES = [
 ] as const;
 
 describe("Macro hub PanelUI & readability guards", () => {
-  it("renders SessionOrbitalDial and SessionTimeline cleanly under SSR", () => {
+  it("renders SessionOrbitalDial, SessionTimeline, and CalendarTimeline cleanly under SSR", async () => {
     const baseDate = new Date("2026-12-15T15:00:00Z");
     const dialHtml = renderToString(
       <SessionOrbitalDial
@@ -52,6 +71,87 @@ describe("Macro hub PanelUI & readability guards", () => {
     );
     expect(timelineHtml).toContain('data-variant="line"');
     expect(timelineHtml).toContain('data-slot="slider-step"');
+    expect(timelineHtml).toContain("sm:h-10");
+
+    const nowMs = Date.parse("2026-12-15T14:00:00Z");
+    const sampleEvents = enrichEvents(
+      [
+        {
+          title: "Balance of Trade",
+          currency: "JPY",
+          at: "2026-12-15T23:50:00Z",
+          impact: "high",
+          previous: "-480.7B",
+          forecast: "-602.1B",
+        },
+        {
+          title: "Exports YoY",
+          currency: "JPY",
+          at: "2026-12-15T23:50:00Z",
+          impact: "medium",
+          previous: "28.5%",
+          forecast: "15.1%",
+        },
+        {
+          title: "NOPA Soybean Oil Stocks",
+          currency: "USD",
+          at: "2026-12-15T13:00:00Z",
+          impact: "medium",
+          previous: "1.171B",
+          forecast: "1.287B",
+          actual: "1.374B",
+        },
+      ],
+      nowMs,
+    );
+    const timelineWithNewsHtml = renderToString(
+      <SessionTimeline
+        minuteOfDay={900}
+        inspectedMinute={null}
+        onInspectMinute={() => {}}
+        todayEvents={[
+          {
+            title: "CAD Housing Starts",
+            currency: "CAD",
+            at: "2026-12-15T15:00:00Z",
+            impact: "high",
+            previous: "240K",
+            forecast: "245K",
+          },
+        ]}
+        baseDate={baseDate}
+        hasLiveClock={true}
+        isClosed={false}
+      />,
+    );
+    expect(timelineWithNewsHtml).toContain("sm:h-10");
+    expect(timelineWithNewsHtml).toContain("CAD Housing Starts");
+
+    const calHtml = await renderWithRouter(
+      <I18nProvider locale="en">
+        <CalendarTimeline events={sampleEvents} nowMs={nowMs} emptyLabel="Empty" />
+      </I18nProvider>,
+    );
+    expect(calHtml).toContain("Balance of Trade");
+    expect(calHtml).toContain("×2");
+    expect(calHtml).toContain("+0.09B");
+    expect(calHtml).not.toContain("UTC+7 / UTC");
+
+    const pulseHtml = await renderWithRouter(
+      <I18nProvider locale="en">
+        <MacroPulseBar
+          activeTab="sessions"
+          nowMs={nowMs}
+          sessionData={null}
+          todayEvents={sampleEvents}
+          onRefresh={() => {}}
+          chatQuery="test"
+        />
+      </I18nProvider>,
+    );
+    expect(pulseHtml).toContain("Balance of Trade");
+    expect(pulseHtml).toContain("high");
+    expect(pulseHtml).not.toContain("T1 ·");
   });
 
   it("uses PanelUI Frame, Badge, and rounded-2xl shells without micro sub-10px typography or hardcoded palette colors", () => {

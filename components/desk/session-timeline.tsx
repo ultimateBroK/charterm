@@ -17,6 +17,7 @@ import {
 import { Slider } from "@/components/panelui/slider";
 import {
   buildTimelineNewsPins,
+  computeNewsSurprise,
   inspectMinuteSnapshot,
   sessionLiquidityAtMinute,
   type MinuteSnapshot,
@@ -39,7 +40,7 @@ import {
   windowSegmentsOnUtcMap,
 } from "@/lib/forex/sessions/window-math";
 import { useI18n } from "@/lib/i18n";
-import { groupByDateAndTime, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
+import { formatEventTimeShortPair, groupByDateAndTime, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
@@ -116,29 +117,27 @@ function FloatingCanvasHud({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/55 bg-background px-4 py-2 text-xs font-mono select-none shrink-0",
+        "h-[64px] sm:h-10 flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-3 border-b border-border/55 bg-background px-4 text-xs font-mono select-none shrink-0 overflow-hidden",
         isPinned && "border-b-info/45 bg-info/[0.04]",
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-        <span className={cn("inline-flex items-center gap-1.5 font-bold tabular-nums", activeTone)}>
+      <div className="flex items-center gap-x-2 min-w-0 w-full sm:w-auto sm:flex-1 overflow-hidden whitespace-nowrap">
+        <span className={cn("inline-flex items-center gap-1.5 font-bold tabular-nums shrink-0", activeTone)}>
           <span
             className={cn(
               "size-2 rounded-full shrink-0",
               isPinned ? "bg-info" : isClosed ? "bg-warn" : "bg-primary",
             )}
           />
-          <span className="text-primary font-bold">{snapshot.utc7Label} +7</span>
-          <span className="text-muted-foreground/50">·</span>
-          <span>{snapshot.utcLabel} UTC</span>
-          <span className="hidden sm:inline text-muted-foreground/70 font-normal">
-            · {snapshot.etLabel} ET
+          <span className="text-primary font-bold">{snapshot.utc7Label}</span>
+          <span className="text-muted-foreground/75 text-[11px] font-medium">
+            {LABEL_UTC7}
           </span>
         </span>
 
-        <span className="hidden md:inline text-border/80">|</span>
+        <span className="hidden md:inline text-border/80 shrink-0">|</span>
 
-        <span className="font-sans text-xs font-semibold text-foreground truncate">
+        <span className="font-sans text-xs font-semibold text-foreground truncate min-w-0">
           {isClosed && !isInspecting
             ? isVi
               ? "Đóng cửa cuối tuần"
@@ -153,7 +152,7 @@ function FloatingCanvasHud({
             key={kz}
             variant="success"
             size="sm"
-            className="rounded-full font-mono font-semibold"
+            className="rounded-full font-mono font-semibold shrink-0"
           >
             {kz}
           </Badge>
@@ -164,7 +163,7 @@ function FloatingCanvasHud({
             key={m}
             variant="info"
             size="sm"
-            className="rounded-full font-mono font-semibold"
+            className="rounded-full font-mono font-semibold shrink-0"
           >
             {shortMacroLabel(m)}
           </Badge>
@@ -175,13 +174,13 @@ function FloatingCanvasHud({
             key={sb}
             variant="outline"
             size="sm"
-            className="hidden sm:inline-flex rounded-full border-primary/40 text-primary font-mono font-semibold"
+            className="hidden sm:inline-flex rounded-full border-primary/40 text-primary font-mono font-semibold shrink-0"
           >
             {sb.replace(" Silver Bullet", " SB")}
           </Badge>
         ))}
 
-        <span className="tabular-nums text-xs text-muted-foreground">
+        <span className="tabular-nums text-xs text-muted-foreground shrink-0">
           Liq{" "}
           <span className={cn("font-bold", isClosed ? "text-muted-foreground" : "text-foreground")}>
             {snapshot.liquidityPct}%
@@ -189,63 +188,139 @@ function FloatingCanvasHud({
         </span>
       </div>
 
-      {newsCount > 0 && leadNews ? (
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                variant="outline"
-                size="xs"
-                shape="pill"
-                className="h-6 max-w-full sm:max-w-[300px] gap-1.5 border-bear/45 bg-bear/10 px-2.5 text-xs font-semibold text-bear hover:not-disabled:bg-bear/18 hover:not-disabled:text-bear shrink-0"
-              >
-                <AlertTriangleIcon className="size-3.5 shrink-0" />
-                <span className="truncate font-sans">
-                  {nearbyNewsLabel}: {leadNews.currency} {leadNews.title}
-                </span>
-                {newsCount > 1 ? (
-                  <Badge
-                    variant="destructive"
-                    size="sm"
-                    className="rounded-full px-1.5 font-mono font-bold shrink-0"
-                  >
-                    +{newsCount - 1}
-                  </Badge>
-                ) : null}
-              </Button>
-            }
-          />
-          <PopoverContent align="end" className="w-80 p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-bear">
-                {nearbyNewsLabel}
-              </span>
-              <Badge variant="destructive" size="sm" className="rounded-full font-mono">
-                {newsCount}
-              </Badge>
-            </div>
-            <ul className="max-h-60 space-y-1.5 overflow-y-auto scrollbar-thin pr-0.5">
-              {snapshot.nearbyNews.map((n, idx) => (
-                <li
-                  key={`${n.currency}-${n.title}-${idx}`}
-                  className="flex items-start gap-2 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs"
+      {/* Constant-height right slot prevents any layout jump when hovering hours with news */}
+      <div className="shrink-0 h-6 flex items-center justify-start sm:justify-end w-full sm:w-auto">
+        {newsCount > 0 && leadNews ? (
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="xs"
+                  shape="pill"
+                  className="h-6 max-w-full sm:max-w-[300px] gap-1.5 border-bear/45 bg-bear/10 px-2.5 text-xs font-semibold text-bear hover:not-disabled:bg-bear/18 hover:not-disabled:text-bear shrink-0"
                 >
-                  <Badge
-                    variant="destructive"
-                    size="sm"
-                    className="mt-0.5 rounded-md font-mono font-bold shrink-0"
-                  >
-                    {n.currency}
-                  </Badge>
-                  <span className="font-sans leading-snug text-foreground">
-                    {n.title}
+                  <AlertTriangleIcon className="size-3.5 shrink-0" />
+                  <span className="truncate font-sans">
+                    {nearbyNewsLabel}: {leadNews.currency} {leadNews.title}
                   </span>
-                </li>
-              ))}
-            </ul>
-          </PopoverContent>
-        </Popover>
-      ) : null}
+                  {newsCount > 1 ? (
+                    <Badge
+                      variant="destructive"
+                      size="sm"
+                      className="rounded-full px-1.5 font-mono font-bold shrink-0"
+                    >
+                      +{newsCount - 1}
+                    </Badge>
+                  ) : null}
+                </Button>
+              }
+            />
+            <PopoverContent align="end" className="w-80 sm:w-96 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-bear">
+                  {nearbyNewsLabel}
+                </span>
+                <Badge variant="destructive" size="sm" className="rounded-full font-mono">
+                  {newsCount}
+                </Badge>
+              </div>
+              <ul className="max-h-64 space-y-1.5 overflow-y-auto scrollbar-thin pr-0.5">
+                {snapshot.nearbyNews.map((n, idx) => {
+                  const isHigh = n.impact === "high";
+                  const pair = formatEventTimeShortPair(n.at);
+                  const surprise = computeNewsSurprise(n.actual, n.forecast);
+                  const hasMetrics = Boolean(
+                    n.previous?.trim() || n.forecast?.trim() || n.actual?.trim(),
+                  );
+                  return (
+                    <li
+                      key={`${n.currency}-${n.title}-${idx}`}
+                      className={cn(
+                        "rounded-lg border px-2.5 py-2 text-xs space-y-1.5",
+                        isHigh
+                          ? "border-bear/35 bg-bear/[0.06]"
+                          : "border-border/50 bg-background",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <Badge
+                            variant={isHigh ? "destructive" : "warning"}
+                            size="sm"
+                            className="mt-0.5 rounded-md font-mono font-bold shrink-0"
+                          >
+                            {n.currency}
+                          </Badge>
+                          <span className="font-sans font-medium leading-snug text-foreground">
+                            {n.title}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10.5px] tabular-nums text-primary shrink-0">
+                          {pair.utc7.replace(/^.*?,\s*/, "")}
+                        </span>
+                      </div>
+                      {hasMetrics ? (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/40 pt-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          <span>
+                            Prev{" "}
+                            <strong className="font-semibold text-foreground/85">
+                              {n.previous?.trim() || "—"}
+                            </strong>
+                          </span>
+                          <span>
+                            Fcst{" "}
+                            <strong className="font-semibold text-foreground/90">
+                              {n.forecast?.trim() || "—"}
+                            </strong>
+                          </span>
+                          <span>
+                            Act{" "}
+                            <strong
+                              className={cn(
+                                "font-bold",
+                                surprise?.direction === "beat"
+                                  ? "text-bull"
+                                  : surprise?.direction === "miss"
+                                    ? "text-bear"
+                                    : "text-foreground",
+                              )}
+                            >
+                              {n.actual?.trim() || "—"}
+                            </strong>
+                            {surprise ? (
+                              <span
+                                className={cn(
+                                  "ml-1 rounded px-1 py-0 text-[10px] font-bold",
+                                  surprise.direction === "beat"
+                                    ? "bg-bull/15 text-bull"
+                                    : surprise.direction === "miss"
+                                      ? "bg-bear/15 text-bear"
+                                      : "bg-muted text-muted-foreground",
+                                )}
+                              >
+                                {surprise.formattedDelta}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <span
+            aria-hidden
+            className="inline-flex h-6 items-center gap-1.5 px-1 text-[11px] font-mono text-muted-foreground/45"
+          >
+            <span className="size-1.5 rounded-full bg-border/80" />
+            <span>{isVi ? "±15m yên ắng" : "±15m clear"}</span>
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -456,8 +531,8 @@ function RibbonLane({
       const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
       const tooltip =
         w.tz === "America/New_York"
-          ? `${w.label} (${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7 · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} ET)`
-          : `${w.label} (${minToHhMm(shiftMin(w.startMin, 7))}–${minToHhMm(shiftMin(w.endMin, 7))} UTC+7 · ${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} UTC)`;
+          ? `${w.label} (${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} ${LABEL_UTC7})`
+          : `${w.label} (${minToHhMm(shiftMin(w.startMin, 7))}–${minToHhMm(shiftMin(w.endMin, 7))} ${LABEL_UTC7})`;
       return windowSegmentsOnUtcMap(w, baseDate).map((seg, i) => ({
         key: `${w.id}-${i}`,
         seg,
@@ -590,16 +665,14 @@ function MacroTicksLane({
       const shortName = shortMacroLabel(w.label);
       const cleanLabel = w.label.replace(/\s*\(.*?\)$/, "");
       const utc7Range = `${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))}`;
-      const utcRange = `${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)}`;
       const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
-      const tooltip = `${cleanLabel} · ${utc7Range} +7 · ${utcRange} UTC`;
+      const tooltip = `${cleanLabel} · ${utc7Range} ${LABEL_UTC7}`;
       return windowSegmentsOnUtcMap(w, baseDate).map((seg, i) => ({
         key: `${w.id}-${i}`,
         centerPct: seg.leftPct + seg.widthPct / 2,
         shortName,
         cleanLabel,
         utc7Range,
-        utcRange,
         tooltip,
         isActive,
       }));
@@ -619,7 +692,7 @@ function MacroTicksLane({
 
       <div className="relative flex-1 min-w-0">
 
-      {items.map(({ key, centerPct, shortName, cleanLabel, utc7Range, utcRange, tooltip, isActive }) => {
+      {items.map(({ key, centerPct, shortName, cleanLabel, utc7Range, tooltip, isActive }) => {
         const alignRight = centerPct > 68;
         const alignLeft = centerPct < 32;
         return (
@@ -673,8 +746,8 @@ function MacroTicksLane({
               >
                 <span className="font-semibold text-info">{cleanLabel}</span>
                 <span className="text-muted-foreground"> · </span>
-                <span className="font-semibold text-primary">{utc7Range} +7</span>
-                <span className="text-muted-foreground"> · {utcRange} UTC</span>
+                <span className="font-semibold text-primary">{utc7Range}</span>
+                <span className="text-muted-foreground"> {LABEL_UTC7}</span>
               </div>
             ) : null}
           </div>
@@ -685,30 +758,55 @@ function MacroTicksLane({
   );
 }
 
+function formatPinBadgeLabel(pin: TimelineNewsPin): string {
+  const lead =
+    pin.events.find((ev) => ev.impact === "high")?.currency ??
+    pin.events[0]?.currency ??
+    "NEWS";
+  if (pin.events.length <= 1) return lead;
+  const sameCurrency = pin.events.every((ev) => ev.currency === lead);
+  return sameCurrency
+    ? `${lead}×${pin.events.length}`
+    : `${lead}+${pin.events.length - 1}`;
+}
+
 function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
   const [openPinId, setOpenPinId] = useState<string | null>(null);
 
-  const lanePins = useMemo(() => {
-    let lastLeft0 = -100;
-    return pins.map((pin) => {
-      let lane = 0;
-      if (pin.leftPct - lastLeft0 < 7.5) {
-        lane = 1;
-      } else {
-        lastLeft0 = pin.leftPct;
+  const { lanePins, laneCount } = useMemo(() => {
+    const minGapPct = 7.8;
+    const laneLastLeft = [-100, -100, -100];
+    const packed = pins.map((pin) => {
+      let chosen = -1;
+      for (let laneIdx = 0; laneIdx < laneLastLeft.length; laneIdx++) {
+        if (pin.leftPct - laneLastLeft[laneIdx]! >= minGapPct) {
+          chosen = laneIdx;
+          break;
+        }
       }
-      return { pin, lane };
+      if (chosen < 0) {
+        // Fallback to whichever lane ended earliest to minimize overlap
+        chosen = 0;
+        for (let laneIdx = 1; laneIdx < laneLastLeft.length; laneIdx++) {
+          if (laneLastLeft[laneIdx]! < laneLastLeft[chosen]!) {
+            chosen = laneIdx;
+          }
+        }
+      }
+      laneLastLeft[chosen] = pin.leftPct;
+      return { pin, lane: chosen };
     });
+    const maxLane = packed.reduce((max, item) => Math.max(max, item.lane), 0);
+    return { lanePins: packed, laneCount: maxLane + 1 };
   }, [pins]);
 
   if (pins.length === 0) return null;
-  const hasTwoLanes = lanePins.some((p) => p.lane === 1);
 
   return (
     <div
       className={cn(
         "flex border-b border-border/45 shrink-0",
-        hasTwoLanes ? "h-12" : "h-7",
+        laneCount >= 3 ? "h-[72px]" : laneCount === 2 ? "h-12" : "h-7",
       )}
     >
       <div
@@ -727,19 +825,34 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
         const isOpen = openPinId === pin.id;
         const alignRight = pin.leftPct > 72;
         const alignLeft = pin.leftPct < 22;
+        const pinTransform =
+          pin.leftPct < 4
+            ? "translateX(0)"
+            : pin.leftPct > 96
+              ? "translateX(-100%)"
+              : "translateX(-50%)";
+        const lanePosClass =
+          laneCount >= 3
+            ? lane === 0
+              ? "top-1 h-5"
+              : lane === 1
+                ? "top-1/2 -translate-y-1/2 h-5"
+                : "bottom-1 h-5"
+            : laneCount === 2
+              ? lane === 0
+                ? "top-1 h-5"
+                : "bottom-1 h-5"
+              : "inset-y-0";
 
         return (
           <div
             key={pin.id}
             className={cn(
               "absolute z-20 flex items-center",
-              hasTwoLanes
-                ? lane === 0
-                  ? "top-1 h-5"
-                  : "bottom-1 h-5"
-                : "inset-y-0",
+              isOpen && "z-40",
+              lanePosClass,
             )}
-            style={{ left: `${pin.leftPct}%`, transform: "translateX(-50%)" }}
+            style={{ left: `${pin.leftPct}%`, transform: pinTransform }}
             onMouseEnter={() => setOpenPinId(pin.id)}
             onMouseLeave={() =>
               setOpenPinId((curr) => (curr === pin.id ? null : curr))
@@ -755,21 +868,26 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
               }
               aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
               className={cn(
-                "h-5 px-2 py-0 text-[10.5px] font-mono font-bold leading-none",
+                "h-5 gap-1 px-2 py-0 text-[10.5px] font-mono font-bold leading-none whitespace-nowrap",
                 isHigh
                   ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
                   : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
               )}
             >
-              {pin.events.length > 1
-                ? pin.events.length
-                : pin.events[0]?.currency}
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  isHigh ? "bg-bear" : "bg-warn",
+                )}
+              />
+              <span>{formatPinBadgeLabel(pin)}</span>
             </Button>
 
             {isOpen ? (
               <div
                 className={cn(
-                  "absolute bottom-6 z-40 w-60 sm:w-64 rounded-lg p-2 text-[11px]",
+                  "absolute bottom-6 z-40 w-68 sm:w-80 rounded-xl p-2.5 text-[11px]",
                   FROSTED_TOOLTIP_SURFACE,
                   alignRight
                     ? "right-0"
@@ -783,7 +901,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                     g.slots.map((slot) => (
                       <div
                         key={`${g.date}-${slot.time}`}
-                        className="space-y-1 border-b border-border/40 pb-1.5 last:border-b-0 last:pb-0"
+                        className="space-y-1.5 border-b border-border/40 pb-2 last:border-b-0 last:pb-0"
                       >
                         <div className="flex items-center justify-between gap-2 font-mono text-[10.5px]">
                           <span className="text-muted-foreground">{g.date}</span>
@@ -791,27 +909,81 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                             {slot.time} {LABEL_UTC7}
                           </span>
                         </div>
-                        <div className="space-y-1">
-                          {slot.items.map((ev, idx) => (
-                            <div
-                              key={`${ev.currency}-${ev.title}-${idx}`}
-                              className="flex items-start gap-1.5"
-                            >
-                              <span
+                        <div className="space-y-1.5">
+                          {slot.items.map((ev, idx) => {
+                            const hasMetrics = Boolean(
+                              ev.previous?.trim() ||
+                                ev.forecast?.trim() ||
+                                ev.actual?.trim(),
+                            );
+                            const surprise = computeNewsSurprise(
+                              ev.actual,
+                              ev.forecast,
+                            );
+                            return (
+                              <div
+                                key={`${ev.currency}-${ev.title}-${idx}`}
                                 className={cn(
-                                  "mt-0.5 rounded px-1 py-0 text-[10px] font-bold uppercase shrink-0",
+                                  "rounded-lg border px-2 py-1.5 space-y-1",
                                   ev.impact === "high"
-                                    ? "bg-bear/15 text-bear"
-                                    : "bg-warn/15 text-warn",
+                                    ? "border-bear/35 bg-bear/[0.08]"
+                                    : "border-border/45 bg-background/50",
                                 )}
                               >
-                                {ev.currency}
-                              </span>
-                              <span className="text-[12px] font-medium leading-snug text-foreground">
-                                {ev.title}
-                              </span>
-                            </div>
-                          ))}
+                                <div className="flex items-start gap-1.5">
+                                  <span
+                                    className={cn(
+                                      "mt-0.5 rounded px-1 py-0 text-[10px] font-mono font-bold uppercase shrink-0",
+                                      ev.impact === "high"
+                                        ? "bg-bear/20 text-bear"
+                                        : "bg-warn/20 text-warn",
+                                    )}
+                                  >
+                                    {ev.currency}
+                                  </span>
+                                  <span className="text-[12px] font-medium leading-snug text-foreground">
+                                    {ev.title}
+                                  </span>
+                                </div>
+                                {hasMetrics ? (
+                                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums text-muted-foreground">
+                                    <span>
+                                      P:{" "}
+                                      <strong className="font-semibold text-foreground/80">
+                                        {ev.previous?.trim() || "—"}
+                                      </strong>
+                                    </span>
+                                    <span>
+                                      F:{" "}
+                                      <strong className="font-semibold text-foreground/90">
+                                        {ev.forecast?.trim() || "—"}
+                                      </strong>
+                                    </span>
+                                    <span>
+                                      A:{" "}
+                                      <strong
+                                        className={cn(
+                                          "font-bold",
+                                          surprise?.direction === "beat"
+                                            ? "text-bull"
+                                            : surprise?.direction === "miss"
+                                              ? "text-bear"
+                                              : "text-foreground",
+                                        )}
+                                      >
+                                        {ev.actual?.trim() || "—"}
+                                      </strong>
+                                      {surprise ? (
+                                        <span className="ml-1 font-bold">
+                                          ({surprise.formattedDelta})
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )),
@@ -849,15 +1021,14 @@ function HourAxis({
   return (
     <div className="relative flex bg-background select-none shrink-0 border-t border-border/50">
       <div
-        className="shrink-0 border-r border-border/50 flex flex-col items-start justify-end px-3 pb-1.5 font-mono text-[10.5px] uppercase leading-tight"
+        className="shrink-0 border-r border-border/50 flex items-center px-3 font-mono text-[10.5px] uppercase leading-tight"
         style={{ width: LEFT_GUTTER_W_PX }}
       >
-        <span className="font-semibold text-primary">+7</span>
-        <span className="text-muted-foreground/75">{LABEL_UTC}</span>
+        <span className="font-semibold text-primary">{LABEL_UTC7}</span>
       </div>
 
-      <div className="relative flex-1 min-w-0 py-1">
-        {/* Docked X-axis Crosshair Badge (UTC+7 primary) */}
+      <div className="relative flex-1 min-w-0 py-1.5">
+        {/* Docked X-axis Crosshair Badge (local primary) */}
         {isInspecting ? (
           <div
             className={cn(
@@ -895,7 +1066,7 @@ function HourAxis({
           })}
         </div>
 
-        <div className="relative mt-0.5 h-4 w-full">
+        <div className="relative mt-1 h-4 w-full">
           {MAJOR_HOURS.map((h) => {
             const local = h === 24 ? 7 : Math.floor(shiftMin(h * 60, 7) / 60);
             return (
@@ -911,26 +1082,6 @@ function HourAxis({
               </span>
             );
           })}
-        </div>
-
-        <div className="relative mt-0.5 h-4 w-full border-t border-dashed border-border/50 pt-1">
-          {MAJOR_HOURS.map((h) => (
-            <span
-              key={`u-${h}`}
-              className={cn(
-                "absolute font-mono text-[10.5px] sm:text-[11px] font-medium tabular-nums leading-none",
-                h === 0 || h === 12 || h === 24
-                  ? "text-foreground/80"
-                  : "text-muted-foreground/80",
-              )}
-              style={{
-                left: `${hourPct(h)}%`,
-                transform: tickTransform(h),
-              }}
-            >
-              {h === 24 ? "24" : pad2(h)}
-            </span>
-          ))}
         </div>
       </div>
 
@@ -1276,7 +1427,7 @@ export function SessionTimeline({
             step={15}
             value={inspectedMinute ?? minuteOfDay}
             label={t.sessions.timeScrubber}
-            format={(v) => `${minToHhMm(shiftMin(v, 7))} +7 (${minToHhMm(v)} UTC)`}
+            format={(v) => `${minToHhMm(shiftMin(v, 7))} ${LABEL_UTC7}`}
             onValueChange={(v) => onInspectMinute(Array.isArray(v) ? (v[0] ?? 0) : v)}
             className="flex-1"
           >

@@ -225,7 +225,7 @@ export function SessionsPage({
       null;
     const macroUtcWin = nextMacro ? toUtcClockWindow(nextMacro, baseDate) : null;
     const macroTimeLabel = macroUtcWin
-      ? `${minToHhMm(shiftMin(macroUtcWin.startMin, 7))}–${minToHhMm(shiftMin(macroUtcWin.endMin, 7))} +7`
+      ? `${minToHhMm(shiftMin(macroUtcWin.startMin, 7))}–${minToHhMm(shiftMin(macroUtcWin.endMin, 7))}`
       : null;
 
     return {
@@ -330,7 +330,7 @@ export function SessionsPage({
 
   const killzoneCue = useMemo(() => {
     if (now == null || isClosed) {
-      return "20:00–23:00 UTC+7 · 13:00–16:00 UTC";
+      return "20:00–23:00 UTC+7";
     }
     const kz = ICT_KILLZONES.find((w) =>
       isInWindow(windowMinuteOfDay(baseDate, w), w),
@@ -439,7 +439,7 @@ export function SessionsPage({
                     {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
                   </Frame.Title>
                   <Badge variant="secondary" size="sm" className="rounded-md font-mono">
-                    +7 / UTC
+                    UTC+7
                   </Badge>
                 </div>
 
@@ -569,7 +569,7 @@ export function SessionsPage({
                         )}
                       </span>
                       <span className="text-muted-foreground">
-                        <span className="text-primary font-semibold">20–23 +7</span> · 13–16 UTC
+                        <span className="text-primary font-semibold">20:00–23:00</span>
                       </span>
                     </div>
                     <Progress

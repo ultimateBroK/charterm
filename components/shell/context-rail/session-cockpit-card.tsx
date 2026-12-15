@@ -131,21 +131,15 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
   const activeKillzones = sessionData?.killzones ?? [];
   const silverBullets = sessionData?.silverBullets ?? [];
 
-  // Clock format UTC & VN
+  // Clock format VN (local time)
   const clockPair = useMemo(() => {
-    const utc = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "UTC",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(now);
     const vn = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Ho_Chi_Minh",
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
     }).format(now);
-    return { utc, vn };
+    return { vn };
   }, [now]);
 
   // Check which of the 4 classic sessions are active
@@ -487,7 +481,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                     </Badge>
                   ) : (
                     <span className="font-mono text-primary font-medium whitespace-nowrap shrink-0">
-                      19:00–22:00 VN · UTC <TimeFlow time={clockPair.utc} duration={300} className="font-mono text-muted-foreground" />
+                      19:00–22:00 VN
                     </span>
                   )}
                 </div>

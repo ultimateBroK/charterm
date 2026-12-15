@@ -14,14 +14,16 @@ import { cn } from "@/lib/utils";
 type DualClockProps = {
   /** Fixed instant (session snapshot); omit for live ticking */
   at?: string | Date | number;
-  /** topbar = compact day+time; panel = large dual times */
+  /** topbar = compact day+time; panel = large time readout */
   variant?: "topbar" | "panel" | "inline";
+  /** Show only local time (UTC+7); parallel clocks live in the bottom StatusBar dock. */
+  localOnly?: boolean;
   className?: string;
   live?: boolean;
 };
 
 /**
- * Show UTC and UTC+7 (Asia/Ho_Chi_Minh) side by side.
+ * Show local time (UTC+7 / Asia/Ho_Chi_Minh) by default, with optional dual UTC view.
  *
  * Live clocks defer the first paint until mount so SSR HTML never
  * differs from the client's first render by a second (hydration mismatch).
@@ -29,6 +31,7 @@ type DualClockProps = {
 export function DualClock({
   at,
   variant = "panel",
+  localOnly = true,
   className,
   live = !at,
 }: DualClockProps) {
@@ -61,11 +64,15 @@ export function DualClock({
           )}
           aria-hidden
         >
-          <span>
-            <span className="text-foreground/80">-- ---, --:--:--</span>
-            <span className="ml-1 text-muted-foreground">{LABEL_UTC}</span>
-          </span>
-          <span className="text-muted-foreground/40">·</span>
+          {!localOnly ? (
+            <>
+              <span>
+                <span className="text-foreground/80">-- ---, --:--:--</span>
+                <span className="ml-1 text-muted-foreground">{LABEL_UTC}</span>
+              </span>
+              <span className="text-muted-foreground/40">·</span>
+            </>
+          ) : null}
           <span>
             <span className="text-primary">-- ---, --:--:--</span>
             <span className="ml-1 text-muted-foreground">{LABEL_UTC7}</span>
@@ -82,8 +89,12 @@ export function DualClock({
           )}
           aria-hidden
         >
-          --:--:-- {LABEL_UTC}
-          <span className="mx-1 opacity-40">·</span>
+          {!localOnly ? (
+            <>
+              --:--:-- {LABEL_UTC}
+              <span className="mx-1 opacity-40">·</span>
+            </>
+          ) : null}
           --:--:-- {LABEL_UTC7}
         </span>
       );
@@ -96,15 +107,17 @@ export function DualClock({
         )}
         aria-hidden
       >
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-            {LABEL_UTC}
-          </p>
-          <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
-            --:--:--
-          </p>
-        </div>
-        <div className="min-w-0 text-right">
+        {!localOnly ? (
+          <div className="min-w-0">
+            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              {LABEL_UTC}
+            </p>
+            <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
+              --:--:--
+            </p>
+          </div>
+        ) : null}
+        <div className={cn("min-w-0", !localOnly && "text-right")}>
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             {LABEL_UTC7}
           </p>
@@ -127,15 +140,23 @@ export function DualClock({
           "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground md:inline-flex lg:text-[11px]",
           className,
         )}
-        title={`${pair.utc} ${LABEL_UTC} · ${pair.utc7} ${LABEL_UTC7}`}
+        title={
+          localOnly
+            ? `${pair.utc7} ${LABEL_UTC7}`
+            : `${pair.utc} ${LABEL_UTC} · ${pair.utc7} ${LABEL_UTC7}`
+        }
       >
-        <span className="inline-flex items-baseline gap-1">
-          <span className="text-foreground/80">
-            {dateOnlyUtc}, <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
-          </span>
-          <span className="text-muted-foreground">{LABEL_UTC}</span>
-        </span>
-        <span className="text-muted-foreground/40">·</span>
+        {!localOnly ? (
+          <>
+            <span className="inline-flex items-baseline gap-1">
+              <span className="text-foreground/80">
+                {dateOnlyUtc}, <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
+              </span>
+              <span className="text-muted-foreground">{LABEL_UTC}</span>
+            </span>
+            <span className="text-muted-foreground/40">·</span>
+          </>
+        ) : null}
         <span className="inline-flex items-baseline gap-1">
           <span className="text-primary">
             {dateOnlyUtc7}, <TimeFlow time={timePair.utc7} duration={280} className="font-mono" />
@@ -155,8 +176,12 @@ export function DualClock({
           className,
         )}
       >
-        <TimeFlow time={pair.utc} duration={280} className="font-mono" /> {LABEL_UTC}
-        <span className="mx-0.5 opacity-40">·</span>
+        {!localOnly ? (
+          <>
+            <TimeFlow time={pair.utc} duration={280} className="font-mono" /> {LABEL_UTC}
+            <span className="mx-0.5 opacity-40">·</span>
+          </>
+        ) : null}
         <TimeFlow time={pair.utc7} duration={280} className="font-mono" /> {LABEL_UTC7}
       </span>
     );
@@ -175,19 +200,21 @@ export function DualClock({
         className,
       )}
     >
-      <div className="min-w-0">
-        <div className="flex items-center gap-1.5">
-          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-            {LABEL_UTC}
+      {!localOnly ? (
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              {LABEL_UTC}
+            </p>
+            <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc}</span>
+          </div>
+          <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
+            <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
           </p>
-          <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc}</span>
         </div>
-        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
-          <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
-        </p>
-      </div>
-      <div className="min-w-0 text-right">
-        <div className="flex items-center justify-end gap-1.5">
+      ) : null}
+      <div className={cn("min-w-0", !localOnly && "text-right")}>
+        <div className={cn("flex items-center gap-1.5", !localOnly && "justify-end")}>
           <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc7}</span>
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             {LABEL_UTC7}

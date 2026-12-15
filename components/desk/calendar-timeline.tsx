@@ -35,9 +35,7 @@ import {
   formatDualZoneDateTime,
   formatEventTimeShortPair,
   formatInZone,
-  LABEL_UTC,
   LABEL_UTC7,
-  TZ_UTC,
   TZ_UTC7,
 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
@@ -193,18 +191,43 @@ export function formatRelativeMs(
     : fill(t.agoHours, { h, m });
 }
 
-function impactDotClass(impact: CalendarEventRow["impact"]) {
+function ImpactSignalBars({ impact }: { impact: CalendarEventRow["impact"] }) {
+  const level = eventImpactLevel(impact);
+  const bar1 =
+    level === "high"
+      ? "bg-bear"
+      : level === "medium"
+        ? "bg-warn"
+        : "bg-info/80";
+  const bar2 =
+    level === "high"
+      ? "bg-bear"
+      : level === "medium"
+        ? "bg-warn"
+        : "bg-border/65";
+  const bar3 = level === "high" ? "bg-bear" : "bg-border/55";
+
+  return (
+    <span
+      className="inline-flex h-3.5 items-end gap-[2px] shrink-0"
+      aria-label={impact}
+      title={impact.toUpperCase()}
+    >
+      <span className={cn("w-[3px] h-1.5 rounded-[1px]", bar1)} />
+      <span className={cn("w-[3px] h-2.5 rounded-[1px]", bar2)} />
+      <span className={cn("w-[3px] h-3.5 rounded-[1px]", bar3)} />
+    </span>
+  );
+}
+
+function currencyChipClass(impact: CalendarEventRow["impact"]) {
   switch (impact) {
     case "high":
-      return "bg-bear shadow-[0_0_8px_color-mix(in_oklab,var(--bear)_45%,transparent)]";
+      return "border-bear/40 bg-bear/12 text-bear";
     case "medium":
-      return "bg-warn shadow-[0_0_6px_color-mix(in_oklab,var(--warn)_40%,transparent)]";
-    case "holiday":
-      return "bg-info/70";
-    case "low":
-      return "bg-info shadow-[0_0_6px_color-mix(in_oklab,var(--info)_45%,transparent)]";
+      return "border-warn/35 bg-warn/10 text-warn";
     default:
-      return "bg-info/55";
+      return "border-border/75 bg-muted/45 text-muted-foreground";
   }
 }
 
@@ -248,7 +271,7 @@ function dayKey(iso: string): string {
   });
 }
 
-function dayHeading(iso: string): { utc: string; utc7: string } {
+function dayHeading(iso: string): { utc7: string } {
   const opts: Intl.DateTimeFormatOptions = {
     weekday: "short",
     year: "numeric",
@@ -256,7 +279,6 @@ function dayHeading(iso: string): { utc: string; utc7: string } {
     day: "numeric",
   };
   return {
-    utc: formatInZone(iso, TZ_UTC, opts),
     utc7: formatInZone(iso, TZ_UTC7, opts),
   };
 }
@@ -340,24 +362,43 @@ export function filterCurrencyOptions(_events?: CalendarEventRow[]): string[] {
   return [...MAJOR_CURRENCIES];
 }
 
+function resolveSessionTag(isoAt: string): string | null {
+  const sessionInfo = classifyCalendarEventSession(isoAt);
+  if (!sessionInfo) return null;
+  if (sessionInfo.killzone === "NY AM") return "NY AM";
+  if (sessionInfo.killzone === "NY PM") return "NY PM";
+  if (sessionInfo.killzone === "London Open") return "LDN";
+  if (sessionInfo.killzone === "London Close") return "LDN C";
+  if (sessionInfo.killzone === "Asia") return "ASIA";
+  if (
+    sessionInfo.sessions.includes("London") &&
+    sessionInfo.sessions.includes("New York")
+  ) {
+    return "LDN·NY";
+  }
+  if (sessionInfo.sessions.includes("New York")) return "NY";
+  if (sessionInfo.sessions.includes("London")) return "LDN";
+  if (
+    sessionInfo.sessions.includes("Tokyo") ||
+    sessionInfo.sessions.includes("Sydney")
+  ) {
+    return "ASIA";
+  }
+  return null;
+}
+
 function EventRow({
   e,
   nowMs,
-  showTime = true,
   compact = false,
-  onInspectEvent,
 }: {
   e: Enriched;
   nowMs: number;
-  showTime?: boolean;
   compact?: boolean;
-  onInspectEvent?: (ev: Enriched) => void;
 }) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
-  const short = formatEventTimeShortPair(e.at);
   const dual = formatDualZoneDateTime(e.at);
-  const rel = formatRelativeMs(e.ts - nowMs, t.calendar);
 
   const isQualitative = !e.forecast?.trim() && !e.previous?.trim();
   const isReleased =
@@ -381,261 +422,185 @@ function EventRow({
       : "—";
   const tone = actualTone(e.actual, e.forecast);
   const surprise = computeNewsSurprise(e.actual, e.forecast);
-  const sessionInfo = classifyCalendarEventSession(e.at);
-  const sessionTag = sessionInfo
-    ? sessionInfo.killzone === "NY AM"
-      ? "NY AM"
-      : sessionInfo.killzone === "NY PM"
-        ? "NY PM"
-        : sessionInfo.killzone === "London Open"
-          ? "LDN"
-          : sessionInfo.killzone === "London Close"
-            ? "LDN C"
-            : sessionInfo.killzone === "Asia"
-              ? "ASIA"
-              : sessionInfo.sessions.includes("London") &&
-                  sessionInfo.sessions.includes("New York")
-                ? "LDN·NY"
-                : sessionInfo.sessions.includes("New York")
-                  ? "NY"
-                  : sessionInfo.sessions.includes("London")
-                    ? "LDN"
-                    : sessionInfo.sessions.includes("Tokyo") ||
-                        sessionInfo.sessions.includes("Sydney")
-                      ? "ASIA"
-                      : null
-    : null;
+  const sessionTag = resolveSessionTag(e.at);
 
   const prevText = cell(e.previous);
   const rowTitle = `${e.title}${prevText !== "—" ? ` · ${t.calendar.previous}: ${prevText}` : ""}`;
+  const isHighUpcoming = e.impact === "high" && e.status !== "past";
 
   return (
     <li
       id={e.isNext ? "cal-next" : e.isNextHigh ? "cal-next-high" : undefined}
       className={cn(
-        "group relative border-b border-border/50 px-4 py-2 last:border-0 transition-colors hover:bg-muted/25",
-        e.status === "past" && !e.isNext && "opacity-65",
-        e.isNext && "bg-primary/5 ring-1 ring-inset ring-primary/20",
-        e.impact === "high" &&
-          !e.isNext &&
-          e.status !== "past" &&
-          "bg-bear/[0.04]",
+        "group relative px-3.5 sm:px-4 py-2.5 transition-colors hover:bg-muted/25",
+        e.status === "past" && !e.isNext && "opacity-75",
+        e.isNext && "bg-primary/[0.06] ring-1 ring-inset ring-primary/25",
+        isHighUpcoming && !e.isNext && "bg-bear/[0.045] hover:bg-bear/[0.075]",
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "absolute top-2 bottom-2 left-0 w-0.5 rounded-full",
-          e.isNext && "bg-primary",
-          !e.isNext && e.impact === "high" && "bg-bear/75",
-          !e.isNext && e.impact === "medium" && "bg-warn/55",
-          !e.isNext &&
-            e.impact !== "high" &&
-            e.impact !== "medium" &&
-            "bg-info/55",
-        )}
-      />
+      {/* Purpose-driven left edge indicator: live/next or high-impact catalyst */}
+      {(e.isNext || e.status === "live" || isHighUpcoming) && (
+        <span
+          aria-hidden
+          className={cn(
+            "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full",
+            e.status === "live"
+              ? "bg-warn"
+              : e.isNext
+                ? "bg-primary"
+                : "bg-bear/85",
+          )}
+        />
+      )}
 
       <div
         className={cn(
-          "grid grid-cols-1 gap-1.5 sm:items-center sm:gap-2.5",
+          "grid grid-cols-1 gap-2 sm:items-center sm:gap-2.5",
           compact
-            ? "sm:grid-cols-[11rem_minmax(0,1fr)_4.5rem_4.5rem_5.25rem_2.25rem]"
-            : "sm:grid-cols-[14.5rem_minmax(0,1fr)_5.25rem_5.25rem_6.25rem_2.5rem]",
+            ? "sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_5.75rem_2rem]"
+            : "sm:grid-cols-[minmax(0,1fr)_4.75rem_4.75rem_7.25rem_2.25rem] lg:grid-cols-[minmax(0,1fr)_5.25rem_5.25rem_8rem_2.25rem]",
         )}
       >
-        {/* Col 1: Time (UTC+7 / UTC) */}
-        <div
-          onClick={onInspectEvent ? () => onInspectEvent(e) : undefined}
-          title={
-            onInspectEvent
-              ? isVi
-                ? "Ghim giờ này lên bản đồ 24H"
-                : "Pin this event on the 24H map"
-              : undefined
-          }
-          className={cn(
-            "min-w-0 pl-1.5 sm:pl-1 flex items-center gap-2 font-mono text-xs tabular-nums whitespace-nowrap",
-            onInspectEvent && showTime && "cursor-pointer hover:text-info transition-colors",
-          )}
-        >
-          {showTime ? (
-            <>
-              <span className="font-semibold text-[13px] text-primary">
-                {short.utc7.replace(/^.*?,\s*/, "")}
-              </span>
-              {!compact ? (
-                <span className="text-xs text-muted-foreground/80">
-                  {short.utc.replace(/^.*?,\s*/, "")}
+        {/* Event Identity: Signal Bars + Currency Chip + Title + Live/Next Status */}
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title={rowTitle}
+                  className="h-auto min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-1.5 py-1 text-left font-normal hover:not-disabled:bg-accent/45"
+                >
+                  <ImpactSignalBars impact={e.impact} />
+                  <span
+                    className={cn(
+                      "inline-flex items-center justify-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-wider shrink-0",
+                      currencyChipClass(e.impact),
+                    )}
+                  >
+                    {e.currency}
+                  </span>
+                  <span
+                    className={cn(
+                      "truncate text-[13.5px] sm:text-[14px] tracking-tight leading-snug",
+                      isHighUpcoming || e.isNext || e.status === "live"
+                        ? "font-semibold text-foreground"
+                        : "font-medium text-foreground/90",
+                    )}
+                  >
+                    {e.title}
+                  </span>
+                  {(e.status === "live" || e.isNext) && (
+                    <Badge
+                      variant={e.status === "live" ? "warning" : "info"}
+                      size="sm"
+                      className="shrink-0 rounded-full font-mono text-[10px] font-bold uppercase"
+                    >
+                      {statusLabel}
+                    </Badge>
+                  )}
+                </Button>
+              }
+            />
+            <PopoverContent align="start" className="w-80 p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 font-mono">
+                  <span className="font-bold text-foreground">{e.currency}</span>
+                  {dual ? (
+                    <>
+                      <span className="text-muted-foreground">{dual.utc7Date}</span>
+                      <span className="text-muted-foreground/45">·</span>
+                      <span className="text-primary font-semibold">
+                        {dual.utc7Time} {LABEL_UTC7}
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+                <span
+                  className={cn(
+                    "rounded border px-1.5 py-0 font-semibold uppercase",
+                    impactBadgeClass(e.impact),
+                  )}
+                >
+                  {e.impact}
                 </span>
+              </div>
+              <p className="text-[13px] font-semibold leading-snug text-foreground">
+                {e.title}
+              </p>
+              <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-2 font-mono tabular-nums">
+                <div>
+                  <span className="block text-[10px] uppercase text-muted-foreground">
+                    {t.calendar.previous}
+                  </span>
+                  <span className="font-semibold text-foreground">{prevText}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase text-muted-foreground">
+                    {t.calendar.forecast}
+                  </span>
+                  <span className="font-semibold text-foreground">{cell(e.forecast)}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase text-muted-foreground">
+                    {t.calendar.actual}
+                  </span>
+                  <span className="font-semibold text-foreground">{actualDisplay}</span>
+                </div>
+              </div>
+              {sessionTag ? (
+                <div className="flex items-center justify-between border-t border-border/50 pt-1.5 text-[11px]">
+                  <span className="text-muted-foreground">{t.sessions.timelineSessions}</span>
+                  <span className="font-mono font-semibold text-info">{sessionTag}</span>
+                </div>
               ) : null}
-              <span
-                className={cn(
-                  "ml-auto sm:ml-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0",
-                  e.status === "live"
-                    ? "bg-warn/15 text-warn font-semibold"
-                    : e.isNext
-                      ? "bg-primary/15 text-primary font-semibold"
-                      : "text-muted-foreground",
-                )}
-              >
-                {(e.isNext || e.status === "live") && e.ts - nowMs >= 60_000 ? (
-                  <DurationFlow
-                    totalMinutes={Math.round((e.ts - nowMs) / 60_000)}
-                    locale={isVi ? "vi" : "en"}
-                    prefix={isVi ? "còn " : "in "}
-                    className="font-mono"
-                  />
-                ) : (
-                  rel
-                )}
-              </span>
-            </>
-          ) : (
-            <span
-              className="inline-flex items-center pl-2 text-muted-foreground/45"
-              aria-hidden
-            >
-              <span className="size-1.5 rounded-full bg-border" />
-            </span>
-          )}
+            </PopoverContent>
+          </Popover>
+
+          {/* Mobile inline AI action */}
+          <Link
+            to="/chat"
+            search={{ q: `/plan ${e.currency} news ${e.title}` }}
+            className="sm:hidden inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/50 bg-muted/25 text-muted-foreground transition-colors hover:border-primary/45 hover:bg-primary/15 hover:text-primary"
+            title={isVi ? `Hỏi AI ${e.currency} ${e.title}` : `Plan AI ${e.currency} ${e.title}`}
+          >
+            <MessageSquareIcon className="size-3.5" />
+          </Link>
         </div>
 
-        {/* Col 2: Event (impact dot + ccy + title) — Popover avoids layout shift */}
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="sm"
-                title={rowTitle}
-                className="h-auto min-w-0 justify-start gap-2 rounded-lg pl-1.5 sm:pl-0 pr-1.5 py-0.5 text-left font-normal hover:not-disabled:bg-accent/40"
-              >
-                <span
-                  className={cn("size-2.5 rounded-full shrink-0", impactDotClass(e.impact))}
-                  aria-label={e.impact}
-                />
-                <Badge
-                  variant="secondary"
-                  size="sm"
-                  className="rounded-md font-mono text-xs font-bold tracking-wide shrink-0"
-                >
-                  {e.currency}
-                </Badge>
-                <span className="truncate text-[13.5px] font-medium tracking-tight text-foreground leading-snug">
-                  {e.title}
-                </span>
-                {(e.status === "live" || e.isNext) && (
-                  <Badge
-                    variant={e.status === "live" ? "warning" : "info"}
-                    size="sm"
-                    className="shrink-0 rounded-full font-semibold uppercase"
-                  >
-                    {statusLabel}
-                  </Badge>
-                )}
-              </Button>
-            }
-          />
-          <PopoverContent align="start" className="w-80 p-3.5 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5 font-mono">
-                <span className="font-bold text-foreground">{e.currency}</span>
-                {dual?.sharedDate ? (
-                  <>
-                    <span className="text-muted-foreground">{dual.sharedDate}</span>
-                    <span className="text-muted-foreground/45">·</span>
-                    <span className="text-primary font-semibold">
-                      {dual.utc7Time} {LABEL_UTC7}
-                    </span>
-                    <span className="text-muted-foreground">
-                      · {dual.utcTime} {LABEL_UTC}
-                    </span>
-                  </>
-                ) : dual ? (
-                  <>
-                    <span className="text-primary font-semibold">
-                      {dual.utc7Date} · {dual.utc7Time} {LABEL_UTC7}
-                    </span>
-                    <span className="text-muted-foreground">
-                      · {dual.utcDate} · {dual.utcTime} {LABEL_UTC}
-                    </span>
-                  </>
-                ) : null}
-              </div>
-              <span
-                className={cn(
-                  "rounded border px-1.5 py-0 font-semibold uppercase",
-                  impactBadgeClass(e.impact),
-                )}
-              >
-                {e.impact}
-              </span>
-            </div>
-            <p className="text-[12.5px] font-semibold leading-snug text-foreground">
-              {e.title}
-            </p>
-            <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-1.5 font-mono tabular-nums">
-              <div>
-                <span className="block text-[10px] uppercase text-muted-foreground">
-                  {t.calendar.previous}
-                </span>
-                <span className="font-semibold text-foreground">{prevText}</span>
-              </div>
-              <div>
-                <span className="block text-[10px] uppercase text-muted-foreground">
-                  {t.calendar.forecast}
-                </span>
-                <span className="font-semibold text-foreground">{cell(e.forecast)}</span>
-              </div>
-              <div>
-                <span className="block text-[10px] uppercase text-muted-foreground">
-                  {t.calendar.actual}
-                </span>
-                <span className="font-semibold text-foreground">{actualDisplay}</span>
-              </div>
-            </div>
-            {sessionTag ? (
-              <div className="flex items-center justify-between border-t border-border/50 pt-1 text-[11px]">
-                <span className="text-muted-foreground">{t.sessions.timelineSessions}</span>
-                <span className="font-mono font-semibold text-info">{sessionTag}</span>
-              </div>
-            ) : null}
-          </PopoverContent>
-        </Popover>
-
-        {/* Col 3, 4 & 5: Previous, Forecast & Actual */}
-        <div className="grid grid-cols-3 gap-2 border-t border-border/40 pt-1.5 pl-1.5 sm:contents sm:border-0 sm:pt-0 sm:pl-0">
+        {/* Numeric Trio: Prev / Fcst / Actual (+ separate Surprise Pill) */}
+        <div className="grid grid-cols-3 gap-2 rounded-lg border border-border/45 bg-muted/20 px-2.5 py-1.5 sm:contents sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
           <div className="min-w-0 sm:text-right">
-            <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
+            <span className="block text-[10px] font-mono uppercase tracking-wider text-muted-foreground/75 sm:hidden">
               {t.calendar.previous}
             </span>
-            <span className="block truncate font-mono text-[13px] tabular-nums text-muted-foreground">
+            <span className="block truncate font-mono text-[12.5px] sm:text-[13px] tabular-nums text-muted-foreground">
               {prevText}
             </span>
           </div>
 
           <div className="min-w-0 sm:text-right">
-            <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
+            <span className="block text-[10px] font-mono uppercase tracking-wider text-muted-foreground/75 sm:hidden">
               {t.calendar.forecast}
             </span>
-            <span className="block truncate font-mono text-[13px] tabular-nums text-foreground/90">
+            <span className="block truncate font-mono text-[12.5px] sm:text-[13px] tabular-nums text-foreground/85">
               {cell(e.forecast)}
             </span>
           </div>
 
           <div className="min-w-0 sm:text-right">
-            <span className="block text-[11px] uppercase text-muted-foreground sm:hidden">
+            <span className="block text-[10px] font-mono uppercase tracking-wider text-muted-foreground/75 sm:hidden">
               {t.calendar.actual}
             </span>
-            <div className="flex items-baseline gap-1 sm:justify-end">
+            <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
               <span
                 className={cn(
-                  "truncate font-mono text-[13px] tabular-nums",
+                  "truncate font-mono text-[12.5px] sm:text-[13px] tabular-nums",
                   !e.actual?.trim() && "text-muted-foreground",
-                  e.actual?.trim() && tone === "beat" && "font-semibold text-bull",
-                  e.actual?.trim() && tone === "miss" && "font-semibold text-bear",
-                  e.actual?.trim() && tone === "actual" && "font-semibold text-foreground",
+                  e.actual?.trim() && tone === "beat" && "font-bold text-bull",
+                  e.actual?.trim() && tone === "miss" && "font-bold text-bear",
+                  e.actual?.trim() && tone === "actual" && "font-bold text-foreground",
                   e.actual?.trim() && tone === "muted" && "text-muted-foreground",
                   e.actual?.trim() && tone === "default" && "text-foreground/90",
                 )}
@@ -645,12 +610,12 @@ function EventRow({
               {surprise && !compact ? (
                 <span
                   className={cn(
-                    "shrink-0 font-mono text-xs font-semibold tabular-nums",
+                    "shrink-0 rounded border px-1.5 py-0 font-mono text-[11px] font-semibold tabular-nums leading-tight",
                     surprise.direction === "beat"
-                      ? "text-bull"
+                      ? "border-bull/35 bg-bull/14 text-bull"
                       : surprise.direction === "miss"
-                        ? "text-bear"
-                        : "text-muted-foreground",
+                        ? "border-bear/35 bg-bear/14 text-bear"
+                        : "border-border/60 bg-muted/40 text-muted-foreground",
                   )}
                   title={`${t.calendar.surprise}: ${surprise.formattedDelta}`}
                 >
@@ -661,12 +626,12 @@ function EventRow({
           </div>
         </div>
 
-        {/* Col 6: AI Copilot */}
-        <div className="flex items-center justify-end">
+        {/* Desktop AI Copilot */}
+        <div className="hidden sm:flex items-center justify-end">
           <Link
             to="/chat"
             search={{ q: `/plan ${e.currency} news ${e.title}` }}
-            className="inline-flex size-7 items-center justify-center rounded-lg border border-border/50 bg-muted/25 text-muted-foreground transition-colors hover:border-primary/45 hover:bg-primary/15 hover:text-primary"
+            className="inline-flex size-7 items-center justify-center rounded-lg border border-border/50 bg-muted/20 text-muted-foreground transition-colors hover:border-primary/45 hover:bg-primary/15 hover:text-primary"
             title={isVi ? `Hỏi AI ${e.currency} ${e.title}` : `Plan AI ${e.currency} ${e.title}`}
           >
             <MessageSquareIcon className="size-3.5" />
@@ -677,9 +642,151 @@ function EventRow({
   );
 }
 
+type TimeSlotCluster = {
+  at: string;
+  ts: number;
+  events: Enriched[];
+  hasHigh: boolean;
+  hasLive: boolean;
+  isNextSlot: boolean;
+  allPast: boolean;
+};
+
+function groupEventsByTimeSlot(events: Enriched[]): TimeSlotCluster[] {
+  const clusters: TimeSlotCluster[] = [];
+  for (const ev of events) {
+    const prev = clusters[clusters.length - 1];
+    if (prev && prev.at === ev.at) {
+      prev.events.push(ev);
+      if (ev.impact === "high") prev.hasHigh = true;
+      if (ev.status === "live") prev.hasLive = true;
+      if (ev.isNext) prev.isNextSlot = true;
+      if (ev.status !== "past" || ev.isNext) prev.allPast = false;
+    } else {
+      clusters.push({
+        at: ev.at,
+        ts: ev.ts,
+        events: [ev],
+        hasHigh: ev.impact === "high",
+        hasLive: ev.status === "live",
+        isNextSlot: ev.isNext,
+        allPast: ev.status === "past" && !ev.isNext,
+      });
+    }
+  }
+  return clusters;
+}
+
+function TimeClusterBlock({
+  cluster,
+  nowMs,
+  onInspectEvent,
+}: {
+  cluster: TimeSlotCluster;
+  nowMs: number;
+  onInspectEvent?: (ev: Enriched) => void;
+}) {
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
+  const lead = cluster.events[0]!;
+  const short = formatEventTimeShortPair(lead.at);
+  const rel = formatRelativeMs(cluster.ts - nowMs, t.calendar);
+  const sessionTag = resolveSessionTag(lead.at);
+
+  return (
+    <div
+      className={cn(
+        "border-b border-border/55 last:border-b-0 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)]",
+        cluster.hasLive && "bg-warn/[0.025]",
+        cluster.isNextSlot && !cluster.hasLive && "bg-primary/[0.025]",
+      )}
+    >
+      {/* Left Time & Session Anchor Rail */}
+      <div
+        onClick={onInspectEvent ? () => onInspectEvent(lead) : undefined}
+        title={
+          onInspectEvent
+            ? isVi
+              ? "Ghim giờ này lên bản đồ 24H"
+              : "Pin this event on the 24H map"
+            : undefined
+        }
+        className={cn(
+          "flex flex-wrap sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1 px-4 py-2 sm:py-3 border-b border-border/35 sm:border-b-0 sm:border-r sm:border-border/45 bg-card/25",
+          cluster.allPast && "opacity-75",
+          onInspectEvent && "cursor-pointer hover:bg-card/55 transition-colors",
+        )}
+      >
+        <div className="flex items-baseline gap-2 font-mono tabular-nums">
+          <span
+            className={cn(
+              "text-[14px] sm:text-[15px] font-bold leading-none",
+              cluster.hasLive
+                ? "text-warn"
+                : cluster.isNextSlot
+                  ? "text-primary"
+                  : cluster.allPast
+                    ? "text-muted-foreground"
+                    : "text-primary",
+            )}
+          >
+            {short.utc7.replace(/^.*?,\s*/, "")}
+          </span>
+          {cluster.events.length > 1 ? (
+            <span className="rounded-md border border-border/60 bg-background/70 px-1.5 py-0 text-[10px] font-semibold text-muted-foreground">
+              ×{cluster.events.length}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 font-medium whitespace-nowrap",
+              cluster.hasLive
+                ? "bg-warn/15 text-warn font-semibold"
+                : cluster.isNextSlot
+                  ? "bg-primary/15 text-primary font-semibold"
+                  : "text-muted-foreground/85",
+            )}
+          >
+            {(cluster.isNextSlot || cluster.hasLive) &&
+            cluster.ts - nowMs >= 60_000 ? (
+              <DurationFlow
+                totalMinutes={Math.round((cluster.ts - nowMs) / 60_000)}
+                locale={isVi ? "vi" : "en"}
+                prefix={isVi ? "còn " : "in "}
+                className="font-mono"
+              />
+            ) : (
+              rel
+            )}
+          </span>
+          {sessionTag ? (
+            <span className="rounded border border-border/60 bg-background/60 px-1.5 py-0 text-[10px] font-semibold uppercase tracking-wide text-info/90">
+              {sessionTag}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Right Event Stack within this Release Time */}
+      <ul className="min-w-0 divide-y divide-border/40">
+        {cluster.events.map((ev, idx) => (
+          <EventRow
+            key={`${ev.at}-${ev.currency}-${ev.title}-${idx}`}
+            e={ev}
+            nowMs={nowMs}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 type AgendaDayGroup = {
   key: string;
-  heading: { utc: string; utc7: string };
+  heading: { utc7: string };
   events: Enriched[];
   highCount: number;
   allPast: boolean;
@@ -838,20 +945,9 @@ export function CalendarTimeline({
   const renderGroupHeading = (g: AgendaDayGroup) => (
     <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-card px-4 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2 min-w-0">
-        {g.heading.utc7 === g.heading.utc ? (
-          <span className="font-semibold text-primary whitespace-nowrap">
-            {g.heading.utc7}
-          </span>
-        ) : (
-          <>
-            <span className="font-semibold text-primary whitespace-nowrap">
-              {g.heading.utc7} {LABEL_UTC7}
-            </span>
-            <span className="text-muted-foreground whitespace-nowrap">
-              · {g.heading.utc} {LABEL_UTC}
-            </span>
-          </>
-        )}
+        <span className="font-semibold text-primary whitespace-nowrap">
+          {g.heading.utc7}
+        </span>
       </div>
       <div className="font-mono tabular-nums text-muted-foreground shrink-0">
         <span className="font-semibold text-foreground">
@@ -869,8 +965,9 @@ export function CalendarTimeline({
   const renderNowDivider = () => (
     <div
       aria-hidden
-      className="flex items-center gap-2.5 bg-primary/[0.06] border-b border-primary/25 px-4 py-1"
+      className="flex items-center gap-2.5 bg-primary/[0.06] border-y border-primary/25 px-4 py-1.5"
     >
+      <span className="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--primary)] shrink-0" />
       <span className="font-mono text-[11px] font-bold tracking-widest uppercase text-primary">
         {isVi ? "BÂY GIỜ" : "NOW"}
       </span>
@@ -878,48 +975,60 @@ export function CalendarTimeline({
     </div>
   );
 
-  const renderGroupMobile = (g: AgendaDayGroup) => (
-    <div key={g.key}>
-      <div className="sticky top-0 z-[1]">{renderGroupHeading(g)}</div>
-      <ul>
-        {g.events.map((e, i) => {
-          const showTime = i === 0 || g.events[i - 1]?.at !== e.at;
-          const showNowLine =
-            e === firstNowEvent &&
-            (pastEventCount > 0 || (i > 0 && g.events[i - 1]?.status === "past"));
-          return (
-            <Fragment key={`${e.at}-${e.currency}-${e.title}-${i}`}>
-              {showNowLine ? <li>{renderNowDivider()}</li> : null}
-              <EventRow
-                e={e}
-                nowMs={nowMs}
-                showTime={showTime}
-                onInspectEvent={onInspectEvent}
-              />
-            </Fragment>
-          );
-        })}
-      </ul>
-    </div>
-  );
+  const renderGroupMobile = (g: AgendaDayGroup) => {
+    const clusters = groupEventsByTimeSlot(g.events);
+    return (
+      <div key={g.key}>
+        <div className="sticky top-0 z-[1]">{renderGroupHeading(g)}</div>
+        <div>
+          {clusters.map((cluster, idx) => {
+            const prevCluster = idx > 0 ? clusters[idx - 1] : null;
+            const showNowLine =
+              firstNowEvent != null &&
+              cluster.events.includes(firstNowEvent) &&
+              (pastEventCount > 0 || (prevCluster != null && prevCluster.allPast));
+            return (
+              <Fragment key={`${cluster.at}-${idx}`}>
+                {showNowLine ? renderNowDivider() : null}
+                <TimeClusterBlock
+                  cluster={cluster}
+                  nowMs={nowMs}
+                  onInspectEvent={onInspectEvent}
+                />
+              </Fragment>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   const renderColumnHeader = (compact: boolean) => (
     <div
       className={cn(
-        "hidden sm:grid items-center gap-2.5 border-b border-border/60 bg-muted/20 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
+        "hidden sm:grid items-center border-b border-border/60 bg-muted/20 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
         compact
-          ? "sm:grid-cols-[11rem_minmax(0,1fr)_4.5rem_4.5rem_5.25rem_2.25rem]"
-          : "sm:grid-cols-[14.5rem_minmax(0,1fr)_5.25rem_5.25rem_6.25rem_2.5rem]",
+          ? "sm:grid-cols-[11rem_minmax(0,1fr)]"
+          : "sm:grid-cols-[12rem_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)]",
       )}
     >
-      <span className="pl-1">
-        {compact ? LABEL_UTC7 : `${LABEL_UTC7} / ${LABEL_UTC}`}
+      <span className="px-4 py-2 border-r border-border/45">
+        {isVi ? `Giờ (${LABEL_UTC7})` : `Time (${LABEL_UTC7})`}
       </span>
-      <span>{isVi ? "Sự kiện" : "Event"}</span>
-      <span className="text-right">{t.calendar.previous}</span>
-      <span className="text-right">{t.calendar.forecast}</span>
-      <span className="text-right">{t.calendar.actual}</span>
-      <span className="text-right">AI</span>
+      <div
+        className={cn(
+          "grid items-center gap-2.5 px-4 py-2",
+          compact
+            ? "sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_5.75rem_2rem]"
+            : "sm:grid-cols-[minmax(0,1fr)_4.75rem_4.75rem_7.25rem_2.25rem] lg:grid-cols-[minmax(0,1fr)_5.25rem_5.25rem_8rem_2.25rem]",
+        )}
+      >
+        <span>{isVi ? "Sự kiện & Mức độ" : "Catalyst & Impact"}</span>
+        <span className="text-right">{t.calendar.previous}</span>
+        <span className="text-right">{t.calendar.forecast}</span>
+        <span className="text-right">{t.calendar.actual}</span>
+        <span className="text-right">AI</span>
+      </div>
     </div>
   );
 
@@ -1001,17 +1110,16 @@ export function CalendarTimeline({
                   : `Show all ${pastEventCount} past`}
               </Button>
             </div>
-            <ul>
-              {recentPastHighlights.map((e, i) => (
-                <EventRow
-                  key={`recent-${e.at}-${e.currency}-${e.title}-${i}`}
-                  e={e}
+            <div>
+              {groupEventsByTimeSlot(recentPastHighlights).map((cluster, idx) => (
+                <TimeClusterBlock
+                  key={`recent-${cluster.at}-${idx}`}
+                  cluster={cluster}
                   nowMs={nowMs}
-                  showTime
                   onInspectEvent={onInspectEvent}
                 />
               ))}
-            </ul>
+            </div>
           </div>
         ) : null}
       </div>

@@ -26,7 +26,7 @@ import {
 } from "@/lib/forex/sessions/definitions";
 import { windowProgress } from "@/lib/forex/sessions/window-math";
 import { useI18n } from "@/lib/i18n";
-import { formatTimePair, LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
+import { formatTimePair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 export type MacroPulseBarProps = {
@@ -187,18 +187,25 @@ export function MacroPulseBar({
       )}
 
       {hazardState.kind === "hazard" && hazardState.event ? (
-        <span className="truncate font-mono font-semibold">
+        <span className="truncate font-mono font-semibold min-w-0">
           {t.sessions.newsHazardPrefix} · {hazardState.event.currency}{" "}
           {hazardState.event.title}
         </span>
       ) : hazardState.kind === "upcoming" && hazardState.event ? (
-        <span className="truncate font-medium">
-          {t.sessions.nextTier1Prefix}:{" "}
-          <span className="font-mono font-semibold text-foreground">
-            {hazardState.event.currency}
-          </span>{" "}
-          {hazardState.event.title} ·{" "}
-          <span className="font-mono tabular-nums inline-flex items-baseline gap-1 text-foreground">
+        <>
+          <span className="inline-flex items-baseline gap-1.5 min-w-0 flex-1 font-medium">
+            <span className="shrink-0 whitespace-nowrap">
+              {t.sessions.nextTier1Prefix}:
+            </span>
+            <span className="shrink-0 font-mono font-semibold text-foreground">
+              {hazardState.event.currency}
+            </span>
+            <span className="truncate min-w-0 text-foreground/95">
+              {hazardState.event.title}
+            </span>
+          </span>
+          <span className="shrink-0 whitespace-nowrap font-mono tabular-nums inline-flex items-baseline gap-1 text-foreground">
+            <span className="text-muted-foreground">·</span>
             <span>{isVi ? "còn" : "in"}</span>
             <DurationFlow
               totalMinutes={hazardState.deltaMin}
@@ -206,7 +213,7 @@ export function MacroPulseBar({
               className="font-mono font-semibold"
             />
           </span>
-        </span>
+        </>
       ) : hazardState.kind === "none" ? (
         <span className="truncate">{t.sessions.noTier1Today}</span>
       ) : (
@@ -217,9 +224,18 @@ export function MacroPulseBar({
         <Badge
           variant={hazardState.kind === "hazard" ? "destructive" : "secondary"}
           size="sm"
-          className="rounded-full px-2 font-mono font-semibold shrink-0"
+          title={
+            isVi
+              ? `${highTodayCount} tin tác động mạnh hôm nay`
+              : `${highTodayCount} high-impact events today`
+          }
+          className="gap-1.5 rounded-full px-2 font-mono font-semibold shrink-0"
         >
-          T1 · <RollingNumber value={highTodayCount} />
+          <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
+          <RollingNumber value={highTodayCount} />
+          <span className="font-sans text-[11px] font-medium">
+            {isVi ? "tin mạnh" : "high"}
+          </span>
         </Badge>
       ) : null}
     </>
@@ -233,26 +249,15 @@ export function MacroPulseBar({
     >
       {/* Desktop Sleek PanelUI Telemetry Bar */}
       <div className="hidden md:flex items-center justify-between gap-4 min-h-12 px-4 py-2">
-        {/* Left: Dual Meridian Clock + Session / Killzone Status */}
+        {/* Left: Local Clock + Session / Killzone Status */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-baseline gap-2.5 shrink-0">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-mono text-sm font-semibold tracking-tight tabular-nums text-foreground">
-                <TimeFlow time={clock.utc7} duration={280} />
-              </span>
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
-                {LABEL_UTC7}
-              </span>
-            </div>
-            <span className="hidden xl:inline text-border text-xs">·</span>
-            <div className="hidden xl:flex items-baseline gap-1.5">
-              <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
-                <TimeFlow time={clock.utc} duration={280} />
-              </span>
-              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground/75">
-                {LABEL_UTC}
-              </span>
-            </div>
+          <div className="flex items-baseline gap-1.5 shrink-0">
+            <span className="font-mono text-sm font-semibold tracking-tight tabular-nums text-foreground">
+              <TimeFlow time={clock.utc7} duration={280} />
+            </span>
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+              {LABEL_UTC7}
+            </span>
           </div>
 
           <span className="h-4 w-px bg-border/70 shrink-0" aria-hidden />
@@ -295,11 +300,11 @@ export function MacroPulseBar({
         </div>
 
         {/* Right: Tier-1 Catalyst Pulse + PanelUI ButtonGroup Actions */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center justify-end gap-2.5 min-w-0 flex-1">
           {activeTab === "calendar" ? (
             <div
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1 text-xs min-w-0 max-w-[360px]",
+                "flex items-center gap-2 rounded-full border px-3 py-1 text-xs min-w-0 max-w-[540px]",
                 hazardToneClass,
               )}
             >
@@ -311,7 +316,7 @@ export function MacroPulseBar({
               search={{ tab: "calendar" }}
               title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors min-w-0 max-w-[360px]",
+                "flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors min-w-0 max-w-[540px]",
                 hazardToneClass,
               )}
             >
@@ -366,7 +371,7 @@ export function MacroPulseBar({
                 <TimeFlow time={clock.utc7} duration={280} />
               </span>
               <span className="font-mono text-[11px] font-semibold uppercase text-primary">
-                +7
+                {LABEL_UTC7}
               </span>
             </div>
             <Badge
@@ -452,9 +457,13 @@ export function MacroPulseBar({
             <Badge
               variant="secondary"
               size="md"
-              className="rounded-full font-mono shrink-0"
+              className="gap-1.5 rounded-full font-mono shrink-0"
             >
-              T1 · <RollingNumber value={highTodayCount} />
+              <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
+              <RollingNumber value={highTodayCount} />
+              <span className="font-sans text-[11px] font-medium">
+                {isVi ? "tin mạnh" : "high"}
+              </span>
             </Badge>
           ) : null}
         </div>

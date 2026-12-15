@@ -5,7 +5,6 @@ import { useI18n } from "@/lib/i18n";
 import {
   formatEventTimePair,
   formatEventTimeShortPair,
-  LABEL_UTC,
   LABEL_UTC7,
 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
@@ -55,15 +54,9 @@ function impactClass(impact: CalendarEventRow["impact"]) {
 function formatWhenDual(iso: string) {
   const p = formatEventTimePair(iso);
   return (
-    <span className="block space-y-0.5">
-      <span className="block">
-        {p.utc}{" "}
-        <span className="text-muted-foreground/70">{LABEL_UTC}</span>
-      </span>
-      <span className="block text-primary">
-        {p.utc7}{" "}
-        <span className="text-muted-foreground/70">{LABEL_UTC7}</span>
-      </span>
+    <span className="block text-primary font-mono tabular-nums">
+      {p.utc7}{" "}
+      <span className="text-muted-foreground/70">{LABEL_UTC7}</span>
     </span>
   );
 }
@@ -71,16 +64,10 @@ function formatWhenDual(iso: string) {
 function formatTimeShortDual(iso: string) {
   const p = formatEventTimeShortPair(iso);
   return (
-    <span className="block space-y-0.5 font-mono text-[11px] leading-tight tabular-nums">
-      <span className="block text-muted-foreground">
-        {p.utc}{" "}
-        <span className="text-[9px] tracking-wide">{LABEL_UTC}</span>
-      </span>
-      <span className="block text-primary">
-        {p.utc7}{" "}
-        <span className="text-[9px] tracking-wide text-muted-foreground">
-          {LABEL_UTC7}
-        </span>
+    <span className="block font-mono text-[11px] leading-tight tabular-nums text-primary">
+      {p.utc7}{" "}
+      <span className="text-[10px] tracking-wide text-muted-foreground">
+        {LABEL_UTC7}
       </span>
     </span>
   );
@@ -268,7 +255,7 @@ function TableView({
           <thead className="glass-nav sticky top-0 z-[1]">
             <tr className="border-b border-border/50 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
               <th className="px-2 py-2.5 font-medium">
-                {t.calendar.colTime} · {LABEL_UTC} / {LABEL_UTC7}
+                {t.calendar.colTime} ({LABEL_UTC7})
               </th>
               <th className="px-2 py-2.5 font-medium">{t.calendar.colImpact}</th>
               <th className="px-2 py-2.5 font-medium">{t.calendar.colCcy}</th>

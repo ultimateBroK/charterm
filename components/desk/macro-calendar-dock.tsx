@@ -40,7 +40,6 @@ import {
 import { localizeError, useI18n } from "@/lib/i18n";
 import {
   formatDualZoneDateTime,
-  LABEL_UTC,
   LABEL_UTC7,
 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
@@ -132,37 +131,34 @@ export function MacroCatalystSidebarSection({
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-1.5 font-mono text-xs tabular-nums">
-                  {spotlightTime?.sharedDate ? (
-                    <span className="inline-flex flex-wrap items-center gap-1.5">
-                      <span className="text-muted-foreground">{spotlightTime.sharedDate}</span>
-                      <span className="text-muted-foreground/45">·</span>
-                      <span className="text-primary font-semibold">
-                        {spotlightTime.utc7Time} {LABEL_UTC7}
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                  {spotlightTime ? (
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="text-[13px] text-primary font-bold">
+                          {spotlightTime.utc7Time}
+                        </span>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {LABEL_UTC7}
+                        </span>
                       </span>
-                      <span className="text-muted-foreground/45">·</span>
-                      <span className="text-muted-foreground font-normal">
-                        {spotlightTime.utcTime} {LABEL_UTC}
+                      <span className="text-[11px] text-muted-foreground/80">
+                        {spotlightTime.utc7Date}
                       </span>
-                    </span>
-                  ) : spotlightTime ? (
-                    <span className="inline-flex flex-wrap items-center gap-1.5">
-                      <span className="text-primary font-semibold">
-                        {spotlightTime.utc7Date} · {spotlightTime.utc7Time} {LABEL_UTC7}
-                      </span>
-                      <span className="text-muted-foreground/45">·</span>
-                      <span className="text-muted-foreground font-normal">
-                        {spotlightTime.utcDate} · {spotlightTime.utcTime} {LABEL_UTC}
-                      </span>
-                    </span>
+                    </div>
                   ) : null}
                   {spotlightMinsLeft != null && spotlightMinsLeft > 0 ? (
-                    <DurationFlow
-                      totalMinutes={spotlightMinsLeft}
-                      locale={isVi ? "vi" : "en"}
-                      prefix={isVi ? "còn " : "in "}
-                      className="text-primary font-semibold"
-                    />
+                    <Badge
+                      variant="success"
+                      size="sm"
+                      className="rounded-full font-mono font-semibold shrink-0"
+                    >
+                      <DurationFlow
+                        totalMinutes={spotlightMinsLeft}
+                        locale={isVi ? "vi" : "en"}
+                        prefix={isVi ? "còn " : "in "}
+                      />
+                    </Badge>
                   ) : null}
                 </div>
               </div>
@@ -337,8 +333,10 @@ export function MacroCatalystSidebarSection({
                 </div>
                 <span
                   className={cn(
-                    "font-mono text-xs font-bold tabular-nums shrink-0",
-                    s.direction === "beat" ? "text-bull" : "text-bear",
+                    "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums leading-none",
+                    s.direction === "beat"
+                      ? "border-bull/35 bg-bull/14 text-bull"
+                      : "border-bear/35 bg-bear/14 text-bear",
                   )}
                 >
                   {s.formattedDelta}
