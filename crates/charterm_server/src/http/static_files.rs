@@ -316,7 +316,7 @@ mod tests {
         assert!(man.text().await.unwrap().contains("Charterm"));
 
         let spa = client
-            .get(format!("{}/playbook", base))
+            .get(format!("{}/portfolio", base))
             .send()
             .await
             .unwrap();

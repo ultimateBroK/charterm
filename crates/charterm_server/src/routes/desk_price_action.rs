@@ -799,7 +799,7 @@ async fn execute_signal(state: &AppState, args: PaExecArgs) -> Response {
             }
             None => empty_signal_out(
                 &ctx,
-                "No qualified setup detected from the 6 core playbook setups",
+                "No qualified setup detected from the 6 core setups",
                 "Không phát hiện setup đạt chuẩn trong 6 setup cốt lõi",
                 raw_eval.htf_bias,
                 in_kz,

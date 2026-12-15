@@ -18,10 +18,9 @@ pub struct ToolExecutionOutput {
     pub is_error: bool,
 }
 
-const SERVER_TOOL_NAMES: [&str; 13] = [
+const SERVER_TOOL_NAMES: [&str; 12] = [
     "market_analyze",
     "market_smc",
-    "market_playbook",
     "market_compare",
     "market_scan",
     "market_session",
@@ -89,23 +88,6 @@ pub fn server_tool_definitions() -> Vec<Value> {
                     "calendarScope": { "type": "string", "enum": ["week", "today", "tomorrow", "next_24h", "upcoming_high"] },
                     "lookbackDays": { "type": "integer", "minimum": 1, "maximum": 60 },
                     "swingLength": { "type": "integer", "minimum": 2, "maximum": 30 }
-                },
-                "required": ["symbol"]
-            }),
-        ),
-        fn_def(
-            "market_playbook",
-            "Price Action Playbook 2026: evaluate setup + 3 execution models + 9-pt A+ scorecard, 100-trade backtest, live SQLite signals, or NY ORB+FVG.",
-            json!({
-                "type": "object",
-                "properties": {
-                    "symbol": { "type": "string" },
-                    "mode": { "type": "string", "enum": ["evaluate", "backtest", "signals", "orb"] },
-                    "timeframe": { "type": "string", "enum": tf_enum },
-                    "htfTimeframe": { "type": "string", "enum": tf_enum },
-                    "executionModel": { "type": "string", "enum": ["confirmation", "retest", "limit_ce"] },
-                    "accountBalance": { "type": "number" },
-                    "riskPercent": { "type": "number" }
                 },
                 "required": ["symbol"]
             }),
@@ -298,7 +280,6 @@ pub async fn execute_server_tool(
     match name {
         "market_analyze" => market::run_market_analyze(state, args).await,
         "market_smc" => market::run_market_smc(state, args).await,
-        "market_playbook" => market::run_market_playbook(state, args).await,
         "market_compare" => market::run_market_compare(state, args).await,
         "market_scan" => market::run_market_scan(state, args).await,
         "market_session" => market::run_market_session(state, args).await,
@@ -400,17 +381,16 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn server_tools_registry_has_13_tools_and_executes_size_and_memory() {
+    async fn server_tools_registry_has_12_tools_and_executes_size_and_memory() {
         let defs = server_tool_definitions();
         let names: Vec<&str> = defs
             .iter()
             .filter_map(|d| d["function"]["name"].as_str())
             .collect();
-        assert_eq!(names.len(), 13);
+        assert_eq!(names.len(), 12);
         for req in [
             "market_analyze",
             "market_smc",
-            "market_playbook",
             "market_compare",
             "market_scan",
             "market_session",
@@ -463,11 +443,6 @@ mod tests {
         assert!(!journal.is_error);
         assert!(journal.ui_output["stats"]["totalTrades"].as_u64().is_some());
         assert!(journal.ui_output["stats"]["winRate"].as_f64().is_some());
-
-        let orb = execute_server_tool(&st, "market_playbook", json!({ "symbol": "XAUUSD", "mode": "orb" })).await;
-        assert!(!orb.is_error);
-        assert_eq!(orb.ui_output["mode"], "orb");
-        assert!(orb.ui_output["liveState"]["phase"].as_str().is_some());
 
         let rec = execute_server_tool(
             &st,

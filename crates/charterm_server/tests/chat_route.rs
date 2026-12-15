@@ -577,15 +577,7 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     assert_eq!(smc_full.ui_output["smcH4"]["kind"], "forex_smc");
     assert_eq!(smc_full.ui_output["session"]["kind"], "forex_session");
 
-    // 3. market_playbook evaluate -> top-level topVerdict, setups, sizing, audit
-    let pb = execute_server_tool(&st, "market_playbook", json!({ "symbol": "XAUUSD", "timeframe": "m5", "htfTimeframe": "h4", "mode": "evaluate" })).await;
-    assert!(!pb.is_error);
-    assert!(pb.ui_output["topVerdict"].is_object());
-    assert!(pb.ui_output["setups"].is_object());
-    assert!(pb.ui_output["sizing"].is_object());
-    assert!(pb.ui_output["audit"].is_object());
-
-    // 4. market_compare + market_scan + market_session
+    // 3. market_compare + market_scan + market_session
     let cmp = execute_server_tool(&st, "market_compare", json!({ "symbols": ["XAUUSD", "EURUSD"], "timeframe": "m15", "mode": "correlation" })).await;
     assert!(cmp.ui_output["matrix"].is_array());
     assert!(cmp.ui_output["pairs"].is_array());

@@ -1,4 +1,4 @@
-//! Pure Price Action Signal Engine & Rolling No-Lookahead Backtester (2026 Playbook).
+//! Pure Price Action Signal Engine & Rolling No-Lookahead Backtester.
 //! Reuses `crate::ict_smc::analyze_ict_smc` cleanly in memory with zero JSON overhead per bar.
 
 mod backtest;

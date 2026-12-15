@@ -5,7 +5,6 @@ pub mod desk_calendar;
 pub mod desk_correlation;
 pub mod desk_interpret;
 pub mod desk_orb;
-pub mod desk_playbook;
 pub mod desk_price_action;
 pub mod desk_series;
 pub mod desk_session;

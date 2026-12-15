@@ -962,10 +962,10 @@ fn describe_signal_status(
                 .invalidation_reason
                 .clone()
                 .unwrap_or_else(|| {
-                    "Giá chạy quá 65% tới TP1 trước khi hồi đón — bỏ theo Playbook 7.1."
+                    "Giá chạy quá 65% tới TP1 trước khi hồi đón — bỏ theo quy tắc entry."
                         .to_string()
                 }),
-            "Price traveled >65% to TP1 before pulling back — skipped per Playbook 7.1."
+            "Price traveled >65% to TP1 before pulling back — skipped per entry discipline."
                 .to_string(),
         ),
         "EXPIRED" => (

@@ -1,5 +1,4 @@
 pub mod aggregator;
-pub mod audit_analytics;
 pub mod cache;
 pub mod calendar;
 pub mod catalog;
@@ -9,7 +8,6 @@ pub mod indicators;
 pub mod instruments;
 pub mod interpret;
 pub mod pa_config;
-pub mod playbook;
 pub mod schedule;
 pub mod series_fetcher;
 pub mod session;
