@@ -33,6 +33,7 @@ import {
   isIndicatorParamModified,
   resetIndicatorParam,
   type EmaSource,
+  type ForecastDisplayMode,
   type IndicatorLineStyle,
   type IndicatorMutedMap,
   type IndicatorParams,
@@ -160,6 +161,9 @@ function getLegendRowLabel(
   }
   if (key === "mtf_dash") {
     return isVi ? "Bảng Đồng Thuận MTF" : "MTF Matrix";
+  }
+  if (key === "forecast") {
+    return isVi ? "Dự Báo Hướng Giá ML" : "ML Price Forecast";
   }
   return isVi ? "Vùng Nghỉ Thị Trường" : "Market Breaks";
 }
@@ -2167,6 +2171,111 @@ function IndicatorParamInputs({
           />
         </div>
       );
+
+    case "forecast": {
+      const modeOptions: Array<{ value: ForecastDisplayMode; labelVi: string; labelEn: string }> = [
+        { value: "all", labelVi: "Cả 3 lớp", labelEn: "All 3" },
+        { value: "trajectory", labelVi: "Quỹ đạo", labelEn: "Cone" },
+        { value: "signal_pane", labelVi: "Tín hiệu", labelEn: "Signal" },
+        { value: "structure", labelVi: "Cấu trúc", labelEn: "Structure" },
+      ];
+      return (
+        <div className="space-y-2.5">
+          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+            <div className="text-xs font-semibold text-foreground">
+              {isVi ? "Chế độ kiểm chứng" : "Validation Display Mode"}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {modeOptions.map((opt) => (
+                <Button
+                  key={opt.value}
+                  type="button"
+                  size="sm"
+                  variant={params.forecast.displayMode === opt.value ? "default" : "outline"}
+                  className="h-7 text-[11px] font-medium"
+                  onClick={() =>
+                    onParamsChange({
+                      ...params,
+                      forecast: { ...params.forecast, displayMode: opt.value },
+                    })
+                  }
+                >
+                  {isVi ? opt.labelVi : opt.labelEn}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
+            <Slider
+              variant="fill"
+              size="sm"
+              color="neutral"
+              label={isVi ? "Chân trời dự báo (Nến)" : "Forecast Horizon (Bars)"}
+              min={5}
+              max={24}
+              step={1}
+              value={params.forecast.horizon}
+              onValueChange={(next) =>
+                onParamsChange({
+                  ...params,
+                  forecast: { ...params.forecast, horizon: Number(next) },
+                })
+              }
+            />
+            <Slider
+              variant="fill"
+              size="sm"
+              color="neutral"
+              label={isVi ? "Cửa sổ học Walk-Forward" : "Walk-Forward Lookback"}
+              min={200}
+              max={1500}
+              step={50}
+              value={params.forecast.lookback}
+              onValueChange={(next) =>
+                onParamsChange({
+                  ...params,
+                  forecast: { ...params.forecast, lookback: Number(next) },
+                })
+              }
+            />
+            <Slider
+              variant="fill"
+              size="sm"
+              color="neutral"
+              label={isVi ? "Ngưỡng tin cậy tín hiệu" : "Signal Confidence Threshold"}
+              min={0.52}
+              max={0.72}
+              step={0.01}
+              value={params.forecast.confidenceThreshold}
+              onValueChange={(next) =>
+                onParamsChange({
+                  ...params,
+                  forecast: { ...params.forecast, confidenceThreshold: Number(next) },
+                })
+              }
+            />
+          </div>
+
+          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+            <ToggleRow
+              label={isVi ? "Sub-pane xác suất P(Up)" : "Probability P(Up) Sub-pane"}
+              checked={params.forecast.showSubPane}
+              onCheckedChange={(showSubPane) =>
+                onParamsChange({ ...params, forecast: { ...params.forecast, showSubPane } })
+              }
+            />
+            <ToggleRow
+              label={isVi ? "Hiện bảng thống kê Walk-Forward HUD" : "Show Walk-Forward Stats HUD"}
+              checked={params.forecast.showStatsHud}
+              onCheckedChange={(showStatsHud) =>
+                onParamsChange({ ...params, forecast: { ...params.forecast, showStatsHud } })
+              }
+            />
+          </div>
+        </div>
+      );
+    }
   }
 }
 

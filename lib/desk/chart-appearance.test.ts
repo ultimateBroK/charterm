@@ -31,6 +31,7 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   orb_fvg: false,
   breaks: true,
   pp: true,
+  forecast: false,
 };
 
 describe("chart-appearance templates, theme resolution, and contrast guards", () => {

@@ -24,7 +24,8 @@ export type IndicatorKey =
   | "ema"
   | "vwap"
   | "pp"
-  | "breaks";
+  | "breaks"
+  | "forecast";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -60,6 +61,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "vwap",
   "pp",
   "breaks",
+  "forecast",
 ];
 
 /** Curated indicator keys exposed in the Chart Settings & Legend UI. */
@@ -71,6 +73,7 @@ export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "ema",
   "mtf_dash",
   "breaks",
+  "forecast",
 ] as const;
 
 /** Deprecated/hidden indicator keys excluded from the UI and forced off on sanitize. */
@@ -348,6 +351,15 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     descVi: "Đường kẻ hết phiên / sang ngày mới, đóng cửa cuối tuần & nghỉ lễ",
     descEn: "Session/day break lines, weekend closures & exchange holidays",
     color: "#F43F5E",
+  },
+  forecast: {
+    key: "forecast",
+    group: "pivot_trend_ui",
+    labelVi: "Dự Báo Hướng Giá ML",
+    labelEn: "ML Price Forecast",
+    descVi: "Quỹ đạo K-NN/Ridge · Xác suất Online Logistic/Stumps · Turning-Point SMC",
+    descEn: "K-NN/Ridge trajectory cone · Walk-forward P(Up) sub-pane · Structure turning points",
+    color: "#38BDF8",
   },
 };
 

@@ -62,12 +62,13 @@ describe("Indicator presets & constants", () => {
       "vwap",
       "pp",
       "breaks",
+      "forecast",
     ] as const) {
       assert.ok(INDICATOR_KEYS.includes(k));
       assert.equal(INDICATOR_META[k].key, k);
     }
-    assert.equal(INDICATOR_KEYS.length, 12);
-    assert.equal(INDICATOR_META_LIST.length, 12);
+    assert.equal(INDICATOR_KEYS.length, 13);
+    assert.equal(INDICATOR_META_LIST.length, 13);
     assert.deepEqual(ACTIVE_INDICATOR_KEYS, [
       "htf",
       "ob",
@@ -76,8 +77,9 @@ describe("Indicator presets & constants", () => {
       "ema",
       "mtf_dash",
       "breaks",
+      "forecast",
     ]);
-    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 7);
+    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 8);
     assert.equal(REMOVED_INDICATOR_KEYS.length, 5);
     assert.equal(Object.keys(PRESETS).length, 7);
     assert.equal(Object.keys(INDICATOR_PRESETS_META).length, 7);
@@ -89,6 +91,7 @@ describe("Indicator presets & constants", () => {
     assert.equal(DEFAULT_INDICATORS.ema, false);
     assert.equal(DEFAULT_INDICATORS.pp, false);
     assert.equal(DEFAULT_INDICATORS.breaks, false);
+    assert.equal(DEFAULT_INDICATORS.forecast, false);
 
     assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v27-curated");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {

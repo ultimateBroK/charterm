@@ -67,6 +67,8 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
       return <CalendarOffIcon className={className} />;
     case "pp":
       return <CrosshairIcon className={className} />;
+    case "forecast":
+      return <CompassIcon className={className} />;
     default:
       return <LayersIcon className={className} />;
   }

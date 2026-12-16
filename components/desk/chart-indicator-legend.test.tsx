@@ -14,7 +14,7 @@ describe("ChartIndicatorLegend", () => {
     const html = renderToString(
       <I18nProvider locale="vi">
         <ChartIndicatorLegend
-          indicators={{ ...DEFAULT_INDICATORS, pp: true, ema: true, vwap: true, sr: true }}
+          indicators={{ ...DEFAULT_INDICATORS, pp: true, ema: true, forecast: true, vwap: true, sr: true }}
           onIndicatorsChange={() => {}}
           muted={{}}
           onMutedChange={() => {}}
@@ -30,6 +30,7 @@ describe("ChartIndicatorLegend", () => {
     expect(html).toContain("HTF Key Levels");
     expect(html).toContain("Điểm Xoay Pivot");
     expect(html).toContain("Đường EMA 89");
+    expect(html).toContain("Dự Báo Hướng Giá ML");
     expect(html).not.toContain("Anchored VWAP");
     expect(html).not.toContain("Vùng Hỗ Trợ / Kháng Cự");
     expect(html).toContain('data-testid="indicator-settings-btn-ema"');

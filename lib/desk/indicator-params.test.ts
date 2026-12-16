@@ -55,6 +55,7 @@ describe("indicator-params", () => {
       vwap: { anchor: "Invalid", stdevMult: 10, showBands: false, color: "#2962FF" },
       sr: { method: "swing_cluster", swingLength: 50, maxLevels: 1 },
       pp: { method: "camarilla", anchor: "weekly" },
+      forecast: { displayMode: "trajectory", horizon: 99, lookback: 50, confidenceThreshold: 0.99 },
     });
 
     expect(out.ema.period).toBe(300);
@@ -69,6 +70,10 @@ describe("indicator-params", () => {
     expect(out.sr.maxLevels).toBe(3);
     expect(out.pp.method).toBe("camarilla");
     expect(out.pp.anchor).toBe("weekly");
+    expect(out.forecast.displayMode).toBe("trajectory");
+    expect(out.forecast.horizon).toBe(24);
+    expect(out.forecast.lookback).toBe(200);
+    expect(out.forecast.confidenceThreshold).toBe(0.72);
   });
 
   it("persists and loads IndicatorParams from localStorage", () => {
@@ -110,6 +115,7 @@ describe("indicator-params", () => {
     expect(formatIndicatorParamSummary("ema", DEFAULT_INDICATOR_PARAMS, true)).toBe("89");
     expect(formatIndicatorParamSummary("vwap", DEFAULT_INDICATOR_PARAMS, false)).toBe("D ±1.5σ");
     expect(formatIndicatorParamSummary("pp", DEFAULT_INDICATOR_PARAMS, true)).toBe("Fib · Auto");
+    expect(formatIndicatorParamSummary("forecast", DEFAULT_INDICATOR_PARAMS, false)).toBe("All · H12");
   });
 
   it("computes custom EMA period and respects showBands/color in buildCleanLines", () => {

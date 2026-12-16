@@ -5,6 +5,7 @@ export type SrMethod = "aio_pattern" | "swing_cluster";
 export type VwapAnchor = "Daily" | "Weekly";
 export type EmaSource = "close" | "hl2" | "hlc3" | "ohlc4";
 export type IndicatorLineStyle = "solid" | "dashed" | "dotted";
+export type ForecastDisplayMode = "all" | "trajectory" | "signal_pane" | "structure";
 
 export type PivotLevelKey =
   | "P"
@@ -143,6 +144,14 @@ export type IndicatorParams = {
     showSessionBreaks: boolean;
     showLiveHalt: boolean;
   };
+  forecast: {
+    displayMode: ForecastDisplayMode;
+    horizon: number; // 5..24
+    lookback: number; // 200..1500
+    confidenceThreshold: number; // 0.52..0.72
+    showStatsHud: boolean;
+    showSubPane: boolean;
+  };
 };
 
 export const DEFAULT_INDICATOR_PARAMS: IndicatorParams = {
@@ -239,6 +248,14 @@ export const DEFAULT_INDICATOR_PARAMS: IndicatorParams = {
     showSessionBreaks: true,
     showLiveHalt: true,
   },
+  forecast: {
+    displayMode: "all",
+    horizon: 12,
+    lookback: 500,
+    confidenceThreshold: 0.58,
+    showStatsHud: true,
+    showSubPane: true,
+  },
 };
 
 export const IND_PARAMS_PREF_KEY = "desk:analyze:indicator-params:v2";
@@ -264,6 +281,7 @@ function cloneDefaults(): IndicatorParams {
     orb_fvg: { ...DEFAULT_INDICATOR_PARAMS.orb_fvg },
     mtf_dash: { ...DEFAULT_INDICATOR_PARAMS.mtf_dash },
     breaks: { ...DEFAULT_INDICATOR_PARAMS.breaks },
+    forecast: { ...DEFAULT_INDICATOR_PARAMS.forecast },
   };
 }
 
@@ -297,6 +315,12 @@ const VALID_PIVOT_METHODS: readonly PivotMethod[] = [
   "dm",
 ];
 const VALID_PIVOT_ANCHORS: readonly PivotAnchor[] = ["auto", "daily", "weekly", "monthly"];
+const VALID_FORECAST_MODES: readonly ForecastDisplayMode[] = [
+  "all",
+  "trajectory",
+  "signal_pane",
+  "structure",
+];
 
 export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
   const base = cloneDefaults();
@@ -448,6 +472,24 @@ export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
     if (typeof br.showHistoricalGaps === "boolean") base.breaks.showHistoricalGaps = br.showHistoricalGaps;
     if (typeof br.showSessionBreaks === "boolean") base.breaks.showSessionBreaks = br.showSessionBreaks;
     if (typeof br.showLiveHalt === "boolean") base.breaks.showLiveHalt = br.showLiveHalt;
+  }
+
+  if (obj.forecast && typeof obj.forecast === "object") {
+    const fc = obj.forecast as Record<string, unknown>;
+    if (VALID_FORECAST_MODES.includes(fc.displayMode as ForecastDisplayMode)) {
+      base.forecast.displayMode = fc.displayMode as ForecastDisplayMode;
+    }
+    base.forecast.horizon = clampInt(fc.horizon, 5, 24, base.forecast.horizon);
+    base.forecast.lookback = clampInt(fc.lookback, 200, 1500, base.forecast.lookback);
+    base.forecast.confidenceThreshold = clampFloat(
+      fc.confidenceThreshold,
+      0.52,
+      0.72,
+      0.01,
+      base.forecast.confidenceThreshold,
+    );
+    if (typeof fc.showStatsHud === "boolean") base.forecast.showStatsHud = fc.showStatsHud;
+    if (typeof fc.showSubPane === "boolean") base.forecast.showSubPane = fc.showSubPane;
   }
 
   return base;
@@ -603,5 +645,14 @@ export function formatIndicatorParamSummary(
       return "m1–h4";
     case "breaks":
       return params.breaks.showLabels ? (isVi ? "Nhãn" : "Labels") : (isVi ? "Tối giản" : "Minimal");
+    case "forecast": {
+      const modeLabel: Record<ForecastDisplayMode, string> = {
+        all: isVi ? "Tất cả" : "All",
+        trajectory: isVi ? "Quỹ đạo" : "Cone",
+        signal_pane: isVi ? "Tín hiệu" : "Signal",
+        structure: isVi ? "Cấu trúc" : "Struct",
+      };
+      return `${modeLabel[params.forecast.displayMode]} · H${params.forecast.horizon}`;
+    }
   }
 }
