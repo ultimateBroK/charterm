@@ -13,9 +13,15 @@ import {
   getDrawingColorPresets,
   getDrawingHandlePositions,
   getDrawingHoverCursor,
+  getHideAllDrawingsStorageKey,
+  getMagnetModeStorageKey,
+  getStayInDrawingModeStorageKey,
   hitTestDrawings,
   isIgnoredMouseRelease,
   isMatchingCapturedPointer,
+  loadHideAllDrawings,
+  loadMagnetMode,
+  loadStayInDrawingMode,
   renderDrawingHud,
   resolveAngleLockedCoords,
   resolveDefaultDrawingColor,
@@ -23,6 +29,9 @@ import {
   resolveOverlayAccent,
   resolveSegmentScreenEndpoints,
   sanitizeDrawing,
+  saveHideAllDrawings,
+  saveMagnetMode,
+  saveStayInDrawingMode,
   screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
@@ -954,5 +963,68 @@ describe("resolveOverlayAccent (Monochrome Paper measure visibility)", () => {
 
   it("ignores unparseable colors instead of throwing", () => {
     expect(resolveOverlayAccent("var(--bull)", "#ffffff", "#131722")).toBe("var(--bull)");
+  });
+});
+
+describe("hideAllDrawings persistence", () => {
+  it("persists and reloads hideAllDrawings state across remounts and timeframe switches", () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      writable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => {
+            store.set(k, v);
+          },
+          removeItem: (k: string) => {
+            store.delete(k);
+          },
+        },
+      },
+    });
+
+    try {
+      const key = getHideAllDrawingsStorageKey("aurora-chart");
+      expect(key).toBe("aurora:drawings-hidden:v1:aurora-chart");
+      expect(loadHideAllDrawings(key)).toBe(false);
+
+      saveHideAllDrawings(key, true);
+      expect(store.get(key)).toBe("1");
+      expect(loadHideAllDrawings(key)).toBe(true);
+
+      // Independent chart scopes stay isolated
+      expect(loadHideAllDrawings(getHideAllDrawingsStorageKey("secondary-pane"))).toBe(false);
+
+      saveHideAllDrawings(key, false);
+      expect(store.has(key)).toBe(false);
+      expect(loadHideAllDrawings(key)).toBe(false);
+
+      const magnetKey = getMagnetModeStorageKey("aurora-chart");
+      expect(loadMagnetMode(magnetKey)).toBe("off");
+      saveMagnetMode(magnetKey, "strong");
+      expect(loadMagnetMode(magnetKey)).toBe("strong");
+      saveMagnetMode(magnetKey, "off");
+      expect(store.has(magnetKey)).toBe(false);
+
+      const stayKey = getStayInDrawingModeStorageKey("aurora-chart");
+      expect(loadStayInDrawingMode(stayKey)).toBe(false);
+      saveStayInDrawingMode(stayKey, true);
+      expect(loadStayInDrawingMode(stayKey)).toBe(true);
+      saveStayInDrawingMode(stayKey, false);
+      expect(store.has(stayKey)).toBe(false);
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, "window", {
+          configurable: true,
+          writable: true,
+          value: prevWindow,
+        });
+      }
+    }
   });
 });

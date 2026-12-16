@@ -224,9 +224,92 @@ export interface DrawingDraftState {
 }
 
 const STORAGE_PREFIX = "aurora:drawings:v1:";
+const HIDE_ALL_STORAGE_PREFIX = "aurora:drawings-hidden:v1:";
+const MAGNET_MODE_STORAGE_PREFIX = "aurora:drawing-magnet:v1:";
+const STAY_MODE_STORAGE_PREFIX = "aurora:drawing-stay:v1:";
 
 export function getDrawingStorageKey(scope: string): string {
   return `${STORAGE_PREFIX}${scope}`;
+}
+
+export function getHideAllDrawingsStorageKey(scope: string): string {
+  return `${HIDE_ALL_STORAGE_PREFIX}${scope}`;
+}
+
+export function getMagnetModeStorageKey(scope: string): string {
+  return `${MAGNET_MODE_STORAGE_PREFIX}${scope}`;
+}
+
+export function getStayInDrawingModeStorageKey(scope: string): string {
+  return `${STAY_MODE_STORAGE_PREFIX}${scope}`;
+}
+
+export function loadHideAllDrawings(storageKey: string): boolean {
+  if (typeof window === "undefined" || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(storageKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveHideAllDrawings(storageKey: string, hidden: boolean): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    if (hidden) {
+      window.localStorage.setItem(storageKey, "1");
+    } else {
+      window.localStorage.removeItem(storageKey);
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+export function loadMagnetMode(storageKey: string): MagnetMode {
+  if (typeof window === "undefined" || !window.localStorage) return "off";
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw === "weak" || raw === "strong" || raw === "off") return raw;
+    return "off";
+  } catch {
+    return "off";
+  }
+}
+
+export function saveMagnetMode(storageKey: string, mode: MagnetMode): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    if (mode === "off") {
+      window.localStorage.removeItem(storageKey);
+    } else {
+      window.localStorage.setItem(storageKey, mode);
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+export function loadStayInDrawingMode(storageKey: string): boolean {
+  if (typeof window === "undefined" || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(storageKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveStayInDrawingMode(storageKey: string, stay: boolean): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    if (stay) {
+      window.localStorage.setItem(storageKey, "1");
+    } else {
+      window.localStorage.removeItem(storageKey);
+    }
+  } catch {
+    /* ignore storage errors */
+  }
 }
 
 const VALID_LINE_STYLES = new Set<DrawingLineStyle>(["solid", "dashed", "dotted"]);

@@ -147,6 +147,7 @@ export const AuroraChart = memo(function AuroraChart({
     setActiveTool,
     magnetMode,
     stayInDrawingMode,
+    stayInDrawingModeRef,
     setStayInDrawingMode,
     hideAllDrawings,
     drawingHistory,
@@ -200,15 +201,13 @@ export const AuroraChart = memo(function AuroraChart({
           onCycleMagnet={actions.handleCycleMagnet}
           stayInDrawingMode={stayInDrawingMode}
           onToggleStayInDrawingMode={() => {
-            setStayInDrawingMode((v) => {
-              const next = !v;
-              announceStatus(
-                next
-                  ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
-                  : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
-              );
-              return next;
-            });
+            const next = !stayInDrawingModeRef.current;
+            setStayInDrawingMode(next);
+            announceStatus(
+              next
+                ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
+                : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
+            );
           }}
           hideAllDrawings={hideAllDrawings}
           onToggleHideAllDrawings={actions.handleToggleHideAllDrawings}

@@ -161,6 +161,7 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     measurePreviewRef,
     drawingHistory,
     drawingRedoHistory,
+    magnetModeRef,
     setMagnetMode,
     activeToolRef,
   } = rt;
@@ -363,20 +364,18 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
   );
 
   const handleToggleHideAllDrawings = useCallback(() => {
-    setHideAllDrawings((prev) => {
-      const next = !prev;
-      if (next) {
-        hoveredDrawingRef.current = null;
-        setSelectedDrawingId(null);
-      }
-      announceStatus(
-        next
-          ? (isVi ? "Đã ẩn tất cả hình vẽ" : "All drawings hidden")
-          : (isVi ? "Đã hiện lại hình vẽ" : "Drawings visible"),
-      );
-      return next;
-    });
-  }, [announceStatus, isVi]);
+    const next = !hideAllDrawingsRef.current;
+    if (next) {
+      hoveredDrawingRef.current = null;
+      setSelectedDrawingId(null);
+    }
+    setHideAllDrawings(next);
+    announceStatus(
+      next
+        ? (isVi ? "Đã ẩn tất cả hình vẽ" : "All drawings hidden")
+        : (isVi ? "Đã hiện lại hình vẽ" : "Drawings visible"),
+    );
+  }, [announceStatus, isVi, setHideAllDrawings]);
 
   const handleDeleteSelectedDrawing = useCallback(() => {
     if (!selectedDrawingId) return;
@@ -401,12 +400,11 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
   }, [commitDrawings, isVi]);
 
   const handleCycleMagnet = useCallback(() => {
-    setMagnetMode((prev) => {
-      const next: MagnetMode = prev === "off" ? "weak" : prev === "weak" ? "strong" : "off";
-      announceStatus(`Hút nến OHLC: ${next}`);
-      return next;
-    });
-  }, [announceStatus]);
+    const prev = magnetModeRef.current;
+    const next: MagnetMode = prev === "off" ? "weak" : prev === "weak" ? "strong" : "off";
+    setMagnetMode(next);
+    announceStatus(`Hút nến OHLC: ${next}`);
+  }, [announceStatus, setMagnetMode]);
 
   const handleSelectAndFocusDrawing = useCallback(
     (targetId: string) => {

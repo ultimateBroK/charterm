@@ -58,13 +58,22 @@ import {
   filterActiveDragPrimitives,
   getDrawingHoverCursor,
   getDrawingStorageKey,
+  getHideAllDrawingsStorageKey,
+  getMagnetModeStorageKey,
+  getStayInDrawingModeStorageKey,
   hitTestDrawings,
   isIgnoredMouseRelease,
   isMatchingCapturedPointer,
   loadChartDrawings,
+  loadHideAllDrawings,
+  loadMagnetMode,
+  loadStayInDrawingMode,
   renderDrawingHud,
   resolveAngleLockedCoords,
   saveChartDrawings,
+  saveHideAllDrawings,
+  saveMagnetMode,
+  saveStayInDrawingMode,
   screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
@@ -300,9 +309,87 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     },
     [propActiveDrawingTool, onActiveDrawingToolChange],
   );
-  const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
-  const [stayInDrawingMode, setStayInDrawingMode] = useState(false);
-  const [hideAllDrawings, setHideAllDrawings] = useState(false);
+  const drawingPrefScope = drawingStorageKey ?? paneId;
+  const resolvedMagnetModeKey = useMemo(
+    () => getMagnetModeStorageKey(drawingPrefScope),
+    [drawingPrefScope],
+  );
+  const resolvedMagnetModeKeyRef = useRef(resolvedMagnetModeKey);
+  resolvedMagnetModeKeyRef.current = resolvedMagnetModeKey;
+  const [magnetMode, setMagnetModeState] = useState<MagnetMode>("off");
+  const magnetModeRef = useRef(magnetMode);
+  magnetModeRef.current = magnetMode;
+
+  const resolvedStayInDrawingModeKey = useMemo(
+    () => getStayInDrawingModeStorageKey(drawingPrefScope),
+    [drawingPrefScope],
+  );
+  const resolvedStayInDrawingModeKeyRef = useRef(resolvedStayInDrawingModeKey);
+  resolvedStayInDrawingModeKeyRef.current = resolvedStayInDrawingModeKey;
+  const [stayInDrawingMode, setStayInDrawingModeState] = useState(false);
+  const stayInDrawingModeRef = useRef(stayInDrawingMode);
+  stayInDrawingModeRef.current = stayInDrawingMode;
+
+  const resolvedHideAllDrawingsKey = useMemo(
+    () => getHideAllDrawingsStorageKey(drawingPrefScope),
+    [drawingPrefScope],
+  );
+  const resolvedHideAllDrawingsKeyRef = useRef(resolvedHideAllDrawingsKey);
+  resolvedHideAllDrawingsKeyRef.current = resolvedHideAllDrawingsKey;
+  const [hideAllDrawings, setHideAllDrawingsState] = useState(false);
+  const hideAllDrawingsRef = useRef(hideAllDrawings);
+  hideAllDrawingsRef.current = hideAllDrawings;
+
+  useEffect(() => {
+    const savedMagnet = loadMagnetMode(resolvedMagnetModeKey);
+    magnetModeRef.current = savedMagnet;
+    setMagnetModeState(savedMagnet);
+  }, [resolvedMagnetModeKey]);
+
+  useEffect(() => {
+    const savedStay = loadStayInDrawingMode(resolvedStayInDrawingModeKey);
+    stayInDrawingModeRef.current = savedStay;
+    setStayInDrawingModeState(savedStay);
+  }, [resolvedStayInDrawingModeKey]);
+
+  useEffect(() => {
+    const saved = loadHideAllDrawings(resolvedHideAllDrawingsKey);
+    hideAllDrawingsRef.current = saved;
+    setHideAllDrawingsState(saved);
+  }, [resolvedHideAllDrawingsKey]);
+
+  const setMagnetMode = useCallback(
+    (next: MagnetMode | ((prev: MagnetMode) => MagnetMode)) => {
+      const resolved =
+        typeof next === "function" ? next(magnetModeRef.current) : next;
+      magnetModeRef.current = resolved;
+      setMagnetModeState(resolved);
+      saveMagnetMode(resolvedMagnetModeKeyRef.current, resolved);
+    },
+    [],
+  );
+
+  const setStayInDrawingMode = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      const resolved =
+        typeof next === "function" ? next(stayInDrawingModeRef.current) : next;
+      stayInDrawingModeRef.current = resolved;
+      setStayInDrawingModeState(resolved);
+      saveStayInDrawingMode(resolvedStayInDrawingModeKeyRef.current, resolved);
+    },
+    [],
+  );
+
+  const setHideAllDrawings = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      const resolved =
+        typeof next === "function" ? next(hideAllDrawingsRef.current) : next;
+      hideAllDrawingsRef.current = resolved;
+      setHideAllDrawingsState(resolved);
+      saveHideAllDrawings(resolvedHideAllDrawingsKeyRef.current, resolved);
+    },
+    [],
+  );
   const [defaultDrawingColor, setDefaultDrawingColor] = useState<string | null>(null);
   const defaultDrawingColorRef = useRef<string | null>(null);
   defaultDrawingColorRef.current = defaultDrawingColor;
@@ -388,16 +475,10 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   drawingsRef.current = drawings;
   const visibleDrawingsRef = useRef(visibleDrawings);
   visibleDrawingsRef.current = visibleDrawings;
-  const stayInDrawingModeRef = useRef(stayInDrawingMode);
-  stayInDrawingModeRef.current = stayInDrawingMode;
-  const hideAllDrawingsRef = useRef(hideAllDrawings);
-  hideAllDrawingsRef.current = hideAllDrawings;
   const selectedDrawingIdRef = useRef(selectedDrawingId);
   selectedDrawingIdRef.current = selectedDrawingId;
   const activeToolRef = useRef(activeTool);
   activeToolRef.current = activeTool;
-  const magnetModeRef = useRef(magnetMode);
-  magnetModeRef.current = magnetMode;
   const draftRef = useRef<DrawingDraftState | null>(null);
   const draftDownTimeRef = useRef<number>(0);
   const measurePreviewRef = useRef<{ t1: number; p1: number; t2: number; p2: number } | null>(null);
