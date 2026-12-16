@@ -198,12 +198,32 @@ pub fn extract_causal_features(bars: &[Bar], swing_length: usize) -> FeatureSeri
         let clv = ((c - l) - (h - c)) / range;
 
         let r1 = atr_scaled_log_return(bars, t, 1, cur_atr);
-        let r2 = atr_scaled_log_return(bars, t, 2, cur_atr);
         let r3 = atr_scaled_log_return(bars, t, 3, cur_atr);
         let r5 = atr_scaled_log_return(bars, t, 5, cur_atr);
-        let r8 = atr_scaled_log_return(bars, t, 8, cur_atr);
         let r13 = atr_scaled_log_return(bars, t, 13, cur_atr);
         let accel = r1 - r3 / 3.0;
+
+        // Pure Price-Action 24-bar Dealing Range equilibrium position [-0.5, 0.5]
+        let dr_start = t.saturating_sub(23);
+        let mut dr_high = h;
+        let mut dr_low = l;
+        for k in dr_start..=t {
+            if bars[k].high.is_finite() && bars[k].high > dr_high {
+                dr_high = bars[k].high;
+            }
+            if bars[k].low.is_finite() && bars[k].low < dr_low {
+                dr_low = bars[k].low;
+            }
+        }
+        let dealing_pos = (safe_div(c - dr_low, (dr_high - dr_low).max(1e-9)) - 0.5).clamp(-0.5, 0.5);
+
+        // Pure Price-Action 12-bar directional path efficiency [-1.0, 1.0]
+        let eff_start = t.saturating_sub(12);
+        let mut path_len = 0.0;
+        for k in (eff_start + 1)..=t {
+            path_len += (bars[k].close - bars[k - 1].close).abs();
+        }
+        let path_eff = safe_div(c - bars[eff_start].close, path_len.max(1e-9)).clamp(-1.0, 1.0);
 
         let sh_dist = match last_sh {
             Some(sh) => safe_div(sh - c, cur_atr).clamp(-8.0, 8.0),
@@ -224,10 +244,10 @@ pub fn extract_causal_features(bars: &[Bar], swing_length: usize) -> FeatureSeri
 
         let feat = [
             r1,
-            r2,
+            dealing_pos,
             r3,
             r5,
-            r8,
+            path_eff,
             r13,
             accel,
             safe_div(body, cur_atr).clamp(-6.0, 6.0),

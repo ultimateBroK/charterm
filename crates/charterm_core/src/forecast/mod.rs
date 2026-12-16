@@ -1,3 +1,4 @@
+pub mod backtest;
 pub mod classifier;
 pub mod features;
 pub mod structure;
@@ -6,9 +7,10 @@ pub mod types;
 
 use crate::types::Bar;
 
+pub use backtest::evaluate_walk_forward;
 pub use classifier::run_causal_classifier;
 pub use features::extract_causal_features;
-pub use structure::detect_turning_points;
+pub use structure::{detect_turning_points, detect_turning_points_all};
 pub use trajectory::predict_trajectory_at;
 pub use types::{
     FeatureSeries, ForecastBarSignal, ForecastConfig, ForecastMetrics, ForecastResult,
@@ -49,7 +51,11 @@ pub fn run_forecast(bars: &[Bar], cfg: &ForecastConfig) -> ForecastResult {
     let fs = extract_causal_features(bars, cfg.swing_length);
     let series = run_causal_classifier(bars, &fs, &cfg);
     let trajectory = predict_trajectory_at(bars, &fs, n - 1, cfg.horizon, cfg.lookback);
-    let turning_points = detect_turning_points(bars, &fs, &series, &cfg);
+    let mut turning_points = detect_turning_points_all(bars, &fs, &series, &cfg);
+    let metrics = evaluate_walk_forward(bars, &fs, &series, &turning_points, &cfg, 0.08);
+    if turning_points.len() > 8 {
+        turning_points.drain(0..(turning_points.len() - 8));
+    }
 
     let (latest_p_up, latest_direction) = series
         .last()
@@ -75,7 +81,7 @@ pub fn run_forecast(bars: &[Bar], cfg: &ForecastConfig) -> ForecastResult {
         series,
         trajectory,
         turning_points,
-        metrics: ForecastMetrics::default(),
+        metrics,
     }
 }
 

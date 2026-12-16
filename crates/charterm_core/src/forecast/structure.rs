@@ -5,7 +5,7 @@ use super::types::{
     TurningPointSetupKind,
 };
 
-pub fn detect_turning_points(
+pub fn detect_turning_points_all(
     bars: &[Bar],
     fs: &FeatureSeries,
     signals: &[ForecastBarSignal],
@@ -17,7 +17,7 @@ pub fn detect_turning_points(
         return Vec::new();
     }
 
-    let min_prob = (cfg.confidence_threshold - 0.02).max(0.54);
+    let min_prob = (cfg.confidence_threshold - 0.05).max(0.525);
     let mut setups = Vec::new();
     let mut last_idx: Option<usize> = None;
 
@@ -33,26 +33,36 @@ pub fn detect_turning_points(
         let sig = &signals[t];
         let sweep = fs.causal_sweep[t];
         let fvg = fs.causal_fvg[t];
+        let body_atr = fs.raw[t][7];
         let upper_wick = fs.raw[t][8];
         let lower_wick = fs.raw[t][9];
+        let range_atr = fs.raw[t][11];
         let structure_dir = fs.raw[t][14];
 
+        if range_atr < 0.55 || body_atr.abs() > 1.8 {
+            continue;
+        }
+
         let candidate: Option<(ForecastSignalKind, TurningPointSetupKind, f64)> =
-            if (sweep == 1 || lower_wick >= 0.55) && sig.p_up >= min_prob {
+            if sweep == 1 && lower_wick >= 0.35 && sig.p_up >= min_prob {
                 Some((ForecastSignalKind::Bull, TurningPointSetupKind::Reversal, sig.p_up))
-            } else if (sweep == -1 || upper_wick >= 0.55) && (1.0 - sig.p_up) >= min_prob {
+            } else if sweep == -1 && upper_wick >= 0.35 && (1.0 - sig.p_up) >= min_prob {
                 Some((
                     ForecastSignalKind::Bear,
                     TurningPointSetupKind::Reversal,
                     1.0 - sig.p_up,
                 ))
-            } else if fvg == 1 && structure_dir > 0.5 && sig.p_up >= min_prob {
+            } else if fvg == 1 && structure_dir > 0.5 && body_atr >= 0.45 && sig.p_up >= min_prob {
                 Some((
                     ForecastSignalKind::Bull,
                     TurningPointSetupKind::Continuation,
                     sig.p_up,
                 ))
-            } else if fvg == -1 && structure_dir < -0.5 && (1.0 - sig.p_up) >= min_prob {
+            } else if fvg == -1
+                && structure_dir < -0.5
+                && body_atr <= -0.45
+                && (1.0 - sig.p_up) >= min_prob
+            {
                 Some((
                     ForecastSignalKind::Bear,
                     TurningPointSetupKind::Continuation,
@@ -103,6 +113,16 @@ pub fn detect_turning_points(
         });
     }
 
+    setups
+}
+
+pub fn detect_turning_points(
+    bars: &[Bar],
+    fs: &FeatureSeries,
+    signals: &[ForecastBarSignal],
+    cfg: &ForecastConfig,
+) -> Vec<ForecastTurningPoint> {
+    let mut setups = detect_turning_points_all(bars, fs, signals, cfg);
     if setups.len() > 8 {
         setups.drain(0..(setups.len() - 8));
     }

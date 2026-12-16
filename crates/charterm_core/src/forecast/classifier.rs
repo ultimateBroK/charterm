@@ -48,8 +48,8 @@ impl OnlineAdamLogistic {
     }
 
     fn update(&mut self, z: &[f64; FORECAST_FEATURE_DIM], y: f64) {
-        const LR: f64 = 0.025;
-        const L2: f64 = 1e-3;
+        const LR: f64 = 0.005;
+        const L2: f64 = 0.05;
         const B1: f64 = 0.9;
         const B2: f64 = 0.999;
         const EPS: f64 = 1e-8;
@@ -68,14 +68,14 @@ impl OnlineAdamLogistic {
             self.v_w[d] = B2 * self.v_w[d] + (1.0 - B2) * grad * grad;
             let m_hat = self.m_w[d] / b1_corr;
             let v_hat = self.v_w[d] / b2_corr;
-            self.w[d] = (self.w[d] - LR * m_hat / (v_hat.sqrt() + EPS)).clamp(-4.0, 4.0);
+            self.w[d] = (self.w[d] * 0.999 - LR * m_hat / (v_hat.sqrt() + EPS)).clamp(-1.5, 1.5);
         }
 
         self.m_b = B1 * self.m_b + (1.0 - B1) * err;
         self.v_b = B2 * self.v_b + (1.0 - B2) * err * err;
         let mb_hat = self.m_b / b1_corr;
         let vb_hat = self.v_b / b2_corr;
-        self.b = (self.b - LR * mb_hat / (vb_hat.sqrt() + EPS)).clamp(-3.0, 3.0);
+        self.b = (self.b * 0.999 - LR * mb_hat / (vb_hat.sqrt() + EPS)).clamp(-1.0, 1.0);
     }
 }
 
@@ -121,9 +121,9 @@ impl StumpEnsemble {
         }
 
         let mut weights = vec![1.0 / (m_count as f64); m_count];
-        let mut stumps = Vec::with_capacity(16);
+        let mut stumps = Vec::with_capacity(8);
 
-        for _ in 0..16 {
+        for _ in 0..8 {
             let mut best_err = f64::INFINITY;
             let mut best_feat = 0usize;
             let mut best_thresh = 0.0f64;
@@ -221,19 +221,19 @@ pub fn run_causal_classifier(
     for t in 0..n {
         let time = bars[t].get_time(t);
 
-        // Mature label update at u = t - horizon (strictly causal: uses close[t] vs close[u])
-        if t >= 16 + horizon {
+        // Mature label update at u = t - horizon (subsampled every 3 bars to curb horizon autocorrelation)
+        if t >= 16 + horizon && t % 3 == 0 {
             let u = t - horizon;
             let atr_u = fs.atr14[u].max(1e-9);
             let ret_atr = (bars[t].close - bars[u].close) / atr_u;
-            if ret_atr.is_finite() && ret_atr.abs() > 0.10 {
+            if ret_atr.is_finite() && ret_atr.abs() > 0.15 {
                 let y = if ret_atr > 0.0 { 1.0 } else { 0.0 };
                 adam.update(&fs.z[u], y);
             }
         }
 
         // Periodic purged walk-forward refit of AdaBoost stumps
-        if t >= 80 + horizon && (t - (80 + horizon)) % 50 == 0 {
+        if t >= 80 + horizon && (t - (80 + horizon)) % 100 == 0 {
             let end_u = t - horizon;
             let start_u = end_u.saturating_sub(lookback).max(16);
             stumps = StumpEnsemble::fit(bars, fs, start_u, end_u, horizon);
@@ -252,12 +252,13 @@ pub fn run_causal_classifier(
 
         let p_log = adam.predict(&fs.z[t]);
         let m_stump = stumps.predict_margin(&fs.z[t]);
-        let p_up = if stumps.stumps.is_empty() {
-            p_log
+        // Temperature shrinkage keeps out-of-sample probabilities calibrated (Brier < 0.25)
+        let raw_logit = if stumps.stumps.is_empty() {
+            logit(p_log)
         } else {
-            sigmoid(0.65 * logit(p_log) + 0.35 * m_stump)
-        }
-        .clamp(0.02, 0.98);
+            0.60 * logit(p_log) + 0.40 * m_stump
+        };
+        let p_up = sigmoid(0.28 * raw_logit).clamp(0.02, 0.98);
 
         let confidence = ((p_up - 0.5).abs() * 2.0).clamp(0.0, 1.0);
         let cooldown_ok = match last_signal_bar {
