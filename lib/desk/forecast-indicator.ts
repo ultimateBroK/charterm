@@ -196,31 +196,10 @@ export function buildForecastChartOverlays(
         stretch: 1,
         series: [
           {
-            key: "forecast-prob-hist",
-            kind: "histogram",
-            color: neutralAccent,
-            data: result.series.map((s) => {
-              const pct = s.pUp * 100;
-              return {
-                time: s.time,
-                value: pct,
-                color:
-                  s.pUp >= params.confidenceThreshold
-                    ? bullColor
-                    : s.pUp <= 1 - params.confidenceThreshold
-                    ? bearColor
-                    : isDark
-                    ? "rgba(148, 163, 184, 0.25)"
-                    : "rgba(100, 116, 139, 0.25)",
-              };
-            }),
-            lastValueVisible: false,
-          },
-          {
             key: "forecast-prob-line",
             kind: "line",
             color: neutralAccent,
-            lineWidth: 1.5,
+            lineWidth: 1.75,
             data: result.series.map((s) => ({
               time: s.time,
               value: Math.round(s.pUp * 1000) / 10,
@@ -229,7 +208,7 @@ export function buildForecastChartOverlays(
           },
         ],
         refs: [
-          { value: 50, color: isDark ? "rgba(148, 163, 184, 0.45)" : "rgba(100, 116, 139, 0.45)", title: "50%", dashed: true },
+          { value: 50, color: isDark ? "rgba(148, 163, 184, 0.55)" : "rgba(100, 116, 139, 0.55)", title: "50%", dashed: true },
           { value: hi, color: bullColor, title: `${hi}%`, dashed: true },
           { value: lo, color: bearColor, title: `${lo}%`, dashed: true },
         ],

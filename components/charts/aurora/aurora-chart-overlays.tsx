@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { ChevronsRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
@@ -13,7 +14,12 @@ import { colorToRgba } from "./primitives-renderer";
 import { AuroraChartMarkModal } from "./aurora-chart-mark-modal";
 import { AuroraChartContextMenu } from "./aurora-chart-context-menu";
 import { AuroraCornerScaleMenu } from "./corner-scale-menu";
-import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
+import {
+  DEFAULT_SUBPANE_RATIO,
+  clampSubPaneRatio,
+  type AuroraChartRuntime,
+  type ResolvedAuroraChartProps,
+} from "./aurora-chart-state";
 import type { AuroraDrawingActions } from "./use-aurora-drawing-actions";
 
 export type AuroraChartOverlaysProps = {
@@ -65,6 +71,12 @@ export function AuroraChartOverlays({
     chartStageRef,
     containerRef,
     plotLayersRef,
+    calculatedHeight,
+    timeScaleHeight,
+    getMainPlotHeight,
+    setSubPaneRatio,
+    subPaneRatioRef,
+    persistSubPaneRatio,
     backgroundCanvasRef,
     glCanvasRef,
     primitivesCanvasRef,
@@ -134,6 +146,11 @@ export function AuroraChartOverlays({
     handleContainerDoubleClick,
     handleContainerClick,
   } = pointer;
+
+  const dividerRafRef = useRef<number | null>(null);
+  const dividerDragRef = useRef<{ active: boolean; pointerId: number } | null>(null);
+  const activeContainerH = dimensionsRef.current.height > 0 ? dimensionsRef.current.height : calculatedHeight;
+  const subPaneDividerTop = panes.length > 0 ? getMainPlotHeight(activeContainerH) : 0;
 
   return (
       <div className="relative flex flex-1 min-w-0 min-h-0 flex-col">
@@ -340,6 +357,74 @@ export function AuroraChartOverlays({
           </div>
         </div>
 
+        {/* Draggable Main/Sub-pane Splitter Handle */}
+        {panes.length > 0 && subPaneDividerTop > 0 && (
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={isVi ? "Thay đổi chiều cao sub-pane" : "Resize sub-pane"}
+            data-testid="aurora-subpane-divider"
+            title={
+              isVi
+                ? "Kéo để chỉnh chiều cao sub-pane · Nháy đúp để đặt lại"
+                : "Drag to resize sub-pane · Double-click to reset"
+            }
+            style={{ top: `${Math.max(36, subPaneDividerTop - 4)}px` }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              dividerDragRef.current = { active: true, pointerId: e.pointerId };
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                /* ignore */
+              }
+            }}
+            onPointerMove={(e) => {
+              if (!dividerDragRef.current?.active || dividerDragRef.current.pointerId !== e.pointerId) {
+                return;
+              }
+              e.stopPropagation();
+              const rect = containerRef.current?.getBoundingClientRect();
+              if (!rect) return;
+              const totalPlotH = Math.max(40, rect.height - timeScaleHeight);
+              const relY = Math.max(40, Math.min(totalPlotH - 24, e.clientY - rect.top));
+              const nextRatio = clampSubPaneRatio((totalPlotH - relY) / totalPlotH);
+              subPaneRatioRef.current = nextRatio;
+              if (dividerRafRef.current === null && typeof window !== "undefined") {
+                dividerRafRef.current = window.requestAnimationFrame(() => {
+                  dividerRafRef.current = null;
+                  setSubPaneRatio(subPaneRatioRef.current);
+                });
+              }
+            }}
+            onPointerUp={(e) => {
+              if (!dividerDragRef.current?.active || dividerDragRef.current.pointerId !== e.pointerId) {
+                return;
+              }
+              e.stopPropagation();
+              dividerDragRef.current = null;
+              if (dividerRafRef.current !== null && typeof window !== "undefined") {
+                window.cancelAnimationFrame(dividerRafRef.current);
+                dividerRafRef.current = null;
+              }
+              try {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              } catch {
+                /* ignore */
+              }
+              persistSubPaneRatio(subPaneRatioRef.current);
+            }}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              persistSubPaneRatio(DEFAULT_SUBPANE_RATIO);
+            }}
+            className="group/split pointer-events-auto absolute left-0 right-0 z-[12] flex h-[8px] cursor-row-resize items-center justify-center touch-none select-none"
+          >
+            <span className="h-[2px] w-full bg-transparent transition-colors duration-150 group-hover/split:bg-primary/65 group-active/split:bg-primary" />
+          </div>
+        )}
+
         {/* Floating Timeline Mark Hover Tooltip (z-15) */}
         {hoveredMarkInfo && (() => {
           const order: Record<string, number> = { news: 0, trade: 1, prop_reset: 2, killzone: 3, custom: 4 };
@@ -350,7 +435,12 @@ export function AuroraChartOverlays({
           const tradeItems = sortedMarks.filter((m) => m.group === "trade");
           const otherItems = sortedMarks.filter((m) => m.group !== "news" && m.group !== "trade");
 
-          return (
+          const dividerRafRef = useRef<number | null>(null);
+  const dividerDragRef = useRef<{ active: boolean; pointerId: number } | null>(null);
+  const activeContainerH = dimensionsRef.current.height > 0 ? dimensionsRef.current.height : calculatedHeight;
+  const subPaneDividerTop = panes.length > 0 ? getMainPlotHeight(activeContainerH) : 0;
+
+  return (
             <div
               className="pointer-events-none absolute z-[15] -translate-x-1/2 -translate-y-full pb-2.5 animate-in fade-in zoom-in-95 duration-150"
               style={{
@@ -380,7 +470,12 @@ export function AuroraChartOverlays({
                               const imp = String(m.data?.impact ?? "").toUpperCase();
                               const impVariant = imp === "HIGH" ? "destructive" : imp === "MEDIUM" ? "warning" : "info";
                               const accent = m.glyph?.color || (isDark ? "#ff4660" : "#dc2626");
-                              return (
+                              const dividerRafRef = useRef<number | null>(null);
+  const dividerDragRef = useRef<{ active: boolean; pointerId: number } | null>(null);
+  const activeContainerH = dimensionsRef.current.height > 0 ? dimensionsRef.current.height : calculatedHeight;
+  const subPaneDividerTop = panes.length > 0 ? getMainPlotHeight(activeContainerH) : 0;
+
+  return (
                                 <div key={m.id} className="flex flex-col gap-0.5 rounded-lg bg-muted/45 px-2 py-1.5 border border-border-subtle">
                                   <div className="flex items-center gap-1.5">
                                     <span
@@ -419,7 +514,12 @@ export function AuroraChartOverlays({
                     {tradeItems.slice(0, 3).map((m) => {
                       const pnlStr = m.data?.profit ? String(m.data.profit) : "";
                       const isLoss = pnlStr.startsWith("-");
-                      return (
+                      const dividerRafRef = useRef<number | null>(null);
+  const dividerDragRef = useRef<{ active: boolean; pointerId: number } | null>(null);
+  const activeContainerH = dimensionsRef.current.height > 0 ? dimensionsRef.current.height : calculatedHeight;
+  const subPaneDividerTop = panes.length > 0 ? getMainPlotHeight(activeContainerH) : 0;
+
+  return (
                         <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/45 px-2 py-1 border border-border-subtle text-[11px]">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
@@ -519,7 +619,12 @@ export function AuroraChartOverlays({
         const hasDynamicChip =
           Boolean(effectivePriceScale.invertScale) || isManualYScale || isAwayFromLive;
 
-        return (
+        const dividerRafRef = useRef<number | null>(null);
+  const dividerDragRef = useRef<{ active: boolean; pointerId: number } | null>(null);
+  const activeContainerH = dimensionsRef.current.height > 0 ? dimensionsRef.current.height : calculatedHeight;
+  const subPaneDividerTop = panes.length > 0 ? getMainPlotHeight(activeContainerH) : 0;
+
+  return (
           <>
             {hasLegend ? (
               <div

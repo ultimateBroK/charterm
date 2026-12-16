@@ -34,6 +34,7 @@ import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
 import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
+import { ForecastHud } from "@/components/desk/forecast-hud";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import {
   useMtfAnchorBars,
@@ -1049,6 +1050,24 @@ export function TerminalCanvas({
                       className=""
                     />
 
+                    <ForecastHud
+                      visible={Boolean(effectiveIndicators.forecast)}
+                      forecastResult={forecastResult}
+                      forecastLoading={forecastLoading}
+                      forecastError={forecastError}
+                      params={indicatorParams.forecast}
+                      decimals={decimals}
+                      onChangeDisplayMode={(displayMode) =>
+                        handleIndicatorParamsChange({
+                          ...indicatorParams,
+                          forecast: { ...indicatorParams.forecast, displayMode },
+                        })
+                      }
+                      chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                      topOffset={showChartPositionHud}
+                      drawingRailOffset={chartDrawingToolbarOpen}
+                    />
+
                     <ChartIndicatorLegend
                       indicators={indicators}
                       onIndicatorsChange={handleIndicatorsChange}
@@ -1058,52 +1077,6 @@ export function TerminalCanvas({
                       onParamsChange={handleIndicatorParamsChange}
                       collapsed={indicatorLegendCollapsed}
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
-                      extraBelowSlot={
-                        effectiveIndicators.forecast && indicatorParams.forecast.showStatsHud ? (
-                          <div className="pointer-events-auto rounded-lg border border-border-strong/75 bg-card/95 dark:bg-popover/94 px-2 py-1.5 text-[10px] font-mono tabular-nums text-foreground shadow-none">
-                            {forecastError ? (
-                              <span className="text-bear">ML Forecast: {forecastError}</span>
-                            ) : !forecastResult?.ready ? (
-                              <span className="text-muted-foreground">
-                                {forecastLoading
-                                  ? isVi
-                                    ? "Đang chạy Walk-Forward ML..."
-                                    : "Running Walk-Forward ML..."
-                                  : isVi
-                                  ? "ML cần thêm lịch sử nến"
-                                  : "ML warming up"}
-                              </span>
-                            ) : (
-                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                                <span
-                                  className={
-                                    forecastResult.latestDirection === "bull"
-                                      ? "font-semibold text-bull"
-                                      : forecastResult.latestDirection === "bear"
-                                      ? "font-semibold text-bear"
-                                      : "font-semibold text-foreground"
-                                  }
-                                >
-                                  P(Up) {Math.round(forecastResult.latestPUp * 100)}%
-                                </span>
-                                <span className="text-muted-foreground">
-                                  Acc {(forecastResult.metrics.dirAccuracy * 100).toFixed(1)}%
-                                </span>
-                                <span className="text-muted-foreground">
-                                  Brier {forecastResult.metrics.brierScore.toFixed(3)}
-                                </span>
-                                <span className="text-muted-foreground">
-                                  Pin {forecastResult.metrics.pinballLossMean.toFixed(2)} vs{" "}
-                                  {forecastResult.metrics.baselineRwPinballLoss.toFixed(2)}
-                                </span>
-                                <span className="text-muted-foreground">
-                                  PF {forecastResult.metrics.profitFactor.toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        ) : undefined
-                      }
                       className={cn(
                         "transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                         chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",

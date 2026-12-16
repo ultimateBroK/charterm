@@ -85,6 +85,8 @@ describe("buildForecastChartOverlays", () => {
     expect(out.markers[0]?.shape).toBe("arrowUp");
     expect(out.panes.length).toBe(1);
     expect(out.panes[0]?.id).toBe("forecast-prob");
+    expect(out.panes[0]?.series.length).toBe(1);
+    expect(out.panes[0]?.series[0]?.kind).toBe("line");
     expect(out.bands.length).toBe(0);
     expect(out.boxes.length).toBe(0);
   });

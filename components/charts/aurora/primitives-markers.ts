@@ -337,9 +337,14 @@ export function renderSubPanes(
         ctx.stroke();
 
         if (r.title) {
-          ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
+          ctx.font = `500 10.5px ${LABEL_FONT_FAMILY}`;
           ctx.fillStyle = r.color;
-          ctx.fillText(r.title, 4, Math.round(y - 2));
+          const tw = ctx.measureText(r.title).width;
+          ctx.fillText(
+            r.title,
+            Math.max(4, plotWidth - tw - 6),
+            Math.max(top + 11, Math.round(y - 3)),
+          );
         }
       }
       ctx.restore();
