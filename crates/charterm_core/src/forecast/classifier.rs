@@ -214,19 +214,42 @@ pub fn run_causal_classifier(
     let warmup = 30 + horizon;
 
     let mut out = Vec::with_capacity(n);
+    let mut raw_model_probs = vec![0.5f64; n];
     let mut adam = OnlineAdamLogistic::new();
     let mut stumps = StumpEnsemble::empty();
     let mut last_signal_bar: Option<usize> = None;
 
+    // Causal expanding Beta base-rate prior + rolling OOS Brier skill gate
+    const PRIOR_MASS: f64 = 150.0;
+    let mut up_mass = PRIOR_MASS;
+    let mut down_mass = PRIOR_MASS;
+    let mut ewma_model_brier = 0.252f64;
+    let mut ewma_base_brier = 0.2495f64;
+
     for t in 0..n {
         let time = bars[t].get_time(t);
 
-        // Mature label update at u = t - horizon (subsampled every 3 bars to curb horizon autocorrelation)
-        if t >= 16 + horizon && t % 3 == 0 {
+        // Mature label update at u = t - horizon (strictly causal: uses close[t] vs close[u])
+        if t >= 16 + horizon {
             let u = t - horizon;
             let atr_u = fs.atr14[u].max(1e-9);
             let ret_atr = (bars[t].close - bars[u].close) / atr_u;
-            if ret_atr.is_finite() && ret_atr.abs() > 0.15 {
+
+            // Update base-rate and OOS Brier skill on non-overlapping horizons
+            if t % horizon == 0 && bars[t].close.is_finite() && bars[u].close.is_finite() {
+                let y_raw = if bars[t].close > bars[u].close { 1.0 } else { 0.0 };
+                let p_base_u = (up_mass / (up_mass + down_mass)).clamp(0.42, 0.58);
+                if u >= warmup {
+                    let b_mod = (raw_model_probs[u] - y_raw).powi(2);
+                    let b_base = (p_base_u - y_raw).powi(2);
+                    ewma_model_brier = 0.975 * ewma_model_brier + 0.025 * b_mod;
+                    ewma_base_brier = 0.975 * ewma_base_brier + 0.025 * b_base;
+                }
+                up_mass += y_raw;
+                down_mass += 1.0 - y_raw;
+            }
+
+            if t % 3 == 0 && ret_atr.is_finite() && ret_atr.abs() > 0.15 {
                 let y = if ret_atr > 0.0 { 1.0 } else { 0.0 };
                 adam.update(&fs.z[u], y);
             }
@@ -252,13 +275,22 @@ pub fn run_causal_classifier(
 
         let p_log = adam.predict(&fs.z[t]);
         let m_stump = stumps.predict_margin(&fs.z[t]);
-        // Temperature shrinkage keeps out-of-sample probabilities calibrated (Brier < 0.25)
         let raw_logit = if stumps.stumps.is_empty() {
             logit(p_log)
         } else {
             0.60 * logit(p_log) + 0.40 * m_stump
         };
-        let p_up = sigmoid(0.28 * raw_logit).clamp(0.02, 0.98);
+        let p_base = (up_mass / (up_mass + down_mass)).clamp(0.42, 0.58);
+        raw_model_probs[t] = sigmoid(logit(p_base) + 0.22 * raw_logit).clamp(0.02, 0.98);
+
+        // Adaptive causal Brier skill gate: lean on model only when warmed up and beating skill_ref
+        let skill_ref = ewma_base_brier.min(0.2485);
+        let gamma = if adam.step >= 25 && ewma_model_brier < skill_ref {
+            0.28
+        } else {
+            0.005
+        };
+        let p_up = sigmoid(logit(p_base) + gamma * raw_logit).clamp(0.02, 0.98);
 
         let confidence = ((p_up - 0.5).abs() * 2.0).clamp(0.0, 1.0);
         let cooldown_ok = match last_signal_bar {
@@ -286,4 +318,92 @@ pub fn run_causal_classifier(
     }
 
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::forecast::features::extract_causal_features;
+
+    fn make_noisy_biased_bars(count: usize) -> Vec<Bar> {
+        // Deterministic pseudo-random walk with slight drift and noisy oscillations
+        let mut price = 2000.0;
+        let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+        (0..count)
+            .map(|i| {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let u = ((state >> 33) as f64) / ((1u64 << 31) as f64) - 0.5;
+                let step = u * 6.0 + 0.08;
+                let open = price;
+                price += step;
+                let high = open.max(price) + 1.5;
+                let low = open.min(price) - 1.5;
+                Bar {
+                    time: Some(1_700_000_000.0 + (i as f64) * 900.0),
+                    open,
+                    high,
+                    low,
+                    close: price,
+                    volume: Some(100.0),
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn causal_brier_calibration_stays_below_coinflip_on_noisy_walk() {
+        let bars = make_noisy_biased_bars(1500);
+        let cfg = ForecastConfig::default();
+        let fs = extract_causal_features(&bars, cfg.swing_length);
+        let sigs = run_causal_classifier(&bars, &fs, &cfg);
+        let warmup = 30 + cfg.horizon;
+        let end = bars.len() - cfg.horizon;
+        let mut brier_sum = 0.0;
+        let mut count = 0usize;
+        for t in warmup..end {
+            let y = if bars[t + cfg.horizon].close > bars[t].close {
+                1.0
+            } else {
+                0.0
+            };
+            brier_sum += (sigs[t].p_up - y).powi(2);
+            count += 1;
+        }
+        let brier = brier_sum / (count as f64);
+        assert!(
+            brier <= 0.251,
+            "expected calibrated Brier <= 0.251 on noisy walk, got {brier:.4}"
+        );
+    }
+
+    #[test]
+    fn causal_classifier_learns_predictable_regime_below_0_24_brier() {
+        let bars: Vec<Bar> = (0..400)
+            .map(|i| {
+                let wave = (i as f64 * 0.18).sin() * 10.0;
+                Bar {
+                    time: Some(1_700_000_000.0 + (i as f64) * 900.0),
+                    open: 2000.0 + wave - 0.4,
+                    high: 2000.0 + wave + 1.5,
+                    low: 2000.0 + wave - 1.5,
+                    close: 2000.0 + wave + 0.4,
+                    volume: Some(100.0),
+                }
+            })
+            .collect();
+        let cfg = ForecastConfig::default();
+        let fs = extract_causal_features(&bars, cfg.swing_length);
+        let sigs = run_causal_classifier(&bars, &fs, &cfg);
+        let warmup = 30 + cfg.horizon;
+        let end = bars.len() - cfg.horizon;
+        let mut brier_sum = 0.0;
+        let mut count = 0usize;
+        for t in warmup..end {
+            let y = if bars[t + cfg.horizon].close > bars[t].close { 1.0 } else { 0.0 };
+            brier_sum += (sigs[t].p_up - y).powi(2);
+            count += 1;
+        }
+        let brier = brier_sum / (count as f64);
+        assert!(brier < 0.24, "expected Brier < 0.24 on learnable regime, got {brier:.4}");
+    }
 }

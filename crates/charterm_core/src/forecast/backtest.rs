@@ -33,6 +33,7 @@ pub fn evaluate_walk_forward(
 
     let end = n - horizon;
     let mut evaluated_bars = 0usize;
+    let mut up_count = 0usize;
     let mut dir_hits = 0usize;
     let mut mom_hits = 0usize;
     let mut brier_sum = 0.0;
@@ -54,6 +55,9 @@ pub fn evaluate_walk_forward(
             continue;
         }
         let y_up = if c_fut > c0 { 1.0 } else { 0.0 };
+        if c_fut > c0 {
+            up_count += 1;
+        }
         let p_up = signals[t].p_up.clamp(0.02, 0.98);
         let pred_up = p_up >= 0.5;
         if pred_up == (c_fut > c0) {
@@ -96,6 +100,7 @@ pub fn evaluate_walk_forward(
     let sample_stride = ((end - warmup) / 40).max(5);
     let mut pinball_sum = 0.0;
     let mut rw_pinball_sum = 0.0;
+    let mut p50_hits = 0usize;
     let mut pinball_samples = 0usize;
 
     let mut t = warmup.max(horizon + 32);
@@ -120,6 +125,9 @@ pub fn evaluate_walk_forward(
                 if loss.is_finite() && rw_loss.is_finite() {
                     pinball_sum += loss;
                     rw_pinball_sum += rw_loss;
+                    if (p50_atr >= 0.0) == (y_atr >= 0.0) {
+                        p50_hits += 1;
+                    }
                     pinball_samples += 1;
                 }
             }
@@ -196,6 +204,7 @@ pub fn evaluate_walk_forward(
 
     ForecastMetrics {
         evaluated_bars,
+        base_rate_up: (up_count as f64) / eval_f,
         dir_accuracy: (dir_hits as f64) / eval_f,
         baseline_momentum_accuracy: (mom_hits as f64) / eval_f,
         brier_score: brier_sum / eval_f,
@@ -206,6 +215,11 @@ pub fn evaluate_walk_forward(
         },
         baseline_rw_pinball_loss: if pinball_samples > 0 {
             rw_pinball_sum / (pinball_samples as f64)
+        } else {
+            0.0
+        },
+        traj_p50_hit_rate: if pinball_samples > 0 {
+            (p50_hits as f64) / (pinball_samples as f64)
         } else {
             0.0
         },

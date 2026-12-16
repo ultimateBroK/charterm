@@ -115,11 +115,13 @@ pub struct ForecastTurningPoint {
 #[serde(rename_all = "camelCase")]
 pub struct ForecastMetrics {
     pub evaluated_bars: usize,
+    pub base_rate_up: f64,
     pub dir_accuracy: f64,
     pub baseline_momentum_accuracy: f64,
     pub brier_score: f64,
     pub pinball_loss_mean: f64,
     pub baseline_rw_pinball_loss: f64,
+    pub traj_p50_hit_rate: f64,
     pub signal_count: usize,
     pub signal_winrate: f64,
     pub profit_factor: f64,

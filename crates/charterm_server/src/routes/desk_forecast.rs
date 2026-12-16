@@ -129,7 +129,16 @@ pub async fn get_desk_forecast(
         })
         .collect();
 
-    let result = run_forecast(&bars, &cfg);
+    let result = match tokio::task::spawn_blocking(move || run_forecast(&bars, &cfg)).await {
+        Ok(res) => res,
+        Err(e) => {
+            return api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "FORECAST_WORKER_FAILED",
+                &format!("Forecast worker panicked: {e}"),
+            )
+        }
+    };
     Json(result).into_response()
 }
 
@@ -177,7 +186,16 @@ pub async fn post_desk_forecast(
         if bars.len() > max_keep {
             bars.drain(0..(bars.len() - max_keep));
         }
-        let result = run_forecast(&bars, &cfg);
+        let result = match tokio::task::spawn_blocking(move || run_forecast(&bars, &cfg)).await {
+            Ok(res) => res,
+            Err(e) => {
+                return api_error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "FORECAST_WORKER_FAILED",
+                    &format!("Forecast worker panicked: {e}"),
+                )
+            }
+        };
         return Json(result).into_response();
     }
 

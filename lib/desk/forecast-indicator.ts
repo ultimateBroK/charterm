@@ -50,11 +50,13 @@ export type ForecastTurningPoint = {
 
 export type ForecastMetrics = {
   evaluatedBars: number;
+  baseRateUp?: number;
   dirAccuracy: number;
   baselineMomentumAccuracy: number;
   brierScore: number;
   pinballLossMean: number;
   baselineRwPinballLoss: number;
+  trajP50HitRate?: number;
   signalCount: number;
   signalWinrate: number;
   profitFactor: number;

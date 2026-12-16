@@ -48,22 +48,23 @@ fn main() {
     let cfg = ForecastConfig::default();
 
     println!(
-        "{:<8} {:<4} {:>6} {:>7} {:>7} {:>7} {:>7} {:>7} {:>6} {:>6} {:>6} {:>6} {:>7}",
+        "{:<8} {:<4} {:>6} {:>7} {:>7} {:>7} {:>7} {:>7} {:>7} {:>6} {:>6} {:>6} {:>6} {:>7}",
         "Symbol",
         "TF",
         "Bars",
+        "BaseUp",
         "DirAcc",
         "MomAcc",
         "Brier",
         "PinML",
         "PinRW",
+        "P50Hit",
         "Sigs",
         "SigPF",
-        "TP#",
         "TPExp",
         "TimeMs"
     );
-    println!("{}", "-".repeat(98));
+    println!("{}", "-".repeat(108));
 
     for sym in symbols {
         for tf in timeframes {
@@ -84,18 +85,19 @@ fn main() {
             );
 
             println!(
-                "{:<8} {:<4} {:>6} {:>6.2}% {:>6.2}% {:>7.4} {:>7.4} {:>7.4} {:>6} {:>6.2} {:>6} {:>+6.2} {:>7.1}",
+                "{:<8} {:<4} {:>6} {:>6.2}% {:>6.2}% {:>6.2}% {:>7.4} {:>7.4} {:>7.4} {:>5.1}% {:>6} {:>6.2} {:>+6.2} {:>7.1}",
                 sym,
                 tf,
                 bars.len(),
+                m.base_rate_up * 100.0,
                 m.dir_accuracy * 100.0,
                 m.baseline_momentum_accuracy * 100.0,
                 m.brier_score,
                 m.pinball_loss_mean,
                 m.baseline_rw_pinball_loss,
+                m.traj_p50_hit_rate * 100.0,
                 m.signal_count,
                 m.profit_factor,
-                m.turning_point_count,
                 m.turning_point_expectancy_r,
                 elapsed_ms
             );

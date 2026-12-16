@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { DEFAULT_INDICATOR_PARAMS } from "@/lib/desk/indicator-params";
-import { buildForecastChartOverlays, type ForecastResult } from "@/lib/desk/forecast-indicator";
+import {
+  buildForecastChartOverlays,
+  type ForecastResult,
+} from "@/lib/desk/forecast-indicator";
+import {
+  computeThrottleFetchDelay,
+  isForecastResultAligned,
+} from "@/components/panels/terminal-canvas/use-forecast-indicator";
 import { filterPrimitivesForReplay } from "@/components/panels/terminal-canvas/use-bar-replay";
 
 const SAMPLE_RESULT: ForecastResult = {
@@ -143,5 +150,48 @@ describe("buildForecastChartOverlays", () => {
     expect(filtered.bands[0]?.upperData?.length).toBe(3);
     expect(filtered.segments.some((s) => s.id.startsWith("forecast-proj-tp-"))).toBe(true);
     expect(filtered.segments.some((s) => s.id === "future-non-forecast")).toBe(false);
+  });
+
+  it("throttles 250ms live ticks without starving fetches and rejects future/stale replay results", () => {
+    expect(
+      computeThrottleFetchDelay({
+        datasetChanged: true,
+        lastFetchAtMs: 1000,
+        nowMs: 1050,
+        throttleMs: 1000,
+      }),
+    ).toBe(40);
+
+    // 250ms after previous fetch: schedules remaining 750ms instead of resetting forever
+    expect(
+      computeThrottleFetchDelay({
+        datasetChanged: false,
+        lastFetchAtMs: 1000,
+        nowMs: 1250,
+        throttleMs: 1000,
+      }),
+    ).toBe(750);
+
+    // Past throttle window: fires immediately (0ms)
+    expect(
+      computeThrottleFetchDelay({
+        datasetChanged: false,
+        lastFetchAtMs: 1000,
+        nowMs: 2100,
+        throttleMs: 1000,
+      }),
+    ).toBe(0);
+
+    expect(
+      isForecastResultAligned(SAMPLE_RESULT, [
+        { time: 1700000900, open: 2040, high: 2050, low: 2038, close: 2045 },
+      ]),
+    ).toBe(false);
+
+    expect(
+      isForecastResultAligned(SAMPLE_RESULT, [
+        { time: 1700001800, open: 2045, high: 2055, low: 2042, close: 2050 },
+      ]),
+    ).toBe(true);
   });
 });

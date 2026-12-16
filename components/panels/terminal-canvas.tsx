@@ -40,7 +40,7 @@ import {
   useTerminalStreamData,
   useTerminalAnnotations,
 } from "./terminal-canvas/index";
-import { useForecastIndicator } from "./terminal-canvas/use-forecast-indicator";
+import { useForecastIndicator, isForecastResultAligned } from "./terminal-canvas/use-forecast-indicator";
 import { useBarReplay } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
 import { useTheme } from "@/components/theme-provider";
@@ -483,7 +483,7 @@ export function TerminalCanvas({
     ),
   });
 
-  const { forecastResult, forecastLoading, forecastError } = useForecastIndicator({
+  const { forecastResult: rawForecastResult, forecastLoading, forecastError } = useForecastIndicator({
     enabled: Boolean(effectiveIndicators.forecast),
     candles,
     symbol,
@@ -491,6 +491,14 @@ export function TerminalCanvas({
     params: indicatorParams.forecast,
     isReplayActive: barReplay.isReplayActive,
   });
+
+  const forecastResult = useMemo(
+    () =>
+      effectiveIndicators.forecast && isForecastResultAligned(rawForecastResult, candles)
+        ? rawForecastResult
+        : null,
+    [effectiveIndicators.forecast, rawForecastResult, candles],
+  );
 
   const {
     suite: effectiveSuite,
