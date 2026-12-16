@@ -36,10 +36,12 @@ describe("ChartIndicatorLegend", () => {
     expect(html).toContain('data-testid="indicator-source-btn-ema"');
     expect(html).toContain('data-testid="indicator-remove-btn-ema"');
     expect(html).toContain('data-testid="indicator-legend-collapse-btn"');
+    expect(html).toContain('data-testid="indicator-legend-mute-all-btn"');
+    expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('aria-expanded="true"');
   });
 
-  it("renders compact collapsed summary badge when collapsed is true", () => {
+  it("renders compact collapsed summary badge and active mute-all warning state when all indicators are muted", () => {
     const html = renderToString(
       <I18nProvider locale="en">
         <ChartIndicatorLegend
@@ -56,8 +58,29 @@ describe("ChartIndicatorLegend", () => {
     );
 
     expect(html).toContain('data-testid="indicator-legend-collapse-btn"');
+    expect(html).toContain('data-testid="indicator-legend-mute-all-btn"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain("1/2");
+
+    const allMutedHtml = renderToString(
+      <I18nProvider locale="vi">
+        <ChartIndicatorLegend
+          indicators={{ ...DEFAULT_INDICATORS, pp: true }}
+          onIndicatorsChange={() => {}}
+          muted={{ htf: true, pp: true }}
+          onMutedChange={() => {}}
+          params={DEFAULT_INDICATOR_PARAMS}
+          onParamsChange={() => {}}
+          collapsed={true}
+          onCollapsedChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    expect(allMutedHtml).toContain("0/2");
+    expect(allMutedHtml).toContain('data-testid="indicator-legend-mute-all-btn"');
+    expect(allMutedHtml).toContain('aria-pressed="true"');
+    expect(allMutedHtml).toContain("Hiện lại toàn bộ chỉ báo");
   });
 
   it("uses PanelUI transitions, motion/react, semantic tokens, and suppresses green focus rings and header indicator dropdown", () => {
@@ -123,6 +146,7 @@ describe("ChartIndicatorLegend", () => {
 
     expect(withSlotHtml).toContain('data-testid="extra-slot"');
     expect(withSlotHtml).not.toContain('data-testid="indicator-legend-collapse-btn"');
+    expect(withSlotHtml).not.toContain('data-testid="indicator-legend-mute-all-btn"');
     expect(withSlotHtml).not.toContain('data-testid="indicator-legend-add-btn"');
     expect(withSlotHtml).not.toContain("Indicators");
   });

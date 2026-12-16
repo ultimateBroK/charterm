@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   BracesIcon,
@@ -196,6 +196,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const [copiedJson, setCopiedJson] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const prevMutedBeforeMuteAllRef = useRef<IndicatorMutedMap | null>(null);
 
   const activeItems = useMemo(
     () => ACTIVE_INDICATOR_META_LIST.filter((item) => Boolean(indicators[item.key])),
@@ -205,6 +206,58 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     () => ACTIVE_INDICATOR_META_LIST.filter((item) => !indicators[item.key]),
     [indicators],
   );
+
+  const activeCount = activeItems.length;
+  const visibleCount = activeItems.filter((item) => !muted[item.key]).length;
+  const allMuted = activeCount > 0 && visibleCount === 0;
+
+  const handleToggleMuteAll = useCallback(() => {
+    if (activeItems.length === 0) return;
+    if (visibleCount === 0) {
+      const prev = prevMutedBeforeMuteAllRef.current;
+      prevMutedBeforeMuteAllRef.current = null;
+      if (prev && activeItems.some((item) => !prev[item.key])) {
+        onMutedChange({ ...prev });
+        return;
+      }
+      const nextMuted: IndicatorMutedMap = { ...muted };
+      for (const item of activeItems) {
+        delete nextMuted[item.key];
+      }
+      onMutedChange(nextMuted);
+      return;
+    }
+
+    prevMutedBeforeMuteAllRef.current = { ...muted };
+    const nextMuted: IndicatorMutedMap = { ...muted };
+    for (const item of activeItems) {
+      nextMuted[item.key] = true;
+    }
+    onMutedChange(nextMuted);
+  }, [activeItems, muted, onMutedChange, visibleCount]);
+
+  // Global Alt+V shortcut to quickly hide/restore all active indicators
+  useEffect(() => {
+    if (activeCount === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || !e.altKey) return;
+      if (e.key.toLowerCase() !== "v") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      handleToggleMuteAll();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeCount, handleToggleMuteAll]);
 
   // Close floating config window on Escape
   useEffect(() => {
@@ -227,6 +280,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   };
 
   const handleToggleMuted = (key: IndicatorKey) => {
+    prevMutedBeforeMuteAllRef.current = null;
     const nextMuted: IndicatorMutedMap = { ...muted };
     if (nextMuted[key]) {
       delete nextMuted[key];
@@ -289,8 +343,6 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     }
   };
 
-  const activeCount = activeItems.length;
-  const visibleCount = activeItems.filter((item) => !muted[item.key]).length;
   const selectedMeta = INDICATOR_META[configKey];
   const selectedTitle = getLegendRowLabel(configKey, params, isVi);
   const selectedColor = getEffectiveAccentColor(configKey, params);
@@ -608,7 +660,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   : "Collapse indicator legend"
             }
             className={cn(
-              "relative overflow-hidden h-5 px-1 rounded-md gap-1 text-[9.5px] font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
+              "relative overflow-hidden h-5 px-1 rounded-md gap-1 text-micro font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
               FROSTED_POPOVER_SURFACE,
               "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
               collapsed ? "px-1.5" : "w-5 justify-center",
@@ -625,9 +677,61 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               className="relative z-10 size-3 text-muted-foreground"
             />
             {collapsed && (
-              <span className="relative z-10 text-[9.5px] font-semibold text-foreground">
+              <span
+                className={cn(
+                  "relative z-10 text-micro font-semibold",
+                  allMuted ? "text-warn" : "text-foreground",
+                )}
+              >
                 {visibleCount}/{activeCount}
               </span>
+            )}
+          </Button>
+
+          {/* Quick Hide / Show All Indicators toggle (Alt+V) */}
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            data-testid="indicator-legend-mute-all-btn"
+            aria-pressed={allMuted}
+            onClick={handleToggleMuteAll}
+            title={
+              allMuted
+                ? isVi
+                  ? "Hiện lại toàn bộ chỉ báo (Alt+V)"
+                  : "Show all indicators (Alt+V)"
+                : isVi
+                  ? "Ẩn nhanh toàn bộ chỉ báo (Alt+V)"
+                  : "Hide all indicators (Alt+V)"
+            }
+            aria-label={
+              allMuted
+                ? isVi
+                  ? "Hiện lại toàn bộ chỉ báo"
+                  : "Show all indicators"
+                : isVi
+                  ? "Ẩn nhanh toàn bộ chỉ báo"
+                  : "Hide all indicators"
+            }
+            className={cn(
+              "relative overflow-hidden h-5 w-5 p-0 rounded-md justify-center font-mono transition-colors duration-150 focus-visible:ring-0",
+              FROSTED_POPOVER_SURFACE,
+              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              allMuted
+                ? "text-warn border-warn/45 bg-warn/12 hover:text-warn"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+            />
+            {allMuted ? (
+              <EyeOffIcon className="relative z-10 size-3" />
+            ) : (
+              <EyeIcon className="relative z-10 size-3" />
             )}
           </Button>
 
@@ -651,7 +755,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         data-testid="indicator-legend-add-btn"
                         title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
                         className={cn(
-                          "relative overflow-hidden h-5 px-1.5 rounded-md gap-1 text-[9.5px] font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                          "relative overflow-hidden h-5 px-1.5 rounded-md gap-1 text-micro font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
                           FROSTED_POPOVER_SURFACE,
                           "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                         )}
@@ -2038,6 +2142,13 @@ function IndicatorParamInputs({
             checked={params.breaks.showLabels}
             onCheckedChange={(showLabels) =>
               onParamsChange({ ...params, breaks: { ...params.breaks, showLabels } })
+            }
+          />
+          <ToggleRow
+            label={isVi ? "Đường kẻ hết phiên / sang ngày mới" : "Session & Day Break Lines"}
+            checked={params.breaks.showSessionBreaks}
+            onCheckedChange={(showSessionBreaks) =>
+              onParamsChange({ ...params, breaks: { ...params.breaks, showSessionBreaks } })
             }
           />
           <ToggleRow
