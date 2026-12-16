@@ -288,7 +288,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         : undefined
                     }
                   >
-                    <span className="font-semibold text-foreground text-[11px]">
+                    <span className="font-semibold text-foreground text-micro">
                       <RollingNumber
                         value={val}
                         format={{
@@ -301,7 +301,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       />
                     </span>
                     {(margin > 0 || lev > 0) && (
-                      <span className="text-[10px] text-muted-foreground/80">
+                      <span className="text-micro text-muted-foreground/80">
                         {margin > 0 ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)}` : ""}
                         {margin > 0 && lev > 0 ? " · " : ""}
                         {lev > 0 ? `${lev}x` : ""}
@@ -322,7 +322,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         cell: (pos) => {
           const dec = getPositionDecimals(pos.symbol, pos.openPrice);
           return (
-            <span className="font-mono text-muted-foreground text-[11px] tabular-nums">
+            <span className="font-mono text-muted-foreground text-micro tabular-nums">
               {pos.openPrice.toFixed(dec)}
             </span>
           );
@@ -335,7 +335,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         cell: (pos) => {
           const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
           return (
-            <span className="font-mono font-semibold text-foreground text-[11px] tabular-nums">
+            <span className="font-mono font-semibold text-foreground text-micro tabular-nums">
               <RollingNumber
                 value={pos.currentPrice}
                 format={{
@@ -360,11 +360,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           const { estSlPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estSlPnl: null };
           return (
             <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
-              <span className="text-bear/85 text-[11px]">
+              <span className="text-bear/85 text-micro">
                 {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
               </span>
               {estSlPnl !== null && (
-                <span className={cn("text-[10px]", estSlPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
+                <span className={cn("text-micro", estSlPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
                   {formatEstimatedPnlUsd(estSlPnl)}
                 </span>
               )}
@@ -383,11 +383,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           const { estTpPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estTpPnl: null };
           return (
             <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
-              <span className="text-bull/85 text-[11px]">
+              <span className="text-bull/85 text-micro">
                 {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
               </span>
               {estTpPnl !== null && (
-                <span className={cn("text-[10px]", estTpPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
+                <span className={cn("text-micro", estTpPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
                   {formatEstimatedPnlUsd(estTpPnl)}
                 </span>
               )}
@@ -813,7 +813,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                     <div
                       data-slot="position-exposure-matrix"
-                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-2 sm:gap-y-2.5 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 md:pl-5 text-[11px] sm:text-xs"
+                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-2 sm:gap-y-2.5 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 md:pl-5 text-micro sm:text-xs"
                     >
                       {isPropr && posValue > 0 && (
                         <div
@@ -823,7 +823,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           <div className="font-sans text-muted-foreground">
                             {isVi ? "Giá trị vị thế" : "Position Value"}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                          <div className="mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate">
                             <RollingNumber
                               value={posValue}
                               format={{
@@ -842,7 +842,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           <div className="font-sans text-muted-foreground">
                             {isVi ? "Ký quỹ" : "Margin Used"}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                          <div className="mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate">
                             ${posMargin.toFixed(2)}
                           </div>
                         </div>
@@ -854,7 +854,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           </div>
                           <div
                             className={cn(
-                              "mt-0.5 font-mono text-[11px] sm:text-xs tabular-nums font-semibold truncate",
+                              "mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold truncate",
                               riskAtSl >= 0 ? "text-bull/90" : "text-bear/90",
                             )}
                           >

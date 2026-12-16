@@ -690,6 +690,12 @@ export class ScaleRenderer {
         const badgeColor = isLastBull ? bullBadge : bearBadge;
         const text = formatScaledPrice(lastPrice, decimals, scaleMode, basePrice);
 
+        const textScaleFactor = theme.textScale && theme.textScale > 1 ? theme.textScale : 1;
+        const liveBadgeH = Math.round(18 * textScaleFactor);
+        const liveTop = iy - Math.round(liveBadgeH / 2);
+        const cdBadgeH = Math.round(15 * textScaleFactor);
+        const cdTop = liveTop + liveBadgeH + 1;
+
         if (pulse && pulse.intensity > 0) {
           ctx.save();
           const haloColor =
@@ -702,36 +708,36 @@ export class ScaleRenderer {
           ctx.shadowBlur = Math.round(8 * pulse.intensity);
           ctx.fillStyle = badgeColor;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
+          safeRoundRect(ctx, ipw + 2, liveTop, priceScaleWidth - 4, liveBadgeH, 3);
           ctx.fill();
           ctx.restore();
         } else {
           ctx.fillStyle = badgeColor;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
+          safeRoundRect(ctx, ipw + 2, liveTop, priceScaleWidth - 4, liveBadgeH, 3);
           ctx.fill();
         }
         ctx.fillStyle = getContrastTextColor(badgeColor);
         ctx.font = scaleFontBold;
-        ctx.fillText(text, ipw + 6, iy + 4);
+        ctx.fillText(text, ipw + 6, liveTop + Math.round(liveBadgeH * 0.72));
 
         // Candle Close Countdown Timer Pill directly below price badge
-        if (countdown && y + 26 <= plotHeight) {
+        if (countdown && cdTop + cdBadgeH <= plotHeight) {
           ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.92)" : theme.badgeBg;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 3, iy + 10, priceScaleWidth - 6, 15, 3);
+          safeRoundRect(ctx, ipw + 3, cdTop, priceScaleWidth - 6, cdBadgeH, 3);
           ctx.fill();
 
           ctx.strokeStyle = badgeColor;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 3, iy + 10, priceScaleWidth - 6, 15, 3);
+          safeRoundRect(ctx, ipw + 3, cdTop, priceScaleWidth - 6, cdBadgeH, 3);
           ctx.stroke();
 
           ctx.fillStyle = isDark ? "#e2e8f0" : theme.badgeText;
           ctx.font = scaleFontSm;
           ctx.textAlign = "center";
-          ctx.fillText(countdown, Math.round(ipw + priceScaleWidth / 2), iy + 21);
+          ctx.fillText(countdown, Math.round(ipw + priceScaleWidth / 2), cdTop + Math.round(cdBadgeH * 0.74));
           ctx.textAlign = "left";
         }
       }

@@ -353,7 +353,7 @@ function ContextRailImpl({
 
   const statusLedClass =
     risk?.overallStatus === "danger"
-      ? "bg-bear animate-pulse"
+      ? "bg-bear"
       : risk?.overallStatus === "warning"
         ? "bg-warn"
         : risk?.overallStatus === "safe"
@@ -374,8 +374,8 @@ function ContextRailImpl({
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Master Flight Deck Header Bezel */}
-      <div className="flex items-center justify-between gap-2 h-9 px-2.5 border-b border-border-subtle shrink-0 bg-background/40">
-        <div className="flex items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-[11px] uppercase tracking-wide">
+      <div className="flex items-center justify-between gap-1.5 h-9 px-2.5 border-b border-border-subtle shrink-0 bg-background/40">
+        <div className="flex flex-1 items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-micro uppercase">
           <span
             className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
             aria-hidden="true"
@@ -386,7 +386,7 @@ function ContextRailImpl({
               isProprAccount && !isProprSpace ? "text-bull" : "text-primary",
             )}
           />
-          <div className="relative overflow-hidden min-w-0 h-4 flex items-center">
+          <div className="relative flex-1 overflow-hidden min-w-0 h-4 flex items-center">
             <span
               aria-hidden={isProprSpace}
               style={{
@@ -428,7 +428,7 @@ function ContextRailImpl({
               aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
               data-slot="cockpit-space-toggle"
               onKeyDown={handleSpaceTabKeyDown}
-              className="relative grid grid-cols-2 items-center h-[26px] w-[126px] p-[2px] rounded-lg bg-background/80 border border-border/80 select-none overflow-hidden shrink-0"
+              className="relative grid grid-cols-2 items-center h-[1.625rem] min-w-[6.75rem] w-auto p-[2px] rounded-lg bg-background/80 border border-border/80 select-none overflow-hidden shrink-0"
             >
               {/* GPU-composited sliding selector pill */}
               <span
@@ -442,8 +442,8 @@ function ContextRailImpl({
                   "pointer-events-none absolute inset-y-[2px] left-[2px] w-[calc(50%-2px)] rounded-[6px] overflow-hidden",
                   "transition-[transform,border-color,box-shadow] duration-[280ms] ease-[cubic-bezier(0.22,1.14,0.36,1)] motion-reduce:transition-none",
                   isProprSpace
-                    ? "bg-card border border-primary/50 shadow-[0_0_12px_-4px_var(--primary)]"
-                    : "bg-card border border-bull/45 shadow-[0_0_12px_-4px_var(--bull)]",
+                    ? "bg-card border border-primary/50"
+                    : "bg-card border border-bull/45",
                 )}
               >
                 <span
@@ -462,7 +462,7 @@ function ContextRailImpl({
                 onClick={() => handleSpaceChange("cockpit")}
                 title={isVi ? "Tổng quan Telemetry Cockpit" : "Telemetry Cockpit Overview"}
                 className={cn(
-                  "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-[10px] leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
+                  "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-micro leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
                   "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
                   !isProprSpace
                     ? "font-semibold text-bull"
@@ -480,7 +480,7 @@ function ContextRailImpl({
                 onClick={() => handleSpaceChange("propr")}
                 title={isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space"}
                 className={cn(
-                  "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-[10px] leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
+                  "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-micro leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
                   "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
                   isProprSpace
                     ? "font-semibold text-primary"

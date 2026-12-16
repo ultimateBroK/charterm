@@ -251,19 +251,19 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
     ];
 
   return (
-    <section className="flex flex-col gap-2 p-2.5 text-card-foreground">
+    <section className="flex flex-col gap-1.5 p-2 text-card-foreground">
       {/* Avionics Bay 01 Header — index chip + title + broker inline + LIVE + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between gap-1.5 text-micro text-muted-foreground font-semibold min-h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
+          <span className="font-mono text-micro font-bold px-1 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
             01
           </span>
           <WalletIcon className="size-3.5 text-primary shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">
+          <span className="uppercase tracking-wide whitespace-nowrap">
             {isVi ? "Tài Khoản" : "Account"}
           </span>
           <span
-            className="normal-case font-normal text-[11px] text-muted-foreground/85 truncate"
+            className="normal-case font-normal text-micro text-muted-foreground/85 truncate"
             title={brokerName}
           >
             · {brokerName}
@@ -328,13 +328,13 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
       </div>
 
       {/* Primary Machined Equity Readout Well */}
-      <div className="rounded-xl border border-border bg-background/70 p-2.5 flex flex-col gap-2">
+      <div className="rounded-lg border border-border-subtle bg-background/55 p-2 flex flex-col gap-1.5">
         <div className="flex items-end justify-between gap-2">
           <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground leading-none whitespace-nowrap">
+            <span className="text-micro font-medium text-muted-foreground leading-none whitespace-nowrap">
               {isVi ? "Vốn thực" : "Equity"}
             </span>
-            <span className="text-[24px] leading-none font-bold font-mono tracking-tight text-foreground tabular-nums whitespace-nowrap">
+            <span className="text-kpi-hero leading-none font-bold font-mono tracking-tight text-foreground tabular-nums whitespace-nowrap">
               <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
             </span>
           </div>
@@ -355,7 +355,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             }
           >
             {floating !== 0 && (
-              <span className="text-[9px] leading-none" aria-hidden="true">
+              <span className="text-micro leading-none" aria-hidden="true">
                 {floating > 0 ? "▲" : "▼"}
               </span>
             )}
@@ -363,7 +363,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               value={floating}
               format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
             />
-            <span className="text-[11px] opacity-85">
+            <span className="text-micro opacity-85">
               {Math.abs(floatingPct) < 0.05 ? (
                 "(0.0%)"
               ) : (
@@ -386,7 +386,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         </div>
 
         {/* Integrated Prop Firm & Phase Console */}
-        <div className="flex flex-col gap-1.5 pt-2 border-t border-border-subtle">
+        <div className="flex flex-col gap-1 pt-1.5 border-t border-border-subtle">
           <div className="flex items-center justify-between gap-2">
             <span
               className="font-semibold text-foreground text-xs leading-tight"
@@ -401,7 +401,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
 
           {!isProprAccount && (
             <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle/70">
-              <span className="text-[11px] uppercase font-semibold text-muted-foreground tracking-wider shrink-0">
+              <span className="text-micro font-semibold text-muted-foreground shrink-0">
                 {isVi ? "Chuyển Phase:" : "Phase:"}
               </span>
               <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
@@ -417,7 +417,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                       onClick={() => handleSwitchPhase(p.id)}
                       title={p.tooltip}
                       className={cn(
-                        "h-5.5 px-2 text-[11px] font-semibold whitespace-nowrap",
+                        "h-5.5 px-2 text-micro font-semibold whitespace-nowrap",
                         isActive
                           ? p.id === "phase1"
                             ? "text-info"
@@ -439,12 +439,12 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-2">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-1.5">
           {/* Compact Recessed 2x2 Hairline Ledger — stacked label/value so VN labels + 6-figure balances never clip */}
           <div className="grid grid-cols-2 rounded-lg bg-muted/20 border border-border-subtle divide-x divide-border-subtle text-xs">
             <div className="flex flex-col divide-y divide-border-subtle min-w-0">
               <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
+                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
                   {isVi ? "Số dư (Balance)" : "Balance"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
@@ -452,7 +452,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
+                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
                   {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
@@ -463,7 +463,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
 
             <div className="flex flex-col divide-y divide-border-subtle min-w-0">
               <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
+                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
                   {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
@@ -471,7 +471,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
+                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
                   {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
                 </span>
                 <span
@@ -518,7 +518,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
 
           {/* Avionics Segmented Linear Margin Load Gauge */}
           <div className="flex flex-col gap-1 px-2 py-1.5 rounded-lg bg-muted/20 border border-border-subtle">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-micro">
               <span className="text-muted-foreground font-medium whitespace-nowrap">
                 {isVi ? "Sử dụng ký quỹ:" : "Margin Util:"}
               </span>
@@ -531,7 +531,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 </span>
                 <span
                   className={cn(
-                    "text-[11px] font-medium",
+                    "text-micro font-medium",
                     marginUtilPct < 30
                       ? "text-bull"
                       : marginUtilPct < 70
@@ -561,7 +561,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               orientation="horizontal"
               length={280}
               padding={{ top: 7, right: 4, bottom: 7, left: 4 }}
-              className="w-full h-4"
+              className="w-full h-3.5"
               aria-label={isVi ? "Mức sử dụng ký quỹ" : "Margin utilization"}
             >
               <GaugeTickFill

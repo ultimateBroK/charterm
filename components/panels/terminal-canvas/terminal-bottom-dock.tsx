@@ -384,7 +384,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               >
                 {displaySym}
               </button>
-              <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-1.5 text-micro font-normal text-muted-foreground">
                 {ord.base}
               </span>
             </div>
@@ -403,7 +403,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               <Badge
                 variant={isBuyOrd ? "success" : "destructive"}
                 size="sm"
-                className="mr-1.5 h-4 px-1 text-[10px] font-mono font-bold uppercase"
+                className="mr-1.5 h-4 px-1 text-micro font-mono font-bold uppercase"
               >
                 {ord.side}
               </Badge>
@@ -446,7 +446,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               {ord.timeInForce}
             </span>
             {ord.reduceOnly && (
-              <Badge variant="outline" size="sm" className="ml-1.5 h-4 px-1 text-[9px]">
+              <Badge variant="outline" size="sm" className="ml-1.5 h-4 px-1 text-micro">
                 Reduce
               </Badge>
             )}
@@ -780,7 +780,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       onClick={() => setHistoryOutcomeFilter("all")}
                       title={isVi ? "Xóa lọc kết quả" : "Clear outcome filter"}
                       className={cn(
-                        "h-5 px-1.5 gap-1 text-[10px] font-semibold rounded-[5px]",
+                        "h-5 px-1.5 gap-1 text-micro font-semibold rounded-[5px]",
                         historyOutcomeFilter === "win" ? "text-bull border-bull/35" : "text-bear border-bear/35",
                       )}
                     >
@@ -1219,7 +1219,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <span className="hidden min-[440px]:inline leading-none">
                     {isVi ? "Mở dock" : "Expand"}
                   </span>
-                  <kbd className="hidden md:inline-flex items-center rounded border border-border/70 bg-background/60 px-1 py-px font-mono text-[9px] leading-none text-muted-foreground">
+                  <kbd className="hidden md:inline-flex items-center rounded border border-border/70 bg-background/60 px-1 py-px font-mono text-micro leading-none text-muted-foreground">
                     ⌘M
                   </kbd>
                 </>
@@ -1460,7 +1460,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           aria-pressed={active}
                           onClick={() => setHistoryOutcomeFilter(opt.id)}
                           className={cn(
-                            "h-full px-1.5 text-[10px] font-medium rounded-[4px]!",
+                            "h-full px-1.5 text-micro font-medium rounded-[4px]!",
                             active && "bg-muted/80 font-semibold",
                             active && opt.id === "win" && "text-bull",
                             active && opt.id === "loss" && "text-bear",
@@ -1997,7 +1997,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           </>
                         )}
                       </div>
-                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums text-right shrink-0">
+                      <span className="font-mono text-micro text-muted-foreground tabular-nums text-right shrink-0">
                         {createdStr}
                       </span>
                     </div>
@@ -2201,7 +2201,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       {group.date}
                     </span>
                     <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
-                    <span className="font-mono tabular-nums text-[10px] text-muted-foreground/75">
+                    <span className="font-mono tabular-nums text-micro text-muted-foreground/75">
                       {group.totalCount}
                     </span>
                   </div>
@@ -2229,7 +2229,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                                 totalMinutes={minutesUntil}
                                 locale={locale}
                                 prefix={isVi ? "Còn " : "in "}
-                                className="px-1 py-0.5 rounded-[4px] border border-primary/25 bg-primary/10 font-mono tabular-nums text-[9.5px] font-semibold text-primary leading-none"
+                                className="px-1 py-0.5 rounded-[4px] border border-primary/25 bg-primary/10 font-mono tabular-nums text-micro font-semibold text-primary leading-none"
                               />
                             )}
                           </div>
@@ -2258,7 +2258,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                                     <Badge
                                       variant={badgeVariant}
                                       size="sm"
-                                      className="text-[10px] font-mono font-bold uppercase shrink-0"
+                                      className="text-micro font-mono font-bold uppercase shrink-0"
                                     >
                                       {ev.currency}
                                     </Badge>

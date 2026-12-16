@@ -147,8 +147,14 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
   const cockpitDoorRef = useRef<HTMLDivElement>(null);
   const cockpitSettleTimerRef = useRef<number | null>(null);
 
-  const getCockpitExpandedWidth = () =>
-    typeof window !== "undefined" && window.innerWidth >= 1536 ? 366 : 342;
+  const getCockpitExpandedWidth = () => {
+    const isWide = typeof window !== "undefined" && window.innerWidth >= 1536;
+    const remPx =
+      typeof document !== "undefined"
+        ? parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 17
+        : 17;
+    return Math.round((isWide ? 23 : 21.5) * remPx);
+  };
 
   const setMiddleRowAnimating = useCallback(
     (animating: boolean) => {
@@ -320,7 +326,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-0.5 pr-1 [contain:layout_style]",
         hasToggledSidebar &&
           "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-        !isSidebarCollapsed ? "w-[342px] 2xl:w-[366px]" : "w-[42px]",
+        !isSidebarCollapsed ? "w-[21.5rem] 2xl:w-[23rem]" : "w-[42px]",
       )}
     >
       {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
@@ -349,7 +355,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
             className={cn(
               "size-1.5 rounded-full",
               risk?.overallStatus === "danger"
-                ? "bg-bear animate-pulse"
+                ? "bg-bear"
                 : risk?.overallStatus === "warning"
                   ? "bg-warn"
                   : "bg-bull",
@@ -359,13 +365,13 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
 
         {/* Middle Vertical Text Label */}
         <div className="flex flex-col items-center gap-2 my-auto">
-          <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+          <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-micro font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
             {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
           </span>
           {risk?.config?.phase ? (
             <span
               className={cn(
-                "[writing-mode:vertical-rl] rotate-180 text-[10px] font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
+                "[writing-mode:vertical-rl] rotate-180 text-micro font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
                 risk.config.phase === "phase1"
                   ? "text-info bg-info/15 border-info/30"
                   : risk.config.phase === "phase2"
@@ -396,7 +402,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           {risk?.daily ? (
             <span
               className={cn(
-                "[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold px-1 py-0.5 rounded border leading-none tabular-nums whitespace-nowrap",
+                "[writing-mode:vertical-rl] rotate-180 text-micro font-mono font-bold px-1 py-0.5 rounded border leading-none tabular-nums whitespace-nowrap",
                 risk.daily.bufferPercent >= 60
                   ? "text-bull bg-bull/12 border-bull/30"
                   : risk.daily.bufferPercent >= 30
@@ -409,7 +415,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
             </span>
           ) : null}
           {risk?.accountAgeDays ? (
-            <span className="[writing-mode:vertical-rl] rotate-180 text-[10px] font-mono font-bold text-primary whitespace-nowrap">
+            <span className="[writing-mode:vertical-rl] rotate-180 text-micro font-mono font-bold text-primary whitespace-nowrap">
               {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
             </span>
           ) : null}
@@ -439,7 +445,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         aria-hidden={cockpitPhase === "closed" || undefined}
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
-          "absolute inset-y-0.5 left-0.5 z-20 w-[336px] 2xl:w-[360px]",
+          "absolute inset-y-0.5 left-0.5 z-20 w-[21.125rem] 2xl:w-[22.625rem]",
           cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
@@ -771,7 +777,7 @@ export function DeskShell({
             detached={false}
             showClose={false}
             blur={false}
-            className="p-0 w-[min(92vw,360px)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none overflow-hidden"
+            className="p-0 w-[min(92vw,23rem)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none overflow-hidden"
           >
             <Sheet.Title className="sr-only">
               {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}

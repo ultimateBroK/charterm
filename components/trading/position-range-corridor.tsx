@@ -209,7 +209,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
         data-compact="true"
         className={cn("flex flex-col gap-1 min-w-[112px] max-w-[152px]", className)}
       >
-        <div className="flex items-center justify-between gap-1.5 font-mono text-[10px] tabular-nums leading-none">
+        <div className="flex items-center justify-between gap-1.5 font-mono text-micro tabular-nums leading-none">
           {rLabel ? (
             <span
               className={cn(
@@ -306,7 +306,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
         ) : (
           <div className="relative h-4 flex items-center">
             <div className="h-[3px] w-full rounded-full bg-border/45" />
-            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-[10px] text-muted-foreground/70 tracking-wider">
+            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground/70 tracking-wider">
               {unbracketedText}
             </span>
           </div>
@@ -377,14 +377,14 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       {rLabel}
     </span>
   ) : (
-    <span className="px-1.5 py-0.5 rounded-[4px] border border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
+    <span className="px-1.5 py-0.5 rounded-[4px] border border-border/50 bg-muted/20 text-micro text-muted-foreground">
       {noSlText}
     </span>
   );
 
   const rrMetricNode =
     m.plannedRr !== null ? (
-      <span className="text-[10.5px] text-muted-foreground/80">
+      <span className="text-micro text-muted-foreground/80">
         {fullLabels ? (isVi ? "Tỷ lệ " : "Ratio ") : ""}1:{m.plannedRr.toFixed(1)}
       </span>
     ) : null;
@@ -403,7 +403,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       {tpLabel}
     </span>
   ) : (
-    <span className="text-[10px] text-muted-foreground/70">
+    <span className="text-micro text-muted-foreground/70">
       {openTpText}
     </span>
   );
@@ -414,7 +414,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       className={cn("flex flex-col gap-1 min-w-0 w-full select-none", className)}
     >
       {/* Top Telemetry Row: Lead Left | R-Multiple + Ratio + TP Progress Right */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10.5px] tabular-nums leading-none">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-micro tabular-nums leading-none">
         {headerLead ? (
           <>
             <div className="flex items-center gap-2 flex-wrap min-w-0">{headerLead}</div>
@@ -446,14 +446,14 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       ) : (
         <div className="relative h-3 flex items-center">
           <div className="h-[3px] w-full rounded-full bg-border/45" />
-          <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-[9.5px] text-muted-foreground/70 tracking-wider">
+          <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground/70 tracking-wider">
             {unbracketedText}
           </span>
         </div>
       )}
 
       {/* Bottom Anchor Prices + Estimated PnL + Distance: SL left | TP right */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10.5px] tabular-nums leading-none">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-micro tabular-nums leading-none">
         <span
           className="inline-flex items-center gap-1 text-muted-foreground/80 min-w-0"
           title={
@@ -462,7 +462,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               : undefined
           }
         >
-          <span className="text-[10px] tracking-wide text-bear/80">{slText}</span>
+          <span className="text-micro tracking-wide text-bear/80">{slText}</span>
           <span className={cn("font-medium", m.hasSl ? "text-bear/95" : "text-muted-foreground/50")}>
             {formatPx(position.sl)}
           </span>
@@ -488,7 +488,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               : undefined
           }
         >
-          <span className="text-[10px] tracking-wide text-bull/80">{tpText}</span>
+          <span className="text-micro tracking-wide text-bull/80">{tpText}</span>
           <span className={cn("font-medium", m.hasTp ? "text-bull/95" : "text-muted-foreground/50")}>
             {formatPx(position.tp)}
           </span>

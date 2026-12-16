@@ -247,7 +247,7 @@ export const StatusBar = memo(function StatusBar({
         }
       }}
       className={cn(
-        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-[11px] leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2 sm:px-2.5 border-t border-border-subtle/80 bg-background shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         className,
       )}
     >
@@ -273,13 +273,13 @@ export const StatusBar = memo(function StatusBar({
                   ? "Chưa kết nối"
                   : "Disconnected"
             }
-            className="bg-transparent border-transparent px-0 h-auto rounded-none text-[11px] font-medium gap-1.5 shrink-0"
+            className="bg-transparent border-transparent px-0 h-auto rounded-none text-micro font-medium gap-1.5 shrink-0"
           >
             {isConnected ? (
               pingMs !== undefined ? (
                 <span
                   className={cn(
-                    "inline-flex items-baseline font-mono tabular-nums text-[11px]",
+                    "inline-flex items-baseline font-mono tabular-nums text-micro",
                     isProprProvider
                       ? pingMs < 300
                         ? "text-muted-foreground/85"
@@ -297,7 +297,7 @@ export const StatusBar = memo(function StatusBar({
                   <span>ms</span>
                 </span>
               ) : (
-                <span className="font-mono text-[11px] text-muted-foreground/85">--ms</span>
+                <span className="font-mono text-micro text-muted-foreground/85">--ms</span>
               )
             ) : (
               <span>{isVi ? "Chưa kết nối" : "Disconnected"}</span>

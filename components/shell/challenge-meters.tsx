@@ -204,18 +204,20 @@ export const ChallengeMeters = memo(function ChallengeMeters({
   return (
     <section
       className={cn(
-        "flex flex-col gap-2 p-2.5 text-card-foreground",
+        "flex flex-col gap-1.5 p-2 text-card-foreground",
         className
       )}
     >
-      {/* Avionics Bay 02 Header — index chip + title + phase + age + status + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
+      {/* Avionics Bay 02 Header — index chip + title + phase + status + chevron */}
+      <div className="flex items-center justify-between gap-1.5 text-micro text-muted-foreground font-semibold min-h-5">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          <span className="font-mono text-micro font-bold px-1 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
             02
           </span>
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
+          <span className="uppercase tracking-wide truncate" title={isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}>
+            {isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}
+          </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <Badge
@@ -226,17 +228,6 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           >
             {phaseBadge.shortLabel}
           </Badge>
-          {risk.accountAgeDays > 0 && (
-            <Badge
-              variant="outline"
-              size="sm"
-              className="font-semibold text-muted-foreground whitespace-nowrap"
-              title={risk.firstTradeDate ? (isVi ? `Hoạt động ${risk.accountAgeDays} ngày (kể từ lệnh đầu: ${risk.firstTradeDate})` : `Active for ${risk.accountAgeDays} days (first trade: ${risk.firstTradeDate})`) : undefined}
-            >
-              <span className="font-mono tabular-nums">{risk.accountAgeDays}</span>
-              {isVi ? " ngày" : "d"}
-            </Badge>
-          )}
           <Badge
             variant={
               risk.overallStatus === "safe"
@@ -270,19 +261,19 @@ export const ChallengeMeters = memo(function ChallengeMeters({
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-2">
-          {/* Compact Model & Target Mission Strip — zero truncation */}
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 py-1.5 rounded-lg bg-background/60 border border-border-subtle text-xs">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-1.5">
+          {/* Flat Model & Target Strip — zero extra card border */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-0.5 text-caption">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-semibold text-foreground whitespace-nowrap" title={modelDisplayName}>
+              <span className="font-semibold text-foreground truncate" title={modelDisplayName}>
                 {modelDisplayName}
               </span>
               <span className="text-muted-foreground/60">·</span>
-              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+              <span className="text-micro text-muted-foreground whitespace-nowrap">
                 {phaseBadge.label}
               </span>
             </div>
-            <div className="flex items-center gap-1 text-[11px] shrink-0">
+            <div className="flex items-center gap-1 text-micro shrink-0">
               {isFunded ? (
                 <span className="text-bull font-bold whitespace-nowrap">
                   {isVi ? "Không áp target" : "No Target"}
@@ -312,9 +303,9 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
             return (
-              <div className="p-2.5 rounded-xl bg-background/70 border border-border grid grid-cols-[136px_minmax(0,1fr)] items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-background/55 border border-border-subtle grid grid-cols-[minmax(7.5rem,42%)_minmax(0,1fr)] items-center gap-2">
                 {/* Left: 230° Calibrated Precision Dial */}
-                <div className="w-[136px] h-[104px] relative flex items-center justify-center shrink-0">
+                <div className="w-full max-w-[8rem] h-[5.75rem] relative flex items-center justify-center shrink-0">
                   <Gauge
                     value={isFunded ? (risk.profitTarget.currentProfit >= 0 ? 100 : 0) : targetPct}
                     min={0}
@@ -421,8 +412,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                       className={cn("rounded-lg px-2.5 py-1.5", FROSTED_TOOLTIP_SURFACE)}
                     >
                       {() => (
-                        <div className="flex flex-col gap-0.5 text-[11px]">
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <div className="flex flex-col gap-0.5 text-micro">
+                          <span className="text-micro font-semibold text-muted-foreground">
                             {isFunded
                               ? (isVi ? "Lợi nhuận ròng" : "Net P&L")
                               : (isVi ? "Mục tiêu lợi nhuận" : "Profit Target")}
@@ -440,9 +431,9 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
                 {/* Right: Crisp HTML Telemetry Stack — zero SVG text squishing */}
                 <div className="flex flex-col gap-1.5 min-w-0">
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  <div className="flex items-center gap-1 text-micro font-semibold text-muted-foreground">
                     <TargetIcon className="size-3 text-primary shrink-0" />
-                    <span className="whitespace-nowrap">
+                    <span className="truncate">
                       {isFunded
                         ? (isVi ? "Lợi Nhuận Ròng" : "Net Profit & Loss")
                         : (isVi ? "Mục Tiêu" : "Profit Target")}
@@ -452,7 +443,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   <div
                     className={cn(
                       "font-medium text-muted-foreground leading-tight",
-                      isFunded ? "text-xs" : "text-[11px] font-mono tabular-nums whitespace-nowrap"
+                      isFunded ? "text-xs" : "text-micro font-mono tabular-nums whitespace-nowrap"
                     )}
                   >
                     {progressRatioLabel}
@@ -460,7 +451,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
                   <div className="flex flex-col gap-1 pt-1.5 border-t border-border-subtle text-xs">
                     <div className="flex items-center justify-between gap-1 min-w-0">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-normal truncate">
+                      <span className="text-micro text-muted-foreground truncate">
                         {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
                       </span>
                       <span
@@ -483,7 +474,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     </div>
 
                     <div className="flex items-center justify-between gap-1 min-w-0">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-normal truncate">
+                      <span className="text-micro text-muted-foreground truncate">
                         {isFunded ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
                       </span>
                       <span
@@ -514,10 +505,10 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           })()}
 
           {/* 2. Twin Risk Shield Avionics Pods: Khiên Ngày & Khiên Tổng */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             {/* Dial 3A: Khiên Ngày */}
-            <div className="p-2 rounded-xl bg-background/65 border border-border-subtle flex flex-col items-center min-w-0">
-              <div className="w-[114px] h-[86px] relative flex items-center justify-center">
+            <div className="p-2 rounded-lg bg-background/55 border border-border-subtle flex flex-col items-center min-w-0">
+              <div className="w-full max-w-[6.75rem] h-[4.875rem] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
                   min={0}
@@ -579,8 +570,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     className={cn("rounded-lg px-2.5 py-1.5", FROSTED_TOOLTIP_SURFACE)}
                   >
                     {() => (
-                      <div className="flex flex-col gap-0.5 text-[11px]">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <div className="flex flex-col gap-0.5 text-micro">
+                        <span className="text-micro font-semibold text-muted-foreground">
                           {isVi ? "Khiên Ngày" : "Daily Shield"}
                         </span>
                         <span className="font-semibold">
@@ -589,7 +580,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                             {`${fmtMoney(risk.daily.bufferRemaining)} (${Math.round(dailyBufferPct)}%)`}
                           </span>
                         </span>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-micro text-muted-foreground">
                           {isVi ? "Sàn vi phạm: " : "Floor: "}
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.daily.breachThresholdLevel)}
@@ -604,11 +595,11 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   </GaugeTooltip>
                 </Gauge>
               </div>
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+              <span className="text-micro font-semibold text-muted-foreground whitespace-nowrap">
                 {isVi ? "Khiên Ngày" : "Daily Shield"}
               </span>
               <div className="flex items-center justify-center gap-1 text-xs mt-0.5 max-w-full min-w-0 whitespace-nowrap">
-                <span className="text-muted-foreground text-[11px] shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
+                <span className="text-muted-foreground text-micro shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
                 <span className="font-mono font-bold text-foreground tabular-nums whitespace-nowrap shrink-0">
                   <RollingNumber
                     value={Math.abs(risk.daily.bufferRemaining)}
@@ -652,7 +643,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 </Badge>
               )}
 
-              <div className="text-[11px] w-full flex flex-col gap-1 pt-1.5 mt-1.5 border-t border-border-subtle">
+              <div className="text-micro w-full flex flex-col gap-1 pt-1.5 mt-1.5 border-t border-border-subtle">
                 <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
                   <span className="truncate">{isVi ? "Hạn mức:" : "Limit:"}</span>
                   <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
@@ -694,8 +685,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div className="p-2 rounded-xl bg-background/65 border border-border-subtle flex flex-col items-center min-w-0">
-              <div className="w-[114px] h-[86px] relative flex items-center justify-center">
+            <div className="p-2 rounded-lg bg-background/55 border border-border-subtle flex flex-col items-center min-w-0">
+              <div className="w-full max-w-[6.75rem] h-[4.875rem] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}
                   min={0}
@@ -757,8 +748,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     className={cn("rounded-lg px-2.5 py-1.5", FROSTED_TOOLTIP_SURFACE)}
                   >
                     {() => (
-                      <div className="flex flex-col gap-0.5 text-[11px]">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <div className="flex flex-col gap-0.5 text-micro">
+                        <span className="text-micro font-semibold text-muted-foreground">
                           {isVi ? "Khiên Tổng" : "Max DD Shield"}
                         </span>
                         <span className="font-semibold">
@@ -767,7 +758,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                             {`${fmtMoney(risk.maxDrawdown.bufferRemaining)} (${Math.round(maxDdBufferPct)}%)`}
                           </span>
                         </span>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-micro text-muted-foreground">
                           {isVi ? "Sàn vi phạm: " : "Floor: "}
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}
@@ -782,11 +773,11 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   </GaugeTooltip>
                 </Gauge>
               </div>
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+              <span className="text-micro font-semibold text-muted-foreground whitespace-nowrap">
                 {isVi ? "Khiên Tổng" : "Max DD Shield"}
               </span>
               <div className="flex items-center justify-center gap-1 text-xs mt-0.5 max-w-full min-w-0 whitespace-nowrap">
-                <span className="text-muted-foreground text-[11px] shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
+                <span className="text-muted-foreground text-micro shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
                 <span className="font-mono font-bold text-foreground tabular-nums whitespace-nowrap shrink-0">
                   <RollingNumber
                     value={Math.abs(risk.maxDrawdown.bufferRemaining)}
@@ -799,7 +790,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   />
                 </span>
               </div>
-              <div className="text-[11px] w-full flex flex-col gap-1 pt-1.5 mt-auto border-t border-border-subtle">
+              <div className="text-micro w-full flex flex-col gap-1 pt-1.5 mt-auto border-t border-border-subtle">
                 <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
                   <span className="truncate">Max DD:</span>
                   <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
@@ -817,8 +808,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           </div>
 
           {/* 3. Unified Compact Flight Recorder Footer (Account Age + Discipline) */}
-          <div className="rounded-lg bg-muted/20 border border-border-subtle divide-y divide-border-subtle overflow-hidden text-xs font-sans">
-            <div className="px-2 py-1.5 flex items-center justify-between gap-2">
+          <div className="rounded-lg bg-muted/15 border border-border-subtle divide-y divide-border-subtle overflow-hidden text-caption font-sans">
+            <div className="px-2 py-1 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">
                 <CalendarDaysIcon className="size-3.5 text-primary shrink-0" />
                 <span className="whitespace-nowrap">{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>
@@ -835,7 +826,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   )}
                 </span>
                 {risk.firstTradeDate && (
-                  <span className="text-[11px] text-muted-foreground font-normal whitespace-nowrap">
+                  <span className="text-micro text-muted-foreground font-normal whitespace-nowrap">
                     ({isVi ? "từ " : "since "}
                     <span className="font-mono tabular-nums">{risk.firstTradeDate}</span>)
                   </span>
@@ -904,7 +895,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               </div>
             ) : isDailyWarning ? (
               <div
-                className="px-2 py-1.5 flex items-center justify-between gap-2"
+                className="px-2 py-1 flex items-center justify-between gap-2"
                 title={`1R = ${fmtMoney(risk.config.oneRAmount)}`}
               >
                 <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -919,7 +910,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               </div>
             ) : (
               <div
-                className="px-2 py-1.5 flex items-center justify-between gap-2"
+                className="px-2 py-1 flex items-center justify-between gap-2"
                 title={hasDailyLimit ? `1R = ${fmtMoney(risk.config.oneRAmount)}` : undefined}
               >
                 <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -944,7 +935,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               size="sm"
               aria-expanded={showDcaInfo}
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full h-auto px-2 py-1.5 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-xs text-warn hover:not-disabled:text-warn text-left font-sans transition-colors duration-150"
+              className="w-full h-auto px-2 py-1 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-caption text-warn hover:not-disabled:text-warn text-left font-sans transition-colors duration-150"
             >
               <div className="flex items-center gap-1.5 font-semibold min-w-0">
                 <AlertOctagonIcon className="size-3.5 text-warn shrink-0" />

@@ -316,11 +316,11 @@ export function CommandBar({
           aria-expanded={Boolean(commandPaletteOpen)}
           aria-haspopup="dialog"
           className={cn(
-            "group hidden sm:inline-flex items-center gap-2 h-7 min-w-7 pointer-fine:h-6 pointer-fine:min-w-0 px-2.5 xl:w-44 justify-between rounded-full border backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground touch-manipulation",
+            "group hidden sm:inline-flex items-center gap-2 h-7 min-w-7 pointer-fine:h-6 pointer-fine:min-w-0 px-2.5 xl:w-44 justify-between rounded-full border text-muted-foreground touch-manipulation",
             "transition-[color,background-color,border-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             commandPaletteOpen
               ? "border-foreground/30 bg-foreground/[0.12] text-foreground"
-              : cn("border-border/80 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground", FROSTED_GLASS_FILL),
+              : "border-border/80 bg-card/90 hover:not-disabled:border-border-strong hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:text-foreground",
           )}
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
@@ -332,7 +332,7 @@ export function CommandBar({
               )}
               aria-hidden="true"
             />
-            <span className="hidden xl:inline text-[11px] font-sans truncate text-muted-foreground/85 group-hover:text-foreground transition-colors">
+            <span className="hidden xl:inline text-micro font-sans truncate text-muted-foreground/85 group-hover:text-foreground transition-colors">
               {isVi ? "Tìm nhanh…" : "Search…"}
             </span>
           </span>
@@ -347,7 +347,7 @@ export function CommandBar({
         </Button>
 
         {/* 3. Recessed Utility Control Well (AI · Sound · Theme · Settings) */}
-        <div className={cn("inline-flex items-center h-9 md:h-7 pointer-fine:h-6 gap-1 md:gap-0.5 rounded-full border border-border/80 shadow-[var(--btn-frosted-shadow)] px-1 md:p-0.5", FROSTED_GLASS_FILL)}>
+        <div className="inline-flex items-center h-9 md:h-7 pointer-fine:h-6 gap-1 md:gap-0.5 rounded-full border border-border/80 bg-card/90 px-1 md:p-0.5">
           {!isChatHub && (
             <ChatDrawer className="size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-4 md:size-3.5" />
           )}

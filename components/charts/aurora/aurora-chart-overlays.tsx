@@ -308,10 +308,10 @@ export function AuroraChartOverlays({
               ref={livePriceBadgeRef}
               style={{
                 display: "none",
-                fontSize: `${Math.round(10.5 * chartTextScale * 2) / 2}px`,
+                fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[2px] right-[2px] top-0 items-center justify-center rounded-[3px] px-[2px] font-mono font-bold leading-none text-white select-none"
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[3px] px-[2px] font-mono font-bold leading-none text-white select-none"
             >
               <span ref={livePriceTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
@@ -319,21 +319,21 @@ export function AuroraChartOverlays({
               ref={countdownBadgeRef}
               style={{
                 display: "none",
-                fontSize: `${Math.round(10.5 * chartTextScale * 2) / 2}px`,
+                fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(16 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[3px] right-[3px] top-0 items-center justify-center rounded-[2px] border font-mono font-bold leading-none select-none"
+              className="absolute left-[3px] right-[3px] top-0 items-center justify-center overflow-hidden rounded-[2px] border font-mono font-bold leading-none select-none"
             >
-              <span ref={countdownTextRef} />
+              <span ref={countdownTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
             <div
               ref={crosshairBadgeRef}
               style={{
                 display: "none",
-                fontSize: `${Math.round(10.5 * chartTextScale * 2) / 2}px`,
+                fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[2px] right-[2px] top-0 items-center justify-center rounded-[2px] border px-[2px] font-mono font-medium leading-none select-none"
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[2px] border px-[2px] font-mono font-medium leading-none select-none"
             >
               <span ref={crosshairTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
@@ -515,7 +515,7 @@ export function AuroraChartOverlays({
         if (!showScaleReset && !hasLegend) return null;
 
         const hasMarksRail = marks.length > 0;
-        const floatBottomCls = hasMarksRail ? "bottom-[50px]" : "bottom-[26px]";
+        const floatBottomCls = hasMarksRail ? "bottom-[54px]" : "bottom-[28px]";
         const hasDynamicChip =
           Boolean(effectivePriceScale.invertScale) || isManualYScale || isAwayFromLive;
 
@@ -524,7 +524,7 @@ export function AuroraChartOverlays({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none sm:inline-flex",
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-micro leading-none sm:inline-flex",
                   theme.isDark && "backdrop-blur-[2px]",
                   floatBottomCls,
                 )}
@@ -555,7 +555,7 @@ export function AuroraChartOverlays({
                   </span>
                 ) : null}
                 {paneLabels.map((label) => (
-                  <Badge key={label} variant="secondary" size="sm" className="h-3.5 px-1 text-[9.5px] uppercase">
+                  <Badge key={label} variant="secondary" size="sm" className="h-4 px-1 text-micro uppercase">
                     {label}
                   </Badge>
                 ))}
@@ -570,7 +570,7 @@ export function AuroraChartOverlays({
                 {hasDynamicChip ? (
                   <div
                     className={cn(
-                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-[10px] leading-none shadow-xs",
+                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-micro leading-none shadow-xs",
                       theme.isDark && "backdrop-blur-md",
                       floatBottomCls,
                     )}
@@ -588,7 +588,7 @@ export function AuroraChartOverlays({
                         onClick={() => updatePriceScale({ invertScale: false })}
                         title={isVi ? "Đảo ngược trục giá đang bật (Nhấn để tắt)" : "Inverted price scale active (Click to disable)"}
                         aria-label={isVi ? "Tắt đảo ngược trục giá" : "Disable inverted price scale"}
-                        className="h-4 px-1 font-mono text-[10px] font-bold text-warn touch-manipulation"
+                        className="h-4 px-1 font-mono text-micro font-bold text-warn touch-manipulation"
                       >
                         Inv
                       </Button>

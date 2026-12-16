@@ -269,6 +269,13 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       const cdBadge = countdownBadgeRef.current;
       const cdTextEl = countdownTextRef.current;
 
+      const textScaleFactor =
+        currentTheme.textScale && currentTheme.textScale > 1
+          ? currentTheme.textScale
+          : 1;
+      const liveBadgeH = Math.round(18 * textScaleFactor);
+      const cdBadgeH = Math.round(16 * textScaleFactor);
+
       if (liveBadge && liveTextEl) {
         if (lastPrice != null && Number.isFinite(lastPrice)) {
           const y = priceToScreenY(lastPrice, vp.priceRange, totalPlotH);
@@ -277,7 +284,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
               ? (currentTheme.livePriceBull ?? currentTheme.bull)
               : (currentTheme.livePriceBear ?? currentTheme.bear);
             const badgeTextColor = getContrastTextColor(badgeColor);
-            const liveY = Math.round(y - 9);
+            const liveY = Math.round(y - liveBadgeH / 2);
             const liveShadow = "none";
 
             if (cache.liveDisplay !== "flex") {
@@ -313,8 +320,8 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
             livePriceCtrlRef.current.setValue(priceText, "number");
 
             if (cdBadge && cdTextEl) {
-              if (currentCountdown && y + 26 <= totalPlotH) {
-                const cdY = Math.round(y + 10);
+              const cdY = liveY + liveBadgeH + 1;
+              if (currentCountdown && cdY + cdBadgeH <= totalPlotH) {
                 const cdBg = isDarkTheme ? "rgba(15, 23, 42, 0.92)" : currentTheme.badgeBg;
                 const cdColor = isDarkTheme ? "#e2e8f0" : currentTheme.badgeText;
 
@@ -340,7 +347,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
                 }
 
                 if (!countdownCtrlRef.current) {
-                  countdownCtrlRef.current = new RollingTextController(cdTextEl, 180);
+                  countdownCtrlRef.current = new RollingTextController(cdTextEl, 100);
                 }
                 countdownCtrlRef.current.setValue(currentCountdown, "time");
               } else if (cache.cdDisplay !== "none") {
@@ -377,7 +384,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
         if (crosshairPrice != null && Number.isFinite(crosshairPrice)) {
           const crossYRaw = priceToScreenY(crosshairPrice, vp.priceRange, totalPlotH);
           if (crossYRaw >= 0 && crossYRaw <= totalPlotH) {
-            const crossY = Math.round(crossYRaw - 9);
+            const crossY = Math.round(crossYRaw - liveBadgeH / 2);
             if (cache.crossDisplay !== "flex") {
               cache.crossDisplay = "flex";
               crossBadge.style.display = "flex";
