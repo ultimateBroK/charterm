@@ -67,6 +67,9 @@ import {
   type SizeDenomination,
 } from "./propr-order-math";
 
+const PROPR_EXEC_SETTINGS_STORAGE_KEY = "charterm:propr-exec-settings:v1";
+const VALID_PROPR_TIF = new Set<ProprTimeInForce>(["GTC", "IOC", "FOK", "GTX"]);
+
 export type ProprOrderSpaceProps = {
   symbol: string;
   account: Mt5AccountSummary | null;
@@ -644,7 +647,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   const [reduceOnly, setReduceOnly] = useState<boolean>(false);
   const [tpSlEnabled, setTpSlEnabled] = useState<boolean>(false);
 
-  // Settings & Slippage state
+  // Settings & Slippage state (auto-saved to localStorage)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [timeInForce, setTimeInForce] = useState<ProprTimeInForce>("GTC");
   const [maxSlippagePct, setMaxSlippagePct] = useState<number>(8.0);
@@ -652,6 +655,50 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   const [slippageDraft, setSlippageDraft] = useState<string>("8.00");
   const [confirmBeforeOrder, setConfirmBeforeOrder] = useState<boolean>(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState<boolean>(false);
+  const execSettingsHydratedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.localStorage) {
+      execSettingsHydratedRef.current = true;
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(PROPR_EXEC_SETTINGS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof parsed.timeInForce === "string" && VALID_PROPR_TIF.has(parsed.timeInForce as ProprTimeInForce)) {
+          setTimeInForce(parsed.timeInForce as ProprTimeInForce);
+        }
+        if (
+          typeof parsed.maxSlippagePct === "number" &&
+          Number.isFinite(parsed.maxSlippagePct) &&
+          parsed.maxSlippagePct >= 0.1 &&
+          parsed.maxSlippagePct <= 50
+        ) {
+          setMaxSlippagePct(parsed.maxSlippagePct);
+        }
+        if (typeof parsed.confirmBeforeOrder === "boolean") {
+          setConfirmBeforeOrder(parsed.confirmBeforeOrder);
+        }
+      }
+    } catch {
+      /* ignore storage read errors */
+    }
+    execSettingsHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!execSettingsHydratedRef.current) return;
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(
+        PROPR_EXEC_SETTINGS_STORAGE_KEY,
+        JSON.stringify({ timeInForce, maxSlippagePct, confirmBeforeOrder }),
+      );
+    } catch {
+      /* ignore storage write errors */
+    }
+  }, [timeInForce, maxSlippagePct, confirmBeforeOrder]);
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<OrderFeedback>(null);

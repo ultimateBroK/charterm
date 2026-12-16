@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import {
@@ -121,6 +121,109 @@ export function RiskGuardCard({
 
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [tempConfig, setTempConfig] = useState<RiskGuardConfig>(config);
+  const configSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingConfigDraftRef = useRef<RiskGuardConfig | null>(null);
+  const targetSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTargetDraftRef = useRef<{ amt?: number; pct?: number } | null>(null);
+
+  const autoSaveConfig = useCallback(
+    async (newConfig: RiskGuardConfig) => {
+      if (overrideConfig) {
+        setOverridePreview(newConfig);
+      }
+      await saveConfig(newConfig);
+    },
+    [overrideConfig, saveConfig],
+  );
+
+  const flushPendingConfigSave = useCallback(() => {
+    if (configSaveTimerRef.current) {
+      clearTimeout(configSaveTimerRef.current);
+      configSaveTimerRef.current = null;
+    }
+    if (pendingConfigDraftRef.current) {
+      const pending = pendingConfigDraftRef.current;
+      pendingConfigDraftRef.current = null;
+      void autoSaveConfig(pending);
+    }
+  }, [autoSaveConfig]);
+
+  const updateTempConfigAndAutoSave = useCallback(
+    (nextConfig: RiskGuardConfig, immediate = false) => {
+      setTempConfig(nextConfig);
+      if (immediate) {
+        if (configSaveTimerRef.current) {
+          clearTimeout(configSaveTimerRef.current);
+          configSaveTimerRef.current = null;
+        }
+        pendingConfigDraftRef.current = null;
+        void autoSaveConfig(nextConfig);
+        return;
+      }
+      pendingConfigDraftRef.current = nextConfig;
+      if (configSaveTimerRef.current) {
+        clearTimeout(configSaveTimerRef.current);
+      }
+      configSaveTimerRef.current = setTimeout(() => {
+        configSaveTimerRef.current = null;
+        const pending = pendingConfigDraftRef.current;
+        pendingConfigDraftRef.current = null;
+        if (pending) {
+          void autoSaveConfig(pending);
+        }
+      }, 350);
+    },
+    [autoSaveConfig],
+  );
+
+  const flushPendingTargetSave = useCallback(() => {
+    if (targetSaveTimerRef.current) {
+      clearTimeout(targetSaveTimerRef.current);
+      targetSaveTimerRef.current = null;
+    }
+    if (pendingTargetDraftRef.current) {
+      const { amt, pct } = pendingTargetDraftRef.current;
+      pendingTargetDraftRef.current = null;
+      const updated: RiskGuardConfig = {
+        ...config,
+        customProfitTargetAmount: amt !== undefined && amt > 0 ? amt : undefined,
+        customProfitTargetPercent: pct !== undefined && pct > 0 ? pct : undefined,
+      };
+      void autoSaveConfig(updated);
+    }
+  }, [autoSaveConfig, config]);
+
+  const scheduleCustomTargetAutoSave = useCallback(
+    (amtVal?: number, pctVal?: number) => {
+      pendingTargetDraftRef.current = { amt: amtVal, pct: pctVal };
+      if (targetSaveTimerRef.current) {
+        clearTimeout(targetSaveTimerRef.current);
+      }
+      targetSaveTimerRef.current = setTimeout(() => {
+        targetSaveTimerRef.current = null;
+        const pending = pendingTargetDraftRef.current;
+        pendingTargetDraftRef.current = null;
+        if (pending) {
+          const updated: RiskGuardConfig = {
+            ...config,
+            customProfitTargetAmount:
+              pending.amt !== undefined && pending.amt > 0 ? pending.amt : undefined,
+            customProfitTargetPercent:
+              pending.pct !== undefined && pending.pct > 0 ? pending.pct : undefined,
+          };
+          void autoSaveConfig(updated);
+        }
+      }, 350);
+    },
+    [autoSaveConfig, config],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (configSaveTimerRef.current) clearTimeout(configSaveTimerRef.current);
+      if (targetSaveTimerRef.current) clearTimeout(targetSaveTimerRef.current);
+    };
+  }, []);
 
   // Sync inputs when target popover opens
   useEffect(() => {
@@ -142,24 +245,16 @@ export function RiskGuardCard({
   }, [isTargetPopoverOpen, config, account.initialBalance, account.balance]);
 
   const handleSaveConfig = async (newConfig: RiskGuardConfig) => {
-    if (overrideConfig) {
-      setOverridePreview(newConfig);
-    }
-    await saveConfig(newConfig);
+    await autoSaveConfig(newConfig);
     setIsConfigOpen(false);
   };
 
-  const handleSaveCustomTarget = async (amtVal?: number, pctVal?: number) => {
-    const updated: RiskGuardConfig = {
-      ...config,
-      customProfitTargetAmount: amtVal !== undefined && amtVal > 0 ? amtVal : undefined,
-      customProfitTargetPercent: pctVal !== undefined && pctVal > 0 ? pctVal : undefined,
-    };
-    await handleSaveConfig(updated);
-    setIsTargetPopoverOpen(false);
-  };
-
   const handleResetCustomTarget = async () => {
+    if (targetSaveTimerRef.current) {
+      clearTimeout(targetSaveTimerRef.current);
+      targetSaveTimerRef.current = null;
+    }
+    pendingTargetDraftRef.current = null;
     const updated: RiskGuardConfig = {
       ...config,
       customProfitTargetAmount: null,
@@ -594,7 +689,13 @@ export function RiskGuardCard({
           </ButtonGroup>
 
           {/* Settings Popover */}
-          <Popover open={isConfigOpen} onOpenChange={setIsConfigOpen}>
+          <Popover
+            open={isConfigOpen}
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) flushPendingConfigSave();
+              setIsConfigOpen(nextOpen);
+            }}
+          >
             <PopoverTrigger
               render={
                 <Button
@@ -616,7 +717,7 @@ export function RiskGuardCard({
                 <Button
                   variant="ghost"
                   size="xs"
-                  onClick={() => setTempConfig(DEFAULT_RISK_GUARD_CONFIG)}
+                  onClick={() => updateTempConfigAndAutoSave(DEFAULT_RISK_GUARD_CONFIG, true)}
                   className="h-6 px-2 text-[11px] text-muted-foreground"
                 >
                   <RotateCcwIcon className="size-3" />
@@ -654,7 +755,7 @@ export function RiskGuardCard({
                               : tempConfig.phase === "phase3"
                                 ? "Phase 3"
                                 : "Funded";
-                        setTempConfig({
+                        updateTempConfigAndAutoSave({
                           ...tempConfig,
                           firm: m.firmId,
                           modelId: m.id,
@@ -664,7 +765,7 @@ export function RiskGuardCard({
                           minTradingDays: m.minTradingDays,
                           profitTargetPercent: targetPct,
                           presetName: `${m.name} · ${phaseLabel}`,
-                        });
+                        }, true);
                       }
                     }}
                   >
@@ -696,7 +797,7 @@ export function RiskGuardCard({
                     type="number"
                     value={tempConfig.initialBalance}
                     onChange={(e) =>
-                      setTempConfig({
+                      updateTempConfigAndAutoSave({
                         ...tempConfig,
                         preset: "custom",
                         firm: "custom",
@@ -718,7 +819,7 @@ export function RiskGuardCard({
                       step="0.5"
                       value={tempConfig.maxDailyLossPercent}
                       onChange={(e) =>
-                        setTempConfig({
+                        updateTempConfigAndAutoSave({
                           ...tempConfig,
                           preset: "custom",
                           firm: "custom",
@@ -738,7 +839,7 @@ export function RiskGuardCard({
                       step="0.5"
                       value={tempConfig.maxTotalLossPercent}
                       onChange={(e) =>
-                        setTempConfig({
+                        updateTempConfigAndAutoSave({
                           ...tempConfig,
                           preset: "custom",
                           firm: "custom",
@@ -761,7 +862,7 @@ export function RiskGuardCard({
                       step="1"
                       value={tempConfig.profitTargetPercent}
                       onChange={(e) =>
-                        setTempConfig({
+                        updateTempConfigAndAutoSave({
                           ...tempConfig,
                           preset: "custom",
                           firm: "custom",
@@ -781,7 +882,7 @@ export function RiskGuardCard({
                       step="50"
                       value={tempConfig.oneRAmount}
                       onChange={(e) =>
-                        setTempConfig({
+                        updateTempConfigAndAutoSave({
                           ...tempConfig,
                           preset: "custom",
                           firm: "custom",
@@ -797,19 +898,15 @@ export function RiskGuardCard({
 
               <div className="pt-2 flex justify-end gap-2 border-t border-border-subtle">
                 <Button
-                  variant="ghost"
                   size="xs"
-                  onClick={() => setIsConfigOpen(false)}
-                  className="text-muted-foreground"
-                >
-                  {isVi ? "Hủy" : "Cancel"}
-                </Button>
-                <Button
-                  size="xs"
-                  onClick={() => handleSaveConfig(tempConfig)}
+                  variant="outline"
+                  onClick={() => {
+                    flushPendingConfigSave();
+                    setIsConfigOpen(false);
+                  }}
                   className="font-semibold"
                 >
-                  {isVi ? "Lưu cài đặt" : "Save"}
+                  {isVi ? "Hoàn tất" : "Done"}
                 </Button>
               </div>
             </PopoverContent>
@@ -1085,7 +1182,13 @@ export function RiskGuardCard({
                 </span>
 
                 {/* Quick Edit Popover */}
-                <Popover open={isTargetPopoverOpen} onOpenChange={setIsTargetPopoverOpen}>
+                <Popover
+                  open={isTargetPopoverOpen}
+                  onOpenChange={(nextOpen) => {
+                    if (!nextOpen) flushPendingTargetSave();
+                    setIsTargetPopoverOpen(nextOpen);
+                  }}
+                >
                   <PopoverTrigger
                     render={
                       <Button
@@ -1135,9 +1238,20 @@ export function RiskGuardCard({
                               const val = e.target.value;
                               setCustomTargetAmountInput(val);
                               const cap = (account.initialBalance && account.initialBalance > 0) ? account.initialBalance : (account.balance || 10000);
+                              let nextPctNum: number | undefined;
                               if (val && !isNaN(Number(val)) && cap > 0) {
-                                setCustomTargetPercentInput(((Number(val) / cap) * 100).toFixed(1));
+                                const pctStr = ((Number(val) / cap) * 100).toFixed(1);
+                                setCustomTargetPercentInput(pctStr);
+                                nextPctNum = Number(pctStr);
+                              } else {
+                                const p = Number(customTargetPercentInput);
+                                nextPctNum = !isNaN(p) && p > 0 ? p : undefined;
                               }
+                              const amtNum = Number(val);
+                              scheduleCustomTargetAutoSave(
+                                !isNaN(amtNum) && amtNum > 0 ? amtNum : undefined,
+                                nextPctNum && nextPctNum > 0 ? nextPctNum : undefined,
+                              );
                             }}
                             className="h-8 pl-6 font-mono text-xs bg-background border-border/40 text-foreground focus-visible:ring-1 focus-visible:ring-bull"
                           />
@@ -1159,9 +1273,20 @@ export function RiskGuardCard({
                               const val = e.target.value;
                               setCustomTargetPercentInput(val);
                               const cap = (account.initialBalance && account.initialBalance > 0) ? account.initialBalance : (account.balance || 10000);
+                              let nextAmtNum: number | undefined;
                               if (val && !isNaN(Number(val)) && cap > 0) {
-                                setCustomTargetAmountInput(String(Math.round(cap * (Number(val) / 100))));
+                                const amtRounded = Math.round(cap * (Number(val) / 100));
+                                setCustomTargetAmountInput(String(amtRounded));
+                                nextAmtNum = amtRounded;
+                              } else {
+                                const a = Number(customTargetAmountInput);
+                                nextAmtNum = !isNaN(a) && a > 0 ? a : undefined;
                               }
+                              const pctNum = Number(val);
+                              scheduleCustomTargetAutoSave(
+                                nextAmtNum && nextAmtNum > 0 ? nextAmtNum : undefined,
+                                !isNaN(pctNum) && pctNum > 0 ? pctNum : undefined,
+                              );
                             }}
                             className="h-8 pr-7 font-mono text-xs bg-background border-border/40 text-foreground focus-visible:ring-1 focus-visible:ring-bull"
                           />
@@ -1184,18 +1309,14 @@ export function RiskGuardCard({
 
                       <Button
                         size="sm"
+                        variant="outline"
                         onClick={() => {
-                          const amt = Number(customTargetAmountInput);
-                          const pct = Number(customTargetPercentInput);
-                          handleSaveCustomTarget(
-                            !isNaN(amt) && amt > 0 ? amt : undefined,
-                            !isNaN(pct) && pct > 0 ? pct : undefined
-                          );
+                          flushPendingTargetSave();
+                          setIsTargetPopoverOpen(false);
                         }}
-                        className="h-7 px-3 text-[11px] font-bold bg-bull text-white dark:text-black hover:bg-bull/90 shadow-md gap-1"
+                        className="h-7 px-3 text-[11px] font-semibold"
                       >
-                        <DatabaseIcon className="size-3" />
-                        {dbStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : isVi ? "Lưu vào DB" : "Save to DB"}
+                        {isVi ? "Hoàn tất" : "Done"}
                       </Button>
                     </div>
                   </PopoverContent>
