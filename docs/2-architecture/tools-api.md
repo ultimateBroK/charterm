@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 12 Unified AI Tools & 46 REST APIs
+# Architecture: 12 Unified AI Tools & 45 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **46 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **45 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -62,9 +62,9 @@ sequenceDiagram
 
 ---
 
-## 3. All 46 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 45 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **46 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **45 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
 ### 3.1 Core & Audio APIs (4 Endpoints)
 
@@ -75,7 +75,7 @@ sequenceDiagram
 | `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`charterm_tts`: Kokoro EN / Piper VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
 
-### 3.2 Desk & ORB APIs (18 Endpoints)
+### 3.2 Desk & ORB APIs (17 Endpoints)
 
 | Endpoint | Methods | Key Params / Body | Purpose |
 | :--- | :---: | :--- | :--- |
@@ -87,7 +87,6 @@ sequenceDiagram
 | `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
 | `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
 | `/api/desk/orb` | `GET` | `symbol`, `timeframe?`, `lookbackDays?` | Live NY Opening Range Breakout (30m) + FVG detector |
-| `/api/desk/forecast` | `GET`, `POST` | `symbol?`, `timeframe?`, `horizon?`, `lookback?`, `confidence?`, `endTime?`, `bars?` | Walk-forward ML price direction forecast (trajectory cone, P(Up) sub-pane, structure turning points & causal metrics) |
 | `/api/desk/orb/signals` | `GET`, `POST` | `GET`: `symbol?`, `status?`<br>`POST`: `action` (`scan` \| `evaluate` \| `cancel`) | Tracked `orb_fvg_signals` SQLite lifecycle CRUD & bar evaluation |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar with stale cache fallback |
 | `/api/desk/session` | `GET` | — | Active FX sessions, ICT Killzones, 3 Silver Bullets |

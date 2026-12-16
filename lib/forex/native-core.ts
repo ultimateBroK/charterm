@@ -88,14 +88,6 @@ export interface ChartermCoreSymbols {
     maxPendingBars: bigint,
     nowMs: number,
   ) => unknown;
-  charterm_forecast_binary: (
-    barsPtr: unknown,
-    barCount: bigint,
-    horizon: bigint,
-    lookback: bigint,
-    confidenceThreshold: number,
-    swingLength: bigint,
-  ) => unknown;
   charterm_free_string: (ptr: unknown) => void;
 }
 
@@ -189,10 +181,6 @@ export function getChartermCore(): { ffi: BunFfi; symbols: ChartermCoreSymbols }
           },
           charterm_orb_scan_binary: {
             args: ["ptr", "u64", "u32", "f64", "f64", "u64", "f64"],
-            returns: "ptr",
-          },
-          charterm_forecast_binary: {
-            args: ["ptr", "u64", "u64", "u64", "f64", "u64"],
             returns: "ptr",
           },
           charterm_free_string: { args: ["ptr"], returns: "void" },

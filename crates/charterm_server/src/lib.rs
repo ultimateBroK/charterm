@@ -82,11 +82,6 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/api/desk/orb", get(routes::desk_orb::get_desk_orb))
         .route(
-            "/api/desk/forecast",
-            get(routes::desk_forecast::get_desk_forecast)
-                .post(routes::desk_forecast::post_desk_forecast),
-        )
-        .route(
             "/api/desk/orb/signals",
             get(routes::desk_orb::get_desk_orb_signals)
                 .post(routes::desk_orb::post_desk_orb_signals),
