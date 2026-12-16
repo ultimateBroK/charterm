@@ -122,6 +122,53 @@ pub unsafe extern "C" fn charterm_smc_backtest_binary(
     }
 }
 
+#[no_mangle]
+pub unsafe extern "C" fn charterm_forecast_binary(
+    bars_ptr: *const f64,
+    bar_count: usize,
+    horizon: usize,
+    lookback: usize,
+    confidence_threshold: f64,
+    swing_length: usize,
+) -> *mut c_char {
+    if bars_ptr.is_null() || bar_count == 0 {
+        return json_error("Empty or null binary bars buffer");
+    }
+    let total_f64 = match bar_count.checked_mul(BAR_STRIDE) {
+        Some(n) => n,
+        None => return json_error("Bar count overflow"),
+    };
+    let flat = std::slice::from_raw_parts(bars_ptr, total_f64);
+    let bars = match decode_packed_bars(flat) {
+        Ok(b) => b,
+        Err(e) => return json_error(&e),
+    };
+    let defaults = crate::forecast::ForecastConfig::default();
+    let cfg = crate::forecast::ForecastConfig {
+        horizon: if horizon == 0 { defaults.horizon } else { horizon },
+        lookback: if lookback == 0 { defaults.lookback } else { lookback },
+        confidence_threshold: if confidence_threshold.is_finite() && confidence_threshold > 0.0 {
+            confidence_threshold
+        } else {
+            defaults.confidence_threshold
+        },
+        swing_length: if swing_length == 0 {
+            defaults.swing_length
+        } else {
+            swing_length
+        },
+        cooldown_bars: defaults.cooldown_bars,
+    };
+    let result = crate::forecast::run_forecast(&bars, &cfg);
+    match serde_json::to_string(&result) {
+        Ok(json_str) => match CString::new(json_str) {
+            Ok(c_str) => c_str.into_raw(),
+            Err(_) => json_error("Nul byte in serialized output JSON"),
+        },
+        Err(e) => json_error(&format!("Serialization failed: {}", e)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +238,29 @@ mod tests {
         let bad_bar = [1_700_000_000.0, 1.0, f64::NAN, 0.9, 1.0, 100.0];
         let err = decode_packed_bars(&bad_bar).unwrap_err();
         assert!(err.contains("non-finite"));
+    }
+
+    #[test]
+    fn binary_forecast_matches_direct_run_forecast() {
+        let flat = make_packed_sine_bars(160);
+        let bars = decode_packed_bars(&flat).expect("valid bars");
+        let cfg = crate::forecast::ForecastConfig::default();
+        let expected =
+            serde_json::to_string(&crate::forecast::run_forecast(&bars, &cfg)).unwrap();
+
+        let ptr = unsafe {
+            charterm_forecast_binary(
+                flat.as_ptr(),
+                160,
+                cfg.horizon,
+                cfg.lookback,
+                cfg.confidence_threshold,
+                cfg.swing_length,
+            )
+        };
+        assert!(!ptr.is_null());
+        let actual = unsafe { CStr::from_ptr(ptr).to_str().unwrap().to_owned() };
+        unsafe { charterm_free_string(ptr) };
+        assert_eq!(actual, expected);
     }
 }
