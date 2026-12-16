@@ -176,7 +176,7 @@ export function DirectionAndDurationPanel({
     <div
       className={cn(
         cardClassName,
-        "flex flex-col justify-between gap-2 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
+        "flex flex-col justify-between gap-2 relative overflow-hidden",
       )}
     >
       <div className="flex items-center justify-between relative z-10 shrink-0 gap-2">

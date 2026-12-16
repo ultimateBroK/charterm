@@ -60,13 +60,6 @@ export function AuroraChartMarkModal({
                   hasBothColumns ? "sm:max-w-3xl" : "sm:max-w-lg",
                 )}
               >
-                <div
-                  aria-hidden
-                  className="h-0.5 w-full shrink-0"
-                  style={{
-                    background: `linear-gradient(90deg, transparent 0%, ${leadColor} 50%, transparent 100%)`,
-                  }}
-                />
                 <Dialog.Header className="border-b border-border-subtle bg-muted/35 px-5 py-3.5">
                   <div className="flex items-center justify-between gap-3 pr-8">
                     <div className="flex items-center gap-2.5 min-w-0">

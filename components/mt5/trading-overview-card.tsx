@@ -520,7 +520,7 @@ export function TradingOverviewCard({
       <EquityHeroCard data={data} expectancy={expectancy} isVi={isVi} />
 
       {/* Section 4: Net daily P&L */}
-      <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+      <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden z-30")}>
         <div className="flex items-center justify-between mb-1.5 relative z-10 shrink-0 gap-2">
           <div className="flex items-center gap-2 text-base font-bold text-foreground min-w-0">
             <span className="size-2 rounded-full bg-bull shadow-xs shrink-0" />
@@ -860,7 +860,7 @@ export function TradingOverviewCard({
       {overviewLens === "performance" && (
       <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0">
       {/* Section 5: Institutional performance & expectancy bento matrix */}
-      <div className={cn(CARD, "shrink-0 p-2 sm:p-2.5 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+      <div className={cn(CARD, "shrink-0 p-2 sm:p-2.5 relative overflow-hidden")}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 relative z-10">
           <div className="flex items-center gap-2 min-w-0">
             <span className="size-2 rounded-full bg-primary shadow-xs shrink-0" />
@@ -1113,7 +1113,7 @@ export function TradingOverviewCard({
         </div>
 
         {/* Fast Execution & Order Distribution Hub */}
-        <div className={cn("lg:col-span-5", CARD, "p-2.5 flex flex-col gap-1.5 max-h-[460px] lg:max-h-none lg:h-full lg:min-h-0 relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
+        <div className={cn("lg:col-span-5", CARD, "p-2.5 flex flex-col gap-1.5 max-h-[460px] lg:max-h-none lg:h-full lg:min-h-0 relative overflow-hidden")}>
           {/* Header */}
           <div className="relative z-10 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground min-w-0">
