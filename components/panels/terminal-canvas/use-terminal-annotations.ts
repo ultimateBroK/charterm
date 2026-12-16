@@ -9,14 +9,9 @@ import type {
   TradingCandle,
   TradingLevel,
   TradingMarker,
-  TradingPane,
   TradingPolyline,
   TradingSegment,
 } from "@/lib/charts/types";
-import {
-  buildForecastChartOverlays,
-  type ForecastResult,
-} from "@/lib/desk/forecast-indicator";
 import {
   buildCleanBands,
   buildCleanLines,
@@ -45,6 +40,10 @@ import {
   buildOrbChartIndicator,
   type OrbIndicatorStats,
 } from "@/lib/orb/orb-chart-indicator";
+import {
+  buildTrendSignalsChartIndicator,
+  type TrendSignalsChartResult,
+} from "@/lib/desk/trend-signals-indicator";
 import { syncAnchorWithLiveBar, type MtfAnchorBars } from "./use-mtf-anchor-bars";
 import {
   checkPositionSlExposure,
@@ -81,7 +80,6 @@ export interface UseTerminalAnnotationsOptions {
   isPropr?: boolean;
   mtfAnchors?: MtfAnchorBars;
   isReplayActive?: boolean;
-  forecastResult?: ForecastResult | null;
 }
 
 export function isIndicatorDatasetChanged(
@@ -121,7 +119,6 @@ export function useTerminalAnnotations({
   isPropr = false,
   mtfAnchors,
   isReplayActive = false,
-  forecastResult = null,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
   // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
@@ -532,7 +529,7 @@ export function useTerminalAnnotations({
     brokerOffsetHours,
     isPropr,
   ]);
-  const chartLines = useMemo(() => {
+  const baseChartLines = useMemo(() => {
     return buildCleanLines({
       suite: effectiveSuite,
       indicators,
@@ -642,22 +639,32 @@ export function useTerminalAnnotations({
     });
   }, [indicators.orb_fvg, indicatorCandles, symbol, timeframe, decimals, isDark]);
 
-  const forecastOverlays = useMemo(() => {
-    if (!indicators.forecast) return null;
-    const tfSec = TIMEFRAME_SECONDS[normalizeTimeframe(timeframe)] ?? 900;
-    return buildForecastChartOverlays(
-      forecastResult,
-      indicatorParams.forecast,
+  const trendSignalsIndicator: TrendSignalsChartResult | null = useMemo(() => {
+    if (!indicators.trend_signals) return null;
+    return buildTrendSignalsChartIndicator({
+      candles: indicatorCandles,
+      params: indicatorParams.trend_signals,
+      symbol,
+      timeframe,
+      decimals,
       isDark,
-      tfSec,
-    );
+      isVi: locale === "vi",
+    });
   }, [
-    indicators.forecast,
-    forecastResult,
-    indicatorParams.forecast,
-    isDark,
+    indicators.trend_signals,
+    indicatorParams.trend_signals,
+    indicatorCandles,
+    symbol,
     timeframe,
+    decimals,
+    isDark,
+    locale,
   ]);
+
+  const chartLines = useMemo(() => {
+    const extraTs = trendSignalsIndicator?.lines ?? [];
+    return extraTs.length > 0 ? [...baseChartLines, ...extraTs] : baseChartLines;
+  }, [baseChartLines, trendSignalsIndicator]);
 
   const chartBoxes: TradingBox[] = useMemo(() => {
     const clean = buildCleanBoxes({
@@ -679,9 +686,9 @@ export function useTerminalAnnotations({
       indicatorParams,
     });
     const extraOrb = orbIndicator?.boxes ?? [];
-    const extraForecast = forecastOverlays?.boxes ?? [];
-    return extraOrb.length > 0 || extraForecast.length > 0
-      ? [...clean, ...extraOrb, ...extraForecast]
+    const extraTs = trendSignalsIndicator?.boxes ?? [];
+    return extraOrb.length > 0 || extraTs.length > 0
+      ? [...clean, ...extraOrb, ...extraTs]
       : clean;
   }, [
     effectiveSuite,
@@ -701,7 +708,7 @@ export function useTerminalAnnotations({
     activePositionPrices,
     isDark,
     orbIndicator,
-    forecastOverlays,
+    trendSignalsIndicator,
   ]);
 
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -710,9 +717,12 @@ export function useTerminalAnnotations({
       pivot: effectivePivot,
       indicators,
     });
-    const extra = orbIndicator?.levels ?? [];
-    return extra.length > 0 ? [...clean, ...extra] : clean;
-  }, [effectiveSuite, effectivePivot, indicators, orbIndicator]);
+    const extraOrb = orbIndicator?.levels ?? [];
+    const extraTs = trendSignalsIndicator?.levels ?? [];
+    return extraOrb.length > 0 || extraTs.length > 0
+      ? [...clean, ...extraOrb, ...extraTs]
+      : clean;
+  }, [effectiveSuite, effectivePivot, indicators, orbIndicator, trendSignalsIndicator]);
 
   const chartMarkers: TradingMarker[] = useMemo(() => {
     const clean = buildCleanMarkers({
@@ -722,9 +732,9 @@ export function useTerminalAnnotations({
       isDark,
     });
     const extraOrb = orbIndicator?.markers ?? [];
-    const extraForecast = forecastOverlays?.markers ?? [];
-    return extraOrb.length > 0 || extraForecast.length > 0
-      ? [...clean, ...extraOrb, ...extraForecast]
+    const extraTs = trendSignalsIndicator?.markers ?? [];
+    return extraOrb.length > 0 || extraTs.length > 0
+      ? [...clean, ...extraOrb, ...extraTs]
       : clean;
   }, [
     effectiveSuite,
@@ -732,7 +742,7 @@ export function useTerminalAnnotations({
     liquiditySweeps,
     isDark,
     orbIndicator,
-    forecastOverlays,
+    trendSignalsIndicator,
   ]);
 
   const chartSegments: TradingSegment[] = useMemo(() => {
@@ -755,9 +765,9 @@ export function useTerminalAnnotations({
       indicatorParams,
     });
     const extraOrb = orbIndicator?.segments ?? [];
-    const extraForecast = forecastOverlays?.segments ?? [];
-    return extraOrb.length > 0 || extraForecast.length > 0
-      ? [...clean, ...extraOrb, ...extraForecast]
+    const extraTs = trendSignalsIndicator?.segments ?? [];
+    return extraOrb.length > 0 || extraTs.length > 0
+      ? [...clean, ...extraOrb, ...extraTs]
       : clean;
   }, [
     effectiveSuite,
@@ -777,34 +787,26 @@ export function useTerminalAnnotations({
     activePositionPrices,
     isDark,
     orbIndicator,
-    forecastOverlays,
+    trendSignalsIndicator,
   ]);
 
   const chartPolylines: TradingPolyline[] = useMemo(() => {
-    const clean = buildCleanPolylines({
+    return buildCleanPolylines({
       swings: smcData?.swings,
       indicators,
       candles: indicatorCandles,
     });
-    const extra = forecastOverlays?.polylines ?? [];
-    return extra.length > 0 ? [...clean, ...extra] : clean;
-  }, [smcData?.swings, indicators, indicatorCandles, forecastOverlays]);
+  }, [smcData?.swings, indicators, indicatorCandles]);
 
   const chartBands: TradingBand[] = useMemo(() => {
-    const clean =
-      indicators.vwap && chartLines.length > 0
-        ? buildCleanBands({
-            lines: chartLines,
-            indicators,
-            isDark,
-            indicatorParams,
-          })
-        : [];
-    const extra = forecastOverlays?.bands ?? [];
-    return extra.length > 0 ? [...clean, ...extra] : clean;
-  }, [chartLines, indicators, isDark, indicatorParams, forecastOverlays]);
-
-  const chartPanes: TradingPane[] = forecastOverlays?.panes ?? [];
+    if (!indicators.vwap || chartLines.length === 0) return [];
+    return buildCleanBands({
+      lines: chartLines,
+      indicators,
+      isDark,
+      indicatorParams,
+    });
+  }, [chartLines, indicators, isDark, indicatorParams]);
 
   const combinedLevels = useMemo(() => {
     return [...chartLevels, ...tradeOverlays.levels];
@@ -829,6 +831,7 @@ export function useTerminalAnnotations({
     liquiditySweeps,
     slWarnings,
     orbIndicatorStats,
+    trendSignalsIndicator,
     chartLines,
     chartBoxes,
     chartLevels,
@@ -836,7 +839,6 @@ export function useTerminalAnnotations({
     chartSegments,
     chartPolylines,
     chartBands,
-    chartPanes,
     tradeOverlays,
     combinedLevels,
     combinedMarkers,

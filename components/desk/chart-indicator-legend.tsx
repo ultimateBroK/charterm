@@ -33,7 +33,6 @@ import {
   isIndicatorParamModified,
   resetIndicatorParam,
   type EmaSource,
-  type ForecastDisplayMode,
   type IndicatorLineStyle,
   type IndicatorMutedMap,
   type IndicatorParams,
@@ -41,6 +40,15 @@ import {
   type SrMethod,
   type VwapAnchor,
 } from "@/lib/desk/indicator-params";
+import type {
+  TrendExecMode,
+  TrendSignalEngine,
+  TrendSignalSource,
+  TrendSlCalcMode,
+  TrendSlExitMode,
+  TrendSlTrailMode,
+  TrendTp3Action,
+} from "@/lib/forex/indicators/suite/signals/trend-signals-pro";
 import type { PivotAnchor, PivotMethod } from "@/lib/forex/indicators/pivot-points";
 import { renderIndicatorIcon } from "@/components/desk/preset-icon";
 import { Badge } from "@/components/panelui/badge";
@@ -81,6 +89,8 @@ export interface ChartIndicatorLegendProps {
   extraBelowSlot?: React.ReactNode;
   className?: string;
 }
+
+const formatMultiplier = (v: number) => `${v.toFixed(1)}×`;
 
 const EMA_PERIOD_PRESETS = [21, 34, 50, 89, 200] as const;
 const LINE_WIDTH_OPTIONS = [0, 1, 1.5, 2, 2.5] as const;
@@ -162,8 +172,8 @@ function getLegendRowLabel(
   if (key === "mtf_dash") {
     return isVi ? "Bảng Đồng Thuận MTF" : "MTF Matrix";
   }
-  if (key === "forecast") {
-    return isVi ? "Dự Báo Hướng Giá ML" : "ML Price Forecast";
+  if (key === "trend_signals") {
+    return "Trend Signals Pro";
   }
   return isVi ? "Vùng Nghỉ Thị Trường" : "Market Breaks";
 }
@@ -358,6 +368,50 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
         value: m.value,
         label: isVi ? m.labelVi : m.labelEn,
       })),
+    [isVi],
+  );
+
+  const trendEngineSelectItems = useMemo<
+    Array<{ value: TrendSignalEngine; label: string }>
+  >(
+    () => [
+      {
+        value: "twin_trend",
+        label: isVi
+          ? "Twin Trend Volatility (Mặc định)"
+          : "Twin Trend Volatility (Default)",
+      },
+      { value: "chandelier", label: "Chandelier Volatility (1-Bar)" },
+      { value: "chandelier_pro", label: "Chandelier Pro (Hysteresis)" },
+      { value: "supertrend", label: "SuperTrend ATR Trailing" },
+      { value: "range_filter", label: "Range Filter Pro" },
+    ],
+    [isVi],
+  );
+
+  const trendTrailModeSelectItems = useMemo<
+    Array<{ value: TrendSlTrailMode; label: string }>
+  >(
+    () => [
+      {
+        value: "dynamic_trail",
+        label: isVi
+          ? "Bám dải động (Dynamic Trail)"
+          : "Dynamic Trail (Post TP3)",
+      },
+      {
+        value: "step_lock",
+        label: isVi ? "Khóa từng bậc (Step Lock)" : "Step Lock (BE → TP1)",
+      },
+      {
+        value: "be_tp1",
+        label: isVi ? "Hòa vốn tại TP1 (BE at TP1)" : "Move to BE at TP1",
+      },
+      {
+        value: "fixed",
+        label: isVi ? "Giữ SL cố định (Fixed SL)" : "Fixed SL",
+      },
+    ],
     [isVi],
   );
 
@@ -867,24 +921,16 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             }
             transition={windowTransition}
             className={cn(
-              "pointer-events-auto relative mt-1 min-h-0 max-h-full w-[min(20.5rem,calc(100dvw-1.5rem))] sm:w-[336px] max-w-full rounded-xl overflow-hidden flex flex-col",
+              "pointer-events-auto relative mt-1 min-h-0 max-h-full w-[min(22rem,calc(100dvw-1.5rem))] sm:w-[368px] max-w-full rounded-xl overflow-hidden flex flex-col",
               FROSTED_POPOVER_SURFACE,
               "bg-card/96 dark:bg-popover/95 backdrop-blur-none shadow-none",
             )}
           >
-            {/* MTF-matched Frosted Satin Top-Down Sheen */}
+            {/* Optional surface token hook (neutralized via globals.css) */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
               style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-            />
-            {/* Subtle indicator color accent hairline */}
-            <div
-              aria-hidden="true"
-              className="relative z-10 h-0.5 w-full shrink-0 opacity-75"
-              style={{
-                background: `linear-gradient(90deg, transparent, ${selectedColor}, transparent)`,
-              }}
             />
 
             {/* Static Header Locked to the Selected Indicator (no dropdown list) */}
@@ -996,11 +1042,11 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   </Tabs.List>
                 </div>
 
-                <div className="min-h-0 flex-1 max-h-[min(21rem,48dvh)] overflow-y-auto p-2.5">
+                <div className="min-h-0 flex-1 max-h-[min(26rem,58dvh)] overflow-y-auto p-3">
                   <AnimatedHeightSwitch switchKey={`${configKey}:${configTab}`}>
                     {configTab === "inputs" && (
-                      <div className="space-y-2.5">
-                        <p className="text-[11px] text-muted-foreground leading-snug">
+                      <div className="space-y-3">
+                        <p className="text-[11px] text-muted-foreground leading-relaxed px-0.5">
                           {isVi ? selectedMeta.descVi : selectedMeta.descEn}
                         </p>
 
@@ -1010,6 +1056,8 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                           onParamsChange={onParamsChange}
                           isVi={isVi}
                           pivotMethodSelectItems={pivotMethodSelectItems}
+                          trendEngineSelectItems={trendEngineSelectItems}
+                          trendTrailModeSelectItems={trendTrailModeSelectItems}
                         />
                       </div>
                     )}
@@ -1114,12 +1162,149 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
 });
 
 const FROSTED_PANEL_CARD =
-  "border border-border/65 bg-card/45 dark:bg-white/[0.04] text-foreground backdrop-blur-none shadow-none";
+  "border border-border/75 bg-card/55 dark:bg-white/[0.035] text-foreground backdrop-blur-none shadow-none";
 
 const CHIP_ACTIVE_NEUTRAL =
-  "border border-border-strong bg-foreground text-background font-semibold shadow-none hover:not-disabled:bg-foreground/90 hover:not-disabled:text-background";
+  "border border-border-strong/80 bg-background dark:bg-white/[0.12] text-foreground font-semibold shadow-xs hover:not-disabled:bg-background dark:hover:not-disabled:bg-white/[0.14]";
 
-const CHIP_IDLE_NEUTRAL = cn(FROSTED_PANEL_CHIP, "focus-visible:ring-0");
+const CHIP_IDLE_NEUTRAL = cn(
+  FROSTED_PANEL_CHIP,
+  "border-transparent bg-transparent dark:bg-transparent hover:not-disabled:bg-background/60 dark:hover:not-disabled:bg-white/[0.06] focus-visible:ring-0",
+);
+
+function ConfigSection({
+  title,
+  badge,
+  children,
+  divided = true,
+}: {
+  title: string;
+  badge?: string;
+  children: React.ReactNode;
+  divided?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between px-0.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </span>
+        {badge && (
+          <span className="font-mono text-[9.5px] text-muted-foreground/80">
+            {badge}
+          </span>
+        )}
+      </div>
+      <div
+        className={cn(
+          "rounded-xl overflow-hidden",
+          FROSTED_PANEL_CARD,
+          divided && "divide-y divide-border/55",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ConfigFieldRow({
+  label,
+  hint,
+  stacked = false,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  stacked?: boolean;
+  children: React.ReactNode;
+}) {
+  if (stacked) {
+    return (
+      <div className="px-3 py-2.5 space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[11.5px] font-medium text-foreground leading-snug">
+            {label}
+          </span>
+          {hint && (
+            <span className="text-[10px] text-muted-foreground leading-snug shrink-0">
+              {hint}
+            </span>
+          )}
+        </div>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between gap-2.5 px-3 py-2">
+      <div className="min-w-0">
+        <div className="text-[11.5px] font-medium text-foreground leading-snug">
+          {label}
+        </div>
+        {hint && (
+          <div className="text-[10px] text-muted-foreground leading-snug">
+            {hint}
+          </div>
+        )}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+function SegmentedTray<T extends string | number>({
+  value,
+  options,
+  onChange,
+  cols,
+}: {
+  value: T;
+  options: ReadonlyArray<{ id: T; label: string }>;
+  onChange: (next: T) => void;
+  cols?: 2 | 3 | 4;
+}) {
+  const gridCols =
+    cols === 2
+      ? "grid-cols-2"
+      : cols === 4
+        ? "grid-cols-4"
+        : cols === 3
+          ? "grid-cols-3"
+          : options.length === 2
+            ? "grid-cols-2"
+            : options.length >= 4
+              ? "grid-cols-4"
+              : "grid-cols-3";
+
+  return (
+    <div
+      className={cn(
+        "grid gap-0.5 rounded-lg p-0.5 bg-muted/65 dark:bg-white/[0.045] border border-border/55",
+        gridCols,
+      )}
+    >
+      {options.map((opt) => {
+        const active = value === opt.id;
+        return (
+          <button
+            key={String(opt.id)}
+            type="button"
+            onClick={() => onChange(opt.id)}
+            className={cn(
+              "h-6 px-2 rounded-[6px] text-[10.5px] transition-all cursor-pointer truncate focus-visible:outline-none",
+              active
+                ? "bg-background dark:bg-white/[0.12] text-foreground font-semibold shadow-xs border border-border/70"
+                : "text-muted-foreground hover:text-foreground border border-transparent",
+            )}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function LineStyleSelector({
   label,
@@ -1260,6 +1445,8 @@ interface IndicatorParamInputsProps {
   onParamsChange: (next: IndicatorParams) => void;
   isVi: boolean;
   pivotMethodSelectItems: Array<{ value: PivotMethod; label: string }>;
+  trendEngineSelectItems: Array<{ value: TrendSignalEngine; label: string }>;
+  trendTrailModeSelectItems: Array<{ value: TrendSlTrailMode; label: string }>;
 }
 
 function IndicatorParamInputs({
@@ -1268,6 +1455,8 @@ function IndicatorParamInputs({
   onParamsChange,
   isVi,
   pivotMethodSelectItems,
+  trendEngineSelectItems,
+  trendTrailModeSelectItems,
 }: IndicatorParamInputsProps) {
   switch (indicatorKey) {
     case "pp": {
@@ -2172,107 +2361,294 @@ function IndicatorParamInputs({
         </div>
       );
 
-    case "forecast": {
-      const modeOptions: Array<{ value: ForecastDisplayMode; labelVi: string; labelEn: string }> = [
-        { value: "all", labelVi: "Cả 3 lớp", labelEn: "All 3" },
-        { value: "trajectory", labelVi: "Quỹ đạo", labelEn: "Cone" },
-        { value: "signal_pane", labelVi: "Tín hiệu", labelEn: "Signal" },
-        { value: "structure", labelVi: "Cấu trúc", labelEn: "Structure" },
-      ];
+    case "trend_signals": {
+      const ts = params.trend_signals;
+      const updateTs = (patch: Partial<IndicatorParams["trend_signals"]>) => {
+        const changed = (
+          Object.keys(patch) as Array<keyof IndicatorParams["trend_signals"]>
+        ).some((k) => patch[k] !== ts[k]);
+        if (!changed) return;
+        onParamsChange({ ...params, trend_signals: { ...ts, ...patch } });
+      };
+
       return (
-        <div className="space-y-2.5">
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
-            <div className="text-xs font-semibold text-foreground">
-              {isVi ? "Chế độ kiểm chứng" : "Validation Display Mode"}
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {modeOptions.map((opt) => (
-                <Button
-                  key={opt.value}
-                  type="button"
-                  size="sm"
-                  variant={params.forecast.displayMode === opt.value ? "default" : "outline"}
-                  className="h-7 text-[11px] font-medium"
-                  onClick={() =>
-                    onParamsChange({
-                      ...params,
-                      forecast: { ...params.forecast, displayMode: opt.value },
-                    })
+        <div className="space-y-3">
+          {/* 1. Signal Engine & Sensitivity */}
+          <ConfigSection
+            title={isVi ? "Thuật toán & Độ nhạy" : "Engine & Sensitivity"}
+          >
+            <ConfigFieldRow
+              label={isVi ? "Bộ máy tín hiệu" : "Signal Engine"}
+              stacked
+            >
+              <Select
+                items={trendEngineSelectItems}
+                value={ts.engine}
+                onValueChange={(val) => {
+                  if (val && val !== ts.engine) {
+                    updateTs({ engine: val as TrendSignalEngine });
                   }
-                >
-                  {isVi ? opt.labelVi : opt.labelEn}
-                </Button>
-              ))}
+                }}
+              >
+                <Select.Trigger size="sm" className="w-full h-8 text-xs focus-visible:ring-0">
+                  <Select.Value />
+                </Select.Trigger>
+                <Select.Content className="z-[120]">
+                  {trendEngineSelectItems.map((m) => (
+                    <Select.Item key={m.value} value={m.value}>
+                      {m.label}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select>
+            </ConfigFieldRow>
+
+            <div className="px-3 py-2.5 space-y-2.5">
+              <Slider
+                variant="fill"
+                size="sm"
+                color="neutral"
+                label={isVi ? "Hệ số độ nhạy ATR" : "Sensitivity (ATR Mult)"}
+                min={0.5}
+                max={10.0}
+                step={0.1}
+                value={ts.sensitivity}
+                format={formatMultiplier}
+                onValueChange={(next) => updateTs({ sensitivity: Number(next) })}
+              />
+              <Slider
+                variant="fill"
+                size="sm"
+                color="neutral"
+                label={isVi ? "Chu kỳ ATR" : "ATR Lookback"}
+                min={1}
+                max={50}
+                step={1}
+                value={ts.atrLen}
+                onValueChange={(next) => updateTs({ atrLen: Number(next) })}
+              />
             </div>
-          </div>
 
-          <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
-            <Slider
-              variant="fill"
-              size="sm"
-              color="neutral"
-              label={isVi ? "Chân trời dự báo (Nến)" : "Forecast Horizon (Bars)"}
-              min={5}
-              max={24}
-              step={1}
-              value={params.forecast.horizon}
-              onValueChange={(next) =>
-                onParamsChange({
-                  ...params,
-                  forecast: { ...params.forecast, horizon: Number(next) },
-                })
-              }
-            />
-            <Slider
-              variant="fill"
-              size="sm"
-              color="neutral"
-              label={isVi ? "Cửa sổ học Walk-Forward" : "Walk-Forward Lookback"}
-              min={200}
-              max={1500}
-              step={50}
-              value={params.forecast.lookback}
-              onValueChange={(next) =>
-                onParamsChange({
-                  ...params,
-                  forecast: { ...params.forecast, lookback: Number(next) },
-                })
-              }
-            />
-            <Slider
-              variant="fill"
-              size="sm"
-              color="neutral"
-              label={isVi ? "Ngưỡng tin cậy tín hiệu" : "Signal Confidence Threshold"}
-              min={0.52}
-              max={0.72}
-              step={0.01}
-              value={params.forecast.confidenceThreshold}
-              onValueChange={(next) =>
-                onParamsChange({
-                  ...params,
-                  forecast: { ...params.forecast, confidenceThreshold: Number(next) },
-                })
-              }
-            />
-          </div>
+            <ConfigFieldRow label={isVi ? "Nguồn giá" : "Price Source"}>
+              <SegmentedTray<TrendSignalSource>
+                value={ts.source}
+                cols={3}
+                onChange={(source) => updateTs({ source })}
+                options={[
+                  { id: "close", label: "Close" },
+                  { id: "hl2", label: "HL2" },
+                  { id: "hlc3", label: "HLC3" },
+                ]}
+              />
+            </ConfigFieldRow>
 
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+            <div>
+              <ToggleRow
+                label={isVi ? "Làm mượt SuperSmoother" : "Ehlers SuperSmoother"}
+                checked={ts.smoothFilter}
+                onCheckedChange={(smoothFilter) => updateTs({ smoothFilter })}
+              />
+              {ts.smoothFilter && (
+                <div className="px-3 pb-2.5 pt-0.5">
+                  <Slider
+                    variant="fill"
+                    size="sm"
+                    color="neutral"
+                    label={isVi ? "Chu kỳ làm mượt" : "Smooth Length"}
+                    min={1}
+                    max={50}
+                    step={1}
+                    value={ts.smoothLen}
+                    onValueChange={(next) => updateTs({ smoothLen: Number(next) })}
+                  />
+                </div>
+              )}
+            </div>
+          </ConfigSection>
+
+          {/* 2. Anti-Whipsaw & Trend Continuation */}
+          <ConfigSection
+            title={isVi ? "Chống nhiễu & Bồi lệnh" : "Anti-Whipsaw & Continuation"}
+          >
+            <ConfigFieldRow
+              label={isVi ? "Xác nhận đảo chiều" : "Reversal Confirmation"}
+              hint={isVi ? "Giảm đảo chiều giả khi nến quét râu" : "Prevent 1-bar spike flips"}
+              stacked
+            >
+              <SegmentedTray<number>
+                value={ts.confirmBars}
+                cols={3}
+                onChange={(confirmBars) => updateTs({ confirmBars })}
+                options={[
+                  { id: 1, label: isVi ? "1 nến (Gốc)" : "1 bar (Raw)" },
+                  { id: 2, label: isVi ? "2 nến" : "2 bars" },
+                  { id: 3, label: isVi ? "3 nến" : "3 bars" },
+                ]}
+              />
+            </ConfigFieldRow>
+
+            <ConfigFieldRow
+              label={isVi ? "Bộ lọc xu hướng lớn" : "Macro Trend Filter"}
+              hint={isVi ? "Chỉ nhận tín hiệu thuận chiều EMA" : "Filter counter-trend flips"}
+              stacked
+            >
+              <SegmentedTray<number>
+                value={ts.trendBiasLen}
+                cols={4}
+                onChange={(trendBiasLen) => updateTs({ trendBiasLen })}
+                options={[
+                  { id: 0, label: isVi ? "Tắt" : "Off" },
+                  { id: 50, label: "EMA 50" },
+                  { id: 89, label: "EMA 89" },
+                  { id: 200, label: "EMA 200" },
+                ]}
+              />
+            </ConfigFieldRow>
+
             <ToggleRow
-              label={isVi ? "Sub-pane xác suất P(Up)" : "Probability P(Up) Sub-pane"}
-              checked={params.forecast.showSubPane}
-              onCheckedChange={(showSubPane) =>
-                onParamsChange({ ...params, forecast: { ...params.forecast, showSubPane } })
+              label={isVi ? "Bồi lệnh hồi trong Trend (BUY+/SELL+)" : "Trend Pullback Re-Entry (BUY+/SELL+)"}
+              description={
+                isVi
+                  ? "Tạo thêm tín hiệu thuận trend khi giá hồi về EMA21 sau khi đóng lệnh"
+                  : "Fire continuation signal on EMA21 pullbacks in active trend"
               }
+              checked={ts.reentryPullback}
+              onCheckedChange={(reentryPullback) => updateTs({ reentryPullback })}
+            />
+          </ConfigSection>
+
+          {/* 3. SL, Trailing & Execution Plan */}
+          <ConfigSection
+            title={isVi ? "Quản lý Lệnh & SL/TP" : "SL & Trade Execution"}
+          >
+            <ConfigFieldRow
+              label={isVi ? "Cách tính SL ban đầu" : "Initial SL Basis"}
+              stacked
+            >
+              <SegmentedTray<TrendSlCalcMode>
+                value={ts.slCalcMode}
+                cols={3}
+                onChange={(slCalcMode) => updateTs({ slCalcMode })}
+                options={[
+                  { id: "trail_atr", label: "Trailing ATR" },
+                  { id: "swing", label: isVi ? "Đỉnh/Đáy" : "Swing H/L" },
+                  { id: "atr_mult", label: "ATR ×" },
+                ]}
+              />
+              {ts.slCalcMode === "swing" && (
+                <div className="pt-1.5">
+                  <Slider
+                    variant="fill"
+                    size="sm"
+                    color="neutral"
+                    label={isVi ? "Số nến tìm Đỉnh/Đáy" : "Swing Lookback"}
+                    min={2}
+                    max={20}
+                    step={1}
+                    value={ts.slLookback}
+                    onValueChange={(next) => updateTs({ slLookback: Number(next) })}
+                  />
+                </div>
+              )}
+              {ts.slCalcMode === "atr_mult" && (
+                <div className="pt-1.5">
+                  <Slider
+                    variant="fill"
+                    size="sm"
+                    color="neutral"
+                    label={isVi ? "Hệ số SL ATR" : "SL ATR Multiplier"}
+                    min={0.5}
+                    max={5.0}
+                    step={0.1}
+                    value={ts.slAtrMult}
+                    format={formatMultiplier}
+                    onValueChange={(next) => updateTs({ slAtrMult: Number(next) })}
+                  />
+                </div>
+              )}
+            </ConfigFieldRow>
+
+            <ConfigFieldRow
+              label={isVi ? "Cơ chế dời SL" : "SL Trailing Mode"}
+              stacked
+            >
+              <Select
+                items={trendTrailModeSelectItems}
+                value={ts.slTrailMode}
+                onValueChange={(val) => {
+                  if (val && val !== ts.slTrailMode) {
+                    updateTs({ slTrailMode: val as TrendSlTrailMode });
+                  }
+                }}
+              >
+                <Select.Trigger size="sm" className="w-full h-8 text-xs focus-visible:ring-0">
+                  <Select.Value />
+                </Select.Trigger>
+                <Select.Content className="z-[120]">
+                  {trendTrailModeSelectItems.map((m) => (
+                    <Select.Item key={m.value} value={m.value}>
+                      {m.label}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select>
+            </ConfigFieldRow>
+
+            <ConfigFieldRow
+              label={isVi ? "Điều kiện chạm SL" : "SL Trigger"}
+            >
+              <SegmentedTray<TrendSlExitMode>
+                value={ts.slExitMode}
+                cols={2}
+                onChange={(slExitMode) => updateTs({ slExitMode })}
+                options={[
+                  { id: "wick", label: isVi ? "Râu (H/L)" : "Wick" },
+                  { id: "close", label: isVi ? "Đóng nến" : "Close" },
+                ]}
+              />
+            </ConfigFieldRow>
+
+            <ConfigFieldRow
+              label={isVi ? "Luồng vào lệnh" : "Trade Execution"}
+            >
+              <SegmentedTray<TrendExecMode>
+                value={ts.tradeExecMode}
+                cols={2}
+                onChange={(tradeExecMode) => updateTs({ tradeExecMode })}
+                options={[
+                  { id: "reverse", label: isVi ? "Đảo chiều" : "Reverse" },
+                  { id: "wait_exit", label: isVi ? "Chờ SL/TP" : "Wait Exit" },
+                ]}
+              />
+            </ConfigFieldRow>
+
+            <ConfigFieldRow
+              label={isVi ? "Xử lý tại TP3" : "Action at TP3"}
+              stacked
+            >
+              <SegmentedTray<TrendTp3Action>
+                value={ts.tp3Action}
+                cols={3}
+                onChange={(tp3Action) => updateTs({ tp3Action })}
+                options={[
+                  { id: "exit_full", label: isVi ? "Chốt hết" : "Exit Full" },
+                  { id: "trailing_runner", label: isVi ? "Gồng Runner" : "Runner" },
+                  { id: "lock_tp1", label: isVi ? "Khóa TP1" : "Lock TP1" },
+                ]}
+              />
+            </ConfigFieldRow>
+
+            <ToggleRow
+              label={isVi ? "Dời SL về Hòa Vốn (BE) tại TP1" : "Move SL to Breakeven at TP1"}
+              checked={ts.enableBe}
+              onCheckedChange={(enableBe) => updateTs({ enableBe })}
             />
             <ToggleRow
-              label={isVi ? "Hiện bảng thống kê Walk-Forward HUD" : "Show Walk-Forward Stats HUD"}
-              checked={params.forecast.showStatsHud}
-              onCheckedChange={(showStatsHud) =>
-                onParamsChange({ ...params, forecast: { ...params.forecast, showStatsHud } })
-              }
+              label={isVi ? "Khóa lãi TP1 khi chạm TP2" : "Lock TP1 Profit at TP2"}
+              checked={ts.enableTrailTp2}
+              onCheckedChange={(enableTrailTp2) => updateTs({ enableTrailTp2 })}
             />
-          </div>
+          </ConfigSection>
         </div>
       );
     }
@@ -2461,6 +2837,51 @@ function IndicatorStyleTab({
             </div>
           </div>
         </>
+      )}
+
+      {indicatorKey === "trend_signals" && (
+        <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <ToggleRow
+            label={isVi ? "Hiện bảng Signal Credibility & Win Rate" : "Show Signal Credibility & Win Rate HUD"}
+            checked={params.trend_signals.showPerfTable}
+            onCheckedChange={(showPerfTable) =>
+              onParamsChange({
+                ...params,
+                trend_signals: { ...params.trend_signals, showPerfTable },
+              })
+            }
+          />
+          <ToggleRow
+            label={isVi ? "Hiện hộp Kế hoạch Entry / SL / TP1–3" : "Show Active Entry / SL / TP Plan Box"}
+            checked={params.trend_signals.showRrBox}
+            onCheckedChange={(showRrBox) =>
+              onParamsChange({
+                ...params,
+                trend_signals: { ...params.trend_signals, showRrBox },
+              })
+            }
+          />
+          <ToggleRow
+            label={isVi ? "Đánh dấu chạm TP1 / TP2 / TP3 / SL / BE" : "Show TP1 / TP2 / TP3 / SL / BE Markers"}
+            checked={params.trend_signals.showTpMarkers}
+            onCheckedChange={(showTpMarkers) =>
+              onParamsChange({
+                ...params,
+                trend_signals: { ...params.trend_signals, showTpMarkers },
+              })
+            }
+          />
+          <ToggleRow
+            label={isVi ? "Hiện Dải Trailing Stop trên nến" : "Show Trailing Stop Line"}
+            checked={params.trend_signals.showTrailLine}
+            onCheckedChange={(showTrailLine) =>
+              onParamsChange({
+                ...params,
+                trend_signals: { ...params.trend_signals, showTrailLine },
+              })
+            }
+          />
+        </div>
       )}
 
       {indicatorKey === "sr" && (

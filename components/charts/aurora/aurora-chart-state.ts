@@ -161,16 +161,6 @@ export type ResolvedAuroraChartProps = {
   showLatestOhlcLegend: boolean;
 };
 
-export const DEFAULT_SUBPANE_RATIO = 0.22;
-export const MIN_SUBPANE_RATIO = 0.1;
-export const MAX_SUBPANE_RATIO = 0.52;
-const SUBPANE_RATIO_STORAGE_KEY = "aurora:subpane-ratio:v1";
-
-export function clampSubPaneRatio(val: number): number {
-  if (!Number.isFinite(val)) return DEFAULT_SUBPANE_RATIO;
-  return Math.max(MIN_SUBPANE_RATIO, Math.min(MAX_SUBPANE_RATIO, Math.round(val * 1000) / 1000));
-}
-
 export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const {
     lines,
@@ -580,40 +570,6 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     [chartTextScale],
   );
   const timeScaleHeight = Math.round(22 * Math.max(1, chartTextScale));
-  const [subPaneRatio, setSubPaneRatio] = useState<number>(DEFAULT_SUBPANE_RATIO);
-  const subPaneRatioRef = useRef<number>(DEFAULT_SUBPANE_RATIO);
-  subPaneRatioRef.current = subPaneRatio;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(SUBPANE_RATIO_STORAGE_KEY);
-      if (raw != null) {
-        const parsed = Number(raw);
-        if (Number.isFinite(parsed)) {
-          const clamped = clampSubPaneRatio(parsed);
-          subPaneRatioRef.current = clamped;
-          setSubPaneRatio(clamped);
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const persistSubPaneRatio = useCallback((next: number) => {
-    const clamped = clampSubPaneRatio(next);
-    subPaneRatioRef.current = clamped;
-    setSubPaneRatio(clamped);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(SUBPANE_RATIO_STORAGE_KEY, String(clamped));
-      } catch {
-        /* ignore */
-      }
-    }
-  }, []);
-
   const paneCount = panes.length;
   const panesRef = useRef(panes);
   panesRef.current = panes;
@@ -625,11 +581,10 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
       const totalPlotH = Math.max(10, h - timeScaleHeight);
       const currentPanes = panesRef.current;
       if (currentPanes.length === 0) return totalPlotH;
-      const ratio = clampSubPaneRatio(subPaneRatioRef.current);
-      const subH = Math.round(totalPlotH * ratio);
-      return Math.max(40, totalPlotH - subH);
+      const totalStretch = 3.2 + currentPanes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+      return Math.round((totalPlotH * 3.2) / totalStretch);
     },
-    [panesKey, subPaneRatio, timeScaleHeight],
+    [panesKey, timeScaleHeight],
   );
 
   const getPaneLayouts = useCallback(
@@ -637,14 +592,10 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
       const currentPanes = panesRef.current;
       if (currentPanes.length === 0) return [];
       const totalPlotH = Math.max(10, h - timeScaleHeight);
-      const ratio = clampSubPaneRatio(subPaneRatioRef.current);
-      const subH = Math.round(totalPlotH * ratio);
-      const mainPlotH = Math.max(40, totalPlotH - subH);
-      const remPlotH = Math.max(0, totalPlotH - mainPlotH);
-      const subStretch = Math.max(
-        0.1,
-        currentPanes.reduce((acc, p) => acc + (p.stretch ?? 1), 0),
-      );
+      const totalStretch = 3.2 + currentPanes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+      const mainPlotH = Math.round((totalPlotH * 3.2) / totalStretch);
+      const remPlotH = totalPlotH - mainPlotH;
+      const subStretch = totalStretch - 3.2;
 
       const layouts: PaneLayout[] = [];
       let currentY = mainPlotH;
@@ -652,10 +603,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
       for (let i = 0; i < currentPanes.length; i++) {
         const p = currentPanes[i]!;
         const stretch = p.stretch ?? 1;
-        const pH =
-          i === currentPanes.length - 1
-            ? Math.max(0, totalPlotH - currentY)
-            : Math.round((remPlotH * stretch) / subStretch);
+        const pH = Math.round((remPlotH * stretch) / subStretch);
         layouts.push({
           id: p.id,
           top: currentY,
@@ -667,7 +615,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
       }
       return layouts;
     },
-    [panesKey, subPaneRatio, timeScaleHeight],
+    [panesKey, timeScaleHeight],
   );
 
   const countdownRef = useRef<string | undefined>(countdown);
@@ -940,10 +888,6 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     calculatedHeight,
     getMainPlotHeight,
     getPaneLayouts,
-    subPaneRatio,
-    setSubPaneRatio,
-    subPaneRatioRef,
-    persistSubPaneRatio,
     countdownRef,
     renderStateRef,
     lastBgKeyRef,

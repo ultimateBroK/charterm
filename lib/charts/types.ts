@@ -64,6 +64,8 @@ export type TradingMarker = {
   price?: number;
   /** Semantic category used for spatial decluttering and visual weight */
   kind?: "sweep" | "position" | "history" | "signal" | "custom";
+  /** Visual emphasis style: 'solid' high-contrast pill for primary signals, 'subtle' micro-tag for milestones */
+  variant?: "solid" | "subtle";
   /** Higher priority wins when markers collide on the same bar or pixel slot */
   priority?: number;
 };

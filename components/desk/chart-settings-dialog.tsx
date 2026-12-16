@@ -259,10 +259,6 @@ export function ChartSettingsDialog({
           aria-hidden="true"
           className="pointer-events-none absolute left-1.5 top-1/2 z-30 hidden sm:block h-10 w-1 -translate-y-1/2 rounded-full bg-muted-foreground/25"
         />
-        <div
-          aria-hidden
-          className="h-0.5 w-full shrink-0 bg-gradient-to-r from-transparent via-primary/70 to-transparent"
-        />
         {/* Header */}
         <Sheet.Header className={cn("border-b border-border px-4 py-3 sm:px-5 sm:py-3.5 flex-row items-center justify-between gap-3", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center gap-3 min-w-0">

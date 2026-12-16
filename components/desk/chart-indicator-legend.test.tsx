@@ -14,7 +14,14 @@ describe("ChartIndicatorLegend", () => {
     const html = renderToString(
       <I18nProvider locale="vi">
         <ChartIndicatorLegend
-          indicators={{ ...DEFAULT_INDICATORS, pp: true, ema: true, forecast: true, vwap: true, sr: true }}
+          indicators={{
+            ...DEFAULT_INDICATORS,
+            pp: true,
+            ema: true,
+            trend_signals: true,
+            vwap: true,
+            sr: true,
+          }}
           onIndicatorsChange={() => {}}
           muted={{}}
           onMutedChange={() => {}}
@@ -30,7 +37,7 @@ describe("ChartIndicatorLegend", () => {
     expect(html).toContain("HTF Key Levels");
     expect(html).toContain("Điểm Xoay Pivot");
     expect(html).toContain("Đường EMA 89");
-    expect(html).toContain("Dự Báo Hướng Giá ML");
+    expect(html).toContain("Trend Signals Pro");
     expect(html).not.toContain("Anchored VWAP");
     expect(html).not.toContain("Vùng Hỗ Trợ / Kháng Cự");
     expect(html).toContain('data-testid="indicator-settings-btn-ema"');
@@ -98,7 +105,9 @@ describe("ChartIndicatorLegend", () => {
     expect(src).toContain("[--ring:transparent]");
     expect(src).toContain("hud-glass-sheen");
     expect(src).toContain("FROSTED_POPOVER_SURFACE");
-    expect(src).toContain("sm:w-[336px]");
+    expect(src).toContain("sm:w-[368px]");
+    expect(src).toContain("ConfigSection");
+    expect(src).toContain("SegmentedTray");
     // Specific indicator config header stays locked to the chosen indicator without an indicator switcher Select
     expect(src).toContain('data-testid="indicator-config-title"');
     expect(src).not.toContain("selectItems");

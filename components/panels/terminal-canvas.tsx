@@ -34,14 +34,13 @@ import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
 import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
-import { ForecastHud } from "@/components/desk/forecast-hud";
+import { TrendSignalsHud } from "@/components/desk/trend-signals-hud";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import {
   useMtfAnchorBars,
   useTerminalStreamData,
   useTerminalAnnotations,
 } from "./terminal-canvas/index";
-import { useForecastIndicator, isForecastResultAligned } from "./terminal-canvas/use-forecast-indicator";
 import { useBarReplay } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
 import { useTheme } from "@/components/theme-provider";
@@ -484,33 +483,16 @@ export function TerminalCanvas({
     ),
   });
 
-  const { forecastResult: rawForecastResult, forecastLoading, forecastError } = useForecastIndicator({
-    enabled: Boolean(effectiveIndicators.forecast),
-    candles,
-    symbol,
-    timeframe,
-    params: indicatorParams.forecast,
-    isReplayActive: barReplay.isReplayActive,
-  });
-
-  const forecastResult = useMemo(
-    () =>
-      effectiveIndicators.forecast && isForecastResultAligned(rawForecastResult, candles)
-        ? rawForecastResult
-        : null,
-    [effectiveIndicators.forecast, rawForecastResult, candles],
-  );
-
   const {
     suite: effectiveSuite,
     currentPrice,
     liquiditySweeps,
     slWarnings,
+    trendSignalsIndicator,
     chartLines,
     chartBoxes,
     chartPolylines,
     chartBands,
-    chartPanes,
     combinedLevels,
     combinedMarkers,
     combinedSegments,
@@ -535,7 +517,6 @@ export function TerminalCanvas({
     isPropr: isTrackingPropr,
     mtfAnchors,
     isReplayActive: barReplay.isReplayActive,
-    forecastResult,
   });
 
   const chartCountdownTarget = useMemo(
@@ -660,15 +641,7 @@ export function TerminalCanvas({
     chartLines,
     chartPolylines,
     timelineMarks,
-    chartPanes,
   });
-
-  const effectiveExtraRightBars =
-    effectiveIndicators.forecast &&
-    (indicatorParams.forecast.displayMode === "all" ||
-      indicatorParams.forecast.displayMode === "trajectory")
-      ? Math.max(chartExtraRightBars, indicatorParams.forecast.horizon + 4)
-      : chartExtraRightBars;
 
   const showChartPositionHud =
     tradeOverlayConfig.showPositionHud &&
@@ -1021,12 +994,11 @@ export function TerminalCanvas({
                       bands={effectiveChartOverlays.bands}
                       markers={effectiveChartOverlays.markers}
                       marks={effectiveChartOverlays.marks}
-                      panes={effectiveChartOverlays.panes}
                       fitContainerHeight={true}
                       decimals={decimals}
                       visibleBars={chartVisibleBars}
                       className="h-full w-full"
-                      extraRightBars={effectiveExtraRightBars}
+                      extraRightBars={chartExtraRightBars}
                       countdownTarget={chartCountdownTarget}
                       onLoadOlderCandles={handleLoadOlderCandles}
                       isLoadingOlder={isLoadingOlder}
@@ -1050,20 +1022,11 @@ export function TerminalCanvas({
                       className=""
                     />
 
-                    <ForecastHud
-                      visible={Boolean(effectiveIndicators.forecast)}
-                      forecastResult={forecastResult}
-                      forecastLoading={forecastLoading}
-                      forecastError={forecastError}
-                      params={indicatorParams.forecast}
-                      decimals={decimals}
-                      onChangeDisplayMode={(displayMode) =>
-                        handleIndicatorParamsChange({
-                          ...indicatorParams,
-                          forecast: { ...indicatorParams.forecast, displayMode },
-                        })
-                      }
-                      chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                    <TrendSignalsHud
+                      visible={Boolean(effectiveIndicators.trend_signals)}
+                      indicator={trendSignalsIndicator}
+                      params={indicatorParams.trend_signals}
+                      isVi={isVi}
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
                     />

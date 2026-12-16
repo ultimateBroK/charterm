@@ -20,7 +20,7 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   orb_fvg: true,
   breaks: true,
   pp: true,
-  forecast: false,
+  trend_signals: false,
 };
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import type { TradingCandle } from "@/lib/charts/types";

@@ -1,11 +1,20 @@
 import type { IndicatorKey, IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { PivotAnchor, PivotMethod } from "@/lib/forex/indicators/pivot-points";
+import {
+  DEFAULT_TREND_SIGNALS_OPTIONS,
+  type TrendExecMode,
+  type TrendSignalEngine,
+  type TrendSignalSource,
+  type TrendSlCalcMode,
+  type TrendSlExitMode,
+  type TrendSlTrailMode,
+  type TrendTp3Action,
+} from "@/lib/forex/indicators/suite/signals/trend-signals-pro";
 
 export type SrMethod = "aio_pattern" | "swing_cluster";
 export type VwapAnchor = "Daily" | "Weekly";
 export type EmaSource = "close" | "hl2" | "hlc3" | "ohlc4";
 export type IndicatorLineStyle = "solid" | "dashed" | "dotted";
-export type ForecastDisplayMode = "all" | "trajectory" | "signal_pane" | "structure";
 
 export type PivotLevelKey =
   | "P"
@@ -144,13 +153,32 @@ export type IndicatorParams = {
     showSessionBreaks: boolean;
     showLiveHalt: boolean;
   };
-  forecast: {
-    displayMode: ForecastDisplayMode;
-    horizon: number; // 5..24
-    lookback: number; // 200..1500
-    confidenceThreshold: number; // 0.52..0.72
-    showStatsHud: boolean;
-    showSubPane: boolean;
+  trend_signals: {
+    engine: TrendSignalEngine;
+    sensitivity: number;
+    atrLen: number;
+    source: TrendSignalSource;
+    smoothFilter: boolean;
+    smoothLen: number;
+    confirmBars: number;
+    trendBiasLen: number;
+    reentryPullback: boolean;
+    showTrailLine: boolean;
+    showRrBox: boolean;
+    showTpMarkers: boolean;
+    showPerfTable: boolean;
+    slCalcMode: TrendSlCalcMode;
+    slLookback: number;
+    slAtrMult: number;
+    slTrailMode: TrendSlTrailMode;
+    slExitMode: TrendSlExitMode;
+    enableBe: boolean;
+    enableTrailTp2: boolean;
+    tradeExecMode: TrendExecMode;
+    tp3Action: TrendTp3Action;
+    tp1Mult: number;
+    tp2Mult: number;
+    tp3Mult: number;
   };
 };
 
@@ -248,13 +276,12 @@ export const DEFAULT_INDICATOR_PARAMS: IndicatorParams = {
     showSessionBreaks: true,
     showLiveHalt: true,
   },
-  forecast: {
-    displayMode: "all",
-    horizon: 12,
-    lookback: 500,
-    confidenceThreshold: 0.58,
-    showStatsHud: true,
-    showSubPane: true,
+  trend_signals: {
+    ...DEFAULT_TREND_SIGNALS_OPTIONS,
+    showTrailLine: false,
+    showRrBox: true,
+    showTpMarkers: true,
+    showPerfTable: true,
   },
 };
 
@@ -281,7 +308,7 @@ function cloneDefaults(): IndicatorParams {
     orb_fvg: { ...DEFAULT_INDICATOR_PARAMS.orb_fvg },
     mtf_dash: { ...DEFAULT_INDICATOR_PARAMS.mtf_dash },
     breaks: { ...DEFAULT_INDICATOR_PARAMS.breaks },
-    forecast: { ...DEFAULT_INDICATOR_PARAMS.forecast },
+    trend_signals: { ...DEFAULT_INDICATOR_PARAMS.trend_signals },
   };
 }
 
@@ -315,11 +342,27 @@ const VALID_PIVOT_METHODS: readonly PivotMethod[] = [
   "dm",
 ];
 const VALID_PIVOT_ANCHORS: readonly PivotAnchor[] = ["auto", "daily", "weekly", "monthly"];
-const VALID_FORECAST_MODES: readonly ForecastDisplayMode[] = [
-  "all",
-  "trajectory",
-  "signal_pane",
-  "structure",
+const VALID_TREND_ENGINES: readonly TrendSignalEngine[] = [
+  "twin_trend",
+  "chandelier",
+  "chandelier_pro",
+  "supertrend",
+  "range_filter",
+];
+const VALID_TREND_SOURCES: readonly TrendSignalSource[] = ["close", "hl2", "hlc3"];
+const VALID_SL_CALC_MODES: readonly TrendSlCalcMode[] = ["trail_atr", "swing", "atr_mult"];
+const VALID_SL_TRAIL_MODES: readonly TrendSlTrailMode[] = [
+  "dynamic_trail",
+  "step_lock",
+  "be_tp1",
+  "fixed",
+];
+const VALID_SL_EXIT_MODES: readonly TrendSlExitMode[] = ["wick", "close"];
+const VALID_TRADE_EXEC_MODES: readonly TrendExecMode[] = ["reverse", "wait_exit"];
+const VALID_TP3_ACTIONS: readonly TrendTp3Action[] = [
+  "exit_full",
+  "trailing_runner",
+  "lock_tp1",
 ];
 
 export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
@@ -474,22 +517,89 @@ export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
     if (typeof br.showLiveHalt === "boolean") base.breaks.showLiveHalt = br.showLiveHalt;
   }
 
-  if (obj.forecast && typeof obj.forecast === "object") {
-    const fc = obj.forecast as Record<string, unknown>;
-    if (VALID_FORECAST_MODES.includes(fc.displayMode as ForecastDisplayMode)) {
-      base.forecast.displayMode = fc.displayMode as ForecastDisplayMode;
+  if (obj.trend_signals && typeof obj.trend_signals === "object") {
+    const ts = obj.trend_signals as Record<string, unknown>;
+    if (VALID_TREND_ENGINES.includes(ts.engine as TrendSignalEngine)) {
+      base.trend_signals.engine = ts.engine as TrendSignalEngine;
     }
-    base.forecast.horizon = clampInt(fc.horizon, 5, 24, base.forecast.horizon);
-    base.forecast.lookback = clampInt(fc.lookback, 200, 1500, base.forecast.lookback);
-    base.forecast.confidenceThreshold = clampFloat(
-      fc.confidenceThreshold,
-      0.52,
-      0.72,
-      0.01,
-      base.forecast.confidenceThreshold,
+    base.trend_signals.sensitivity = clampFloat(
+      ts.sensitivity,
+      0.5,
+      10.0,
+      0.1,
+      base.trend_signals.sensitivity,
     );
-    if (typeof fc.showStatsHud === "boolean") base.forecast.showStatsHud = fc.showStatsHud;
-    if (typeof fc.showSubPane === "boolean") base.forecast.showSubPane = fc.showSubPane;
+    base.trend_signals.atrLen = clampInt(ts.atrLen, 1, 50, base.trend_signals.atrLen);
+    if (VALID_TREND_SOURCES.includes(ts.source as TrendSignalSource)) {
+      base.trend_signals.source = ts.source as TrendSignalSource;
+    }
+    if (typeof ts.smoothFilter === "boolean") base.trend_signals.smoothFilter = ts.smoothFilter;
+    base.trend_signals.smoothLen = clampInt(ts.smoothLen, 1, 50, base.trend_signals.smoothLen);
+    base.trend_signals.confirmBars = clampInt(ts.confirmBars, 1, 5, base.trend_signals.confirmBars);
+    base.trend_signals.trendBiasLen =
+      ts.trendBiasLen === 0 || ts.trendBiasLen === 50 || ts.trendBiasLen === 89 || ts.trendBiasLen === 200
+        ? ts.trendBiasLen
+        : base.trend_signals.trendBiasLen;
+    if (typeof ts.reentryPullback === "boolean") {
+      base.trend_signals.reentryPullback = ts.reentryPullback;
+    }
+    if (typeof ts.showTrailLine === "boolean") base.trend_signals.showTrailLine = ts.showTrailLine;
+    if (typeof ts.showRrBox === "boolean") base.trend_signals.showRrBox = ts.showRrBox;
+    if (typeof ts.showTpMarkers === "boolean") base.trend_signals.showTpMarkers = ts.showTpMarkers;
+    if (typeof ts.showPerfTable === "boolean") base.trend_signals.showPerfTable = ts.showPerfTable;
+    if (VALID_SL_CALC_MODES.includes(ts.slCalcMode as TrendSlCalcMode)) {
+      base.trend_signals.slCalcMode = ts.slCalcMode as TrendSlCalcMode;
+    }
+    base.trend_signals.slLookback = clampInt(
+      ts.slLookback,
+      2,
+      20,
+      base.trend_signals.slLookback,
+    );
+    base.trend_signals.slAtrMult = clampFloat(
+      ts.slAtrMult,
+      0.5,
+      5.0,
+      0.1,
+      base.trend_signals.slAtrMult,
+    );
+    if (VALID_SL_TRAIL_MODES.includes(ts.slTrailMode as TrendSlTrailMode)) {
+      base.trend_signals.slTrailMode = ts.slTrailMode as TrendSlTrailMode;
+    }
+    if (VALID_SL_EXIT_MODES.includes(ts.slExitMode as TrendSlExitMode)) {
+      base.trend_signals.slExitMode = ts.slExitMode as TrendSlExitMode;
+    }
+    if (typeof ts.enableBe === "boolean") base.trend_signals.enableBe = ts.enableBe;
+    if (typeof ts.enableTrailTp2 === "boolean") {
+      base.trend_signals.enableTrailTp2 = ts.enableTrailTp2;
+    }
+    if (VALID_TRADE_EXEC_MODES.includes(ts.tradeExecMode as TrendExecMode)) {
+      base.trend_signals.tradeExecMode = ts.tradeExecMode as TrendExecMode;
+    }
+    if (VALID_TP3_ACTIONS.includes(ts.tp3Action as TrendTp3Action)) {
+      base.trend_signals.tp3Action = ts.tp3Action as TrendTp3Action;
+    }
+    base.trend_signals.tp1Mult = clampFloat(
+      ts.tp1Mult,
+      0.2,
+      10.0,
+      0.1,
+      base.trend_signals.tp1Mult,
+    );
+    base.trend_signals.tp2Mult = clampFloat(
+      ts.tp2Mult,
+      0.5,
+      10.0,
+      0.1,
+      base.trend_signals.tp2Mult,
+    );
+    base.trend_signals.tp3Mult = clampFloat(
+      ts.tp3Mult,
+      1.0,
+      10.0,
+      0.1,
+      base.trend_signals.tp3Mult,
+    );
   }
 
   return base;
@@ -645,14 +755,15 @@ export function formatIndicatorParamSummary(
       return "m1–h4";
     case "breaks":
       return params.breaks.showLabels ? (isVi ? "Nhãn" : "Labels") : (isVi ? "Tối giản" : "Minimal");
-    case "forecast": {
-      const modeLabel: Record<ForecastDisplayMode, string> = {
-        all: isVi ? "Tất cả" : "All",
-        trajectory: isVi ? "Quỹ đạo" : "Cone",
-        signal_pane: isVi ? "Tín hiệu" : "Signal",
-        structure: isVi ? "Cấu trúc" : "Struct",
+    case "trend_signals": {
+      const engShort: Record<TrendSignalEngine, string> = {
+        twin_trend: "Twin",
+        chandelier: "Chan",
+        chandelier_pro: "ChanPro",
+        supertrend: "ST",
+        range_filter: "RF",
       };
-      return `${modeLabel[params.forecast.displayMode]} · H${params.forecast.horizon}`;
+      return `${engShort[params.trend_signals.engine]} · ${params.trend_signals.sensitivity.toFixed(1)}x`;
     }
   }
 }

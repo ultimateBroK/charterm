@@ -26,6 +26,25 @@ export {
 } from "./suite/volatility/twin-trend";
 
 export {
+  type TrendSignalEngine,
+  type TrendSignalSource,
+  type TrendSlCalcMode,
+  type TrendSlTrailMode,
+  type TrendSlExitMode,
+  type TrendExecMode,
+  type TrendTp3Action,
+  type TrendCredibilityTier,
+  type TrendSignalsOptions,
+  type TrendSignalMarkerKind,
+  type TrendSignalEvent,
+  type TrendSignalTrade,
+  type TrendSignalCredibilityStats,
+  type TrendSignalsProResult,
+  DEFAULT_TREND_SIGNALS_OPTIONS,
+  computeTrendSignalsPro,
+} from "./suite/signals/trend-signals-pro";
+
+export {
   type VwapResult,
   type EmaPackResult,
   computeAnchoredVwap,

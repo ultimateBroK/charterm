@@ -168,16 +168,20 @@ export function renderMarkers(
 
   for (const { marker: m, x, y, clusterCount } of slots) {
     const isDark = theme ? theme.isDark : true;
+    const isSolid = m.variant === "solid";
+    const isSubtle = m.variant === "subtle";
     const isHistory = m.kind === "history";
-    const scale = isHistory ? 0.82 : 1;
+    const scale = isSolid ? 1.25 : isSubtle ? 0.72 : isHistory ? 0.82 : 1;
 
     ctx.save();
-    if (isHistory) {
+    if (isSubtle) {
+      ctx.globalAlpha = 0.75;
+    } else if (isHistory) {
       ctx.globalAlpha = 0.65;
     }
     ctx.fillStyle = m.color;
     ctx.strokeStyle = isDark ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 255, 255, 0.95)";
-    ctx.lineWidth = 1;
+    ctx.lineWidth = isSolid ? 1.2 : 1;
 
     if (m.shape === "arrowUp") {
       ctx.beginPath();
@@ -217,25 +221,47 @@ export function renderMarkers(
 
     if (m.text) {
       ctx.globalAlpha = 1;
-      const markerFont = getScaledFont(10, 600, theme?.textScale);
+      const baseFontPx = isSolid ? 10 : isSubtle ? 8.5 : 10;
+      const baseWeight = isSolid ? 700 : 600;
+      const markerFont = getScaledFont(baseFontPx, baseWeight, theme?.textScale);
       ctx.font = markerFont;
       const textWidth = Math.ceil(measureTextWidthCached(ctx, m.text, markerFont));
-      const textHeight = Math.round(13 * (theme?.textScale && theme.textScale > 1 ? theme.textScale : 1));
+      const padX = isSolid ? 5 : isSubtle ? 3 : 4;
+      const textHeight = Math.round(
+        (isSolid ? 15 : isSubtle ? 11 : 13) *
+          (theme?.textScale && theme.textScale > 1 ? theme.textScale : 1),
+      );
       const ix = Math.round(x);
-      const textY = Math.round(m.position === "aboveBar" ? y - 13 : y + 13);
-      const boxX = ix - Math.floor(textWidth / 2) - 4;
+      const offsetY = isSolid ? 15 : isSubtle ? 11 : 13;
+      const textY = Math.round(m.position === "aboveBar" ? y - offsetY : y + offsetY);
+      const boxX = ix - Math.floor(textWidth / 2) - padX;
       const boxY = textY - textHeight / 2;
-      const boxW = textWidth + 8;
+      const boxW = textWidth + padX * 2;
       const labelText = m.text;
-      const labelColor = m.color;
-      const bgFill = isDark ? "rgba(8, 10, 14, 0.72)" : "rgba(255, 255, 255, 0.90)";
+      const labelColor = isSolid ? "#FFFFFF" : m.color;
+      const bgFill = isSolid
+        ? m.color
+        : isSubtle
+          ? colorToRgba(m.color, isDark ? 0.14 : 0.10)
+          : isDark
+            ? "rgba(8, 10, 14, 0.72)"
+            : "rgba(255, 255, 255, 0.90)";
       const isLiveSweep = labelText.includes("...");
-      const borderStroke = isLiveSweep ? colorToRgba(m.color, isDark ? 0.45 : 0.7) : null;
+      const borderStroke = isSolid
+        ? isDark
+          ? "rgba(255, 255, 255, 0.22)"
+          : "rgba(0, 0, 0, 0.14)"
+        : isSubtle
+          ? colorToRgba(m.color, isDark ? 0.30 : 0.26)
+          : isLiveSweep
+            ? colorToRgba(m.color, isDark ? 0.45 : 0.7)
+            : null;
+      const submitPriority = isSolid ? LABEL_PRIORITY.liquidity : LABEL_PRIORITY.swing;
 
       submitLabel(
         ctx,
         { x: boxX, y: boxY, w: boxW, h: textHeight },
-        LABEL_PRIORITY.swing,
+        submitPriority,
         (c) => {
           c.save();
           c.font = markerFont;
@@ -243,7 +269,7 @@ export function renderMarkers(
           c.textBaseline = "middle";
           c.fillStyle = bgFill;
           c.beginPath();
-          safeRoundRect(c, boxX, boxY, boxW, textHeight, 3);
+          safeRoundRect(c, boxX, boxY, boxW, textHeight, isSolid ? 4 : 3);
           c.fill();
           if (borderStroke) {
             c.strokeStyle = borderStroke;
@@ -337,14 +363,9 @@ export function renderSubPanes(
         ctx.stroke();
 
         if (r.title) {
-          ctx.font = `500 10.5px ${LABEL_FONT_FAMILY}`;
+          ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
           ctx.fillStyle = r.color;
-          const tw = ctx.measureText(r.title).width;
-          ctx.fillText(
-            r.title,
-            Math.max(4, plotWidth - tw - 6),
-            Math.max(top + 11, Math.round(y - 3)),
-          );
+          ctx.fillText(r.title, 4, Math.round(y - 2));
         }
       }
       ctx.restore();

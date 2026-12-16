@@ -25,7 +25,7 @@ export type IndicatorKey =
   | "vwap"
   | "pp"
   | "breaks"
-  | "forecast";
+  | "trend_signals";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -61,7 +61,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "vwap",
   "pp",
   "breaks",
-  "forecast",
+  "trend_signals",
 ];
 
 /** Curated indicator keys exposed in the Chart Settings & Legend UI. */
@@ -73,7 +73,7 @@ export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "ema",
   "mtf_dash",
   "breaks",
-  "forecast",
+  "trend_signals",
 ] as const;
 
 /** Deprecated/hidden indicator keys excluded from the UI and forced off on sanitize. */
@@ -352,14 +352,14 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     descEn: "Session/day break lines, weekend closures & exchange holidays",
     color: "#F43F5E",
   },
-  forecast: {
-    key: "forecast",
+  trend_signals: {
+    key: "trend_signals",
     group: "pivot_trend_ui",
-    labelVi: "Dự Báo Hướng Giá ML",
-    labelEn: "ML Price Forecast",
-    descVi: "Quỹ đạo K-NN/Ridge · Xác suất Online Logistic/Stumps · Turning-Point SMC",
-    descEn: "K-NN/Ridge trajectory cone · Walk-forward P(Up) sub-pane · Structure turning points",
-    color: "#38BDF8",
+    labelVi: "Trend Signals Pro (Buy/Sell & TP/SL)",
+    labelEn: "Trend Signals Pro (Buy/Sell & TP/SL)",
+    descVi: "Tín hiệu Buy/Sell · Kế hoạch Entry/SL/TP1–TP3 · Bảng độ uy tín & Win Rate",
+    descEn: "Buy/Sell signals · Entry/SL/TP1–TP3 plan · Signal Credibility & Win Rate Stats",
+    color: "#00BCD4",
   },
 };
 
