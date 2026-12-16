@@ -99,14 +99,14 @@ export type CalendarFilterState = {
 export const DEFAULT_CALENDAR_FILTER_STATE: CalendarFilterState = {
   impacts: ["medium", "high"],
   currencies: ["USD", "EUR", "GBP", "JPY"],
-  source: "tradingview",
+  source: "biquote",
 };
 
 function parseCalendarSource(raw: unknown): CalendarPreferredSource {
-  if (raw === "tradingview" || raw === "biquote" || raw === "fxempire") {
+  if (raw === "biquote" || raw === "fxempire") {
     return raw;
   }
-  return "tradingview";
+  return "biquote";
 }
 
 export function loadCalendarFilterState(): CalendarFilterState {
@@ -119,7 +119,7 @@ export function loadCalendarFilterState(): CalendarFilterState {
       return {
         impacts: ["medium", "high"],
         currencies: ["USD", "EUR", "GBP", "JPY"],
-        source: "tradingview",
+        source: "biquote",
       };
     }
     const parsed = JSON.parse(raw);
@@ -144,7 +144,7 @@ export function loadCalendarFilterState(): CalendarFilterState {
     return {
       impacts: ["medium", "high"],
       currencies: ["USD", "EUR", "GBP", "JPY"],
-      source: "tradingview",
+      source: "biquote",
     };
   }
 }

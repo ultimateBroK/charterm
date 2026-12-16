@@ -11,14 +11,14 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 
 #[tokio::test]
-async fn desk_calendar_fetches_tradingview_and_serves_stale_on_outage() {
+async fn desk_calendar_fetches_biquote_and_serves_stale_on_outage() {
     let fail = Arc::new(AtomicBool::new(false));
-    let fail_tv = fail.clone();
+    let fail_biq = fail.clone();
 
     let mock = Router::new().route(
-        "/tv/events",
+        "/biq/events",
         get(move || {
-            let down = fail_tv.load(Ordering::SeqCst);
+            let down = fail_biq.load(Ordering::SeqCst);
             async move {
                 if down {
                     return (axum::http::StatusCode::BAD_GATEWAY, Json(json!({})));
@@ -27,9 +27,9 @@ async fn desk_calendar_fetches_tradingview_and_serves_stale_on_outage() {
                 (
                     axum::http::StatusCode::OK,
                     Json(json!({
-                        "result": [
-                            { "title": "US CPI YoY", "currency": "USD", "date": at, "importance": 1, "forecast": "2.6%", "previous": "2.7%" },
-                            { "title": "Minor MXN", "currency": "MXN", "date": at, "importance": 1 }
+                        "data": [
+                            { "title": "US CPI YoY", "currency": "USD", "time": at, "importance": "high", "forecast": 2.6, "previous": 2.7, "unit": "%" },
+                            { "title": "Minor MXN", "currency": "MXN", "time": at, "importance": "high" }
                         ]
                     })),
                 )
@@ -51,9 +51,8 @@ async fn desk_calendar_fetches_tradingview_and_serves_stale_on_outage() {
         tmp,
     );
     inner.calendar_endpoints = CalendarEndpoints {
-        tradingview: format!("http://{mock_addr}/tv/events"),
         fxempire: format!("http://{mock_addr}/down/fxe"),
-        biquote: format!("http://{mock_addr}/down/biq"),
+        biquote: format!("http://{mock_addr}/biq/events"),
     };
     let app = build_router(Arc::new(inner));
     let srv = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -71,6 +70,7 @@ async fn desk_calendar_fetches_tradingview_and_serves_stale_on_outage() {
         .unwrap();
     assert_eq!(live["events"].as_array().unwrap().len(), 1);
     assert_eq!(live["events"][0]["title"], "US CPI YoY");
+    assert_eq!(live["source"], "biquote");
     assert_eq!(live["stale"], false);
 
     fail.store(true, Ordering::SeqCst);
@@ -143,7 +143,6 @@ async fn desk_calendar_biquote_importance_and_fxempire_pagination() {
         tmp,
     );
     inner.calendar_endpoints = CalendarEndpoints {
-        tradingview: format!("http://{mock_addr}/down/tv"),
         fxempire: format!("http://{mock_addr}/fxe"),
         biquote: format!("http://{mock_addr}/biq"),
     };

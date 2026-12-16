@@ -176,12 +176,12 @@ test("localizeError localizes known error classes per locale", () => {
       .includes("Cần ≥2 series"),
   );
   assert.ok(
-    localizeError("TradingView calendar HTTP 500", "en")
+    localizeError("Biquote calendar HTTP 500", "en")
       .toLowerCase()
       .includes("calendar"),
   );
   assert.ok(
-    localizeError("TradingView calendar HTTP 500", "vi")
+    localizeError("Biquote calendar HTTP 500", "vi")
       .includes("lịch kinh tế"),
   );
   // unknown error returns the raw message

@@ -12,7 +12,6 @@ import {
   type EconomicCalendarResult,
 } from "./ff-client";
 import { FXEMPIRE_CACHE_KEY } from "./fxempire-client";
-import { TRADINGVIEW_CACHE_KEY } from "./tradingview-client";
 import { resolveCalendarWeekWindow } from "./week-window";
 
 // Keep fixture writes out of the real .cache/forex (cache.ts picks its dir lazily).
@@ -230,7 +229,6 @@ describe("readStaleCalendar", () => {
   });
 
   it("returns the newest entry flagged stale + cached", () => {
-    cacheSet(TRADINGVIEW_CACHE_KEY, mk("tradingview", 13 * 3600_000), 60_000);
     cacheSet(FXEMPIRE_CACHE_KEY, mk("fxempire", 3 * 3600_000), 60_000);
     cacheSet(BIQUOTE_CACHE_KEY, mk("biquote", 1 * 3600_000), 60_000);
     const r = readStaleCalendar();
@@ -241,7 +239,6 @@ describe("readStaleCalendar", () => {
   });
 
   it("returns null when every entry is older than 12h", () => {
-    cacheSet(TRADINGVIEW_CACHE_KEY, mk("tradingview", 13 * 3600_000), 60_000);
     cacheSet(FXEMPIRE_CACHE_KEY, mk("fxempire", 14 * 3600_000), 60_000);
     cacheSet(BIQUOTE_CACHE_KEY, mk("biquote", 20 * 3600_000), 60_000);
     assert.equal(readStaleCalendar(), null);

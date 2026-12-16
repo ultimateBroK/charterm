@@ -10,7 +10,7 @@ const COUNTRY_TO_CURRENCY: Record<string, string> = {
   NZD: "NZD",
   CNY: "CNY",
   CNH: "CNH",
-  // ISO 3166-1 alpha-2 country codes (TradingView / Biquote)
+  // ISO 3166-1 alpha-2 country codes (Biquote)
   US: "USD",
   EU: "EUR",
   DE: "EUR",

@@ -104,8 +104,8 @@ export type DeskCalendarResponse = {
   weekOffset?: number;
   cached?: boolean;
   fetchedAt: string;
-  /** tradingview | biquote | fxempire */
-  source?: "tradingview" | "biquote" | "fxempire";
+  /** biquote | fxempire */
+  source?: "biquote" | "fxempire";
   /** True when upstreams failed and the last successful fetch is served. */
   stale?: boolean;
 };

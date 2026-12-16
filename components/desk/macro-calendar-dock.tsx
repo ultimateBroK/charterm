@@ -679,11 +679,10 @@ export function MacroCalendarDock({
                 <div
                   role="group"
                   aria-label={t.calendar.sourceLabel}
-                  className="grid grid-cols-3 gap-1.5"
+                  className="grid grid-cols-2 gap-1.5"
                 >
                   {(
                     [
-                      { id: "tradingview", label: "TradingView" },
                       { id: "biquote", label: "Biquote" },
                       { id: "fxempire", label: "FXEmpire" },
                     ] satisfies Array<{ id: CalendarPreferredSource; label: string }>
@@ -834,11 +833,7 @@ export function MacroCalendarDock({
         </span>
 
         <span className="ml-auto text-muted-foreground truncate">
-          {data.source === "tradingview"
-            ? t.calendar.sourceTv
-            : data.source === "biquote"
-              ? t.calendar.sourceBq
-              : t.calendar.sourceFx}
+          {data.source === "fxempire" ? t.calendar.sourceFx : t.calendar.sourceBq}
           {data.stale ? (
             <span className="ml-1.5 text-warn font-medium">· {t.calendar.stale}</span>
           ) : null}

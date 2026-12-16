@@ -55,7 +55,7 @@ export function MacroIntelligencePage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [calendarSource, setCalendarSource] =
-    useState<CalendarPreferredSource>("tradingview");
+    useState<CalendarPreferredSource>("biquote");
 
   useEffect(() => {
     setNowMs(Date.now());
@@ -66,11 +66,11 @@ export function MacroIntelligencePage() {
   }, []);
 
   useEffect(() => {
-    setCalendarSource(loadCalendarFilterState().source ?? "tradingview");
+    setCalendarSource(loadCalendarFilterState().source ?? "biquote");
     const onFilterChanged = (ev: Event) => {
       const detail = (ev as CustomEvent<CalendarFilterState>).detail;
       const nextSource =
-        detail?.source ?? loadCalendarFilterState().source ?? "tradingview";
+        detail?.source ?? loadCalendarFilterState().source ?? "biquote";
       setCalendarSource(nextSource);
     };
     window.addEventListener(CALENDAR_FILTER_CHANGED_EVENT, onFilterChanged);

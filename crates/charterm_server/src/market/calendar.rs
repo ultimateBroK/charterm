@@ -58,7 +58,6 @@ pub struct DeskCalendarResponse {
 
 #[derive(Clone)]
 pub struct CalendarEndpoints {
-    pub tradingview: String,
     pub biquote: String,
     pub fxempire: String,
 }
@@ -66,7 +65,6 @@ pub struct CalendarEndpoints {
 impl Default for CalendarEndpoints {
     fn default() -> Self {
         Self {
-            tradingview: "https://economic-calendar.tradingview.com/events".to_string(),
             biquote: "https://biquote.io/api/calendar".to_string(),
             fxempire: "https://www.fxempire.com/api/v1/en/economic-calendar".to_string(),
         }
@@ -86,8 +84,7 @@ pub struct CalendarFilterParams<'a> {
 pub fn normalize_calendar_source(raw: Option<&str>) -> &'static str {
     match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
         Some("fxempire") => "fxempire",
-        Some("biquote") => "biquote",
-        _ => "tradingview",
+        _ => "biquote",
     }
 }
 
@@ -215,59 +212,6 @@ fn country_to_currency(raw: &str) -> String {
     }
 }
 
-fn parse_tradingview_json(val: &serde_json::Value) -> Vec<CalendarEvent> {
-    let Some(arr) = val
-        .get("result")
-        .and_then(|v| v.as_array())
-        .or_else(|| val.as_array())
-    else {
-        return Vec::new();
-    };
-    let mut out = Vec::with_capacity(arr.len());
-    for item in arr {
-        let Some(title) = item.get("title").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        let Some(at) = item
-            .get("date")
-            .and_then(|v| v.as_str())
-            .and_then(normalize_event_at)
-        else {
-            continue;
-        };
-        let currency = item
-            .get("currency")
-            .and_then(|v| v.as_str())
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_ascii_uppercase)
-            .unwrap_or_else(|| {
-                country_to_currency(item.get("country").and_then(|v| v.as_str()).unwrap_or(""))
-            });
-        if currency.is_empty() {
-            continue;
-        }
-        let imp = match item.get("importance").and_then(|v| v.as_i64()) {
-            Some(1) => "high",
-            Some(0) => "medium",
-            Some(-1) => "low",
-            _ => "unknown",
-        };
-        let unit = item.get("unit");
-        let scale = item.get("scale");
-        out.push(CalendarEvent {
-            title: title.trim().to_string(),
-            currency,
-            at,
-            impact: imp.to_string(),
-            forecast: format_metric_with_unit(item.get("forecast"), unit, scale),
-            previous: format_metric_with_unit(item.get("previous"), unit, scale),
-            actual: format_metric_with_unit(item.get("actual"), unit, scale),
-        });
-    }
-    out
-}
-
 fn parse_fxempire_json(val: &serde_json::Value) -> (Vec<CalendarEvent>, bool) {
     let mut out = Vec::new();
     let is_last = val.get("last").and_then(|v| v.as_bool()).unwrap_or(true);
@@ -376,26 +320,6 @@ async fn fetch_single_calendar_source(
     to: DateTime<Utc>,
 ) -> Result<Vec<CalendarEvent>, String> {
     match source {
-        "tradingview" => {
-            let resp = http
-                .get(&endpoints.tradingview)
-                .query(&[
-                    ("from", from.to_rfc3339()),
-                    ("to", to.to_rfc3339()),
-                    ("countries", CALENDAR_COUNTRIES.to_string()),
-                ])
-                .header("Origin", "https://www.tradingview.com")
-                .header("Referer", "https://www.tradingview.com/")
-                .send()
-                .await
-                .map_err(|e| format!("tradingview failed: {e}"))?;
-            if !resp.status().is_success() {
-                return Err(format!("tradingview HTTP {}", resp.status()));
-            }
-            let json: serde_json::Value =
-                resp.json().await.map_err(|e| format!("tv json: {e}"))?;
-            Ok(parse_tradingview_json(&json))
-        }
         "fxempire" => {
             let mut all = Vec::new();
             let from_s = from.format("%Y-%m-%d").to_string();
@@ -491,7 +415,7 @@ pub async fn build_desk_calendar(
     };
 
     if upstream.is_none() {
-        let mut order = vec!["tradingview", "fxempire", "biquote"];
+        let mut order = vec!["biquote", "fxempire"];
         if let Some(pos) = order.iter().position(|s| *s == pref) {
             let chosen = order.remove(pos);
             order.insert(0, chosen);

@@ -50,7 +50,7 @@ export function useMacroCalendar({
   const [scope, setScope] = useState<DeskCalendarScope>(initialScope);
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [source, setSource] = useState<CalendarPreferredSource>(() => {
-    return loadCalendarFilterState().source ?? "tradingview";
+    return loadCalendarFilterState().source ?? "biquote";
   });
   const [impacts, setImpacts] = useState<ImpactFilter>(() => {
     return new Set(loadCalendarFilterState().impacts);

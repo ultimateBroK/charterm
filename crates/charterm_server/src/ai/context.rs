@@ -224,7 +224,7 @@ pub async fn load_upcoming_high_impact_news_line(
         currencies: &[],
         min_impact: Some("high"),
         limit: Some(15),
-        preferred_source: Some("tradingview"),
+        preferred_source: Some("biquote"),
         bypass_cache: false,
         week_offset: 0,
     };
@@ -548,7 +548,6 @@ mod tests {
             }
         });
         let eps = CalendarEndpoints {
-            tradingview: format!("http://{addr}/slow"),
             biquote: format!("http://{addr}/slow2"),
             fxempire: format!("http://{addr}/slow3"),
         };

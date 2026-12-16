@@ -111,7 +111,6 @@ export function localizeError(
   if (
     lower.includes("calendar") ||
     lower.includes("lịch kinh tế") ||
-    lower.includes("tradingview") ||
     lower.includes("biquote") ||
     lower.includes("fxempire")
   ) {

@@ -644,7 +644,7 @@ pub(crate) async fn load_high_impact_news_ms(state: &AppState, symbol: &str, byp
                 currencies: &currs,
                 min_impact: Some("high"),
                 limit: Some(60),
-                preferred_source: Some("tradingview"),
+                preferred_source: Some("biquote"),
                 bypass_cache: bypass,
                 week_offset: 0,
             },

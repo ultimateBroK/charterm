@@ -56,7 +56,6 @@ const MODULES: string[] = [
   "./forex/calendar/biquote-client",
   "./forex/calendar/ff-client",
   "./forex/calendar/fxempire-client",
-  "./forex/calendar/tradingview-client",
   "./forex/calendar/index",
   "./forex/calendar/map-currency",
   "./forex/calendar/schema",

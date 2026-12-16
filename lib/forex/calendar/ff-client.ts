@@ -1,10 +1,6 @@
 import { cacheGetStale } from "../cache";
 import { BIQUOTE_CACHE_KEY, fetchBiquoteCalendar } from "./biquote-client";
 import { FXEMPIRE_CACHE_KEY, fetchFxEmpireCalendar } from "./fxempire-client";
-import {
-  TRADINGVIEW_CACHE_KEY,
-  fetchTradingViewCalendar,
-} from "./tradingview-client";
 import type { CalendarEvent, CalendarImpact } from "./schema";
 import { clampWeekOffset, resolveCalendarWeekWindow } from "./week-window";
 
@@ -12,10 +8,10 @@ const STALE_MAX_AGE_MS = 12 * 3600_000;
 const FAILURE_BACKOFF_MS = 60_000;
 const lastFailureByWeek = new Map<number, number>();
 
-export type CalendarPreferredSource = "tradingview" | "biquote" | "fxempire";
+export type CalendarPreferredSource = "biquote" | "fxempire";
 
 export type EconomicCalendarResult = {
-  /** tradingview | biquote | fxempire */
+  /** biquote | fxempire */
   source: CalendarPreferredSource;
   fetchedAt: string;
   cached: boolean;
@@ -51,9 +47,8 @@ export function readStaleCalendar(
   const win = resolveCalendarWeekWindow(offset, new Date(now));
   const keys =
     offset === 0
-      ? [TRADINGVIEW_CACHE_KEY, BIQUOTE_CACHE_KEY, FXEMPIRE_CACHE_KEY]
+      ? [BIQUOTE_CACHE_KEY, FXEMPIRE_CACHE_KEY]
       : [
-          `${TRADINGVIEW_CACHE_KEY}:${win.dateFrom}_${win.dateTo}`,
           `${BIQUOTE_CACHE_KEY}:${win.dateFrom}_${win.dateTo}`,
           `${FXEMPIRE_CACHE_KEY}:${win.dateFrom}_${win.dateTo}`,
         ];
@@ -73,9 +68,9 @@ export function readStaleCalendar(
 }
 
 /**
- * Preferred: TradingView (default), Biquote, or FXEmpire with automatic fallback
- * across all open feeds. When every source fails, serves the last good cache
- * (flagged stale) and suppresses upstream retries for FAILURE_BACKOFF_MS.
+ * Preferred: Biquote (default) or FXEmpire with automatic fallback across open feeds.
+ * When every source fails, serves the last good cache (flagged stale) and
+ * suppresses upstream retries for FAILURE_BACKOFF_MS.
  */
 export async function fetchEconomicCalendar(options?: {
   bypassCache?: boolean;
@@ -94,7 +89,7 @@ export async function fetchEconomicCalendar(options?: {
     bypassCache: options?.bypassCache,
     weekOffset,
   };
-  const pref = options?.preferredSource ?? "tradingview";
+  const pref = options?.preferredSource ?? "biquote";
 
   type AttemptFn = (opts?: {
     bypassCache?: boolean;
@@ -102,12 +97,11 @@ export async function fetchEconomicCalendar(options?: {
   }) => Promise<EconomicCalendarResult | { error: string }>;
 
   const orderedByPref: Record<CalendarPreferredSource, AttemptFn[]> = {
-    tradingview: [fetchTradingViewCalendar, fetchFxEmpireCalendar, fetchBiquoteCalendar],
-    biquote: [fetchBiquoteCalendar, fetchTradingViewCalendar, fetchFxEmpireCalendar],
-    fxempire: [fetchFxEmpireCalendar, fetchTradingViewCalendar, fetchBiquoteCalendar],
+    biquote: [fetchBiquoteCalendar, fetchFxEmpireCalendar],
+    fxempire: [fetchFxEmpireCalendar, fetchBiquoteCalendar],
   };
 
-  const attempts = orderedByPref[pref] ?? orderedByPref.tradingview;
+  const attempts = orderedByPref[pref] ?? orderedByPref.biquote;
 
   const errors: string[] = [];
   for (const attempt of attempts) {

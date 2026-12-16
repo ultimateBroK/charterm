@@ -43,7 +43,17 @@ describe("calendar filter persistence", () => {
     const state = loadCalendarFilterState();
     assert.deepEqual(state.impacts, ["medium", "high"]);
     assert.deepEqual(state.currencies, ["USD", "EUR", "GBP", "JPY"]);
-    assert.equal(state.source, "tradingview");
+    assert.equal(state.source, "biquote");
+  });
+
+  it("migrates legacy stored tradingview source to biquote", () => {
+    mockStorage[CALENDAR_FILTER_STORAGE_KEY] = JSON.stringify({
+      impacts: ["high"],
+      currencies: ["USD"],
+      source: "tradingview",
+    });
+    const state = loadCalendarFilterState();
+    assert.equal(state.source, "biquote");
   });
 
   it("returns default filters when storage contains invalid JSON", () => {

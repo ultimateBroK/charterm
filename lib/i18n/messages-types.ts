@@ -521,7 +521,6 @@ export type Messages = {
     now: string;
     moreEvents: string;
     source: string;
-    sourceTv: string;
     sourceBq: string;
     sourceFx: string;
     sourceLabel: string;

@@ -127,7 +127,7 @@ export async function buildDeskCalendar(options?: {
   const scope: DeskCalendarScope =
     weekOffset !== 0 ? "week" : (options?.scope ?? "week");
   const limit = options?.limit ?? (weekOffset !== 0 ? 200 : 60);
-  const preferredSource = options?.source ?? "tradingview";
+  const preferredSource = options?.source ?? "biquote";
   const week = await fetchEconomicCalendar({
     preferredSource,
     bypassCache: options?.bypassCache,
