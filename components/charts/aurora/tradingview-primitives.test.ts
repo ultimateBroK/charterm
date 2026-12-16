@@ -398,6 +398,35 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(paths.some((p) => p.fromY === 0 && p.toY === 474)).toBe(true);
   });
 
+  it("renderBoxes renders daily_break vertical dashed separator and hides chip when label is empty", () => {
+    const labeled = createMockCtx();
+    const dailyBox: TradingBox = {
+      id: "market-break-session-1",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 3,
+      endBarIndex: 4,
+      kind: "session",
+      subKind: "daily_break",
+      isSeparator: true,
+      borderStyle: "dashed",
+      dashed: true,
+      sessionTag: "Daily Break",
+      label: "Hết phiên · 04/12",
+      borderColor: "rgba(251, 191, 36, 0.32)",
+      labelColor: "#FBBF24",
+    };
+
+    renderBoxes(labeled.ctx, [dailyBox], baseViewport, times, 474);
+    expect(labeled.paths.some((p) => p.fromY === 0 && p.toY === 474)).toBe(true);
+    expect(labeled.texts.some((t) => t.text === "Hết phiên · 04/12")).toBe(true);
+
+    const minimal = createMockCtx();
+    renderBoxes(minimal.ctx, [{ ...dailyBox, label: "" }], baseViewport, times, 474);
+    expect(minimal.paths.some((p) => p.fromY === 0 && p.toY === 474)).toBe(true);
+    expect(minimal.texts.length).toBe(0);
+  });
+
   it("renderBoxes renders live weekend halt projection in future space with floating HUD card", () => {
     const { ctx, texts, fills, paths } = createMockCtx();
     const liveHaltBox: TradingBox = {

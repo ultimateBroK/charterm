@@ -11,6 +11,7 @@ import {
   formatKillzoneRange,
   isKillzoneVisibleTimeframe,
 } from "./chart-cleaner";
+import { DEFAULT_INDICATOR_PARAMS } from "./indicator-params";
 import { PRESETS, type IndicatorVisibility } from "./indicator-profiles";
 import type { TradingCandle } from "@/lib/charts/types";
 import type { DeskIndicatorSuite } from "./types";
@@ -661,6 +662,116 @@ describe("Chart Cleaner Suite", () => {
         nowMs: satNowMs,
       });
       assert.equal(proprBoxes.some((b) => b.kind === "session" && (b.isLiveHalt || b.isSeparator)), false);
+    });
+
+    it("emits daily_break vertical separators at session close and new-day boundaries for TradFi, FX, and 24/7 venues", () => {
+      // 1. XAUUSD Gate across CME 17:00-18:00 NY daily maintenance break (2026-12-03 EST: 16:45 NY = 21:45 UTC, 18:00 NY = 23:00 UTC)
+      const beforeDailyBreak = Math.floor(Date.parse("2026-12-03T21:45:00Z") / 1000);
+      const afterDailyBreak = Math.floor(Date.parse("2026-12-03T23:00:00Z") / 1000);
+      const xauDailyCandles: TradingCandle[] = [
+        { time: beforeDailyBreak - 900, open: 2640, high: 2645, low: 2638, close: 2642 },
+        { time: beforeDailyBreak, open: 2642, high: 2646, low: 2640, close: 2644 },
+        { time: afterDailyBreak, open: 2645, high: 2650, low: 2643, close: 2648 },
+      ];
+      const xauDailyVi = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: xauDailyCandles,
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        timeframe: "m15",
+        locale: "vi",
+      });
+      const xauSep = xauDailyVi.find((b) => b.subKind === "daily_break");
+      assert.ok(xauSep != null);
+      assert.equal(xauSep.isSeparator, true);
+      assert.equal(xauSep.startBarIndex, 1);
+      assert.equal(xauSep.endBarIndex, 2);
+      assert.ok(xauSep.label?.startsWith("Hết phiên · "));
+
+      // Minimal mode (showLabels: false) keeps vertical line with empty label
+      const xauMinimal = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: xauDailyCandles,
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        timeframe: "m15",
+        indicatorParams: {
+          ...DEFAULT_INDICATOR_PARAMS,
+          breaks: { ...DEFAULT_INDICATOR_PARAMS.breaks, showLabels: false },
+        },
+      });
+      const xauMinSep = xauMinimal.find((b) => b.subKind === "daily_break");
+      assert.ok(xauMinSep != null);
+      assert.equal(xauMinSep.label, "");
+
+      // Disabled via showSessionBreaks: false
+      const xauNoSession = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: xauDailyCandles,
+        symbol: "XAUUSD",
+        dataSource: "gate",
+        timeframe: "m15",
+        indicatorParams: {
+          ...DEFAULT_INDICATOR_PARAMS,
+          breaks: { ...DEFAULT_INDICATOR_PARAMS.breaks, showSessionBreaks: false },
+        },
+      });
+      assert.equal(xauNoSession.some((b) => b.subKind === "daily_break"), false);
+
+      // 2. Continuous 24/5 FX (EURUSD across 17:00 NY rollover)
+      const eurRollover = Math.floor(Date.parse("2026-12-03T22:00:00Z") / 1000);
+      const eurBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [
+          { time: eurRollover - 900, open: 1.05, high: 1.052, low: 1.049, close: 1.051 },
+          { time: eurRollover, open: 1.051, high: 1.053, low: 1.05, close: 1.052 },
+        ],
+        symbol: "EURUSD",
+        dataSource: "gate",
+        timeframe: "m15",
+        locale: "en",
+      });
+      const eurSep = eurBoxes.find((b) => b.subKind === "daily_break");
+      assert.ok(eurSep != null);
+      assert.equal(eurSep.isSeparator, true);
+      assert.ok(eurSep.label?.startsWith("New Day · "));
+
+      // 3. 24/7 Propr / Crypto across 00:00 UTC midnight
+      const utcMidnight = Math.floor(Date.parse("2026-12-04T00:00:00Z") / 1000);
+      const proprDayBoxes = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [
+          { time: utcMidnight - 900, open: 2650, high: 2655, low: 2648, close: 2652 },
+          { time: utcMidnight, open: 2652, high: 2658, low: 2651, close: 2656 },
+        ],
+        symbol: "XAUUSD",
+        dataSource: "propr",
+        timeframe: "m15",
+        locale: "vi",
+      });
+      const proprSep = proprDayBoxes.find((b) => b.subKind === "daily_break");
+      assert.ok(proprSep != null);
+      assert.equal(proprSep.isSeparator, true);
+      assert.ok(proprSep.label?.startsWith("Ngày mới · "));
+
+      // D1 timeframe must NOT emit daily_break separators on every candle
+      const d1NoDailyBreaks = buildCleanBoxes({
+        suite: mockSuiteData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: [
+          { time: utcMidnight - 86400, open: 2640, high: 2655, low: 2635, close: 2652 },
+          { time: utcMidnight, open: 2652, high: 2665, low: 2650, close: 2660 },
+        ],
+        symbol: "XAUUSD",
+        dataSource: "propr",
+        timeframe: "d1",
+      });
+      assert.equal(d1NoDailyBreaks.some((b) => b.subKind === "daily_break"), false);
     });
 
     it("deduplicates barely-overlapping or near-touching same-side -OB supply zones", () => {

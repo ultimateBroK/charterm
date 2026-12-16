@@ -345,8 +345,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "pivot_trend_ui",
     labelVi: "Vùng Nghỉ Thị Trường",
     labelEn: "Market Breaks & Closures",
-    descVi: "Đóng cửa cuối tuần & ngày nghỉ lễ của sàn",
-    descEn: "Weekend closures & exchange holidays",
+    descVi: "Đường kẻ hết phiên / sang ngày mới, đóng cửa cuối tuần & nghỉ lễ",
+    descEn: "Session/day break lines, weekend closures & exchange holidays",
     color: "#F43F5E",
   },
 };

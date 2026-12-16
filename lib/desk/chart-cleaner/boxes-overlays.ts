@@ -7,7 +7,7 @@ import {
   isSymbolMarketClosed,
 } from "@/lib/forex/market-schedule";
 import { toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
-import { TIMEFRAME_SECONDS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
+import { TIMEFRAME_SECONDS, getTradFiSessionStartMs, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import type { BoxBuildContext } from "./types";
 import {
   computePriceProximity,
@@ -134,6 +134,36 @@ export function appendKillzoneBoxes(boxes: TradingBox[], ctx: BoxBuildContext): 
   }
 }
 
+const tzDateFmtCache = new Map<string, Intl.DateTimeFormat>();
+
+function getTimezoneDateKey(sec: number, timeZone: string): string {
+  let fmt = tzDateFmtCache.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    tzDateFmtCache.set(timeZone, fmt);
+  }
+  return fmt.format(new Date(sec * 1000));
+}
+
+function getTradingSessionKey(
+  sec: number,
+  timeZone: string,
+  isAlwaysOpen: boolean,
+): string | number {
+  if (isAlwaysOpen) {
+    return Math.floor(sec / 86400);
+  }
+  if (timeZone === "Europe/Berlin" || timeZone === "Europe/London") {
+    return getTimezoneDateKey(sec, timeZone);
+  }
+  return getTradFiSessionStartMs(sec * 1000);
+}
+
 export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
   const {
     options,
@@ -158,7 +188,7 @@ export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext
     const isMacro = isMacroTimeframe(options.timeframe);
     const isDaily = isDailyTimeframe(options.timeframe);
 
-    if (!isAlwaysOpen && !isMacro) {
+    if (!isMacro) {
       const firstCandle = candles[0];
       const lastCandle = candles[candles.length - 1];
       if (firstCandle && lastCandle) {
@@ -176,10 +206,17 @@ export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext
         const breaksParam = options.indicatorParams?.breaks;
         const breaksShowLabels = breaksParam?.showLabels !== false;
         const breaksShowHist = breaksParam?.showHistoricalGaps !== false;
+        const breaksShowSessionBreaks = breaksParam?.showSessionBreaks !== false;
         const breaksShowLive = breaksParam?.showLiveHalt !== false;
 
-        // A. Historical Weekend / Holiday Breaks between adjacent candles
-        if (breaksShowHist) {
+        const tfStepSec =
+          TIMEFRAME_SECONDS[normalizeTimeframe(options.timeframe || "m15")] ??
+          (candles.length >= 2
+            ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+            : 900);
+
+        // A. Historical Weekend / Holiday Breaks between adjacent candles (non-24/7)
+        if (breaksShowHist && !isAlwaysOpen) {
         for (let i = 0; i < candles.length - 1; i++) {
           const cPrev = candles[i]!;
           const cNext = candles[i + 1]!;
@@ -232,7 +269,7 @@ export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext
               gapPips: gap.gapPips,
               gapDirection: gap.gapDirection,
               gapText: isDaily ? undefined : gap.gapText,
-              ...(breaksShowLabels ? { label } : {}),
+              label: breaksShowLabels ? label : "",
               labelColor: isHoliday
                 ? (isDark ? "#C084FC" : "#7E22CE")
                 : (isDark ? "#94A3B8" : "#475569"),
@@ -244,18 +281,87 @@ export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext
         }
         }
 
+        // A2. End-of-Session / New-Day Vertical Break Lines (intraday timeframes < D1)
+        if (breaksShowSessionBreaks && !isDaily && candles.length >= 2) {
+          let prevKey = getTradingSessionKey(candles[0]!.time, profile.timezone, isAlwaysOpen);
+          for (let i = 0; i < candles.length - 1; i++) {
+            const cPrev = candles[i]!;
+            const cNext = candles[i + 1]!;
+            const nextKey = getTradingSessionKey(cNext.time, profile.timezone, isAlwaysOpen);
+            if (nextKey === prevKey) continue;
+            prevKey = nextKey;
+
+            const deltaSec = cNext.time - cPrev.time;
+            if (deltaSec >= 12 * 3600) continue;
+
+            // Skip if cNext is a closing print immediately preceding a >= 12h weekend/holiday break
+            if (
+              !isAlwaysOpen &&
+              i + 2 < candles.length &&
+              candles[i + 2]!.time - cNext.time >= 12 * 3600 &&
+              isSymbolMarketClosed(options.symbol, cNext.time * 1000, options.dataSource).isClosed
+            ) {
+              continue;
+            }
+
+            const midSec = Math.floor((cPrev.time + cNext.time) / 2);
+            const isDailyGap =
+              !isAlwaysOpen &&
+              deltaSec > Math.max(1800, tfStepSec * 1.5) &&
+              (isSymbolMarketClosed(options.symbol, midSec * 1000, options.dataSource).status === "daily_break" ||
+                profile.assetClass !== "forex");
+
+            const dt = new Date(cNext.time * 1000);
+            const dateTag = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}`;
+            const label =
+              options.locale === "en"
+                ? isDailyGap
+                  ? `Session Break · ${dateTag}`
+                  : `New Day · ${dateTag}`
+                : isDailyGap
+                  ? `Hết phiên · ${dateTag}`
+                  : `Ngày mới · ${dateTag}`;
+
+            boxes.push({
+              id: `market-break-session-${options.symbol}-${cPrev.time}`,
+              startBarIndex: i,
+              endBarIndex: i + 1,
+              startTime: cPrev.time,
+              endTime: cNext.time,
+              top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
+              bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
+              color: isDailyGap
+                ? "rgba(245, 158, 11, 0.03)"
+                : "rgba(148, 163, 184, 0.025)",
+              borderColor: isDailyGap
+                ? (isDark ? "rgba(251, 191, 36, 0.32)" : "rgba(180, 83, 9, 0.34)")
+                : (isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(71, 85, 105, 0.32)"),
+              borderWidth: 1,
+              borderStyle: "dashed",
+              dashed: true,
+              kind: "session",
+              subKind: "daily_break",
+              isSeparator: true,
+              sessionTag: isDailyGap ? "Daily Break" : "Session Break",
+              label: breaksShowLabels ? label : "",
+              labelColor: isDailyGap
+                ? (isDark ? "#FBBF24" : "#B45309")
+                : (isDark ? "#94A3B8" : "#475569"),
+              ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.88)" }),
+              labelAlign: "top-center",
+              locale: options.locale ?? "vi",
+            });
+          }
+        }
+
         // B. Live Active Market Closure (if closed right now AND feed isn't visibly printing live candles)
+        if (!isAlwaysOpen) {
         const marketStatus = getSymbolMarketStatus(
           options.symbol,
           refNowMs,
           options.locale ?? "vi",
           options.dataSource,
         );
-        const tfStepSec =
-          TIMEFRAME_SECONDS[normalizeTimeframe(options.timeframe || "m15")] ??
-          (candles.length >= 2
-            ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
-            : 900);
         const isHolidayFeedVisiblyLive =
           marketStatus.status === "holiday_closed" &&
           tfStepSec <= 3600 &&
@@ -317,6 +423,7 @@ export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext
             reopenTimeStr,
             locale: options.locale ?? "vi",
           });
+        }
         }
       }
     }

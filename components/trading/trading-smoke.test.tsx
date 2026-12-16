@@ -117,10 +117,14 @@ describe("Trading UI Smoke Test", () => {
     expect(html).not.toContain("border-warn/40");
   });
 
-  it("renders HistoryTradesTable workbench with fluid Growth Curve stage, unclipped table, and sticky header", () => {
+  it("renders HistoryTradesTable workbench with fluid Growth Curve stage, scrollable table without pagination, and sticky header", () => {
+    const manyTrades = Array.from({ length: 15 }, (_, idx) => ({
+      ...MOCK_DEMO_HISTORY[idx % MOCK_DEMO_HISTORY.length],
+      ticket: 900000 + idx,
+    }));
     const html = renderToString(
       <I18nProvider locale="en">
-        <HistoryTradesTable history={MOCK_DEMO_HISTORY} account={MOCK_DEMO_ACCOUNT} />
+        <HistoryTradesTable history={manyTrades} account={MOCK_DEMO_ACCOUNT} />
       </I18nProvider>,
     );
 
@@ -129,7 +133,10 @@ describe("Trading UI Smoke Test", () => {
     expect(html).toContain("lg:grid-cols-6");
     expect(html).toContain('role="region"');
     expect(html).toContain("sticky top-0");
-    expect(html).toContain("max-height:none");
+    expect(html).toContain("max-height:100%");
+    expect(html).not.toContain('data-slot="pagination"');
+    expect(html).toContain("900000");
+    expect(html).toContain("900014");
     expect(html).toContain("Wins");
     expect(html).toContain("Losses");
   });

@@ -140,6 +140,7 @@ export type IndicatorParams = {
   breaks: {
     showLabels: boolean;
     showHistoricalGaps: boolean;
+    showSessionBreaks: boolean;
     showLiveHalt: boolean;
   };
 };
@@ -235,6 +236,7 @@ export const DEFAULT_INDICATOR_PARAMS: IndicatorParams = {
   breaks: {
     showLabels: true,
     showHistoricalGaps: true,
+    showSessionBreaks: true,
     showLiveHalt: true,
   },
 };
@@ -444,6 +446,7 @@ export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
     const br = obj.breaks as Record<string, unknown>;
     if (typeof br.showLabels === "boolean") base.breaks.showLabels = br.showLabels;
     if (typeof br.showHistoricalGaps === "boolean") base.breaks.showHistoricalGaps = br.showHistoricalGaps;
+    if (typeof br.showSessionBreaks === "boolean") base.breaks.showSessionBreaks = br.showSessionBreaks;
     if (typeof br.showLiveHalt === "boolean") base.breaks.showLiveHalt = br.showLiveHalt;
   }
 

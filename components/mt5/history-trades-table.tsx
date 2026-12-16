@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef, memo } from "react";
+import { useState, useMemo, memo } from "react";
 import {
   SearchIcon,
   ClockIcon,
@@ -25,7 +25,6 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { Input } from "@/components/panelui/input";
-import { Pagination } from "@/components/panelui/pagination";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -87,17 +86,6 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const [internalOutcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">("all");
   const outcomeFilter = externalOutcomeFilter ?? internalOutcomeFilter;
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
-  const [autoPageSize, setAutoPageSize] = useState<number | null>(null);
-  const effectivePageSize = autoPageSize ?? 10;
-  const [page, setPage] = useState(1);
-
-  const tableStageRef = useRef<HTMLDivElement>(null);
-  const frameHeaderRef = useRef<HTMLDivElement>(null);
-  const frameFooterRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setPage(1);
-  }, [effectiveSearchTerm, outcomeFilter, viewMode]);
 
   const filteredHistory = useMemo(() => {
     const term = effectiveSearchTerm.trim().toLowerCase();
@@ -139,57 +127,6 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         return 0;
       });
   }, [filteredHistory, sortField, sortAsc]);
-
-  useEffect(() => {
-    if (variant === "terminal" || compact) return;
-    const stage = tableStageRef.current;
-    if (!stage || typeof window === "undefined") return;
-
-    const computeFit = () => {
-      if (window.innerWidth < 1024) {
-        setAutoPageSize((prev) => (prev === null ? prev : null));
-        return;
-      }
-
-      const availH = stage.clientHeight;
-      const availW = stage.clientWidth;
-      if (availH <= 0) return;
-
-      const headerH = frameHeaderRef.current?.offsetHeight ?? 44;
-      const footerH = frameFooterRef.current?.offsetHeight ?? 40;
-
-      if (viewMode === "cards") {
-        const cols = availW >= 1280 ? 3 : availW >= 768 ? 2 : 1;
-        const firstCard = stage.querySelector("[data-history-card]");
-        const measuredCardH = firstCard ? firstCard.getBoundingClientRect().height : 0;
-        const cardH = measuredCardH >= 60 && measuredCardH <= 160 ? measuredCardH : 94;
-        const cardStep = cardH + 10;
-        const bodyAvail = availH - headerH - footerH - 28;
-        const fitRows = Math.max(1, Math.floor((bodyAvail + 10) / cardStep));
-        const fit = fitRows * cols;
-        setAutoPageSize((prev) => (prev === fit ? prev : fit));
-        return;
-      }
-
-      const theadEl = stage.querySelector('[data-slot="table-header"]');
-      const theadH = theadEl ? theadEl.getBoundingClientRect().height : 32;
-      const firstRow = stage.querySelector('[data-slot="table-body"] tr');
-      const measuredRowH = firstRow ? firstRow.getBoundingClientRect().height : 0;
-      const rowH = measuredRowH >= 24 && measuredRowH <= 48 ? measuredRowH : 33;
-      const bodyAvail = availH - headerH - footerH - theadH - 8;
-      const fit = Math.max(3, Math.floor(bodyAvail / rowH));
-      setAutoPageSize((prev) => (prev === fit ? prev : fit));
-    };
-
-    computeFit();
-    const ro = new ResizeObserver(computeFit);
-    ro.observe(stage);
-    window.addEventListener("resize", computeFit);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", computeFit);
-    };
-  }, [variant, compact, viewMode, sortedHistory.length]);
 
   const {
     totalTrades,
@@ -752,13 +689,6 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
 
   const showGrowthChart = !hideGrowthChart && !compact;
   const filteredProfitPct = validBase > 0 ? (filteredProfit / validBase) * 100 : 0;
-  const totalPages = Math.max(1, Math.ceil(sortedHistory.length / effectivePageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginatedHistory = useMemo(() => {
-    if (compact || sortedHistory.length <= effectivePageSize) return sortedHistory;
-    const start = (safePage - 1) * effectivePageSize;
-    return sortedHistory.slice(start, start + effectivePageSize);
-  }, [compact, effectivePageSize, safePage, sortedHistory]);
 
   return (
     <div
@@ -779,7 +709,6 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       )}
 
       <div
-        ref={tableStageRef}
         className={cn(
           "min-w-0 flex flex-col",
           showGrowthChart && "lg:flex-1 lg:min-h-0",
@@ -787,11 +716,13 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       >
       <Frame
         variant={compact ? "band" : "default"}
-        className="flex flex-col min-w-0 max-h-full rounded-2xl"
+        className={cn(
+          "flex flex-col min-w-0 max-h-full rounded-2xl",
+          showGrowthChart && "lg:flex-1 lg:min-h-0",
+        )}
       >
         {/* Adaptive Header: wraps cleanly across breakpoints without grid/flex collision */}
         <Frame.Header
-          ref={frameHeaderRef}
           className={cn(
             "!flex flex-wrap items-center justify-between gap-2.5 shrink-0",
             compact ? "px-3 py-2" : "px-3.5 py-2",
@@ -888,11 +819,15 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         </Frame.Header>
 
-        {/* Unclipped Fluid Panel: grows naturally with current page rows, horizontal scroll only when needed */}
+        {/* Scrollable Panel: vertical + horizontal scroll inside frame, sticky table header */}
         <Frame.Panel
           className={cn(
-            "min-w-0 flex flex-col divide-y-0",
-            compact ? "max-h-[420px] rounded-xl" : "border-b border-border/60",
+            "min-w-0 flex flex-col divide-y-0 flex-1 min-h-0",
+            compact
+              ? "max-h-[420px] rounded-xl"
+              : showGrowthChart
+                ? "border-b border-border/60 max-h-[65dvh] lg:max-h-none"
+                : "border-b border-border/60 max-h-[560px]",
           )}
         >
           {viewMode === "cards" ? (
@@ -900,18 +835,15 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               tabIndex={0}
               role="region"
               aria-label={m.tabHistory}
-              className={cn(
-                "p-3",
-                compact && "flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scrollbar-thin",
-              )}
+              className="p-3 flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scrollbar-thin"
             >
-              {paginatedHistory.length === 0 ? (
+              {sortedHistory.length === 0 ? (
                 <div className="py-10 text-center text-xs text-muted-foreground">
                   {m.noHistory}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 content-start">
-                  {paginatedHistory.map((h, idx) => {
+                  {sortedHistory.map((h, idx) => {
                     const netPnl = h.profit + h.swap + h.commission;
                     const durationText = formatTradeDuration(h.openTime, h.closeTime, isVi, serverOffsetHours);
                     const openTimeStr = h.openTime ? formatToLocalDateTime(h.openTime, false, serverOffsetHours) : "-";
@@ -976,26 +908,20 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             <TradingTable
               variant="surface"
               stickyHeader
-              maxHeight={compact ? "100%" : "none"}
+              maxHeight="100%"
               scrollLabel={m.tabHistory}
-              data={paginatedHistory}
+              data={sortedHistory}
               columns={cardColumns}
               rowKey={(h, idx) => `history-table-${h.ticket}-${idx}`}
               emptyText={m.noHistory}
-              containerClassName={cn(
-                "border-0 rounded-none bg-transparent",
-                compact && "flex-1 min-h-0 h-full",
-              )}
+              containerClassName="border-0 rounded-none bg-transparent flex-1 min-h-0 h-full"
             />
           )}
         </Frame.Panel>
 
-        {/* Summary + Viewport-Fitted Pagination Footer */}
+        {/* Summary Footer */}
         {!compact && (
-          <Frame.Footer
-            ref={frameFooterRef}
-            className="shrink-0 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-mono"
-          >
+          <Frame.Footer className="shrink-0 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-mono">
             <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
               <span className="inline-flex items-baseline gap-1">
                 <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
@@ -1009,21 +935,10 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               </span>
             </div>
 
-            {sortedHistory.length > effectivePageSize && (
-              <Pagination
-                count={totalPages}
-                page={safePage}
-                onPageChange={setPage}
-                size="sm"
-                className="w-auto"
-              >
-                <Pagination.Status
-                  page={safePage}
-                  pageSize={effectivePageSize}
-                  total={sortedHistory.length}
-                />
-              </Pagination>
-            )}
+            <span className="text-muted-foreground tabular-nums">
+              {sortedHistory.length}{" "}
+              {isVi ? "lệnh" : sortedHistory.length === 1 ? "trade" : "trades"}
+            </span>
           </Frame.Footer>
         )}
       </Frame>

@@ -74,15 +74,15 @@ export function renderSessionBox(
       if (pass !== "fill") {
         // Đường phân cách thẳng đứng thanh nhã
         ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.28)";
-        ctx.lineWidth = 1;
-        ctx.setLineDash(DASH_DOTTED);
+        ctx.lineWidth = b.borderWidth ?? 1;
+        ctx.setLineDash(b.borderStyle === "dashed" ? DASH_DASHED : DASH_DOTTED);
         ctx.beginPath();
         ctx.moveTo(xSep, 0);
         ctx.lineTo(xSep, mainPlotHeight);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const sessionLabel = b.label || b.sessionTag;
+        const sessionLabel = b.label !== undefined ? b.label : b.sessionTag;
         if (sessionLabel) {
           const { w: chipW } = measureFlatLabel(ctx, sessionLabel, {});
           const chipX = Math.max(6, Math.min(plotWidth - chipW - 6, xSep - chipW / 2));
