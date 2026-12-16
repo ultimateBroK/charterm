@@ -163,6 +163,7 @@ export function applyChartAppearanceTemplate(
 export function resolveChartTheme(
   baseIsDark: boolean,
   appearance?: ChartAppearanceConfig,
+  textScaleOverride?: UiTextScale,
 ): AuroraTheme {
   const customBg = normalizeHexColor(appearance?.background);
   const effectiveIsDark = customBg ? getHexLuminance(customBg) < 0.5 : baseIsDark;
@@ -215,7 +216,10 @@ export function resolveChartTheme(
     showGrid: appearance?.showGrid ?? true,
     livePriceBull,
     livePriceBear,
-    textScale: UI_TEXT_SCALE_CONFIG[normalizeUiTextScale(appearance?.textScale)].canvasScale,
+    textScale:
+      UI_TEXT_SCALE_CONFIG[
+        normalizeUiTextScale(textScaleOverride ?? appearance?.textScale)
+      ].canvasScale,
   };
 }
 

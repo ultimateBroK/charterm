@@ -14,8 +14,10 @@ import {
 import { I18nProvider, isLocale, persistLocale, type Locale } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
+  UI_TEXT_SCALE_CONFIG,
   fetchServerDataSource,
   loadLabSettings,
+  normalizeUiTextScale,
   saveLabSettings,
   type LabSettings,
 } from "@/lib/lab-settings";
@@ -119,6 +121,16 @@ export function DeskProviders({
       window.removeEventListener("charterm:locale-changed", handleLocaleChanged);
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const scaleKey = normalizeUiTextScale(settings.textScale);
+    const rootPx = UI_TEXT_SCALE_CONFIG[scaleKey].rootFontPx;
+    document.documentElement.style.fontSize = `${rootPx}px`;
+    return () => {
+      document.documentElement.style.fontSize = "";
+    };
+  }, [settings.textScale]);
 
 
   const onSettingsChange = useCallback((next: LabSettings) => {

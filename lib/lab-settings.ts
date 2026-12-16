@@ -19,6 +19,18 @@ import {
   type ProviderId,
 } from "@/lib/ai/providers";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import {
+  CHART_APPEARANCE_PREF_KEY,
+  UI_TEXT_SCALE_CONFIG,
+  normalizeUiTextScale,
+  type UiTextScale,
+} from "@/lib/desk/chart-appearance";
+
+export { UI_TEXT_SCALE_CONFIG, normalizeUiTextScale, type UiTextScale };
+
+export function isUiTextScale(raw: unknown): raw is UiTextScale {
+  return raw === "compact" || raw === "standard" || raw === "large";
+}
 
 export const TRADING_SOUND_PACKS = [
   "tos",
@@ -274,6 +286,8 @@ export type LabSettings = {
   provider: ProviderId;
   /** Model ID within the provider */
   modelId: string;
+  /** Global UI & chart axis text scale */
+  textScale?: UiTextScale;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
   /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
@@ -288,6 +302,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   locale: DEFAULT_LOCALE,
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
   trackingAccount: { ...DEFAULT_TRACKING_ACCOUNT },
+  textScale: "standard",
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
@@ -301,6 +316,8 @@ export function loadLabSettings(): LabSettings {
   let locale = detectLocale();
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
   let trackingAccount: TrackingAccountPreference = { ...DEFAULT_TRACKING_ACCOUNT };
+  let textScale: UiTextScale = DEFAULT_LAB_SETTINGS.textScale ?? "standard";
+  let hasStoredTextScale = false;
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
   let tradingSounds: TradingSoundSettings = { ...DEFAULT_TRADING_SOUND_SETTINGS };
@@ -316,6 +333,10 @@ export function loadLabSettings(): LabSettings {
       if (parsed.trackingAccount) {
         trackingAccount = sanitizeTrackingAccountPreference(parsed.trackingAccount);
       }
+      if (isUiTextScale(parsed.textScale)) {
+        textScale = parsed.textScale;
+        hasStoredTextScale = true;
+      }
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
       if (parsed.tradingSounds) {
@@ -324,6 +345,20 @@ export function loadLabSettings(): LabSettings {
     }
   } catch {
     /* ignore */
+  }
+
+  if (!hasStoredTextScale) {
+    try {
+      const legacyChartRaw = localStorage.getItem(CHART_APPEARANCE_PREF_KEY);
+      if (legacyChartRaw) {
+        const legacyChart = JSON.parse(legacyChartRaw) as { textScale?: unknown };
+        if (isUiTextScale(legacyChart?.textScale)) {
+          textScale = legacyChart.textScale;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
   }
 
   // Sanitize modelId: ensure modelId matches provider (for preset providers with fixed lists)
@@ -344,6 +379,7 @@ export function loadLabSettings(): LabSettings {
     locale,
     dataSource,
     trackingAccount,
+    textScale,
     provider,
     modelId,
     apiKeys,

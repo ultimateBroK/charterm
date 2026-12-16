@@ -39,6 +39,8 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(tab4Src).toContain("size-full");
     expect(tab4Src).not.toContain("w-full h-full");
     expect(tab4Src).not.toContain("truncate");
+    expect(tab4Src).not.toContain("Text Size & Legibility");
+    expect(tab4Src).not.toContain("Cỡ chữ & Độ nét hiển thị");
   });
 
   it("keeps outer terminal frame rounded while inner chart panel stays flush without double rounded corners", () => {

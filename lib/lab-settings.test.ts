@@ -171,8 +171,24 @@ test("save then load round-trips the settings", () => {
   assert.deepEqual(loadLabSettings(), {
     ...settings,
     trackingAccount: DEFAULT_TRACKING_ACCOUNT,
+    textScale: DEFAULT_LAB_SETTINGS.textScale,
     tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
   });
+});
+
+test("saveLabSettings and loadLabSettings round-trip textScale and migrate legacy chart textScale", () => {
+  ls.setItem(
+    "desk_chart_appearance_v1",
+    JSON.stringify({ textScale: "large", showGrid: true }),
+  );
+  assert.equal(loadLabSettings().textScale, "large");
+
+  const next: LabSettings = {
+    ...DEFAULT_LAB_SETTINGS,
+    textScale: "compact",
+  };
+  saveLabSettings(next);
+  assert.equal(loadLabSettings().textScale, "compact");
 });
 
 test("saveLabSettings and loadLabSettings round-trip propr dataSource and trackingAccount", () => {

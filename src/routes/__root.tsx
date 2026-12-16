@@ -81,7 +81,7 @@ function RootComponent() {
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("charterm-theme")||localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("charterm-theme")||localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}var pxMap={compact:16,standard:17,large:18};var ts=null;try{var ls=JSON.parse(localStorage.getItem("charterm:settings")||"{}");if(ls&&pxMap[ls.textScale])ts=ls.textScale;}catch(e){}if(!ts){try{var ca=JSON.parse(localStorage.getItem("desk_chart_appearance_v1")||"{}");if(ca&&pxMap[ca.textScale])ts=ca.textScale;}catch(e){}}el.style.fontSize=(pxMap[ts]||17)+"px";}catch(e){}})();`,
           }}
         />
         <HeadContent />

@@ -270,7 +270,7 @@ export function ChartMarketStatusBadge({
                   {isVi ? "Vùng nghỉ cuối tuần trên biểu đồ" : "Weekend & break overlays on chart"}
                 </div>
                 <div className="text-[10px] text-muted-foreground">
-                  {isVi ? "Tô màu các vùng đóng cửa cuối tuần và bảo trì" : "Shade weekend gaps and maintenance breaks"}
+                  {isVi ? "Kẻ dọc hết phiên / sang ngày mới & vùng đóng cửa sàn" : "Session/day break lines & market closure overlays"}
                 </div>
               </div>
             </div>

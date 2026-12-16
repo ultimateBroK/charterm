@@ -34,6 +34,16 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     keywords: ["theme", "dark", "light", "amoled", "obsidian", "giao dien", "sang", "toi", "mau"],
   },
   {
+    id: "text-scale",
+    deck: "desk",
+    sectionId: "desk-text-scale",
+    titleVi: "Cỡ chữ & Độ nét hiển thị",
+    titleEn: "Text Size & Legibility",
+    hintVi: "Chỉnh cỡ chữ giao diện, bảng HUD và trục biểu đồ (Nhỏ / Chuẩn / Lớn)",
+    hintEn: "Scale UI text, HUD cards, and chart axis labels (Compact / Standard / Large)",
+    keywords: ["font", "size", "text", "scale", "co chu", "chu", "zoom", "compact", "standard", "large", "do net"],
+  },
+  {
     id: "language",
     deck: "desk",
     sectionId: "desk-language",

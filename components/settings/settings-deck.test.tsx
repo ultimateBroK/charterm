@@ -44,6 +44,8 @@ describe("Charterm Settings Command Deck", () => {
     expect(searchSettingsIndex("kokoro").some((r) => r.deck === "audio")).toBe(true);
     expect(searchSettingsIndex("telegram").some((r) => r.deck === "telegram")).toBe(true);
     expect(searchSettingsIndex("giao dien").some((r) => r.sectionId === "desk-appearance")).toBe(true);
+    expect(searchSettingsIndex("cỡ chữ").some((r) => r.sectionId === "desk-text-scale")).toBe(true);
+    expect(searchSettingsIndex("font size").some((r) => r.sectionId === "desk-text-scale")).toBe(true);
     expect(searchSettingsIndex("ngôn ngữ").some((r) => r.sectionId === "desk-language")).toBe(true);
     expect(searchSettingsIndex("api key").some((r) => r.deck === "ai")).toBe(true);
     expect(searchSettingsIndex("wav").some((r) => r.deck === "audio")).toBe(true);
@@ -87,6 +89,11 @@ describe("Charterm Settings Command Deck", () => {
     );
     expect(html).toContain("AMOLED Obsidian");
     expect(html).toContain("Bone Paper Light");
+    expect(html).toContain('data-setting-section="desk-text-scale"');
+    expect(html).toContain("Text Size &amp; Legibility");
+    expect(html).toContain("Compact (100%)");
+    expect(html).toContain("Standard (Crisp)");
+    expect(html).toContain("Large (115%)");
     expect(html).toContain("Registered AI Copilot Tools (12)");
   });
 

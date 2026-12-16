@@ -21,13 +21,14 @@ import {
 } from "@/lib/desk/trade-overlays";
 import {
   DEFAULT_CHART_APPEARANCE,
-  UI_TEXT_SCALE_CONFIG,
   loadChartAppearancePrefs,
   normalizeUiTextScale,
   resolveChartTheme,
   saveChartAppearancePrefs,
   type ChartAppearanceConfig,
+  type UiTextScale,
 } from "@/lib/desk/chart-appearance";
+import { useDeskContext } from "@/components/layout/desk-providers";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
@@ -254,19 +255,29 @@ export function TerminalCanvas({
     [],
   );
 
+  const deskContext = useDeskContext();
+  const [fallbackTextScale, setFallbackTextScale] = useState<UiTextScale>("standard");
+
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    const scaleKey = normalizeUiTextScale(chartAppearance.textScale);
-    const rootPx = UI_TEXT_SCALE_CONFIG[scaleKey].rootFontPx;
-    document.documentElement.style.fontSize = `${rootPx}px`;
-    return () => {
-      document.documentElement.style.fontSize = "";
+    if (deskContext) return;
+    setFallbackTextScale(normalizeUiTextScale(loadLabSettings().textScale));
+    const onSettingsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<LabSettings>).detail;
+      if (detail) {
+        setFallbackTextScale(normalizeUiTextScale(detail.textScale));
+      }
     };
-  }, [chartAppearance.textScale]);
+    window.addEventListener("charterm:settings-changed", onSettingsChanged);
+    return () => window.removeEventListener("charterm:settings-changed", onSettingsChanged);
+  }, [deskContext]);
+
+  const activeTextScale = normalizeUiTextScale(
+    deskContext ? deskContext.settings.textScale : fallbackTextScale,
+  );
 
   const resolvedAuroraTheme = useMemo(
-    () => resolveChartTheme(isDark, chartAppearance),
-    [isDark, chartAppearance],
+    () => resolveChartTheme(isDark, chartAppearance, activeTextScale),
+    [isDark, chartAppearance, activeTextScale],
   );
 
   const handleSymbolChange = (newSymbol: string) => {

@@ -207,5 +207,10 @@ describe("chart-appearance templates, theme resolution, and contrast guards", ()
       "monochrome_paper",
     );
     expect(switched.textScale).toBe("large");
+
+    const overridden = resolveChartTheme(true, DEFAULT_CHART_APPEARANCE, "compact");
+    expect(overridden.textScale).toBe(1.0);
+    const overriddenLarge = resolveChartTheme(true, DEFAULT_CHART_APPEARANCE, "large");
+    expect(overriddenLarge.textScale).toBe(1.18);
   });
 });

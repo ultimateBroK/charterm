@@ -9,6 +9,7 @@ import {
   GlobeIcon,
   KeyRoundIcon,
   RefreshCwIcon,
+  TypeIcon,
   WalletIcon,
   WrenchIcon,
   ZapIcon,
@@ -29,10 +30,13 @@ import type { ForexDataSource } from "@/lib/forex/data-source";
 import { LOCALES, LOCALE_LABEL, useI18n, type Locale } from "@/lib/i18n";
 import {
   DEFAULT_TRACKING_ACCOUNT,
+  UI_TEXT_SCALE_CONFIG,
+  normalizeUiTextScale,
   persistDataSourceToServer,
   sanitizeTrackingAccountPreference,
   type LabSettings,
   type TrackingAccountPreference,
+  type UiTextScale,
 } from "@/lib/lab-settings";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import { resolveProprLocalizedText } from "@/lib/propr/metrics";
@@ -49,6 +53,7 @@ import {
   FROSTED_PANEL_CARD_BULL_ACTIVE,
   FROSTED_PANEL_CARD_INTERACTIVE,
   FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_CHIP_ACTIVE,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 
@@ -138,6 +143,7 @@ export function DeskDisplayDeck({
   }, [refreshAccounts]);
 
   const currentTheme = mounted ? resolvedTheme : "dark";
+  const activeTextScale = normalizeUiTextScale(settings.textScale);
   const trackingAccount = sanitizeTrackingAccountPreference(
     settings.trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
   );
@@ -588,6 +594,64 @@ export function DeskDisplayDeck({
               </ChoiceCards.Description>
             </ChoiceCards.Item>
           </ChoiceCards>
+        </div>
+      </section>
+
+      {/* 3b. Global UI & Chart Text Scale */}
+      <section
+        data-setting-section="desk-text-scale"
+        className={cn(
+          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
+          FROSTED_PANEL_CARD,
+          highlightedSection === "desk-text-scale" && "ring-2 ring-primary/60",
+        )}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-2 min-w-0">
+            <TypeIcon className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold text-foreground">
+                {isVi ? "Cỡ chữ & Độ nét hiển thị" : "Text Size & Legibility"}
+              </h3>
+              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+                {isVi
+                  ? "Điều chỉnh cỡ chữ toàn giao diện, bảng HUD và nhãn trục biểu đồ sắc nét"
+                  : "Scale global UI text, HUD cards, and chart axis labels sharply"}
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" size="sm" className="font-mono text-[10px] shrink-0">
+            {UI_TEXT_SCALE_CONFIG[activeTextScale].badge}
+          </Badge>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label={isVi ? "Chọn cỡ chữ hiển thị" : "Select display text size"}
+          className="grid grid-cols-3 gap-2"
+        >
+          {(["compact", "standard", "large"] as const satisfies readonly UiTextScale[]).map((scaleKey) => {
+            const meta = UI_TEXT_SCALE_CONFIG[scaleKey];
+            const selected = activeTextScale === scaleKey;
+            return (
+              <Button
+                key={scaleKey}
+                type="button"
+                variant="outline"
+                size="sm"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => onChange({ ...settings, textScale: scaleKey })}
+                className={cn(
+                  "h-auto py-2.5 px-2.5 rounded-xl text-xs font-medium whitespace-normal flex flex-col items-center gap-0.5",
+                  selected ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
+                )}
+              >
+                <span>{isVi ? meta.labelVi : meta.labelEn}</span>
+                <span className="font-mono text-[10px] opacity-80">{meta.badge}</span>
+              </Button>
+            );
+          })}
         </div>
       </section>
 
