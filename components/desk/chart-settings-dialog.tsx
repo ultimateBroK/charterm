@@ -110,7 +110,7 @@ const INDICATOR_GROUP_SECTIONS: Array<{
   group: IndicatorMetaGroup;
   titleVi: string;
   titleEn: string;
-  icon: "layers" | "sliders";
+  icon: "layers" | "sliders" | "target";
 }> = [
   {
     group: "reaction_structure",
@@ -123,6 +123,12 @@ const INDICATOR_GROUP_SECTIONS: Array<{
     titleVi: "Xu Hướng & Tiện Ích",
     titleEn: "Trend & Utilities",
     icon: "sliders",
+  },
+  {
+    group: "signal_engine",
+    titleVi: "Bộ Tín Hiệu Giao Dịch",
+    titleEn: "Signal Engine",
+    icon: "target",
   },
 ];
 
@@ -271,8 +277,8 @@ export function ChartSettingsDialog({
               </Sheet.Title>
               <Sheet.Description className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
                 {isVi
-                  ? "Nguồn dữ liệu · Chỉ báo SMC · Lệnh MT5 · Giao diện nến"
-                  : "Data stream · SMC indicators · MT5 trades · Candle theme"}
+                  ? "Nguồn dữ liệu · Chỉ báo · Lệnh MT5 · Giao diện nến"
+                  : "Data stream · Indicators · MT5 trades · Candle theme"}
               </Sheet.Description>
             </div>
           </div>
@@ -314,7 +320,7 @@ export function ChartSettingsDialog({
                 className="gap-1.5 px-2 sm:px-3 text-xs font-semibold shrink-0 data-active:text-primary"
               >
                 <LayersIcon className="size-3.5 shrink-0" />
-                <span>{isVi ? "Chỉ Báo & SMC" : "Indicators & SMC"}</span>
+                <span>{isVi ? "Chỉ Báo" : "Indicators"}</span>
               </Tabs.Trigger>
               <Tabs.Trigger
                 value="overlays"
@@ -547,9 +553,9 @@ export function ChartSettingsDialog({
             </div>
           </Tabs.Content>
 
-          {/* TAB 2: INDICATORS & SMC */}
+          {/* TAB 2: INDICATORS */}
           <Tabs.Content value="indicators" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
-            <div className="space-y-4 min-w-0">
+            <div className="space-y-3.5 min-w-0">
               <div className="flex items-center justify-between gap-2 pb-1 border-b border-border/50">
                 <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
                   {isVi
@@ -580,6 +586,8 @@ export function ChartSettingsDialog({
                     <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
                       {section.icon === "layers" ? (
                         <LayersIcon className="size-3.5 text-primary" />
+                      ) : section.icon === "target" ? (
+                        <TargetIcon className="size-3.5 text-info" />
                       ) : (
                         <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
                       )}
@@ -595,37 +603,37 @@ export function ChartSettingsDialog({
                           <div
                             key={item.key}
                             className={cn(
-                              "flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 min-w-0 transition-colors hover:border-border-strong",
+                              "flex flex-col justify-between gap-1.5 rounded-xl px-3.5 py-2.5 min-w-0 transition-colors hover:border-border-strong",
                               spanFull && "sm:col-span-2",
                               isChecked ? FROSTED_PANEL_CARD_ACTIVE : FROSTED_PANEL_CARD,
                             )}
                           >
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <span
-                                className="flex size-7 items-center justify-center rounded-lg shrink-0 border"
-                                style={{
-                                  backgroundColor: `${item.color}18`,
-                                  borderColor: `${item.color}38`,
-                                  color: item.color,
-                                }}
-                              >
-                                {renderIndicatorIcon(item.key, "size-3.5")}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <div className="text-xs font-semibold text-foreground leading-snug">
+                            <div className="flex items-center justify-between gap-2.5 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className="flex size-6 items-center justify-center rounded-lg shrink-0 border"
+                                  style={{
+                                    backgroundColor: `${item.color}18`,
+                                    borderColor: `${item.color}38`,
+                                    color: item.color,
+                                  }}
+                                >
+                                  {renderIndicatorIcon(item.key, "size-3.5")}
+                                </span>
+                                <span className="text-xs font-semibold text-foreground leading-snug">
                                   {itemLabel}
-                                </div>
-                                <div className="text-[11px] text-muted-foreground leading-snug">
-                                  {itemDesc}
-                                </div>
+                                </span>
                               </div>
+                              <Switch
+                                className="shrink-0"
+                                label={itemLabel}
+                                checked={isChecked}
+                                onCheckedChange={() => handleIndicatorToggle(item.key)}
+                              />
                             </div>
-                            <Switch
-                              className="shrink-0"
-                              label={itemLabel}
-                              checked={isChecked}
-                              onCheckedChange={() => handleIndicatorToggle(item.key)}
-                            />
+                            <p className="text-[11px] text-muted-foreground leading-snug">
+                              {itemDesc}
+                            </p>
                           </div>
                         );
                       })}
@@ -1375,11 +1383,7 @@ export function ChartSettingsDialog({
         </Tabs>
 
         {/* Footer */}
-        <Sheet.Footer className={cn("flex-row flex-wrap items-center justify-between gap-2 border-t border-border px-4 sm:px-5 py-2.5", FROSTED_PANEL_CHROME)}>
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 min-w-0">
-            <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
-            <span className="truncate">{isVi ? "Cài đặt tự động lưu" : "Settings auto-saved"}</span>
-          </span>
+        <Sheet.Footer className={cn("flex-row flex-wrap items-center justify-end gap-2 border-t border-border px-4 sm:px-5 py-2.5", FROSTED_PANEL_CHROME)}>
           <Sheet.Close
             render={
               <Button

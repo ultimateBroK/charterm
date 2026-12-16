@@ -231,7 +231,8 @@ export const INDICATOR_PRESETS_META: Record<
 export type IndicatorMetaGroup =
   | "reaction_structure"
   | "smc_session"
-  | "pivot_trend_ui";
+  | "pivot_trend_ui"
+  | "signal_engine";
 
 export type IndicatorItemMeta = {
   key: IndicatorKey;
@@ -348,17 +349,17 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "pivot_trend_ui",
     labelVi: "Vùng Nghỉ Thị Trường",
     labelEn: "Market Breaks & Closures",
-    descVi: "Đường kẻ hết phiên / sang ngày mới, đóng cửa cuối tuần & nghỉ lễ",
-    descEn: "Session/day break lines, weekend closures & exchange holidays",
+    descVi: "Hết phiên, sang ngày, cuối tuần & nghỉ lễ",
+    descEn: "Session/day breaks, weekends & holidays",
     color: "#F43F5E",
   },
   trend_signals: {
     key: "trend_signals",
-    group: "pivot_trend_ui",
-    labelVi: "Trend Signals Pro (Buy/Sell & TP/SL)",
-    labelEn: "Trend Signals Pro (Buy/Sell & TP/SL)",
-    descVi: "Tín hiệu Buy/Sell · Kế hoạch Entry/SL/TP1–TP3 · Bảng độ uy tín & Win Rate",
-    descEn: "Buy/Sell signals · Entry/SL/TP1–TP3 plan · Signal Credibility & Win Rate Stats",
+    group: "signal_engine",
+    labelVi: "Trend Signals Pro",
+    labelEn: "Trend Signals Pro",
+    descVi: "Tín hiệu Buy/Sell · Entry/SL/TP1–TP3 · Độ uy tín & Win Rate",
+    descEn: "Buy/Sell signals · Entry/SL/TP1–TP3 · Credibility & Win Rate",
     color: "#00BCD4",
   },
 };

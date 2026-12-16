@@ -111,6 +111,11 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     );
     expect(src).toContain("ACTIVE_INDICATOR_META_LIST");
     expect(src).toContain("sm:col-span-2");
+    expect(src).toContain('<span>{isVi ? "Chỉ Báo" : "Indicators"}</span>');
+    expect(src).not.toContain("Indicators & SMC");
+    expect(src).not.toContain("Chỉ Báo & SMC");
+    expect(src).not.toContain("Settings auto-saved");
+    expect(src).not.toContain("Cài đặt tự động lưu");
   });
 
   it("keeps chart alert banner compact without floating Playbook pill", () => {
