@@ -132,7 +132,7 @@ describe("UI Language & Settings Synchronization", () => {
       expect(meta.descEn).toBeTruthy();
     }
 
-    expect(INDICATOR_META_LIST.length).toBe(12);
+    expect(INDICATOR_META_LIST.length).toBe(13);
     for (const item of INDICATOR_META_LIST) {
       expect(item.labelVi).toBeTruthy();
       expect(item.labelEn).toBeTruthy();

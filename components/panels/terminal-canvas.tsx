@@ -40,6 +40,7 @@ import {
   useTerminalStreamData,
   useTerminalAnnotations,
 } from "./terminal-canvas/index";
+import { useForecastIndicator } from "./terminal-canvas/use-forecast-indicator";
 import { useBarReplay } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
 import { useTheme } from "@/components/theme-provider";
@@ -482,6 +483,15 @@ export function TerminalCanvas({
     ),
   });
 
+  const { forecastResult, forecastLoading, forecastError } = useForecastIndicator({
+    enabled: Boolean(effectiveIndicators.forecast),
+    candles,
+    symbol,
+    timeframe,
+    params: indicatorParams.forecast,
+    isReplayActive: barReplay.isReplayActive,
+  });
+
   const {
     suite: effectiveSuite,
     currentPrice,
@@ -491,6 +501,7 @@ export function TerminalCanvas({
     chartBoxes,
     chartPolylines,
     chartBands,
+    chartPanes,
     combinedLevels,
     combinedMarkers,
     combinedSegments,
@@ -515,6 +526,7 @@ export function TerminalCanvas({
     isPropr: isTrackingPropr,
     mtfAnchors,
     isReplayActive: barReplay.isReplayActive,
+    forecastResult,
   });
 
   const chartCountdownTarget = useMemo(
@@ -639,7 +651,15 @@ export function TerminalCanvas({
     chartLines,
     chartPolylines,
     timelineMarks,
+    chartPanes,
   });
+
+  const effectiveExtraRightBars =
+    effectiveIndicators.forecast &&
+    (indicatorParams.forecast.displayMode === "all" ||
+      indicatorParams.forecast.displayMode === "trajectory")
+      ? Math.max(chartExtraRightBars, indicatorParams.forecast.horizon + 4)
+      : chartExtraRightBars;
 
   const showChartPositionHud =
     tradeOverlayConfig.showPositionHud &&
@@ -992,11 +1012,12 @@ export function TerminalCanvas({
                       bands={effectiveChartOverlays.bands}
                       markers={effectiveChartOverlays.markers}
                       marks={effectiveChartOverlays.marks}
+                      panes={effectiveChartOverlays.panes}
                       fitContainerHeight={true}
                       decimals={decimals}
                       visibleBars={chartVisibleBars}
                       className="h-full w-full"
-                      extraRightBars={chartExtraRightBars}
+                      extraRightBars={effectiveExtraRightBars}
                       countdownTarget={chartCountdownTarget}
                       onLoadOlderCandles={handleLoadOlderCandles}
                       isLoadingOlder={isLoadingOlder}
@@ -1029,6 +1050,52 @@ export function TerminalCanvas({
                       onParamsChange={handleIndicatorParamsChange}
                       collapsed={indicatorLegendCollapsed}
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
+                      extraBelowSlot={
+                        effectiveIndicators.forecast && indicatorParams.forecast.showStatsHud ? (
+                          <div className="pointer-events-auto rounded-lg border border-border-strong/75 bg-card/95 dark:bg-popover/94 px-2 py-1.5 text-[10px] font-mono tabular-nums text-foreground shadow-none">
+                            {forecastError ? (
+                              <span className="text-bear">ML Forecast: {forecastError}</span>
+                            ) : !forecastResult?.ready ? (
+                              <span className="text-muted-foreground">
+                                {forecastLoading
+                                  ? isVi
+                                    ? "Đang chạy Walk-Forward ML..."
+                                    : "Running Walk-Forward ML..."
+                                  : isVi
+                                  ? "ML cần thêm lịch sử nến"
+                                  : "ML warming up"}
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                <span
+                                  className={
+                                    forecastResult.latestDirection === "bull"
+                                      ? "font-semibold text-bull"
+                                      : forecastResult.latestDirection === "bear"
+                                      ? "font-semibold text-bear"
+                                      : "font-semibold text-foreground"
+                                  }
+                                >
+                                  P(Up) {Math.round(forecastResult.latestPUp * 100)}%
+                                </span>
+                                <span className="text-muted-foreground">
+                                  Acc {(forecastResult.metrics.dirAccuracy * 100).toFixed(1)}%
+                                </span>
+                                <span className="text-muted-foreground">
+                                  Brier {forecastResult.metrics.brierScore.toFixed(3)}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  Pin {forecastResult.metrics.pinballLossMean.toFixed(2)} vs{" "}
+                                  {forecastResult.metrics.baselineRwPinballLoss.toFixed(2)}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  PF {forecastResult.metrics.profitFactor.toFixed(2)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ) : undefined
+                      }
                       className={cn(
                         "transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                         chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",

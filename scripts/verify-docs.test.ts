@@ -136,7 +136,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).toContain("docs/assets/theme-split.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
     expect(readme).toContain("66 PanelUI Primitives");
-    expect(readme).toContain("45 APIs");
+    expect(readme).toContain("46 APIs");
     expect(readme).toContain("12 Grounded AI Tools");
     expect(readme).toContain("charterm_server");
     expect(readme).toMatch(/Before\s+vs\s+After\s+Rust/i);
@@ -166,9 +166,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("tools-api.md and charterm_server document all 45 live REST API routes and zero removed endpoints", () => {
+  test("tools-api.md and charterm_server document all 46 live REST API routes and zero removed endpoints", () => {
     const liveRoutes = extractApiRoutesFromCode();
-    expect(liveRoutes.length).toBe(45);
+    expect(liveRoutes.length).toBe(46);
 
     const rustLib = readRepoFile("crates/charterm_server/src/lib.rs");
     for (const route of liveRoutes) {
@@ -229,7 +229,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (66), 45 APIs, Rust comparison, and Mermaid diagrams", () => {
+  test("system-spec.md matches live PanelUI primitive count (66), 46 APIs, Rust comparison, and Mermaid diagrams", () => {
     const primitiveCount = countPanelUiPrimitives();
     expect(primitiveCount).toBe(66);
 
@@ -241,14 +241,14 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(spec).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(spec).toContain("```mermaid");
     expect(spec).toContain("/api/audio/tts");
-    expect(spec).toContain("45 REST");
+    expect(spec).toContain("46 REST");
     expect(spec).not.toContain("38 REST");
     expect(spec).not.toContain("38 Routes");
     expect(spec).not.toContain("34 REST");
     expect(spec).not.toContain("34 Routes");
     expect(spec).not.toContain("54 primitives");
     expect(spec).not.toContain("38 primitives");
-    expect(docsIndex).toContain("45 REST");
+    expect(docsIndex).toContain("46 REST");
     expect(docsIndex).toContain("66 primitives");
     expect(docsIndex).not.toContain("38 REST");
     expect(docsIndex).not.toContain("38 APIs");

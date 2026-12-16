@@ -54,7 +54,9 @@ export function filterPrimitivesForReplay(params: {
     boxes: boxes
       .filter((b) => b.startTime == null || toUnixSeconds(b.startTime) <= cursorSec)
       .map((b) =>
-        b.endTime != null && toUnixSeconds(b.endTime) > cursorSec
+        !b.id.startsWith("forecast-proj-") &&
+        b.endTime != null &&
+        toUnixSeconds(b.endTime) > cursorSec
           ? { ...b, endTime: cursorSec }
           : b,
       ),
@@ -64,20 +66,36 @@ export function filterPrimitivesForReplay(params: {
     })),
     segments: segments.filter((s) => {
       const t1Ok = s.t1 == null || toUnixSeconds(s.t1) <= cursorSec;
+      if (s.id.startsWith("forecast-proj-")) return t1Ok;
       const t2Ok = s.t2 == null || toUnixSeconds(s.t2) <= cursorSec;
       return t1Ok && t2Ok;
     }),
     polylines: polylines
-      .map((pl) => ({
-        ...pl,
-        points: pl.points.filter((pt) => pt.time == null || toUnixSeconds(pt.time) <= cursorSec),
-      }))
+      .map((pl) => {
+        if (pl.id.startsWith("forecast-proj-")) {
+          const anchor = pl.points[0]?.time;
+          return anchor == null || toUnixSeconds(anchor) <= cursorSec
+            ? pl
+            : { ...pl, points: [] };
+        }
+        return {
+          ...pl,
+          points: pl.points.filter((pt) => pt.time == null || toUnixSeconds(pt.time) <= cursorSec),
+        };
+      })
       .filter((pl) => pl.points.length >= 2),
-    bands: bands.map((b) => ({
-      ...b,
-      upperData: b.upperData?.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
-      lowerData: b.lowerData?.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
-    })),
+    bands: bands.map((b) => {
+      if (b.id.startsWith("forecast-proj-")) {
+        const anchor = b.upperData?.[0]?.time ?? b.lowerData?.[0]?.time;
+        if (anchor == null || toUnixSeconds(anchor) <= cursorSec) return b;
+        return { ...b, upperData: [], lowerData: [] };
+      }
+      return {
+        ...b,
+        upperData: b.upperData?.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
+        lowerData: b.lowerData?.filter((pt) => toUnixSeconds(pt.time) <= cursorSec),
+      };
+    }),
     markers: markers.filter((m) => toUnixSeconds(m.time) <= cursorSec),
     marks: marks.filter((m) => toUnixSeconds(m.time) <= cursorSec),
     levels,

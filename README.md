@@ -10,7 +10,7 @@
   <a href="./docs/README.md"><b>Docs Portal</b></a> ·
   <a href="./docs/1-user-guide/overview.md"><b>User Guide</b></a> ·
   <a href="./docs/2-architecture/system-spec.md"><b>Architecture</b></a> ·
-  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 45 APIs</b></a> ·
+  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 46 APIs</b></a> ·
   <a href="./docs/3-operations/branding-packaging.md"><b>Brand &amp; Packaging</b></a>
 </p>
 
@@ -39,7 +39,7 @@
 ## Why Charterm?
 
 - **Zero-Lag WebGL2 Chart (`AuroraChart`)** — GPU-instanced SDF candlesticks, `Float64Array` timestamps (no 32-bit float jitter), a 24px OHLC telemetry bar, right-margin label rail, docked header drawing toolbar with OHLC magnet snap, and no-lookahead **Vela Bar Replay** (`0.5x`–`5x`).
-- **Pure-Rust Server & Native Engine (`Cargo.toml`, 6 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **45 `/api/*` endpoints**, `/healthz`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests.
+- **Pure-Rust Server & Native Engine (`Cargo.toml`, 6 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **46 `/api/*` endpoints**, `/healthz`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests.
 - **Pure Price Action Discipline (Gate 6)** — Lagging-indicator clutter is banned on price charts by automated gates. Execute across **7 indicator presets** (incl. `orb_fvg`), **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
 - **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **66 PanelUI entries** (`@base-ui/react` + `tailwind-variants`) with concentric Tray/Panel geometry, 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**7 Trading sound packs**), and pure-Rust **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts` via `charterm_tts`).
 - **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or local LM Studio orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
@@ -106,8 +106,8 @@ flowchart LR
         C["/chat AI Copilot<br/>Solo & Swarm"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 45 APIs + /healthz) | Dev: Rsbuild + Bun"]
-        API["45 /api/* Endpoints<br/>Core (4) · Desk/ORB (17) · MT5 (9) · TG (6) · Gate (4) · Propr (5)"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 46 APIs + /healthz) | Dev: Rsbuild + Bun"]
+        API["46 /api/* Endpoints<br/>Core (4) · Desk/ORB (18) · MT5 (9) · TG (6) · Gate (4) · Propr (5)"]
         WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / LM Studio"]
         AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
     end
