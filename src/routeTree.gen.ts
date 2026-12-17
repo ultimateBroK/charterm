@@ -15,7 +15,6 @@ import { Route as DeskIndexRouteImport } from './routes/_desk.index'
 import { Route as DeskChatRouteImport } from './routes/_desk.chat'
 import { Route as DeskMacroRouteImport } from './routes/_desk.macro'
 import { Route as DeskPortfolioRouteImport } from './routes/_desk.portfolio'
-import { Route as DeskSystemRouteImport } from './routes/_desk.system'
 import { Route as DeskBlogIndexRouteImport } from './routes/_desk.blog.index'
 import { Route as DeskBlogSlugRouteImport } from './routes/_desk.blog.$slug'
 import { Route as DeskChatIndexRouteImport } from './routes/_desk.chat.index'
@@ -50,11 +49,6 @@ const DeskPortfolioRoute = DeskPortfolioRouteImport.update({
   path: '/portfolio',
   getParentRoute: () => DeskRoute,
 } as any)
-const DeskSystemRoute = DeskSystemRouteImport.update({
-  id: '/system',
-  path: '/system',
-  getParentRoute: () => DeskRoute,
-} as any)
 const DeskBlogIndexRoute = DeskBlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -82,7 +76,6 @@ export interface FileRoutesByFullPath {
   '/chat': typeof DeskChatRouteWithChildren
   '/macro': typeof DeskMacroRoute
   '/portfolio': typeof DeskPortfolioRoute
-  '/system': typeof DeskSystemRoute
   '/blog/$slug': typeof DeskBlogSlugRoute
   '/chat/$threadId': typeof DeskChatThreadIdRoute
   '/blog/': typeof DeskBlogIndexRoute
@@ -92,7 +85,6 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/macro': typeof DeskMacroRoute
   '/portfolio': typeof DeskPortfolioRoute
-  '/system': typeof DeskSystemRoute
   '/': typeof DeskIndexRoute
   '/blog/$slug': typeof DeskBlogSlugRoute
   '/chat/$threadId': typeof DeskChatThreadIdRoute
@@ -106,7 +98,6 @@ export interface FileRoutesById {
   '/_desk/chat': typeof DeskChatRouteWithChildren
   '/_desk/macro': typeof DeskMacroRoute
   '/_desk/portfolio': typeof DeskPortfolioRoute
-  '/_desk/system': typeof DeskSystemRoute
   '/_desk/': typeof DeskIndexRoute
   '/_desk/blog/$slug': typeof DeskBlogSlugRoute
   '/_desk/chat/$threadId': typeof DeskChatThreadIdRoute
@@ -121,7 +112,6 @@ export interface FileRouteTypes {
     | '/chat'
     | '/macro'
     | '/portfolio'
-    | '/system'
     | '/blog/$slug'
     | '/chat/$threadId'
     | '/blog/'
@@ -131,7 +121,6 @@ export interface FileRouteTypes {
     | '/$'
     | '/macro'
     | '/portfolio'
-    | '/system'
     | '/'
     | '/blog/$slug'
     | '/chat/$threadId'
@@ -144,7 +133,6 @@ export interface FileRouteTypes {
     | '/_desk/chat'
     | '/_desk/macro'
     | '/_desk/portfolio'
-    | '/_desk/system'
     | '/_desk/'
     | '/_desk/blog/$slug'
     | '/_desk/chat/$threadId'
@@ -201,13 +189,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskPortfolioRouteImport
       parentRoute: typeof DeskRoute
     }
-    '/_desk/system': {
-      id: '/_desk/system'
-      path: '/system'
-      fullPath: '/system'
-      preLoaderRoute: typeof DeskSystemRouteImport
-      parentRoute: typeof DeskRoute
-    }
     '/_desk/blog/': {
       id: '/_desk/blog/'
       path: '/blog'
@@ -257,7 +238,6 @@ interface DeskRouteChildren {
   DeskChatRoute: typeof DeskChatRouteWithChildren
   DeskMacroRoute: typeof DeskMacroRoute
   DeskPortfolioRoute: typeof DeskPortfolioRoute
-  DeskSystemRoute: typeof DeskSystemRoute
   DeskIndexRoute: typeof DeskIndexRoute
   DeskBlogSlugRoute: typeof DeskBlogSlugRoute
   DeskBlogIndexRoute: typeof DeskBlogIndexRoute
@@ -267,7 +247,6 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskChatRoute: DeskChatRouteWithChildren,
   DeskMacroRoute: DeskMacroRoute,
   DeskPortfolioRoute: DeskPortfolioRoute,
-  DeskSystemRoute: DeskSystemRoute,
   DeskIndexRoute: DeskIndexRoute,
   DeskBlogSlugRoute: DeskBlogSlugRoute,
   DeskBlogIndexRoute: DeskBlogIndexRoute,

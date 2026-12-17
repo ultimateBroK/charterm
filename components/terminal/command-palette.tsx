@@ -4,7 +4,6 @@ import {
   ClockIcon,
   ActivityIcon,
   BookOpenIcon,
-  CpuIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Command } from "@/components/panelui/command";
@@ -83,23 +82,6 @@ export function CommandPalette({
               }}
             >
               {isVi ? "Mở Khảo Cứu & Blog" : "Open Research Blog"}
-            </Command.Item>
-            <Command.Item
-              value="nav-system"
-              icon={<CpuIcon className="size-4" />}
-              subtitle={
-                isVi
-                  ? "Giám sát thiết bị, CPU/RAM/Disk, WebGL2 và trạng thái dịch vụ"
-                  : "Device telemetry, host CPU/RAM/Disk, WebGL2, and service health"
-              }
-              kind="System"
-              keywords={["system", "device", "health", "cpu", "ram", "gpu", "disk", "thiet bi", "suc khoe"]}
-              onSelect={() => {
-                navigate({ to: "/system" });
-                onClose();
-              }}
-            >
-              {isVi ? "Mở Thiết bị & Hệ thống" : "Open System Health"}
             </Command.Item>
           </Command.Group>
 

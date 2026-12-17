@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 describe("Pure SPA route decoupling", () => {
@@ -16,14 +16,5 @@ describe("Pure SPA route decoupling", () => {
     expect(deskLayout).not.toContain("@tanstack/react-start/server");
     expect(deskIndex).not.toContain("createServerFn");
     expect(deskIndex).toContain("/api/desk/series");
-  });
-
-  it("wires /_desk/system as a pure SPA route without createServerFn", () => {
-    const systemRoutePath = path.join(process.cwd(), "src/routes/_desk.system.tsx");
-    expect(existsSync(systemRoutePath)).toBe(true);
-    const deskSystem = readFileSync(systemRoutePath, "utf8");
-    expect(deskSystem).toContain('createFileRoute("/_desk/system")');
-    expect(deskSystem).not.toContain("createServerFn");
-    expect(deskSystem).not.toContain("@tanstack/react-start/server");
   });
 });
