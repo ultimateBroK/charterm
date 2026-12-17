@@ -1347,6 +1347,89 @@ main[data-chart-fullscreen="true"],
   }
 }
 
+@keyframes charterm-door-close-left {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes charterm-door-close-right {
+  0% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes charterm-door-open-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-102%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes charterm-door-open-right {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(102%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes charterm-door-seam-glow {
+  0% {
+    opacity: 0.7;
+    transform: scaleX(0.5);
+  }
+  45% {
+    opacity: 0.35;
+    transform: scaleX(1.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(3.2);
+  }
+}
+
+@keyframes charterm-door-threshold-fade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes charterm-chart-candle-breathe {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
 @keyframes charterm-dropdown-in {
   0% {
     opacity: 0;
@@ -1401,11 +1484,16 @@ main[data-chart-fullscreen="true"],
   background-color: oklch(1 0 0 / 0.045);
 }
 
-/* AMOLED pure-black card surfaces for Live Account, Gate Finance, and Playbook in dark mode. */
+/* AMOLED pure-black card surfaces across Portfolio tabs (Live Account, Trade Journal, Shadow & Biases, Gate Finance) in dark mode. */
+.dark [data-amoled-cards] {
+  --card: oklch(0 0 0);
+}
+
 .dark [data-amoled-cards] :is(
   [data-slot="card"],
   [data-slot="frame"],
   [data-slot="frame-panel"],
+  [data-config-card],
   .frosted-card,
   [data-slot="position-deck-row"],
   [data-slot="trading-table-container"]

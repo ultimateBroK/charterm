@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
+import { I18nProvider } from "@/lib/i18n";
 import { ShadowAuditDashboard } from "./shadow-audit-dashboard";
 
 describe("ShadowAuditDashboard Component", () => {
@@ -40,5 +41,23 @@ describe("ShadowAuditDashboard Component", () => {
 
     expect(html).toContain("MT5 thực tế");
     expect(html).toContain("Xem dữ liệu mẫu đối soát");
+  });
+
+  it("renders redesigned 4-cell ShadowPulseBand, Framed Divergence Ledger, and Tactical Rail in EN", () => {
+    const rawHtml = renderToString(
+      <I18nProvider locale="en">
+        <ShadowAuditDashboard initialSourceMode="demo" />
+      </I18nProvider>,
+    );
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Discipline Score");
+    expect(html).toContain("Shadow Delta (Δ$)");
+    expect(html).toContain("Dominant Bias");
+    expect(html).toContain("Replay Coverage");
+    expect(html).toContain("Per-Trade Shadow Divergence");
+    expect(html).toContain("Actual vs Shadow");
+    expect(html).toContain("Biases Ranked by $");
+    expect(html).toContain("Priority Prescription");
   });
 });

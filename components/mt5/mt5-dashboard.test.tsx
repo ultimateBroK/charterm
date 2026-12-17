@@ -64,15 +64,22 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     ).not.toContain("/api/telegram/dispatch-signal");
   });
 
-  it("scopes Live Account sub-tabs and its AccountSpine to AMOLED pure-black card surfaces in dark mode", () => {
+  it("scopes all Portfolio tabs (Live Account, Trade Journal, Shadow & Biases, Gate Finance) and AccountSpine to AMOLED pure-black card surfaces in dark mode", () => {
     const css = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
     const portfolioSrc = readFileSync(
       join(process.cwd(), "components/portfolio/portfolio-quant-page.tsx"),
       "utf8",
     );
+    const gateSrc = readFileSync(
+      join(process.cwd(), "components/gate/gate-finance-dashboard.tsx"),
+      "utf8",
+    );
     expect(dashboardSrc).toContain('data-amoled-cards="true"');
-    expect(portfolioSrc).toContain('data-amoled-cards={mainTab === "mt5" ? "true" : undefined}');
+    expect(portfolioSrc).toContain('data-amoled-cards="true"');
+    expect(gateSrc).toContain('data-amoled-cards="true"');
     expect(css).toContain(".dark [data-amoled-cards]");
+    expect(css).toContain("[data-config-card]");
     expect(css).toContain("background-color: oklch(0 0 0);");
+    expect(css).toContain("--card: oklch(0 0 0);");
   });
 });
