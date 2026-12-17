@@ -13,6 +13,7 @@ import {
   resolveReactionMarkers,
   type InlineChartSpec,
 } from "@/lib/ai/inline-chart-spec";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type CachedSeriesEntry = {
@@ -84,6 +85,8 @@ function LevelsFallbackCard({
 export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function InlineCandleChart({
   code,
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const spec = useMemo(() => parseInlineChartSpec(code), [code]);
   const [barWindow, setBarWindow] = useState<(typeof BAR_WINDOWS)[number]>(36);
   const [scaleMode, setScaleMode] = useState<"fit" | "candles">("fit");
@@ -276,19 +279,26 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
   if (!spec) {
     return (
       <div className="my-2 h-[320px] rounded-xl border border-border/50 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        Đang dựng biểu đồ nến...
+        {isVi ? "Đang dựng biểu đồ nến..." : "Building candlestick chart..."}
       </div>
     );
   }
 
   if (seriesState.error && seriesState.key === cacheKey) {
-    return <LevelsFallbackCard spec={spec} note="Không tải được nến live" />;
+    return (
+      <LevelsFallbackCard
+        spec={spec}
+        note={isVi ? "Không tải được nến live" : "Unable to load live candles"}
+      />
+    );
   }
 
   if (!seriesState.data || seriesState.key !== cacheKey) {
     return (
       <div className="my-2 h-[320px] rounded-xl border border-border/50 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        Đang tải biểu đồ {spec.symbol} {spec.tf.toUpperCase()}...
+        {isVi
+          ? `Đang tải biểu đồ ${spec.symbol} ${spec.tf.toUpperCase()}...`
+          : `Loading ${spec.symbol} ${spec.tf.toUpperCase()} chart...`}
       </div>
     );
   }
@@ -315,7 +325,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
             {spec.title ?? `${spec.symbol} · ${spec.tf.toUpperCase()}`}
           </span>
           <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {visibleCandles.length} nến
+            {visibleCandles.length} {isVi ? "nến" : "bars"}
           </span>
         </div>
 
