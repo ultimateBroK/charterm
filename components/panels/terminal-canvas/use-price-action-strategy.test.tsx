@@ -6,15 +6,15 @@ import {
   usePriceActionStrategy,
   type UsePriceActionStrategyReturn,
 } from "./use-price-action-strategy";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import {
   generatePriceActionSignal,
   type PriceActionSignal,
 } from "@/lib/signals/price-action-engine";
 
-function createMockCandles(count: number = 30): TradingCandle[] {
+function createMockCandles(count: number = 30): Candle[] {
   const baseTime = 1710000000;
-  const candles: TradingCandle[] = [];
+  const candles: Candle[] = [];
   let price = 2000;
 
   for (let i = 0; i < count; i++) {
@@ -43,7 +43,7 @@ function StrategyTestConsumer({
   isLiveBarUnclosed,
   onCapture,
 }: {
-  candles: TradingCandle[];
+  candles: Candle[];
   isEnabled?: boolean;
   livePrice?: number | null;
   isLiveBarUnclosed?: boolean;
@@ -254,7 +254,7 @@ describe("usePriceActionStrategy Hook", () => {
     ];
 
     const baseTime = 1710000000;
-    const candles: TradingCandle[] = confirmedSpecs.map(([open, high, low, close], idx) => ({
+    const candles: Candle[] = confirmedSpecs.map(([open, high, low, close], idx) => ({
       time: baseTime + idx * 900,
       open,
       high,
@@ -331,7 +331,7 @@ describe("usePriceActionStrategy Hook", () => {
     ];
 
     const baseTime = 1710000000;
-    const candles: TradingCandle[] = confirmedSpecs.map(([open, high, low, close], idx) => ({
+    const candles: Candle[] = confirmedSpecs.map(([open, high, low, close], idx) => ({
       time: baseTime + idx * 900,
       open,
       high,
@@ -390,7 +390,7 @@ describe("usePriceActionStrategy Hook", () => {
 
     const basePrice = 2000;
     const startMs = 1700000000000;
-    const candles: TradingCandle[] = [];
+    const candles: Candle[] = [];
     let price = basePrice;
     for (let i = 0; i < 120; i++) {
       const wave = Math.sin(i / 8) * 15;

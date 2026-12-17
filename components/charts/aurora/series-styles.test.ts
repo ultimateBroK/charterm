@@ -1,17 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { getAuroraTheme } from "./theme";
+import { getAuroraTheme } from "@auroragl/core";
 import {
   CHART_APPEARANCE_TEMPLATES,
   resolveChartTheme,
 } from "@/lib/desk/chart-appearance";
 import {
-  CHART_SERIES_STYLES,
-  normalizeChartSeriesStyle,
+  SERIES_STYLES,
+  normalizeSeriesStyle,
   renderSeriesByStyle,
   resolveLiveMarketCandle,
   toHeikinAshiCandles,
-} from "./series-styles";
-import type { ChartSeriesStyle, ViewportState } from "./types";
+} from "@auroragl/core";
+import type { SeriesStyle, ViewportState } from "@auroragl/core";
 
 function makeMockCtx() {
   const fills: Array<{ x: number; y: number; w: number; h: number }> = [];
@@ -82,11 +82,11 @@ describe("AuroraChart series styles", () => {
   };
 
   it("exposes all 13 TradingView-parity series styles and normalizes unknown inputs to candles", () => {
-    expect(CHART_SERIES_STYLES.length).toBe(13);
-    expect(normalizeChartSeriesStyle("heikin_ashi")).toBe("heikin_ashi");
-    expect(normalizeChartSeriesStyle("hollow_candles")).toBe("hollow_candles");
-    expect(normalizeChartSeriesStyle("unknown_style")).toBe("candles");
-    expect(normalizeChartSeriesStyle(undefined)).toBe("candles");
+    expect(SERIES_STYLES.length).toBe(13);
+    expect(normalizeSeriesStyle("heikin_ashi")).toBe("heikin_ashi");
+    expect(normalizeSeriesStyle("hollow_candles")).toBe("hollow_candles");
+    expect(normalizeSeriesStyle("unknown_style")).toBe("candles");
+    expect(normalizeSeriesStyle(undefined)).toBe("candles");
   });
 
   it("toHeikinAshiCandles computes exact HA open/high/low/close while preserving time and volume", () => {
@@ -125,7 +125,7 @@ describe("AuroraChart series styles", () => {
       data[i * 8 + 7] = c >= o ? 1 : 0;
     }
 
-    const styles: ChartSeriesStyle[] = [
+    const styles: SeriesStyle[] = [
       "bars",
       "hollow_candles",
       "hlc_bars",
@@ -170,7 +170,7 @@ describe("AuroraChart series styles", () => {
       data[i * 8 + 7] = c >= o ? 1 : 0;
     }
 
-    const trackedStyles: ChartSeriesStyle[] = [
+    const trackedStyles: SeriesStyle[] = [
       "bars",
       "hollow_candles",
       "hlc_bars",

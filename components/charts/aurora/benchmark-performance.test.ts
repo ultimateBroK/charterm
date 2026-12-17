@@ -6,15 +6,15 @@ import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { buildDeskSeries } from "@/lib/desk/series";
 import { cacheClearAll } from "@/lib/forex/cache";
 import { normalizeCandles } from "@/components/charts/aurora-chart";
-import { CandleDataBuffer } from "@/components/charts/aurora/data-buffer";
-import { getEstimatedBarStep, timeToLogical } from "@/components/charts/aurora/spatial-math";
-import { HUDController } from "@/components/charts/aurora/hud-controller";
-import { applyDrawingHandleDrag, type ChartDrawing } from "@/components/charts/aurora/drawings";
-import { renderLines, renderSubPanes } from "@/components/charts/aurora/primitives-renderer";
-import { generateTimeTicks } from "@/components/charts/aurora/scale-renderer";
-import { getAuroraTheme } from "@/components/charts/aurora/theme";
-import type { TradingCandle, TradingLine, TradingPane } from "@/lib/charts/types";
-import type { PaneLayout, ViewportState } from "@/components/charts/aurora/types";
+import { CandleDataBuffer } from "@auroragl/core";
+import { getEstimatedBarStep, timeToLogical } from "@auroragl/core";
+import { HUDController } from "@auroragl/core";
+import { applyDrawingHandleDrag, type ChartDrawing } from "@auroragl/core";
+import { renderLines, renderSubPanes } from "@auroragl/core";
+import { generateTimeTicks } from "@auroragl/core";
+import { getAuroraTheme } from "@auroragl/core";
+import type { Candle, LineOverlay, SubPane } from "@/lib/charts/types";
+import type { PaneLayout, ViewportState } from "@auroragl/core";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { SuiteBar } from "@/lib/forex/indicators/suite/types";
 
@@ -196,7 +196,7 @@ describe("Performance Benchmark Suite", () => {
     it("normalizes 50,000 raw candles in < 15ms", () => {
       const count = 50000;
       const baseSec = 1700000000;
-      const rawCandles: TradingCandle[] = new Array(count);
+      const rawCandles: Candle[] = new Array(count);
       for (let i = 0; i < count; i++) {
         rawCandles[i] = {
           time: baseSec + i * 60,
@@ -222,7 +222,7 @@ describe("Performance Benchmark Suite", () => {
     it("packs 50,000 candles into CandleDataBuffer in < 5ms", () => {
       const count = 50000;
       const baseSec = 1700000000;
-      const candles: TradingCandle[] = new Array(count);
+      const candles: Candle[] = new Array(count);
       for (let i = 0; i < count; i++) {
         candles[i] = {
           time: baseSec + i * 60,
@@ -250,7 +250,7 @@ describe("Performance Benchmark Suite", () => {
     it("updates last candle via buffer.updateLastCandle in < 0.05ms per tick", () => {
       const count = 50000;
       const baseSec = 1700000000;
-      const candles: TradingCandle[] = new Array(count);
+      const candles: Candle[] = new Array(count);
       for (let i = 0; i < count; i++) {
         candles[i] = {
           time: baseSec + i * 60,
@@ -264,7 +264,7 @@ describe("Performance Benchmark Suite", () => {
       const buffer = new CandleDataBuffer(count);
       buffer.setCandles(candles);
 
-      const updatedCandle: TradingCandle = {
+      const updatedCandle: Candle = {
         time: baseSec + (count - 1) * 60,
         open: 2000,
         high: 2015,
@@ -319,7 +319,7 @@ describe("Performance Benchmark Suite", () => {
         lineData[i] = { time: t, value: 2000 + Math.sin(i * 0.1) * 10 };
       }
 
-      const line: TradingLine = {
+      const line: LineOverlay = {
         id: "test-line",
         color: "#ff0000",
         data: lineData,
@@ -419,7 +419,7 @@ describe("Performance Benchmark Suite", () => {
         data[i] = { time: t, value: 50 + Math.sin(i * 0.1) * 20 };
       }
 
-      const panes: TradingPane[] = [
+      const panes: SubPane[] = [
         {
           id: "rsi",
           label: "RSI",
@@ -594,7 +594,7 @@ describe("Performance Benchmark Suite", () => {
         times[i] = t;
         lineData[i] = { time: t, value: 2000 + Math.sin(i * 0.2) * 15 };
       }
-      const line: TradingLine = { id: "lod-line", color: "#38bdf8", data: lineData };
+      const line: LineOverlay = { id: "lod-line", color: "#38bdf8", data: lineData };
       const viewport: ViewportState = {
         logicalRange: { from: 0, to: count - 1 },
         priceRange: { min: 1975, max: 2025 },

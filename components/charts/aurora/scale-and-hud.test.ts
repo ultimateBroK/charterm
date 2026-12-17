@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { findHoveredBox, findHoveredSegment, HUDController } from "./hud-controller";
-import { renderBoxes, renderSegments } from "./primitives-renderer";
-import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "./scale-renderer";
-import type { AuroraTheme, TradingBox, TradingPane, TradingSegment, ViewportState } from "./types";
+import { findHoveredBox, findHoveredSegment, HUDController } from "@auroragl/core";
+import { renderBoxes, renderSegments } from "@auroragl/core";
+import { renderSessionBox } from "@auroragl/smc";
+import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "@auroragl/core";
+import type { AuroraTheme, BoxOverlay, SubPane, SegmentOverlay, ViewportState } from "@auroragl/core";
 describe("ScaleRenderer & HUDController", () => {
   it("snaps pixel values to 0.5 boundary", () => {
     expect(snap(10.1)).toBe(10.5);
@@ -515,7 +516,7 @@ describe("ScaleRenderer & HUDController", () => {
       subPanes: [],
     };
     const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "hist-1",
         x1: 2,
@@ -646,7 +647,7 @@ describe("ScaleRenderer & HUDController", () => {
       subPanes: [],
     };
     const times = new Float64Array([1000, 1060, 1120, 1180, 1240]);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "htf-pwh",
         x1: 4, // x = 200
@@ -724,7 +725,7 @@ describe("ScaleRenderer & HUDController", () => {
     };
 
     let valueReads = 0;
-    const pane: TradingPane = {
+    const pane: SubPane = {
       id: "rsi",
       label: "RSI",
       series: [
@@ -922,7 +923,7 @@ describe("ScaleRenderer & HUDController", () => {
     };
     const times = new Float64Array(20);
     for (let i = 0; i < 20; i++) times[i] = 1700000000 + i * 60;
-    const seg: TradingSegment = {
+    const seg: SegmentOverlay = {
       id: "ray-1",
       x1: 2,
       y1: 150,
@@ -984,7 +985,7 @@ describe("ScaleRenderer & HUDController", () => {
     const times = new Float64Array(20);
     for (let i = 0; i < 20; i++) times[i] = 1700000000 + i * 900;
 
-    const boxes: TradingBox[] = [
+    const boxes: BoxOverlay[] = [
       {
         id: "kz-1",
         kind: "session",
@@ -1018,10 +1019,10 @@ describe("ScaleRenderer & HUDController", () => {
       },
     ];
 
-    renderBoxes(mockCtx, boxes, viewport, times, 474, "fill", { fastPass: true });
+    renderBoxes(mockCtx, boxes, viewport, times, 474, "fill", { fastPass: true, sessionRenderer: renderSessionBox });
     expect(gradientCalls).toBe(0);
 
-    renderBoxes(mockCtx, boxes, viewport, times, 474, "fill", { fastPass: false });
+    renderBoxes(mockCtx, boxes, viewport, times, 474, "fill", { fastPass: false, sessionRenderer: renderSessionBox });
     expect(gradientCalls).toBe(3);
   });
 
@@ -1063,7 +1064,7 @@ describe("ScaleRenderer & HUDController", () => {
     const times = new Float64Array(100);
     for (let i = 0; i < 100; i++) times[i] = 1700000000 + i * 900;
 
-    const segs: TradingSegment[] = Array.from({ length: 50 }, (_, i) => ({
+    const segs: SegmentOverlay[] = Array.from({ length: 50 }, (_, i) => ({
       id: `pp-s-${i}`,
       x1: 10 + i,
       y1: 120 + (i % 50),
@@ -1159,7 +1160,7 @@ describe("ScaleRenderer & HUDController", () => {
       buf[off + 7] = 1;
     }
 
-    const ribbonKz: TradingBox = {
+    const ribbonKz: BoxOverlay = {
       id: "kz-ny-am",
       top: 3580,
       bottom: 3520,
@@ -1177,7 +1178,7 @@ describe("ScaleRenderer & HUDController", () => {
       displayMode: "ribbon",
     };
 
-    const compactRay: TradingSegment = {
+    const compactRay: SegmentOverlay = {
       id: "htf-pdh",
       t1: times[2]!,
       t2: times[8]!,
@@ -1247,7 +1248,7 @@ describe("ScaleRenderer & HUDController", () => {
       buf[off + 7] = 1;
     }
 
-    const bbBox: TradingBox = {
+    const bbBox: BoxOverlay = {
       id: "bb-1",
       top: 3765,
       bottom: 3735,

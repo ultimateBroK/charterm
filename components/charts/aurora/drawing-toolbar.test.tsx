@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { I18nProvider } from "@/lib/i18n";
 import { AuroraDrawingToolbar } from "./drawing-toolbar";
 import {
   DrawingObjectManagerPopover,
@@ -32,9 +31,7 @@ const baseProps = {
 describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
   it("renders English tool labels and quick actions under locale='en'", () => {
     const html = renderToString(
-      <I18nProvider locale="en">
-        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={true} />
-      </I18nProvider>,
+      <AuroraDrawingToolbar {...baseProps} locale="en" hideFloatingTriggers={true} />,
     );
     expect(html).toContain("Cursor (Pan / Zoom)");
     expect(html).toContain("Measure price &amp; bars (Shift+Drag)");
@@ -47,9 +44,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
 
   it("renders Vietnamese tool labels and quick actions under locale='vi'", () => {
     const html = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={false} isOpen={false} />
-      </I18nProvider>,
+      <AuroraDrawingToolbar {...baseProps} locale="vi" hideFloatingTriggers={false} isOpen={false} />,
     );
     expect(html).toContain('data-slot="aurora-drawing-triggers"');
     expect(html).toContain("Đo");
@@ -102,32 +97,31 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
 
   it("renders floating quick-action bar controls and toolbar toggles when selectedDrawing and handlers are provided", () => {
     const html = renderToString(
-      <I18nProvider locale="en">
-        <AuroraDrawingToolbar
-          {...baseProps}
-          stayInDrawingMode={true}
-          onToggleStayInDrawingMode={() => {}}
-          hideAllDrawings={false}
-          onToggleHideAllDrawings={() => {}}
-          canRedo={true}
-          onRedo={() => {}}
-          selectedDrawing={{
-            id: "d-1",
-            type: "fvg_box",
-            t1: 1000,
-            p1: 150,
-            t2: 1200,
-            p2: 130,
-            color: "#38bdf8",
-            lineWidth: 2,
-            lineStyle: "dashed",
-            showMidline: true,
-            locked: false,
-          }}
-          onUpdateSelectedDrawing={() => {}}
-          onCloneSelected={() => {}}
-        />
-      </I18nProvider>,
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="en"
+        stayInDrawingMode={true}
+        onToggleStayInDrawingMode={() => {}}
+        hideAllDrawings={false}
+        onToggleHideAllDrawings={() => {}}
+        canRedo={true}
+        onRedo={() => {}}
+        selectedDrawing={{
+          id: "d-1",
+          type: "fvg_box",
+          t1: 1000,
+          p1: 150,
+          t2: 1200,
+          p2: 130,
+          color: "#38bdf8",
+          lineWidth: 2,
+          lineStyle: "dashed",
+          showMidline: true,
+          locked: false,
+        }}
+        onUpdateSelectedDrawing={() => {}}
+        onCloneSelected={() => {}}
+      />,
     );
     expect(html).toContain('data-slot="aurora-drawing-quickbar"');
     expect(html).toContain("Stay in drawing mode");
@@ -149,18 +143,14 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
 
   it("renders flush left-edge toggle handle when hidden and uses motion/react transitions", () => {
     const collapsedHtml = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={true} isOpen={false} />
-      </I18nProvider>,
+      <AuroraDrawingToolbar {...baseProps} locale="vi" hideFloatingTriggers={true} isOpen={false} />,
     );
     expect(collapsedHtml).toContain('data-slot="aurora-drawing-edge-toggle"');
     expect(collapsedHtml).toContain('data-testid="drawing-edge-open-btn"');
     expect(collapsedHtml).not.toContain('data-testid="drawing-left-rail"');
 
     const openHtml = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar {...baseProps} hideFloatingTriggers={true} isOpen={true} />
-      </I18nProvider>,
+      <AuroraDrawingToolbar {...baseProps} locale="vi" hideFloatingTriggers={true} isOpen={true} />,
     );
     expect(openHtml).toContain('data-slot="aurora-drawing-dock"');
     expect(openHtml).toContain('data-testid="drawing-left-rail"');
@@ -185,7 +175,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(src).toContain("rounded-2xl");
 
     const stateSrc = readFileSync(
-      join(process.cwd(), "components/charts/aurora/aurora-chart-state.ts"),
+      join(process.cwd(), "packages/react/src/aurora-chart-state.ts"),
       "utf8",
     );
     expect(stateSrc).not.toContain("notifyChartLayoutGlide");
@@ -193,26 +183,25 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
 
   it("renders grouped rail with expandable lines flyout (arrow, extended_line, horizontal_ray, vertical, crossline, channel) and theme-aware color picker", () => {
     const htmlDark = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar
-          {...baseProps}
-          isOpen={true}
-          isDark={true}
-          defaultOpenGroup="lines"
-          defaultColor={null}
-          onDefaultColorChange={() => {}}
-          selectedDrawingId="draw-1"
-          onUpdateSelectedDrawing={() => {}}
-          selectedDrawing={{
-            id: "draw-1",
-            type: "fib_retracement",
-            t1: 1000,
-            p1: 120,
-            t2: 1100,
-            p2: 180,
-          }}
-        />
-      </I18nProvider>,
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="vi"
+        isOpen={true}
+        isDark={true}
+        defaultOpenGroup="lines"
+        defaultColor={null}
+        onDefaultColorChange={() => {}}
+        selectedDrawingId="draw-1"
+        onUpdateSelectedDrawing={() => {}}
+        selectedDrawing={{
+          id: "draw-1",
+          type: "fib_retracement",
+          t1: 1000,
+          p1: 120,
+          t2: 1100,
+          p2: 180,
+        }}
+      />,
     );
     expect(htmlDark).toContain('data-testid="drawing-group-lines"');
     expect(htmlDark).toContain('data-testid="drawing-group-expand-lines"');
@@ -231,25 +220,25 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(htmlDark).toContain('aria-label="#f8fafc"');
 
     const htmlLight = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar
-          {...baseProps}
-          isOpen={true}
-          isDark={false}
-          defaultColor={null}
-          onDefaultColorChange={() => {}}
-          selectedDrawingId="draw-1"
-          onUpdateSelectedDrawing={() => {}}
-          selectedDrawing={{
-            id: "draw-1",
-            type: "fib_retracement",
-            t1: 1000,
-            p1: 120,
-            t2: 1100,
-            p2: 180,
-          }}
-        />
-      </I18nProvider>,
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="vi"
+        isOpen={true}
+        isDark={false}
+        defaultOpenGroup="lines"
+        defaultColor={null}
+        onDefaultColorChange={() => {}}
+        selectedDrawingId="draw-1"
+        onUpdateSelectedDrawing={() => {}}
+        selectedDrawing={{
+          id: "draw-1",
+          type: "fib_retracement",
+          t1: 1000,
+          p1: 120,
+          t2: 1100,
+          p2: 180,
+        }}
+      />,
     );
     expect(htmlLight).toContain('aria-label="#0f172a"');
     expect(htmlLight).not.toContain('aria-label="#f8fafc"');
@@ -263,41 +252,39 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
 
   it("renders zones/annotation flyouts (rect, fvg_box, path, brush, text), extend-left control, object manager, and coordinates inspector", () => {
     const htmlZones = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar
-          {...baseProps}
-          isOpen={true}
-          defaultOpenGroup="zones"
-        />
-      </I18nProvider>,
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="vi"
+        isOpen={true}
+        defaultOpenGroup="zones"
+      />,
     );
     expect(htmlZones).toContain('data-testid="drawing-flyout-zones"');
     expect(htmlZones).toContain("Vùng FVG / OB (CE 50%)");
     expect(htmlZones).toContain("Hình chữ nhật");
 
     const html = renderToString(
-      <I18nProvider locale="vi">
-        <AuroraDrawingToolbar
-          {...baseProps}
-          isOpen={true}
-          defaultOpenGroup="annotation"
-          allDrawings={[
-            { id: "ch1", type: "channel", t1: 1000, p1: 120, t2: 1200, p2: 150, p3: 135 },
-            { id: "h-hidden", type: "horizontal", t1: 1000, p1: 145, visible: false },
-          ]}
-          selectedDrawingId="ch1"
-          selectedDrawing={{
-            id: "ch1",
-            type: "channel",
-            t1: 1000,
-            p1: 120,
-            t2: 1200,
-            p2: 150,
-            p3: 135,
-          }}
-          onUpdateSelectedDrawing={() => {}}
-        />
-      </I18nProvider>,
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="vi"
+        isOpen={true}
+        defaultOpenGroup="annotation"
+        allDrawings={[
+          { id: "ch1", type: "channel", t1: 1000, p1: 120, t2: 1200, p2: 150, p3: 135 },
+          { id: "h-hidden", type: "horizontal", t1: 1000, p1: 145, visible: false },
+        ]}
+        selectedDrawingId="ch1"
+        selectedDrawing={{
+          id: "ch1",
+          type: "channel",
+          t1: 1000,
+          p1: 120,
+          t2: 1200,
+          p2: 150,
+          p3: 135,
+        }}
+        onUpdateSelectedDrawing={() => {}}
+      />,
     );
     expect(html).toContain('data-testid="drawing-flyout-annotation"');
     expect(html).toContain("Đường đa điểm");

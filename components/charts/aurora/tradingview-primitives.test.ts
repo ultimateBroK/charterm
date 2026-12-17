@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { beginLabelFrame, flushLabels } from "./label-layer";
+import { beginLabelFrame, flushLabels } from "@auroragl/core";
 import {
   clusterRightRailAnalysisSegments,
   LINE_CHART_LOD_SPACING_PX,
   renderBands,
-  renderBoxes,
+  renderBoxes as coreRenderBoxes,
   renderLevels,
   renderLivePriceLine,
   renderMarkers,
@@ -13,17 +13,21 @@ import {
   renderZoomedOutLineChart,
   selectVisibleMarkers,
   shouldRenderZoomedOutLineChart,
-} from "./primitives-renderer";
-import { getAuroraTheme } from "./theme";
+} from "@auroragl/core";
+import { renderSessionBox } from "@auroragl/smc";
+
+const renderBoxes: typeof coreRenderBoxes = (ctx, boxes, vp, times, h, pass, opts) =>
+  coreRenderBoxes(ctx, boxes, vp, times, h, pass, { sessionRenderer: renderSessionBox, ...opts });
+import { getAuroraTheme } from "@auroragl/core";
 import type {
   AuroraTheme,
-  TradingBand,
-  TradingBox,
-  TradingLevel,
-  TradingPolyline,
-  TradingSegment,
+  BandOverlay,
+  BoxOverlay,
+  PriceLevel,
+  PolylineOverlay,
+  SegmentOverlay,
   ViewportState,
-} from "./types";
+} from "@auroragl/core";
 
 const baseViewport: ViewportState = {
   logicalRange: { from: 0, to: 10 },
@@ -122,7 +126,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderSegments renders BOS and CHoCH lines with labels and arrow endpoints", () => {
     const { ctx, texts, strokes } = createMockCtx();
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "seg-bos-1",
         x1: 2,
@@ -158,7 +162,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderSegments draws multi-color badges for position labels with bullet separator", () => {
     const { ctx, texts, strokes } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "pos-ray-501",
         x1: 2,
@@ -200,7 +204,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderSegments suppresses labels for closed history segments outside the viewport (x2 < 0)", () => {
     const { ctx, texts } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "hist-seg-offscreen",
         x1: -8,
@@ -224,7 +228,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderSegments keeps badge visible for open position ray crossing viewport even if x1 < 0", () => {
     const { ctx, texts } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "pos-ray-crossing",
         x1: -5,
@@ -250,7 +254,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderSegments culls segments entirely outside horizontal viewport", () => {
     const { ctx, texts, strokes } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "seg-far-left",
         x1: -20,
@@ -283,7 +287,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderLevels respects textColor property for level titles", () => {
     const { ctx, texts } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const levels: TradingLevel[] = [
+    const levels: PriceLevel[] = [
       {
         price: 150,
         title: "SELL 0.04L (+$9.32)",
@@ -302,7 +306,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderPolylines renders zigzag swings and labels HH/HL/LH/LL", () => {
     const { ctx, texts, strokes } = createMockCtx();
-    const polylines: TradingPolyline[] = [
+    const polylines: PolylineOverlay[] = [
       {
         id: "zigzag-1",
         points: [
@@ -326,7 +330,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBands renders cloud fills between upper and lower series", () => {
     const { ctx, fills } = createMockCtx();
-    const bands: TradingBand[] = [
+    const bands: BandOverlay[] = [
       {
         id: "bb-cloud",
         color: "rgba(56, 189, 248, 0.08)",
@@ -350,7 +354,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders session boxes with top chip across full height", () => {
     const { ctx, texts, fills, strokes } = createMockCtx();
-    const sessionBoxes: TradingBox[] = [
+    const sessionBoxes: BoxOverlay[] = [
       {
         id: "session-london",
         top: 200,
@@ -373,7 +377,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders historical weekend break as a vertical separator without covering candles", () => {
     const { ctx, texts, fills, paths } = createMockCtx();
-    const weekendBox: TradingBox = {
+    const weekendBox: BoxOverlay = {
       id: "market-break-xauusd-1",
       top: 200,
       bottom: 100,
@@ -400,7 +404,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders daily_break vertical dashed separator and hides chip when label is empty", () => {
     const labeled = createMockCtx();
-    const dailyBox: TradingBox = {
+    const dailyBox: BoxOverlay = {
       id: "market-break-session-1",
       top: 200,
       bottom: 100,
@@ -429,7 +433,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders live weekend halt projection in future space with floating HUD card", () => {
     const { ctx, texts, fills, paths } = createMockCtx();
-    const liveHaltBox: TradingBox = {
+    const liveHaltBox: BoxOverlay = {
       id: "market-break-live-1",
       top: 200,
       bottom: 100,
@@ -454,7 +458,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders live weekend halt in English with Reopens prefix and no Vietnamese", () => {
     const { ctx, texts, paths } = createMockCtx();
-    const liveHaltBoxEn: TradingBox = {
+    const liveHaltBoxEn: BoxOverlay = {
       id: "market-break-live-en",
       top: 200,
       bottom: 100,
@@ -478,7 +482,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders live_halt HUD card with light surface and high-contrast text in light mode", () => {
     const { ctx, texts, fills } = createMockCtx();
-    const liveHaltBoxEn: TradingBox = {
+    const liveHaltBoxEn: BoxOverlay = {
       id: "market-break-live-light",
       top: 200,
       bottom: 100,
@@ -505,7 +509,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders riskReward position tool with R:R pill", () => {
     const { ctx, texts, fills } = createMockCtx();
-    const rrBox: TradingBox[] = [
+    const rrBox: BoxOverlay[] = [
       {
         id: "rr-long-1",
         top: 180,
@@ -533,7 +537,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders internal Fibonacci / OTE levels within box", () => {
     const { ctx, texts, strokes } = createMockCtx();
-    const drBox: TradingBox[] = [
+    const drBox: BoxOverlay[] = [
       {
         id: "dr-box-1",
         top: 190,
@@ -631,7 +635,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   });
 
   it("renderBoxes split passes separate fill and overlay rendering", () => {
-    const sessionBoxes: TradingBox[] = [
+    const sessionBoxes: BoxOverlay[] = [
       {
         kind: "session",
         label: "London Open",
@@ -659,7 +663,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderSegments keeps circle endpoint on candle for extended pos-ray and prioritizes position label over HTF/Pivot labels", () => {
     const { ctx, texts, paths, arcs } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "htf-pdh",
         x1: 9,
@@ -707,7 +711,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes bounds ICT Killzone vertically with a clean 1px box, no top/bottom thick rails, and centered session name", () => {
     const { ctx, texts, fills, strokes } = createMockCtx();
-    const kzBox: TradingBox = {
+    const kzBox: BoxOverlay = {
       id: "kz-London-1",
       top: 175,
       bottom: 125,
@@ -744,7 +748,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes draws static 50% dashed midline and 50% label inside Killzone boxes while keeping rangeText hover-only", () => {
     const { ctx, texts, fills, paths } = createMockCtx();
-    const kzBox: TradingBox = {
+    const kzBox: BoxOverlay = {
       id: "kz-NYAM-clean",
       top: 175,
       bottom: 125,
@@ -786,7 +790,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderBoxes keeps 50% dashed line on narrow Killzones without crowding label, and skips static line when midlineVisibility === 'hover'", () => {
     {
       const { ctx, texts, paths } = createMockCtx();
-      const narrowKz: TradingBox = {
+      const narrowKz: BoxOverlay = {
         id: "kz-NYAM-narrow",
         top: 175,
         bottom: 125,
@@ -816,7 +820,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
     {
       const { ctx, texts, paths } = createMockCtx();
-      const hoverKz: TradingBox = {
+      const hoverKz: BoxOverlay = {
         id: "kz-NYAM-hover",
         top: 175,
         bottom: 125,
@@ -846,7 +850,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes highlights active OB and Breaker Blocks with left accent bar and crisp label", () => {
     const { ctx, texts, fills, strokes } = createMockCtx();
-    const obAndBb: TradingBox[] = [
+    const obAndBb: BoxOverlay[] = [
       {
         id: "smc-bull-ob-0",
         top: 170,
@@ -891,7 +895,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes draws OB/BB box across candles up to endTime with right-aligned label and no 50% MT text clutter", () => {
     const { ctx, texts, fills, strokes } = createMockCtx();
-    const obToCurrent: TradingBox = {
+    const obToCurrent: BoxOverlay = {
       id: "smc-bear-ob-0",
       top: 175,
       bottom: 160,
@@ -928,7 +932,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   });
 
   it("renderBoxes renders subtle feathered pivot_zone across fill and overlay passes without clutter", () => {
-    const pivotZoneBox: TradingBox = {
+    const pivotZoneBox: BoxOverlay = {
       id: "pp-zone-0-400000",
       top: 172,
       bottom: 162,
@@ -958,7 +962,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   });
 
   it("renderBoxes highlights near OB and dims distant OB without dark badge plate", () => {
-    const nearOb: TradingBox = {
+    const nearOb: BoxOverlay = {
       id: "smc-bull-ob-near",
       top: 172,
       bottom: 162,
@@ -973,7 +977,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       direction: "bull",
       proximity: 1,
     };
-    const farOb: TradingBox = {
+    const farOb: BoxOverlay = {
       ...nearOb,
       id: "smc-bear-ob-far",
       top: 192,
@@ -994,7 +998,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   });
 
   it("renderBoxes applies diagonal hatch only when glass OB proximity >= 0.65", () => {
-    const midOb: TradingBox = {
+    const midOb: BoxOverlay = {
       id: "smc-bull-ob-mid",
       top: 175,
       bottom: 155,
@@ -1007,7 +1011,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       direction: "bull",
       proximity: 0.5,
     };
-    const hotOb: TradingBox = {
+    const hotOb: BoxOverlay = {
       ...midOb,
       id: "smc-bull-ob-hot",
       proximity: 0.65,
@@ -1093,7 +1097,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
         plotWidth: 935,
       },
     };
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "htf-pwl",
         x1: 2,
@@ -1160,7 +1164,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
         plotWidth: 935,
       },
     };
-    const liveBb: TradingBox = {
+    const liveBb: BoxOverlay = {
       id: "smc-bear-bb-0",
       top: 170,
       bottom: 140,
@@ -1191,7 +1195,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("prioritizes non-pos-prefixed labelLane='position' rays and pins circle endpoints inside plot", () => {
     const { ctx, texts, arcs } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "signal-htf-pdh",
         x1: 2,
@@ -1239,7 +1243,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("culls off-screen horizontal kind='ray' levels vertically instead of clamping them into the visible plot", () => {
     const { ctx, texts, strokes } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "htf-pwh-offscreen",
         x1: 5,
@@ -1303,7 +1307,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       dimensions: { ...baseViewport.dimensions, width: 1000, plotWidth: 935 },
     };
     // last candle is logical 9 => x = 9/15 * 935 = 561
-    const farRay: TradingSegment = {
+    const farRay: SegmentOverlay = {
       id: "pp-far-S1",
       x1: 1, // would start at x=62 across candles without clipping
       y1: 120,
@@ -1388,7 +1392,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderBoxes renders Killzone displayMode='ribbon' as top timeline ribbon without full-box fill or 50% text", () => {
     const fillCtx = createMockCtx();
     const overlayCtx = createMockCtx();
-    const ribbonKz: TradingBox = {
+    const ribbonKz: BoxOverlay = {
       id: "kz-london-ribbon",
       top: 175,
       bottom: 130,
@@ -1421,7 +1425,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes skips 50% MT midline stroke when OB midlineVisibility === 'hover'", () => {
     const { ctx, paths } = createMockCtx();
-    const obHoverMid: TradingBox = {
+    const obHoverMid: BoxOverlay = {
       id: "smc-ob-hover-mid",
       top: 170,
       bottom: 140,
@@ -1447,7 +1451,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("clusterRightRailAnalysisSegments merges rays < 24px apart vertically and renderSegments renders compact pill + overflow ticks", () => {
     const { ctx, texts, paths } = createMockCtx();
     const theme = getAuroraTheme(true);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "pp-cur-R1",
         x1: 1,
@@ -1524,7 +1528,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
   it("renderSegments selects legible prefix text color from pill background luminance regardless of theme.isDark", () => {
     const { ctx, texts } = createMockCtx();
     const lightTheme = getAuroraTheme(false);
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "seg-dark-pill",
         x1: 2,
@@ -1579,7 +1583,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
         plotWidth: 935,
       },
     };
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "signal-exec-entry",
         x1: 8,
@@ -1619,7 +1623,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
         plotWidth: 935,
       },
     };
-    const rrBox: TradingBox[] = [
+    const rrBox: BoxOverlay[] = [
       {
         id: "signal-risk-reward",
         top: 180,
@@ -1652,7 +1656,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
 
   it("renderBoxes renders dealing_range label with light pill surface instead of dark charcoal in light mode", () => {
     const { ctx, fills, texts } = createMockCtx();
-    const drBox: TradingBox[] = [
+    const drBox: BoxOverlay[] = [
       {
         id: "signal-dealing-range",
         top: 180,
@@ -1681,7 +1685,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     const { ctx, strokes, paths, texts } = createMockCtx();
     const theme = getAuroraTheme(false);
     const pivotY = 474 / 2; // price 150 within [100, 200]
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "pp-2026-11-28-P",
         x1: 2,
@@ -1736,7 +1740,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       },
     };
     const x2Screen = (10 / 20) * 935; // logical x2 = 10 -> 467.5px
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       {
         id: "pp-2026-12-05-R4",
         x1: 5,
@@ -1775,7 +1779,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       logicalRange: { from: 0, to: 15 },
       dimensions: { ...baseViewport.dimensions, width: 1000, plotWidth: 935 },
     };
-    const drBox: TradingBox[] = [
+    const drBox: BoxOverlay[] = [
       {
         id: "signal-dealing-range",
         top: 190,
@@ -1788,7 +1792,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
         internalLevels: [{ ratio: 0.618, label: "0.618 OTE", color: "#92400e", dashed: true }],
       },
     ];
-    const farRay: TradingSegment = {
+    const farRay: SegmentOverlay = {
       id: "signal-liq-bsl",
       x1: 1,
       y1: 185,
@@ -1806,7 +1810,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       kind: "liquidity",
     };
 
-    const fvgBox: TradingBox = {
+    const fvgBox: BoxOverlay = {
       id: "signal-poi-fvg",
       top: 170,
       bottom: 140,
@@ -1843,7 +1847,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     for (let i = 0; i <= 10; i++) times[i] = 1000 + i * 60;
     const lightTheme = getAuroraTheme(false);
 
-    const boxSpanningLeft: TradingBox = {
+    const boxSpanningLeft: BoxOverlay = {
       id: "zone-left",
       top: 170,
       bottom: 135,
@@ -1855,7 +1859,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       kind: "custom",
     };
 
-    const segLeft: TradingSegment = {
+    const segLeft: SegmentOverlay = {
       id: "pp-left-S1",
       x1: -2,
       y1: 150,
@@ -1865,7 +1869,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       inlineTag: "S1",
     };
 
-    const lvlLeft: TradingLevel = {
+    const lvlLeft: PriceLevel = {
       id: "lvl-s3",
       price: 120,
       title: "S3",

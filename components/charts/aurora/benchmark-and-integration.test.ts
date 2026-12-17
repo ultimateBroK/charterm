@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { crosshairBus } from "@/lib/terminal/crosshair-bus";
-import { CandleDataBuffer } from "./data-buffer";
-import { parseColorToVec4 } from "./gl-pipeline";
-import { HUDController } from "./hud-controller";
-import { GestureKinematicsController } from "./kinematics";
+import { CandleDataBuffer } from "@auroragl/core";
+import { parseColorToVec4 } from "@auroragl/core";
+import { HUDController } from "@auroragl/core";
+import { GestureKinematicsController } from "@auroragl/core";
 import {
   calculateBarSpacing,
   calculateVisiblePriceRange,
@@ -13,15 +13,15 @@ import {
   screenXToLogical,
   screenYToPrice,
   timeToLogical,
-} from "./spatial-math";
-import type { TradingBox, TradingCandle, ViewportState } from "./types";
+} from "@auroragl/core";
+import type { BoxOverlay, Candle, ViewportState } from "@auroragl/core";
 
 describe("Aurora Institutional Engine - 10,000 Candle Benchmark", () => {
   it("packs and queries 10,000 candles in under 5ms", () => {
     const t0 = performance.now();
     const count = 10000;
     const baseTime = 1700000000;
-    const candles: TradingCandle[] = new Array(count);
+    const candles: Candle[] = new Array(count);
 
     let price = 50000;
     for (let i = 0; i < count; i++) {
@@ -165,7 +165,7 @@ describe("Aurora Institutional Engine - 10,000 Candle Benchmark", () => {
       subPanes: [],
     };
 
-    const box: TradingBox = {
+    const box: BoxOverlay = {
       id: "fvg-1",
       top: 180,
       bottom: 140,

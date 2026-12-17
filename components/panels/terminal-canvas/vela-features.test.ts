@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { renderTimelineMarks } from "@/components/charts/aurora/primitives-renderer";
-import type { ViewportState, AuroraTheme, TimelineMark } from "@/components/charts/aurora/types";
+import { renderTimelineMarks } from "@auroragl/core";
+import type { ViewportState, AuroraTheme, TimelineMark } from "@auroragl/core";
 
 describe("Vela Features: Timeline Marks Lane & Auto-Clustering", () => {
   const mockTheme: AuroraTheme = {

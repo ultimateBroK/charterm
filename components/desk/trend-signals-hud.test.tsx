@@ -5,12 +5,12 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 
 import { TrendSignalsHud } from "@/components/desk/trend-signals-hud";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import { DEFAULT_INDICATOR_PARAMS } from "@/lib/desk/indicator-params";
 import { buildTrendSignalsChartIndicator } from "@/lib/desk/trend-signals-indicator";
 
-function makeCandles(count = 90): TradingCandle[] {
-  const out: TradingCandle[] = [];
+function makeCandles(count = 90): Candle[] {
+  const out: Candle[] = [];
   let p = 2600;
   const base = 1710000000;
   for (let i = 0; i < count; i++) {

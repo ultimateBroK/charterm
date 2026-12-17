@@ -243,7 +243,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
 
     const auroraResizeGlideSrc = readFileSync(
-      join(process.cwd(), "components/charts/aurora/use-aurora-resize-glide.ts"),
+      join(process.cwd(), "packages/react/src/use-aurora-resize-glide.ts"),
       "utf8",
     );
     expect(auroraResizeGlideSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');

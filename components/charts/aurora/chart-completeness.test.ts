@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { CandleDataBuffer } from "./data-buffer";
-import { HUDController } from "./hud-controller";
-import { GestureKinematicsController } from "./kinematics";
-import { formatScaledPrice, formatTime, ScaleRenderer } from "./scale-renderer";
-import { priceToScreenY, screenYToPrice } from "./spatial-math";
-import { getAuroraTheme } from "./theme";
-import type { ViewportState } from "./types";
+import { CandleDataBuffer } from "@auroragl/core";
+import { HUDController } from "@auroragl/core";
+import { GestureKinematicsController } from "@auroragl/core";
+import { formatScaledPrice, formatTime, ScaleRenderer } from "@auroragl/core";
+import { priceToScreenY, screenYToPrice } from "@auroragl/core";
+import { getAuroraTheme } from "@auroragl/core";
+import type { ViewportState } from "@auroragl/core";
 import { crosshairBus } from "@/lib/terminal/crosshair-bus";
 
 function createRecordingCtx() {

@@ -23,7 +23,7 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   trend_signals: false,
 };
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { Mt5PendingOrder, Mt5Position } from "@/lib/mt5/types";
 import type { DeskSeriesResponse } from "@/lib/desk";
 
@@ -36,7 +36,7 @@ function AnnotationsTestConsumer({
   indicators = DEFAULT_INDICATORS,
   onCapture,
 }: {
-  candles: TradingCandle[];
+  candles: Candle[];
   positions: Mt5Position[];
   pendingOrders?: Mt5PendingOrder[];
   symbol: string;
@@ -67,11 +67,11 @@ function AnnotationsTestConsumer({
 describe("useTerminalAnnotations", () => {
   it("detects dataset changes immediately across timeframe and symbol switches even with same lastBar time", () => {
     const sharedTopOfHour = 1763308800;
-    const h1Candles: TradingCandle[] = [
+    const h1Candles: Candle[] = [
       { time: sharedTopOfHour - 3600, open: 2900, high: 2910, low: 2895, close: 2905 },
       { time: sharedTopOfHour, open: 2905, high: 2920, low: 2900, close: 2915 },
     ];
-    const m15Candles: TradingCandle[] = [
+    const m15Candles: Candle[] = [
       { time: sharedTopOfHour - 900, open: 2908, high: 2912, low: 2904, close: 2910 },
       { time: sharedTopOfHour, open: 2910, high: 2920, low: 2909, close: 2915 },
     ];
@@ -108,7 +108,7 @@ describe("useTerminalAnnotations", () => {
 
   it("produces open position ray and levels for current timeframe candles", () => {
     const base = Math.floor(Date.now() / 1000) - 7200;
-    const candles: TradingCandle[] = [
+    const candles: Candle[] = [
       { time: base, open: 2900, high: 2910, low: 2895, close: 2905 },
       { time: base + 3600, open: 2905, high: 2925, low: 2902, close: 2920 },
     ];
@@ -158,7 +158,7 @@ describe("useTerminalAnnotations", () => {
   it("backfills EMA, VWAP, Killzones, and Pivot history across prepended historical candles", () => {
     const startSec = Math.floor(new Date("2026-11-10T00:00:00Z").getTime() / 1000);
     // 5 days of M15 candles (480 bars) so auto pivot anchor resolves to daily
-    const fullCandles: TradingCandle[] = Array.from({ length: 480 }, (_, i) => {
+    const fullCandles: Candle[] = Array.from({ length: 480 }, (_, i) => {
       const price = 4000 + Math.sin(i / 12) * 15;
       return {
         time: startSec + i * 900,
@@ -291,7 +291,7 @@ describe("useTerminalAnnotations", () => {
   it("exposes liquidity sweep segments, markers, and MT5 SL exposure warnings when liq indicator is active", () => {
     const base = 1710000000;
     const step = 900;
-    const sweepCandles: TradingCandle[] = [
+    const sweepCandles: Candle[] = [
       { time: base + step * 0, open: 2012, high: 2016, low: 2008, close: 2010 },
       { time: base + step * 1, open: 2010, high: 2014, low: 2006, close: 2009 },
       { time: base + step * 2, open: 2009, high: 2013, low: 2004, close: 2007 },
@@ -346,7 +346,7 @@ describe("useTerminalAnnotations", () => {
 
   it("includes pending limit orders in combinedSegments", () => {
     const base = Math.floor(Date.now() / 1000) - 7200;
-    const candles: TradingCandle[] = [
+    const candles: Candle[] = [
       { time: base, open: 2900, high: 2910, low: 2895, close: 2905 },
       { time: base + 3600, open: 2905, high: 2925, low: 2902, close: 2920 },
     ];
@@ -386,7 +386,7 @@ describe("useTerminalAnnotations", () => {
 
   it("synthesizes suite.mtfDashboard and suite.htf when backend suite omits them (charterm_server parity)", () => {
     const startSec = 1_760_000_000;
-    const candles: TradingCandle[] = Array.from({ length: 120 }, (_, i) => {
+    const candles: Candle[] = Array.from({ length: 120 }, (_, i) => {
       const open = 3600 + i * 0.5;
       const close = open + (i % 3 === 0 ? -0.3 : 0.8);
       return {
@@ -464,7 +464,7 @@ describe("useTerminalAnnotations", () => {
 
   it("produces identical MTF Matrix ratings across m1 and h1 views when canonical mtfAnchors are supplied", () => {
     const startSec = 1_760_000_000;
-    const makeSeries = (count: number, stepSec: number, slope: number): TradingCandle[] =>
+    const makeSeries = (count: number, stepSec: number, slope: number): Candle[] =>
       Array.from({ length: count }, (_, i) => {
         const open = 3700 + i * slope;
         const close = open + slope;
@@ -485,7 +485,7 @@ describe("useTerminalAnnotations", () => {
       htfBars: makeSeries(60, 86400, -4.0),
     };
 
-    const runFor = (tf: string, chartCandles: TradingCandle[]) => {
+    const runFor = (tf: string, chartCandles: Candle[]) => {
       let out: ReturnType<typeof useTerminalAnnotations> | null = null;
       function C() {
         out = useTerminalAnnotations({
@@ -516,7 +516,7 @@ describe("useTerminalAnnotations", () => {
   });
 
   it("synchronizes Pivot Points and HTF Levels across m1 and m5 when canonical D1 mtfAnchors.htfBars are supplied", () => {
-    const d1Bars: TradingCandle[] = [
+    const d1Bars: Candle[] = [
       {
         time: Math.floor(Date.UTC(2026, 11, 13, 23, 0, 0) / 1000),
         open: 3650,
@@ -533,7 +533,7 @@ describe("useTerminalAnnotations", () => {
       },
     ];
 
-    const m1Candles: TradingCandle[] = [
+    const m1Candles: Candle[] = [
       {
         time: Math.floor(Date.UTC(2026, 11, 14, 15, 0, 0) / 1000),
         open: 3670,
@@ -550,7 +550,7 @@ describe("useTerminalAnnotations", () => {
       },
     ];
 
-    const m5Candles: TradingCandle[] = [
+    const m5Candles: Candle[] = [
       {
         time: Math.floor(Date.UTC(2026, 11, 13, 23, 5, 0) / 1000),
         open: 3650,
@@ -574,7 +574,7 @@ describe("useTerminalAnnotations", () => {
       },
     ];
 
-    const runChart = (tf: string, chartCandles: TradingCandle[]) => {
+    const runChart = (tf: string, chartCandles: Candle[]) => {
       let out: ReturnType<typeof useTerminalAnnotations> | null = null;
       function C() {
         out = useTerminalAnnotations({

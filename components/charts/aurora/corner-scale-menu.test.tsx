@@ -5,7 +5,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { AuroraCornerScaleMenu } from "./corner-scale-menu";
 import { clampContextMenuPosition } from "./aurora-chart-context-menu";
-import { formatScaledPrice } from "./scale-renderer";
+import { formatScaledPrice } from "@auroragl/core";
 
 const noop = () => {};
 
@@ -70,7 +70,10 @@ describe("AuroraCornerScaleMenu & price scale controls", () => {
 
   it("uses frosted translucent Menu surface and wires all scale modes, reset, and chart settings", () => {
     const src = readFileSync(join(import.meta.dir, "corner-scale-menu.tsx"), "utf-8");
-    const pointerSrc = readFileSync(join(import.meta.dir, "use-aurora-pointer-events.ts"), "utf-8");
+    const pointerSrc = readFileSync(
+      join(process.cwd(), "packages/react/src/use-aurora-pointer-events.ts"),
+      "utf-8",
+    );
 
     expect(src).toContain("backdrop-blur-xl");
     expect(src).not.toContain("data-chart-theme");

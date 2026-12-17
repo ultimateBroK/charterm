@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n";
-import { CHART_SERIES_STYLES } from "@/components/charts/aurora/series-styles";
+import { SERIES_STYLES } from "@auroragl/core";
 import { ChartStyleButton, renderSeriesStyleIcon } from "./chart-style-button";
 
 describe("ChartStyleButton & Series Style Icons", () => {
   it("renders SSR icons for all 13 chart series styles", () => {
-    for (const item of CHART_SERIES_STYLES) {
+    for (const item of SERIES_STYLES) {
       const html = renderToString(<>{renderSeriesStyleIcon(item.id)}</>);
       expect(html).toContain("<svg");
     }

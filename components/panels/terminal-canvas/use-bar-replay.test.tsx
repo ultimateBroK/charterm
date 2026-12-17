@@ -6,7 +6,7 @@ import {
   mapReplayMarkersToTradingMarkers,
   filterPrimitivesForReplay,
 } from "./use-bar-replay";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { CommitteeVerdictEvent } from "@/lib/chat/event-log";
 
 function ReplayTestConsumer({
@@ -15,7 +15,7 @@ function ReplayTestConsumer({
   initialStart = false,
   cursor = 2,
 }: {
-  candles: TradingCandle[];
+  candles: Candle[];
   events?: CommitteeVerdictEvent[];
   initialStart?: boolean;
   cursor?: number;
@@ -55,7 +55,7 @@ function ReplayTestConsumer({
 
 describe("useBarReplay with DeepSeek Event Log Sync", () => {
   const baseTime = 1700000000;
-  const mockCandles: TradingCandle[] = Array.from({ length: 5 }, (_, i) => ({
+  const mockCandles: Candle[] = Array.from({ length: 5 }, (_, i) => ({
     time: baseTime + i * 900,
     open: 1.085 + i * 0.0005,
     high: 1.086 + i * 0.0005,

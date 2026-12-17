@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { crosshairBus } from "@/lib/terminal/crosshair-bus";
-import { HUDController } from "./hud-controller";
-import { GestureKinematicsController } from "./kinematics";
-import { colorToRgba, renderBoxes, renderFallbackCandles, renderLines } from "./primitives-renderer";
-import { CandleDataBuffer } from "./data-buffer";
-import { AuroraGLPipeline } from "./gl-pipeline";
+import { HUDController } from "@auroragl/core";
+import { GestureKinematicsController } from "@auroragl/core";
+import { colorToRgba, renderBoxes, renderFallbackCandles, renderLines } from "@auroragl/core";
+import { CandleDataBuffer } from "@auroragl/core";
+import { AuroraGLPipeline } from "@auroragl/core";
 import {
   calculateVisiblePriceRange,
   getEstimatedBarStep,
@@ -12,9 +12,9 @@ import {
   safeRoundRect,
   snapCandleHorizontalGeometry,
   timeToLogical,
-} from "./spatial-math";
-import { formatTime } from "./scale-renderer";
-import { getAuroraTheme } from "./theme";
+} from "@auroragl/core";
+import { formatTime } from "@auroragl/core";
+import { getAuroraTheme } from "@auroragl/core";
 import { isCandleIntervalMarketClosed } from "@/lib/forex/market-schedule";
 import { normalizeCandles } from "../aurora-chart";
 
@@ -102,7 +102,7 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       lineWidth: 1,
     } as any;
 
-    const lines: TradingLine[] = [
+    const lines: LineOverlay[] = [
       {
         key: "ema-20",
         color: "#3b82f6",
@@ -210,7 +210,7 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
         lineWidth: 1,
       } as any;
 
-      const box: TradingBox = {
+      const box: BoxOverlay = {
         id: "glass-box-hex",
         top: 150,
         bottom: 120,
