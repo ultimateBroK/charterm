@@ -69,35 +69,34 @@ export function SystemHealthDeviceTab({
   const hostBattery = health?.batteries[0] ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Frame>
-          <Frame.Header>
-            <Frame.Title>
-              {isVi ? "Hệ điều hành Máy chủ & Trình duyệt" : "Host & Client OS"}
-            </Frame.Title>
-            <Frame.Description>
-              {isVi
-                ? "Định danh phần cứng, ngôn ngữ và múi giờ thiết bị hiện tại"
-                : "Current device identity, platform threads, locale & runtime environment"}
-            </Frame.Description>
-            <Frame.Action>
-              <Badge
-                variant={device.online ? "success" : "destructive"}
-                dot
-                size="sm"
-              >
-                {device.online
-                  ? isVi
-                    ? "Trực tuyến"
-                    : "Online"
-                  : isVi
-                    ? "Ngoại tuyến"
-                    : "Offline"}
-              </Badge>
-            </Frame.Action>
-          </Frame.Header>
-          <Frame.Panel>
+    <div className="grid grid-cols-1 gap-1.5 lg:flex-1 lg:min-h-0 lg:grid-cols-3 lg:overflow-hidden">
+      <Frame className="flex flex-col min-h-0">
+        <Frame.Header className="px-3 py-1.5">
+          <Frame.Title>
+            {isVi ? "Hệ điều hành Máy chủ & Trình duyệt" : "Host & Client OS"}
+          </Frame.Title>
+          <Frame.Description className="truncate text-xs">
+            {isVi
+              ? "Định danh phần cứng, ngôn ngữ và múi giờ"
+              : "Device identity, threads & locale"}
+          </Frame.Description>
+          <Frame.Action>
+            <Badge
+              variant={device.online ? "success" : "destructive"}
+              dot
+              size="sm"
+            >
+              {device.online
+                ? isVi
+                  ? "Trực tuyến"
+                  : "Online"
+                : isVi
+                  ? "Ngoại tuyến"
+                  : "Offline"}
+            </Badge>
+          </Frame.Action>
+        </Frame.Header>
+        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
             <Frame.Row>
               <Frame.Media>
                 <GlobeIcon className="size-4 text-muted-foreground" />
@@ -188,15 +187,15 @@ export function SystemHealthDeviceTab({
           </Frame.Panel>
         </Frame>
 
-        <Frame>
-          <Frame.Header>
+        <Frame className="flex flex-col min-h-0">
+          <Frame.Header className="px-3 py-1.5">
             <Frame.Title>
               {isVi ? "Màn hình & GPU WebGL2" : "Display & WebGL2 GPU"}
             </Frame.Title>
-            <Frame.Description>
+            <Frame.Description className="truncate text-xs">
               {isVi
-                ? "Khả năng hiển thị, dải màu và bộ tăng tốc phần cứng AuroraChart"
-                : "Viewport geometry, color gamut & AuroraChart WebGL2 pipeline capabilities"}
+                ? "Hiển thị, dải màu & bộ tăng tốc AuroraChart"
+                : "Viewport, color gamut & AuroraChart GPU"}
             </Frame.Description>
             <Frame.Action>
               <Badge
@@ -214,7 +213,7 @@ export function SystemHealthDeviceTab({
               </Badge>
             </Frame.Action>
           </Frame.Header>
-          <Frame.Panel>
+          <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
             <Frame.Row>
               <Frame.Media>
                 <MonitorIcon className="size-4 text-muted-foreground" />
@@ -292,19 +291,18 @@ export function SystemHealthDeviceTab({
             </Frame.Row>
           </Frame.Panel>
         </Frame>
-      </div>
 
-      <Frame>
-        <Frame.Header>
+      <Frame className="flex flex-col min-h-0">
+        <Frame.Header className="px-3 py-1.5">
           <Frame.Title>
             {isVi
               ? "Lưu trữ trình duyệt, Nguồn & Mạng"
               : "Browser Storage, Power & Network"}
           </Frame.Title>
-          <Frame.Description>
+          <Frame.Description className="truncate text-xs">
             {isVi
-              ? "Hạn mức lưu trữ Origin, bộ nhớ JS Heap, trạng thái pin và kết nối mạng"
-              : "Origin quota estimate, Chromium JS Heap, battery state & connection downlink"}
+              ? "Origin quota, JS Heap, pin và băng thông"
+              : "Origin quota, JS Heap, battery & downlink"}
           </Frame.Description>
           <Frame.Action>
             <Badge
@@ -319,7 +317,7 @@ export function SystemHealthDeviceTab({
             </Badge>
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel>
+        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
           <Frame.Row>
             <Frame.Media>
               <HardDriveIcon className="size-4 text-muted-foreground" />

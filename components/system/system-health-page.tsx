@@ -97,7 +97,7 @@ function countReadyServices(health: SystemHealthResponse | null): number {
   ].filter(Boolean).length;
 }
 
-/** Pure presentational system health & device diagnostics surface composed with PanelUI. */
+/** Pure presentational AMOLED zero-scroll system health & device diagnostics surface composed with PanelUI. */
 export function SystemHealthPageContent({
   health,
   device,
@@ -169,12 +169,21 @@ export function SystemHealthPageContent({
   }, [lastUpdatedAt, isVi, locale]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-2 sm:p-3">
-      <header className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/45 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <ActivityIcon className="size-4 shrink-0 text-primary" />
-            <h1 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+    <div
+      data-amoled-cards="true"
+      className="flex flex-col gap-1.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+    >
+      <Tabs
+        variant="underline"
+        value={currentTab}
+        onValueChange={handleTabChange}
+        className="flex flex-col flex-1 min-h-0 gap-1.5 lg:overflow-hidden"
+      >
+        {/* Flat AMOLED Command Strip: Identity + Navigation Tabs + Live Controls */}
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/70 pb-1 min-w-0 shrink-0 lg:flex-nowrap">
+          <div className="order-1 flex min-w-0 items-center gap-2">
+            <ActivityIcon className="size-3.5 shrink-0 text-primary" />
+            <h1 className="whitespace-nowrap text-sm font-semibold tracking-tight text-foreground">
               {isVi ? "Sức khoẻ hệ thống" : "System Health"}
             </h1>
             <Badge
@@ -184,343 +193,372 @@ export function SystemHealthPageContent({
             >
               {statusMeta.label}
             </Badge>
-          </div>
-          <p className="truncate text-xs text-muted-foreground">
-            {health
-              ? `${health.host.hostname} · ${health.host.osName} · ${health.cpu.model}`
-              : isVi
-                ? "Đang kết nối telemetry máy chủ..."
-                : "Connecting to host telemetry..."}
-            {` · ${isVi ? "Thiết bị hiện tại" : "Current Device"}: ${device.browserName} (${device.osName})`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="flex items-center gap-1.5 rounded-xl border border-border/75 bg-card/82 px-3 py-1.5 text-xs font-medium text-muted-foreground"
-            aria-label={isVi ? "Điểm sức khoẻ tổng hợp" : "Composite health score"}
-          >
-            <span>{isVi ? "Điểm" : "Score"}</span>
-            <RollingNumber
-              value={health ? health.score : Number.NaN}
-              format={{ maximumFractionDigits: 0 }}
-              locales={locale === "vi" ? "vi-VN" : "en-US"}
-              className="text-sm font-semibold text-foreground"
-            />
-            <span className="text-muted-foreground">/100</span>
+            <span className="hidden truncate text-xs text-muted-foreground 2xl:inline max-w-[340px]">
+              {health
+                ? `${health.host.hostname} · ${health.host.osName} · ${device.browserName} (${device.osName})`
+                : `${isVi ? "Thiết bị hiện tại" : "Current Device"}: ${device.browserName} (${device.osName})`}
+            </span>
           </div>
 
-          <ButtonGroup
-            aria-label={isVi ? "Tần suất cập nhật" : "Polling interval"}
+          <div className="order-3 flex w-full min-w-0 items-center overflow-x-auto lg:order-2 lg:w-auto lg:justify-center">
+            <Tabs.List
+              aria-label={
+                isVi ? "Các mục chẩn đoán hệ thống" : "System diagnostics sections"
+              }
+              className="data-[orientation=horizontal]:w-fit data-[orientation=horizontal]:shadow-none"
+            >
+              <Tabs.Trigger value="overview" className="h-7 px-2.5 text-xs">
+                <span>{isVi ? "Tổng quan" : "Overview"}</span>
+                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
+                  {alerts.length > 0
+                    ? alerts.length
+                    : health
+                      ? `${health.score}%`
+                      : "—"}
+                </Tabs.Badge>
+              </Tabs.Trigger>
+              <Tabs.Trigger value="device" className="h-7 px-2.5 text-xs">
+                <span>{isVi ? "Thiết bị hiện tại" : "Current Device"}</span>
+                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
+                  {device.webgl2.supported ? "GL2" : "2D"}
+                </Tabs.Badge>
+              </Tabs.Trigger>
+              <Tabs.Trigger value="hardware" className="h-7 px-2.5 text-xs">
+                <span>{isVi ? "Phần cứng & Lưu trữ" : "Hardware & Storage"}</span>
+                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
+                  {health ? health.cpu.logicalCores : "—"}
+                </Tabs.Badge>
+              </Tabs.Trigger>
+              <Tabs.Trigger value="services" className="h-7 px-2.5 text-xs">
+                <span>{isVi ? "Dịch vụ & Tiện ích" : "Services & Diagnostics"}</span>
+                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
+                  {health ? `${readyServiceCount}/7` : "—"}
+                </Tabs.Badge>
+              </Tabs.Trigger>
+            </Tabs.List>
+          </div>
+
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-1.5 lg:order-3 lg:ml-0">
+            <div
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-border/70 bg-background px-2 text-xs font-medium text-muted-foreground"
+              aria-label={isVi ? "Điểm sức khoẻ tổng hợp" : "Composite health score"}
+            >
+              <span>{isVi ? "Điểm" : "Score"}</span>
+              <RollingNumber
+                value={health ? health.score : Number.NaN}
+                format={{ maximumFractionDigits: 0 }}
+                locales={locale === "vi" ? "vi-VN" : "en-US"}
+                className="text-xs font-semibold text-foreground"
+              />
+              <span className="text-muted-foreground">/100</span>
+            </div>
+
+            <ButtonGroup
+              aria-label={isVi ? "Tần suất cập nhật" : "Polling interval"}
+            >
+              {POLL_OPTIONS.map((opt) => {
+                const active = pollIntervalMs === opt;
+                const label =
+                  opt === 0
+                    ? isVi
+                      ? "Tạm dừng"
+                      : "Pause"
+                    : `${opt / 1000}s`;
+                return (
+                  <Button
+                    key={opt}
+                    variant="outline"
+                    size="xs"
+                    aria-pressed={active}
+                    data-active={active ? "true" : undefined}
+                    onClick={() => onPollIntervalChange(opt)}
+                    className="shadow-none backdrop-blur-none"
+                  >
+                    {label}
+                  </Button>
+                );
+              })}
+            </ButtonGroup>
+
+            <Tooltip>
+              <Tooltip.Trigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    loading={fetching}
+                    onClick={onRefetch}
+                    aria-label={isVi ? "Làm mới dữ liệu" : "Refresh telemetry"}
+                    className="shadow-none backdrop-blur-none"
+                  />
+                }
+              >
+                <RefreshCwIcon className="size-3" />
+                <span className="hidden sm:inline">
+                  {isVi ? "Làm mới" : "Refresh"}
+                </span>
+              </Tooltip.Trigger>
+              <Tooltip.Content variant="outline">
+                {isVi
+                  ? `Cập nhật gần nhất: ${lastUpdatedText}`
+                  : `Last updated: ${lastUpdatedText}`}
+              </Tooltip.Content>
+            </Tooltip>
+          </div>
+        </header>
+
+        {hasDiagnosticsBanner ? (
+          <Alert
+            tone={alertTone}
+            variant="banner"
+            className="shrink-0 rounded-xl border border-border/70"
           >
-            {POLL_OPTIONS.map((opt) => {
-              const active = pollIntervalMs === opt;
-              const label =
-                opt === 0
-                  ? isVi
-                    ? "Tạm dừng"
-                    : "Pause"
-                  : `${opt / 1000}s`;
-              return (
-                <Button
-                  key={opt}
-                  variant="outline"
-                  size="sm"
-                  aria-pressed={active}
-                  data-active={active ? "true" : undefined}
-                  onClick={() => onPollIntervalChange(opt)}
-                >
-                  {label}
-                </Button>
-              );
-            })}
-          </ButtonGroup>
+            <Alert.Icon />
+            <Alert.Title>
+              {error
+                ? isVi
+                  ? "Lỗi thu thập telemetry máy chủ"
+                  : "Host telemetry collection error"
+                : isVi
+                  ? `Phát hiện ${alerts.length} cảnh báo hiệu năng hệ thống`
+                  : `${alerts.length} system diagnostic alert${alerts.length === 1 ? "" : "s"} active`}
+            </Alert.Title>
+            <Alert.Description>
+              {error
+                ? error
+                : isVi
+                  ? "Kiểm tra các mục chi tiết bên dưới để xử lý tài nguyên đang vượt ngưỡng."
+                  : "Review the active threshold advisories below to resolve resource pressure."}
+            </Alert.Description>
+            {alerts.length > 0 ? (
+              <Alert.Details
+                label={
+                  isVi
+                    ? `Chi tiết chẩn đoán (${alerts.length})`
+                    : `View diagnostics (${alerts.length})`
+                }
+              >
+                {alerts.map((item) => (
+                  <Alert.Item key={item.code}>
+                    <span className="font-medium text-foreground">
+                      {isVi ? item.titleVi : item.titleEn}
+                    </span>
+                    {` — ${isVi ? item.detailVi : item.detailEn}`}
+                  </Alert.Item>
+                ))}
+              </Alert.Details>
+            ) : null}
+            <Alert.Actions>
+              <Button
+                variant="outline"
+                size="xs"
+                loading={fetching}
+                onClick={onRefetch}
+              >
+                {isVi ? "Kiểm tra lại" : "Re-check"}
+              </Button>
+            </Alert.Actions>
+          </Alert>
+        ) : null}
 
-          <Tooltip>
-            <Tooltip.Trigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  loading={fetching}
-                  onClick={onRefetch}
-                  aria-label={isVi ? "Làm mới dữ liệu" : "Refresh telemetry"}
-                />
-              }
-            >
-              <RefreshCwIcon className="size-3.5" />
-              <span>{isVi ? "Làm mới" : "Refresh"}</span>
-            </Tooltip.Trigger>
-            <Tooltip.Content variant="outline">
-              {isVi
-                ? `Cập nhật gần nhất: ${lastUpdatedText}`
-                : `Last updated: ${lastUpdatedText}`}
-            </Tooltip.Content>
-          </Tooltip>
-        </div>
-      </header>
-
-      {hasDiagnosticsBanner ? (
-        <Alert tone={alertTone} variant="default">
-          <Alert.Icon />
-          <Alert.Title>
-            {error
-              ? isVi
-                ? "Lỗi thu thập telemetry máy chủ"
-                : "Host telemetry collection error"
-              : isVi
-                ? `Phát hiện ${alerts.length} cảnh báo hiệu năng hệ thống`
-                : `${alerts.length} system diagnostic alert${alerts.length === 1 ? "" : "s"} active`}
-          </Alert.Title>
-          <Alert.Description>
-            {error
-              ? error
-              : isVi
-                ? "Kiểm tra các mục chi tiết bên dưới để xử lý tài nguyên đang vượt ngưỡng."
-                : "Review the active threshold advisories below to resolve resource pressure."}
-          </Alert.Description>
-          {alerts.length > 0 ? (
-            <Alert.Details
-              label={
-                isVi
-                  ? `Chi tiết chẩn đoán (${alerts.length})`
-                  : `View diagnostics (${alerts.length})`
-              }
-              defaultOpen
-            >
-              {alerts.map((item) => (
-                <Alert.Item key={item.code}>
-                  <span className="font-medium text-foreground">
-                    {isVi ? item.titleVi : item.titleEn}
-                  </span>
-                  {` — ${isVi ? item.detailVi : item.detailEn}`}
-                </Alert.Item>
-              ))}
-            </Alert.Details>
-          ) : null}
-          <Alert.Actions>
-            <Button
-              variant="outline"
-              size="sm"
-              loading={fetching}
-              onClick={onRefetch}
-            >
-              {isVi ? "Kiểm tra lại" : "Re-check"}
-            </Button>
-          </Alert.Actions>
-        </Alert>
-      ) : null}
-
-      <section
-        aria-label={isVi ? "Chỉ số sức khoẻ chính" : "Primary health KPIs"}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <Kpi surface>
-          <Kpi.Header>
-            <Kpi.Icon tone={health ? toKpiIconTone(cpuTone) : "neutral"}>
-              <CpuIcon />
-            </Kpi.Icon>
-            <Kpi.Title>{isVi ? "CPU Máy chủ" : "Host CPU"}</Kpi.Title>
-            <Kpi.Actions>
-              <Badge variant={health ? cpuTone : "secondary"} size="sm">
-                {health
-                  ? `${health.cpu.physicalCores}C/${health.cpu.logicalCores}T`
-                  : "—"}
-              </Badge>
-            </Kpi.Actions>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Stat>
-              <Kpi.Value>
-                {health ? `${cpuPct.toFixed(1)}%` : "—"}
-              </Kpi.Value>
-              {cpuDelta !== null ? (
-                <Kpi.Trend
-                  value={cpuDelta}
-                  goodDirection="down"
-                  caption={isVi ? "so với mẫu trước" : "vs prev sample"}
+        {/* Compact AMOLED 4-KPI Strip */}
+        <section
+          aria-label={isVi ? "Chỉ số sức khoẻ chính" : "Primary health KPIs"}
+          className="grid shrink-0 grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          <Kpi surface className="gap-1 p-2.5">
+            <Kpi.Header>
+              <Kpi.Icon
+                tone={health ? toKpiIconTone(cpuTone) : "neutral"}
+                className="size-6 rounded-lg"
+              >
+                <CpuIcon className="size-3.5" />
+              </Kpi.Icon>
+              <Kpi.Title className="text-xs">
+                {isVi ? "CPU Máy chủ" : "Host CPU"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge variant={health ? cpuTone : "secondary"} size="sm">
+                  {health
+                    ? `${health.cpu.physicalCores}C/${health.cpu.logicalCores}T`
+                    : "—"}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
+            <Kpi.Content layout="inline" className="items-center gap-2">
+              <Kpi.Stat className="gap-0.5">
+                <Kpi.Value className="text-xl leading-none">
+                  {health ? `${cpuPct.toFixed(1)}%` : "—"}
+                </Kpi.Value>
+                {cpuDelta !== null ? (
+                  <Kpi.Trend
+                    value={cpuDelta}
+                    goodDirection="down"
+                    className="text-xs"
+                    caption={isVi ? "so với mẫu trước" : "vs prev sample"}
+                  />
+                ) : null}
+              </Kpi.Stat>
+              {cpuSeries.length >= 2 ? (
+                <Kpi.Chart
+                  data={cpuSeries}
+                  color={cpuTone}
+                  filled
+                  inline
+                  height={34}
+                  label={isVi ? "Xu hướng sử dụng CPU" : "CPU usage trend"}
                 />
               ) : null}
-            </Kpi.Stat>
-          </Kpi.Content>
-          {cpuSeries.length >= 2 ? (
-            <Kpi.Chart
-              data={cpuSeries}
-              color={cpuTone}
-              filled
-              height={44}
-              label={isVi ? "Xu hướng sử dụng CPU" : "CPU usage trend"}
-            />
-          ) : null}
-          <Kpi.Footer>
-            <span className="truncate">
-              {health
-                ? `${health.cpu.model} · ${isVi ? "Tải" : "Load"} ${health.cpu.loadAvg1m.toFixed(2)}`
-                : isVi
-                  ? "Đang chờ dữ liệu CPU"
-                  : "Waiting for CPU telemetry"}
-            </span>
-          </Kpi.Footer>
-        </Kpi>
+            </Kpi.Content>
+            <Kpi.Footer className="text-xs">
+              <span className="truncate">
+                {health
+                  ? `${health.cpu.model} · ${isVi ? "Tải" : "Load"} ${health.cpu.loadAvg1m.toFixed(2)}`
+                  : isVi
+                    ? "Đang chờ dữ liệu CPU"
+                    : "Waiting for CPU telemetry"}
+              </span>
+            </Kpi.Footer>
+          </Kpi>
 
-        <Kpi surface>
-          <Kpi.Header>
-            <Kpi.Icon tone={health ? toKpiIconTone(ramTone) : "neutral"}>
-              <MemoryStickIcon />
-            </Kpi.Icon>
-            <Kpi.Title>{isVi ? "Bộ nhớ RAM" : "Memory (RAM)"}</Kpi.Title>
-            <Kpi.Actions>
-              <Badge variant={health ? ramTone : "secondary"} size="sm">
-                {health ? `${ramPct.toFixed(1)}%` : "—"}
-              </Badge>
-            </Kpi.Actions>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Stat>
-              <Kpi.Value>
-                {health ? formatBytes(health.memory.usedBytes) : "—"}
-              </Kpi.Value>
-            </Kpi.Stat>
-          </Kpi.Content>
-          {ramSeries.length >= 2 ? (
-            <Kpi.Chart
-              data={ramSeries}
-              color={ramTone}
-              filled
-              height={44}
-              label={isVi ? "Xu hướng sử dụng RAM" : "RAM usage trend"}
-            />
-          ) : null}
-          <Kpi.Footer>
-            <span className="truncate">
-              {health
-                ? `${isVi ? "Tổng" : "Total"} ${formatBytes(health.memory.totalBytes)} · ${isVi ? "Khả dụng" : "Avail"} ${formatBytes(health.memory.availableBytes)}`
-                : isVi
-                  ? "Đang chờ dữ liệu bộ nhớ"
-                  : "Waiting for memory telemetry"}
-            </span>
-          </Kpi.Footer>
-        </Kpi>
-
-        <Kpi surface>
-          <Kpi.Header>
-            <Kpi.Icon tone={peakDisk ? toKpiIconTone(diskTone) : "neutral"}>
-              <HardDriveIcon />
-            </Kpi.Icon>
-            <Kpi.Title>
-              {isVi ? "Ổ đĩa & SQLite" : "Storage & DB"}
-            </Kpi.Title>
-            <Kpi.Actions>
-              <Badge variant={peakDisk ? diskTone : "secondary"} size="sm">
-                {peakDisk ? `${diskPct.toFixed(1)}%` : "—"}
-              </Badge>
-            </Kpi.Actions>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Stat>
-              <Kpi.Value>
-                {health ? formatBytes(health.databases.totalBytes) : "—"}
-              </Kpi.Value>
-            </Kpi.Stat>
-          </Kpi.Content>
-          <Kpi.Progress
-            value={diskPct}
-            maxValue={100}
-            color={peakDisk ? diskTone : "primary"}
-            size="sm"
-            label={peakDisk ? peakDisk.mountPoint : "/"}
-            showValueLabel
-            valueLabel={peakDisk ? undefined : "—"}
-          />
-          <Kpi.Footer>
-            <span className="truncate">
-              {peakDisk
-                ? `${formatBytes(peakDisk.usedBytes)} / ${formatBytes(peakDisk.totalBytes)}`
-                : isVi
-                  ? "Chưa có dữ liệu ổ đĩa"
-                  : "Waiting for disk telemetry"}
-            </span>
-          </Kpi.Footer>
-        </Kpi>
-
-        <Kpi surface>
-          <Kpi.Header>
-            <Kpi.Icon tone={fpsHealthy ? "good" : "neutral"}>
-              <GaugeIcon />
-            </Kpi.Icon>
-            <Kpi.Title>
-              {isVi ? "Client FPS & Độ trễ" : "Client FPS & RTT"}
-            </Kpi.Title>
-            <Kpi.Actions>
-              <Badge
-                variant={
-                  apiLatencyMs !== null && apiLatencyMs > 400 ? "warning" : "info"
-                }
-                size="sm"
+          <Kpi surface className="gap-1 p-2.5">
+            <Kpi.Header>
+              <Kpi.Icon
+                tone={health ? toKpiIconTone(ramTone) : "neutral"}
+                className="size-6 rounded-lg"
               >
-                {apiLatencyMs !== null ? `${apiLatencyMs} ms` : "—"}
-              </Badge>
-            </Kpi.Actions>
-          </Kpi.Header>
-          <Kpi.Content>
-            <Kpi.Stat>
-              <Kpi.Value>{`${fps} FPS`}</Kpi.Value>
-            </Kpi.Stat>
-          </Kpi.Content>
-          {fpsSeries.length >= 2 ? (
-            <Kpi.Chart
-              data={fpsSeries}
-              color="info"
-              filled
-              height={44}
-              label={isVi ? "Xu hướng FPS trình duyệt" : "Client FPS trend"}
+                <MemoryStickIcon className="size-3.5" />
+              </Kpi.Icon>
+              <Kpi.Title className="text-xs">
+                {isVi ? "Bộ nhớ RAM" : "Memory (RAM)"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge variant={health ? ramTone : "secondary"} size="sm">
+                  {health ? `${ramPct.toFixed(1)}%` : "—"}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
+            <Kpi.Content layout="inline" className="items-center gap-2">
+              <Kpi.Stat>
+                <Kpi.Value className="text-xl leading-none">
+                  {health ? formatBytes(health.memory.usedBytes) : "—"}
+                </Kpi.Value>
+              </Kpi.Stat>
+              {ramSeries.length >= 2 ? (
+                <Kpi.Chart
+                  data={ramSeries}
+                  color={ramTone}
+                  filled
+                  inline
+                  height={34}
+                  label={isVi ? "Xu hướng sử dụng RAM" : "RAM usage trend"}
+                />
+              ) : null}
+            </Kpi.Content>
+            <Kpi.Footer className="text-xs">
+              <span className="truncate">
+                {health
+                  ? `${isVi ? "Tổng" : "Total"} ${formatBytes(health.memory.totalBytes)} · ${isVi ? "Khả dụng" : "Avail"} ${formatBytes(health.memory.availableBytes)}`
+                  : isVi
+                    ? "Đang chờ dữ liệu bộ nhớ"
+                    : "Waiting for memory telemetry"}
+              </span>
+            </Kpi.Footer>
+          </Kpi>
+
+          <Kpi surface className="gap-1 p-2.5">
+            <Kpi.Header>
+              <Kpi.Icon
+                tone={peakDisk ? toKpiIconTone(diskTone) : "neutral"}
+                className="size-6 rounded-lg"
+              >
+                <HardDriveIcon className="size-3.5" />
+              </Kpi.Icon>
+              <Kpi.Title className="text-xs">
+                {isVi ? "Ổ đĩa & SQLite" : "Storage & DB"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge variant={peakDisk ? diskTone : "secondary"} size="sm">
+                  {peakDisk ? `${diskPct.toFixed(1)}%` : "—"}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
+            <Kpi.Content>
+              <Kpi.Stat className="gap-1.5">
+                <Kpi.Value className="text-xl leading-none">
+                  {health ? formatBytes(health.databases.totalBytes) : "—"}
+                </Kpi.Value>
+              </Kpi.Stat>
+            </Kpi.Content>
+            <Kpi.Progress
+              value={diskPct}
+              maxValue={100}
+              color={peakDisk ? diskTone : "primary"}
+              size="xs"
+              label={peakDisk ? peakDisk.mountPoint : "/"}
+              showValueLabel
+              valueLabel={peakDisk ? undefined : "—"}
             />
-          ) : null}
-          <Kpi.Footer>
-            <span className="truncate">
-              {`${frameTimeMs.toFixed(1)} ms/frame · ${device.viewport.width > 0 ? `${device.viewport.width}×${device.viewport.height}` : "—"}`}
-            </span>
-          </Kpi.Footer>
-        </Kpi>
-      </section>
+            <Kpi.Footer className="text-xs">
+              <span className="truncate">
+                {peakDisk
+                  ? `${formatBytes(peakDisk.usedBytes)} / ${formatBytes(peakDisk.totalBytes)}`
+                  : isVi
+                    ? "Chưa có dữ liệu ổ đĩa"
+                    : "Waiting for disk telemetry"}
+              </span>
+            </Kpi.Footer>
+          </Kpi>
 
-      <Tabs
-        variant="segmented"
-        value={currentTab}
-        onValueChange={handleTabChange}
-      >
-        <Tabs.List
-          aria-label={
-            isVi ? "Các mục chẩn đoán hệ thống" : "System diagnostics sections"
-          }
+          <Kpi surface className="gap-1 p-2.5">
+            <Kpi.Header>
+              <Kpi.Icon
+                tone={fpsHealthy ? "good" : "neutral"}
+                className="size-6 rounded-lg"
+              >
+                <GaugeIcon className="size-3.5" />
+              </Kpi.Icon>
+              <Kpi.Title className="text-xs">
+                {isVi ? "Client FPS & Độ trễ" : "Client FPS & RTT"}
+              </Kpi.Title>
+              <Kpi.Actions>
+                <Badge
+                  variant={
+                    apiLatencyMs !== null && apiLatencyMs > 400 ? "warning" : "info"
+                  }
+                  size="sm"
+                >
+                  {apiLatencyMs !== null ? `${apiLatencyMs} ms` : "—"}
+                </Badge>
+              </Kpi.Actions>
+            </Kpi.Header>
+            <Kpi.Content layout="inline" className="items-center gap-2">
+              <Kpi.Stat>
+                <Kpi.Value className="text-xl leading-none">{`${fps} FPS`}</Kpi.Value>
+              </Kpi.Stat>
+              {fpsSeries.length >= 2 ? (
+                <Kpi.Chart
+                  data={fpsSeries}
+                  color="info"
+                  filled
+                  inline
+                  height={34}
+                  label={isVi ? "Xu hướng FPS trình duyệt" : "Client FPS trend"}
+                />
+              ) : null}
+            </Kpi.Content>
+            <Kpi.Footer className="text-xs">
+              <span className="truncate">
+                {`${frameTimeMs.toFixed(1)} ms/frame · ${device.viewport.width > 0 ? `${device.viewport.width}×${device.viewport.height}` : "—"}`}
+              </span>
+            </Kpi.Footer>
+          </Kpi>
+        </section>
+
+        <Tabs.Content
+          value="overview"
+          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
         >
-          <Tabs.Trigger value="overview">
-            <span>{isVi ? "Tổng quan" : "Overview"}</span>
-            <Tabs.Badge>
-              {alerts.length > 0
-                ? alerts.length
-                : health
-                  ? `${health.score}%`
-                  : "—"}
-            </Tabs.Badge>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="device">
-            <span>{isVi ? "Thiết bị hiện tại" : "Current Device"}</span>
-            <Tabs.Badge>{device.webgl2.supported ? "GL2" : "2D"}</Tabs.Badge>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="hardware">
-            <span>{isVi ? "Phần cứng & Lưu trữ" : "Hardware & Storage"}</span>
-            <Tabs.Badge>
-              {health ? health.cpu.logicalCores : "—"}
-            </Tabs.Badge>
-          </Tabs.Trigger>
-          <Tabs.Trigger value="services">
-            <span>{isVi ? "Dịch vụ & Tiện ích" : "Services & Diagnostics"}</span>
-            <Tabs.Badge>{health ? `${readyServiceCount}/7` : "—"}</Tabs.Badge>
-          </Tabs.Trigger>
-        </Tabs.List>
-
-        <Tabs.Content value="overview">
           <SystemHealthOverviewTab
             health={health}
             device={device}
@@ -530,15 +568,24 @@ export function SystemHealthPageContent({
           />
         </Tabs.Content>
 
-        <Tabs.Content value="device">
+        <Tabs.Content
+          value="device"
+          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+        >
           <SystemHealthDeviceTab health={health} device={device} />
         </Tabs.Content>
 
-        <Tabs.Content value="hardware">
+        <Tabs.Content
+          value="hardware"
+          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+        >
           <SystemHealthHardwareTab health={health} loading={loading} />
         </Tabs.Content>
 
-        <Tabs.Content value="services">
+        <Tabs.Content
+          value="services"
+          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+        >
           <SystemHealthServicesTab
             health={health}
             device={device}

@@ -40,79 +40,79 @@ export function SystemHealthHardwareTab({
   const cpuTone = health ? healthToneForPct(health.cpu.breakdown.usagePct, 75, 90) : "info";
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <Card.Header>
-          <Card.Title>
-            {isVi ? "Mức tải từng nhân CPU" : "Per-Core CPU Utilization"}
-          </Card.Title>
-          <Card.Description>
-            {health
-              ? `${health.cpu.model} · ${health.cpu.physicalCores}C / ${health.cpu.logicalCores}T${health.cpu.freqMhz ? ` · ${health.cpu.freqMhz} MHz` : ""}`
-              : isVi
-                ? "Đang chờ dữ liệu CPU từ máy chủ"
-                : "Waiting for host CPU telemetry"}
-          </Card.Description>
-          <Card.Action>
-            <Badge variant={health ? cpuTone : "secondary"} size="sm">
-              {health ? `${health.cpu.breakdown.usagePct.toFixed(1)}%` : "—"}
-            </Badge>
-          </Card.Action>
-        </Card.Header>
-        <Card.Content>
-          {!health || coreData.length === 0 ? (
-            <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-              {loading ? (
-                <Progress
-                  indeterminate
-                  size="xs"
-                  color="info"
-                  className="max-w-xs"
-                  label={isVi ? "Đang lấy thông số từng nhân CPU..." : "Sampling CPU cores..."}
+    <div className="flex flex-col gap-1.5 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      <div className="grid shrink-0 grid-cols-1 gap-1.5 lg:grid-cols-12">
+        <Card size="sm" className="lg:col-span-6 flex flex-col min-h-0">
+          <Card.Header className="px-3 py-2">
+            <Card.Title>
+              {isVi ? "Mức tải từng nhân CPU" : "Per-Core CPU Utilization"}
+            </Card.Title>
+            <Card.Description>
+              {health
+                ? `${health.cpu.model} · ${health.cpu.physicalCores}C / ${health.cpu.logicalCores}T${health.cpu.freqMhz ? ` · ${health.cpu.freqMhz} MHz` : ""}`
+                : isVi
+                  ? "Đang chờ dữ liệu CPU từ máy chủ"
+                  : "Waiting for host CPU telemetry"}
+            </Card.Description>
+            <Card.Action>
+              <Badge variant={health ? cpuTone : "secondary"} size="sm">
+                {health ? `${health.cpu.breakdown.usagePct.toFixed(1)}%` : "—"}
+              </Badge>
+            </Card.Action>
+          </Card.Header>
+          <Card.Content className="px-3 pb-2">
+            {!health || coreData.length === 0 ? (
+              <div className="flex min-h-[140px] flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+                {loading ? (
+                  <Progress
+                    indeterminate
+                    size="xs"
+                    color="info"
+                    className="max-w-xs"
+                    label={isVi ? "Đang lấy thông số từng nhân CPU..." : "Sampling CPU cores..."}
+                  />
+                ) : (
+                  <span>
+                    {isVi
+                      ? "Không có dữ liệu phân bổ từng nhân CPU."
+                      : "Per-core CPU telemetry unavailable."}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <BarChart
+                data={coreData}
+                xDataKey="core"
+                yDomain={[0, 100]}
+                aspectRatio={3.2}
+                label={
+                  isVi
+                    ? "Biểu đồ cột hiệu suất từng nhân CPU"
+                    : "Per-core CPU utilization bar chart"
+                }
+              >
+                <BarChart.Grid rows={4} />
+                <BarChart.Bar dataKey="usagePct" color="primary" cornerRadius={4} />
+                <BarChart.XAxis ticks={Math.min(coreData.length, 12)} />
+                <BarChart.YAxis ticks={4} format={(v) => `${Math.round(v)}%`} />
+                <BarChart.Tooltip
+                  labels={{ usagePct: isVi ? "Mức tải" : "Utilization" }}
+                  formatValue={(v) => `${v.toFixed(1)}%`}
                 />
-              ) : (
-                <span>
-                  {isVi
-                    ? "Không có dữ liệu phân bổ từng nhân CPU."
-                    : "Per-core CPU telemetry unavailable."}
-                </span>
-              )}
-            </div>
-          ) : (
-            <BarChart
-              data={coreData}
-              xDataKey="core"
-              yDomain={[0, 100]}
-              height={220}
-              label={
-                isVi
-                  ? "Biểu đồ cột hiệu suất từng nhân CPU"
-                  : "Per-core CPU utilization bar chart"
-              }
-            >
-              <BarChart.Grid rows={4} />
-              <BarChart.Bar dataKey="usagePct" color="primary" cornerRadius={4} />
-              <BarChart.XAxis ticks={Math.min(coreData.length, 12)} />
-              <BarChart.YAxis ticks={4} format={(v) => `${Math.round(v)}%`} />
-              <BarChart.Tooltip
-                labels={{ usagePct: isVi ? "Mức tải" : "Utilization" }}
-                formatValue={(v) => `${v.toFixed(1)}%`}
-              />
-            </BarChart>
-          )}
-        </Card.Content>
-      </Card>
+              </BarChart>
+            )}
+          </Card.Content>
+        </Card>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <Frame className="xl:col-span-7">
-          <Frame.Header>
+        <Frame className="lg:col-span-6 flex flex-col min-h-0">
+          <Frame.Header className="px-3 py-1.5">
             <Frame.Title>
               {isVi ? "Phân vùng ổ đĩa" : "Disk Mounts"}
             </Frame.Title>
-            <Frame.Description>
+            <Frame.Description className="truncate text-xs">
               {isVi
-                ? "Dung lượng đã sử dụng và khoảng trống còn lại trên từng mount"
-                : "Mounted volume utilization & available capacity"}
+                ? "Dung lượng đã sử dụng và khoảng trống còn lại"
+                : "Mounted volume utilization & capacity"}
             </Frame.Description>
             <Frame.Action>
               <Badge variant="secondary" size="sm">
@@ -120,9 +120,9 @@ export function SystemHealthHardwareTab({
               </Badge>
             </Frame.Action>
           </Frame.Header>
-          <Frame.Panel>
+          <Frame.Panel className="flex-1 min-h-0">
             {!health || health.disks.length === 0 ? (
-              <div className="p-4 text-xs text-muted-foreground">
+              <div className="p-3 text-xs text-muted-foreground">
                 {loading
                   ? isVi
                     ? "Đang quét phân vùng ổ đĩa..."
@@ -136,6 +136,8 @@ export function SystemHealthHardwareTab({
                 framed
                 density="compact"
                 striped
+                stickyHeader
+                maxHeight="155px"
                 aria-label={isVi ? "Bảng phân vùng ổ đĩa" : "Disk mounts table"}
               >
                 <Table.Header>
@@ -181,16 +183,18 @@ export function SystemHealthHardwareTab({
             )}
           </Frame.Panel>
         </Frame>
+      </div>
 
-        <Frame className="xl:col-span-5">
-          <Frame.Header>
+      <div className="grid grid-cols-1 gap-1.5 lg:flex-1 lg:min-h-0 lg:grid-cols-12 lg:overflow-hidden">
+        <Frame className="lg:col-span-3 flex flex-col min-h-0">
+          <Frame.Header className="px-3 py-1.5">
             <Frame.Title>
               {isVi ? "Dung lượng CSDL SQLite" : "SQLite Database Footprints"}
             </Frame.Title>
-            <Frame.Description>
+            <Frame.Description className="truncate text-xs">
               {isVi
-                ? "Tệp cơ sở dữ liệu chính, lịch sử nến & tệp WAL"
-                : "Main DB, historical candle store & WAL journals"}
+                ? "CSDL chính, nến & WAL"
+                : "Main DB, candle store & WAL"}
             </Frame.Description>
             <Frame.Action>
               <Badge variant="info" size="sm">
@@ -198,9 +202,9 @@ export function SystemHealthHardwareTab({
               </Badge>
             </Frame.Action>
           </Frame.Header>
-          <Frame.Panel>
+          <Frame.Panel className="flex-1 min-h-0">
             {!health ? (
-              <div className="p-4 text-xs text-muted-foreground">
+              <div className="p-3 text-xs text-muted-foreground">
                 {loading
                   ? isVi
                     ? "Đang đo dung lượng SQLite..."
@@ -268,18 +272,16 @@ export function SystemHealthHardwareTab({
             )}
           </Frame.Panel>
         </Frame>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Frame>
-          <Frame.Header>
+        <Frame className="lg:col-span-4 flex flex-col min-h-0">
+          <Frame.Header className="px-3 py-1.5">
             <Frame.Title>
               {isVi ? "Cảm biến nhiệt độ & Nguồn" : "Thermal & Power Sensors"}
             </Frame.Title>
-            <Frame.Description>
+            <Frame.Description className="truncate text-xs">
               {isVi
-                ? "Cảm biến nhiệt độ hệ thống và pin phần cứng"
-                : "Host thermal zones & hardware battery readouts"}
+                ? "Nhiệt độ hệ thống & pin"
+                : "Host thermals & hardware battery"}
             </Frame.Description>
             <Frame.Action>
               <Badge variant="secondary" size="sm">
@@ -287,10 +289,10 @@ export function SystemHealthHardwareTab({
               </Badge>
             </Frame.Action>
           </Frame.Header>
-          <Frame.Panel>
+          <Frame.Panel className="flex-1 min-h-0">
             {!health ||
             (health.thermals.length === 0 && health.batteries.length === 0) ? (
-              <div className="p-4 text-xs text-muted-foreground">
+              <div className="p-3 text-xs text-muted-foreground">
                 {loading
                   ? isVi
                     ? "Đang đọc cảm biến..."
@@ -304,6 +306,8 @@ export function SystemHealthHardwareTab({
                 framed
                 density="compact"
                 striped
+                stickyHeader
+                maxHeight="210px"
                 aria-label={isVi ? "Bảng cảm biến nhiệt độ và nguồn" : "Thermal and power sensors table"}
               >
                 <Table.Header>
@@ -355,15 +359,15 @@ export function SystemHealthHardwareTab({
           </Frame.Panel>
         </Frame>
 
-        <Frame>
-          <Frame.Header>
+        <Frame className="lg:col-span-5 flex flex-col min-h-0">
+          <Frame.Header className="px-3 py-1.5">
             <Frame.Title>
               {isVi ? "Giao diện mạng" : "Network Interfaces"}
             </Frame.Title>
-            <Frame.Description>
+            <Frame.Description className="truncate text-xs">
               {isVi
-                ? "Tổng lưu lượng RX/TX, tốc độ trực tiếp và gói lỗi/rớt"
-                : "Cumulative RX/TX bytes, live throughput & error/drop counters"}
+                ? "Lưu lượng RX/TX, tốc độ & gói lỗi/rớt"
+                : "RX/TX bytes, live throughput & error/drop"}
             </Frame.Description>
             <Frame.Action>
               <Badge variant="secondary" size="sm">
@@ -371,9 +375,9 @@ export function SystemHealthHardwareTab({
               </Badge>
             </Frame.Action>
           </Frame.Header>
-          <Frame.Panel>
+          <Frame.Panel className="flex-1 min-h-0">
             {!health || health.network.length === 0 ? (
-              <div className="p-4 text-xs text-muted-foreground">
+              <div className="p-3 text-xs text-muted-foreground">
                 {loading
                   ? isVi
                     ? "Đang quét giao diện mạng..."
@@ -387,6 +391,8 @@ export function SystemHealthHardwareTab({
                 framed
                 density="compact"
                 striped
+                stickyHeader
+                maxHeight="210px"
                 aria-label={isVi ? "Bảng giao diện mạng" : "Network interfaces table"}
               >
                 <Table.Header>

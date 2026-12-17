@@ -219,8 +219,17 @@ describe("SystemHealthPage PanelUI compliance", () => {
     expect(viHtml).toContain("charterm-workstation");
     expect(viHtml).toContain("AMD Ryzen 9 7950X");
     expect(viHtml).toContain("Tổng quan");
+    expect(viHtml).toContain('data-amoled-cards="true"');
+    expect(viHtml).toContain("lg:overflow-hidden");
     expect(viHtml).toContain('data-slot="tabs"');
+    expect(viHtml).toContain('data-variant="underline"');
     expect(viHtml).toContain('data-slot="badge"');
+
+    const deskShellSrc = readFileSync(
+      join(process.cwd(), "components/shell/desk-shell.tsx"),
+      "utf8",
+    );
+    expect(deskShellSrc).toContain("isPortfolio || isSystem");
 
     const enHtml = renderPage("en");
     expect(enHtml).toContain("Current Device");

@@ -15,7 +15,7 @@ import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 import { useI18n } from "@/lib/i18n";
-import { formatBytes } from "@/lib/system/device-info";
+import { formatBytes, formatUptime } from "@/lib/system/device-info";
 import type { DeviceSnapshot, SystemHealthResponse } from "@/lib/system/types";
 
 export interface SystemHealthServicesTabProps {
@@ -261,68 +261,194 @@ export function SystemHealthServicesTab({
   }, [health, device, fps, frameTimeMs, apiLatencyMs]);
 
   return (
-    <Frame>
-      <Frame.Header>
-        <Frame.Title>
-          {isVi ? "Các dịch vụ & Worker nền" : "Backend Services & Workers"}
-        </Frame.Title>
-        <Frame.Description>
-          {isVi
-            ? "Trạng thái 7 thành phần cốt lõi trong charterm_server"
-            : "Live health of all 7 core charterm_server subsystems"}
-        </Frame.Description>
-        <Frame.Action>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void handleCopyDiagnostics()}
-          >
-            {copied ? (
-              <CheckIcon className="size-3.5" />
-            ) : (
-              <CopyIcon className="size-3.5" />
-            )}
-            <span>
-              {copied
-                ? isVi
-                  ? "Đã sao chép JSON"
-                  : "Copied JSON"
-                : isVi
-                  ? "Sao chép chẩn đoán JSON"
-                  : "Copy Diagnostics JSON"}
-            </span>
-          </Button>
-        </Frame.Action>
-      </Frame.Header>
-      <Frame.Panel>
-        {rows.length === 0 ? (
-          <div className="p-4 text-xs text-muted-foreground">
+    <div className="grid grid-cols-1 gap-1.5 lg:flex-1 lg:min-h-0 lg:grid-cols-12 lg:overflow-hidden">
+      <Frame className="lg:col-span-7 flex flex-col min-h-0">
+        <Frame.Header className="px-3 py-1.5">
+          <Frame.Title>
+            {isVi ? "Các dịch vụ & Worker nền" : "Backend Services & Workers"}
+          </Frame.Title>
+          <Frame.Description className="truncate text-xs">
             {isVi
-              ? "Đang chờ dữ liệu trạng thái dịch vụ từ máy chủ."
-              : "Waiting for backend subsystem status."}
-          </div>
-        ) : (
-          rows.map((row) => {
-            const Icon = row.icon;
-            return (
-              <Frame.Row key={row.id}>
-                <Frame.Media>
-                  <Icon className="size-4 text-muted-foreground" />
-                </Frame.Media>
-                <Frame.Content>
-                  <Frame.Title as="p">{row.name}</Frame.Title>
-                  <Frame.Description>{row.description}</Frame.Description>
-                </Frame.Content>
-                <Frame.Actions>
-                  <Badge variant={row.variant} dot={row.dot} size="sm">
-                    {row.badgeText}
-                  </Badge>
-                </Frame.Actions>
-              </Frame.Row>
-            );
-          })
-        )}
-      </Frame.Panel>
-    </Frame>
+              ? "Trạng thái 7 thành phần cốt lõi trong charterm_server"
+              : "Live health of all 7 core charterm_server subsystems"}
+          </Frame.Description>
+          <Frame.Action>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => void handleCopyDiagnostics()}
+            >
+              {copied ? (
+                <CheckIcon className="size-3.5" />
+              ) : (
+                <CopyIcon className="size-3.5" />
+              )}
+              <span>
+                {copied
+                  ? isVi
+                    ? "Đã sao chép JSON"
+                    : "Copied JSON"
+                  : isVi
+                    ? "Sao chép chẩn đoán JSON"
+                    : "Copy Diagnostics JSON"}
+              </span>
+            </Button>
+          </Frame.Action>
+        </Frame.Header>
+        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+          {rows.length === 0 ? (
+            <div className="p-4 text-xs text-muted-foreground">
+              {isVi
+                ? "Đang chờ dữ liệu trạng thái dịch vụ từ máy chủ."
+                : "Waiting for backend subsystem status."}
+            </div>
+          ) : (
+            rows.map((row) => {
+              const Icon = row.icon;
+              return (
+                <Frame.Row key={row.id}>
+                  <Frame.Media>
+                    <Icon className="size-4 text-muted-foreground" />
+                  </Frame.Media>
+                  <Frame.Content>
+                    <Frame.Title as="p">{row.name}</Frame.Title>
+                    <Frame.Description>{row.description}</Frame.Description>
+                  </Frame.Content>
+                  <Frame.Actions>
+                    <Badge variant={row.variant} dot={row.dot} size="sm">
+                      {row.badgeText}
+                    </Badge>
+                  </Frame.Actions>
+                </Frame.Row>
+              );
+            })
+          )}
+        </Frame.Panel>
+      </Frame>
+
+      <Frame className="lg:col-span-5 flex flex-col min-h-0">
+        <Frame.Header className="px-3 py-1.5">
+          <Frame.Title>
+            {isVi ? "Tóm tắt môi trường vận hành" : "Runtime Environment Summary"}
+          </Frame.Title>
+          <Frame.Description className="truncate text-xs">
+            {isVi
+              ? "Độ trễ API, thời gian hoạt động và thông số đồ hoạ phiên hiện tại"
+              : "API latency, server uptime & active client session"}
+          </Frame.Description>
+          <Frame.Action>
+            <Badge variant="outline" size="sm">
+              {health ? health.host.arch : "—"}
+            </Badge>
+          </Frame.Action>
+        </Frame.Header>
+        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+          <Frame.Row>
+            <Frame.Media>
+              <ServerIcon className="size-4 text-muted-foreground" />
+            </Frame.Media>
+            <Frame.Content>
+              <Frame.Title as="p">
+                {isVi ? "Máy chủ & Thời gian chạy" : "Host & Server Uptime"}
+              </Frame.Title>
+              <Frame.Description>
+                {health
+                  ? `${health.host.hostname} · ${health.host.osName} (${health.host.kernelVersion})`
+                  : "—"}
+              </Frame.Description>
+            </Frame.Content>
+            <Frame.Actions>
+              <Badge variant="info" size="sm">
+                {health
+                  ? `${isVi ? "Server" : "Srv"} ${formatUptime(health.host.serverUptimeSecs, locale)}`
+                  : "—"}
+              </Badge>
+            </Frame.Actions>
+          </Frame.Row>
+
+          <Frame.Row>
+            <Frame.Media>
+              <ActivityIcon className="size-4 text-muted-foreground" />
+            </Frame.Media>
+            <Frame.Content>
+              <Frame.Title as="p">
+                {isVi ? "Thời gian chạy hệ thống & Tải" : "Host Uptime & Load"}
+              </Frame.Title>
+              <Frame.Description>
+                {health
+                  ? `${health.cpu.loadAvg1m.toFixed(2)} / ${health.cpu.loadAvg5m.toFixed(2)} / ${health.cpu.loadAvg15m.toFixed(2)} (1m/5m/15m)`
+                  : "—"}
+              </Frame.Description>
+            </Frame.Content>
+            <Frame.Actions>
+              <Badge variant="secondary" size="sm">
+                {health ? formatUptime(health.host.systemUptimeSecs, locale) : "—"}
+              </Badge>
+            </Frame.Actions>
+          </Frame.Row>
+
+          <Frame.Row>
+            <Frame.Media>
+              <GaugeIcon className="size-4 text-muted-foreground" />
+            </Frame.Media>
+            <Frame.Content>
+              <Frame.Title as="p">
+                {isVi ? "Hiệu năng Client & Độ trễ API" : "Client Render & API RTT"}
+              </Frame.Title>
+              <Frame.Description>
+                {`${fps} FPS (${frameTimeMs.toFixed(1)} ms/frame) · ${device.viewport.width}×${device.viewport.height} @ ${device.devicePixelRatio}x`}
+              </Frame.Description>
+            </Frame.Content>
+            <Frame.Actions>
+              <Badge variant={apiLatencyMs !== null && apiLatencyMs > 400 ? "warning" : "success"} size="sm">
+                {apiLatencyMs !== null ? `${apiLatencyMs} ms` : "—"}
+              </Badge>
+            </Frame.Actions>
+          </Frame.Row>
+
+          <Frame.Row>
+            <Frame.Media>
+              <CpuIcon className="size-4 text-muted-foreground" />
+            </Frame.Media>
+            <Frame.Content>
+              <Frame.Title as="p">
+                {isVi ? "Trình duyệt & WebGL2 GPU" : "Browser & WebGL2 GPU"}
+              </Frame.Title>
+              <Frame.Description>
+                {device.webgl2.renderer
+                  ? `${device.browserName} · ${device.webgl2.renderer}`
+                  : `${device.browserName} · ${device.osName}`}
+              </Frame.Description>
+            </Frame.Content>
+            <Frame.Actions>
+              <Badge variant={device.webgl2.supported ? "success" : "warning"} size="sm">
+                {device.webgl2.supported ? "GL2" : "2D"}
+              </Badge>
+            </Frame.Actions>
+          </Frame.Row>
+
+          <Frame.Row>
+            <Frame.Media>
+              <DatabaseIcon className="size-4 text-muted-foreground" />
+            </Frame.Media>
+            <Frame.Content>
+              <Frame.Title as="p">
+                {isVi ? "Tổng dung lượng CSDL & Swap" : "SQLite Footprint & Swap"}
+              </Frame.Title>
+              <Frame.Description>
+                {health
+                  ? `SQLite ${formatBytes(health.databases.totalBytes)} · Swap ${health.memory.swapTotalBytes > 0 ? `${formatBytes(health.memory.swapUsedBytes)}/${formatBytes(health.memory.swapTotalBytes)}` : isVi ? "Tắt" : "Off"}`
+                  : "—"}
+              </Frame.Description>
+            </Frame.Content>
+            <Frame.Actions>
+              <Badge variant="outline" size="sm">
+                {health ? `${health.score}/100` : "—"}
+              </Badge>
+            </Frame.Actions>
+          </Frame.Row>
+        </Frame.Panel>
+      </Frame>
+    </div>
   );
 }

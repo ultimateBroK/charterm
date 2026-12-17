@@ -499,6 +499,7 @@ export function DeskShell({
   const isTerminal = pathname === "/";
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
+  const isSystem = pathname === "/system" || pathname.startsWith("/system/");
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const isBlog = pathname === "/blog" || pathname.startsWith("/blog/");
   const shellRootRef = useRef<HTMLDivElement>(null);
@@ -721,7 +722,7 @@ export function DeskShell({
                 ? "overflow-hidden p-1.5"
                 : isMacro
                   ? "overflow-hidden p-1.5"
-                  : isPortfolio
+                  : isPortfolio || isSystem
                     ? "overflow-y-auto lg:overflow-hidden p-1.5 scrollbar-thin"
                     : isBlog
                       ? "overflow-y-auto p-0 scrollbar-thin"

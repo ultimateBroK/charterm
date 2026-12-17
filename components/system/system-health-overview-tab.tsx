@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ActivityIcon, CpuIcon, HardDriveIcon, MemoryStickIcon, ThermometerIcon } from "lucide-react";
+import { CpuIcon, HardDriveIcon, MemoryStickIcon, ThermometerIcon } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
@@ -43,7 +43,7 @@ function statusBadgeVariant(status: SystemHealthStatus): "success" | "warning" |
   return "success";
 }
 
-/** Overview tab: live threshold meters, 6-axis health radar, CPU timeline, and RAM donut. */
+/** Overview tab: compact 2-row AMOLED fit — threshold meters on top, 3-column charts + summary below. */
 export function SystemHealthOverviewTab({
   health,
   device,
@@ -124,144 +124,126 @@ export function SystemHealthOverviewTab({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <Frame variant="band">
-        <Frame.Header>
-          <Frame.Title>
+    <div className="flex flex-col gap-1.5 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      {/* Row 1: Compact Live Utilization Thresholds */}
+      <Frame variant="band" className="shrink-0">
+        <Frame.Header className="px-2.5 pt-1 pb-1.5">
+          <Frame.Title className="text-xs">
             {isVi ? "Biên độ tải trực tiếp" : "Live Utilization Thresholds"}
           </Frame.Title>
-          <Frame.Description>
-            {isVi
-              ? "Đọc theo thời gian thực theo ngưỡng cảnh báo & nguy cấp của máy chủ"
-              : "Real-time hardware readings mapped to host warning & critical thresholds"}
-          </Frame.Description>
           <Frame.Action>
             <Badge
               variant={health ? statusBadgeVariant(health.status) : "secondary"}
-              dot={Boolean(health)}
+              dot
               size="sm"
             >
               {health
                 ? `${isVi ? "Điểm" : "Score"} ${health.score}/100`
                 : isVi
                   ? "Đang chờ"
-                  : "Pending"}
+                  : "Waiting"}
             </Badge>
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel>
-          <div className="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
-                <span>{isVi ? "Tải CPU" : "CPU Load"}</span>
-                {health ? (
-                  <span className="font-mono text-xs font-normal text-muted-foreground">
-                    {`${health.cpu.logicalCores}T`}
-                  </span>
-                ) : null}
-              </RangeMeter.Label>
+        <Frame.Panel className="p-2.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <RangeMeter.Label className="text-xs">
+                  {health
+                    ? `${isVi ? "Tải CPU" : "CPU Load"} (${health.cpu.logicalCores}T)`
+                    : isVi
+                      ? "Tải CPU"
+                      : "CPU Load"}
+                </RangeMeter.Label>
+              </div>
               <RangeMeter
                 min={0}
                 max={100}
                 value={cpuPct}
                 marker={75}
-                ticks={31}
+                ticks={29}
                 size="compact"
-                color={health ? healthToneForPct(cpuPct, 75, 90) : "info"}
-                formatValue={(v) => (health ? `${v.toFixed(1)}%` : "—")}
-                label={isVi ? "Mức tải CPU" : "CPU Load"}
-                valueText={
-                  health
-                    ? `${cpuPct.toFixed(1)}%`
-                    : isVi
-                      ? "Không khả dụng"
-                      : "Unavailable"
-                }
+                color={health ? healthToneForPct(cpuPct, 75, 90) : "primary"}
+                formatValue={(v) => `${v.toFixed(1)}%`}
+                label={isVi ? "Tỷ lệ sử dụng CPU" : "Host CPU Utilization"}
+                valueText={`${cpuPct.toFixed(1)}%`}
               >
                 <CpuIcon />
               </RangeMeter>
               <RangeMeter.Scale start="0%" end="100%" />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
-                <span>{isVi ? "Bộ nhớ RAM" : "RAM Usage"}</span>
-                {health ? (
-                  <span className="font-mono text-xs font-normal text-muted-foreground">
-                    {formatBytes(health.memory.totalBytes)}
-                  </span>
-                ) : null}
-              </RangeMeter.Label>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <RangeMeter.Label className="text-xs">
+                  {health
+                    ? `${isVi ? "Mức dùng RAM" : "RAM Usage"} (${formatBytes(health.memory.totalBytes)})`
+                    : isVi
+                      ? "Mức dùng RAM"
+                      : "RAM Usage"}
+                </RangeMeter.Label>
+              </div>
               <RangeMeter
                 min={0}
                 max={100}
                 value={ramPct}
                 marker={80}
-                ticks={31}
+                ticks={29}
                 size="compact"
-                color={health ? healthToneForPct(ramPct, 80, 92) : "info"}
-                formatValue={(v) => (health ? `${v.toFixed(1)}%` : "—")}
-                label={isVi ? "Mức sử dụng RAM" : "RAM Usage"}
-                valueText={
-                  health
-                    ? `${formatBytes(health.memory.usedBytes)} / ${formatBytes(health.memory.totalBytes)}`
-                    : isVi
-                      ? "Không khả dụng"
-                      : "Unavailable"
-                }
+                color={health ? healthToneForPct(ramPct, 80, 92) : "primary"}
+                formatValue={(v) => `${v.toFixed(1)}%`}
+                label={isVi ? "Áp lực bộ nhớ RAM" : "Host RAM Pressure"}
+                valueText={`${ramPct.toFixed(1)}%`}
               >
                 <MemoryStickIcon />
               </RangeMeter>
               <RangeMeter.Scale start="0%" end="100%" />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
-                <span>{isVi ? "Ổ đĩa cao nhất" : "Disk Peak"}</span>
-                {peakDisk ? (
-                  <span className="truncate font-mono text-xs font-normal text-muted-foreground">
-                    {peakDisk.mountPoint}
-                  </span>
-                ) : null}
-              </RangeMeter.Label>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <RangeMeter.Label className="truncate text-xs">
+                  {peakDisk
+                    ? `${isVi ? "Ổ đĩa cao nhất" : "Disk Peak"} (${peakDisk.mountPoint})`
+                    : isVi
+                      ? "Ổ đĩa cao nhất"
+                      : "Disk Peak"}
+                </RangeMeter.Label>
+              </div>
               <RangeMeter
                 min={0}
                 max={100}
                 value={diskPeakPct}
                 marker={85}
-                ticks={31}
+                ticks={29}
                 size="compact"
-                color={peakDisk ? healthToneForPct(diskPeakPct, 85, 93) : "info"}
-                formatValue={(v) => (peakDisk ? `${v.toFixed(1)}%` : "—")}
-                label={isVi ? "Dung lượng ổ đĩa cao nhất" : "Peak Disk Usage"}
-                valueText={
-                  peakDisk
-                    ? `${peakDisk.mountPoint} ${diskPeakPct.toFixed(1)}%`
-                    : isVi
-                      ? "Không khả dụng"
-                      : "Unavailable"
-                }
+                color={peakDisk ? healthToneForPct(diskPeakPct, 85, 93) : "primary"}
+                formatValue={(v) => `${v.toFixed(1)}%`}
+                label={isVi ? "Dung lượng phân vùng cao nhất" : "Highest Disk Mount Usage"}
+                valueText={`${diskPeakPct.toFixed(1)}%`}
               >
                 <HardDriveIcon />
               </RangeMeter>
               <RangeMeter.Scale start="0%" end="100%" />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
-                <span>{isVi ? "Nhiệt độ đỉnh" : "Thermal Peak"}</span>
-                {peakThermal ? (
-                  <span className="truncate font-mono text-xs font-normal text-muted-foreground">
-                    {peakThermal.label}
-                  </span>
-                ) : null}
-              </RangeMeter.Label>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <RangeMeter.Label className="truncate text-xs">
+                  {peakThermal
+                    ? `${isVi ? "Nhiệt độ cao nhất" : "Thermal Peak"} (${peakThermal.label})`
+                    : isVi
+                      ? "Nhiệt độ cao nhất"
+                      : "Thermal Peak"}
+                </RangeMeter.Label>
+              </div>
               <RangeMeter
                 min={20}
                 max={105}
                 value={thermalMeterVal}
                 marker={75}
-                ticks={31}
+                ticks={29}
                 size="compact"
                 color={peakThermal ? healthToneForPct(thermalTempC, 75, 85) : "info"}
                 formatValue={() => (peakThermal ? `${thermalTempC.toFixed(1)}°C` : "—")}
@@ -282,8 +264,10 @@ export function SystemHealthOverviewTab({
         </Frame.Panel>
       </Frame>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-5">
+      {/* Row 2: 3-Column Analytical Grid filling remaining desktop viewport height */}
+      <div className="grid grid-cols-1 gap-1.5 lg:flex-1 lg:min-h-0 lg:grid-cols-12 lg:overflow-hidden">
+        {/* Col 1: 6-Axis Radar + Host Identity / Uptime Footer */}
+        <Card size="sm" className="lg:col-span-3 flex flex-col min-h-0">
           <Card.Header>
             <Card.Title>
               {isVi ? "Hồ sơ cân bằng hệ thống" : "System Balance Profile"}
@@ -291,7 +275,7 @@ export function SystemHealthOverviewTab({
             <Card.Description>
               {isVi
                 ? "Điểm sức khoẻ 6 trục [0–100]"
-                : "6-axis composite health score [0–100]"}
+                : "6-axis composite health [0–100]"}
             </Card.Description>
             <Card.Action>
               <Badge variant="outline" size="sm">
@@ -299,9 +283,9 @@ export function SystemHealthOverviewTab({
               </Badge>
             </Card.Action>
           </Card.Header>
-          <Card.Content className="flex flex-1 items-center justify-center">
+          <Card.Content className="flex flex-1 min-h-0 items-center justify-center py-1">
             {!health && !loading ? (
-              <div className="flex min-h-[220px] items-center justify-center text-center text-xs text-muted-foreground">
+              <div className="flex min-h-[160px] items-center justify-center text-center text-xs text-muted-foreground">
                 {isVi
                   ? "Không thể tải hồ sơ radar khi thiếu dữ liệu máy chủ."
                   : "Radar profile unavailable without host telemetry."}
@@ -311,7 +295,7 @@ export function SystemHealthOverviewTab({
                 data={radarData}
                 axisKey="axis"
                 domain={[0, 100]}
-                size={185}
+                size={155}
                 status={loading || !health ? "loading" : "ready"}
                 label={
                   isVi
@@ -320,7 +304,7 @@ export function SystemHealthOverviewTab({
                 }
               >
                 <RadarChart.Grid circular rings={4} />
-                <RadarChart.Axis fontSize={11} />
+                <RadarChart.Axis fontSize={10} />
                 <RadarChart.Series
                   dataKey="score"
                   name={isVi ? "Điểm" : "Score"}
@@ -331,9 +315,32 @@ export function SystemHealthOverviewTab({
               </RadarChart>
             )}
           </Card.Content>
+          <Card.Footer variant="panel" className="flex-col items-stretch gap-1 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-muted-foreground">
+                {health ? `${health.host.hostname} · ${health.host.arch}` : "—"}
+              </span>
+              <span className="shrink-0 font-mono text-foreground">
+                {health
+                  ? `${health.cpu.loadAvg1m.toFixed(2)}/${health.cpu.loadAvg5m.toFixed(2)}/${health.cpu.loadAvg15m.toFixed(2)}`
+                  : "—"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span className="truncate">
+                {health ? health.host.kernelVersion : "—"}
+              </span>
+              <span className="shrink-0 font-mono">
+                {health
+                  ? `${isVi ? "Máy" : "Host"} ${formatUptime(health.host.systemUptimeSecs, locale)}`
+                  : "—"}
+              </span>
+            </div>
+          </Card.Footer>
         </Card>
 
-        <Card className="lg:col-span-7">
+        {/* Col 2: Stacked CPU Breakdown AreaChart */}
+        <Card size="sm" className="lg:col-span-5 flex flex-col min-h-0">
           <Card.Header>
             <Card.Title>
               {isVi ? "Phân bổ CPU theo thời gian" : "CPU Breakdown Over Time"}
@@ -349,9 +356,9 @@ export function SystemHealthOverviewTab({
               </Badge>
             </Card.Action>
           </Card.Header>
-          <Card.Content>
+          <Card.Content className="flex flex-1 min-h-0 flex-col justify-center">
             {history.length < 2 ? (
-              <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
+              <div className="flex min-h-[180px] flex-col items-center justify-center gap-2.5 text-center">
                 {paused ? (
                   <>
                     <Badge variant="secondary">
@@ -408,7 +415,7 @@ export function SystemHealthOverviewTab({
                 xDataKey="tsLabel"
                 stacked
                 yDomain={[0, 100]}
-                height={220}
+                aspectRatio={2.35}
                 label={
                   isVi
                     ? "Biểu đồ miền phân bổ tải CPU theo thời gian"
@@ -430,18 +437,17 @@ export function SystemHealthOverviewTab({
             )}
           </Card.Content>
         </Card>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
+        {/* Col 3: Memory Allocation PieChart + Swap Progress Footer */}
+        <Card size="sm" className="lg:col-span-4 flex flex-col min-h-0">
           <Card.Header>
             <Card.Title>
               {isVi ? "Phân bổ bộ nhớ RAM" : "Memory Allocation"}
             </Card.Title>
             <Card.Description>
               {isVi
-                ? "Đang sử dụng thực tế · Bộ nhớ đệm · Dung lượng trống"
-                : "Active working set · Reclaimable cache/buffers · Free headroom"}
+                ? "Đang dùng thực tế · Cache · Trống"
+                : "Working set · Cache/buffers · Free"}
             </Card.Description>
             <Card.Action>
               <Badge
@@ -452,9 +458,9 @@ export function SystemHealthOverviewTab({
               </Badge>
             </Card.Action>
           </Card.Header>
-          <Card.Content>
+          <Card.Content className="flex flex-1 min-h-0 items-center justify-center py-1">
             {!health || ramSlices.length === 0 ? (
-              <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+              <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 text-center text-xs text-muted-foreground">
                 {loading ? (
                   <Progress
                     indeterminate
@@ -475,124 +481,41 @@ export function SystemHealthOverviewTab({
               <PieChart
                 data={ramSlices}
                 innerRadius={0.62}
-                size={200}
+                size={145}
                 label={
                   isVi
                     ? "Biểu đồ phân bổ bộ nhớ RAM"
                     : "Memory allocation breakdown chart"
                 }
               >
-                <PieChart.Header
-                  title={isVi ? "Đang dùng thực tế" : "Active Used"}
-                  value={formatBytes(health.memory.usedBytes)}
-                  caption={
-                    isVi
-                      ? `Tổng ${formatBytes(health.memory.totalBytes)} · Khả dụng ${formatBytes(health.memory.availableBytes)}`
-                      : `Total ${formatBytes(health.memory.totalBytes)} · Available ${formatBytes(health.memory.availableBytes)}`
-                  }
-                />
                 <PieChart.Slices cornerRadius={3} />
                 <PieChart.Center
-                  defaultLabel={isVi ? "Tổng RAM" : "Total RAM"}
+                  defaultLabel={isVi ? "Đang dùng" : "Used"}
                   formatValue={(v) => formatBytes(v)}
                 />
                 <PieChart.Legend />
               </PieChart>
             )}
           </Card.Content>
+          <Card.Footer variant="panel" className="flex-col items-stretch gap-1 text-xs">
+            <Progress
+              value={health ? health.memory.swapPct : 0}
+              maxValue={100}
+              color={
+                health ? healthToneForPct(health.memory.swapPct, 70, 90) : "muted"
+              }
+              size="xs"
+              showValueLabel
+              label={
+                health && health.memory.swapTotalBytes > 0
+                  ? `${isVi ? "Swap" : "Swap"} (${formatBytes(health.memory.swapUsedBytes)} / ${formatBytes(health.memory.swapTotalBytes)})`
+                  : isVi
+                    ? "Bộ nhớ ảo (Swap)"
+                    : "Swap Space"
+              }
+            />
+          </Card.Footer>
         </Card>
-
-        <Frame className="lg:col-span-6">
-          <Frame.Header>
-            <Frame.Title>
-              {isVi ? "Tóm tắt máy chủ & Swap" : "Host Summary & Swap"}
-            </Frame.Title>
-            <Frame.Action>
-              <Badge variant="outline" size="sm">
-                {health ? health.host.arch : "—"}
-              </Badge>
-            </Frame.Action>
-          </Frame.Header>
-          <Frame.Panel>
-            <Frame.Row>
-              <Frame.Media>
-                <ActivityIcon className="size-4 text-muted-foreground" />
-              </Frame.Media>
-              <Frame.Content>
-                <Frame.Title as="p">
-                  {isVi ? "Máy chủ & Nhân hệ điều hành" : "Hostname & Kernel"}
-                </Frame.Title>
-                <Frame.Description>
-                  {health
-                    ? `${health.host.hostname} · ${health.host.osName} (${health.host.kernelVersion})`
-                    : "—"}
-                </Frame.Description>
-              </Frame.Content>
-              <Frame.Actions>
-                <Badge variant="secondary" size="sm">
-                  {health ? health.host.osPlatform : "—"}
-                </Badge>
-              </Frame.Actions>
-            </Frame.Row>
-
-            <Frame.Row>
-              <Frame.Media>
-                <CpuIcon className="size-4 text-muted-foreground" />
-              </Frame.Media>
-              <Frame.Content>
-                <Frame.Title as="p">
-                  {isVi ? "Tải trung bình & Thời gian chạy" : "Load Average & Uptime"}
-                </Frame.Title>
-                <Frame.Description>
-                  {health
-                    ? `${health.cpu.loadAvg1m.toFixed(2)} / ${health.cpu.loadAvg5m.toFixed(2)} / ${health.cpu.loadAvg15m.toFixed(2)} (1m/5m/15m)`
-                    : "—"}
-                </Frame.Description>
-              </Frame.Content>
-              <Frame.Actions>
-                <Badge variant="info" size="sm">
-                  {health
-                    ? `${isVi ? "Máy" : "Host"} ${formatUptime(health.host.systemUptimeSecs, locale)} · ${isVi ? "Server" : "Srv"} ${formatUptime(health.host.serverUptimeSecs, locale)}`
-                    : "—"}
-                </Badge>
-              </Frame.Actions>
-            </Frame.Row>
-
-            <Frame.Row>
-              <Frame.Media>
-                <MemoryStickIcon className="size-4 text-muted-foreground" />
-              </Frame.Media>
-              <Frame.Content>
-                <Frame.Title as="p">
-                  {isVi ? "Bộ nhớ ảo (Swap)" : "Swap Space"}
-                </Frame.Title>
-                <Frame.Description>
-                  {health && health.memory.swapTotalBytes > 0
-                    ? `${formatBytes(health.memory.swapUsedBytes)} / ${formatBytes(health.memory.swapTotalBytes)}`
-                    : isVi
-                      ? "Không cấu hình hoặc chưa dùng Swap"
-                      : "No swap configured or zero swap active"}
-                </Frame.Description>
-              </Frame.Content>
-              <Frame.Actions>
-                <div className="w-28 sm:w-36">
-                  <Progress
-                    value={health ? health.memory.swapPct : 0}
-                    maxValue={100}
-                    color={
-                      health
-                        ? healthToneForPct(health.memory.swapPct, 70, 90)
-                        : "muted"
-                    }
-                    size="sm"
-                    showValueLabel
-                    label={isVi ? "Swap" : "Swap"}
-                  />
-                </div>
-              </Frame.Actions>
-            </Frame.Row>
-          </Frame.Panel>
-        </Frame>
       </div>
     </div>
   );
