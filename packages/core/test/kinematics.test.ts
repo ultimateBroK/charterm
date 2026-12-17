@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { GestureKinematicsController, normalizeWheelDeltaPx } from "./kinematics";
-import type { ViewportState } from "./types";
+import { GestureKinematicsController, normalizeWheelDeltaPx } from "../src/kinematics";
+import type { ViewportState } from "../src/types";
 
 describe("GestureKinematicsController", () => {
   it("initializes viewport and handles range change", () => {

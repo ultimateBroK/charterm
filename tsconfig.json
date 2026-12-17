@@ -18,6 +18,21 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@auroragl/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@auroragl/core/*": [
+        "./packages/core/src/*"
+      ],
+      "@auroragl/smc": [
+        "./packages/smc/src/index.ts"
+      ],
+      "@auroragl/react": [
+        "./packages/react/src/index.ts"
+      ],
+      "@auroragl/ui": [
+        "./packages/ui/src/index.ts"
       ]
     },
     "allowJs": true,
@@ -38,6 +53,7 @@
     ".impeccable",
     "target",
     "crates",
+    "packages/*/dist",
     "models",
     "docs",
     "**/*.test.ts",

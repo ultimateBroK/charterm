@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { RollingTextController, splitRollingPieces } from "./rolling-dom";
+import { RollingTextController, splitRollingPieces } from "../src/rolling-dom";
 
 interface MockNode {
   tagName: string;

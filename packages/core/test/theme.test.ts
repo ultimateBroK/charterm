@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { getAuroraTheme } from "./theme";
+import { getAuroraTheme } from "../src/theme";
 
 describe("getAuroraTheme", () => {
   it("returns black background and specified candle colors in dark mode", () => {

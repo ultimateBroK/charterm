@@ -1,17 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { CandleAnimator } from "./candle-animator";
-import { CandleDataBuffer } from "./data-buffer";
-import { GestureKinematicsController } from "./kinematics";
-import { renderLivePriceLine } from "./primitives-renderer";
-import { ScaleRenderer } from "./scale-renderer";
-import { getAuroraTheme } from "./theme";
-import type { CandlePulseState, TradingCandle, ViewportState } from "./types";
+import { CandleAnimator } from "../src/candle-animator";
+import { CandleDataBuffer } from "../src/data-buffer";
+import { GestureKinematicsController } from "../src/kinematics";
+import { renderLivePriceLine } from "../src/primitives-renderer";
+import { ScaleRenderer } from "../src/scale-renderer";
+import { getAuroraTheme } from "../src/theme";
+import type { CandlePulseState, Candle, ViewportState } from "../src/types";
 
 describe("Smooth Candle Animation & Kinematics Integration", () => {
   it("drives RAF step through GestureKinematicsController and triggers viewport render", () => {
     const animator = new CandleAnimator({ easeRate: 26.0 });
     const buffer = new CandleDataBuffer(10);
-    const initialBar: TradingCandle = {
+    const initialBar: Candle = {
       time: 1000,
       open: 100,
       high: 105,

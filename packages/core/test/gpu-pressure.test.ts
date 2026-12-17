@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
-import { CandleAnimator } from "./candle-animator";
-import { CandleDataBuffer } from "./data-buffer";
-import { AuroraGLPipeline } from "./gl-pipeline";
-import { GestureKinematicsController } from "./kinematics";
-import { RollingTextController } from "./rolling-dom";
+import { CandleAnimator } from "../src/candle-animator";
+import { CandleDataBuffer } from "../src/data-buffer";
+import { AuroraGLPipeline } from "../src/gl-pipeline";
+import { GestureKinematicsController } from "../src/kinematics";
+import { RollingTextController } from "../src/rolling-dom";
 
 interface MockNode {
   tagName: string;

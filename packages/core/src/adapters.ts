@@ -1,0 +1,236 @@
+/**
+ * Framework-agnostic adapters and buses for @auroragl/core.
+ * Zero host or framework dependencies.
+ */
+
+export type AuroraLocale = "en" | "vi";
+
+// ---------------------------------------------------------------------------
+// 1. Storage Adapter
+// ---------------------------------------------------------------------------
+
+export interface StorageAdapter {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/** Safe browser localStorage adapter (no-op in SSR or restricted environments). */
+export function createBrowserStorageAdapter(): StorageAdapter {
+  return {
+    getItem(key) {
+      if (typeof window === "undefined" || !window.localStorage) return null;
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    setItem(key, value) {
+      if (typeof window === "undefined" || !window.localStorage) return;
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        /* ignore quota/security errors */
+      }
+    },
+    removeItem(key) {
+      if (typeof window === "undefined" || !window.localStorage) return;
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+        /* ignore storage errors */
+      }
+    },
+  };
+}
+
+/** In-memory storage adapter for headless tests, Node/Bun, or ephemeral charts. */
+export function createMemoryStorageAdapter(initial?: Record<string, string>): StorageAdapter {
+  const map = new Map<string, string>(initial ? Object.entries(initial) : undefined);
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+    removeItem: (key) => {
+      map.delete(key);
+    },
+  };
+}
+
+export const defaultBrowserStorage: StorageAdapter = createBrowserStorageAdapter();
+
+// ---------------------------------------------------------------------------
+// 2. Crosshair Sync Adapter
+// ---------------------------------------------------------------------------
+
+export type CrosshairSyncEvent = {
+  sourcePaneId: string;
+  time: number | null; // UTC timestamp in seconds, or null if cursor left
+  price?: number;
+};
+
+export type CrosshairListener = (event: CrosshairSyncEvent) => void;
+
+export interface CrosshairSyncAdapter {
+  subscribe(listener: CrosshairListener): () => void;
+  emit(event: CrosshairSyncEvent): void;
+}
+
+export class CrosshairBus implements CrosshairSyncAdapter {
+  private listeners = new Set<CrosshairListener>();
+
+  subscribe(listener: CrosshairListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  emit(event: CrosshairSyncEvent): void {
+    this.listeners.forEach((listener) => {
+      try {
+        listener(event);
+      } catch (err) {
+        console.error("[AuroraCrosshairBus] Error in listener:", err);
+      }
+    });
+  }
+}
+
+export const auroraCrosshairBus = new CrosshairBus();
+
+// ---------------------------------------------------------------------------
+// 3. Countdown Adapter
+// ---------------------------------------------------------------------------
+
+export type CountdownTarget = {
+  timeframe: string;
+  symbol?: string;
+  disabled?: boolean;
+  ignoreHolidayClosed?: boolean;
+  source?: string | null;
+};
+
+export type CountdownState = {
+  countdownStr: string;
+  isClosed: boolean;
+};
+
+export type CountdownProvider = (target: CountdownTarget, nowMs?: number) => CountdownState;
+
+const TF_SECONDS: Record<string, number> = {
+  m1: 60,
+  "1m": 60,
+  m3: 180,
+  "3m": 180,
+  m5: 300,
+  "5m": 300,
+  m15: 900,
+  "15m": 900,
+  m30: 1800,
+  "30m": 1800,
+  h1: 3600,
+  "1h": 3600,
+  h2: 7200,
+  "2h": 7200,
+  h4: 14400,
+  "4h": 14400,
+  h6: 21600,
+  "6h": 21600,
+  h8: 28800,
+  "8h": 28800,
+  h12: 43200,
+  "12h": 43200,
+  d1: 86400,
+  "1d": 86400,
+  w1: 604800,
+  "1w": 604800,
+};
+
+function formatCountdownSeconds(remainingSec: number): string {
+  const s = Math.max(0, Math.floor(remainingSec));
+  if (s >= 3600) {
+    const h = String(Math.floor(s / 3600)).padStart(2, "0");
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const sec = String(s % 60).padStart(2, "0");
+    return `${h}:${m}:${sec}`;
+  }
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+}
+
+/** Pure UTC-aligned fallback countdown when no host market-schedule provider is supplied. */
+export const defaultCountdownProvider: CountdownProvider = (target, nowMs = Date.now()) => {
+  if (target.disabled) return { countdownStr: "", isClosed: false };
+  const tfSec = TF_SECONDS[target.timeframe.trim().toLowerCase()] ?? 60;
+  const nowSec = Math.floor(nowMs / 1000);
+  const rem = tfSec - (nowSec % tfSec);
+  return {
+    countdownStr: formatCountdownSeconds(rem === tfSec ? 0 : rem),
+    isClosed: false,
+  };
+};
+
+// ---------------------------------------------------------------------------
+// 4. Coordinated GPU Layout Glide Protocol
+// ---------------------------------------------------------------------------
+
+export type ChartLayoutGlideDetail = {
+  axis: "x" | "y" | "xy";
+  deltaPx: number;
+  deltaW?: number;
+  durationMs: number;
+  mode?: "resize-track" | "compositor" | "live-resize" | "snap-crisp";
+  targetW?: number;
+  targetH?: number;
+};
+
+export const AURORA_LAYOUT_GLIDE_EVENT = "aurora:layout-glide";
+export const AURORA_LAYOUT_GLIDE_PLAY_EVENT = "aurora:layout-glide-play";
+export const AURORA_LAYOUT_GLIDE_END_EVENT = "aurora:layout-glide-end";
+
+export function notifyAuroraLayoutGlide(detail: ChartLayoutGlideDetail): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<ChartLayoutGlideDetail>(AURORA_LAYOUT_GLIDE_EVENT, { detail }));
+}
+
+export function notifyAuroraLayoutGlidePlay(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(AURORA_LAYOUT_GLIDE_PLAY_EVENT));
+}
+
+export function notifyAuroraLayoutGlideEnd(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(AURORA_LAYOUT_GLIDE_END_EVENT));
+}
+
+/**
+ * Projects a chart's price range from `fromPlotH` to `toPlotH` while keeping the top edge
+ * (`max` on linear/log, `min` when inverted) anchored so visible candles stay at the
+ * exact same screen Y pixel when height grows or shrinks at the bottom edge.
+ */
+export function projectPriceRangeForHeight<
+  T extends { min: number; max: number; isLog?: boolean; inverted?: boolean },
+>(range: T, fromPlotH: number, toPlotH: number): T {
+  if (fromPlotH <= 10 || toPlotH <= 10 || Math.abs(toPlotH - fromPlotH) < 0.5) {
+    return range;
+  }
+  const ratio = toPlotH / fromPlotH;
+  if (range.isLog && range.min > 0 && range.max > 0) {
+    const logMin = Math.log(range.min);
+    const logMax = Math.log(range.max);
+    const logSpan = logMax - logMin;
+    if (range.inverted) {
+      return { ...range, max: Math.exp(logMin + logSpan * ratio) };
+    }
+    return { ...range, min: Math.exp(logMax - logSpan * ratio) };
+  }
+  const span = range.max - range.min;
+  if (range.inverted) {
+    return { ...range, max: range.min + span * ratio };
+  }
+  return { ...range, min: range.max - span * ratio };
+}

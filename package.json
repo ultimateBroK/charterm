@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "bun run scripts/dev.ts",
     "dev:ui": "CHARTERM_API_PROXY=http://127.0.0.1:3001 rsbuild dev",
@@ -13,6 +16,7 @@
     "clean": "rm -rf .tanstack .cache tsconfig.tsbuildinfo dist",
     "clean:cache": "rm -rf .cache/forex",
     "build": "rsbuild build",
+    "packages:build": "bun run scripts/build-packages.mts",
     "build:rust": "cargo build --release --workspace --locked",
     "build:prod": "bun run scripts/build-prod.ts",
     "test:rust": "cargo test --workspace --locked",

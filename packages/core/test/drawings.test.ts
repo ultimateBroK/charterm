@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { CandleDataBuffer } from "./data-buffer";
+import { CandleDataBuffer } from "../src/data-buffer";
 import {
   applyAngleLock,
   applyDrawingHandleDrag,
@@ -35,11 +35,11 @@ import {
   screenPointToChartCoords,
   snapToCandleBuffer,
   type ChartDrawing,
-} from "./drawings";
-import { GestureKinematicsController } from "./kinematics";
-import { generatePriceTicks } from "./scale-renderer";
-import { priceToScreenY } from "./spatial-math";
-import type { ViewportState } from "./types";
+} from "../src/drawings";
+import { GestureKinematicsController } from "../src/kinematics";
+import { generatePriceTicks } from "../src/scale-renderer";
+import { priceToScreenY } from "../src/spatial-math";
+import type { ViewportState } from "../src/types";
 
 const testViewport: ViewportState = {
   logicalRange: { from: 0, to: 10 },

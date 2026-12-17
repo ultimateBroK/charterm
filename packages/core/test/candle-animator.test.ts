@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { CandleAnimator } from "./candle-animator";
-import type { TradingCandle } from "./types";
+import { CandleAnimator } from "../src/candle-animator";
+import type { Candle } from "../src/types";
 
 describe("CandleAnimator", () => {
   it("initializes with zeroed state and no animation", () => {
@@ -13,7 +13,7 @@ describe("CandleAnimator", () => {
 
   it("snaps immediately on first candle without lerping", () => {
     const animator = new CandleAnimator();
-    const c1: TradingCandle = {
+    const c1: Candle = {
       time: 1000,
       open: 100,
       high: 105,
@@ -30,7 +30,7 @@ describe("CandleAnimator", () => {
 
   it("smoothly interpolates bull tick (close increases) over multiple frames", () => {
     const animator = new CandleAnimator({ easeRate: 26.0 });
-    const initialBar: TradingCandle = {
+    const initialBar: Candle = {
       time: 1000,
       open: 1.085,
       high: 1.0855,
@@ -40,7 +40,7 @@ describe("CandleAnimator", () => {
     animator.updateTarget(initialBar);
 
     // Live tick up
-    const updatedBar: TradingCandle = {
+    const updatedBar: Candle = {
       time: 1000,
       open: 1.085,
       high: 1.087,
@@ -87,7 +87,7 @@ describe("CandleAnimator", () => {
 
   it("smoothly interpolates bear tick (close drops) with down pulse", () => {
     const animator = new CandleAnimator({ easeRate: 26.0 });
-    const initialBar: TradingCandle = {
+    const initialBar: Candle = {
       time: 1000,
       open: 50000,
       high: 50500,

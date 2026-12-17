@@ -1,0 +1,20 @@
+{
+  "name": "@auroragl/smc",
+  "version": "0.1.0",
+  "description": "Smart Money Concepts & ICT Killzone/Session layer plugin for @auroragl/core",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@auroragl/core": "workspace:*"
+  },
+  "files": ["dist"]
+}

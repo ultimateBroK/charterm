@@ -7,7 +7,7 @@ import {
   reserveLabelRect,
   submitFlatLabel,
   submitLabel,
-} from "./label-layer";
+} from "../src/label-layer";
 
 function mockCtx() {
   const noop = () => {};

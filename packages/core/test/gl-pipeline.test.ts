@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
-import { AuroraGLPipeline, parseColorToVec4 } from "./gl-pipeline";
-import { CANDLE_FRAGMENT_SHADER, CANDLE_VERTEX_SHADER } from "./shaders";
+import { AuroraGLPipeline, parseColorToVec4 } from "../src/gl-pipeline";
+import { CANDLE_FRAGMENT_SHADER, CANDLE_VERTEX_SHADER } from "../src/shaders";
 
 describe("parseColorToVec4", () => {
   it("parses 6-digit hex color", () => {
@@ -545,7 +545,7 @@ describe("AuroraGLPipeline lifecycle and leak prevention", () => {
     expect(CANDLE_FRAGMENT_SHADER).toContain("uBearBorderColor");
     expect(CANDLE_FRAGMENT_SHADER).toContain("uBorderWidth");
 
-    const { renderGrid } = await import("./primitives-renderer");
+    const { renderGrid } = await import("../src/primitives-renderer");
     let strokeCalled = false;
     const mockCtx = {
       save: () => {},

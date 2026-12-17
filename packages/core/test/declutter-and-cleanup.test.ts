@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { renderBoxes, renderLevels } from "./primitives-renderer";
-import { ScaleRenderer } from "./scale-renderer";
-import type { AuroraTheme, TradingBox, TradingLevel, ViewportState } from "./types";
+import { renderBoxes, renderLevels } from "../src/primitives-renderer";
+import { ScaleRenderer } from "../src/scale-renderer";
+import type { AuroraTheme, BoxOverlay, PriceLevel, ViewportState } from "../src/types";
 
 const mockTheme: AuroraTheme = {
   background: "#0b0e14",
@@ -100,7 +100,7 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
     const times = new Float64Array([1000, 1060]);
 
     // Box with height from price 100 to 101 in a 100-200 price range over 474px height (~4.7px height)
-    const narrowBox: TradingBox = {
+    const narrowBox: BoxOverlay = {
       id: "fvg-narrow",
       top: 101,
       bottom: 100,
@@ -120,7 +120,7 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
 
     // Box far in the past that ends before visible viewport (logicalRange 0 to 10)
     // startBarIndex: -5, endBarIndex: -1 -> screen x will be negative
-    const offscreenBox: TradingBox = {
+    const offscreenBox: BoxOverlay = {
       id: "fvg-offscreen",
       top: 160,
       bottom: 140,
@@ -139,7 +139,7 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
     const { ctx, texts, fills, strokes } = createMockCtx();
     const times = new Float64Array([1000, 1060]);
 
-    const mitigatedBox: TradingBox = {
+    const mitigatedBox: BoxOverlay = {
       id: "fvg-mit",
       top: 170,
       bottom: 150,
@@ -165,7 +165,7 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
     const { ctx, texts } = createMockCtx();
     const times = new Float64Array([1000, 1060]);
 
-    const smallBox: TradingBox = {
+    const smallBox: BoxOverlay = {
       id: "fvg-small-midline",
       top: 152,
       bottom: 150, // ~9.4px height (< 16px)
@@ -185,7 +185,7 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
 
     // Two levels very close in price: 150.0 and 150.5 (within ~2px vertically)
     // One is SMC, one is MT5 Position (BUY)
-    const levels: TradingLevel[] = [
+    const levels: PriceLevel[] = [
       { price: 150.0, title: "50% EQ", color: "#ffffff", dashed: true },
       { price: 150.5, title: "BUY #12345", color: "#10b981", dashed: false },
     ];
@@ -205,7 +205,7 @@ describe("ScaleRenderer price-scale de-cluttering & collision protection", () =>
   it("de-clutters two colliding SMC levels on price scale into 1 badge and 1 tick", () => {
     const { ctx, texts, strokes } = createMockCtx();
 
-    const levels: TradingLevel[] = [
+    const levels: PriceLevel[] = [
       { price: 150.0, title: "50% EQ", color: "#ffffff", dashed: true },
       { price: 150.8, title: "OTE 0.618", color: "#f59e0b", dashed: true },
     ];
@@ -234,7 +234,7 @@ describe("ScaleRenderer price-scale de-cluttering & collision protection", () =>
   it("prioritizes MT5 position level over SMC indicator level on price scale", () => {
     const { ctx, texts } = createMockCtx();
 
-    const levels: TradingLevel[] = [
+    const levels: PriceLevel[] = [
       { price: 150.0, title: "50% EQ", color: "#ffffff", dashed: true },
       { price: 150.5, title: "SL #12345", color: "#f43f5e", dashed: true },
     ];
@@ -260,7 +260,7 @@ describe("ScaleRenderer price-scale de-cluttering & collision protection", () =>
     const { ctx, texts } = createMockCtx();
 
     // Level at 150.2, lastPrice at 150.0 (< 17px collision)
-    const levels: TradingLevel[] = [
+    const levels: PriceLevel[] = [
       { price: 150.2, title: "50% EQ", color: "#ffffff", dashed: true },
     ];
 

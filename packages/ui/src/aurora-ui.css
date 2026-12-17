@@ -1,0 +1,32 @@
+/**
+ * Standalone CSS Custom Property Tokens for @auroragl/ui.
+ * Projects without PanelUI / Tailwind can import this file directly and override tokens on :root or [data-aurora-theme].
+ */
+:root,
+[data-aurora-theme="dark"] {
+  --aurora-bg: #000000;
+  --aurora-surface: rgba(14, 17, 23, 0.84);
+  --aurora-surface-elevated: rgba(20, 24, 32, 0.92);
+  --aurora-border: rgba(148, 163, 184, 0.16);
+  --aurora-text: #f8fafc;
+  --aurora-text-muted: #94a3b8;
+  --aurora-accent: #38bdf8;
+  --aurora-bull: #10b981;
+  --aurora-bear: #f43f5e;
+  --aurora-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+  --aurora-radius: 0.75rem;
+}
+
+[data-aurora-theme="light"] {
+  --aurora-bg: #ffffff;
+  --aurora-surface: rgba(255, 255, 255, 0.88);
+  --aurora-surface-elevated: rgba(248, 250, 252, 0.96);
+  --aurora-border: rgba(15, 23, 42, 0.12);
+  --aurora-text: #0f172a;
+  --aurora-text-muted: #64748b;
+  --aurora-accent: #0284c7;
+  --aurora-bull: #059669;
+  --aurora-bear: #e11d48;
+  --aurora-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.14);
+  --aurora-radius: 0.75rem;
+}

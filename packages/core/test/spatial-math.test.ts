@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { CandleDataBuffer } from "./data-buffer";
+import { CandleDataBuffer } from "../src/data-buffer";
 import {
   calculateBarSpacing,
   calculateVisiblePriceRange,
@@ -12,7 +12,7 @@ import {
   screenXToLogical,
   screenYToPrice,
   timeToLogical,
-} from "./spatial-math";
+} from "../src/spatial-math";
 
 describe("spatial-math", () => {
   const times = new Float64Array([1000, 1060, 1120, 1180, 1240]); // 5 candles, step 60
