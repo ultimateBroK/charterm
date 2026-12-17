@@ -14,6 +14,9 @@ import { I18nProvider } from "@/lib/i18n";
 import { TooltipProvider } from "@/components/panelui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CommandBar } from "@/components/shell/command-bar";
+import { NavAnchor } from "@/components/shell/nav-anchor";
+import { SettingsHeader } from "@/components/settings/settings-header";
+import { DEFAULT_LAB_SETTINGS } from "@/lib/lab-settings";
 import { SystemHealthPageContent } from "./system-health-page";
 import type {
   DeviceSnapshot,
@@ -351,5 +354,64 @@ describe("System route shell integration", () => {
     );
     expect(settingsHeaderSrc).toContain('to="/system"');
     expect(settingsHeaderSrc).toContain("NavAnchor");
+  });
+
+  it("composes and fires onClick when NavAnchor is rendered inside RouterProvider", async () => {
+    let clicked = 0;
+    let capturedProps: Record<string, any> | null = null;
+
+    function NavAnchorHarness() {
+      const navEl = NavAnchor({
+        to: "/system",
+        onClick: () => {
+          clicked += 1;
+        },
+        children: "System Health",
+      }) as React.ReactElement<any>;
+      const anchorEl =
+        typeof navEl.type === "function"
+          ? (navEl.type as (props: any) => React.ReactElement<any>)(navEl.props)
+          : navEl;
+      capturedProps = anchorEl.props;
+      return anchorEl;
+    }
+
+    const root = createRootRoute({
+      component: () => (
+        <I18nProvider locale="en">
+          <NavAnchorHarness />
+          <SettingsHeader
+            settings={DEFAULT_LAB_SETTINGS}
+            onChange={() => {}}
+            activeDeck="desk"
+            searchQuery=""
+            onSearchQueryChange={() => {}}
+            onJumpToResult={() => {}}
+            onClose={() => {}}
+            isMobile={false}
+          />
+        </I18nProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    await router.load();
+    const html = renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain('href="/system"');
+    expect(html).toContain("System Health");
+    expect(capturedProps).not.toBeNull();
+    expect(capturedProps!.href).toBe("/system");
+    expect(typeof capturedProps!.onClick).toBe("function");
+
+    capturedProps!.onClick({
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    });
+    expect(clicked).toBe(1);
   });
 });

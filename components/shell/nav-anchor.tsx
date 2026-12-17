@@ -23,6 +23,7 @@ function RouterNavAnchor({
     inactiveProps: () => ({}),
   });
   const {
+    onClick: extraOnClick,
     onPointerEnter: extraPointerEnter,
     onFocus: extraFocus,
     ...forwardedExtra
@@ -30,6 +31,7 @@ function RouterNavAnchor({
   const {
     "data-status": _status,
     "aria-current": _autoCurrent,
+    onClick: linkOnClick,
     onPointerEnter: linkPointerEnter,
     onFocus: linkFocus,
     ...rest
@@ -39,6 +41,12 @@ function RouterNavAnchor({
     <a
       {...forwardedExtra}
       {...rest}
+      onClick={(e) => {
+        extraOnClick?.(e);
+        if (!e.defaultPrevented) {
+          linkOnClick?.(e);
+        }
+      }}
       onPointerEnter={(e) => {
         preloadHubRoute(to);
         extraPointerEnter?.(e);
