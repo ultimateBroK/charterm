@@ -1,23 +1,20 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useLinkProps } from "@tanstack/react-router";
+import { useLinkProps, useRouter } from "@tanstack/react-router";
 import { preloadHubRoute } from "@/lib/shell/preload-hub";
 
-/**
- * TanStack Router anchor adapter for PanelUI navigation primitives (`NavRail.Item`,
- * `NavigationMenu.Link`, `Breadcrumb.Link`). Strips router-injected `aria-current`
- * and `data-status` so the host PanelUI component owns active/current state.
- */
-export function NavAnchor({
+type NavAnchorProps = Omit<ComponentProps<"a">, "href"> & {
+  to: string;
+};
+
+function RouterNavAnchor({
   to,
   className,
   title,
   children,
   ...extraProps
-}: Omit<ComponentProps<"a">, "href"> & {
-  to: string;
-}) {
+}: NavAnchorProps) {
   const linkProps = useLinkProps({
     to: to as any,
     className,
@@ -56,4 +53,23 @@ export function NavAnchor({
       {children}
     </a>
   );
+}
+
+/**
+ * TanStack Router anchor adapter for PanelUI navigation primitives (`NavRail.Item`,
+ * `NavigationMenu.Link`, `Breadcrumb.Link`). Strips router-injected `aria-current`
+ * and `data-status` so the host PanelUI component owns active/current state.
+ * Falls back to a standard anchor when rendered outside a `RouterProvider`.
+ */
+export function NavAnchor(props: NavAnchorProps) {
+  const router = useRouter({ warn: false });
+  if (!router) {
+    const { to, children, ...rest } = props;
+    return (
+      <a href={to} {...rest}>
+        {children}
+      </a>
+    );
+  }
+  return <RouterNavAnchor {...props} />;
 }

@@ -4,8 +4,16 @@ import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
 import { TooltipProvider } from "@/components/panelui/tooltip";
+import { ThemeProvider } from "@/components/theme-provider";
+import { CommandBar } from "@/components/shell/command-bar";
 import { SystemHealthPageContent } from "./system-health-page";
 import type {
   DeviceSnapshot,
@@ -289,5 +297,59 @@ describe("SystemHealthPage PanelUI compliance", () => {
       expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(src).not.toMatch(/\b(?:dark:)?border-white\//);
     }
+  });
+});
+
+async function renderCommandBarAt(entry: string, locale: "en" | "vi") {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const root = createRootRoute({
+    component: () => (
+      <QueryClientProvider client={qc}>
+        <ThemeProvider defaultTheme="dark">
+          <TooltipProvider>
+            <I18nProvider locale={locale}>
+              <CommandBar />
+            </I18nProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    ),
+  });
+  const router = createRouter({
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: [entry] }),
+  });
+  await router.load();
+  return renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+}
+
+describe("System route shell integration", () => {
+  it("renders System Health / Thiết bị & Hệ thống breadcrumb on /system instead of Terminal", async () => {
+    const enHtml = await renderCommandBarAt("/system", "en");
+    const enPage = enHtml.match(/<span\b[^>]*data-slot="breadcrumb-page"[^>]*>.*?<\/span>/)?.[0] ?? "";
+    expect(enPage).toContain("System Health");
+    expect(enPage).not.toContain("Terminal");
+    expect(enHtml).toContain('href="/system"');
+
+    const viHtml = await renderCommandBarAt("/system", "vi");
+    const viPage = viHtml.match(/<span\b[^>]*data-slot="breadcrumb-page"[^>]*>.*?<\/span>/)?.[0] ?? "";
+    expect(viPage).toContain("Thiết bị &amp; Hệ thống");
+    expect(viPage).not.toContain("Terminal");
+  });
+
+  it("exposes /system navigation in CommandPalette and SettingsHeader", () => {
+    const paletteSrc = readFileSync(
+      join(process.cwd(), "components/terminal/command-palette.tsx"),
+      "utf8",
+    );
+    expect(paletteSrc).toContain('"/system"');
+    expect(paletteSrc).toContain("nav-system");
+
+    const settingsHeaderSrc = readFileSync(
+      join(process.cwd(), "components/settings/settings-header.tsx"),
+      "utf8",
+    );
+    expect(settingsHeaderSrc).toContain('to="/system"');
+    expect(settingsHeaderSrc).toContain("NavAnchor");
   });
 });

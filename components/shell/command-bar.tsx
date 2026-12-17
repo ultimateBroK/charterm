@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useLocation } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
+  CpuIcon,
   SearchIcon,
   Settings2Icon,
   ShieldCheckIcon,
@@ -104,6 +105,13 @@ export function CommandBar({
   const currentHubInfo = useMemo(() => {
     if (pathname === "/") {
       return { key: "terminal", label: "Terminal", rootHref: "/" };
+    }
+    if (pathname === "/system" || pathname.startsWith("/system/")) {
+      return {
+        key: "system",
+        label: isVi ? "Thiết bị & Hệ thống" : "System Health",
+        rootHref: "/system",
+      };
     }
     const found = SHELL_HUBS.find((h) => h.href !== "/" && pathname.startsWith(h.href));
     if (!found) {
@@ -416,6 +424,24 @@ export function CommandBar({
 
           {/* Theme Toggle */}
           <ThemeToggle className="size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation" iconClassName="size-4 md:size-3.5" />
+
+          {/* System & Device Health */}
+          <Button
+            render={<NavAnchor to="/system" />}
+            variant="ghost"
+            size="icon-xs"
+            data-active={currentHubInfo.key === "system" || undefined}
+            className={cn(
+              "inline-flex size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-150",
+              currentHubInfo.key === "system"
+                ? "bg-foreground/[0.12] text-foreground ring-1 ring-inset ring-border-strong"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            title={isVi ? "Thiết bị & Hệ thống" : "System Health"}
+            aria-label={isVi ? "Thiết bị & Hệ thống" : "System Health"}
+          >
+            <CpuIcon className="size-4 md:size-3.5" aria-hidden="true" />
+          </Button>
 
           {/* Settings Sheet */}
           <SettingsSheet

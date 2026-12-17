@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIcon,
   SearchIcon,
   Volume2Icon,
   VolumeXIcon,
@@ -12,6 +13,7 @@ import {
 
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
+import { NavAnchor } from "@/components/shell/nav-anchor";
 import { DualClock } from "@/components/desk/dual-clock";
 import { IconMorph } from "@/components/ui/icon-morph";
 import { useI18n } from "@/lib/i18n";
@@ -285,6 +287,24 @@ export function SettingsHeader({
             <CpuIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
             <span className="truncate text-foreground">{settings.modelId || providerMeta?.label}</span>
           </span>
+
+          <Button
+            render={<NavAnchor to="/system" />}
+            variant="ghost"
+            size="sm"
+            onClick={() => onClose?.()}
+            aria-label={isVi ? "Sức khoẻ máy" : "System Health"}
+            title={isVi ? "Mở trang Thiết bị & Hệ thống" : "Open System Health"}
+            className={cn(
+              "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation transition-[color,background-color,border-color] duration-150 no-underline text-muted-foreground hover:text-foreground",
+              FROSTED_PANEL_CHIP,
+            )}
+          >
+            <ActivityIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline text-[11px]">
+              {isVi ? "Sức khoẻ máy" : "System Health"}
+            </span>
+          </Button>
 
           <Button
             type="button"
