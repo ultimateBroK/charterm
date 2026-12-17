@@ -9,6 +9,7 @@ pub mod mt5;
 pub mod propr;
 pub mod routes;
 pub mod state;
+pub mod system;
 pub mod telegram;
 pub mod tts;
 
