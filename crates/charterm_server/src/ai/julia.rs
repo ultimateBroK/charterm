@@ -290,13 +290,6 @@ impl JuliaManager {
             .is_file()
     }
 
-    pub fn status_summary(&self) -> (bool, bool, usize) {
-        let bin_available = self.bin_path.as_ref().is_some_and(|p| p.is_file());
-        let model_available = self.model_exists();
-        let cached_decisions = self.cache.try_lock().map(|g| g.map.len()).unwrap_or(0);
-        (bin_available, model_available, cached_decisions)
-    }
-
     fn ensure_reaper_started(&self) {
         if self
             .reaper_started

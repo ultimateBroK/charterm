@@ -9,7 +9,6 @@ pub mod mt5;
 pub mod propr;
 pub mod routes;
 pub mod state;
-pub mod system;
 pub mod telegram;
 pub mod tts;
 
@@ -21,10 +20,6 @@ use std::sync::Arc;
 pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/healthz", get(http::static_files::healthz_handler))
-        .route(
-            "/api/system/health",
-            get(routes::system_health::get_system_health),
-        )
         .route(
             "/api/storage",
             get(routes::storage::get_storage)

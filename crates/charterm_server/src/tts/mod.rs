@@ -341,14 +341,6 @@ impl TtsManager {
         res
     }
 
-    pub fn is_binary_available(&self) -> bool {
-        self.bin_path.is_file()
-    }
-
-    pub fn cached_clips(&self) -> usize {
-        self.cache.try_lock().map(|g| g.map.len()).unwrap_or(0)
-    }
-
     pub async fn status(&self) -> serde_json::Value {
         let guard = self.worker.lock().await;
         let worker_alive = guard

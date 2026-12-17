@@ -22,6 +22,5 @@ pub mod mt5_webhook;
 pub mod prefs;
 pub mod propr;
 pub mod storage;
-pub mod system_health;
 pub mod telegram;
 pub mod tts;
