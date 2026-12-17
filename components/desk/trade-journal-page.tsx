@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { useActiveScrollIntoView } from "@/hooks/use-active-scroll-into-view";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
@@ -422,6 +423,12 @@ export function TradeJournalPage() {
     formatCurrency(v, { showSign, currencySymbol: "$" });
 
   const tableColCount = 6 + (showSymbolColumn ? 1 : 0) + (hasAnyTagsInView ? 1 : 0);
+  const categoryStripRef = useRef<HTMLDivElement>(null);
+  useActiveScrollIntoView(categoryStripRef, {
+    activeSelector: '[aria-pressed="true"]',
+    axis: "horizontal",
+    align: "center",
+  });
 
   return (
     <div className="w-full text-foreground flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
@@ -430,6 +437,7 @@ export function TradeJournalPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Control 1: Category Segmented Pills */}
           <ButtonGroup
+            ref={categoryStripRef}
             aria-label={isVi ? "Danh mục lệnh" : "Trade category"}
             className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >

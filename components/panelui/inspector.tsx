@@ -41,8 +41,9 @@ import { Collapsible } from '@base-ui/react/collapsible';
 import { ScrollArea } from '@base-ui/react/scroll-area';
 import { Tabs } from '@base-ui/react/tabs';
 import { Tooltip } from '@base-ui/react/tooltip';
-import { createContext, useContext, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
+import { useActiveScrollIntoView, useMergedRef } from '@/hooks/use-active-scroll-into-view';
 import { FROSTED_WINDOW_SURFACE } from '@/components/panelui/frosted-surface';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
@@ -144,10 +145,19 @@ export interface InspectorRailProps extends Omit<Tabs.List.Props, 'className'> {
 }
 
 /** The column of page icons, in a pill of its own beside the panel. */
-function InspectorRail({ className, children, ...props }: InspectorRailProps) {
+function InspectorRail({ className, children, ref: forwardedRef, ...props }: InspectorRailProps) {
   const slots = inspectorVariants();
+  const railRef = useRef<HTMLDivElement>(null);
+  const setRailRef = useMergedRef(railRef, forwardedRef);
+
+  useActiveScrollIntoView(railRef, {
+    activeSelector: '[data-active], [aria-selected="true"]',
+    axis: 'vertical',
+    align: 'center',
+  });
+
   return (
-    <Tabs.List data-slot="inspector-rail" className={slots.rail({ className })} {...props}>
+    <Tabs.List ref={setRailRef} data-slot="inspector-rail" className={slots.rail({ className })} {...props}>
       {children}
       <Tabs.Indicator data-slot="inspector-marker" className={slots.marker()} renderBeforeHydration />
     </Tabs.List>

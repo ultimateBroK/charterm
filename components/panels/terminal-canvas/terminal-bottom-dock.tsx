@@ -577,13 +577,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             : `Open ${tab.labelFull}`
                           : tab.labelFull
                       }
-                      onClick={(e) => {
-                        e.currentTarget.scrollIntoView({
-                          behavior: "smooth",
-                          inline: "nearest",
-                          block: "nearest",
-                        });
-                      }}
                       className={cn(
                         isChartMaximized
                           ? `h-6 pointer-fine:h-5 shrink-0 px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-1.5`

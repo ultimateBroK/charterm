@@ -40,6 +40,8 @@
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import { createContext, useContext, useEffect, useRef, type ComponentProps } from 'react';
 import { tv } from '@/lib/utils';
+import { useActiveScrollIntoView, useMergedRef } from '@/hooks/use-active-scroll-into-view';
+import type { ScrollAlign } from '@/lib/ui/scroll-into-view';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type { ElementType as RenderElementType } from 'react';
@@ -171,12 +173,32 @@ const VariantContext = createContext<TabsVariant>('segmented');
 
 export interface TabsListProps extends Omit<BaseTabs.List.Props, 'className'> {
   className?: string;
+  /** Auto-scroll active or focused tabs into view when the list overflows. Default `true`. */
+  autoScrollActive?: boolean;
+  /** Alignment mode when auto-scrolling the active tab. Default `'center'`. */
+  scrollAlign?: ScrollAlign;
 }
 
 /** The row of tabs, with the marker under the chosen one. */
-function TabsList({ className, children, ...props }: TabsListProps) {
+function TabsList({
+  className,
+  children,
+  autoScrollActive = true,
+  scrollAlign = 'center',
+  ref: forwardedRef,
+  ...props
+}: TabsListProps) {
   const ref = useRef<HTMLDivElement>(null);
   const slots = tabsVariants({ variant: useContext(VariantContext) });
+  const setListRef = useMergedRef(ref, forwardedRef);
+
+  useActiveScrollIntoView(ref, {
+    enabled: autoScrollActive,
+    activeSelector: '[data-active], [aria-selected="true"]',
+    axis: 'auto',
+    align: scrollAlign,
+    edgePadding: 48,
+  });
 
   // Marks the ends that have more to scroll to, for the fade.
   useEffect(() => {
@@ -199,7 +221,7 @@ function TabsList({ className, children, ...props }: TabsListProps) {
   }, []);
 
   return (
-    <BaseTabs.List ref={ref} data-slot="tabs-list" className={slots.list({ className })} {...props}>
+    <BaseTabs.List ref={setListRef} data-slot="tabs-list" className={slots.list({ className })} {...props}>
       {children}
       <BaseTabs.Indicator data-slot="tabs-indicator" className={slots.indicator()} renderBeforeHydration />
     </BaseTabs.List>

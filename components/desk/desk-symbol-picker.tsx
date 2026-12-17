@@ -34,6 +34,7 @@ import {
   type SourceSymbolItem,
 } from "@/lib/forex/source-catalog-types";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
+import { scrollChildIntoContainer } from "@/lib/ui/scroll-into-view";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { cn } from "@/lib/utils";
@@ -223,6 +224,7 @@ export function DeskSymbolPickerPanel({
   const [keyboardNavTick, setKeyboardNavTick] = useState(0);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listViewportRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -291,7 +293,18 @@ export function DeskSymbolPickerPanel({
 
   useEffect(() => {
     if (keyboardNavTick === 0 || safeHighlightedIndex < 0) return;
-    itemRefs.current[safeHighlightedIndex]?.scrollIntoView({ block: "nearest" });
+    const rowEl = itemRefs.current[safeHighlightedIndex];
+    if (!rowEl) return;
+    if (listViewportRef.current) {
+      scrollChildIntoContainer(listViewportRef.current, rowEl, {
+        axis: "vertical",
+        align: "nearest",
+        edgePadding: 6,
+        behavior: "auto",
+      });
+    } else {
+      rowEl.scrollIntoView({ block: "nearest" });
+    }
   }, [safeHighlightedIndex, keyboardNavTick]);
 
   const handleQueryChange = useCallback((next: string) => {
@@ -487,7 +500,11 @@ export function DeskSymbolPickerPanel({
       </Tabs>
 
       {/* Scrollable Single-Column Instrument List */}
-      <ScrollArea className="h-[316px] max-h-[56dvh]" viewportClassName="py-1.5 ps-1.5 pe-2.5">
+      <ScrollArea
+        viewportRef={listViewportRef}
+        className="h-[316px] max-h-[56dvh]"
+        viewportClassName="py-1.5 ps-1.5 pe-2.5"
+      >
         {grouped.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2.5 py-10 px-4 text-center">
             <div className="space-y-1">
@@ -593,7 +610,7 @@ export function DeskSymbolPickerPanel({
  * Shared PanelUI instrument selector for Terminal.
  * Uses PanelUI Button, ScrollArea, Badge, RollingNumber, and bespoke inline SVG SymbolLogo badges.
  */
-export function DeskSymbolPicker({
+export const DeskSymbolPicker = memo(function DeskSymbolPicker({
   symbol,
   isVi,
   onSelect,
@@ -705,4 +722,4 @@ export function DeskSymbolPicker({
       </PopoverContent>
     </Popover>
   );
-}
+});

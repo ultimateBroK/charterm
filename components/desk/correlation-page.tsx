@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useActiveScrollIntoView } from "@/hooks/use-active-scroll-into-view";
 import { Link } from "@tanstack/react-router";
 import {
   MessageSquareIcon,
@@ -136,6 +137,12 @@ export function CorrelationPage({
   }, [allSymbols, assetCategory, symbolQuery]);
 
   const chatQ = `market_compare mode correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
+  const basketStripRef = useRef<HTMLDivElement>(null);
+  useActiveScrollIntoView(basketStripRef, {
+    activeSelector: '[aria-pressed="true"]',
+    axis: "horizontal",
+    align: "center",
+  });
 
   return (
     <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
@@ -195,6 +202,7 @@ export function CorrelationPage({
         <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-4 sm:py-2.5">
           {/* Left: Basket Presets */}
           <ButtonGroup
+            ref={basketStripRef}
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
             className="shrink-0 max-w-full overflow-x-auto scrollbar-none"
           >

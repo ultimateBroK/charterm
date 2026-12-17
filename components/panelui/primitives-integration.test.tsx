@@ -346,4 +346,33 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
     expect(html).toContain("DeepSeek Flash");
     expect(html).toContain("XAUUSD · M15");
   });
+
+  it("wires reusable auto-scroll active item support into Tabs.List and scrollable filter strips", () => {
+    const html = renderToString(
+      <Tabs variant="pills" defaultValue="crypto">
+        <Tabs.List aria-label="Asset filter" scrollAlign="center" className="w-40">
+          <Tabs.Trigger value="all">All</Tabs.Trigger>
+          <Tabs.Trigger value="metals">Metals</Tabs.Trigger>
+          <Tabs.Trigger value="crypto">Crypto</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs>,
+    );
+
+    expect(html).toContain('data-slot="tabs-list"');
+    expect(html).toContain('data-active');
+    expect(html).toContain("Crypto");
+
+    const tabsSrc = readFileSync(join(process.cwd(), "components/panelui/tabs.tsx"), "utf8");
+    const hookSrc = readFileSync(join(process.cwd(), "hooks/use-active-scroll-into-view.ts"), "utf8");
+    const inspectorSrc = readFileSync(join(process.cwd(), "components/panelui/inspector.tsx"), "utf8");
+    const dockSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
+      "utf8",
+    );
+    expect(tabsSrc).toContain("useActiveScrollIntoView");
+    expect(hookSrc).toContain("isPointerPressing");
+    expect(hookSrc).toContain("lastInputWasKeyboard");
+    expect(inspectorSrc).toContain("useActiveScrollIntoView");
+    expect(dockSrc).not.toContain("e.currentTarget.scrollIntoView");
+  });
 });

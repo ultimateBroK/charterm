@@ -24,6 +24,7 @@ import {
   type BlogSortOption,
 } from "@/lib/blog/posts-data";
 import { cn } from "@/lib/utils";
+import { useActiveScrollIntoView } from "@/hooks/use-active-scroll-into-view";
 import { deskToast } from "@/lib/ui/toaster";
 import {
   BLOG_CATEGORIES,
@@ -74,6 +75,19 @@ export function BlogHubPage() {
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const articlesSectionRef = useRef<HTMLDivElement>(null);
+  const categoryStripRef = useRef<HTMLDivElement>(null);
+  const tagStripRef = useRef<HTMLDivElement>(null);
+
+  useActiveScrollIntoView(categoryStripRef, {
+    activeSelector: '[aria-pressed="true"]',
+    axis: "horizontal",
+    align: "center",
+  });
+  useActiveScrollIntoView(tagStripRef, {
+    activeSelector: '[aria-pressed="true"]',
+    axis: "horizontal",
+    align: "center",
+  });
 
   useEffect(() => {
     setSelectedCategory(initialCategory);
@@ -320,7 +334,10 @@ export function BlogHubPage() {
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 py-1.5">
-            <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-4 overflow-x-auto scrollbar-none">
+            <div
+              ref={categoryStripRef}
+              className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-4 overflow-x-auto scrollbar-none"
+            >
               {BLOG_CATEGORIES.map((cat) => {
                 const count = categoryCounts[cat.id] ?? 0;
                 if (cat.id !== "all" && count === 0) return null;
@@ -467,7 +484,10 @@ export function BlogHubPage() {
           </div>
 
           {popularTags.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full py-0.5">
+            <div
+              ref={tagStripRef}
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full py-0.5"
+            >
               {popularTags.map(({ tag }) => {
                 const isSelected = activeTag?.toLowerCase() === tag.toLowerCase();
                 return (
