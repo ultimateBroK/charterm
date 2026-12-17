@@ -1,4 +1,4 @@
-import type { TradingBox } from "@/lib/charts/types";
+import type { BoxOverlay } from "@/lib/charts/types";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import {
   formatZoneQualityLabels,
@@ -15,7 +15,7 @@ import {
   resolveSmcProBias,
 } from "./proximity-and-pivots";
 
-export function appendSmcBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
+export function appendSmcBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): void {
   const {
     options,
     isDark,

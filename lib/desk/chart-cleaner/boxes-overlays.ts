@@ -1,4 +1,4 @@
-import type { TradingBox } from "@/lib/charts/types";
+import type { BoxOverlay } from "@/lib/charts/types";
 import {
   getSymbolMarketBreakBoxes,
   getSymbolMarketStatus,
@@ -18,7 +18,7 @@ import {
   isMacroTimeframe,
 } from "./proximity-and-pivots";
 
-export function appendKillzoneBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
+export function appendKillzoneBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): void {
   const {
     options,
     isDark,
@@ -164,7 +164,7 @@ function getTradingSessionKey(
   return getTradFiSessionStartMs(sec * 1000);
 }
 
-export function appendMarketBreakBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
+export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): void {
   const {
     options,
     isDark,

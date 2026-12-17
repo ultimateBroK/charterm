@@ -1,4 +1,4 @@
-import type { TradingSegment } from "@/lib/charts/types";
+import type { SegmentOverlay } from "@/lib/charts/types";
 
 export interface ConfluenceMergeOptions {
   atrValue?: number;
@@ -12,7 +12,7 @@ export interface RailBudgetOptions {
   atrValue?: number;
 }
 
-function isMergeableAnalysisRay(seg: TradingSegment): boolean {
+function isMergeableAnalysisRay(seg: SegmentOverlay): boolean {
   if (seg.labelLane !== "analysis") return false;
   if (seg.extend !== "right") return false;
   if (!seg.label) return false;
@@ -21,7 +21,7 @@ function isMergeableAnalysisRay(seg: TradingSegment): boolean {
   return Math.abs(seg.y1 - seg.y2) < 1e-9;
 }
 
-export function getSourcePriority(seg: TradingSegment): number {
+export function getSourcePriority(seg: SegmentOverlay): number {
   if (seg.kind === "liquidity" || seg.id.startsWith("liq-")) return 4;
   if (
     seg.id === "htf-pdh" ||
@@ -59,15 +59,15 @@ function formatPriceValue(val: number, decimals?: number): string {
  * sitting at the same or near-identical institutional price into one confluent ray.
  */
 export function mergeConfluentAnalysisRays(
-  segments: TradingSegment[],
+  segments: SegmentOverlay[],
   options: ConfluenceMergeOptions = {},
-): TradingSegment[] {
+): SegmentOverlay[] {
   if (segments.length <= 1) {
     return segments;
   }
 
-  const candidates: Array<{ seg: TradingSegment; index: number }> = [];
-  const passthrough: Array<{ seg: TradingSegment; index: number }> = [];
+  const candidates: Array<{ seg: SegmentOverlay; index: number }> = [];
+  const passthrough: Array<{ seg: SegmentOverlay; index: number }> = [];
 
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i]!;
@@ -108,7 +108,7 @@ export function mergeConfluentAnalysisRays(
   }
   clusters.push(current);
 
-  const mergedEntries: Array<{ seg: TradingSegment; index: number }> = [];
+  const mergedEntries: Array<{ seg: SegmentOverlay; index: number }> = [];
   for (const cluster of clusters) {
     if (cluster.length === 1) {
       const entry = cluster[0]!;
@@ -186,9 +186,9 @@ export function mergeConfluentAnalysisRays(
  * softens non-SL/TP-adjacent rays so active trade management stays effortless without hiding levels.
  */
 export function applyAnalysisRailBudget(
-  segments: TradingSegment[],
+  segments: SegmentOverlay[],
   options: RailBudgetOptions = {},
-): TradingSegment[] {
+): SegmentOverlay[] {
   const { currentPrice } = options;
   const validPosPrices = (options.activePositionPrices ?? []).filter(
     (p) => typeof p === "number" && Number.isFinite(p) && p > 0,

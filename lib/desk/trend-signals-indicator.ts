@@ -1,10 +1,10 @@
 import type {
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingLine,
-  TradingMarker,
-  TradingSegment,
+  BoxOverlay,
+  Candle,
+  PriceLevel,
+  LineOverlay,
+  MarkerOverlay,
+  SegmentOverlay,
 } from "@/lib/charts/types";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { getBarTime, type SuiteBar } from "@/lib/forex/indicators/suite/types";
@@ -24,11 +24,11 @@ export type TrendSignalsChartParams = Required<TrendSignalsOptions> & {
 
 export type TrendSignalsChartResult = {
   result: TrendSignalsProResult;
-  lines: TradingLine[];
-  boxes: TradingBox[];
-  levels: TradingLevel[];
-  segments: TradingSegment[];
-  markers: TradingMarker[];
+  lines: LineOverlay[];
+  boxes: BoxOverlay[];
+  levels: PriceLevel[];
+  segments: SegmentOverlay[];
+  markers: MarkerOverlay[];
   decimals: number;
   symbol: string;
   timeframe: string;
@@ -66,7 +66,7 @@ export const TREND_ENGINE_LABELS: Record<
 };
 
 export function buildTrendSignalsChartIndicator(opts: {
-  candles: TradingCandle[];
+  candles: Candle[];
   params: TrendSignalsChartParams;
   symbol: string;
   timeframe: string;
@@ -86,11 +86,11 @@ export function buildTrendSignalsChartIndicator(opts: {
   }));
 
   const result = computeTrendSignalsPro(suiteBars, params);
-  const lines: TradingLine[] = [];
-  const boxes: TradingBox[] = [];
-  const levels: TradingLevel[] = [];
-  const segments: TradingSegment[] = [];
-  const markers: TradingMarker[] = [];
+  const lines: LineOverlay[] = [];
+  const boxes: BoxOverlay[] = [];
+  const levels: PriceLevel[] = [];
+  const segments: SegmentOverlay[] = [];
+  const markers: MarkerOverlay[] = [];
 
   if (candles.length === 0) {
     return {

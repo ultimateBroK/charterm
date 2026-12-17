@@ -10,7 +10,7 @@ import {
 import {
   getAuroraTheme,
   getContrastTextColor,
-} from "@/components/charts/aurora/theme";
+} from "@auroragl/core";
 import {
   buildCleanBoxes,
   buildCleanLines,

@@ -8,7 +8,7 @@ import {
   normalizeTimeframe,
   fillCandleGaps,
   type LiveCandle,
-  type TradingCandle,
+  type Candle,
   TIMEFRAME_MS,
 } from "./candle-aggregator";
 
@@ -312,7 +312,7 @@ describe("candle-aggregator", () => {
   });
 
   describe("fillCandleGaps", () => {
-    const sampleBaseCandles: TradingCandle[] = [
+    const sampleBaseCandles: Candle[] = [
       { time: 1000, open: 1.1, high: 1.15, low: 1.05, close: 1.12, volume: 10 },
       { time: 1060, open: 1.12, high: 1.18, low: 1.11, close: 1.16, volume: 15 },
       { time: 1120, open: 1.16, high: 1.2, low: 1.14, close: 1.18, volume: 20 },
@@ -431,7 +431,7 @@ describe("candle-aggregator", () => {
     });
 
     it("handles millisecond timestamps correctly without inflating gap size", () => {
-      const baseWithMs: TradingCandle[] = [
+      const baseWithMs: Candle[] = [
         { time: 1700000000000, open: 1.1, high: 1.15, low: 1.05, close: 1.12 },
       ];
       const liveWithMs: LiveCandle = {
@@ -527,7 +527,7 @@ describe("candle-aggregator", () => {
 
     it("merges a real live candle during holiday_closed while still refusing weekend_closed", () => {
       const holidaySec = Math.floor(new Date("2026-11-27T20:00:00Z").getTime() / 1000);
-      const baseAtHoliday: TradingCandle[] = [
+      const baseAtHoliday: Candle[] = [
         { time: holidaySec - 60, open: 3638, high: 3641, low: 3637, close: 3640, volume: 10 },
       ];
       const liveHoliday: LiveCandle = {
@@ -574,7 +574,7 @@ describe("candle-aggregator", () => {
     });
 
     it("updates existing candle instead of creating duplicate bar when live candle is within stepSec * 0.70", () => {
-      const baseH4: TradingCandle[] = [
+      const baseH4: Candle[] = [
         {
           time: Math.floor(Date.UTC(2024, 0, 10, 17, 0, 0) / 1000),
           open: 2030,
@@ -723,7 +723,7 @@ describe("candle-aggregator", () => {
     it("fillCandleGaps preserves live bar open/high/low without stretching wicks to prior close", () => {
       const t1518 = Math.floor(Date.UTC(2026, 10, 18, 8, 18, 0) / 1000);
       const t1519 = t1518 + 60;
-      const base: TradingCandle[] = [
+      const base: Candle[] = [
         { time: t1518, open: 3761.2, high: 3761.4, low: 3760.7, close: 3761.1, volume: 10 },
       ];
       const live: LiveCandle = {
@@ -774,7 +774,7 @@ describe("getBucketTimes with Propr source", () => {
     // Saturday 12:00 UTC + Monday CME daily maintenance break 22:15 UTC (17:15 NY)
     const satSec = Math.floor(Date.UTC(2026, 11, 12, 12, 0, 0) / 1000);
     const cmeBreakSec = Math.floor(Date.UTC(2026, 11, 14, 22, 15, 0) / 1000);
-    const base: TradingCandle[] = [
+    const base: Candle[] = [
       { time: satSec - 14400, open: 26300, high: 26350, low: 26280, close: 26340, volume: 100 },
     ];
     const proprSat: LiveCandle = {

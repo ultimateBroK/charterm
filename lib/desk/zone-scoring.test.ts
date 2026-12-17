@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import {
   computeReachableCorridor,
   formatZoneQualityLabels,
@@ -10,7 +10,7 @@ import {
   scoreSrZoneReaction,
 } from "./zone-scoring";
 
-const sampleCandles: TradingCandle[] = Array.from({ length: 30 }, (_, i) => ({
+const sampleCandles: Candle[] = Array.from({ length: 30 }, (_, i) => ({
   time: 1710000000 + i * 900,
   open: 2150 + (i % 4),
   high: 2165 + (i % 4),

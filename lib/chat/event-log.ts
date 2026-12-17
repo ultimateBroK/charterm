@@ -6,7 +6,7 @@
  * trade replay verification and chart synchronization.
  */
 
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 
 export type SessionEventType =
   | "turn/start"
@@ -205,7 +205,7 @@ export class SessionEventStore {
    * Returns a Map where key is candle index and value is the verdicts that occurred at that candle.
    */
   public matchVerdictsToCandles(
-    candles: TradingCandle[],
+    candles: Candle[],
     symbol?: string,
   ): Map<number, CommitteeVerdictEvent[]> {
     const map = new Map<number, CommitteeVerdictEvent[]>();

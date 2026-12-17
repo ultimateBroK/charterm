@@ -1,8 +1,8 @@
 import type {
-  TradingBand,
-  TradingLine,
-  TradingMarker,
-  TradingPolyline,
+  BandOverlay,
+  LineOverlay,
+  MarkerOverlay,
+  PolylineOverlay,
 } from "@/lib/charts/types";
 import type {
   CleanBandsOptions,
@@ -16,10 +16,10 @@ import type {
  * - Confirmed Liquidity Sweeps (SWEEP BSL / SWEEP SSL, capped to 3 recent)
  * - Live intra-bar liquidity raid warning (⚡ BSL... / ⚡ SSL...)
  */
-export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[] {
+export function buildCleanMarkers(options: CleanMarkersOptions): MarkerOverlay[] {
   const { indicators, liquiditySweeps } = options;
   const isDark = options.isDark ?? true;
-  const markers: TradingMarker[] = [];
+  const markers: MarkerOverlay[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
     return [];
@@ -67,10 +67,10 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
  * - Anchored VWAP line (#2962FF) & StdDev Bands
  * - EMA Pack (EMA 21: #ff1100, EMA 34: #00ffbb, EMA 89: #FF0000)
  */
-export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
+export function buildCleanLines(options: CleanLinesOptions): LineOverlay[] {
   const { suite, indicators, candles } = options;
   const isDark = options.isDark ?? true;
-  const lines: TradingLine[] = [];
+  const lines: LineOverlay[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
     return [];
@@ -184,11 +184,11 @@ export function buildCleanLines(options: CleanLinesOptions): TradingLine[] {
   return lines;
 }
 
-export function buildCleanPolylines(_options?: CleanPolylinesOptions): TradingPolyline[] {
+export function buildCleanPolylines(_options?: CleanPolylinesOptions): PolylineOverlay[] {
   return [];
 }
 
-export function buildCleanBands(options: CleanBandsOptions): TradingBand[] {
+export function buildCleanBands(options: CleanBandsOptions): BandOverlay[] {
   const { lines } = options;
   const isDark = options.isDark ?? true;
   if (!lines || lines.length === 0) return [];

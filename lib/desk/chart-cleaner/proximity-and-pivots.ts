@@ -1,4 +1,4 @@
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";
 import { getPipMetrics } from "@/lib/common/formatting";
 import { toUnixSeconds } from "@/lib/forex/candle";
@@ -55,7 +55,7 @@ export function resolveSmcProBias(
  */
 export function createProximityScale(
   currentPrice?: number,
-  candles?: TradingCandle[],
+  candles?: Candle[],
   atrValue?: number,
 ): ProximityScale | null {
   if (!(typeof currentPrice === "number" && Number.isFinite(currentPrice) && currentPrice > 0)) {
@@ -230,7 +230,7 @@ export function isBlockInPriceZone(
   bottom: number,
   top: number,
   currentPrice?: number,
-  lastCandle?: TradingCandle,
+  lastCandle?: Candle,
 ): boolean {
   const lo = Math.min(bottom, top);
   const hi = Math.max(bottom, top);
@@ -252,7 +252,7 @@ export function deduplicateSameSideSmc<T extends SmcTaggedBlock>(
   obs: T[],
   bbs: T[],
   proxScale?: ProximityScale | null,
-  lastCandle?: TradingCandle,
+  lastCandle?: Candle,
   maxObs = Infinity,
   maxBbs = Infinity,
   atrValue?: number,
@@ -391,7 +391,7 @@ function medianNumber(values: number[]): number {
  */
 export function detectHistoricalPivotZones(
   pivot?: CleanPivotData | null,
-  candles?: TradingCandle[],
+  candles?: Candle[],
 ): HistoricalPivotZone[] {
   if (!pivot?.history || pivot.history.length < 2) return [];
 

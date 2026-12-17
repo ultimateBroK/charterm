@@ -7,9 +7,9 @@
 import { isCandleIntervalHardClosed, isCandleIntervalMarketClosed } from "./market-schedule";
 import { sanitizeOhlcValues, toUnixMillis, toUnixSeconds } from "./candle";
 import { isCryptoSymbol } from "./instruments";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 
-export type { TradingCandle };
+export type { Candle };
 
 export type TimeframeConfig = {
   ms: number;
@@ -534,10 +534,10 @@ export class LiveCandleAggregator {
  * with synthetic flat candles (dojis inheriting previous close) so charts render seamlessly without gaps.
  */
 export function fillCandleGaps(
-  baseCandles: TradingCandle[],
+  baseCandles: Candle[],
   liveCandle: LiveCandle | null,
   timeframe: string,
-): TradingCandle[] {
+): Candle[] {
   const cleanLive = liveCandle
     ? sanitizeOhlcValues(liveCandle.open, liveCandle.high, liveCandle.low, liveCandle.close)
     : null;
@@ -587,7 +587,7 @@ export function fillCandleGaps(
     (liveTimeSec <= lastTimeSec && lastTimeSec - liveTimeSec < stepSec) ||
     (liveTimeSec > lastTimeSec && liveTimeSec - lastTimeSec < minThresholdSec)
   ) {
-    const updatedLast: TradingCandle = {
+    const updatedLast: Candle = {
       ...lastBar,
       time: lastBar.time,
       open: lastBar.open,

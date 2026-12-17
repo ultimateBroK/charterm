@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import { buildTrendSignalsChartIndicator } from "@/lib/desk/trend-signals-indicator";
 import type { SuiteBar } from "../types";
 import {
@@ -132,7 +132,7 @@ describe("Trend Signals Pro Engine (indi.pine port)", () => {
   });
 
   it("builds AuroraChart primitives (markers, trail lines, R:R box, TP/SL segments, active levels)", () => {
-    const candles: TradingCandle[] = waveBars.map((b) => ({
+    const candles: Candle[] = waveBars.map((b) => ({
       time: b.time,
       open: b.open,
       high: b.high,
@@ -174,7 +174,7 @@ describe("Trend Signals Pro Engine (indi.pine port)", () => {
 
   it("handles 20,000+ candles without slicing or timing out so long chart scroll keeps signals", () => {
     const longBars = makeTrendWaveBars(20_000);
-    const candles: TradingCandle[] = longBars.map((b) => ({
+    const candles: Candle[] = longBars.map((b) => ({
       time: b.time,
       open: b.open,
       high: b.high,

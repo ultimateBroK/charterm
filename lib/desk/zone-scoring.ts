@@ -1,4 +1,4 @@
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import {
   predictSrZoneProbability,
   type SrReactionMlModel,
@@ -36,7 +36,7 @@ export type ZoneReactionGrade = {
  */
 export function computeReachableCorridor(
   currentPrice?: number,
-  candles?: TradingCandle[],
+  candles?: Candle[],
   atrValue?: number,
 ): ReachableCorridor | null {
   if (!(typeof currentPrice === "number" && Number.isFinite(currentPrice) && currentPrice > 0)) {

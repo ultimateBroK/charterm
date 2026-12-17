@@ -1,4 +1,4 @@
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { sanitizeOhlcValues, toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
 import { getBucketTimes, normalizeTimeframe, TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
@@ -61,7 +61,7 @@ export interface PanoramicTimeframeSelection {
 }
 
 export interface SlicePanoramicResult {
-  candles: TradingCandle[];
+  candles: Candle[];
   truncatedStart: boolean;
 }
 
@@ -199,7 +199,7 @@ export function resampleOhlcBars(
  * e.g., an M5 event at 21:55 belongs inside the 21:45 M15 candle).
  */
 export function findBarIndexForTimestamp(
-  candles: readonly TradingCandle[],
+  candles: readonly Candle[],
   rawTs: number | string | null | undefined,
   timeframe?: string,
 ): number {
@@ -249,7 +249,7 @@ export function findBarIndexForTimestamp(
  * Prioritizes keeping the entry/confirmation bar visible before trimming post/pre padding.
  */
 export function slicePanoramicWindow(
-  candles: readonly TradingCandle[],
+  candles: readonly Candle[],
   anchorStartMs: number,
   anchorEndMs: number | null | undefined,
   options: {
@@ -313,8 +313,8 @@ export function slicePanoramicWindow(
 export function ohlcBarsToTradingCandles(
   bars: readonly OhlcBar[],
   referencePrice?: number | null,
-): TradingCandle[] {
-  const out: TradingCandle[] = [];
+): Candle[] {
+  const out: Candle[] = [];
   for (const bar of bars) {
     const ms = toUnixMillis(bar.timestamp);
     if (!Number.isFinite(ms) || ms <= 0) continue;
@@ -331,12 +331,12 @@ export function ohlcBarsToTradingCandles(
   return out.sort((a, b) => a.time - b.time);
 }
 
-export function toCompactCandleTuples(candles: readonly TradingCandle[]): CompactCandleTuple[] {
+export function toCompactCandleTuples(candles: readonly Candle[]): CompactCandleTuple[] {
   return candles.map((bar) => [bar.time, bar.open, bar.high, bar.low, bar.close]);
 }
 
-export function fromCompactCandleTuples(tuples: readonly CompactCandleTuple[]): TradingCandle[] {
-  const out: TradingCandle[] = [];
+export function fromCompactCandleTuples(tuples: readonly CompactCandleTuple[]): Candle[] {
+  const out: Candle[] = [];
   for (const tuple of tuples) {
     if (!Array.isArray(tuple) || tuple.length < 5) continue;
     const [time, open, high, low, close] = tuple;
@@ -364,7 +364,7 @@ export function buildMilestoneSnapshot(params: {
   holdStartMs: number;
   milestonePrice: number;
   realizedRr: number;
-  candles: readonly TradingCandle[];
+  candles: readonly Candle[];
   postBars?: number;
 }): SignalMilestoneSnapshot | null {
   const sliced = slicePanoramicWindow(params.candles, params.anchorStartMs, params.capturedAt, {

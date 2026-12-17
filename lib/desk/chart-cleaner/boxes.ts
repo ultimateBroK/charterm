@@ -1,4 +1,4 @@
-import type { TradingBox } from "@/lib/charts/types";
+import type { BoxOverlay } from "@/lib/charts/types";
 import { computeReachableCorridor } from "@/lib/desk/zone-scoring";
 import type { BoxBuildContext, CleanBoxesOptions } from "./types";
 import { createProximityScale } from "./proximity-and-pivots";
@@ -12,10 +12,10 @@ import { appendKillzoneBoxes, appendMarketBreakBoxes } from "./boxes-overlays";
  * - SMC Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) with 50% Mean Threshold
  * - ICT Killzone Sessions: Asia, London, NY AM, NY PM
  */
-export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
+export function buildCleanBoxes(options: CleanBoxesOptions): BoxOverlay[] {
   const { suite, indicators, candles } = options;
   const isDark = options.isDark ?? true;
-  const boxes: TradingBox[] = [];
+  const boxes: BoxOverlay[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
     return [];

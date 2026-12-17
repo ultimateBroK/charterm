@@ -6,7 +6,7 @@ import {
   FOREX_SESSIONS,
   ICT_KILLZONES,
 } from "@/lib/forex/sessions/definitions";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { callRustJsonFree, getChartermCore } from "@/lib/forex/native-core";
 import {
@@ -275,7 +275,7 @@ function modeNumber(values: number[]): number {
   return best;
 }
 
-function toTradingCandles(bars: OhlcBar[]): TradingCandle[] {
+function toTradingCandles(bars: OhlcBar[]): Candle[] {
   return bars.map((b) => ({
     time: Math.floor(b.timestamp / 1000),
     open: b.open,

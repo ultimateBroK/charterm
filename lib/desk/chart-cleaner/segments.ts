@@ -1,4 +1,4 @@
-import type { TradingCandle, TradingSegment } from "@/lib/charts/types";
+import type { Candle, SegmentOverlay } from "@/lib/charts/types";
 import { applyAnalysisRailBudget, mergeConfluentAnalysisRays } from "../level-confluence";
 import { toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
 import { defaultSwingLength } from "@/lib/forex/indicators/support-resistance";
@@ -38,11 +38,11 @@ function formatSweepSourceTag(source: LiquidityPoolSource): string {
   }
 }
 
-export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegment[] {
+export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverlay[] {
   if (!options || !options.indicators) return [];
   const { suite, pivot, indicators, candles } = options;
   const isDark = options.isDark ?? true;
-  const segments: TradingSegment[] = [];
+  const segments: SegmentOverlay[] = [];
 
   if (Object.values(indicators).every((v) => !v)) {
     return [];

@@ -5,7 +5,7 @@ import {
   type CommitteeVerdictEvent,
   type SpecialistAnalysisEvent,
 } from "./event-log";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 
 describe("DeepSeek Harness Session Event Log", () => {
   let store: SessionEventStore;
@@ -91,7 +91,7 @@ describe("DeepSeek Harness Session Event Log", () => {
   it("matches committee verdicts to historical chart candles", () => {
     // Generate synthetic candles: 10 bars spaced by 60 seconds (1000s to 1540s)
     const baseTimeSec = 1700000000;
-    const candles: TradingCandle[] = Array.from({ length: 10 }, (_, i) => ({
+    const candles: Candle[] = Array.from({ length: 10 }, (_, i) => ({
       time: baseTimeSec + i * 60,
       open: 1.085 + i * 0.0001,
       high: 1.0855 + i * 0.0001,

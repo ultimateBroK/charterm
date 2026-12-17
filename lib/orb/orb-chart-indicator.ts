@@ -1,10 +1,10 @@
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type {
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingMarker,
-  TradingSegment,
+  BoxOverlay,
+  Candle,
+  PriceLevel,
+  MarkerOverlay,
+  SegmentOverlay,
 } from "@/lib/charts/types";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { TIMEFRAME_MS, normalizeTimeframe } from "@/lib/forex/candle-aggregator";
@@ -75,10 +75,10 @@ export type OrbIndicatorStats = {
 };
 
 export type OrbChartIndicatorResult = {
-  boxes: TradingBox[];
-  levels: TradingLevel[];
-  segments: TradingSegment[];
-  markers: TradingMarker[];
+  boxes: BoxOverlay[];
+  levels: PriceLevel[];
+  segments: SegmentOverlay[];
+  markers: MarkerOverlay[];
   stats: OrbIndicatorStats;
 };
 
@@ -409,7 +409,7 @@ function scanGenericOrbSignals(
  * (making it 100% no-repaint and Bar Replay compatible).
  */
 export function buildOrbChartIndicator(opts: {
-  candles: TradingCandle[];
+  candles: Candle[];
   symbol: string;
   timeframe: string;
   decimals: number;
@@ -595,10 +595,10 @@ export function buildOrbChartIndicator(opts: {
   const expectancyR = closedTrades > 0 ? Number((cumR / closedTrades).toFixed(2)) : 0;
 
   // Build chart primitives
-  const boxes: TradingBox[] = [];
-  const levels: TradingLevel[] = [];
-  const segments: TradingSegment[] = [];
-  const markers: TradingMarker[] = [];
+  const boxes: BoxOverlay[] = [];
+  const levels: PriceLevel[] = [];
+  const segments: SegmentOverlay[] = [];
+  const markers: MarkerOverlay[] = [];
 
   const lastSec = candles.at(-1)!.time;
   const approxBarSec =

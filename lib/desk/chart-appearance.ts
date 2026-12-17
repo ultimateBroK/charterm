@@ -3,9 +3,9 @@ import {
   getContrastRatio,
   getHexLuminance,
   normalizeHexColor,
-} from "@/components/charts/aurora/theme";
-import type { AuroraTheme, ChartSeriesStyle } from "@/components/charts/aurora/types";
-import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
+} from "@auroragl/core";
+import type { AuroraTheme, SeriesStyle } from "@auroragl/core";
+import { normalizeSeriesStyle } from "@auroragl/core";
 
 export const CHART_APPEARANCE_PREF_KEY = "desk_chart_appearance_v1";
 
@@ -53,7 +53,7 @@ export function normalizeUiTextScale(raw?: unknown): UiTextScale {
 
 export type ChartAppearanceConfig = {
   template: ChartAppearanceTemplateId;
-  seriesStyle?: ChartSeriesStyle;
+  seriesStyle?: SeriesStyle;
   showGrid: boolean;
   textScale?: UiTextScale;
   /** null = follow app light/dark theme */
@@ -154,7 +154,7 @@ export function applyChartAppearanceTemplate(
 ): ChartAppearanceConfig {
   return {
     ...CHART_APPEARANCE_TEMPLATES[templateId].config,
-    seriesStyle: normalizeChartSeriesStyle(current.seriesStyle),
+    seriesStyle: normalizeSeriesStyle(current.seriesStyle),
     showGrid: current.showGrid ?? true,
     textScale: normalizeUiTextScale(current.textScale),
   };
@@ -244,7 +244,7 @@ export function loadChartAppearancePrefs(): ChartAppearanceConfig {
     const parsed = JSON.parse(raw) as Partial<ChartAppearanceConfig>;
     const normalized: ChartAppearanceConfig = {
       template: "default",
-      seriesStyle: normalizeChartSeriesStyle(parsed.seriesStyle),
+      seriesStyle: normalizeSeriesStyle(parsed.seriesStyle),
       showGrid: typeof parsed.showGrid === "boolean" ? parsed.showGrid : true,
       textScale: normalizeUiTextScale(parsed.textScale),
       background: normalizeHexColor(parsed.background),

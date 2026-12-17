@@ -13,7 +13,7 @@ import {
   isMatchingSymbol,
   detectBrokerOffsetHours,
 } from "./trade-overlays";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 
 // ── Minimal browser env polyfill (Map-backed localStorage) ────────────────
@@ -53,7 +53,7 @@ import { afterEach } from "bun:test";
 
 // Mock candles: 5-minute bars starting at 2025-02-26 12:00:00 UTC (1740571200)
 const baseTime = 1740571200; // 2025-02-26T12:00:00Z
-const mockCandles: TradingCandle[] = [
+const mockCandles: Candle[] = [
   { time: baseTime, open: 2900, high: 2910, low: 2895, close: 2905 },
   { time: baseTime + 300, open: 2905, high: 2920, low: 2900, close: 2915 },
   { time: baseTime + 600, open: 2915, high: 2925, low: 2910, close: 2920 },
@@ -633,7 +633,7 @@ describe("buildTradeOverlays - Closed History Trades", () => {
     const ss = String(nowD.getUTCSeconds()).padStart(2, "0");
     const brokerTimeStr = `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
 
-    const liveCandles: TradingCandle[] = [
+    const liveCandles: Candle[] = [
       { time: nowSec - 1800, open: 4000, high: 4010, low: 3995, close: 4005 },
       { time: nowSec - 600, open: 4005, high: 4020, low: 4000, close: 4010 },
       { time: nowSec, open: 4010, high: 4015, low: 4005, close: 4012 },
@@ -659,7 +659,7 @@ describe("buildTradeOverlays - Closed History Trades", () => {
 
   it("detectBrokerOffsetHours matches Gold with adaptive 3.0 pts price tolerance", () => {
     const baseTimeSec = 1761825600; // Thursday 12:00 UTC
-    const candles: TradingCandle[] = [
+    const candles: Candle[] = [
       {
         time: baseTimeSec,
         open: 2700,
@@ -697,7 +697,7 @@ describe("buildTradeOverlays - Closed History Trades", () => {
 
   it("buildTradeOverlays uses explicit brokerOffsetHours parameter without heuristic guessing", () => {
     const baseTimeSec = 1761825600;
-    const candles: TradingCandle[] = [
+    const candles: Candle[] = [
       {
         time: baseTimeSec,
         open: 2700,
@@ -737,7 +737,7 @@ describe("buildTradeOverlays - Closed History Trades", () => {
     const baseTimeSec = 1761825600;
     // Candle at baseTimeSec has price 3965
     // Candle at baseTimeSec + 3600 has price 3900
-    const candles: TradingCandle[] = [
+    const candles: Candle[] = [
       {
         time: baseTimeSec,
         open: 3964,
@@ -845,7 +845,7 @@ describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {
 
 describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
   const baseTime = 1710000000;
-  const mockCandles: TradingCandle[] = [
+  const mockCandles: Candle[] = [
     { time: baseTime, open: 2900, high: 2920, low: 2895, close: 2910 },
     { time: baseTime + 60, open: 2910, high: 2925, low: 2905, close: 2918 },
   ];
@@ -1004,7 +1004,7 @@ describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
 describe("buildTradeOverlays - Timeframe Consistency", () => {
   it("extends open position ray right when position opened in the latest candle (e.g. H1/H4/D1)", () => {
     const h4Start = Math.floor(Date.now() / 1000) - 3 * 3600;
-    const h4Candles: TradingCandle[] = [
+    const h4Candles: Candle[] = [
       { time: h4Start - 8 * 3600, open: 2900, high: 2910, low: 2895, close: 2905 },
       { time: h4Start - 4 * 3600, open: 2905, high: 2915, low: 2900, close: 2910 },
       { time: h4Start, open: 2910, high: 2925, low: 2908, close: 2920 },
@@ -1042,7 +1042,7 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
   it("matches MT5 server timestamps >1 hour inside current H4/D1 candle using candle span", () => {
     // H4 candles ending at a recent bar [08:00..12:00 UTC]
     const bar2Start = Math.floor(Date.now() / 14400_000) * 14400 - 14400;
-    const h4Candles: TradingCandle[] = [
+    const h4Candles: Candle[] = [
       { time: bar2Start - 2 * 14400, open: 2900, high: 2910, low: 2890, close: 2905 },
       { time: bar2Start - 14400, open: 2905, high: 2930, low: 2900, close: 2925 },
       { time: bar2Start, open: 2925, high: 2950, low: 2920, close: 2945 },
@@ -1061,7 +1061,7 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
   it("estimates candle span robustly even when candles[0] and candles[1] cross a weekend gap", () => {
     const friBar = 1763154000; // Friday bar
     const monBar = friBar + 48 * 3600; // 48h weekend gap between bar 0 and bar 1
-    const m15Candles: TradingCandle[] = [
+    const m15Candles: Candle[] = [
       { time: friBar, open: 2900, high: 2905, low: 2895, close: 2902 },
       { time: monBar, open: 2903, high: 2910, low: 2900, close: 2908 },
       { time: monBar + 900, open: 2908, high: 2915, low: 2905, close: 2912 },
@@ -1075,7 +1075,7 @@ describe("buildTradeOverlays - Timeframe Consistency", () => {
 
   it("appends optional strategyTags to detailed segment and marker labels", () => {
     const baseTime = 1710000000;
-    const mockCandles: TradingCandle[] = [
+    const mockCandles: Candle[] = [
       { time: baseTime, open: 2900, high: 2920, low: 2895, close: 2910 },
       { time: baseTime + 60, open: 2910, high: 2925, low: 2905, close: 2918 },
     ];

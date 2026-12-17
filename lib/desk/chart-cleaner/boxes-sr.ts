@@ -1,4 +1,4 @@
-import type { TradingBox } from "@/lib/charts/types";
+import type { BoxOverlay } from "@/lib/charts/types";
 import { toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
 import {
   computeSupportResistance,
@@ -14,7 +14,7 @@ import {
 import type { BoxBuildContext } from "./types";
 import { computePriceProximity } from "./proximity-and-pivots";
 
-export function appendSrBoxes(boxes: TradingBox[], ctx: BoxBuildContext): void {
+export function appendSrBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): void {
   const {
     options,
     isDark,

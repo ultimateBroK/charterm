@@ -1,6 +1,6 @@
 import type {
-  TradingCandle,
-  TradingLevel,
+  Candle,
+  PriceLevel,
 } from "@/lib/charts/types";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { IndicatorParams } from "@/lib/desk/indicator-params";
@@ -32,7 +32,7 @@ export type CleanLevelsOptions = {
  * - Multi-Timeframe Pivots: P (#FB8C00), R1-R5 (#0077FF), S1-S5 (#FF1100)
  * - ProTrade Risk/Reward Lines: Entry, SL, TP1, TP2, TP3
  */
-export function buildCleanLevels(_options: CleanLevelsOptions): TradingLevel[] {
+export function buildCleanLevels(_options: CleanLevelsOptions): PriceLevel[] {
   // HTF Key Levels are rendered as Right Ray segments in buildCleanSegments (no full-screen horizontal lines)
   return [];
 }
@@ -116,7 +116,7 @@ export type CleanBoxesOptions = {
   srData?: DeskSeriesIndicators["sr"] | null;
   pivot?: CleanPivotData | null;
   indicators: IndicatorVisibility;
-  candles?: TradingCandle[];
+  candles?: Candle[];
   currentPrice?: number;
   atrValue?: number;
   symbol?: string;
@@ -160,7 +160,7 @@ export type CleanMarkersOptions = {
 export type CleanLinesOptions = {
   suite?: DeskIndicatorSuite;
   indicators: IndicatorVisibility;
-  candles?: TradingCandle[];
+  candles?: Candle[];
   isDark?: boolean;
   indicatorParams?: IndicatorParams;
 };
@@ -169,7 +169,7 @@ export type CleanSegmentsOptions = {
   suite?: DeskIndicatorSuite;
   pivot?: CleanPivotData | null;
   indicators?: IndicatorVisibility;
-  candles?: TradingCandle[];
+  candles?: Candle[];
   currentPrice?: number;
   atrValue?: number;
   decimals?: number;
@@ -189,7 +189,7 @@ export type CleanSegmentsOptions = {
 export type CleanPolylinesOptions = {
   swings?: unknown;
   indicators?: IndicatorVisibility;
-  candles?: TradingCandle[];
+  candles?: Candle[];
 };
 
 
@@ -207,7 +207,7 @@ export type CleanBandsOptions = {
 export type BoxBuildContext = {
   options: CleanBoxesOptions;
   isDark: boolean;
-  lastCandle: TradingCandle | undefined;
+  lastCandle: Candle | undefined;
   barStepSec: number;
   currentChartTime: number;
   proxScale: ProximityScale | null;

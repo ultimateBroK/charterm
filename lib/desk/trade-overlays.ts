@@ -1,8 +1,8 @@
 import type {
-  TradingCandle,
-  TradingLevel,
-  TradingMarker,
-  TradingSegment,
+  Candle,
+  PriceLevel,
+  MarkerOverlay,
+  SegmentOverlay,
 } from "@/lib/charts/types";
 import type { Mt5Position, Mt5HistoryTrade, Mt5PendingOrder } from "@/lib/mt5/types";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
@@ -70,9 +70,9 @@ export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
 };
 
 export type TradeOverlayResult = {
-  levels: TradingLevel[];
-  markers: TradingMarker[];
-  segments: TradingSegment[];
+  levels: PriceLevel[];
+  markers: MarkerOverlay[];
+  segments: SegmentOverlay[];
   openPositionsCount: number;
   pendingOrdersCount: number;
   historyTradesCount: number;
@@ -83,7 +83,7 @@ export type BuildTradeOverlaysParams = {
   pendingOrders?: Mt5PendingOrder[];
   history?: Mt5HistoryTrade[];
   symbol: string;
-  candles?: TradingCandle[];
+  candles?: Candle[];
   config?: Partial<TradeOverlayConfig>;
   decimals?: number;
   isVi?: boolean;
@@ -204,7 +204,7 @@ export function saveTradeOverlayPrefs(prefs: Partial<TradeOverlayConfig>): void 
  * Estimate the bar duration (seconds) using median positive delta across up to 30 bars,
  * avoiding distortion from weekend or market-holiday gaps on candles[0..1].
  */
-export function estimateCandleSpanSec(candles: TradingCandle[]): number {
+export function estimateCandleSpanSec(candles: Candle[]): number {
   if (!candles || candles.length < 2) return 60;
   const deltas: number[] = [];
   const limit = Math.min(candles.length, 32);
@@ -228,7 +228,7 @@ export function estimateCandleSpanSec(candles: TradingCandle[]): number {
 export function detectBrokerOffsetHours(
   positions: Mt5Position[] = [],
   history: Mt5HistoryTrade[] = [],
-  candles: TradingCandle[] = [],
+  candles: Candle[] = [],
   symbol?: string,
   preferredOffset?: number
 ): number {
@@ -361,7 +361,7 @@ export function detectBrokerOffsetHours(
  */
 export function parseMt5TimeToUtcMs(
   timeStr: string | number | undefined | null,
-  candles?: TradingCandle[],
+  candles?: Candle[],
   targetPrice?: number,
   brokerOffsetHours?: number,
   symbol?: string
@@ -478,7 +478,7 @@ export function parseMt5TimeToUtcMs(
 }
 
 export type MatchingCandleResult = {
-  candle: TradingCandle;
+  candle: Candle;
   index: number;
   isBeforeChart?: boolean;
   isAfterChart?: boolean;
@@ -490,7 +490,7 @@ export type MatchingCandleResult = {
  */
 export function findMatchingCandle(
   timeStr: string | number | undefined | null,
-  candles: TradingCandle[],
+  candles: Candle[],
   targetPrice?: number,
   brokerOffsetHours?: number,
   symbol?: string
@@ -557,7 +557,7 @@ export function findMatchingCandle(
  */
 export function findMatchingCandleTime(
   timeStr: string | number | undefined | null,
-  candles: TradingCandle[],
+  candles: Candle[],
   targetPrice?: number,
   brokerOffsetHours?: number,
   symbol?: string
@@ -693,9 +693,9 @@ export function buildTradeOverlays(
   const histLossLabelColor = isDark ? "#f43f5e" : "#b91c1c";
 
 
-  const levels: TradingLevel[] = [];
-  const markers: TradingMarker[] = [];
-  const segments: TradingSegment[] = [];
+  const levels: PriceLevel[] = [];
+  const markers: MarkerOverlay[] = [];
+  const segments: SegmentOverlay[] = [];
 
   // Filter positions, pending orders, and history for current symbol using robust normalization (handles .x, .m, etc.)
   const currentPositions = positions.filter((p) =>

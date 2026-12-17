@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import type { TradingSegment } from "@/lib/charts/types";
+import type { SegmentOverlay } from "@/lib/charts/types";
 import {
   applyAnalysisRailBudget,
   mergeConfluentAnalysisRays,
 } from "./level-confluence";
 
-function makeRay(overrides: Partial<TradingSegment> & { id: string; y1: number; label: string }): TradingSegment {
+function makeRay(overrides: Partial<SegmentOverlay> & { id: string; y1: number; label: string }): SegmentOverlay {
   return {
     t1: 1710000000,
     t2: 1710003600,
@@ -24,7 +24,7 @@ function makeRay(overrides: Partial<TradingSegment> & { id: string; y1: number; 
 
 describe("mergeConfluentAnalysisRays", () => {
   it("merges exact-price SSL and 2D Low into one confluent ray with combined label", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({
         id: "htf-d2Low",
         y1: 3426.57,
@@ -56,7 +56,7 @@ describe("mergeConfluentAnalysisRays", () => {
   });
 
   it("attaches compactLabel to singleton analysis rays in focus mode", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00" }),
       makeRay({ id: "htf-pdl", y1: 3580, label: "PDL 3580.00" }),
     ];
@@ -67,7 +67,7 @@ describe("mergeConfluentAnalysisRays", () => {
   });
 
   it("caps label to 2 tags + '+N' when 3+ sources converge and leaves live/position rays untouched", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "liq-eql-1", y1: 3426.57, label: "SSL EQL 3426.57", kind: "liquidity", proximity: 0.6 }),
       makeRay({ id: "htf-d2Low", y1: 3426.8, label: "2D Low 3426.80", proximity: 0.6 }),
       makeRay({ id: "pp-2026-11-28-S1", y1: 3427.1, label: "S1 3427.10", kind: "custom", proximity: 0.6 }),
@@ -102,7 +102,7 @@ describe("mergeConfluentAnalysisRays", () => {
   });
 
   it("deduplicates redundant source tags (e.g. 'BSL PDH' + 'PDH') cleanly", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "liq-pdh-1", y1: 3607.16, label: "BSL PDH 3607.16", kind: "liquidity", proximity: 0.85 }),
       makeRay({ id: "htf-pdh", y1: 3607.16, label: "PDH 3607.16", proximity: 0.85 }),
     ];
@@ -114,7 +114,7 @@ describe("mergeConfluentAnalysisRays", () => {
   });
 
   it("handles zero/NaN ATR safely via percentage fallback without merging distinct levels", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "htf-pdh", y1: 1.085, label: "PDH 1.08500" }),
       makeRay({ id: "htf-pdl", y1: 1.078, label: "PDL 1.07800" }),
       makeRay({ id: "htf-d2Low", y1: 1.07802, label: "2D Low 1.07802" }),
@@ -133,7 +133,7 @@ describe("mergeConfluentAnalysisRays", () => {
   });
 
   it("does not swallow single-letter Pivot 'P' when converging with PDH/PDL/PWH/PWL", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.9 }),
       makeRay({ id: "pp-2026-11-28-P", y1: 3710, label: "P 3710.00", kind: "custom", proximity: 0.9 }),
     ];
@@ -148,7 +148,7 @@ describe("mergeConfluentAnalysisRays", () => {
 describe("applyAnalysisRailBudget", () => {
   it("preserves all merged analysis rays so critical HTF/Liquidity levels are never dropped", () => {
     const currentPrice = 3650;
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "liq-bsl-1", y1: 3685, label: "BSL 3685.00", kind: "liquidity", proximity: 0.95 }),
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.8 }),
       makeRay({ id: "pp-cur-R1", y1: 3740, label: "R1 3740.00", kind: "custom", proximity: 0.65 }),
@@ -172,7 +172,7 @@ describe("applyAnalysisRailBudget", () => {
   });
 
   it("dims non-SL/TP-adjacent rays while keeping all rays visible when activePositionPrices are given", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "liq-bsl-1", y1: 3685, label: "BSL 3685.00", kind: "liquidity", proximity: 0.9, opacity: 0.8 }),
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00", proximity: 0.7, opacity: 0.78 }),
       makeRay({ id: "pp-cur-R1", y1: 3760, label: "R1 3760.00", kind: "custom", proximity: 0.5, opacity: 0.7 }),
@@ -196,7 +196,7 @@ describe("applyAnalysisRailBudget", () => {
   });
 
   it("is a no-op when currentPrice is missing/invalid", () => {
-    const segments: TradingSegment[] = [
+    const segments: SegmentOverlay[] = [
       makeRay({ id: "htf-pdh", y1: 3710, label: "PDH 3710.00" }),
       makeRay({ id: "htf-pwh", y1: 3900, label: "PWH 3900.00" }),
       makeRay({ id: "pp-cur-R1", y1: 3740, label: "R1 3740.00" }),

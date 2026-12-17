@@ -9,7 +9,7 @@ import {
   projectPriceRangeForHeight,
   type ChartLayoutGlideDetail,
 } from "./layout-glide";
-import { priceToScreenY } from "@/components/charts/aurora/spatial-math";
+import { priceToScreenY } from "@auroragl/core";
 
 describe("layout-glide coordinator", () => {
   it("no-ops safely when window is undefined (SSR)", () => {

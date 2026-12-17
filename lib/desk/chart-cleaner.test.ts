@@ -13,7 +13,7 @@ import {
 } from "./chart-cleaner";
 import { DEFAULT_INDICATOR_PARAMS } from "./indicator-params";
 import { PRESETS, type IndicatorVisibility } from "./indicator-profiles";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import type { DeskIndicatorSuite } from "./types";
 
 const OB_LIQ_VIS: IndicatorVisibility = { ...PRESETS.clean, ob: true, liq: true, breaks: true };
@@ -33,7 +33,7 @@ const LEGACY_SMC_ALL_VIS: IndicatorVisibility = {
   breaks: true,
 };
 
-const sampleCandles: TradingCandle[] = [
+const sampleCandles: Candle[] = [
   { time: 1710000000, open: 2150, high: 2160, low: 2145, close: 2155 },
   { time: 1710000060, open: 2155, high: 2165, low: 2150, close: 2160 },
   { time: 1710000120, open: 2160, high: 2170, low: 2158, close: 2168 },
@@ -419,7 +419,7 @@ describe("Chart Cleaner Suite", () => {
     it("renders market break boxes when breaks indicator is enabled with symbol", () => {
       const friSec = Math.floor(new Date("2026-03-20T12:00:00Z").getTime() / 1000);
       const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);
-      const weekendCandles: TradingCandle[] = [
+      const weekendCandles: Candle[] = [
         { time: friSec, open: 2150, high: 2160, low: 2140, close: 2155 },
         { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
       ];
@@ -452,7 +452,7 @@ describe("Chart Cleaner Suite", () => {
       const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);
 
       // Gold: Close 2150 -> Open 2155 (+5.0 USD = +50 pts)
-      const goldCandles: TradingCandle[] = [
+      const goldCandles: Candle[] = [
         { time: friSec, open: 2145, high: 2155, low: 2140, close: 2150 },
         { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
       ];
@@ -471,7 +471,7 @@ describe("Chart Cleaner Suite", () => {
       assert.match(goldBox.label ?? "", /Gap \+50 pts/);
 
       // EURUSD: Close 1.0800 -> Open 1.0825 (+25 pips)
-      const eurusdCandles: TradingCandle[] = [
+      const eurusdCandles: Candle[] = [
         { time: friSec, open: 1.0780, high: 1.0810, low: 1.0770, close: 1.0800 },
         { time: monSec, open: 1.0825, high: 1.0850, low: 1.0820, close: 1.0840 },
       ];
@@ -492,7 +492,7 @@ describe("Chart Cleaner Suite", () => {
     it("does not create New Week break boxes between adjacent intraday candles during weekend hours", () => {
       // Friday 2026-10-30: 10 consecutive 5M candles from 21:00 to 21:50 UTC (post-close DST overlap)
       const t2100Sec = Math.floor(new Date("2026-10-30T21:00:00Z").getTime() / 1000);
-      const consecutiveCandles: TradingCandle[] = [];
+      const consecutiveCandles: Candle[] = [];
       for (let i = 0; i < 10; i++) {
         consecutiveCandles.push({
           time: t2100Sec + i * 300,
@@ -521,7 +521,7 @@ describe("Chart Cleaner Suite", () => {
     it("respects timeframe awareness (omits on W1/MN1, cleans chip on D1)", () => {
       const friSec = Math.floor(new Date("2026-03-20T12:00:00Z").getTime() / 1000);
       const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);
-      const candles: TradingCandle[] = [
+      const candles: Candle[] = [
         { time: friSec, open: 2145, high: 2155, low: 2140, close: 2150 },
         { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
       ];
@@ -563,7 +563,7 @@ describe("Chart Cleaner Suite", () => {
 
     it("formats live halt box with localized label and reopen prefix based on locale setting", () => {
       // Mock candles where last candle was Friday before market close
-      const candles: TradingCandle[] = [
+      const candles: Candle[] = [
         { time: 1774000000, open: 2600, high: 2610, low: 2590, close: 2605 },
       ];
 
@@ -668,7 +668,7 @@ describe("Chart Cleaner Suite", () => {
       // 1. XAUUSD Gate across CME 17:00-18:00 NY daily maintenance break (2026-12-03 EST: 16:45 NY = 21:45 UTC, 18:00 NY = 23:00 UTC)
       const beforeDailyBreak = Math.floor(Date.parse("2026-12-03T21:45:00Z") / 1000);
       const afterDailyBreak = Math.floor(Date.parse("2026-12-03T23:00:00Z") / 1000);
-      const xauDailyCandles: TradingCandle[] = [
+      const xauDailyCandles: Candle[] = [
         { time: beforeDailyBreak - 900, open: 2640, high: 2645, low: 2638, close: 2642 },
         { time: beforeDailyBreak, open: 2642, high: 2646, low: 2640, close: 2644 },
         { time: afterDailyBreak, open: 2645, high: 2650, low: 2643, close: 2648 },
@@ -1093,7 +1093,7 @@ describe("Chart Cleaner Suite", () => {
       ],
     };
 
-    const goldCandles: TradingCandle[] = [
+    const goldCandles: Candle[] = [
       { time: 1709859200, open: 3995, high: 4005, low: 3990, close: 4002 },
       { time: 1709860100, open: 4002, high: 4008, low: 3998, close: 4001 },
     ];
@@ -1200,7 +1200,7 @@ describe("Chart Cleaner Suite", () => {
 
   describe("Proximity-Aware Indicator Highlighting & Dimming", () => {
     it("highlights OB/BB and HTF/Pivot levels near currentPrice while dimming distant ones", () => {
-      const goldRangeCandles: TradingCandle[] = [
+      const goldRangeCandles: Candle[] = [
         { time: 1710000000, open: 3720, high: 3745, low: 3715, close: 3733 },
         { time: 1710000300, open: 3733, high: 3742, low: 3722, close: 3735 },
       ];
@@ -1723,7 +1723,7 @@ describe("Chart Cleaner Suite", () => {
     });
 
     it("fits walk-forward ML probability on multi-bar OHLC series without saturating at 100%", () => {
-      const longCandles: TradingCandle[] = [];
+      const longCandles: Candle[] = [];
       const baseTime = 1710000000;
       for (let i = 0; i < 160; i++) {
         // Oscillating range between 3750 and 3780 with clear rejections and occasional chop
