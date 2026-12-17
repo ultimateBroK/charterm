@@ -213,6 +213,15 @@ export const en: Messages = {
   chart: {
     up: "Up",
     down: "Down",
+    loadingData: "Loading chart data…",
+    switchingChart: "Switching chart…",
+    vaultGateLabel: "MARKET GATE",
+    vaultReady: "Chart ready",
+    syncingData: "Syncing candles…",
+    loadingOlder: "Loading…",
+    noCandleData: "No candle data available.",
+    loadError: "Unable to load chart data",
+    retry: "Retry",
   },
   mt5Monitor: {
     title: "MT5 Account",

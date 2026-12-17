@@ -211,6 +211,15 @@ export type Messages = {
   chart: {
     up: string;
     down: string;
+    loadingData: string;
+    switchingChart: string;
+    vaultGateLabel: string;
+    vaultReady: string;
+    syncingData: string;
+    loadingOlder: string;
+    noCandleData: string;
+    loadError: string;
+    retry: string;
   };
   mt5Monitor: {
     title: string;

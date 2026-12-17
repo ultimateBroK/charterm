@@ -19,6 +19,7 @@ export type State<T> = {
   data: T | null;
   error: string | null;
   loading: boolean;
+  fetching?: boolean;
   refetch: () => void;
 };
 
@@ -117,6 +118,7 @@ export function useDeskFetch<T>(
     data: query.data ?? null,
     error: query.error ? query.error.message : null,
     loading: query.isLoading,
+    fetching: query.isFetching,
     refetch: () => {
       void query.refetch();
     },

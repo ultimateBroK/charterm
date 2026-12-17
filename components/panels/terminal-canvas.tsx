@@ -100,6 +100,13 @@ import { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timelin
 import { useTerminalIndicatorPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
 import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-position-hud";
 import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
+import {
+  TerminalChartDoorPortal,
+  TerminalChartEmptyState,
+  TerminalChartLoading,
+  TerminalChartSyncBadge,
+  type ChartDoorPhase,
+} from "./terminal-canvas/terminal-chart-loading";
 
 type BottomTab = BottomDockTab;
 
@@ -281,23 +288,64 @@ export function TerminalCanvas({
     [isDark, chartAppearance, activeTextScale],
   );
 
-  const handleSymbolChange = (newSymbol: string) => {
-    navigate({
-      to: ".",
-      search: (prev: any) => {
-        const next = {
-          ...prev,
-          symbol: newSymbol.toUpperCase(),
-          tf: timeframe,
-        };
-        delete next.timeframe;
-        return next;
-      },
-    });
-  };
+  const handleSymbolChange = useCallback(
+    (newSymbol: string) => {
+      navigate({
+        to: ".",
+        search: (prev: any) => {
+          const next = {
+            ...prev,
+            symbol: newSymbol.toUpperCase(),
+            tf: timeframe,
+          };
+          delete next.timeframe;
+          return next;
+        },
+      });
+    },
+    [navigate, timeframe],
+  );
 
   const handleOpenPositionsTabSetting = useCallback(() => {
     setActiveBottomTab("positions");
+  }, []);
+
+  const handleToggleMeasure = useCallback(() => {
+    setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
+  }, []);
+
+  const handleToggleDrawingToolbar = useCallback(() => {
+    handleChartDrawingToolbarOpenChange(!chartDrawingToolbarOpen);
+  }, [chartDrawingToolbarOpen, handleChartDrawingToolbarOpenChange]);
+
+  const handleOpenIndicatorSettings = useCallback(() => {
+    setChartSettingsTab("indicators");
+    setChartSettingsOpen(true);
+  }, []);
+
+  const handleOpenAppearanceSettings = useCallback(() => {
+    setChartSettingsTab("appearance");
+    setChartSettingsOpen(true);
+  }, []);
+
+  const handleOpenOverlaySettings = useCallback(() => {
+    setChartSettingsTab("overlays");
+    setChartSettingsOpen(true);
+  }, []);
+
+  const handleOpenFeedSettings = useCallback(() => {
+    setChartSettingsTab("feed");
+    setChartSettingsOpen(true);
+  }, []);
+
+  const handleOpenCommandPalette = useCallback(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
+    );
+  }, []);
+
+  const handleTogglePositionHud = useCallback(() => {
+    setIsPositionHudExpanded((v) => !v);
   }, []);
 
   const deskFullscreen = useDeskChartFullscreen();
@@ -383,7 +431,10 @@ export function TerminalCanvas({
 
   const {
     candles: streamCandles,
+    chartError,
     chartLoading,
+    chartFetching,
+    refetchSeries,
     seriesData,
     liveCandle,
     isLiveConnected,
@@ -395,6 +446,26 @@ export function TerminalCanvas({
     handleLoadOlderCandles,
     isLoadingOlder,
   } = useTerminalStreamData({ symbol, timeframe, dataSource, locale: isVi ? "vi" : "en" });
+
+  const streamSwitchKey = `${symbol}:${timeframe}:${dataSource}`;
+  const prevStreamSwitchKeyRef = useRef(streamSwitchKey);
+  const [pendingSwitchKey, setPendingSwitchKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (prevStreamSwitchKeyRef.current !== streamSwitchKey) {
+      prevStreamSwitchKeyRef.current = streamSwitchKey;
+      setPendingSwitchKey(streamSwitchKey);
+    }
+  }, [streamSwitchKey]);
+
+  useEffect(() => {
+    if (pendingSwitchKey === streamSwitchKey && !chartFetching) {
+      setPendingSwitchKey(null);
+    }
+  }, [pendingSwitchKey, streamSwitchKey, chartFetching]);
+
+  const isSwitchSyncing =
+    pendingSwitchKey === streamSwitchKey && chartFetching && streamCandles.length > 0;
   const refreshIntervalMs =
     timeframe === "m5"
       ? 180_000
@@ -409,6 +480,12 @@ export function TerminalCanvas({
     timeframe,
   });
   const startBarReplay = barReplay.startReplay;
+  const stopBarReplay = barReplay.stopReplay;
+  const isReplayActive = barReplay.isReplayActive;
+  const handleToggleReplay = useCallback(() => {
+    if (isReplayActive) stopBarReplay();
+    else startBarReplay();
+  }, [isReplayActive, startBarReplay, stopBarReplay]);
   const handleReplayFromTime = useCallback(
     (_timeSec: number, barIndex: number) => {
       startBarReplay(barIndex);
@@ -644,11 +721,149 @@ export function TerminalCanvas({
   });
 
   const showChartPositionHud =
+    candles.length > 0 &&
     tradeOverlayConfig.showPositionHud &&
     (!tradeOverlayConfig.showPositions ||
       tradeOverlayConfig.entryStyle === "none" ||
       tradeOverlayConfig.density === "detailed") &&
     currentSymbolPositions.length > 0;
+
+  type ReadyChartSnapshot = {
+    key: string;
+    symbol: string;
+    timeframe: string;
+    candles: typeof candles;
+    decimals: number;
+    suite: typeof effectiveSuite;
+    trendSignalsIndicator: typeof trendSignalsIndicator;
+    overlays: typeof effectiveChartOverlays;
+    countdownTarget: typeof chartCountdownTarget;
+  };
+  const lastReadyChartRef = useRef<ReadyChartSnapshot | null>(null);
+  const [doorPhase, setDoorPhase] = useState<ChartDoorPhase>("idle");
+  const [lastDoorSignal, setLastDoorSignal] = useState<string>("empty");
+  const doorTimerRef = useRef<number | null>(null);
+  const doorClosedAtRef = useRef<number | null>(null);
+  const doorFromSymbolRef = useRef<string | null>(null);
+
+  const settleDoorPortal = useCallback(() => {
+    if (doorTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(doorTimerRef.current);
+      doorTimerRef.current = null;
+    }
+    doorClosedAtRef.current = null;
+    setDoorPhase("idle");
+  }, []);
+
+  const prevReadySymbol = lastReadyChartRef.current?.symbol ?? null;
+
+  if (candles.length > 0) {
+    lastReadyChartRef.current = {
+      key: streamSwitchKey,
+      symbol,
+      timeframe,
+      candles,
+      decimals,
+      suite: effectiveSuite ?? seriesData?.indicators?.suite,
+      trendSignalsIndicator,
+      overlays: effectiveChartOverlays,
+      countdownTarget: chartCountdownTarget,
+    };
+  }
+
+  const isSwitchingUncached =
+    candles.length === 0 && chartLoading && lastReadyChartRef.current !== null;
+  const displayChart: ReadyChartSnapshot | null =
+    candles.length > 0
+      ? lastReadyChartRef.current
+      : isSwitchingUncached
+        ? lastReadyChartRef.current
+        : null;
+
+  const targetDoorSignal = isSwitchingUncached
+    ? `closed:${streamSwitchKey}`
+    : candles.length > 0
+      ? `ready:${streamSwitchKey}`
+      : "empty";
+
+  const [pendingOpenAfterClose, setPendingOpenAfterClose] = useState(false);
+
+  if (targetDoorSignal !== lastDoorSignal) {
+    setLastDoorSignal(targetDoorSignal);
+    if (targetDoorSignal.startsWith("closed:")) {
+      doorClosedAtRef.current = Date.now();
+      doorFromSymbolRef.current = prevReadySymbol;
+      setPendingOpenAfterClose(false);
+      setDoorPhase("closed");
+    } else if (targetDoorSignal.startsWith("ready:")) {
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        doorClosedAtRef.current = null;
+        doorFromSymbolRef.current = null;
+        setPendingOpenAfterClose(false);
+        setDoorPhase("idle");
+      } else if (doorPhase === "closed") {
+        setPendingOpenAfterClose(true);
+      } else if (prevReadySymbol === null) {
+        // Initial entry: hold doors shut while WebGL2 paints first frame, then open
+        doorClosedAtRef.current = null;
+        doorFromSymbolRef.current = null;
+        setPendingOpenAfterClose(true);
+        setDoorPhase("hold");
+      } else {
+        // Cached switch: close doors smoothly while new chart paints, then open
+        doorClosedAtRef.current = Date.now();
+        doorFromSymbolRef.current = prevReadySymbol;
+        setPendingOpenAfterClose(true);
+        setDoorPhase("closed");
+      }
+    } else {
+      doorClosedAtRef.current = null;
+      doorFromSymbolRef.current = null;
+      setPendingOpenAfterClose(false);
+      setDoorPhase("idle");
+    }
+  }
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (doorTimerRef.current !== null) {
+      window.clearTimeout(doorTimerRef.current);
+      doorTimerRef.current = null;
+    }
+    let raf1: number | null = null;
+
+    if (pendingOpenAfterClose && (doorPhase === "closed" || doorPhase === "hold")) {
+      const MIN_DOOR_CLOSED_MS = 160;
+      const elapsed =
+        doorPhase === "hold"
+          ? MIN_DOOR_CLOSED_MS
+          : doorClosedAtRef.current != null
+            ? Date.now() - doorClosedAtRef.current
+            : MIN_DOOR_CLOSED_MS;
+      const waitMs = Math.max(0, MIN_DOOR_CLOSED_MS - elapsed);
+      doorTimerRef.current = window.setTimeout(() => {
+        doorTimerRef.current = null;
+        // Wait 1 animation frame after candles commit so WebGL2 + HUDs finish painting before opening
+        raf1 = window.requestAnimationFrame(() => {
+          doorClosedAtRef.current = null;
+          setPendingOpenAfterClose(false);
+          setDoorPhase("opening");
+        });
+      }, waitMs);
+    } else if (doorPhase === "opening") {
+      doorTimerRef.current = window.setTimeout(settleDoorPortal, 540);
+    }
+    return () => {
+      if (doorTimerRef.current !== null) {
+        window.clearTimeout(doorTimerRef.current);
+        doorTimerRef.current = null;
+      }
+      if (raf1 !== null) window.cancelAnimationFrame(raf1);
+    };
+  }, [doorPhase, pendingOpenAfterClose, streamSwitchKey, settleDoorPortal]);
 
   return (
     <div
@@ -704,17 +919,13 @@ export function TerminalCanvas({
                 chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
                 chartBackground={resolvedAuroraTheme.background}
                 measureActive={chartActiveDrawingTool === "measure"}
-                onToggleMeasure={() =>
-                  setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
-                }
+                onToggleMeasure={handleToggleMeasure}
                 drawingOpen={chartDrawingToolbarOpen}
                 drawingActive={
                   chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure"
                 }
                 drawingCount={chartDrawingCount}
-                onToggleDrawing={() =>
-                  handleChartDrawingToolbarOpenChange(!chartDrawingToolbarOpen)
-                }
+                onToggleDrawing={handleToggleDrawingToolbar}
                 hideDrawActionsOnNarrow={true}
                 expanded={isChartFullscreen}
                 onToggleExpand={toggleChartFullscreen}
@@ -754,11 +965,7 @@ export function TerminalCanvas({
                       }
                       decimals={decimals}
                       onSelect={handleSymbolChange}
-                      onOpenCommandPalette={() => {
-                        window.dispatchEvent(
-                          new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
-                        );
-                      }}
+                      onOpenCommandPalette={handleOpenCommandPalette}
                     />
                     <ChartMarketStatusBadge
                       symbol={symbol}
@@ -794,10 +1001,7 @@ export function TerminalCanvas({
                       <Button
                         variant="outline"
                         size="xs"
-                        onClick={() => {
-                          setChartSettingsTab("indicators");
-                          setChartSettingsOpen(true);
-                        }}
+                        onClick={handleOpenIndicatorSettings}
                         className={`gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border-border/75 bg-background/60 font-mono text-xs touch-manipulation`}
                         title={isVi ? "Chỉ báo trên biểu đồ" : "Chart Indicators"}
                         aria-label={isVi ? "Chỉ báo" : "Indicators"}
@@ -830,24 +1034,14 @@ export function TerminalCanvas({
                     seriesStyle={activeSeriesStyle}
                     onSeriesStyleChange={handleSeriesStyleChange}
                     activeIndicatorCount={activeIndicatorCount}
-                    onOpenAdvancedSettings={() => {
-                      setChartSettingsTab("indicators");
-                      setChartSettingsOpen(true);
-                    }}
+                    onOpenAdvancedSettings={handleOpenIndicatorSettings}
                     chartActiveDrawingTool={chartActiveDrawingTool}
-                    onToggleMeasure={() =>
-                      setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"))
-                    }
+                    onToggleMeasure={handleToggleMeasure}
                     chartDrawingToolbarOpen={chartDrawingToolbarOpen}
-                    onToggleDrawingToolbar={() =>
-                      handleChartDrawingToolbarOpenChange(!chartDrawingToolbarOpen)
-                    }
+                    onToggleDrawingToolbar={handleToggleDrawingToolbar}
                     chartDrawingCount={chartDrawingCount}
                     isReplayActive={barReplay.isReplayActive}
-                    onToggleReplay={() => {
-                      if (barReplay.isReplayActive) barReplay.stopReplay();
-                      else barReplay.startReplay();
-                    }}
+                    onToggleReplay={handleToggleReplay}
                   />
                 }
                 extraActionsSlot={
@@ -858,10 +1052,7 @@ export function TerminalCanvas({
                           ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
                           : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
                       }
-                      onClick={() => {
-                        setChartSettingsTab("feed");
-                        setChartSettingsOpen(true);
-                      }}
+                      onClick={handleOpenFeedSettings}
                       className="border border-transparent"
                     >
                       <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
@@ -874,10 +1065,7 @@ export function TerminalCanvas({
                           : "Vela Bar Replay: Step through historical candles without lookahead bias"
                       }
                       aria-pressed={barReplay.isReplayActive}
-                      onClick={() => {
-                        if (barReplay.isReplayActive) barReplay.stopReplay();
-                        else barReplay.startReplay();
-                      }}
+                      onClick={handleToggleReplay}
                       className={cn(
                         "hidden @[700px]/toolbar:inline-flex border border-transparent",
                         barReplay.isReplayActive &&
@@ -967,18 +1155,21 @@ export function TerminalCanvas({
                     isTrackingPropr={isTrackingPropr}
                     locale={locale}
                     isPositionHudExpanded={isPositionHudExpanded}
-                    onToggleExpanded={() => setIsPositionHudExpanded((v) => !v)}
+                    onToggleExpanded={handleTogglePositionHud}
                     onOpenPositionsTab={handleOpenPositionsTab}
                   />
                 )}
 
-                {candles.length > 0 ? (
-                  <>
+                {displayChart ? (
+                  <div
+                    data-slot="terminal-chart-scene"
+                    className="relative flex flex-1 min-h-0 flex-col"
+                  >
                     <AuroraChart
-                      candles={candles}
+                      candles={displayChart.candles}
                       chartStyle={activeSeriesStyle}
-                      symbol={symbol}
-                      timeframe={timeframe}
+                      symbol={displayChart.symbol}
+                      timeframe={displayChart.timeframe}
                       enableDrawingTools={true}
                       hideFloatingDrawingTriggers={true}
                       drawingToolbarOpen={chartDrawingToolbarOpen}
@@ -986,35 +1177,32 @@ export function TerminalCanvas({
                       activeDrawingTool={chartActiveDrawingTool}
                       onActiveDrawingToolChange={setChartActiveDrawingTool}
                       onDrawingCountChange={setChartDrawingCount}
-                      lines={effectiveChartOverlays.lines}
-                      boxes={effectiveChartOverlays.boxes}
-                      segments={effectiveChartOverlays.segments}
-                      polylines={effectiveChartOverlays.polylines}
-                      levels={effectiveChartOverlays.levels}
-                      bands={effectiveChartOverlays.bands}
-                      markers={effectiveChartOverlays.markers}
-                      marks={effectiveChartOverlays.marks}
+                      lines={displayChart.overlays.lines}
+                      boxes={displayChart.overlays.boxes}
+                      segments={displayChart.overlays.segments}
+                      polylines={displayChart.overlays.polylines}
+                      levels={displayChart.overlays.levels}
+                      bands={displayChart.overlays.bands}
+                      markers={displayChart.overlays.markers}
+                      marks={displayChart.overlays.marks}
                       fitContainerHeight={true}
-                      decimals={decimals}
+                      decimals={displayChart.decimals}
                       visibleBars={chartVisibleBars}
                       className="h-full w-full"
                       extraRightBars={chartExtraRightBars}
-                      countdownTarget={chartCountdownTarget}
+                      countdownTarget={displayChart.countdownTarget}
                       onLoadOlderCandles={handleLoadOlderCandles}
                       isLoadingOlder={isLoadingOlder}
                       onReplayFromTime={handleReplayFromTime}
                       isDark={resolvedAuroraTheme.isDark}
                       theme={resolvedAuroraTheme}
                       showGrid={chartAppearance.showGrid}
-                      onOpenChartSettings={() => {
-                        setChartSettingsTab("appearance");
-                        setChartSettingsOpen(true);
-                      }}
+                      onOpenChartSettings={handleOpenAppearanceSettings}
                     />
                     <PerformanceHud
-                      suite={effectiveSuite ?? seriesData?.indicators?.suite}
+                      suite={displayChart.suite}
                       showMtfDash={effectiveIndicators.mtf_dash}
-                      currentTimeframe={timeframe}
+                      currentTimeframe={displayChart.timeframe}
                       onSelectTimeframe={handleTimeframeChange}
                       chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
                       topOffset={showChartPositionHud}
@@ -1024,7 +1212,7 @@ export function TerminalCanvas({
 
                     <TrendSignalsHud
                       visible={Boolean(effectiveIndicators.trend_signals)}
-                      indicator={trendSignalsIndicator}
+                      indicator={displayChart.trendSignalsIndicator}
                       params={indicatorParams.trend_signals}
                       isVi={isVi}
                       topOffset={showChartPositionHud}
@@ -1044,11 +1232,30 @@ export function TerminalCanvas({
                         "transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                         chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",
                       )}
-                      onOpenFullSettings={() => {
-                        setChartSettingsTab("indicators");
-                        setChartSettingsOpen(true);
-                      }}
+                      onOpenFullSettings={handleOpenIndicatorSettings}
                     />
+
+                    {doorPhase !== "idle" && (
+                      <TerminalChartDoorPortal
+                        key={streamSwitchKey}
+                        phase={doorPhase}
+                        fromSymbol={
+                          doorPhase === "closed" || doorPhase === "hold"
+                            ? doorFromSymbolRef.current
+                            : undefined
+                        }
+                        toSymbol={symbol}
+                        timeframe={timeframe}
+                        onOpenEnd={settleDoorPortal}
+                      />
+                    )}
+
+                    {doorPhase === "idle" && isSwitchSyncing && (
+                      <TerminalChartSyncBadge
+                        symbol={symbol}
+                        timeframe={timeframe}
+                      />
+                    )}
 
                     {barReplay.isReplayActive && (
                       <ReplayToolbar
@@ -1056,11 +1263,15 @@ export function TerminalCanvas({
                         className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
                       />
                     )}
-                  </>
-                ) : (
-                  <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
-                    {chartLoading ? "Đang tải dữ liệu biểu đồ..." : "Chưa có dữ liệu nến."}
                   </div>
+                ) : chartLoading ? (
+                  <TerminalChartLoading symbol={symbol} timeframe={timeframe} />
+                ) : (
+                  <TerminalChartEmptyState
+                    symbol={symbol}
+                    error={chartError}
+                    onRetry={refetchSeries}
+                  />
                 )}
               </DeskChartFrame>
             </div>
@@ -1110,10 +1321,7 @@ export function TerminalCanvas({
               filteredNewsEvents={filteredNewsEvents}
               tradeOverlayConfig={tradeOverlayConfig}
               onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
-              onOpenOverlaySettings={() => {
-                setChartSettingsTab("overlays");
-                setChartSettingsOpen(true);
-              }}
+              onOpenOverlaySettings={handleOpenOverlaySettings}
               onSelectSymbol={handleSymbolChange}
             />
           </div>

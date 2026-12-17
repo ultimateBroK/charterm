@@ -214,6 +214,15 @@ export const vi: Messages = {
   chart: {
     up: "Tăng",
     down: "Giảm",
+    loadingData: "Đang tải dữ liệu biểu đồ…",
+    switchingChart: "Đang chuyển biểu đồ…",
+    vaultGateLabel: "CỔNG THỊ TRƯỜNG",
+    vaultReady: "Biểu đồ đã sẵn sàng",
+    syncingData: "Đang đồng bộ nến…",
+    loadingOlder: "Đang tải…",
+    noCandleData: "Chưa có dữ liệu nến.",
+    loadError: "Không thể tải dữ liệu biểu đồ",
+    retry: "Thử lại",
   },
   mt5Monitor: {
     title: "Tài khoản MT5",

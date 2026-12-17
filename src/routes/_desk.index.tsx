@@ -6,6 +6,7 @@ import {
   INITIAL_SERIES_LIMIT,
 } from "@/lib/desk/defaults";
 import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
+import { loadLabSettings } from "@/lib/lab-settings";
 
 export const Route = createFileRoute("/_desk/")({
   loaderDeps: ({ search }: { search: Record<string, unknown> }) => {
@@ -23,9 +24,10 @@ export const Route = createFileRoute("/_desk/")({
   },
   loader: async ({ context: { queryClient }, deps }) => {
     if (typeof window === "undefined") return;
-    const url = `/api/desk/series?symbol=${encodeURIComponent(deps.symbol)}&timeframe=${encodeURIComponent(deps.timeframe)}&source=${DEFAULT_FOREX_DATA_SOURCE}&limit=${INITIAL_SERIES_LIMIT}`;
-    await queryClient
-      .query({
+    const source = loadLabSettings().dataSource || DEFAULT_FOREX_DATA_SOURCE;
+    const url = `/api/desk/series?symbol=${encodeURIComponent(deps.symbol)}&timeframe=${encodeURIComponent(deps.timeframe)}&source=${source}&limit=${INITIAL_SERIES_LIMIT}`;
+    void queryClient
+      .prefetchQuery({
         queryKey: [url],
         queryFn: async () => {
           const res = await fetch(url);

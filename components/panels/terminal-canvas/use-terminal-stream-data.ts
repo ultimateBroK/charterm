@@ -346,7 +346,9 @@ export function useTerminalStreamData({
   const seriesUrl = `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}&source=${dataSource}&limit=${INITIAL_SERIES_LIMIT}`;
   const {
     data: seriesData,
+    error: chartError,
     loading: chartLoading,
+    fetching: chartFetching = false,
     refetch: refetchSeries,
   } = useDeskFetch<DeskSeriesResponse>(
     seriesUrl,
@@ -655,7 +657,9 @@ export function useTerminalStreamData({
 
   return {
     candles,
+    chartError,
     chartLoading,
+    chartFetching,
     refetchSeries,
     seriesData,
     liveCandle,
