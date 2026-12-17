@@ -146,9 +146,9 @@ export function SystemHealthPageContent({
   const ramPct = health?.memory.usedPct ?? 0;
   const diskPct = peakDisk?.usedPct ?? 0;
 
-  const cpuTone = health ? healthToneForPct(cpuPct) : "success";
-  const ramTone = health ? healthToneForPct(ramPct) : "success";
-  const diskTone = peakDisk ? healthToneForPct(diskPct, 80, 92) : "success";
+  const cpuTone = health ? healthToneForPct(cpuPct, 75, 90) : "success";
+  const ramTone = health ? healthToneForPct(ramPct, 80, 92) : "success";
+  const diskTone = peakDisk ? healthToneForPct(diskPct, 85, 93) : "success";
   const fpsHealthy = fps >= 45 && (apiLatencyMs ?? 0) < 300;
 
   const statusMeta = statusBadgeMeta(health, loading, error, isVi);
@@ -279,24 +279,25 @@ export function SystemHealthPageContent({
                 ? "Kiểm tra các mục chi tiết bên dưới để xử lý tài nguyên đang vượt ngưỡng."
                 : "Review the active threshold advisories below to resolve resource pressure."}
           </Alert.Description>
-          <Alert.Details
-            label={
-              isVi
-                ? `Chi tiết chẩn đoán (${alerts.length + (error ? 1 : 0)})`
-                : `View diagnostics (${alerts.length + (error ? 1 : 0)})`
-            }
-            defaultOpen
-          >
-            {error ? <Alert.Item>{error}</Alert.Item> : null}
-            {alerts.map((item) => (
-              <Alert.Item key={item.code}>
-                <span className="font-medium text-foreground">
-                  {isVi ? item.titleVi : item.titleEn}
-                </span>
-                {` — ${isVi ? item.detailVi : item.detailEn}`}
-              </Alert.Item>
-            ))}
-          </Alert.Details>
+          {alerts.length > 0 ? (
+            <Alert.Details
+              label={
+                isVi
+                  ? `Chi tiết chẩn đoán (${alerts.length})`
+                  : `View diagnostics (${alerts.length})`
+              }
+              defaultOpen
+            >
+              {alerts.map((item) => (
+                <Alert.Item key={item.code}>
+                  <span className="font-medium text-foreground">
+                    {isVi ? item.titleVi : item.titleEn}
+                  </span>
+                  {` — ${isVi ? item.detailVi : item.detailEn}`}
+                </Alert.Item>
+              ))}
+            </Alert.Details>
+          ) : null}
           <Alert.Actions>
             <Button
               variant="outline"
@@ -354,7 +355,7 @@ export function SystemHealthPageContent({
           <Kpi.Footer>
             <span className="truncate">
               {health
-                ? `${health.cpu.model} · Load ${health.cpu.loadAvg1m.toFixed(2)}`
+                ? `${health.cpu.model} · ${isVi ? "Tải" : "Load"} ${health.cpu.loadAvg1m.toFixed(2)}`
                 : isVi
                   ? "Đang chờ dữ liệu CPU"
                   : "Waiting for CPU telemetry"}
@@ -525,6 +526,7 @@ export function SystemHealthPageContent({
             device={device}
             history={history}
             loading={loading}
+            paused={pollIntervalMs === 0}
           />
         </Tabs.Content>
 

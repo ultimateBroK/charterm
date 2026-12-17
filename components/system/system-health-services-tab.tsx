@@ -80,8 +80,8 @@ export function SystemHealthServicesTab({
         id: "candleDb",
         name: "CandleDb",
         description: isVi
-          ? `${s.candleDb.totalCandles.toLocaleString()} nến lịch sử · ${s.candleDb.seriesCount} chuỗi dữ liệu`
-          : `${s.candleDb.totalCandles.toLocaleString()} historical candles · ${s.candleDb.seriesCount} series`,
+          ? `${s.candleDb.totalCandles.toLocaleString("vi-VN")} nến lịch sử · ${s.candleDb.seriesCount} chuỗi dữ liệu`
+          : `${s.candleDb.totalCandles.toLocaleString("en-US")} historical candles · ${s.candleDb.seriesCount} series`,
         badgeText: s.candleDb.ok
           ? isVi
             ? "Hoạt động"
@@ -194,7 +194,7 @@ export function SystemHealthServicesTab({
             ? "success"
             : s.julia.binaryReady
               ? "warning"
-              : "destructive",
+              : "secondary",
         dot: true,
         icon: CpuIcon,
       },

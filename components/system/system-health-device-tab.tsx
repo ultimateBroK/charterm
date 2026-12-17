@@ -16,11 +16,27 @@ import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
 import { useI18n } from "@/lib/i18n";
 import {
+  formatBatteryStatus,
   formatBytes,
   formatUptime,
   healthToneForPct,
 } from "@/lib/system/device-info";
 import type { DeviceSnapshot, SystemHealthResponse } from "@/lib/system/types";
+
+const POINTER_LABELS: Record<DeviceSnapshot["pointerType"], { vi: string; en: string }> = {
+  fine: { vi: "Chuột chính xác", en: "Mouse (Fine)" },
+  coarse: { vi: "Cảm ứng", en: "Touch" },
+  none: { vi: "Không", en: "None" },
+};
+
+const COLOR_SCHEME_LABELS: Record<
+  DeviceSnapshot["prefersColorScheme"],
+  { vi: string; en: string }
+> = {
+  dark: { vi: "Tối", en: "Dark" },
+  light: { vi: "Sáng", en: "Light" },
+  "no-preference": { vi: "Mặc định", en: "System" },
+};
 
 export interface SystemHealthDeviceTabProps {
   health: SystemHealthResponse | null;
@@ -96,7 +112,7 @@ export function SystemHealthDeviceTab({
               </Frame.Content>
               <Frame.Actions>
                 <Badge variant="outline" size="sm">
-                  {device.pointerType}
+                  {POINTER_LABELS[device.pointerType][isVi ? "vi" : "en"]}
                 </Badge>
               </Frame.Actions>
             </Frame.Row>
@@ -189,7 +205,9 @@ export function SystemHealthDeviceTab({
                 size="sm"
               >
                 {device.webgl2.supported
-                  ? "WebGL2 Ready"
+                  ? isVi
+                    ? "WebGL2 Sẵn sàng"
+                    : "WebGL2 Ready"
                   : isVi
                     ? "Không có WebGL2"
                     : "WebGL2 Unavailable"}
@@ -225,7 +243,7 @@ export function SystemHealthDeviceTab({
                   {isVi ? "Dải màu, Độ sâu & Giao diện" : "Color Gamut, Depth & Theme"}
                 </Frame.Title>
                 <Frame.Description>
-                  {`${device.colorGamut.toUpperCase()} · ${device.colorDepth}-bit · ${isVi ? "Chế độ ưa thích" : "Prefers"} ${device.prefersColorScheme}`}
+                  {`${device.colorGamut.toUpperCase()} · ${device.colorDepth}-bit · ${isVi ? "Chế độ ưa thích" : "Prefers"} ${COLOR_SCHEME_LABELS[device.prefersColorScheme][isVi ? "vi" : "en"]}`}
                 </Frame.Description>
               </Frame.Content>
               <Frame.Actions>
@@ -420,7 +438,7 @@ export function SystemHealthDeviceTab({
                 {device.battery
                   ? `${device.battery.levelPct}% · ${device.battery.charging ? (isVi ? "Đang sạc" : "Charging") : isVi ? "Đang xả" : "Discharging"}`
                   : hostBattery
-                    ? `${hostBattery.name} · ${hostBattery.capacityPct.toFixed(0)}% (${hostBattery.status})${hostBattery.powerWatts !== null ? ` · ${hostBattery.powerWatts.toFixed(1)} W` : ""}`
+                    ? `${hostBattery.name} · ${hostBattery.capacityPct.toFixed(0)}% (${formatBatteryStatus(hostBattery.status, isVi)})${hostBattery.powerWatts !== null ? ` · ${hostBattery.powerWatts.toFixed(1)} W` : ""}`
                     : isVi
                       ? "Nguồn điện trực tiếp (AC) hoặc trình duyệt ẩn Battery API"
                       : "AC powered or Battery Status API restricted"}

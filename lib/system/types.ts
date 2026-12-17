@@ -187,6 +187,7 @@ export interface DeviceSnapshot {
 }
 
 export interface HealthHistoryPoint {
+  collectedAt?: string;
   tsLabel: string;
   cpuPct: number;
   userPct: number;

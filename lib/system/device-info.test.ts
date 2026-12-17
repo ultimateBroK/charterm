@@ -2,15 +2,19 @@ import { afterEach, describe, expect, it, mock } from "bun:test";
 import {
   buildRadarProfile,
   collectSyncDeviceSnapshot,
+  formatBatteryStatus,
   formatBytes,
   formatUptime,
   healthToneForPct,
   probeAsyncDeviceCapabilities,
+  readViewportMetrics,
 } from "./device-info";
 import type { DeviceSnapshot, SystemHealthResponse } from "./types";
 
 const originalDocument = globalThis.document;
 const originalNavigator = globalThis.navigator;
+const originalWindow = globalThis.window;
+const originalScreen = globalThis.screen;
 
 afterEach(() => {
   Object.defineProperty(globalThis, "document", {
@@ -20,6 +24,16 @@ afterEach(() => {
   });
   Object.defineProperty(globalThis, "navigator", {
     value: originalNavigator,
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(globalThis, "window", {
+    value: originalWindow,
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(globalThis, "screen", {
+    value: originalScreen,
     configurable: true,
     writable: true,
   });
@@ -129,6 +143,31 @@ describe("lib/system/device-info", () => {
     expect(formatUptime(90060, "vi")).toBe("1ng 1g 1p");
     expect(formatUptime(null, "vi")).toBe("—");
     expect(formatUptime(-5, "en")).toBe("—");
+  });
+
+  it("localizes host battery status strings cleanly and reads viewport metrics", () => {
+    expect(formatBatteryStatus("Charging", true)).toBe("Đang sạc");
+    expect(formatBatteryStatus("Discharging", true)).toBe("Đang xả");
+    expect(formatBatteryStatus("Full", true)).toBe("Đầy pin");
+    expect(formatBatteryStatus("Not charging", true)).toBe("Không sạc");
+    expect(formatBatteryStatus("Charging", false)).toBe("Charging");
+    expect(formatBatteryStatus("Not charging", false)).toBe("Not charging");
+
+    Object.defineProperty(globalThis, "window", {
+      value: { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2 },
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(globalThis, "screen", {
+      value: { width: 2560, height: 1440, availWidth: 2560, availHeight: 1400 },
+      configurable: true,
+      writable: true,
+    });
+    expect(readViewportMetrics()).toEqual({
+      viewport: { width: 1440, height: 900 },
+      screen: { width: 2560, height: 1440, availWidth: 2560, availHeight: 1400 },
+      devicePixelRatio: 2,
+    });
   });
 
   it("maps utilization percentages to semantic PanelUI color roles", () => {

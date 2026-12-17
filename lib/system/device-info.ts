@@ -190,6 +190,35 @@ function detectColorScheme(): DeviceSnapshot["prefersColorScheme"] {
   return "no-preference";
 }
 
+/** Viewport, screen geometry, and device pixel ratio snapshot. */
+export interface ViewportMetrics {
+  viewport: DeviceSnapshot["viewport"];
+  screen: DeviceSnapshot["screen"];
+  devicePixelRatio: number;
+}
+
+/** Reads viewport, physical screen dimensions, and devicePixelRatio without probing GPU. */
+export function readViewportMetrics(): ViewportMetrics {
+  const win = typeof window !== "undefined" ? window : undefined;
+  const scr = typeof screen !== "undefined" ? screen : undefined;
+  return {
+    viewport: {
+      width: win && typeof win.innerWidth === "number" ? win.innerWidth : 0,
+      height: win && typeof win.innerHeight === "number" ? win.innerHeight : 0,
+    },
+    screen: {
+      width: scr && typeof scr.width === "number" ? scr.width : 0,
+      height: scr && typeof scr.height === "number" ? scr.height : 0,
+      availWidth: scr && typeof scr.availWidth === "number" ? scr.availWidth : 0,
+      availHeight: scr && typeof scr.availHeight === "number" ? scr.availHeight : 0,
+    },
+    devicePixelRatio:
+      win && typeof win.devicePixelRatio === "number" && Number.isFinite(win.devicePixelRatio)
+        ? win.devicePixelRatio
+        : 1,
+  };
+}
+
 /** Returns a deterministic SSR-safe baseline DeviceSnapshot before client hydration. */
 export function createEmptyDeviceSnapshot(): DeviceSnapshot {
   return {
@@ -276,22 +305,7 @@ export function collectSyncDeviceSnapshot(): DeviceSnapshot {
     timezone = "UTC";
   }
 
-  const viewport = {
-    width: win && typeof win.innerWidth === "number" ? win.innerWidth : 0,
-    height: win && typeof win.innerHeight === "number" ? win.innerHeight : 0,
-  };
-
-  const screenBox = {
-    width: scr && typeof scr.width === "number" ? scr.width : 0,
-    height: scr && typeof scr.height === "number" ? scr.height : 0,
-    availWidth: scr && typeof scr.availWidth === "number" ? scr.availWidth : 0,
-    availHeight: scr && typeof scr.availHeight === "number" ? scr.availHeight : 0,
-  };
-
-  const devicePixelRatio =
-    win && typeof win.devicePixelRatio === "number" && Number.isFinite(win.devicePixelRatio)
-      ? win.devicePixelRatio
-      : 1;
+  const { viewport, screen: screenBox, devicePixelRatio } = readViewportMetrics();
   const colorDepth =
     scr && typeof scr.colorDepth === "number" && Number.isFinite(scr.colorDepth)
       ? scr.colorDepth
@@ -433,6 +447,21 @@ export function formatUptime(seconds: number | null | undefined, locale: Locale)
   if (days === 0 && hours === 0 && secs > 0) parts.push(`${secs}${units.s}`);
 
   return parts.join(" ") || `0${units.s}`;
+}
+
+const BATTERY_STATUS_LABELS: Record<string, { vi: string; en: string }> = {
+  charging: { vi: "Đang sạc", en: "Charging" },
+  discharging: { vi: "Đang xả", en: "Discharging" },
+  full: { vi: "Đầy pin", en: "Full" },
+  "not charging": { vi: "Không sạc", en: "Not charging" },
+  unknown: { vi: "Không rõ", en: "Unknown" },
+};
+
+/** Localizes host battery status strings from sysfs/OS power telemetry. */
+export function formatBatteryStatus(status: string, isVi: boolean): string {
+  const entry = BATTERY_STATUS_LABELS[status.trim().toLowerCase()];
+  if (entry) return isVi ? entry.vi : entry.en;
+  return status;
 }
 
 /** Maps a utilization percentage to PanelUI semantic status colors. */

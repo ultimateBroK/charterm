@@ -8,7 +8,11 @@ import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
 import { Table } from "@/components/panelui/table";
 import { useI18n } from "@/lib/i18n";
-import { formatBytes, healthToneForPct } from "@/lib/system/device-info";
+import {
+  formatBatteryStatus,
+  formatBytes,
+  healthToneForPct,
+} from "@/lib/system/device-info";
 import type { SystemHealthResponse } from "@/lib/system/types";
 
 export interface SystemHealthHardwareTabProps {
@@ -33,7 +37,7 @@ export function SystemHealthHardwareTab({
     [health],
   );
 
-  const cpuTone = health ? healthToneForPct(health.cpu.breakdown.usagePct) : "info";
+  const cpuTone = health ? healthToneForPct(health.cpu.breakdown.usagePct, 75, 90) : "info";
 
   return (
     <div className="flex flex-col gap-4">
@@ -164,7 +168,7 @@ export function SystemHealthHardwareTab({
                       </Table.Cell>
                       <Table.Cell align="end">
                         <Badge
-                          variant={healthToneForPct(disk.usedPct, 80, 92)}
+                          variant={healthToneForPct(disk.usedPct, 85, 93)}
                           size="sm"
                         >
                           {`${disk.usedPct.toFixed(1)}%`}
@@ -320,7 +324,7 @@ export function SystemHealthHardwareTab({
                       </Table.Cell>
                       <Table.Cell align="end">
                         <Badge
-                          variant={healthToneForPct(sensor.tempC, 75, 90)}
+                          variant={healthToneForPct(sensor.tempC, 75, 85)}
                           size="sm"
                         >
                           {`${sensor.tempC.toFixed(1)}°C`}
@@ -332,7 +336,7 @@ export function SystemHealthHardwareTab({
                     <Table.Row key={bat.name}>
                       <Table.Cell className="font-medium">{bat.name}</Table.Cell>
                       <Table.Cell className="text-xs text-muted-foreground">
-                        {bat.status}
+                        {formatBatteryStatus(bat.status, isVi)}
                         {bat.powerWatts !== null ? ` · ${bat.powerWatts.toFixed(1)} W` : ""}
                       </Table.Cell>
                       <Table.Cell align="end">

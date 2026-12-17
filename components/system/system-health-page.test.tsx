@@ -1,18 +1,21 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
+import * as jsxRuntime from "react/jsx-runtime";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
 import { TooltipProvider } from "@/components/panelui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Button } from "@/components/panelui/button";
 import { CommandBar } from "@/components/shell/command-bar";
 import { NavAnchor } from "@/components/shell/nav-anchor";
 import { SettingsHeader } from "@/components/settings/settings-header";
@@ -244,7 +247,7 @@ describe("SystemHealthPage PanelUI compliance", () => {
     expect(servicesHtml).toContain("JuliaManager");
   });
 
-  it("handles null health, single-point history, and alert/error banners safely", () => {
+  it("handles null health, single-point history, paused state, and deduplicated alert/error banners safely", () => {
     const loadingHtml = renderPage("en", {
       health: null,
       history: [],
@@ -258,6 +261,30 @@ describe("SystemHealthPage PanelUI compliance", () => {
     });
     expect(singlePointHtml).toContain("charterm-workstation");
     expect(singlePointHtml).not.toContain("viewBox=\"0 0 100 40\"");
+    expect(singlePointHtml).toContain('aria-busy="true"');
+
+    const pausedSingleHtml = renderPage("vi", {
+      history: [mockHistory[0]!],
+      pollIntervalMs: 0,
+    });
+    expect(pausedSingleHtml).toContain("Đã tạm dừng lấy mẫu (1/2)");
+    expect(pausedSingleHtml).not.toContain('aria-busy="true"');
+    expect(pausedSingleHtml).not.toContain("animate-ping");
+
+    const pausedEnHtml = renderPage("en", {
+      history: [mockHistory[0]!],
+      pollIntervalMs: 0,
+    });
+    expect(pausedEnHtml).toContain("Polling paused (1/2)");
+    expect(pausedEnHtml).not.toContain('aria-busy="true"');
+
+    const errorOnlyHtml = renderPage("en", {
+      health: { ...mockHealth, alerts: [] },
+      error: "Connection refused",
+    });
+    expect(errorOnlyHtml).toContain("Connection refused");
+    expect(errorOnlyHtml.match(/Connection refused/g)?.length).toBe(1);
+    expect(errorOnlyHtml).not.toContain("View diagnostics");
 
     const alertHtml = renderPage("vi", {
       health: {
@@ -281,6 +308,61 @@ describe("SystemHealthPage PanelUI compliance", () => {
     expect(alertHtml).toContain("Tải CPU tăng cao");
     expect(alertHtml).toContain("Mức sử dụng duy trì trên 80%.");
     expect(alertHtml).toContain("Request timeout");
+    expect(alertHtml.match(/Request timeout/g)?.length).toBe(1);
+    expect(alertHtml).toContain("Chi tiết chẩn đoán (1)");
+  });
+
+  it("displays unclamped thermal readout, numeric RangeMeter.Scale endpoints, Rust thresholds, and complete vi translations", () => {
+    const hotHealth: SystemHealthResponse = {
+      ...mockHealth,
+      cpu: { ...mockHealth.cpu, breakdown: { ...mockHealth.cpu.breakdown, usagePct: 76 } },
+      memory: { ...mockHealth.memory, usedPct: 78 },
+      disks: [{ ...mockHealth.disks[0]!, usedPct: 83 }],
+      thermals: [{ label: "nvme-composite", zoneType: "acpitz", tempC: 112.4 }],
+      batteries: [{ name: "BAT0", status: "Charging", capacityPct: 88, powerWatts: 42.5 }],
+    };
+
+    const overviewHtml = renderPage("vi", { health: hotHealth, activeTab: "overview" });
+    expect(overviewHtml).toContain("Tải 1.42");
+    expect(overviewHtml).toContain("112.4°C");
+    expect(overviewHtml).toContain("<span>20°C</span><span>105°C</span>");
+    expect(overviewHtml).toContain("<span>0%</span><span>100%</span>");
+    expect(overviewHtml).toContain("32T");
+    expect(overviewHtml).toContain("nvme-composite");
+    // RAM at 78% (< 80% Rust threshold) must be success, Disk at 83% (< 85%) must be success
+    const ramCardBadge = overviewHtml.match(/Bộ nhớ RAM.*?data-slot="badge"[^>]*data-variant="([^"]+)"/)?.[1];
+    expect(ramCardBadge).toBe("success");
+    const diskKpiBadge = overviewHtml.match(/Ổ đĩa &amp; SQLite.*?data-slot="badge"[^>]*data-variant="([^"]+)"/)?.[1];
+    expect(diskKpiBadge).toBe("success");
+
+    const coldHtml = renderPage("en", {
+      health: {
+        ...hotHealth,
+        thermals: [{ label: "chilled-sensor", zoneType: "ambient", tempC: 14.5 }],
+      },
+      activeTab: "overview",
+    });
+    expect(coldHtml).toContain("14.5°C");
+
+    const deviceViHtml = renderPage("vi", { health: hotHealth, activeTab: "device" });
+    expect(deviceViHtml).toContain("WebGL2 Sẵn sàng");
+    expect(deviceViHtml).toContain("Chuột chính xác");
+    expect(deviceViHtml).toContain("Tối");
+    expect(deviceViHtml).toContain("Đang sạc");
+
+    const hardwareViHtml = renderPage("vi", { health: hotHealth, activeTab: "hardware" });
+    expect(hardwareViHtml).toContain("Đang sạc");
+    // Thermal at 112.4C >= 85C Rust threshold -> destructive
+    expect(hardwareViHtml).toContain('data-variant="destructive"');
+
+    const servicesViHtml = renderPage("vi", { health: hotHealth, activeTab: "services" });
+    expect(servicesViHtml).toContain("250.000 nến lịch sử");
+    // Optional JuliaManager not installed uses secondary instead of destructive
+    const juliaBadge = servicesViHtml.match(/JuliaManager.*?data-slot="badge"[^>]*data-variant="([^"]+)"/)?.[1];
+    expect(juliaBadge).toBe("secondary");
+
+    const servicesEnHtml = renderPage("en", { health: hotHealth, activeTab: "services" });
+    expect(servicesEnHtml).toContain("250,000 historical candles");
   });
 
   it("uses PanelUI components without hardcoded hex colors or Tailwind palette classes", () => {
@@ -356,30 +438,33 @@ describe("System route shell integration", () => {
     expect(settingsHeaderSrc).toContain("NavAnchor");
   });
 
-  it("composes and fires onClick when NavAnchor is rendered inside RouterProvider", async () => {
-    let clicked = 0;
-    let capturedProps: Record<string, any> | null = null;
-
-    function NavAnchorHarness() {
-      const navEl = NavAnchor({
-        to: "/system",
-        onClick: () => {
-          clicked += 1;
-        },
-        children: "System Health",
-      }) as React.ReactElement<any>;
-      const anchorEl =
-        typeof navEl.type === "function"
-          ? (navEl.type as (props: any) => React.ReactElement<any>)(navEl.props)
-          : navEl;
-      capturedProps = anchorEl.props;
-      return anchorEl;
-    }
+  it("composes and invokes onClick on real <Button render={<NavAnchor ... />} onClick={onClose} /> inside RouterProvider", async () => {
+    let closeCount = 0;
+    const onClose = () => {
+      closeCount += 1;
+    };
+    const capturedAnchors: Array<Record<string, any>> = [];
+    const origJsx = jsxRuntime.jsx;
+    const jsxSpy = spyOn(jsxRuntime, "jsx").mockImplementation(
+      (type: any, props: any, ...rest: any[]) => {
+        if (type === "a" && props?.href === "/system") {
+          capturedAnchors.push(props);
+        }
+        return origJsx(type, props, ...rest);
+      },
+    );
 
     const root = createRootRoute({
       component: () => (
         <I18nProvider locale="en">
-          <NavAnchorHarness />
+          <Button
+            render={<NavAnchor to="/system" />}
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+          >
+            System Health
+          </Button>
           <SettingsHeader
             settings={DEFAULT_LAB_SETTINGS}
             onChange={() => {}}
@@ -387,31 +472,72 @@ describe("System route shell integration", () => {
             searchQuery=""
             onSearchQueryChange={() => {}}
             onJumpToResult={() => {}}
-            onClose={() => {}}
+            onClose={onClose}
             isMobile={false}
           />
         </I18nProvider>
       ),
     });
+    const indexRoute = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      component: () => null,
+    });
+    const systemRoute = createRoute({
+      getParentRoute: () => root,
+      path: "/system",
+      component: () => null,
+    });
     const router = createRouter({
-      routeTree: root,
+      routeTree: root.addChildren([indexRoute, systemRoute]),
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
     await router.load();
-    const html = renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+
+    let html = "";
+    try {
+      html = renderToString(<RouterProvider router={router} />).replace(/<!--.*?-->/g, "");
+    } finally {
+      jsxSpy.mockRestore();
+    }
 
     expect(html).toContain('href="/system"');
-    expect(html).toContain("System Health");
-    expect(capturedProps).not.toBeNull();
-    expect(capturedProps!.href).toBe("/system");
-    expect(typeof capturedProps!.onClick).toBe("function");
+    expect(html).toContain('data-slot="button"');
+    expect(capturedAnchors.length).toBe(2);
 
-    capturedProps!.onClick({
+    const buttonAnchor = capturedAnchors[0]!;
+    expect(buttonAnchor.href).toBe("/system");
+    expect(buttonAnchor.role).toBe("button");
+    expect(buttonAnchor["data-slot"]).toBe("button");
+    expect(buttonAnchor.type).toBeUndefined();
+    expect(typeof buttonAnchor.onClick).toBe("function");
+
+    buttonAnchor.onClick({
+      button: 0,
+      metaKey: false,
+      altKey: false,
+      ctrlKey: false,
+      shiftKey: false,
       defaultPrevented: false,
       preventDefault() {
         this.defaultPrevented = true;
       },
     });
-    expect(clicked).toBe(1);
+    expect(closeCount).toBe(1);
+
+    // Also verify SettingsHeader's own Button+NavAnchor triggers onClose when clicked
+    const settingsHeaderAnchor = capturedAnchors[1]!;
+    settingsHeaderAnchor.onClick({
+      button: 0,
+      metaKey: false,
+      altKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    });
+    expect(closeCount).toBe(2);
   });
 });

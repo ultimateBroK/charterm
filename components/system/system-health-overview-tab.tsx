@@ -29,6 +29,7 @@ export interface SystemHealthOverviewTabProps {
   device: DeviceSnapshot;
   history: HealthHistoryPoint[];
   loading: boolean;
+  paused?: boolean;
 }
 
 function clampBetween(value: number, min: number, max: number): number {
@@ -48,6 +49,7 @@ export function SystemHealthOverviewTab({
   device,
   history,
   loading,
+  paused = false,
 }: SystemHealthOverviewTabProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -130,8 +132,8 @@ export function SystemHealthOverviewTab({
           </Frame.Title>
           <Frame.Description>
             {isVi
-              ? "Đọc theo thời gian thực với mốc cảnh báo 75% và nguy cấp 90%"
-              : "Real-time hardware readings mapped to 75% warning and 90% critical markers"}
+              ? "Đọc theo thời gian thực theo ngưỡng cảnh báo & nguy cấp của máy chủ"
+              : "Real-time hardware readings mapped to host warning & critical thresholds"}
           </Frame.Description>
           <Frame.Action>
             <Badge
@@ -150,8 +152,13 @@ export function SystemHealthOverviewTab({
         <Frame.Panel>
           <div className="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label>
-                {isVi ? "Tải CPU" : "CPU Load"}
+              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
+                <span>{isVi ? "Tải CPU" : "CPU Load"}</span>
+                {health ? (
+                  <span className="font-mono text-xs font-normal text-muted-foreground">
+                    {`${health.cpu.logicalCores}T`}
+                  </span>
+                ) : null}
               </RangeMeter.Label>
               <RangeMeter
                 min={0}
@@ -160,7 +167,7 @@ export function SystemHealthOverviewTab({
                 marker={75}
                 ticks={31}
                 size="compact"
-                color={health ? healthToneForPct(cpuPct) : "info"}
+                color={health ? healthToneForPct(cpuPct, 75, 90) : "info"}
                 formatValue={(v) => (health ? `${v.toFixed(1)}%` : "—")}
                 label={isVi ? "Mức tải CPU" : "CPU Load"}
                 valueText={
@@ -173,28 +180,26 @@ export function SystemHealthOverviewTab({
               >
                 <CpuIcon />
               </RangeMeter>
-              <RangeMeter.Scale
-                start="0%"
-                end={
-                  health
-                    ? `${health.cpu.logicalCores}T`
-                    : "100%"
-                }
-              />
+              <RangeMeter.Scale start="0%" end="100%" />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label>
-                {isVi ? "Bộ nhớ RAM" : "RAM Usage"}
+              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
+                <span>{isVi ? "Bộ nhớ RAM" : "RAM Usage"}</span>
+                {health ? (
+                  <span className="font-mono text-xs font-normal text-muted-foreground">
+                    {formatBytes(health.memory.totalBytes)}
+                  </span>
+                ) : null}
               </RangeMeter.Label>
               <RangeMeter
                 min={0}
                 max={100}
                 value={ramPct}
-                marker={75}
+                marker={80}
                 ticks={31}
                 size="compact"
-                color={health ? healthToneForPct(ramPct) : "info"}
+                color={health ? healthToneForPct(ramPct, 80, 92) : "info"}
                 formatValue={(v) => (health ? `${v.toFixed(1)}%` : "—")}
                 label={isVi ? "Mức sử dụng RAM" : "RAM Usage"}
                 valueText={
@@ -207,24 +212,26 @@ export function SystemHealthOverviewTab({
               >
                 <MemoryStickIcon />
               </RangeMeter>
-              <RangeMeter.Scale
-                start="0 B"
-                end={health ? formatBytes(health.memory.totalBytes) : "—"}
-              />
+              <RangeMeter.Scale start="0%" end="100%" />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label>
-                {isVi ? "Ổ đĩa cao nhất" : "Disk Peak"}
+              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
+                <span>{isVi ? "Ổ đĩa cao nhất" : "Disk Peak"}</span>
+                {peakDisk ? (
+                  <span className="truncate font-mono text-xs font-normal text-muted-foreground">
+                    {peakDisk.mountPoint}
+                  </span>
+                ) : null}
               </RangeMeter.Label>
               <RangeMeter
                 min={0}
                 max={100}
                 value={diskPeakPct}
-                marker={80}
+                marker={85}
                 ticks={31}
                 size="compact"
-                color={peakDisk ? healthToneForPct(diskPeakPct, 80, 92) : "info"}
+                color={peakDisk ? healthToneForPct(diskPeakPct, 85, 93) : "info"}
                 formatValue={(v) => (peakDisk ? `${v.toFixed(1)}%` : "—")}
                 label={isVi ? "Dung lượng ổ đĩa cao nhất" : "Peak Disk Usage"}
                 valueText={
@@ -237,15 +244,17 @@ export function SystemHealthOverviewTab({
               >
                 <HardDriveIcon />
               </RangeMeter>
-              <RangeMeter.Scale
-                start="0%"
-                end={peakDisk ? peakDisk.mountPoint : "100%"}
-              />
+              <RangeMeter.Scale start="0%" end="100%" />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <RangeMeter.Label>
-                {isVi ? "Nhiệt độ đỉnh" : "Thermal Peak"}
+              <RangeMeter.Label className="flex items-baseline justify-between gap-2">
+                <span>{isVi ? "Nhiệt độ đỉnh" : "Thermal Peak"}</span>
+                {peakThermal ? (
+                  <span className="truncate font-mono text-xs font-normal text-muted-foreground">
+                    {peakThermal.label}
+                  </span>
+                ) : null}
               </RangeMeter.Label>
               <RangeMeter
                 min={20}
@@ -254,8 +263,8 @@ export function SystemHealthOverviewTab({
                 marker={75}
                 ticks={31}
                 size="compact"
-                color={peakThermal ? healthToneForPct(thermalTempC, 75, 90) : "info"}
-                formatValue={(v) => (peakThermal ? `${v.toFixed(1)}°C` : "—")}
+                color={peakThermal ? healthToneForPct(thermalTempC, 75, 85) : "info"}
+                formatValue={() => (peakThermal ? `${thermalTempC.toFixed(1)}°C` : "—")}
                 label={isVi ? "Nhiệt độ cảm biến cao nhất" : "Peak Thermal Sensor"}
                 valueText={
                   peakThermal
@@ -267,10 +276,7 @@ export function SystemHealthOverviewTab({
               >
                 <ThermometerIcon />
               </RangeMeter>
-              <RangeMeter.Scale
-                start="20°C"
-                end={peakThermal ? peakThermal.label : "105°C"}
-              />
+              <RangeMeter.Scale start="20°C" end="105°C" />
             </div>
           </div>
         </Frame.Panel>
@@ -346,7 +352,25 @@ export function SystemHealthOverviewTab({
           <Card.Content>
             {history.length < 2 ? (
               <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
-                {loading || history.length === 1 ? (
+                {paused ? (
+                  <>
+                    <Badge variant="secondary">
+                      {isVi
+                        ? `Đã tạm dừng lấy mẫu (${history.length}/2)`
+                        : `Polling paused (${history.length}/2)`}
+                    </Badge>
+                    <p className="text-xs text-muted-foreground">
+                      {isVi
+                        ? "Bật lại chu kỳ lấy mẫu hoặc bấm Làm mới để thu thập thêm mẫu biểu đồ."
+                        : "Resume polling or press Refresh to collect another timeline sample."}
+                    </p>
+                    {history[0] ? (
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {`${history[0].tsLabel} — ${cpuSeriesLabels.userPct}: ${history[0].userPct.toFixed(1)}% · ${cpuSeriesLabels.systemPct}: ${history[0].systemPct.toFixed(1)}% · ${cpuSeriesLabels.iowaitPct}: ${history[0].iowaitPct.toFixed(1)}%`}
+                      </p>
+                    ) : null}
+                  </>
+                ) : loading || history.length === 1 ? (
                   <>
                     <Badge variant="info" dot="pulse">
                       {isVi
@@ -421,7 +445,7 @@ export function SystemHealthOverviewTab({
             </Card.Description>
             <Card.Action>
               <Badge
-                variant={health ? healthToneForPct(ramPct) : "secondary"}
+                variant={health ? healthToneForPct(ramPct, 80, 92) : "secondary"}
                 size="sm"
               >
                 {health ? `${ramPct.toFixed(1)}%` : "—"}
@@ -557,7 +581,7 @@ export function SystemHealthOverviewTab({
                     maxValue={100}
                     color={
                       health
-                        ? healthToneForPct(health.memory.swapPct, 60, 85)
+                        ? healthToneForPct(health.memory.swapPct, 70, 90)
                         : "muted"
                     }
                     size="sm"

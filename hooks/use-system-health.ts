@@ -1,11 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   collectSyncDeviceSnapshot,
   createEmptyDeviceSnapshot,
   probeAsyncDeviceCapabilities,
+  readViewportMetrics,
+  type ViewportMetrics,
 } from "@/lib/system/device-info";
 import type {
   DeviceSnapshot,
@@ -13,7 +15,8 @@ import type {
   SystemHealthResponse,
 } from "@/lib/system/types";
 
-const MAX_HISTORY_POINTS = 30;
+export const MAX_HISTORY_POINTS = 30;
+const RESIZE_DEBOUNCE_MS = 150;
 const HEALTH_QUERY_KEY = ["/api/system/health"] as const;
 
 export interface UseSystemHealthResult {
@@ -41,6 +44,154 @@ function formatHistoryTimestamp(iso: string): string {
   });
 }
 
+/** Builds a bounded-precision timeline sample from a SystemHealthResponse payload. */
+export function buildHistoryPoint(
+  health: SystemHealthResponse,
+  fps: number,
+  latencyMs: number,
+): HealthHistoryPoint {
+  return {
+    collectedAt: health.collectedAt,
+    tsLabel: formatHistoryTimestamp(health.collectedAt),
+    cpuPct: Number(health.cpu.breakdown.usagePct.toFixed(1)),
+    userPct: Number(health.cpu.breakdown.userPct.toFixed(1)),
+    systemPct: Number(health.cpu.breakdown.systemPct.toFixed(1)),
+    iowaitPct: Number(health.cpu.breakdown.iowaitPct.toFixed(1)),
+    ramPct: Number(health.memory.usedPct.toFixed(1)),
+    fps,
+    latencyMs,
+  };
+}
+
+/** Appends a timeline sample while deduplicating identical collectedAt values and capping buffer length. */
+export function appendHistoryPoint(
+  prev: HealthHistoryPoint[],
+  point: HealthHistoryPoint,
+  maxPoints = MAX_HISTORY_POINTS,
+): HealthHistoryPoint[] {
+  if (
+    point.collectedAt &&
+    prev.some((entry) => entry.collectedAt === point.collectedAt)
+  ) {
+    return prev;
+  }
+  const next = [...prev, point];
+  return next.length > maxPoints ? next.slice(next.length - maxPoints) : next;
+}
+
+/** Merges updated viewport/screen/DPR metrics into prev without touching WebGL2 or async fields. */
+export function mergeViewportMetrics(
+  prev: DeviceSnapshot,
+  metrics: ViewportMetrics,
+): DeviceSnapshot {
+  return {
+    ...prev,
+    viewport: metrics.viewport,
+    screen: metrics.screen,
+    devicePixelRatio: metrics.devicePixelRatio,
+  };
+}
+
+/** Merges async StorageManager, Battery, and JS Heap probes into prev without overwriting newer viewport metrics. */
+export function mergeAsyncCapabilities(
+  prev: DeviceSnapshot,
+  enriched: Pick<DeviceSnapshot, "storage" | "battery" | "jsHeap">,
+): DeviceSnapshot {
+  return {
+    ...prev,
+    storage: enriched.storage,
+    battery: enriched.battery,
+    jsHeap: enriched.jsHeap,
+  };
+}
+
+/** Returns polling interval in ms or false when polling is paused or document is hidden. */
+export function shouldPollHealth(
+  pollIntervalMs: number,
+  hidden = false,
+): number | false {
+  if (hidden || !Number.isFinite(pollIntervalMs) || pollIntervalMs <= 0) {
+    return false;
+  }
+  return pollIntervalMs;
+}
+
+export interface DeviceListenerTarget {
+  addEventListener: (
+    type: string,
+    listener: () => void,
+    options?: AddEventListenerOptions | boolean,
+  ) => void;
+  removeEventListener: (type: string, listener: () => void) => void;
+}
+
+export interface AttachDeviceListenersOptions {
+  target: DeviceListenerTarget;
+  asyncProbeSeqRef: { current: number };
+  setDevice: Dispatch<SetStateAction<DeviceSnapshot>>;
+  collectSync?: () => DeviceSnapshot;
+  readViewport?: () => ViewportMetrics;
+  probeAsync?: (current: DeviceSnapshot) => Promise<DeviceSnapshot>;
+  resizeDebounceMs?: number;
+}
+
+/** Attaches debounced resize + online/offline listeners with monotonic async probe guarding. */
+export function attachDeviceTelemetryListeners({
+  target,
+  asyncProbeSeqRef,
+  setDevice,
+  collectSync = collectSyncDeviceSnapshot,
+  readViewport = readViewportMetrics,
+  probeAsync = probeAsyncDeviceCapabilities,
+  resizeDebounceMs = RESIZE_DEBOUNCE_MS,
+}: AttachDeviceListenersOptions): () => void {
+  let cancelled = false;
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const refreshFullDevice = () => {
+    const seq = ++asyncProbeSeqRef.current;
+    const syncSnap = collectSync();
+    setDevice((prev) => ({
+      ...syncSnap,
+      storage: prev.storage,
+      battery: prev.battery,
+    }));
+    void probeAsync(syncSnap).then((enriched) => {
+      if (!cancelled && seq === asyncProbeSeqRef.current) {
+        setDevice((prev) => mergeAsyncCapabilities(prev, enriched));
+      }
+    });
+  };
+
+  const handleResize = () => {
+    if (resizeTimer !== null) {
+      clearTimeout(resizeTimer);
+    }
+    resizeTimer = setTimeout(() => {
+      resizeTimer = null;
+      if (cancelled) return;
+      const metrics = readViewport();
+      setDevice((prev) => mergeViewportMetrics(prev, metrics));
+    }, resizeDebounceMs);
+  };
+
+  refreshFullDevice();
+  target.addEventListener("resize", handleResize, { passive: true });
+  target.addEventListener("online", refreshFullDevice);
+  target.addEventListener("offline", refreshFullDevice);
+
+  return () => {
+    cancelled = true;
+    asyncProbeSeqRef.current += 1;
+    if (resizeTimer !== null) {
+      clearTimeout(resizeTimer);
+    }
+    target.removeEventListener("resize", handleResize);
+    target.removeEventListener("online", refreshFullDevice);
+    target.removeEventListener("offline", refreshFullDevice);
+  };
+}
+
 /** Polls /api/system/health, tracks 30 history samples, probes device APIs, and measures FPS. */
 export function useSystemHealth(pollIntervalMs: number): UseSystemHealthResult {
   const [device, setDevice] = useState<DeviceSnapshot>(createEmptyDeviceSnapshot);
@@ -49,10 +200,20 @@ export function useSystemHealth(pollIntervalMs: number): UseSystemHealthResult {
   const [frameTimeMs, setFrameTimeMs] = useState<number>(16.7);
   const [apiLatencyMs, setApiLatencyMs] = useState<number | null>(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [hidden, setHidden] = useState<boolean>(() =>
+    typeof document !== "undefined" ? Boolean(document.hidden) : false,
+  );
 
   const fpsRef = useRef<number>(60);
-  const latencyRef = useRef<number>(0);
   const lastCollectedAtRef = useRef<string | null>(null);
+  const asyncProbeSeqRef = useRef<number>(0);
+  const activeFetchSeqRef = useRef<number>(0);
+  const lastHandledFetchSeqRef = useRef<number>(0);
+  const pendingFetchMetaRef = useRef<{
+    seq: number;
+    collectedAt: string;
+    latencyMs: number;
+  } | null>(null);
 
   const query = useQuery<SystemHealthResponse, Error>({
     queryKey: HEALTH_QUERY_KEY,
@@ -78,89 +239,69 @@ export function useSystemHealth(pollIntervalMs: number): UseSystemHealthResult {
         typeof performance !== "undefined"
           ? Math.max(0, Math.round(performance.now() - start))
           : 0;
-      latencyRef.current = elapsed;
+      const seq = ++activeFetchSeqRef.current;
+      pendingFetchMetaRef.current = {
+        seq,
+        collectedAt: data.collectedAt,
+        latencyMs: elapsed,
+      };
       setApiLatencyMs(elapsed);
       setLastUpdatedAt(Date.now());
       return data;
     },
     staleTime: 0,
-    refetchInterval: pollIntervalMs > 0 ? pollIntervalMs : false,
+    refetchInterval: shouldPollHealth(pollIntervalMs, hidden),
     refetchIntervalInBackground: false,
   });
 
   const health = query.data ?? null;
+  const dataUpdatedAt = query.dataUpdatedAt;
 
   useEffect(() => {
-    if (!health || health.collectedAt === lastCollectedAtRef.current) {
+    if (!health || dataUpdatedAt === 0) {
       return;
     }
-    lastCollectedAtRef.current = health.collectedAt;
-
-    const point: HealthHistoryPoint = {
-      tsLabel: formatHistoryTimestamp(health.collectedAt),
-      cpuPct: Number(health.cpu.breakdown.usagePct.toFixed(1)),
-      userPct: Number(health.cpu.breakdown.userPct.toFixed(1)),
-      systemPct: Number(health.cpu.breakdown.systemPct.toFixed(1)),
-      iowaitPct: Number(health.cpu.breakdown.iowaitPct.toFixed(1)),
-      ramPct: Number(health.memory.usedPct.toFixed(1)),
-      fps: fpsRef.current,
-      latencyMs: latencyRef.current,
-    };
-
-    setHistory((prev) => {
-      const next = [...prev, point];
-      return next.length > MAX_HISTORY_POINTS
-        ? next.slice(next.length - MAX_HISTORY_POINTS)
-        : next;
-    });
-  }, [health]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    let cancelled = false;
-    const refreshDevice = () => {
-      const syncSnap = collectSyncDeviceSnapshot();
-      setDevice((prev) => ({
-        ...syncSnap,
-        storage: prev.storage,
-        battery: prev.battery,
-      }));
-      void probeAsyncDeviceCapabilities(syncSnap).then((enriched) => {
-        if (!cancelled) {
-          setDevice(enriched);
-        }
-      });
-    };
-
-    refreshDevice();
-    window.addEventListener("resize", refreshDevice, { passive: true });
-    window.addEventListener("online", refreshDevice);
-    window.addEventListener("offline", refreshDevice);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener("resize", refreshDevice);
-      window.removeEventListener("online", refreshDevice);
-      window.removeEventListener("offline", refreshDevice);
-    };
-  }, []);
-
-  useEffect(() => {
+    const pending = pendingFetchMetaRef.current;
     if (
-      typeof window === "undefined" ||
-      typeof document === "undefined" ||
-      typeof window.requestAnimationFrame !== "function"
+      !pending ||
+      pending.seq === lastHandledFetchSeqRef.current ||
+      pending.collectedAt !== health.collectedAt
     ) {
       return;
     }
 
+    lastHandledFetchSeqRef.current = pending.seq;
+
+    if (health.collectedAt === lastCollectedAtRef.current) {
+      return;
+    }
+    lastCollectedAtRef.current = health.collectedAt;
+
+    const point = buildHistoryPoint(health, fpsRef.current, pending.latencyMs);
+    setHistory((prev) => appendHistoryPoint(prev, point));
+  }, [health, dataUpdatedAt]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    return attachDeviceTelemetryListeners({
+      target: window,
+      asyncProbeSeqRef,
+      setDevice,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
+
+    const canAnimate = typeof window.requestAnimationFrame === "function";
     let rafId = 0;
     let frames = 0;
-    let windowStart = performance.now();
+    let windowStart = typeof performance !== "undefined" ? performance.now() : 0;
 
     const stopLoop = () => {
-      if (rafId !== 0) {
+      if (rafId !== 0 && typeof window.cancelAnimationFrame === "function") {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
@@ -188,20 +329,23 @@ export function useSystemHealth(pollIntervalMs: number): UseSystemHealthResult {
     };
 
     const startLoop = () => {
-      if (document.hidden || rafId !== 0) return;
+      if (!canAnimate || document.hidden || rafId !== 0) return;
       frames = 0;
-      windowStart = performance.now();
+      windowStart = typeof performance !== "undefined" ? performance.now() : 0;
       rafId = window.requestAnimationFrame(tick);
     };
 
     const handleVisibility = () => {
-      if (document.hidden) {
+      const nextHidden = Boolean(document.hidden);
+      setHidden(nextHidden);
+      if (nextHidden) {
         stopLoop();
       } else {
         startLoop();
       }
     };
 
+    setHidden(Boolean(document.hidden));
     startLoop();
     document.addEventListener("visibilitychange", handleVisibility);
 
@@ -213,7 +357,7 @@ export function useSystemHealth(pollIntervalMs: number): UseSystemHealthResult {
 
   const refetch = useCallback(() => {
     void query.refetch();
-  }, [query]);
+  }, [query.refetch]);
 
   return {
     health,
