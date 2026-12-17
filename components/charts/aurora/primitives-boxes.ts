@@ -243,13 +243,20 @@ export function renderBoxes(
   times: Float64Array,
   mainPlotHeight: number,
   pass: "all" | "fill" | "overlay" = "all",
-  options?: { reservePositionLane?: boolean; fastPass?: boolean; isDark?: boolean; textScale?: number },
+  options?: {
+    reservePositionLane?: boolean;
+    fastPass?: boolean;
+    isDark?: boolean;
+    textScale?: number;
+    leftInset?: number;
+  },
 ): void {
   if (!boxes || boxes.length === 0) return;
   const { plotWidth } = viewport.dimensions;
   const fastPass = Boolean(options?.fastPass);
   const isDark = options?.isDark !== false;
   const textScale = options?.textScale;
+  const minLeftX = 4 + Math.max(0, Math.round(options?.leftInset ?? 0));
   const barSpacing =
     plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
   const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
@@ -796,20 +803,22 @@ export function renderBoxes(
             const lvlX =
               b.kind === "dealing_range"
                 ? Math.max(xLeft + 8, Math.min(xRight, plotWidth) - lvlW - 6)
-                : Math.max(xLeft + 4, 4);
+                : Math.max(xLeft + 4, minLeftX);
             const lvlBadgeY = Math.max(
               4,
               Math.min(Math.max(4, mainPlotHeight - LABEL_HEIGHT - 14), lvlY - LABEL_HEIGHT - 1),
             );
-            submitFlatLabel(
-              ctx,
-              lvl.label,
-              lvlX,
-              lvlBadgeY,
-              b.kind === "dealing_range" ? LABEL_PRIORITY.dealingRange : LABEL_PRIORITY.fib,
-              lvlStyle,
-              { nudge: true, maxNudgePx: 18, gap: 4 },
-            );
+            if (lvlX + lvlW <= xRight) {
+              submitFlatLabel(
+                ctx,
+                lvl.label,
+                lvlX,
+                lvlBadgeY,
+                b.kind === "dealing_range" ? LABEL_PRIORITY.dealingRange : LABEL_PRIORITY.fib,
+                lvlStyle,
+                { nudge: true, maxNudgePx: 18, gap: 4 },
+              );
+            }
           }
         }
         ctx.restore();
@@ -840,11 +849,16 @@ export function renderBoxes(
             4,
             Math.min(Math.max(4, mainPlotHeight - LABEL_HEIGHT - 14), midY - LABEL_HEIGHT - 1),
           );
-          submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4), midLabelY, LABEL_PRIORITY.fib, {
+          const midLabelStyle = {
             color: isDark ? (b.midlineColor || borderColor) : (b.labelColor || borderColor),
             background: isDark ? null : "rgba(255, 255, 255, 0.88)",
             font: getScaledFont(10.5, 400, textScale),
-          });
+          };
+          const { w: midLabelW } = measureFlatLabel(ctx, b.midlineLabel, midLabelStyle);
+          const midLabelX = Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), minLeftX);
+          if (midLabelX + midLabelW <= xRight) {
+            submitFlatLabel(ctx, b.midlineLabel, midLabelX, midLabelY, LABEL_PRIORITY.fib, midLabelStyle);
+          }
         }
         ctx.restore();
       }
@@ -859,7 +873,7 @@ export function renderBoxes(
         const badgeX =
           b.labelAlign === "top-right"
             ? Math.max(xLeft + 4, visibleRight - labelW - 6)
-            : Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), 4);
+            : Math.max(xLeft + (isObOrBb && !isMitigated ? 7 : 4), minLeftX);
         const useBottom = b.labelAlign === "bottom-left" && boxHeight >= LABEL_HEIGHT * 2 + 4;
         const rawBadgeY = useBottom ? maxY - LABEL_HEIGHT - 2 : minY + 2;
         const badgeY = Math.max(4, Math.min(Math.max(4, mainPlotHeight - LABEL_HEIGHT - 14), rawBadgeY));

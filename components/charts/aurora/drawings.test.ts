@@ -1027,4 +1027,46 @@ describe("hideAllDrawings persistence", () => {
       }
     }
   });
+
+  it("supports extended_line, crossline, and rect primitives, hit-tests, and handle drags", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240, 1300]);
+    const drawings: ChartDrawing[] = [
+      { id: "ext1", type: "extended_line", t1: 1060, p1: 130, t2: 1180, p2: 150 },
+      { id: "cr1", type: "crossline", t1: 1120, p1: 160 },
+      { id: "rc1", type: "rect", t1: 1060, p1: 140, t2: 1240, p2: 120 },
+    ];
+    for (const d of drawings) {
+      expect(sanitizeDrawing(d)?.type).toBe(d.type);
+    }
+
+    const prims = drawingsToPrimitives(drawings, 2, true);
+    expect(prims.segments.some((s) => s.id === "udraw-ext1" && s.extend === "both")).toBe(true);
+    expect(prims.levels.some((l) => l.id === "udraw-cr1" && l.price === 160)).toBe(true);
+    expect(prims.segments.some((s) => s.id === "udraw-cr1" && s.kind === "vertical")).toBe(true);
+    expect(prims.boxes.some((b) => b.id === "udraw-rc1" && b.midline === false)).toBe(true);
+
+    // Extended line hits far beyond its anchor points
+    const slope = (150 - 130) / (1180 - 1060);
+    const priceAt1300 = 130 + slope * (1300 - 1060);
+    const xAt1300 = (5 / 10) * testViewport.dimensions.plotWidth;
+    const yAt1300 = priceToScreenY(priceAt1300, testViewport.priceRange, 474);
+    expect(hitTestDrawings(xAt1300, yAt1300, drawings, testViewport, times, 474)).toEqual({
+      drawingId: "ext1",
+      handle: "body",
+    });
+
+    // Crossline hits on horizontal or vertical leg and drags both time + price
+    const crY = priceToScreenY(160, testViewport.priceRange, 474);
+    expect(hitTestDrawings(650, crY, drawings, testViewport, times, 474)).toEqual({
+      drawingId: "cr1",
+      handle: "body",
+    });
+    const draggedCr = applyDrawingHandleDrag(drawings[1]!, "p1", 1180, 165);
+    expect(draggedCr.t1).toBe(1180);
+    expect(draggedCr.p1).toBe(165);
+
+    // Rect exposes 8 resize handles and diagonal resize cursor
+    expect(getDrawingHandlePositions(drawings[2]!, testViewport, times, 474).length).toBe(8);
+    expect(getDrawingHoverCursor({ drawingId: "rc1", handle: "p1" }, drawings)).toBe("nwse-resize");
+  });
 });

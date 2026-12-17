@@ -27,12 +27,15 @@ export type ChartDrawingTool =
   | "measure"
   | "trendline"
   | "ray"
+  | "extended_line"
   | "arrow"
   | "horizontal"
   | "horizontal_ray"
   | "vertical"
+  | "crossline"
   | "channel"
   | "fvg_box"
+  | "rect"
   | "fib_retracement"
   | "path"
   | "brush"
@@ -98,6 +101,7 @@ export function resolveDefaultDrawingColor(
     case "horizontal_ray":
       return isDark ? "#fbbf24" : "#d97706";
     case "vertical":
+    case "crossline":
       return isDark ? "#a855f7" : "#7c3aed";
     case "channel":
       return isDark ? "#38bdf8" : "#0284c7";
@@ -210,7 +214,7 @@ export interface DrawingHit {
 export interface DrawingDraftState {
   tool: Exclude<
     ChartDrawingTool,
-    "cursor" | "horizontal" | "horizontal_ray" | "vertical" | "text"
+    "cursor" | "horizontal" | "horizontal_ray" | "vertical" | "crossline" | "text"
   >;
   t1: number;
   p1: number;
@@ -317,12 +321,15 @@ const VALID_FONT_SIZES = new Set<DrawingFontSize>(["sm", "md", "lg"]);
 const VALID_DRAWING_TYPES = new Set<ChartDrawing["type"]>([
   "trendline",
   "ray",
+  "extended_line",
   "arrow",
   "horizontal",
   "horizontal_ray",
   "vertical",
+  "crossline",
   "channel",
   "fvg_box",
+  "rect",
   "fib_retracement",
   "path",
   "brush",
@@ -927,13 +934,47 @@ export function drawingsToPrimitives(
         label: d.label,
         labelPosition: "left",
       });
+    } else if (d.type === "crossline") {
+      const style = d.lineStyle ?? "solid";
+      const color = resolveDrawingDisplayColor(d.color, d.type, isDark);
+      const width = d.lineWidth ?? 1.5;
+      levels.push({
+        id: `udraw-${d.id}`,
+        price: d.p1,
+        title: d.label
+          ? `${d.label} · ${d.p1.toFixed(decimals)}`
+          : `Cross ${d.p1.toFixed(decimals)}`,
+        color,
+        dashed: style !== "solid",
+        lineWidth: width,
+        lineStyle: style,
+      });
+      segments.push({
+        id: `udraw-${d.id}`,
+        t1: d.t1,
+        y1: d.p1,
+        t2: d.t1,
+        y2: d.p1,
+        color,
+        lineWidth: width,
+        lineStyle: style,
+        extend: "none",
+        endpoint: "none",
+        kind: "vertical",
+        label: d.label,
+        labelPosition: "left",
+      });
     } else if (
-      (d.type === "trendline" || d.type === "ray" || d.type === "arrow") &&
+      (d.type === "trendline" ||
+        d.type === "ray" ||
+        d.type === "extended_line" ||
+        d.type === "arrow") &&
       d.t2 != null &&
       d.p2 != null
     ) {
-      const extendRight = d.type === "ray" || Boolean(d.extendRight);
-      const extendLeft = Boolean(d.extendLeft);
+      const extendRight =
+        d.type === "ray" || d.type === "extended_line" || Boolean(d.extendRight);
+      const extendLeft = d.type === "extended_line" || Boolean(d.extendLeft);
       const extend =
         extendLeft && extendRight
           ? "both"
@@ -996,13 +1037,14 @@ export function drawingsToPrimitives(
           fillColor: colorToRgba(baseColor, fillOpacity),
         },
       });
-    } else if (d.type === "fvg_box" && d.t2 != null && d.p2 != null) {
+    } else if ((d.type === "fvg_box" || d.type === "rect") && d.t2 != null && d.p2 != null) {
       const top = Math.max(d.p1, d.p2);
       const bottom = Math.min(d.p1, d.p2);
       const tStart = Math.min(d.t1, d.t2);
       const tEnd = Math.max(d.t1, d.t2);
       const baseColor = resolveDrawingDisplayColor(d.color, d.type, isDark);
-      const fillOpacity = d.fillOpacity ?? (isDark ? 0.14 : 0.11);
+      const isFvg = d.type === "fvg_box";
+      const fillOpacity = d.fillOpacity ?? (isDark ? (isFvg ? 0.14 : 0.12) : (isFvg ? 0.11 : 0.09));
       boxes.push({
         id: `udraw-${d.id}`,
         top,
@@ -1015,10 +1057,10 @@ export function drawingsToPrimitives(
         borderColor: baseColor,
         borderWidth: d.lineWidth ?? 1.25,
         borderStyle: d.lineStyle ?? "solid",
-        midline: d.showMidline !== false,
-        midlineLabel: "CE 50%",
-        glassStyle: true,
-        label: d.label || `Zone Δ ${(top - bottom).toFixed(decimals)}`,
+        midline: isFvg ? d.showMidline !== false : Boolean(d.showMidline),
+        midlineLabel: isFvg ? "CE 50%" : undefined,
+        glassStyle: isFvg,
+        label: isFvg ? d.label || `Zone Δ ${(top - bottom).toFixed(decimals)}` : d.label,
         kind: "custom",
       });
     } else if (d.type === "fib_retracement" && d.t2 != null && d.p2 != null) {
@@ -1230,7 +1272,7 @@ export function getDrawingHandlePositions(
     ];
   }
 
-  if (d.type === "horizontal_ray") {
+  if (d.type === "horizontal_ray" || d.type === "crossline") {
     return [
       {
         handle: "p1",
@@ -1325,7 +1367,7 @@ export function getDrawingHandlePositions(
           color: lockAccent ?? (isDark ? "#f43f5e" : "#e11d48"),
         },
       );
-    } else if (d.p2 != null && (d.type === "fvg_box" || d.type === "fib_retracement")) {
+    } else if (d.p2 != null && (d.type === "fvg_box" || d.type === "rect" || d.type === "fib_retracement")) {
       const y2 = priceToScreenY(d.p2, viewport.priceRange, plotHeight);
       const minX = Math.min(x1, x2);
       const maxX = Math.max(x1, x2);
@@ -1459,6 +1501,14 @@ export function hitTestDrawings(
       continue;
     }
 
+    if (d.type === "crossline") {
+      const x1 = logicalToScreenX(timeToLogical(d.t1, times), viewport.logicalRange, plotWidth);
+      if (Math.abs(screenY - y1) <= 6 || Math.abs(screenX - x1) <= 6) {
+        return { drawingId: d.id, handle: "body" };
+      }
+      continue;
+    }
+
     if (d.type === "channel" && d.t2 != null && d.p2 != null && d.p3 != null) {
       const x1 = logicalToScreenX(timeToLogical(d.t1, times), viewport.logicalRange, plotWidth);
       const x2 = logicalToScreenX(timeToLogical(d.t2, times), viewport.logicalRange, plotWidth);
@@ -1491,7 +1541,7 @@ export function hitTestDrawings(
       continue;
     }
 
-    if (d.type !== "trendline" && d.type !== "ray" && d.type !== "arrow") continue;
+    if (d.type !== "trendline" && d.type !== "ray" && d.type !== "extended_line" && d.type !== "arrow") continue;
     if (d.t2 == null || d.p2 == null) continue;
     const x1 = logicalToScreenX(timeToLogical(d.t1, times), viewport.logicalRange, plotWidth);
     const x2 = logicalToScreenX(timeToLogical(d.t2, times), viewport.logicalRange, plotWidth);
@@ -1504,8 +1554,8 @@ export function hitTestDrawings(
       y2,
       plotWidth,
       plotHeight,
-      Boolean(d.extendLeft),
-      d.type === "ray" || Boolean(d.extendRight),
+      d.type === "extended_line" || Boolean(d.extendLeft),
+      d.type === "ray" || d.type === "extended_line" || Boolean(d.extendRight),
     );
     if (pointToSegmentDistSq(screenX, screenY, sx1, sy1, sx2, sy2) <= 49) {
       return { drawingId: d.id, handle: "body" };
@@ -1518,6 +1568,7 @@ export function hitTestDrawings(
     if (d.visible === false) continue;
     if (
       d.type !== "fvg_box" &&
+      d.type !== "rect" &&
       d.type !== "fib_retracement" &&
       d.type !== "channel" &&
       d.type !== "position_long" &&
@@ -1559,7 +1610,7 @@ export function hitTestDrawings(
       continue;
     }
 
-    if (d.type === "fvg_box" || d.type === "fib_retracement") {
+    if (d.type === "fvg_box" || d.type === "rect" || d.type === "fib_retracement") {
       if (d.p2 == null) continue;
       const y2 = priceToScreenY(d.p2, viewport.priceRange, plotHeight);
       const minX = d.extendLeft ? 0 : Math.min(x1, x2);
@@ -1770,7 +1821,7 @@ export function getDrawingHoverCursor(
     return "ew-resize";
   }
   if (
-    (target.type === "fvg_box" || target.type === "fib_retracement") &&
+    (target.type === "fvg_box" || target.type === "rect" || target.type === "fib_retracement") &&
     target.t2 != null &&
     target.p2 != null &&
     (hit.handle === "p1" || hit.handle === "p2" || hit.handle === "p1x_p2y" || hit.handle === "p2x_p1y")
@@ -1779,7 +1830,7 @@ export function getDrawingHoverCursor(
     const isMainDiagHandle = hit.handle === "p1" || hit.handle === "p2";
     return isMainDiagHandle === mainDiagIsNwSe ? "nwse-resize" : "nesw-resize";
   }
-  if (hit.handle === "body" || target.type === "text") return "move";
+  if (hit.handle === "body" || target.type === "text" || target.type === "crossline") return "move";
   return "grab";
 }
 
@@ -2253,6 +2304,33 @@ function renderLiveDrawingGeometry(
     return;
   }
 
+  if (drawing.type === "crossline") {
+    const x1 = snap(logicalToScreenX(timeToLogical(drawing.t1, times), viewport.logicalRange, plotWidth));
+    if (!Number.isFinite(x1)) {
+      ctx.restore();
+      return;
+    }
+    const accent = resolveDrawingDisplayColor(drawing.color, drawing.type, isDark);
+    const snappedY = snap(y1);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = drawing.lineWidth ?? 1.5;
+    ctx.setLineDash(getDrawingLineDash(drawing.lineStyle));
+    ctx.beginPath();
+    ctx.moveTo(0, snappedY);
+    ctx.lineTo(plotWidth, snappedY);
+    ctx.moveTo(x1, 0);
+    ctx.lineTo(x1, plotHeight);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const labelText = drawing.label
+      ? `${drawing.label} · ${drawing.p1.toFixed(decimals)}`
+      : drawing.p1.toFixed(decimals);
+    drawCompactHudPill(ctx, labelText, plotWidth, snappedY, plotWidth, plotHeight, accent, theme, true);
+    ctx.restore();
+    return;
+  }
+
   if (drawing.t2 == null) {
     ctx.restore();
     return;
@@ -2349,7 +2427,12 @@ function renderLiveDrawingGeometry(
       accent,
       theme,
     );
-  } else if (drawing.type === "trendline" || drawing.type === "ray" || drawing.type === "arrow") {
+  } else if (
+    drawing.type === "trendline" ||
+    drawing.type === "ray" ||
+    drawing.type === "extended_line" ||
+    drawing.type === "arrow"
+  ) {
     const accent = resolveDrawingDisplayColor(drawing.color, drawing.type, isDark);
     const { sx1, sy1, sx2, sy2 } = resolveSegmentScreenEndpoints(
       x1,
@@ -2358,8 +2441,8 @@ function renderLiveDrawingGeometry(
       y2,
       plotWidth,
       plotHeight,
-      Boolean(drawing.extendLeft),
-      drawing.type === "ray" || Boolean(drawing.extendRight),
+      drawing.type === "extended_line" || Boolean(drawing.extendLeft),
+      drawing.type === "ray" || drawing.type === "extended_line" || Boolean(drawing.extendRight),
     );
     ctx.strokeStyle = accent;
     ctx.lineWidth = drawing.lineWidth ?? 1.75;
@@ -2391,22 +2474,24 @@ function renderLiveDrawingGeometry(
       theme,
       accent,
     );
-  } else if (drawing.type === "fvg_box") {
+  } else if (drawing.type === "fvg_box" || drawing.type === "rect") {
     const accent = resolveDrawingDisplayColor(drawing.color, drawing.type, isDark);
     const minX = drawing.extendLeft ? 0 : Math.min(x1, x2);
     const maxX = drawing.extendRight ? plotWidth : Math.max(x1, x2);
     const minY = Math.min(y1, y2);
     const w = Math.max(2, maxX - minX);
     const h = Math.abs(y2 - y1);
+    const isFvg = drawing.type === "fvg_box";
 
-    ctx.fillStyle = colorToRgba(accent, drawing.fillOpacity ?? (isDark ? 0.14 : 0.11));
+    ctx.fillStyle = colorToRgba(accent, drawing.fillOpacity ?? (isDark ? (isFvg ? 0.14 : 0.12) : (isFvg ? 0.11 : 0.09)));
     ctx.fillRect(minX, minY, w, h);
     ctx.strokeStyle = accent;
     ctx.lineWidth = drawing.lineWidth ?? 1.25;
     ctx.setLineDash(getDrawingLineDash(drawing.lineStyle));
     ctx.strokeRect(snap(minX), snap(minY), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
     ctx.setLineDash([]);
-    if (drawing.showMidline !== false && h >= 12) {
+    const showMid = isFvg ? drawing.showMidline !== false : Boolean(drawing.showMidline);
+    if (showMid && h >= 12) {
       const midY = snap(minY + h / 2);
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
@@ -2416,7 +2501,9 @@ function renderLiveDrawingGeometry(
       ctx.setLineDash([]);
     }
 
-    renderFvgReadout(ctx, drawing.p1, drawing.p2, x2, y2, plotWidth, plotHeight, decimals, theme, accent);
+    if (isFvg) {
+      renderFvgReadout(ctx, drawing.p1, drawing.p2, x2, y2, plotWidth, plotHeight, decimals, theme, accent);
+    }
   } else if (drawing.type === "fib_retracement") {
     const accent = resolveDrawingDisplayColor(drawing.color, drawing.type, isDark);
     renderFibPreview(
@@ -2676,7 +2763,12 @@ export function renderDrawingHud(
               draftAccent,
             );
           }
-        } else if (draft.tool === "trendline" || draft.tool === "ray" || draft.tool === "arrow") {
+        } else if (
+          draft.tool === "trendline" ||
+          draft.tool === "ray" ||
+          draft.tool === "extended_line" ||
+          draft.tool === "arrow"
+        ) {
           const { sx1, sy1, sx2, sy2 } = resolveSegmentScreenEndpoints(
             x1,
             y1,
@@ -2684,8 +2776,8 @@ export function renderDrawingHud(
             y2,
             plotWidth,
             plotHeight,
-            false,
-            draft.tool === "ray",
+            draft.tool === "extended_line",
+            draft.tool === "ray" || draft.tool === "extended_line",
           );
           ctx.strokeStyle = draftAccent;
           ctx.lineWidth = 1.75;
@@ -2716,17 +2808,18 @@ export function renderDrawingHud(
             theme,
             draftAccent,
           );
-        } else if (draft.tool === "fvg_box") {
+        } else if (draft.tool === "fvg_box" || draft.tool === "rect") {
           const minX = Math.min(x1, x2);
           const minY = Math.min(y1, y2);
           const w = Math.abs(x2 - x1);
           const h = Math.abs(y2 - y1);
-          ctx.fillStyle = colorToRgba(draftAccent, isDark ? 0.14 : 0.11);
+          const isFvg = draft.tool === "fvg_box";
+          ctx.fillStyle = colorToRgba(draftAccent, isDark ? (isFvg ? 0.14 : 0.12) : (isFvg ? 0.11 : 0.09));
           ctx.fillRect(minX, minY, w, h);
           ctx.strokeStyle = draftAccent;
           ctx.lineWidth = 1.25;
           ctx.strokeRect(snap(minX), snap(minY), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
-          if (h >= 12) {
+          if (isFvg && h >= 12) {
             const midY = snap(minY + h / 2);
             ctx.setLineDash([3, 3]);
             ctx.beginPath();
@@ -2735,7 +2828,9 @@ export function renderDrawingHud(
             ctx.stroke();
           }
           ctx.setLineDash([]);
-          renderFvgReadout(ctx, draft.p1, draft.p2, x2, y2, plotWidth, plotHeight, decimals, theme, draftAccent);
+          if (isFvg) {
+            renderFvgReadout(ctx, draft.p1, draft.p2, x2, y2, plotWidth, plotHeight, decimals, theme, draftAccent);
+          }
         } else if (draft.tool === "fib_retracement") {
           renderFibPreview(
             ctx,
@@ -2840,7 +2935,7 @@ export function applyDrawingHandleDrag(
   if (drawing.type === "horizontal") {
     return { ...drawing, p1: nextPrice };
   }
-  if (drawing.type === "horizontal_ray" || drawing.type === "text") {
+  if (drawing.type === "horizontal_ray" || drawing.type === "crossline" || drawing.type === "text") {
     return { ...drawing, t1: nextTime, p1: nextPrice };
   }
   if (drawing.type === "vertical") {
@@ -2895,7 +2990,7 @@ export function applyDrawingHandleDrag(
     return { ...drawing, t1: nextTime, p1: nextPrice };
   }
   if (
-    (drawing.type === "fvg_box" || drawing.type === "fib_retracement") &&
+    (drawing.type === "fvg_box" || drawing.type === "rect" || drawing.type === "fib_retracement") &&
     drawing.t2 != null &&
     drawing.p2 != null
   ) {

@@ -1,9 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   RotateCcwIcon,
   RotateCwIcon,
@@ -118,7 +115,6 @@ import {
   CHART_LAYOUT_GLIDE_END_EVENT,
   CHART_LAYOUT_GLIDE_EVENT,
   CHART_LAYOUT_GLIDE_PLAY_EVENT,
-  notifyChartLayoutGlide,
   projectPriceRangeForHeight,
   type ChartLayoutGlideDetail,
 } from "@/lib/terminal/layout-glide";
@@ -282,21 +278,6 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     },
     [drawingToolbarOpen, propDrawingToolbarOpen, onDrawingToolbarOpenChange],
   );
-
-  const prevDrawingRailOpenRef = useRef<boolean | null>(null);
-  useIsomorphicLayoutEffect(() => {
-    const prev = prevDrawingRailOpenRef.current;
-    prevDrawingRailOpenRef.current = drawingToolbarOpen;
-    if (prev === null || prev === drawingToolbarOpen) return;
-    if (!enableDrawingTools || typeof window === "undefined") return;
-    if (!window.matchMedia?.("(min-width: 640px)").matches) return;
-    notifyChartLayoutGlide({
-      axis: "x",
-      deltaPx: drawingToolbarOpen ? -46 : 46,
-      durationMs: 220,
-      mode: "resize-track",
-    });
-  }, [drawingToolbarOpen, enableDrawingTools]);
 
   const [internalActiveTool, setInternalActiveTool] = useState<ChartDrawingTool>("cursor");
   const activeTool = propActiveDrawingTool ?? internalActiveTool;
@@ -595,7 +576,9 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const scaleRendererRef = useRef<ScaleRenderer>(new ScaleRenderer());
   const hudControllerRef = useRef<HUDController | null>(null);
   const kinematicsRef = useRef<GestureKinematicsController | null>(null);
-  const candleAnimatorRef = useRef<CandleAnimator>(new CandleAnimator({ pulseDecayRate: 5.0 }));
+  const candleAnimatorRef = useRef<CandleAnimator>(
+    new CandleAnimator({ easeRate: 16.0, pulseDecayRate: 3.6 }),
+  );
   // Viewport dimensions & state
   const viewportRef = useRef<ViewportState | null>(null);
   const effectiveDprRef = useRef<number>(1);

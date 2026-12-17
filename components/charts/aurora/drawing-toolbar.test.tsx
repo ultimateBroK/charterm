@@ -181,16 +181,24 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(canvasSrc).toContain("sm:left-[54px]");
     expect(src).toContain("hud-glass-sheen");
     expect(src).toContain("w-[46px]");
+    expect(src).toContain("sm:absolute sm:inset-y-0 sm:left-0");
     expect(src).toContain("rounded-2xl");
+
+    const stateSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/aurora-chart-state.ts"),
+      "utf8",
+    );
+    expect(stateSrc).not.toContain("notifyChartLayoutGlide");
   });
 
-  it("renders extended basic tools (arrow, horizontal_ray, vertical, fib_retracement) and theme-aware color picker", () => {
+  it("renders grouped rail with expandable lines flyout (arrow, extended_line, horizontal_ray, vertical, crossline, channel) and theme-aware color picker", () => {
     const htmlDark = renderToString(
       <I18nProvider locale="vi">
         <AuroraDrawingToolbar
           {...baseProps}
           isOpen={true}
           isDark={true}
+          defaultOpenGroup="lines"
           defaultColor={null}
           onDefaultColorChange={() => {}}
           selectedDrawingId="draw-1"
@@ -206,9 +214,18 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
         />
       </I18nProvider>,
     );
+    expect(htmlDark).toContain('data-testid="drawing-group-lines"');
+    expect(htmlDark).toContain('data-testid="drawing-group-expand-lines"');
+    expect(htmlDark).toContain('data-testid="drawing-flyout-lines"');
+    expect(htmlDark).toContain('data-testid="drawing-flyout-close-lines"');
+    expect(htmlDark).toContain("ĐƯỜNG KẺ");
+    expect(htmlDark).toContain("KÊNH GIÁ");
+    expect(htmlDark).toContain("Đường kéo dài");
     expect(htmlDark).toContain("Mũi tên chỉ hướng");
     expect(htmlDark).toContain("Tia ngang");
     expect(htmlDark).toContain("Đường dọc");
+    expect(htmlDark).toContain("Đường chữ thập");
+    expect(htmlDark).toContain("Kênh giá song song");
     expect(htmlDark).toContain("Fibonacci Thoái lui");
     expect(htmlDark).toContain('data-testid="drawing-default-color-btn"');
     expect(htmlDark).toContain('aria-label="#f8fafc"');
@@ -236,14 +253,34 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     );
     expect(htmlLight).toContain('aria-label="#0f172a"');
     expect(htmlLight).not.toContain('aria-label="#f8fafc"');
+
+    const overlaysSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/aurora-chart-overlays.tsx"),
+      "utf8",
+    );
+    expect(overlaysSrc).not.toContain("focus-visible:ring-1 focus-visible:ring-primary/50");
   });
 
-  it("renders new tools (channel, path, brush, text), extend-left control, object manager, and coordinates inspector", () => {
+  it("renders zones/annotation flyouts (rect, fvg_box, path, brush, text), extend-left control, object manager, and coordinates inspector", () => {
+    const htmlZones = renderToString(
+      <I18nProvider locale="vi">
+        <AuroraDrawingToolbar
+          {...baseProps}
+          isOpen={true}
+          defaultOpenGroup="zones"
+        />
+      </I18nProvider>,
+    );
+    expect(htmlZones).toContain('data-testid="drawing-flyout-zones"');
+    expect(htmlZones).toContain("Vùng FVG / OB (CE 50%)");
+    expect(htmlZones).toContain("Hình chữ nhật");
+
     const html = renderToString(
       <I18nProvider locale="vi">
         <AuroraDrawingToolbar
           {...baseProps}
           isOpen={true}
+          defaultOpenGroup="annotation"
           allDrawings={[
             { id: "ch1", type: "channel", t1: 1000, p1: 120, t2: 1200, p2: 150, p3: 135 },
             { id: "h-hidden", type: "horizontal", t1: 1000, p1: 145, visible: false },
@@ -262,7 +299,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
         />
       </I18nProvider>,
     );
-    expect(html).toContain("Kênh giá song song");
+    expect(html).toContain('data-testid="drawing-flyout-annotation"');
     expect(html).toContain("Đường đa điểm");
     expect(html).toContain("Bút vẽ tự do");
     expect(html).toContain("Ghi chú văn bản");

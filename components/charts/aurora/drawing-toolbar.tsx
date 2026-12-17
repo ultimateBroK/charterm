@@ -8,6 +8,7 @@ import {
   ArrowLeftToLineIcon,
   ArrowRightToLineIcon,
   ArrowUpRightIcon,
+  BoxSelectIcon,
   BrushIcon,
   CheckIcon,
   ChevronLeftIcon,
@@ -19,12 +20,14 @@ import {
   LayersIcon,
   LockIcon,
   MagnetIcon,
+  Maximize2Icon,
   MinusIcon,
   MousePointer2Icon,
   MoveUpRightIcon,
   PenToolIcon,
   PercentIcon,
   PinIcon,
+  PlusIcon,
   RotateCcwIcon,
   RotateCwIcon,
   RulerIcon,
@@ -100,33 +103,285 @@ export interface AuroraDrawingToolbarProps {
   statusMessage: string;
   /** When true, host chart header renders Measure/Draw toggles so no floating triggers cover the canvas. */
   hideFloatingTriggers?: boolean;
+  /** Optional initial expanded tool group ID (useful for testing or deep links). */
+  defaultOpenGroup?: DrawingToolGroupId | null;
 }
 
-const TOOLS: Array<{
+export type DrawingToolGroupId =
+  | "cursor"
+  | "lines"
+  | "zones"
+  | "positions"
+  | "annotation"
+  | "measure";
+
+interface DrawingToolDef {
   id: ChartDrawingTool;
   labelVi: string;
   labelEn: string;
   shortcut?: string;
   Icon: React.ComponentType<{ className?: string }>;
   iconClass?: string;
-}> = [
-  { id: "cursor", labelVi: "Con trỏ (Pan / Zoom)", labelEn: "Cursor (Pan / Zoom)", shortcut: "Esc", Icon: MousePointer2Icon },
-  { id: "measure", labelVi: "Thước đo giá & nến (Shift+Kéo)", labelEn: "Measure price & bars (Shift+Drag)", shortcut: "Shift", Icon: RulerIcon, iconClass: "text-info" },
-  { id: "trendline", labelVi: "Đường xu hướng (Alt+T · Shift 45°)", labelEn: "Trendline (Alt+T · Shift 45°)", Icon: TrendingUpIcon },
-  { id: "ray", labelVi: "Tia xu hướng (Ray kéo dài)", labelEn: "Trend Ray (extended)", Icon: SlashIcon },
-  { id: "arrow", labelVi: "Mũi tên chỉ hướng (Shift khóa góc 45°)", labelEn: "Arrow (Shift 45° lock)", Icon: MoveUpRightIcon },
-  { id: "channel", labelVi: "Kênh giá song song (Alt+C)", labelEn: "Parallel Channel (Alt+C)", Icon: AlignHorizontalSpaceAroundIcon, iconClass: "text-info" },
-  { id: "horizontal", labelVi: "Đường ngang (Alt+L)", labelEn: "Horizontal Line (Alt+L)", Icon: MinusIcon, iconClass: "text-warn" },
-  { id: "horizontal_ray", labelVi: "Tia ngang (Horizontal Ray)", labelEn: "Horizontal Ray", Icon: GitCommitHorizontalIcon, iconClass: "text-warn" },
-  { id: "vertical", labelVi: "Đường dọc (Mốc thời gian)", labelEn: "Vertical Line (Time Marker)", Icon: SeparatorVerticalIcon },
-  { id: "fvg_box", labelVi: "Vùng FVG / OB (Alt+B · CE 50%)", labelEn: "FVG / OB Zone (Alt+B · 50% CE)", Icon: SquareIcon, iconClass: "text-info" },
-  { id: "fib_retracement", labelVi: "Fibonacci Thoái lui (Alt+F · OTE)", labelEn: "Fib Retracement (Alt+F · OTE)", Icon: PercentIcon, iconClass: "text-warn" },
-  { id: "path", labelVi: "Đường đa điểm / Sóng (DblClick / Enter)", labelEn: "Multi-point Path (DblClick / Enter)", Icon: WaypointsIcon },
-  { id: "brush", labelVi: "Bút vẽ tự do (Brush)", labelEn: "Freehand Brush", Icon: BrushIcon, iconClass: "text-warn" },
-  { id: "text", labelVi: "Ghi chú văn bản (Alt+N)", labelEn: "Text Note (Alt+N)", Icon: TypeIcon },
-  { id: "position_long", labelVi: "Kế hoạch Long (R:R)", labelEn: "Long Position (R:R)", Icon: ArrowUpRightIcon, iconClass: "text-bull" },
-  { id: "position_short", labelVi: "Kế hoạch Short (R:R)", labelEn: "Short Position (R:R)", Icon: ArrowDownRightIcon, iconClass: "text-bear" },
+}
+
+interface DrawingToolSection {
+  titleVi: string;
+  titleEn: string;
+  tools: DrawingToolDef[];
+}
+
+interface DrawingToolGroup {
+  id: DrawingToolGroupId;
+  groupLabelVi: string;
+  groupLabelEn: string;
+  defaultTool: ChartDrawingTool;
+  sections: DrawingToolSection[];
+}
+
+const TOOL_GROUPS: DrawingToolGroup[] = [
+  {
+    id: "cursor",
+    groupLabelVi: "Con trỏ",
+    groupLabelEn: "Cursor",
+    defaultTool: "cursor",
+    sections: [
+      {
+        titleVi: "ĐIỀU HƯỚNG",
+        titleEn: "NAVIGATION",
+        tools: [
+          {
+            id: "cursor",
+            labelVi: "Con trỏ (Pan / Zoom)",
+            labelEn: "Cursor (Pan / Zoom)",
+            shortcut: "Esc",
+            Icon: MousePointer2Icon,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "lines",
+    groupLabelVi: "Đường kẻ & Kênh giá",
+    groupLabelEn: "Lines & Channels",
+    defaultTool: "trendline",
+    sections: [
+      {
+        titleVi: "ĐƯỜNG KẺ",
+        titleEn: "LINES",
+        tools: [
+          {
+            id: "trendline",
+            labelVi: "Đường xu hướng",
+            labelEn: "Trendline",
+            shortcut: "Alt+T",
+            Icon: TrendingUpIcon,
+          },
+          {
+            id: "ray",
+            labelVi: "Tia xu hướng",
+            labelEn: "Ray",
+            Icon: SlashIcon,
+          },
+          {
+            id: "extended_line",
+            labelVi: "Đường kéo dài",
+            labelEn: "Extended line",
+            Icon: Maximize2Icon,
+          },
+          {
+            id: "arrow",
+            labelVi: "Mũi tên chỉ hướng",
+            labelEn: "Arrow",
+            Icon: MoveUpRightIcon,
+          },
+          {
+            id: "horizontal",
+            labelVi: "Đường ngang",
+            labelEn: "Horizontal line",
+            shortcut: "Alt+L",
+            Icon: MinusIcon,
+            iconClass: "text-warn",
+          },
+          {
+            id: "horizontal_ray",
+            labelVi: "Tia ngang",
+            labelEn: "Horizontal ray",
+            Icon: GitCommitHorizontalIcon,
+            iconClass: "text-warn",
+          },
+          {
+            id: "vertical",
+            labelVi: "Đường dọc",
+            labelEn: "Vertical line",
+            Icon: SeparatorVerticalIcon,
+          },
+          {
+            id: "crossline",
+            labelVi: "Đường chữ thập",
+            labelEn: "Crossline",
+            Icon: PlusIcon,
+          },
+        ],
+      },
+      {
+        titleVi: "KÊNH GIÁ",
+        titleEn: "CHANNELS",
+        tools: [
+          {
+            id: "channel",
+            labelVi: "Kênh giá song song",
+            labelEn: "Parallel channel",
+            shortcut: "Alt+C",
+            Icon: AlignHorizontalSpaceAroundIcon,
+            iconClass: "text-info",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "zones",
+    groupLabelVi: "Fibonacci & Vùng",
+    groupLabelEn: "Fib & Zones",
+    defaultTool: "fib_retracement",
+    sections: [
+      {
+        titleVi: "FIBONACCI",
+        titleEn: "FIBONACCI",
+        tools: [
+          {
+            id: "fib_retracement",
+            labelVi: "Fibonacci Thoái lui",
+            labelEn: "Fib Retracement",
+            shortcut: "Alt+F",
+            Icon: PercentIcon,
+            iconClass: "text-warn",
+          },
+        ],
+      },
+      {
+        titleVi: "VÙNG & HÌNH KHỐI",
+        titleEn: "ZONES & SHAPES",
+        tools: [
+          {
+            id: "fvg_box",
+            labelVi: "Vùng FVG / OB (CE 50%)",
+            labelEn: "FVG / OB Zone (50% CE)",
+            shortcut: "Alt+B",
+            Icon: BoxSelectIcon,
+            iconClass: "text-info",
+          },
+          {
+            id: "rect",
+            labelVi: "Hình chữ nhật",
+            labelEn: "Rectangle",
+            Icon: SquareIcon,
+            iconClass: "text-info",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "positions",
+    groupLabelVi: "Kế hoạch lệnh (R:R)",
+    groupLabelEn: "Positions (R:R)",
+    defaultTool: "position_long",
+    sections: [
+      {
+        titleVi: "KẾ HOẠCH LỆNH (R:R)",
+        titleEn: "PROJECTION & R:R",
+        tools: [
+          {
+            id: "position_long",
+            labelVi: "Kế hoạch Long (R:R)",
+            labelEn: "Long Position (R:R)",
+            Icon: ArrowUpRightIcon,
+            iconClass: "text-bull",
+          },
+          {
+            id: "position_short",
+            labelVi: "Kế hoạch Short (R:R)",
+            labelEn: "Short Position (R:R)",
+            Icon: ArrowDownRightIcon,
+            iconClass: "text-bear",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "annotation",
+    groupLabelVi: "Vẽ tay & Ghi chú",
+    groupLabelEn: "Draw & Annotate",
+    defaultTool: "brush",
+    sections: [
+      {
+        titleVi: "VẼ TỰ DO & ĐƯỜNG SÓNG",
+        titleEn: "FREEHAND & PATH",
+        tools: [
+          {
+            id: "brush",
+            labelVi: "Bút vẽ tự do",
+            labelEn: "Freehand Brush",
+            Icon: BrushIcon,
+            iconClass: "text-warn",
+          },
+          {
+            id: "path",
+            labelVi: "Đường đa điểm / Sóng",
+            labelEn: "Multi-point Path",
+            Icon: WaypointsIcon,
+          },
+        ],
+      },
+      {
+        titleVi: "CHÚ THÍCH",
+        titleEn: "ANNOTATION",
+        tools: [
+          {
+            id: "text",
+            labelVi: "Ghi chú văn bản",
+            labelEn: "Text Note",
+            shortcut: "Alt+N",
+            Icon: TypeIcon,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "measure",
+    groupLabelVi: "Thước đo",
+    groupLabelEn: "Measure",
+    defaultTool: "measure",
+    sections: [
+      {
+        titleVi: "ĐO LƯỜNG",
+        titleEn: "MEASURE",
+        tools: [
+          {
+            id: "measure",
+            labelVi: "Thước đo giá & nến (Shift+Kéo)",
+            labelEn: "Measure price & bars (Shift+Drag)",
+            shortcut: "Shift",
+            Icon: RulerIcon,
+            iconClass: "text-info",
+          },
+        ],
+      },
+    ],
+  },
 ];
+
+function getGroupTools(group: DrawingToolGroup): DrawingToolDef[] {
+  return group.sections.flatMap((s) => s.tools);
+}
+
+function findGroupByTool(tool: ChartDrawingTool): DrawingToolGroup | undefined {
+  return TOOL_GROUPS.find((g) => getGroupTools(g).some((t) => t.id === tool));
+}
 
 const STROKE_WIDTH_OPTIONS = [1, 2, 3] as const;
 const LINE_STYLE_OPTIONS: DrawingLineStyle[] = ["solid", "dashed", "dotted"];
@@ -169,6 +424,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   drawingCount,
   statusMessage,
   hideFloatingTriggers = false,
+  defaultOpenGroup = null,
 }: AuroraDrawingToolbarProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -181,8 +437,26 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   const [isDesktop, setIsDesktop] = useState(true);
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState("");
+  const [openFlyoutGroup, setOpenFlyoutGroup] = useState<DrawingToolGroupId | null>(defaultOpenGroup);
+  const [flyoutTop, setFlyoutTop] = useState<number>(8);
+  const [groupToolSelection, setGroupToolSelection] = useState<
+    Partial<Record<DrawingToolGroupId, ChartDrawingTool>>
+  >(() => {
+    const matched = findGroupByTool(activeTool);
+    return matched ? { [matched.id]: activeTool } : {};
+  });
 
   const prevSelectedIdRef = useRef<string | null>(selectedDrawingId);
+  const dockRef = useRef<HTMLElement>(null);
+  const flyoutRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const matched = findGroupByTool(activeTool);
+    if (!matched || getGroupTools(matched).length <= 1) return;
+    setGroupToolSelection((prev) =>
+      prev[matched.id] === activeTool ? prev : { ...prev, [matched.id]: activeTool },
+    );
+  }, [activeTool]);
 
   useEffect(() => {
     const prevId = prevSelectedIdRef.current;
@@ -223,8 +497,31 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     if (!isOpen) {
       setDefaultPaletteOpen(false);
       setObjectManagerOpen(false);
+      setOpenFlyoutGroup(null);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!openFlyoutGroup) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (flyoutRef.current?.contains(target)) return;
+      if (dockRef.current?.contains(target)) return;
+      setOpenFlyoutGroup(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenFlyoutGroup(null);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openFlyoutGroup]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -265,13 +562,16 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       selectedDrawing.type === "arrow" ||
       selectedDrawing.type === "channel" ||
       selectedDrawing.type === "fvg_box" ||
+      selectedDrawing.type === "rect" ||
       selectedDrawing.type === "fib_retracement");
   const supportsExtendRight =
     supportsExtendLeft ||
     selectedDrawing?.type === "position_long" ||
     selectedDrawing?.type === "position_short";
   const supportsMidline =
-    selectedDrawing?.type === "fvg_box" || selectedDrawing?.type === "channel";
+    selectedDrawing?.type === "fvg_box" ||
+    selectedDrawing?.type === "rect" ||
+    selectedDrawing?.type === "channel";
   const supportsArrowEnd = selectedDrawing?.type === "path";
 
   const cycleStrokeWidth = () => {
@@ -313,26 +613,152 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     ? { duration: 0 }
     : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
 
+  const flyoutTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
+
+  const chevronTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
+
+  const resolveGroupActiveTool = (group: DrawingToolGroup): DrawingToolDef => {
+    const tools = getGroupTools(group);
+    const activeMatch = tools.find((t) => t.id === activeTool);
+    if (activeMatch) return activeMatch;
+    const rememberedId = groupToolSelection[group.id];
+    const remembered = rememberedId ? tools.find((t) => t.id === rememberedId) : undefined;
+    return remembered ?? tools.find((t) => t.id === group.defaultTool) ?? tools[0]!;
+  };
+
+  const toggleGroupFlyout = (group: DrawingToolGroup, anchorEl: HTMLElement | null) => {
+    setDefaultPaletteOpen(false);
+    setObjectManagerOpen(false);
+    setOpenFlyoutGroup((prev) => {
+      if (prev === group.id) return null;
+      if (anchorEl && dockRef.current) {
+        const dockRect = dockRef.current.getBoundingClientRect();
+        const btnRect = anchorEl.getBoundingClientRect();
+        const itemCount = getGroupTools(group).length;
+        const estimatedHeight = Math.min(384, itemCount * 32 + group.sections.length * 26 + 24);
+        const relTop = btnRect.top - dockRect.top;
+        const maxTop = Math.max(6, dockRect.height - estimatedHeight - 8);
+        setFlyoutTop(Math.max(6, Math.min(maxTop, relTop)));
+      }
+      return group.id;
+    });
+  };
+
+  const activeFlyoutGroup = openFlyoutGroup
+    ? TOOL_GROUPS.find((g) => g.id === openFlyoutGroup && getGroupTools(g).length > 1) ?? null
+    : null;
+
   const renderToolbarItems = (vertical: boolean) => (
     <>
       <Toolbar.Group
         value={activeTool}
-        onValueChange={(next) => onSelectTool(next as ChartDrawingTool)}
+        onValueChange={(next) => {
+          setOpenFlyoutGroup(null);
+          onSelectTool(next as ChartDrawingTool);
+        }}
         aria-label={isVi ? "Công cụ vẽ" : "Drawing tools"}
       >
-        {TOOLS.map((tool) => {
-          const Icon = tool.Icon;
-          const label = isVi ? tool.labelVi : tool.labelEn;
-          const isSelected = activeTool === tool.id;
+        {TOOL_GROUPS.map((group) => {
+          const groupTools = getGroupTools(group);
+          const hasFlyout = groupTools.length > 1;
+          const displayTool = resolveGroupActiveTool(group);
+          const Icon = displayTool.Icon;
+          const rawLabel = isVi ? displayTool.labelVi : displayTool.labelEn;
+          const label =
+            displayTool.shortcut && !rawLabel.includes(displayTool.shortcut)
+              ? `${rawLabel} (${displayTool.shortcut})`
+              : rawLabel;
+          const isSelected = activeTool === displayTool.id;
+          const isFlyoutOpen = openFlyoutGroup === group.id;
+
+          if (!hasFlyout) {
+            return (
+              <React.Fragment key={group.id}>
+                {group.id === "measure" && <Toolbar.Separator />}
+                <Toolbar.Tool
+                  value={displayTool.id}
+                  label={label}
+                  shortcut={displayTool.shortcut}
+                >
+                  <Icon className={cn(!isSelected && displayTool.iconClass)} aria-hidden="true" />
+                </Toolbar.Tool>
+              </React.Fragment>
+            );
+          }
+
           return (
-            <Toolbar.Tool
-              key={tool.id}
-              value={tool.id}
-              label={label}
-              shortcut={tool.shortcut}
+            <div
+              key={group.id}
+              data-testid={`drawing-group-${group.id}`}
+              className={cn(
+                "group/tool flex items-center justify-center",
+                vertical ? "w-full" : "gap-0",
+              )}
             >
-              <Icon className={cn(!isSelected && tool.iconClass)} aria-hidden="true" />
-            </Toolbar.Tool>
+              <Toolbar.Tool
+                value={displayTool.id}
+                label={label}
+                shortcut={displayTool.shortcut}
+                onClick={(e) => {
+                  if (activeTool === displayTool.id) {
+                    toggleGroupFlyout(group, e.currentTarget);
+                  } else {
+                    setOpenFlyoutGroup(null);
+                  }
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  toggleGroupFlyout(group, e.currentTarget);
+                }}
+              >
+                <Icon className={cn(!isSelected && displayTool.iconClass)} aria-hidden="true" />
+              </Toolbar.Tool>
+              <span className="relative h-7 w-0 shrink-0">
+                <motion.button
+                  type="button"
+                  data-testid={`drawing-group-expand-${group.id}`}
+                  aria-expanded={isFlyoutOpen}
+                  aria-label={
+                    isVi
+                      ? `${isFlyoutOpen ? "Đóng" : "Mở rộng"} nhóm ${group.groupLabelVi}`
+                      : `${isFlyoutOpen ? "Collapse" : "Expand"} ${group.groupLabelEn}`
+                  }
+                  title={
+                    isVi
+                      ? `${isFlyoutOpen ? "Đóng" : "Mở rộng"}: ${group.groupLabelVi}`
+                      : `${isFlyoutOpen ? "Close" : "More"}: ${group.groupLabelEn}`
+                  }
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleGroupFlyout(group, e.currentTarget);
+                  }}
+                  className={cn(
+                    "absolute z-20 flex items-center justify-center bg-transparent transition-[opacity,transform,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none",
+                    vertical
+                      ? "-right-[4px] top-1/2 -translate-y-1/2 h-6 w-2.5"
+                      : "-right-1 -top-0.5 size-3.5",
+                    isFlyoutOpen
+                      ? "opacity-100 scale-100 pointer-events-auto text-primary"
+                      : "opacity-0 scale-90 pointer-events-none text-muted-foreground hover:text-foreground group-hover/tool:opacity-100 group-hover/tool:scale-100 group-hover/tool:pointer-events-auto group-focus-within/tool:opacity-100 group-focus-within/tool:scale-100 group-focus-within/tool:pointer-events-auto",
+                  )}
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ rotate: isFlyoutOpen ? (vertical ? 180 : -90) : 0 }}
+                    transition={chevronTransition}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <ChevronRightIcon className="size-2.5" />
+                  </motion.span>
+                </motion.button>
+              </span>
+            </div>
           );
         })}
       </Toolbar.Group>
@@ -352,7 +778,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 : `Default color: ${activeDefaultSwatch}`
           }
           aria-expanded={defaultPaletteOpen}
-          onClick={() => setDefaultPaletteOpen((v) => !v)}
+          onClick={() => {
+            setOpenFlyoutGroup(null);
+            setDefaultPaletteOpen((v) => !v);
+          }}
           className={cn(defaultPaletteOpen && "bg-primary/15")}
         >
           <span
@@ -463,6 +892,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           }
           aria-expanded={objectManagerOpen}
           onClick={() => {
+            setOpenFlyoutGroup(null);
             setDefaultPaletteOpen(false);
             setObjectManagerOpen((v) => !v);
           }}
@@ -480,12 +910,18 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             : "Hide drawing toolbar to left edge (Alt+D)"
         }
         onClick={onToggleOpen}
-        className={vertical ? "mt-auto" : undefined}
+        className={cn("group/collapse", vertical && "mt-auto")}
       >
         {vertical ? (
-          <ChevronLeftIcon aria-hidden="true" />
+          <ChevronLeftIcon
+            className="transition-transform duration-150 group-hover/collapse:-translate-x-0.5"
+            aria-hidden="true"
+          />
         ) : (
-          <XIcon aria-hidden="true" />
+          <XIcon
+            className="transition-transform duration-150 group-hover/collapse:rotate-90"
+            aria-hidden="true"
+          />
         )}
       </Toolbar.Button>
     </>
@@ -498,27 +934,24 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         {statusMessage}
       </p>
 
-      {/* Desktop Structural Left Drawing Rail (0px <-> 46px rounded pill dock with MTF frosted glass sheen) */}
+      {/* Desktop Floating Left Drawing Rail (overlay so chart canvas never resizes or jitters) */}
       <aside
+        ref={dockRef}
         data-slot="aurora-drawing-dock"
         aria-hidden={!isOpen || undefined}
-        className={cn(
-          "relative hidden sm:flex shrink-0 flex-col overflow-hidden transition-[width,padding] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          isOpen
-            ? "w-[46px] p-1 bg-transparent"
-            : "w-0 p-0",
-        )}
+        className="pointer-events-none hidden sm:flex sm:absolute sm:inset-y-0 sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
       >
         <AnimatePresence initial={false}>
           {isOpen && (
             <motion.div
               key="aurora-drawing-rail-desktop"
               data-testid="drawing-left-rail"
+              onPointerDown={(e) => e.stopPropagation()}
               initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
               transition={slideTransition}
-              className="relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl border border-border-strong/75 bg-card/82 dark:bg-popover/76 backdrop-blur-md backdrop-saturate-150 shadow-sm py-1.5"
+              className="pointer-events-auto relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl border border-border-strong/75 bg-card/82 dark:bg-popover/76 backdrop-blur-md backdrop-saturate-150 shadow-sm py-1.5"
             >
               <div
                 aria-hidden
@@ -660,6 +1093,121 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           </AnimatePresence>
         </div>
       )}
+
+      {/* Grouped Drawing Tools Flyout Menu (TradingView-style animated sectioned drawer) */}
+      <AnimatePresence initial={false}>
+        {isOpen && activeFlyoutGroup && (
+          <motion.div
+            key={`drawing-flyout-${activeFlyoutGroup.id}`}
+            ref={flyoutRef}
+            data-testid={`drawing-flyout-${activeFlyoutGroup.id}`}
+            role="menu"
+            aria-label={isVi ? activeFlyoutGroup.groupLabelVi : activeFlyoutGroup.groupLabelEn}
+            onPointerDown={(e) => e.stopPropagation()}
+            initial={
+              prefersReducedMotion
+                ? false
+                : isDesktop
+                  ? { opacity: 0, x: -10, scale: 0.96 }
+                  : { opacity: 0, y: 10, scale: 0.96 }
+            }
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : isDesktop
+                  ? { opacity: 0, x: -8, scale: 0.96 }
+                  : { opacity: 0, y: 8, scale: 0.96 }
+            }
+            transition={flyoutTransition}
+            style={isDesktop ? { top: `${flyoutTop}px` } : undefined}
+            className={cn(
+              "pointer-events-auto absolute z-[18] flex w-56 max-h-[min(24rem,calc(100%-1rem))] origin-left flex-col gap-0.5 overflow-y-auto scrollbar-none rounded-2xl p-1.5 text-xs",
+              isDesktop
+                ? "left-[50px]"
+                : "bottom-20 left-1/2 -translate-x-1/2 origin-bottom",
+              FROSTED_POPOVER_SURFACE,
+              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+            )}
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+            />
+            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border/60 px-2 pb-1 pt-0.5">
+              <span className="truncate text-[10.5px] font-semibold text-foreground/90">
+                {isVi ? activeFlyoutGroup.groupLabelVi : activeFlyoutGroup.groupLabelEn}
+              </span>
+              <motion.button
+                type="button"
+                data-testid={`drawing-flyout-close-${activeFlyoutGroup.id}`}
+                aria-label={isVi ? "Đóng nhóm công cụ" : "Close tool group"}
+                title={isVi ? "Đóng (Esc)" : "Close (Esc)"}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
+                onClick={() => setOpenFlyoutGroup(null)}
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted/70 hover:text-foreground cursor-pointer focus-visible:outline-none"
+              >
+                <XIcon className="size-3" aria-hidden="true" />
+              </motion.button>
+            </div>
+            {activeFlyoutGroup.sections.map((section, sIdx) => (
+              <div key={section.titleEn} className="relative z-10 flex flex-col gap-0.5">
+                {sIdx > 0 && <div className="my-1 h-px bg-border/60" />}
+                <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {isVi ? section.titleVi : section.titleEn}
+                </div>
+                {section.tools.map((tool) => {
+                  const Icon = tool.Icon;
+                  const label = isVi ? tool.labelVi : tool.labelEn;
+                  const isSelected = activeTool === tool.id;
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={isSelected}
+                      data-testid={`drawing-flyout-tool-${tool.id}`}
+                      onClick={() => {
+                        setGroupToolSelection((prev) => ({
+                          ...prev,
+                          [activeFlyoutGroup.id]: tool.id,
+                        }));
+                        onSelectTool(tool.id);
+                        setOpenFlyoutGroup(null);
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] cursor-pointer",
+                        isSelected
+                          ? "bg-primary/14 text-primary font-medium"
+                          : "text-foreground/90 hover:bg-muted/60 hover:text-foreground",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Icon
+                          className={cn("size-4 shrink-0", !isSelected && tool.iconClass)}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{label}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {tool.shortcut && (
+                          <kbd className="font-mono text-[10px] text-muted-foreground">
+                            {tool.shortcut}
+                          </kbd>
+                        )}
+                        {isSelected && (
+                          <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Selected Drawing Floating Quick-Action Bar */}
       {isOpen && defaultPaletteOpen && onDefaultColorChange && (

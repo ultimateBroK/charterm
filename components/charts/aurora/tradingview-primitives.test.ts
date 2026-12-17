@@ -1836,4 +1836,58 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(fills.some((f) => f.color === "rgba(255, 255, 255, 0.96)")).toBe(true);
     expect(texts.some((t) => t.text === "BSL")).toBe(true);
   });
+
+  it("shifts left-edge box, segment, and level labels cleanly by leftInset when drawing rail is expanded", () => {
+    const { ctx, texts } = createMockCtx();
+    const times = new Float64Array(11);
+    for (let i = 0; i <= 10; i++) times[i] = 1000 + i * 60;
+    const lightTheme = getAuroraTheme(false);
+
+    const boxSpanningLeft: TradingBox = {
+      id: "zone-left",
+      top: 170,
+      bottom: 135,
+      startBarIndex: -2,
+      endBarIndex: 6,
+      color: "rgba(56, 189, 248, 0.12)",
+      borderColor: "#0284c7",
+      label: "Zone Δ 7.17",
+      kind: "custom",
+    };
+
+    const segLeft: TradingSegment = {
+      id: "pp-left-S1",
+      x1: -2,
+      y1: 150,
+      x2: 5,
+      y2: 150,
+      color: "#dc2626",
+      inlineTag: "S1",
+    };
+
+    const lvlLeft: TradingLevel = {
+      id: "lvl-s3",
+      price: 120,
+      title: "S3",
+      color: "#7c3aed",
+    };
+
+    beginLabelFrame();
+    renderBoxes(ctx, [boxSpanningLeft], baseViewport, times, 474, "overlay", {
+      isDark: false,
+      leftInset: 48,
+    });
+    renderSegments(ctx, [segLeft], baseViewport, times, 474, lightTheme, {
+      leftInset: 48,
+    });
+    renderLevels(ctx, [lvlLeft], baseViewport, lightTheme, 474, 48);
+    flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
+
+    const zoneText = texts.find((t) => t.text === "Zone Δ 7.17");
+    const segText = texts.find((t) => t.text === "S1");
+    const lvlText = texts.find((t) => t.text === "S3");
+    expect(zoneText?.x).toBeGreaterThanOrEqual(52);
+    expect(segText?.x).toBeGreaterThanOrEqual(52);
+    expect(lvlText?.x).toBeGreaterThanOrEqual(52);
+  });
 });

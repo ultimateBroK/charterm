@@ -337,7 +337,10 @@ export function useAuroraEngineSetup(
         appendedCount++;
       }
       if (!hasStepViolation && appendedCount > 0) {
-        if (lastAppended) {
+        if (appendedCount === 1 && lastAppended) {
+          candleAnimatorRef.current.spawnBar(lastAppended);
+          buffer.updateLastCandle(candleAnimatorRef.current.getCurrent());
+        } else if (lastAppended) {
           candleAnimatorRef.current.updateTarget(lastAppended, true);
         }
         const layout = buffer.getLayout();
@@ -361,6 +364,9 @@ export function useAuroraEngineSetup(
             );
           }
           viewportRef.current = kinematicsRef.current.getViewportState(effectiveDprRef.current);
+          if (candleAnimatorRef.current.isCurrentlyAnimating()) {
+            kinematicsRef.current.wakeUp();
+          }
         }
         prevCountRef.current = layout.count;
         prevRawCountRef.current = candles.length;
@@ -726,7 +732,7 @@ export function useAuroraEngineSetup(
         zoomEaseRate: 18.5,
         autoScaleEasing: true,
         autoScaleEaseDeadband: 0.0005,
-        idleAnimFrameIntervalMs: 32,
+        idleAnimFrameIntervalMs: 0,
       },
     );
 

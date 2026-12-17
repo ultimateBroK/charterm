@@ -581,6 +581,7 @@ export function useAuroraPointerEvents(
           shiftKey &&
           (draft.tool === "trendline" ||
             draft.tool === "ray" ||
+            draft.tool === "extended_line" ||
             draft.tool === "arrow" ||
             draft.tool === "channel")
         ) {
@@ -612,6 +613,7 @@ export function useAuroraPointerEvents(
           shiftKey &&
           (baseDrawing.type === "trendline" ||
             baseDrawing.type === "ray" ||
+            baseDrawing.type === "extended_line" ||
             baseDrawing.type === "arrow" ||
             baseDrawing.type === "channel") &&
           (drag.handle === "p1" || drag.handle === "p2") &&
@@ -801,10 +803,12 @@ export function useAuroraPointerEvents(
             p1: draft.p1,
             t2: draft.t2,
             p2: draft.p2,
-            extendRight: draft.tool === "ray",
+            extendLeft: draft.tool === "extended_line",
+            extendRight: draft.tool === "ray" || draft.tool === "extended_line",
+            ...(draft.tool === "rect" ? { showMidline: false } : {}),
             ...(draft.color ? { color: draft.color } : {}),
           },
-          "Đã thêm hình vẽ",
+          isVi ? "Đã thêm hình vẽ" : "Drawing added",
         );
       }
 
@@ -858,7 +862,13 @@ export function useAuroraPointerEvents(
       if (activeToolRef.current !== "cursor") {
         const tool = activeToolRef.current;
         const preferredColor = defaultDrawingColorRef.current ?? undefined;
-        if (tool === "horizontal" || tool === "horizontal_ray" || tool === "vertical" || tool === "text") {
+        if (
+          tool === "horizontal" ||
+          tool === "horizontal_ray" ||
+          tool === "vertical" ||
+          tool === "crossline" ||
+          tool === "text"
+        ) {
           const prefix =
             tool === "horizontal"
               ? "h"
@@ -866,18 +876,30 @@ export function useAuroraPointerEvents(
                 ? "hr"
                 : tool === "vertical"
                   ? "v"
-                  : "txt";
+                  : tool === "crossline"
+                    ? "cr"
+                    : "txt";
           const id = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
           const statusMsg =
             tool === "horizontal"
-              ? `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`
+              ? isVi
+                ? `Đã đặt đường ngang ${resolved.price.toFixed(decimals)}`
+                : `Horizontal line at ${resolved.price.toFixed(decimals)}`
               : tool === "horizontal_ray"
-                ? `Đã đặt tia ngang ${resolved.price.toFixed(decimals)}`
+                ? isVi
+                  ? `Đã đặt tia ngang ${resolved.price.toFixed(decimals)}`
+                  : `Horizontal ray at ${resolved.price.toFixed(decimals)}`
                 : tool === "vertical"
-                  ? "Đã đặt đường dọc"
-                  : isVi
-                    ? "Đã đặt ghi chú"
-                    : "Note placed";
+                  ? isVi
+                    ? "Đã đặt đường dọc"
+                    : "Vertical line placed"
+                  : tool === "crossline"
+                    ? isVi
+                      ? `Đã đặt đường chữ thập ${resolved.price.toFixed(decimals)}`
+                      : `Crossline at ${resolved.price.toFixed(decimals)}`
+                    : isVi
+                      ? "Đã đặt ghi chú"
+                      : "Note placed";
           pushDrawing(
             {
               id,

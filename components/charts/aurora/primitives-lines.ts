@@ -195,9 +195,11 @@ export function renderLevels(
   viewport: ViewportState,
   theme: AuroraTheme,
   mainPlotHeight: number,
+  leftInset = 0,
 ): void {
   if (!levels || levels.length === 0) return;
   const { plotWidth } = viewport.dimensions;
+  const labelBoxX = 4 + Math.max(0, Math.round(leftInset));
 
   ctx.save();
   interface VisibleLevelLabel {
@@ -267,9 +269,9 @@ export function renderLevels(
         const shiftedY = Math.round(Math.min(mainPlotHeight - 2, lastLabelY + 16));
         const textWidth = measureTextWidthCached(ctx, item.title, lvlLabelFont);
         ctx.fillStyle = labelPillBg;
-        ctx.fillRect(4, shiftedY - 14, Math.ceil(textWidth + 6), 13);
+        ctx.fillRect(labelBoxX, shiftedY - 14, Math.ceil(textWidth + 6), 13);
         ctx.fillStyle = item.color;
-        ctx.fillText(item.title, 7, shiftedY - 4);
+        ctx.fillText(item.title, labelBoxX + 3, shiftedY - 4);
         lastLabelY = shiftedY;
       } else {
         // Ẩn nhãn chỉ báo phụ bị va chạm
@@ -279,9 +281,9 @@ export function renderLevels(
       const iy = Math.round(item.y);
       const textWidth = measureTextWidthCached(ctx, item.title, lvlLabelFont);
       ctx.fillStyle = labelPillBg;
-      ctx.fillRect(4, iy - 14, Math.ceil(textWidth + 6), 13);
+      ctx.fillRect(labelBoxX, iy - 14, Math.ceil(textWidth + 6), 13);
       ctx.fillStyle = item.color;
-      ctx.fillText(item.title, 7, iy - 4);
+      ctx.fillText(item.title, labelBoxX + 3, iy - 4);
       lastLabelY = iy;
     }
   }

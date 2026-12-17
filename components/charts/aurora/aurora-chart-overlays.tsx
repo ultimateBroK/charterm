@@ -54,6 +54,7 @@ export function AuroraChartOverlays({
     onReplayFromTime,
     onOpenChartSettings,
     theme: propTheme,
+    enableDrawingTools,
   } = chartProps;
   const {
     isDark,
@@ -106,6 +107,7 @@ export function AuroraChartOverlays({
     dimensionsRef,
     activePointerIdRef,
     hoveredDrawingRef,
+    drawingToolbarOpen,
   } = rt;
   const {
     handleResetScale,
@@ -139,7 +141,10 @@ export function AuroraChartOverlays({
       <div className="relative flex flex-1 min-w-0 min-h-0 flex-col">
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
-        className="pointer-events-none absolute left-2 top-1 right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none"
+        className={cn(
+          "pointer-events-none absolute left-2 top-1 right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          enableDrawingTools && drawingToolbarOpen && "sm:left-[54px]",
+        )}
         style={{ color: theme.text }}
       >
         <div
@@ -221,7 +226,7 @@ export function AuroraChartOverlays({
           {isLoadingOlder ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-medium text-warn">
               <Spinner size="sm" variant="ring" className="size-2.5" />
-              <span>Loading…</span>
+              <span>{isVi ? "Đang tải…" : "Loading…"}</span>
             </span>
           ) : null}
         </div>
@@ -244,7 +249,7 @@ export function AuroraChartOverlays({
         onContextMenu={handleContainerContextMenu}
         onKeyDown={handleContainerKeyDown}
         onKeyUp={handleContainerKeyUp}
-        className="relative min-h-0 w-full flex-1 overflow-hidden [contain:layout_style_paint] outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
+        className="relative min-h-0 w-full flex-1 overflow-hidden [contain:layout_style_paint] outline-none"
         style={{
           backgroundColor: theme.background,
           touchAction: "none",
@@ -524,7 +529,8 @@ export function AuroraChartOverlays({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-micro leading-none sm:inline-flex",
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-micro leading-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
+                  enableDrawingTools && drawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-12.5rem)]",
                   theme.isDark && "backdrop-blur-[2px]",
                   floatBottomCls,
                 )}

@@ -129,7 +129,7 @@ export function useAuroraRenderLoop(
   scaleApi: ScaleAndLegendApi,
 ) {
   const { getCachedTimeTicks, syncScaleOverlay, applyCrosshairPosition } = scaleApi;
-  const { lines, markers, bands, panes, marks, decimals } = props;
+  const { lines, markers, bands, panes, marks, decimals, enableDrawingTools } = props;
   const {
     theme,
     effectiveShowGrid,
@@ -140,6 +140,7 @@ export function useAuroraRenderLoop(
     effectivePolylines,
     userNotes,
     selectedDrawingId,
+    drawingToolbarOpen,
     drawingsRef,
     visibleDrawingsRef,
     selectedDrawingIdRef,
@@ -197,6 +198,18 @@ export function useAuroraRenderLoop(
     drawFrameRef,
     drawHudOnlyRef,
   } = rt;
+
+  const resolveTargetLeftInset = useCallback(() => {
+    if (!enableDrawingTools || !drawingToolbarOpen) return 0;
+    if (typeof window !== "undefined" && window.matchMedia && !window.matchMedia("(min-width: 640px)").matches) {
+      return 0;
+    }
+    return 48;
+  }, [enableDrawingTools, drawingToolbarOpen]);
+
+  const leftLabelInsetRef = useRef<number>(resolveTargetLeftInset());
+  const leftInsetRafRef = useRef<number | null>(null);
+  const hasMountedLeftInsetRef = useRef(false);
 
   // Redraw full frame
   const drawFrame = useCallback((includeCanvasBadges = false) => {
@@ -425,10 +438,11 @@ export function useAuroraRenderLoop(
         }
 
         // Labels from every renderer are queued, then collision-resolved in one flush
+        const leftInset = Math.max(0, Math.round(leftLabelInsetRef.current));
         beginLabelFrame(isFastPass);
         // Tier 9: protect top-left OHLC HUD and bottom timeline rail
         reserveLabelRect({
-          x: 4,
+          x: 4 + leftInset,
           y: 2,
           w: Math.min(Math.round(plotWidth * 0.56), 340),
           h: 24,
@@ -452,6 +466,7 @@ export function useAuroraRenderLoop(
           fastPass: isFastPass,
           isDark: theme.isDark !== false,
           textScale: theme.textScale,
+          leftInset,
         });
 
         // Indicator Lines
@@ -469,6 +484,7 @@ export function useAuroraRenderLoop(
         // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
         renderSegments(ctx, frameSegments, vp, layout.times, totalPlotH, theme, {
           fastPass: isFastPass,
+          leftInset,
         });
 
         if (overlayAlpha < 0.999) {
@@ -497,7 +513,7 @@ export function useAuroraRenderLoop(
           ctx.globalAlpha = overlayAlpha;
         }
 
-        renderLevels(ctx, frameLevels, vp, theme, totalPlotH);
+        renderLevels(ctx, frameLevels, vp, theme, totalPlotH, leftInset);
 
         // Markers
         renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
@@ -788,6 +804,80 @@ export function useAuroraRenderLoop(
   useIsomorphicLayoutEffect(() => {
     drawFrameRef.current();
   }, [theme, effectiveShowGrid]);
+
+  // Smoothly glide canvas left-edge labels in sync with the floating drawing rail (zero canvas resize)
+  useEffect(() => {
+    const animateToInset = (targetInset: number) => {
+      const startInset = leftLabelInsetRef.current;
+      if (Math.abs(targetInset - startInset) < 0.5) {
+        leftLabelInsetRef.current = targetInset;
+        return;
+      }
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      if (
+        reducedMotion ||
+        typeof requestAnimationFrame === "undefined" ||
+        typeof performance === "undefined"
+      ) {
+        leftLabelInsetRef.current = targetInset;
+        drawFrameRef.current();
+        return;
+      }
+      if (leftInsetRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(leftInsetRafRef.current);
+      }
+      const startTime = performance.now();
+      const durationMs = 220;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const eased = 1 - (1 - t) * (1 - t) * (1 - t);
+        leftLabelInsetRef.current = startInset + (targetInset - startInset) * eased;
+        drawFrameRef.current();
+        if (t < 1) {
+          leftInsetRafRef.current = requestAnimationFrame(step);
+        } else {
+          leftLabelInsetRef.current = targetInset;
+          leftInsetRafRef.current = null;
+        }
+      };
+      leftInsetRafRef.current = requestAnimationFrame(step);
+    };
+
+    const target = resolveTargetLeftInset();
+    if (!hasMountedLeftInsetRef.current) {
+      hasMountedLeftInsetRef.current = true;
+      leftLabelInsetRef.current = target;
+    } else {
+      animateToInset(target);
+    }
+
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return () => {
+        if (leftInsetRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+          cancelAnimationFrame(leftInsetRafRef.current);
+          leftInsetRafRef.current = null;
+        }
+      };
+    }
+
+    const mql = window.matchMedia("(min-width: 640px)");
+    const onBreakpointChange = () => {
+      const nextTarget = resolveTargetLeftInset();
+      leftLabelInsetRef.current = nextTarget;
+      drawFrameRef.current();
+    };
+    mql.addEventListener("change", onBreakpointChange);
+
+    return () => {
+      mql.removeEventListener("change", onBreakpointChange);
+      if (leftInsetRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(leftInsetRafRef.current);
+        leftInsetRafRef.current = null;
+      }
+    };
+  }, [resolveTargetLeftInset]);
 
   // Redraw primitives whenever visual/overlay props update without re-attaching kinematics
   // (`candles` updates are handled separately with O(1) same-bar fast path below)

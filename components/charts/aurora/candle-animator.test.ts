@@ -310,4 +310,36 @@ describe("CandleAnimator", () => {
     expect(animator.getCurrent().high).toBeGreaterThan(102);
     expect(animator.getCurrent().high).toBeLessThan(108);
   });
+
+  it("smoothly spawns a newly opened bar out of its open price and respects reducedMotion", () => {
+    const animator = new CandleAnimator({ easeRate: 16.0 });
+    animator.spawnBar({
+      time: 2000,
+      open: 100,
+      high: 106,
+      low: 99,
+      close: 105,
+    });
+
+    expect(animator.isCurrentlyAnimating()).toBe(true);
+    expect(animator.getCurrent().close).toBe(100);
+    expect(animator.getCurrent().high).toBe(100);
+    expect(animator.getPulse().direction).toBe("up");
+
+    animator.step(2000);
+    animator.step(2016.6);
+    expect(animator.getCurrent().close).toBeGreaterThan(100);
+    expect(animator.getCurrent().close).toBeLessThan(105);
+
+    const reduced = new CandleAnimator({ reducedMotion: true });
+    reduced.spawnBar({
+      time: 2000,
+      open: 100,
+      high: 106,
+      low: 99,
+      close: 105,
+    });
+    expect(reduced.isCurrentlyAnimating()).toBe(false);
+    expect(reduced.getCurrent().close).toBe(105);
+  });
 });

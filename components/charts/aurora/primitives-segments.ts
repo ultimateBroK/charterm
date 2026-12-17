@@ -451,7 +451,7 @@ export function renderSegments(
   times: Float64Array,
   mainPlotHeight: number,
   theme?: AuroraTheme,
-  options?: { fastPass?: boolean },
+  options?: { fastPass?: boolean; leftInset?: number },
 ): void {
   if (!segments || segments.length === 0) return;
   const segLabelFont =
@@ -460,6 +460,7 @@ export function renderSegments(
       : LABEL_FONT;
   const { plotWidth } = viewport.dimensions;
   const fastPass = Boolean(options?.fastPass);
+  const minLeftX = 4 + Math.max(0, Math.round(options?.leftInset ?? 0));
   const barSpacing =
     plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
   const isZoomedOut = shouldRenderZoomedOutLineChart(barSpacing);
@@ -884,7 +885,8 @@ export function renderSegments(
       }
 
       if (shouldDrawLabel) {
-        let bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2)));
+        const effectiveMinLeftX = x2 >= minLeftX + bw ? minLeftX : 4;
+        let bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(effectiveMinLeftX, lx - bw / 2)));
         let placementOpts: { nudge?: boolean; maxNudgePx?: number; gap?: number } | undefined;
         if (isInlineRightTip) {
           bx =
@@ -1004,7 +1006,7 @@ export function renderSegments(
       const tagText = seg.inlineTag;
       const tagW = Math.ceil(measureTextWidthCached(ctx, tagText, segLabelFont)) + 6;
       const tagH = 13;
-      const visLeft = Math.max(0, x1);
+      const visLeft = Math.max(Math.max(0, Math.round(options?.leftInset ?? 0)), x1);
       const visRight = Math.min(plotWidth, x2);
       if (visRight - visLeft >= Math.max(36, tagW + 8)) {
         const tagX = Math.round(Math.min(plotWidth - tagW - 4, visLeft + 4));

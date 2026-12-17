@@ -29,12 +29,15 @@ function formatDrawingSummary(d: ChartDrawing, isVi: boolean, decimals: number):
   const typeLabels: Record<ChartDrawing["type"], [string, string]> = {
     trendline: ["Xu hướng", "Trendline"],
     ray: ["Tia", "Ray"],
+    extended_line: ["Kéo dài", "Extended Line"],
     arrow: ["Mũi tên", "Arrow"],
     horizontal: ["Ngang", "Horizontal"],
     horizontal_ray: ["Tia ngang", "H-Ray"],
     vertical: ["Dọc", "Vertical"],
+    crossline: ["Chữ thập", "Crossline"],
     channel: ["Kênh giá", "Channel"],
     fvg_box: ["Vùng FVG", "FVG Box"],
+    rect: ["Chữ nhật", "Rectangle"],
     fib_retracement: ["Fibonacci", "Fib"],
     path: ["Đa điểm", "Path"],
     brush: ["Vẽ tay", "Brush"],
@@ -49,7 +52,7 @@ function formatDrawingSummary(d: ChartDrawing, isVi: boolean, decimals: number):
   if (d.type === "vertical") {
     return `${name} · ${new Date(d.t1 * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   }
-  if (d.p2 != null && d.type !== "horizontal" && d.type !== "horizontal_ray") {
+  if (d.p2 != null && d.type !== "horizontal" && d.type !== "horizontal_ray" && d.type !== "crossline") {
     return `${name} · ${d.p1.toFixed(decimals)} → ${d.p2.toFixed(decimals)}`;
   }
   return `${name} · ${d.p1.toFixed(decimals)}`;
@@ -334,6 +337,7 @@ export function DrawingPropertiesPopover({
   const isPosition = drawing.type === "position_long" || drawing.type === "position_short";
   const supportsFill =
     drawing.type === "fvg_box" ||
+    drawing.type === "rect" ||
     drawing.type === "fib_retracement" ||
     drawing.type === "channel";
   const hasP2Price =
@@ -341,6 +345,7 @@ export function DrawingPropertiesPopover({
     drawing.type !== "horizontal" &&
     drawing.type !== "horizontal_ray" &&
     drawing.type !== "vertical" &&
+    drawing.type !== "crossline" &&
     drawing.type !== "text" &&
     !isPosition;
 

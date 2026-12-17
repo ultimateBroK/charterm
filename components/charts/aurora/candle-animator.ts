@@ -171,6 +171,43 @@ export class CandleAnimator {
   }
 
   /**
+   * Starts a newly formed live candle from its open price so body and wicks
+   * extend smoothly instead of popping in abruptly.
+   */
+  public spawnBar(candle: TradingCandle): void {
+    const cleanHigh = Math.max(candle.open, candle.high, candle.close);
+    const cleanLow = Math.min(candle.open, candle.low, candle.close);
+    const hasExcursion =
+      Math.abs(candle.close - candle.open) > this.priceEpsilon ||
+      Math.abs(cleanHigh - candle.open) > this.priceEpsilon ||
+      Math.abs(cleanLow - candle.open) > this.priceEpsilon;
+
+    if (this.reducedMotion || !hasExcursion) {
+      this.updateTarget(candle, true);
+      return;
+    }
+
+    this.target.time = candle.time;
+    this.target.open = candle.open;
+    this.target.high = cleanHigh;
+    this.target.low = cleanLow;
+    this.target.close = candle.close;
+    this.target.volume = candle.volume;
+
+    this.current.time = candle.time;
+    this.current.open = candle.open;
+    this.current.high = candle.open;
+    this.current.low = candle.open;
+    this.current.close = candle.open;
+    this.current.volume = candle.volume;
+
+    this.pulse.direction = candle.close >= candle.open ? "up" : "down";
+    this.pulse.intensity = 0.8;
+    this.isAnimating = true;
+    this.lastTimestamp = 0;
+  }
+
+  /**
    * Advances kinematics interpolation by one frame.
    * Returns true if visual state changed and redraw is required, false if settled.
    */
