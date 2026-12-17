@@ -10,12 +10,13 @@ import {
   GaugeIcon,
   GlobeIcon,
   ServerIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 import { useI18n } from "@/lib/i18n";
-import { formatBytes, formatUptime } from "@/lib/system/device-info";
+import { formatBytes, formatDpr, formatUptime } from "@/lib/system/device-info";
 import type { DeviceSnapshot, SystemHealthResponse } from "@/lib/system/types";
 
 export interface SystemHealthServicesTabProps {
@@ -295,7 +296,7 @@ export function SystemHealthServicesTab({
             </Button>
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-1.5">
           {rows.length === 0 ? (
             <div className="p-4 text-xs text-muted-foreground">
               {isVi
@@ -342,7 +343,7 @@ export function SystemHealthServicesTab({
             </Badge>
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-1.5">
           <Frame.Row>
             <Frame.Media>
               <ServerIcon className="size-4 text-muted-foreground" />
@@ -396,7 +397,7 @@ export function SystemHealthServicesTab({
                 {isVi ? "Hiệu năng Client & Độ trễ API" : "Client Render & API RTT"}
               </Frame.Title>
               <Frame.Description>
-                {`${fps} FPS (${frameTimeMs.toFixed(1)} ms/frame) · ${device.viewport.width}×${device.viewport.height} @ ${device.devicePixelRatio}x`}
+                {`${fps} FPS (${frameTimeMs.toFixed(1)} ms/frame) · ${device.viewport.width}×${device.viewport.height} @ ${formatDpr(device.devicePixelRatio)}`}
               </Frame.Description>
             </Frame.Content>
             <Frame.Actions>
@@ -444,6 +445,49 @@ export function SystemHealthServicesTab({
             <Frame.Actions>
               <Badge variant="outline" size="sm">
                 {health ? `${health.score}/100` : "—"}
+              </Badge>
+            </Frame.Actions>
+          </Frame.Row>
+
+          <Frame.Row>
+            <Frame.Media>
+              <ShieldCheckIcon className="size-4 text-muted-foreground" />
+            </Frame.Media>
+            <Frame.Content>
+              <Frame.Title as="p">
+                {isVi ? "Kiểm tra cảnh báo vận hành" : "Active Health & Alert Check"}
+              </Frame.Title>
+              <Frame.Description>
+                {health
+                  ? health.alerts.length > 0
+                    ? health.alerts.map((a) => (isVi ? a.titleVi : a.titleEn)).join(" · ")
+                    : isVi
+                      ? "Tất cả ngưỡng CPU, RAM, ổ đĩa và nhiệt độ đều an toàn"
+                      : "All CPU, RAM, disk & thermal thresholds nominal"
+                  : "—"}
+              </Frame.Description>
+            </Frame.Content>
+            <Frame.Actions>
+              <Badge
+                variant={
+                  !health
+                    ? "secondary"
+                    : health.alerts.some((a) => a.severity === "critical")
+                      ? "destructive"
+                      : health.alerts.length > 0
+                        ? "warning"
+                        : "success"
+                }
+                dot
+                size="sm"
+              >
+                {!health
+                  ? "—"
+                  : health.alerts.length > 0
+                    ? `${health.alerts.length} ${isVi ? "cảnh báo" : "alerts"}`
+                    : isVi
+                      ? "An toàn"
+                      : "All Clear"}
               </Badge>
             </Frame.Actions>
           </Frame.Row>

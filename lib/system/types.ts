@@ -1,4 +1,4 @@
-export type SystemHealthTab = "overview" | "device" | "hardware" | "services";
+export type SystemHealthTab = "overview" | "device" | "hardware";
 
 export type PollIntervalOption = 2000 | 5000 | 0;
 

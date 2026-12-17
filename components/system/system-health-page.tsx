@@ -20,6 +20,7 @@ import { Tooltip } from "@/components/panelui/tooltip";
 import { useSystemHealth } from "@/hooks/use-system-health";
 import { useI18n } from "@/lib/i18n";
 import { formatBytes, healthToneForPct } from "@/lib/system/device-info";
+import { cn } from "@/lib/utils";
 import type {
   DeviceSnapshot,
   HealthHistoryPoint,
@@ -31,7 +32,6 @@ import type {
 import { SystemHealthDeviceTab } from "./system-health-device-tab";
 import { SystemHealthHardwareTab } from "./system-health-hardware-tab";
 import { SystemHealthOverviewTab } from "./system-health-overview-tab";
-import { SystemHealthServicesTab } from "./system-health-services-tab";
 
 export interface SystemHealthPageContentProps {
   health: SystemHealthResponse | null;
@@ -121,7 +121,11 @@ export function SystemHealthPageContent({
   const currentTab = activeTab ?? internalTab;
 
   const handleTabChange = (next: unknown) => {
-    const tab = String(next) as SystemHealthTab;
+    const raw = String(next);
+    const tab: SystemHealthTab =
+      raw === "device" || raw === "hardware" || raw === "overview"
+        ? raw
+        : "overview";
     if (activeTab === undefined) setInternalTab(tab);
     onTabChange?.(tab);
   };
@@ -174,13 +178,13 @@ export function SystemHealthPageContent({
       className="flex flex-col gap-1.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
       <Tabs
-        variant="underline"
+        variant="segmented"
         value={currentTab}
         onValueChange={handleTabChange}
         className="flex flex-col flex-1 min-h-0 gap-1.5 lg:overflow-hidden"
       >
-        {/* Flat AMOLED Command Strip: Identity + Navigation Tabs + Live Controls */}
-        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/70 pb-1 min-w-0 shrink-0 lg:flex-nowrap">
+        {/* Flat AMOLED Command Strip: Identity + Charterm Primary Pill Tabs + Live Controls */}
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/70 pb-1.5 min-w-0 shrink-0 lg:flex-nowrap">
           <div className="order-1 flex min-w-0 items-center gap-2">
             <ActivityIcon className="size-3.5 shrink-0 text-primary" />
             <h1 className="whitespace-nowrap text-sm font-semibold tracking-tight text-foreground">
@@ -205,11 +209,21 @@ export function SystemHealthPageContent({
               aria-label={
                 isVi ? "Các mục chẩn đoán hệ thống" : "System diagnostics sections"
               }
-              className="data-[orientation=horizontal]:w-fit data-[orientation=horizontal]:shadow-none"
+              className={cn(
+                "h-8 rounded-full border border-border/70 bg-background/80 p-0.5 gap-0.5",
+                "[&_[data-slot=tabs-indicator]]:rounded-full",
+                "[&_[data-slot=tabs-indicator]]:bg-primary/12",
+                "[&_[data-slot=tabs-indicator]]:ring-1",
+                "[&_[data-slot=tabs-indicator]]:ring-primary/30",
+                "[&_[data-slot=tabs-indicator]]:shadow-none",
+              )}
             >
-              <Tabs.Trigger value="overview" className="h-7 px-2.5 text-xs">
+              <Tabs.Trigger
+                value="overview"
+                className="h-7 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground data-active:text-primary data-active:font-semibold"
+              >
                 <span>{isVi ? "Tổng quan" : "Overview"}</span>
-                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
+                <Tabs.Badge className="h-4 min-w-4 px-1.5 text-[11px] font-mono bg-foreground/[0.07] text-muted-foreground in-data-active:bg-primary/15 in-data-active:text-primary in-data-active:font-semibold">
                   {alerts.length > 0
                     ? alerts.length
                     : health
@@ -217,22 +231,26 @@ export function SystemHealthPageContent({
                       : "—"}
                 </Tabs.Badge>
               </Tabs.Trigger>
-              <Tabs.Trigger value="device" className="h-7 px-2.5 text-xs">
-                <span>{isVi ? "Thiết bị hiện tại" : "Current Device"}</span>
-                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
-                  {device.webgl2.supported ? "GL2" : "2D"}
+              <Tabs.Trigger
+                value="device"
+                className="h-7 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground data-active:text-primary data-active:font-semibold"
+              >
+                <span>{isVi ? "Thiết bị & Dịch vụ" : "Device & Services"}</span>
+                <Tabs.Badge className="h-4 min-w-4 px-1.5 text-[11px] font-mono bg-foreground/[0.07] text-muted-foreground in-data-active:bg-primary/15 in-data-active:text-primary in-data-active:font-semibold">
+                  {health
+                    ? `${device.webgl2.supported ? "GL2" : "2D"} · ${readyServiceCount}/7`
+                    : device.webgl2.supported
+                      ? "GL2"
+                      : "2D"}
                 </Tabs.Badge>
               </Tabs.Trigger>
-              <Tabs.Trigger value="hardware" className="h-7 px-2.5 text-xs">
+              <Tabs.Trigger
+                value="hardware"
+                className="h-7 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground data-active:text-primary data-active:font-semibold"
+              >
                 <span>{isVi ? "Phần cứng & Lưu trữ" : "Hardware & Storage"}</span>
-                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
-                  {health ? health.cpu.logicalCores : "—"}
-                </Tabs.Badge>
-              </Tabs.Trigger>
-              <Tabs.Trigger value="services" className="h-7 px-2.5 text-xs">
-                <span>{isVi ? "Dịch vụ & Tiện ích" : "Services & Diagnostics"}</span>
-                <Tabs.Badge className="h-4 min-w-4 px-1 text-[11px]">
-                  {health ? `${readyServiceCount}/7` : "—"}
+                <Tabs.Badge className="h-4 min-w-4 px-1.5 text-[11px] font-mono bg-foreground/[0.07] text-muted-foreground in-data-active:bg-primary/15 in-data-active:text-primary in-data-active:font-semibold">
+                  {health ? `${health.cpu.logicalCores}T` : "—"}
                 </Tabs.Badge>
               </Tabs.Trigger>
             </Tabs.List>
@@ -240,7 +258,7 @@ export function SystemHealthPageContent({
 
           <div className="order-2 ml-auto flex shrink-0 items-center gap-1.5 lg:order-3 lg:ml-0">
             <div
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border/70 bg-background px-2 text-xs font-medium text-muted-foreground"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-border/70 bg-background px-2.5 text-xs font-medium text-muted-foreground"
               aria-label={isVi ? "Điểm sức khoẻ tổng hợp" : "Composite health score"}
             >
               <span>{isVi ? "Điểm" : "Score"}</span>
@@ -255,6 +273,11 @@ export function SystemHealthPageContent({
 
             <ButtonGroup
               aria-label={isVi ? "Tần suất cập nhật" : "Polling interval"}
+              className={cn(
+                "h-8 rounded-full border border-border/70 bg-background/80 p-0.5",
+                "[&>*]:h-full [&>*]:rounded-full",
+                "[&>:is([data-variant=outline],[data-variant=ghost]):is(:hover:not(:disabled),[aria-pressed=true],[data-active=true])]:shadow-none",
+              )}
             >
               {POLL_OPTIONS.map((opt) => {
                 const active = pollIntervalMs === opt;
@@ -272,7 +295,12 @@ export function SystemHealthPageContent({
                     aria-pressed={active}
                     data-active={active ? "true" : undefined}
                     onClick={() => onPollIntervalChange(opt)}
-                    className="shadow-none backdrop-blur-none"
+                    className={cn(
+                      "px-2.5 text-xs shadow-none backdrop-blur-none transition-colors",
+                      active
+                        ? "bg-primary/12 text-primary ring-1 ring-primary/30 font-semibold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
                   >
                     {label}
                   </Button>
@@ -289,7 +317,7 @@ export function SystemHealthPageContent({
                     loading={fetching}
                     onClick={onRefetch}
                     aria-label={isVi ? "Làm mới dữ liệu" : "Refresh telemetry"}
-                    className="shadow-none backdrop-blur-none"
+                    className="h-8 rounded-full px-3 shadow-none backdrop-blur-none"
                   />
                 }
               >
@@ -572,7 +600,13 @@ export function SystemHealthPageContent({
           value="device"
           className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
         >
-          <SystemHealthDeviceTab health={health} device={device} />
+          <SystemHealthDeviceTab
+            health={health}
+            device={device}
+            fps={fps}
+            frameTimeMs={frameTimeMs}
+            apiLatencyMs={apiLatencyMs}
+          />
         </Tabs.Content>
 
         <Tabs.Content
@@ -580,19 +614,6 @@ export function SystemHealthPageContent({
           className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
         >
           <SystemHealthHardwareTab health={health} loading={loading} />
-        </Tabs.Content>
-
-        <Tabs.Content
-          value="services"
-          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
-        >
-          <SystemHealthServicesTab
-            health={health}
-            device={device}
-            fps={fps}
-            frameTimeMs={frameTimeMs}
-            apiLatencyMs={apiLatencyMs}
-          />
         </Tabs.Content>
       </Tabs>
     </div>

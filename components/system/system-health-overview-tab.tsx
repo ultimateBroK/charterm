@@ -14,6 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   buildRadarProfile,
   formatBytes,
+  formatFreqMhz,
   formatUptime,
   healthToneForPct,
 } from "@/lib/system/device-info";
@@ -78,6 +79,7 @@ export function SystemHealthOverviewTab({
   }, [health]);
   const thermalTempC = peakThermal?.tempC ?? 0;
   const thermalMeterVal = clampBetween(peakThermal ? thermalTempC : 20, 20, 105);
+  const cpuFreqLabel = formatFreqMhz(health?.cpu.freqMhz);
 
   const ramSlices = useMemo<PieDatum[]>(() => {
     if (!health || health.memory.totalBytes <= 0) return [];
@@ -283,36 +285,53 @@ export function SystemHealthOverviewTab({
               </Badge>
             </Card.Action>
           </Card.Header>
-          <Card.Content className="flex flex-1 min-h-0 items-center justify-center py-1">
+          <Card.Content className="flex flex-1 min-h-0 flex-col items-center justify-between gap-2 py-2">
             {!health && !loading ? (
-              <div className="flex min-h-[160px] items-center justify-center text-center text-xs text-muted-foreground">
+              <div className="flex min-h-[160px] flex-1 items-center justify-center text-center text-xs text-muted-foreground">
                 {isVi
                   ? "Không thể tải hồ sơ radar khi thiếu dữ liệu máy chủ."
                   : "Radar profile unavailable without host telemetry."}
               </div>
             ) : (
-              <RadarChart
-                data={radarData}
-                axisKey="axis"
-                domain={[0, 100]}
-                size={155}
-                status={loading || !health ? "loading" : "ready"}
-                label={
-                  isVi
-                    ? "Biểu đồ radar 6 trục sức khoẻ hệ thống"
-                    : "6-axis system health radar chart"
-                }
-              >
-                <RadarChart.Grid circular rings={4} />
-                <RadarChart.Axis fontSize={10} />
-                <RadarChart.Series
-                  dataKey="score"
-                  name={isVi ? "Điểm" : "Score"}
-                  color="primary"
-                  showDots
-                />
-                <RadarChart.Tooltip formatValue={(v) => `${Math.round(v)}/100`} />
-              </RadarChart>
+              <>
+                <div className="flex flex-1 min-h-0 items-center justify-center">
+                  <RadarChart
+                    data={radarData}
+                    axisKey="axis"
+                    domain={[0, 100]}
+                    size={184}
+                    status={loading || !health ? "loading" : "ready"}
+                    label={
+                      isVi
+                        ? "Biểu đồ radar 6 trục sức khoẻ hệ thống"
+                        : "6-axis system health radar chart"
+                    }
+                  >
+                    <RadarChart.Grid circular rings={4} />
+                    <RadarChart.Axis fontSize={10} />
+                    <RadarChart.Series
+                      dataKey="score"
+                      name={isVi ? "Điểm" : "Score"}
+                      color="primary"
+                      showDots
+                    />
+                    <RadarChart.Tooltip formatValue={(v) => `${Math.round(v)}/100`} />
+                  </RadarChart>
+                </div>
+                <div className="grid w-full shrink-0 grid-cols-3 gap-1">
+                  {radarData.map((axis) => (
+                    <div
+                      key={axis.axis}
+                      className="flex items-center justify-between gap-1 rounded-md border border-border/60 bg-background/60 px-2 py-1 text-[11px] tabular-nums"
+                    >
+                      <span className="truncate text-muted-foreground">{axis.axis}</span>
+                      <span className="font-mono font-semibold text-foreground">
+                        {Math.round(axis.score)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </Card.Content>
           <Card.Footer variant="panel" className="flex-col items-stretch gap-1 text-xs">
@@ -415,7 +434,7 @@ export function SystemHealthOverviewTab({
                 xDataKey="tsLabel"
                 stacked
                 yDomain={[0, 100]}
-                aspectRatio={2.35}
+                aspectRatio={1.95}
                 label={
                   isVi
                     ? "Biểu đồ miền phân bổ tải CPU theo thời gian"
@@ -436,6 +455,30 @@ export function SystemHealthOverviewTab({
               </AreaChart>
             )}
           </Card.Content>
+          <Card.Footer variant="panel" className="flex-col items-stretch gap-1 text-xs">
+            <div className="flex items-center justify-between gap-2 tabular-nums">
+              <span className="truncate text-muted-foreground">
+                {health
+                  ? `${cpuSeriesLabels.userPct} ${health.cpu.breakdown.userPct.toFixed(1)}% · ${cpuSeriesLabels.systemPct} ${health.cpu.breakdown.systemPct.toFixed(1)}% · ${cpuSeriesLabels.iowaitPct} ${health.cpu.breakdown.iowaitPct.toFixed(1)}%`
+                  : "—"}
+              </span>
+              <span className="shrink-0 font-mono text-foreground">
+                {health
+                  ? `${isVi ? "Rảnh" : "Idle"} ${health.cpu.breakdown.idlePct.toFixed(1)}%`
+                  : "—"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-muted-foreground">
+              <span className="truncate">
+                {health ? health.cpu.model : "—"}
+              </span>
+              <span className="shrink-0 font-mono tabular-nums">
+                {health
+                  ? `${health.cpu.physicalCores}C/${health.cpu.logicalCores}T${cpuFreqLabel ? ` · ${cpuFreqLabel}` : ""}`
+                  : "—"}
+              </span>
+            </div>
+          </Card.Footer>
         </Card>
 
         {/* Col 3: Memory Allocation PieChart + Swap Progress Footer */}
@@ -480,8 +523,8 @@ export function SystemHealthOverviewTab({
             ) : (
               <PieChart
                 data={ramSlices}
-                innerRadius={0.62}
-                size={145}
+                innerRadius={0.68}
+                size={186}
                 label={
                   isVi
                     ? "Biểu đồ phân bổ bộ nhớ RAM"
@@ -489,10 +532,23 @@ export function SystemHealthOverviewTab({
                 }
               >
                 <PieChart.Slices cornerRadius={3} />
-                <PieChart.Center
-                  defaultLabel={isVi ? "Đang dùng" : "Used"}
-                  formatValue={(v) => formatBytes(v)}
-                />
+                <PieChart.Center>
+                  {(slice) => (
+                    <div className="flex flex-col items-center text-center leading-tight">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        {slice ? slice.label : isVi ? "Đang dùng" : "Used"}
+                      </span>
+                      <span className="text-base font-mono font-semibold tabular-nums whitespace-nowrap text-foreground">
+                        {formatBytes(slice ? slice.value : health.memory.usedBytes)}
+                      </span>
+                      <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+                        {slice
+                          ? `${Math.round((slice.value / Math.max(health.memory.totalBytes, 1)) * 100)}%`
+                          : `${ramPct.toFixed(1)}% / ${formatBytes(health.memory.totalBytes)}`}
+                      </span>
+                    </div>
+                  )}
+                </PieChart.Center>
                 <PieChart.Legend />
               </PieChart>
             )}

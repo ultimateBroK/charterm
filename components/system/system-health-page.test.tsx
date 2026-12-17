@@ -222,7 +222,8 @@ describe("SystemHealthPage PanelUI compliance", () => {
     expect(viHtml).toContain('data-amoled-cards="true"');
     expect(viHtml).toContain("lg:overflow-hidden");
     expect(viHtml).toContain('data-slot="tabs"');
-    expect(viHtml).toContain('data-variant="underline"');
+    expect(viHtml).toContain('data-variant="segmented"');
+    expect(viHtml).toContain("bg-primary/12");
     expect(viHtml).toContain('data-slot="badge"');
 
     const deskShellSrc = readFileSync(
@@ -232,28 +233,40 @@ describe("SystemHealthPage PanelUI compliance", () => {
     expect(deskShellSrc).toContain("isPortfolio || isSystem");
 
     const enHtml = renderPage("en");
-    expect(enHtml).toContain("Current Device");
+    expect(enHtml).toContain("Device &amp; Services");
     expect(enHtml).toContain("System Health");
+    // Memory Allocation PieChart center displays used RAM directly
+    expect(enHtml).toContain("24.00 GB");
   });
 
-  it("renders device, hardware, and services tabs cleanly via SSR", () => {
-    const deviceHtml = renderPage("en", { activeTab: "device" });
+  it("renders consolidated device+services and hardware tabs cleanly with rounded readouts via SSR", () => {
+    const floatDevice: DeviceSnapshot = {
+      ...mockDevice,
+      devicePixelRatio: 1.100000023841858,
+    };
+    const deviceHtml = renderPage("en", { device: floatDevice, activeTab: "device" });
     expect(deviceHtml).toContain("Radeon RX 7900");
     expect(deviceHtml).toContain("Asia/Ho_Chi_Minh");
     expect(deviceHtml).toContain("1440×900");
+    expect(deviceHtml).toContain("1.1x DPR");
+    expect(deviceHtml).not.toContain("1.100000023841858");
+    expect(deviceHtml).toContain("MainDb");
+    expect(deviceHtml).toContain("CandleDb");
+    expect(deviceHtml).toContain("Mt5BackgroundWorker");
+    expect(deviceHtml).toContain("ProprWsHub");
+    expect(deviceHtml).toContain("JuliaManager");
 
-    const hardwareHtml = renderPage("en", { activeTab: "hardware" });
+    const floatCpuHealth: SystemHealthResponse = {
+      ...mockHealth,
+      cpu: { ...mockHealth.cpu, freqMhz: 2411.7239166666673 },
+    };
+    const hardwareHtml = renderPage("en", { health: floatCpuHealth, activeTab: "hardware" });
     expect(hardwareHtml).toContain("/dev/nvme0n1p2");
     expect(hardwareHtml).toContain("k10temp");
     expect(hardwareHtml).toContain("enp5s0");
     expect(hardwareHtml).toContain("charterm.sqlite");
-
-    const servicesHtml = renderPage("en", { activeTab: "services" });
-    expect(servicesHtml).toContain("MainDb");
-    expect(servicesHtml).toContain("CandleDb");
-    expect(servicesHtml).toContain("Mt5BackgroundWorker");
-    expect(servicesHtml).toContain("ProprWsHub");
-    expect(servicesHtml).toContain("JuliaManager");
+    expect(hardwareHtml).toContain("2412 MHz");
+    expect(hardwareHtml).not.toContain("2411.7239166666673");
   });
 
   it("handles null health, single-point history, paused state, and deduplicated alert/error banners safely", () => {
@@ -364,13 +377,13 @@ describe("SystemHealthPage PanelUI compliance", () => {
     // Thermal at 112.4C >= 85C Rust threshold -> destructive
     expect(hardwareViHtml).toContain('data-variant="destructive"');
 
-    const servicesViHtml = renderPage("vi", { health: hotHealth, activeTab: "services" });
+    const servicesViHtml = renderPage("vi", { health: hotHealth, activeTab: "device" });
     expect(servicesViHtml).toContain("250.000 nến lịch sử");
     // Optional JuliaManager not installed uses secondary instead of destructive
     const juliaBadge = servicesViHtml.match(/JuliaManager.*?data-slot="badge"[^>]*data-variant="([^"]+)"/)?.[1];
     expect(juliaBadge).toBe("secondary");
 
-    const servicesEnHtml = renderPage("en", { health: hotHealth, activeTab: "services" });
+    const servicesEnHtml = renderPage("en", { health: hotHealth, activeTab: "device" });
     expect(servicesEnHtml).toContain("250,000 historical candles");
   });
 

@@ -4,6 +4,7 @@ import {
   BatteryChargingIcon,
   CpuIcon,
   DatabaseIcon,
+  GaugeIcon,
   GlobeIcon,
   HardDriveIcon,
   LayersIcon,
@@ -18,10 +19,12 @@ import { useI18n } from "@/lib/i18n";
 import {
   formatBatteryStatus,
   formatBytes,
+  formatDpr,
   formatUptime,
   healthToneForPct,
 } from "@/lib/system/device-info";
 import type { DeviceSnapshot, SystemHealthResponse } from "@/lib/system/types";
+import { SystemHealthServicesTab } from "./system-health-services-tab";
 
 const POINTER_LABELS: Record<DeviceSnapshot["pointerType"], { vi: string; en: string }> = {
   fine: { vi: "Chuột chính xác", en: "Mouse (Fine)" },
@@ -41,12 +44,18 @@ const COLOR_SCHEME_LABELS: Record<
 export interface SystemHealthDeviceTabProps {
   health: SystemHealthResponse | null;
   device: DeviceSnapshot;
+  fps: number;
+  frameTimeMs: number;
+  apiLatencyMs: number | null;
 }
 
-/** Device tab: Host & Client OS, Display & WebGL2 GPU, and Browser Storage/Power/Network. */
+/** Device & Services tab: Client hardware/GPU telemetry on top, backend services & diagnostics below. */
 export function SystemHealthDeviceTab({
   health,
   device,
+  fps,
+  frameTimeMs,
+  apiLatencyMs,
 }: SystemHealthDeviceTabProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -69,8 +78,9 @@ export function SystemHealthDeviceTab({
   const hostBattery = health?.batteries[0] ?? null;
 
   return (
-    <div className="grid grid-cols-1 gap-1.5 lg:flex-1 lg:min-h-0 lg:grid-cols-3 lg:overflow-hidden">
-      <Frame className="flex flex-col min-h-0">
+    <div className="flex flex-col gap-1.5 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      <div className="grid grid-cols-1 gap-1.5 shrink-0 lg:grid-cols-3">
+        <Frame className="flex flex-col min-h-0">
         <Frame.Header className="px-3 py-1.5">
           <Frame.Title>
             {isVi ? "Hệ điều hành Máy chủ & Trình duyệt" : "Host & Client OS"}
@@ -96,7 +106,7 @@ export function SystemHealthDeviceTab({
             </Badge>
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+        <Frame.Panel className="overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-1.5">
             <Frame.Row>
               <Frame.Media>
                 <GlobeIcon className="size-4 text-muted-foreground" />
@@ -213,7 +223,7 @@ export function SystemHealthDeviceTab({
               </Badge>
             </Frame.Action>
           </Frame.Header>
-          <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+          <Frame.Panel className="overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-1.5">
             <Frame.Row>
               <Frame.Media>
                 <MonitorIcon className="size-4 text-muted-foreground" />
@@ -228,7 +238,7 @@ export function SystemHealthDeviceTab({
               </Frame.Content>
               <Frame.Actions>
                 <Badge variant="info" size="sm">
-                  {`${device.devicePixelRatio}x DPR`}
+                  {`${formatDpr(device.devicePixelRatio)} DPR`}
                 </Badge>
               </Frame.Actions>
             </Frame.Row>
@@ -289,6 +299,30 @@ export function SystemHealthDeviceTab({
                 </Badge>
               </Frame.Actions>
             </Frame.Row>
+
+            <Frame.Row>
+              <Frame.Media>
+                <GaugeIcon className="size-4 text-muted-foreground" />
+              </Frame.Media>
+              <Frame.Content>
+                <Frame.Title as="p">
+                  {isVi ? "Nhịp khung hình & Độ trễ API" : "Render Cadence & API RTT"}
+                </Frame.Title>
+                <Frame.Description>
+                  {`${fps} FPS (${frameTimeMs.toFixed(1)} ms/frame) · ${apiLatencyMs !== null ? `RTT ${apiLatencyMs} ms` : isVi ? "Chưa đo RTT" : "RTT pending"}`}
+                </Frame.Description>
+              </Frame.Content>
+              <Frame.Actions>
+                <Badge
+                  variant={
+                    fps >= 45 && (apiLatencyMs ?? 0) < 300 ? "success" : "warning"
+                  }
+                  size="sm"
+                >
+                  {`${fps} FPS`}
+                </Badge>
+              </Frame.Actions>
+            </Frame.Row>
           </Frame.Panel>
         </Frame>
 
@@ -317,7 +351,7 @@ export function SystemHealthDeviceTab({
             </Badge>
           </Frame.Action>
         </Frame.Header>
-        <Frame.Panel className="flex-1 min-h-0 overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-2">
+        <Frame.Panel className="overflow-y-auto [&_[data-slot=frame-row]]:px-3 [&_[data-slot=frame-row]]:py-1.5">
           <Frame.Row>
             <Frame.Media>
               <HardDriveIcon className="size-4 text-muted-foreground" />
@@ -463,6 +497,15 @@ export function SystemHealthDeviceTab({
           </Frame.Row>
         </Frame.Panel>
       </Frame>
+      </div>
+
+      <SystemHealthServicesTab
+        health={health}
+        device={device}
+        fps={fps}
+        frameTimeMs={frameTimeMs}
+        apiLatencyMs={apiLatencyMs}
+      />
     </div>
   );
 }

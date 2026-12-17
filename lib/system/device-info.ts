@@ -464,6 +464,22 @@ export function formatBatteryStatus(status: string, isVi: boolean): string {
   return status;
 }
 
+/** Formats devicePixelRatio to a clean human-readable scale string (e.g. "1.1x", "2x"). */
+export function formatDpr(dpr: number | null | undefined): string {
+  if (dpr === null || dpr === undefined || !Number.isFinite(dpr) || dpr <= 0) {
+    return "1x";
+  }
+  return `${Number(dpr.toFixed(2))}x`;
+}
+
+/** Formats CPU clock speed in MHz cleanly rounded to nearest integer. */
+export function formatFreqMhz(freqMhz: number | null | undefined): string | null {
+  if (freqMhz === null || freqMhz === undefined || !Number.isFinite(freqMhz) || freqMhz <= 0) {
+    return null;
+  }
+  return `${Math.round(freqMhz)} MHz`;
+}
+
 /** Maps a utilization percentage to PanelUI semantic status colors. */
 export function healthToneForPct(
   pct: number,

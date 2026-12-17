@@ -4,6 +4,8 @@ import {
   collectSyncDeviceSnapshot,
   formatBatteryStatus,
   formatBytes,
+  formatDpr,
+  formatFreqMhz,
   formatUptime,
   healthToneForPct,
   probeAsyncDeviceCapabilities,
@@ -143,6 +145,12 @@ describe("lib/system/device-info", () => {
     expect(formatUptime(90060, "vi")).toBe("1ng 1g 1p");
     expect(formatUptime(null, "vi")).toBe("—");
     expect(formatUptime(-5, "en")).toBe("—");
+
+    expect(formatDpr(1.100000023841858)).toBe("1.1x");
+    expect(formatDpr(2)).toBe("2x");
+    expect(formatDpr(Number.NaN)).toBe("1x");
+    expect(formatFreqMhz(2411.7239166666673)).toBe("2412 MHz");
+    expect(formatFreqMhz(null)).toBeNull();
   });
 
   it("localizes host battery status strings cleanly and reads viewport metrics", () => {
