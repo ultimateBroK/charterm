@@ -22,6 +22,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/healthz", get(http::static_files::healthz_handler))
         .route(
+            "/api/system/health",
+            get(routes::system_health::get_system_health),
+        )
+        .route(
             "/api/storage",
             get(routes::storage::get_storage)
                 .put(routes::storage::put_storage)

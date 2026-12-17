@@ -74,6 +74,9 @@ pub struct AppState {
     pub candle_db: CandleDb,
     pub client_dir: PathBuf,
     pub public_dir: PathBuf,
+    pub data_dir: PathBuf,
+    pub started_at: std::time::Instant,
+    pub system_prev_sample: Mutex<Option<crate::system::SystemPrevSample>>,
     pub gzip_cache: Mutex<GzipLruCache>,
     pub http: reqwest::Client,
     pub mt5_worker: Arc<Mt5BackgroundWorker>,
@@ -124,6 +127,7 @@ impl AppState {
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| root_dir.join("data").join("propr").join("propr-server-config.json"));
+        let data_dir = root_dir.join("data");
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let julia = Arc::new(JuliaManager::discover(&root_dir, http.clone()));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
@@ -137,6 +141,9 @@ impl AppState {
             candle_db,
             client_dir,
             public_dir,
+            data_dir,
+            started_at: std::time::Instant::now(),
+            system_prev_sample: Mutex::new(None),
             gzip_cache: Mutex::new(GzipLruCache::new()),
             http,
             mt5_worker,
