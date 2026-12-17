@@ -50,7 +50,7 @@ import { Input } from "@/components/panelui/input";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
 import { FROSTED_POPOVER_SURFACE, FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
-import { useI18n } from "@/lib/i18n";
+import type { AuroraLocale } from "@auroragl/core";
 import {
   getDrawingColorPresets,
   resolveDrawingDisplayColor,
@@ -58,7 +58,7 @@ import {
   type ChartDrawingTool,
   type DrawingLineStyle,
   type MagnetMode,
-} from "./drawings";
+} from "@auroragl/core";
 import {
   DrawingObjectManagerPopover,
   DrawingPropertiesPopover,
@@ -105,6 +105,8 @@ export interface AuroraDrawingToolbarProps {
   hideFloatingTriggers?: boolean;
   /** Optional initial expanded tool group ID (useful for testing or deep links). */
   defaultOpenGroup?: DrawingToolGroupId | null;
+  /** UI locale ("en" default) */
+  locale?: AuroraLocale;
 }
 
 export type DrawingToolGroupId =
@@ -425,8 +427,8 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   statusMessage,
   hideFloatingTriggers = false,
   defaultOpenGroup = null,
+  locale = "en",
 }: AuroraDrawingToolbarProps) {
-  const { locale } = useI18n();
   const isVi = locale === "vi";
   const prefersReducedMotion = useReducedMotion();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);

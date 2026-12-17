@@ -40,11 +40,11 @@ import {
   type RightMarginPreset,
 } from "@/lib/desk/chart-viewport";
 import { useTheme } from "@/components/theme-provider";
-import { getAuroraTheme, normalizeHexColor } from "@/components/charts/aurora/theme";
+import { getAuroraTheme, normalizeHexColor } from "@auroragl/core";
 import {
-  CHART_SERIES_STYLES,
-  normalizeChartSeriesStyle,
-} from "@/components/charts/aurora/series-styles";
+  SERIES_STYLES,
+  normalizeSeriesStyle,
+} from "@auroragl/core";
 import { renderSeriesStyleIcon } from "@/components/desk/chart-style-button";
 import {
   CHART_APPEARANCE_TEMPLATES,
@@ -160,7 +160,7 @@ export function ChartSettingsDialog({
   const appIsDark = resolvedTheme !== "light";
   const appBaseAurora = getAuroraTheme(appIsDark);
   const activeAppearanceTemplate = detectChartAppearanceTemplate(chartAppearance);
-  const activeSeriesStyle = normalizeChartSeriesStyle(chartAppearance.seriesStyle);
+  const activeSeriesStyle = normalizeSeriesStyle(chartAppearance.seriesStyle);
   const [activeTab, setActiveTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
   >(defaultTab);
@@ -1141,7 +1141,7 @@ export function ChartSettingsDialog({
                   </div>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {CHART_SERIES_STYLES.map((item) => {
+                  {SERIES_STYLES.map((item) => {
                     const selected = activeSeriesStyle === item.id;
                     return (
                       <Button

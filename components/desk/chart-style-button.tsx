@@ -15,14 +15,14 @@ import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import { useI18n } from "@/lib/i18n";
 import {
-  CHART_SERIES_STYLES,
-  getChartSeriesStyleMeta,
-  type ChartSeriesStyleGroup,
-} from "@/components/charts/aurora/series-styles";
-import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
+  SERIES_STYLES,
+  getSeriesStyleMeta,
+  type SeriesStyleGroup,
+} from "@auroragl/core";
+import type { SeriesStyle } from "@auroragl/core";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 
-const GROUP_ORDER: readonly ChartSeriesStyleGroup[] = [
+const GROUP_ORDER: readonly SeriesStyleGroup[] = [
   "candles",
   "lines",
   "area",
@@ -31,7 +31,7 @@ const GROUP_ORDER: readonly ChartSeriesStyleGroup[] = [
 ];
 
 export function renderSeriesStyleIcon(
-  style: ChartSeriesStyle,
+  style: SeriesStyle,
   className = "size-4 shrink-0",
 ): React.ReactNode {
   switch (style) {
@@ -149,8 +149,8 @@ export function renderSeriesStyleIcon(
 }
 
 export type ChartStyleButtonProps = {
-  seriesStyle: ChartSeriesStyle;
-  onSeriesStyleChange: (style: ChartSeriesStyle) => void;
+  seriesStyle: SeriesStyle;
+  onSeriesStyleChange: (style: SeriesStyle) => void;
   openOnHover?: boolean;
   placement?: "toolbar" | "menu";
   className?: string;
@@ -166,7 +166,7 @@ export function ChartStyleButton({
   const [open, setOpen] = useState(false);
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const activeMeta = getChartSeriesStyleMeta(seriesStyle);
+  const activeMeta = getSeriesStyleMeta(seriesStyle);
   const activeLabel = isVi ? activeMeta.labelVi : activeMeta.labelEn;
 
   const triggerButton = (
@@ -215,7 +215,7 @@ export function ChartStyleButton({
         className="w-[228px] p-1.5 rounded-xl z-[110] flex flex-col gap-0.5 pointer-events-auto overflow-y-auto"
       >
         {GROUP_ORDER.map((group, groupIdx) => {
-          const items = CHART_SERIES_STYLES.filter((s) => s.group === group);
+          const items = SERIES_STYLES.filter((s) => s.group === group);
           return (
             <React.Fragment key={group}>
               {groupIdx > 0 && <div className="my-0.5 border-t border-border/50" />}

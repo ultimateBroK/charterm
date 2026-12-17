@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse } from "@/lib/desk";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import { sanitizeOhlcValues, toUnixSeconds, toUnixMillis } from "@/lib/forex/candle";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
@@ -21,10 +21,10 @@ export const MAX_PREPENDED_BARS = 48_500;
 export const OLDER_PAGE_LIMIT = 2_000;
 
 export function mergePrependedCandles(
-  prev: TradingCandle[],
-  incoming: TradingCandle[],
+  prev: Candle[],
+  incoming: Candle[],
   maxBars: number = MAX_PREPENDED_BARS,
-): { merged: TradingCandle[]; reachedCap: boolean } {
+): { merged: Candle[]; reachedCap: boolean } {
   const existingTimes = new Set(prev.map((c) => c.time));
   const fresh = incoming.filter((c) => !existingTimes.has(c.time));
   const merged = [...fresh, ...prev].sort((a, b) => a.time - b.time);
@@ -73,7 +73,7 @@ function mergeSameBarOverlay(
   };
 }
 
-function applyOverlayToLastBar(candles: TradingCandle[], overlay: LiveCandle): TradingCandle[] {
+function applyOverlayToLastBar(candles: Candle[], overlay: LiveCandle): Candle[] {
   if (candles.length === 0) return candles;
   const lastIdx = candles.length - 1;
   const cur = candles[lastIdx]!;
@@ -88,7 +88,7 @@ function applyOverlayToLastBar(candles: TradingCandle[], overlay: LiveCandle): T
   return next;
 }
 
-export type BufferedLiveCandle = TradingCandle & {
+export type BufferedLiveCandle = Candle & {
   symbol?: string;
   isClosed?: boolean;
   source?: string;
@@ -101,8 +101,8 @@ export function normalizeBaseCandles(
   symbol: string,
   nowSec = Math.floor(Date.now() / 1000) + 60,
   source?: string | null,
-): TradingCandle[] {
-  const map = new Map<number, TradingCandle>();
+): Candle[] {
+  const map = new Map<number, Candle>();
   for (const d of rawList) {
     if (
       d != null &&
@@ -130,7 +130,7 @@ export function normalizeBaseCandles(
   const canonTf = normalizeTimeframe(timeframe);
   const stepSec = Math.max(1, Math.floor((TIMEFRAME_MS[canonTf] ?? 60_000) / 1000));
   const minThresholdSec = Math.floor(stepSec * 0.70);
-  const dedupedByStep: TradingCandle[] = [];
+  const dedupedByStep: Candle[] = [];
   for (const c of sorted) {
     if (dedupedByStep.length === 0) {
       dedupedByStep.push(c);
@@ -151,7 +151,7 @@ export function normalizeBaseCandles(
 }
 
 export function reconcileLiveStreamCandles(params: {
-  baseCandles: TradingCandle[];
+  baseCandles: Candle[];
   incoming: LiveCandle[];
   buffer: Map<number, BufferedLiveCandle>;
   prevSameBarOverlay: SameBarOverlayState;
@@ -163,7 +163,7 @@ export function reconcileLiveStreamCandles(params: {
   liveSource: string | null;
   baseSource?: string | null;
   nowSec?: number;
-}): { candles: TradingCandle[]; nextSameBarOverlay: SameBarOverlayState } {
+}): { candles: Candle[]; nextSameBarOverlay: SameBarOverlayState } {
   const {
     baseCandles,
     incoming,
@@ -439,7 +439,7 @@ export function useTerminalStreamData({
     };
   }, [triggerSeriesRefetch]);
 
-  const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
+  const [prependedCandles, setPrependedCandles] = useState<Candle[]>([]);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const exhaustedBeforeSecRef = useRef<number | null>(null);
   const prependedCountRef = useRef<number>(0);
@@ -505,7 +505,7 @@ export function useTerminalStreamData({
           }
         }
         if (incomingRaw && incomingRaw.length > 0) {
-          const incoming: TradingCandle[] = [];
+          const incoming: Candle[] = [];
           for (const d of incomingRaw) {
             if (
               d &&
@@ -571,7 +571,7 @@ export function useTerminalStreamData({
     [symbol, timeframe, dataSource, isLoadingOlder, seriesData?.source],
   );
 
-  const baseCandles = useMemo((): TradingCandle[] => {
+  const baseCandles = useMemo((): Candle[] => {
     const seriesCandles = seriesData?.candle?.data;
     if (!seriesCandles && prependedCandles.length === 0) return [];
     const rawList = [...prependedCandles, ...(seriesCandles || [])];
@@ -608,7 +608,7 @@ export function useTerminalStreamData({
     }
   }, [liveSourceFamily, seriesData?.source, triggerSeriesRefetch]);
 
-  const candles = useMemo((): TradingCandle[] => {
+  const candles = useMemo((): Candle[] => {
     const incoming =
       liveBatch && liveBatch.length > 0
         ? liveBatch

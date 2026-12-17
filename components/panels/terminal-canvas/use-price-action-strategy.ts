@@ -2,10 +2,10 @@
 
 import { useMemo, useState, useEffect, useCallback } from "react";
 import type {
-  TradingCandle,
-  TradingLevel,
-  TradingMarker,
-  TradingBox,
+  Candle,
+  PriceLevel,
+  MarkerOverlay,
+  BoxOverlay,
 } from "@/lib/charts/types";
 import {
   generatePriceActionSignal,
@@ -32,7 +32,7 @@ const STORAGE_KEYS = {
 export type UsePriceActionStrategyProps = {
   symbol: string;
   timeframe: string;
-  candles: TradingCandle[];
+  candles: Candle[];
   accountBalance?: number;
   riskPercent?: number;
   isEnabled?: boolean;
@@ -56,11 +56,11 @@ export type UsePriceActionStrategyReturn = {
   selectedSetupFilter: "all" | PriceActionSetupType;
   setSelectedSetupFilter: (filter: "all" | PriceActionSetupType) => void;
   signal: PriceActionSignal | null;
-  levels: TradingLevel[];
-  markers: TradingMarker[];
-  boxes: TradingBox[];
+  levels: PriceLevel[];
+  markers: MarkerOverlay[];
+  boxes: BoxOverlay[];
   historicalTrades: BacktestTrade[];
-  candles: TradingCandle[];
+  candles: Candle[];
   htfTimeframe: string;
   isCalculating: boolean;
   evaluateTrade: () => TradeEvaluationResult | null;
@@ -322,7 +322,7 @@ export function usePriceActionStrategy({
   ]);
 
   // 5. Transform Signal to Aurora Chart Levels
-  const levels = useMemo((): TradingLevel[] => {
+  const levels = useMemo((): PriceLevel[] => {
     if (!isEnabled || !signal) {
       return [];
     }
@@ -343,7 +343,7 @@ export function usePriceActionStrategy({
       return [];
     }
 
-    const result: TradingLevel[] = [];
+    const result: PriceLevel[] = [];
     const isTp1Hit = signal.executionStatus === "in_profit";
     const isSlHit = signal.executionStatus === "invalidated";
 
@@ -394,9 +394,9 @@ export function usePriceActionStrategy({
   }, [isEnabled, signal, selectedSetupFilter, decimals]);
 
   // 6. Transform Signal & Historical Trades to Aurora Chart Markers
-  const markers = useMemo((): TradingMarker[] => {
+  const markers = useMemo((): MarkerOverlay[] => {
     if (!isEnabled) return [];
-    const list: TradingMarker[] = [];
+    const list: MarkerOverlay[] = [];
 
     // Historical markers (Backtest trades)
     if (showHistoricalSignals && historicalTrades.length > 0) {
@@ -518,7 +518,7 @@ export function usePriceActionStrategy({
   }, [isEnabled, showHistoricalSignals, historicalTrades, selectedSetupFilter, signal]);
 
   // 7. Transform Signal to Aurora Chart Boxes (R:R target boxes + POI zone)
-  const boxes = useMemo((): TradingBox[] => {
+  const boxes = useMemo((): BoxOverlay[] => {
     if (!isEnabled || !signal) {
       return [];
     }
@@ -539,7 +539,7 @@ export function usePriceActionStrategy({
       return [];
     }
 
-    const result: TradingBox[] = [];
+    const result: BoxOverlay[] = [];
     const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
     const triggerTimeSec = toUnixSeconds(triggerTimeMs);
 

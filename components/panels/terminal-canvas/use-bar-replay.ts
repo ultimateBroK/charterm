@@ -1,21 +1,21 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import type {
   TimelineMark,
-  TradingBand,
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingLine,
-  TradingMarker,
-  TradingPolyline,
-  TradingSegment,
+  BandOverlay,
+  BoxOverlay,
+  Candle,
+  PriceLevel,
+  LineOverlay,
+  MarkerOverlay,
+  PolylineOverlay,
+  SegmentOverlay,
 } from "@/lib/charts/types";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { sessionEventLog, type CommitteeVerdictEvent } from "@/lib/chat/event-log";
 
 export function mapReplayMarkersToTradingMarkers(
   replayMarkers: UseBarReplayReturn["replayMarkers"],
-): TradingMarker[] {
+): MarkerOverlay[] {
   return replayMarkers.map((rm) => {
     const isBuy = rm.type === "BUY";
     const isSell = rm.type === "SELL";
@@ -35,14 +35,14 @@ export function mapReplayMarkersToTradingMarkers(
  */
 export function filterPrimitivesForReplay(params: {
   cursorTime: number | null | undefined;
-  boxes: TradingBox[];
-  lines: TradingLine[];
-  segments: TradingSegment[];
-  polylines: TradingPolyline[];
-  bands: TradingBand[];
-  markers: TradingMarker[];
+  boxes: BoxOverlay[];
+  lines: LineOverlay[];
+  segments: SegmentOverlay[];
+  polylines: PolylineOverlay[];
+  bands: BandOverlay[];
+  markers: MarkerOverlay[];
   marks: TimelineMark[];
-  levels: TradingLevel[];
+  levels: PriceLevel[];
 }) {
   const { cursorTime, boxes, lines, segments, polylines, bands, markers, marks, levels } = params;
   if (cursorTime == null || !Number.isFinite(cursorTime)) {
@@ -84,7 +84,7 @@ export function filterPrimitivesForReplay(params: {
   };
 }
 export interface UseBarReplayOptions {
-  candles: TradingCandle[];
+  candles: Candle[];
   timeframe?: string;
   symbol?: string;
   defaultSpeed?: number; // In milliseconds per bar (e.g. 1000 = 1 sec/bar)
@@ -97,8 +97,8 @@ export interface UseBarReplayReturn {
   cursorIndex: number;
   totalBars: number;
   speedMs: number;
-  currentReplayCandle: TradingCandle | null;
-  replayCandles: TradingCandle[];
+  currentReplayCandle: Candle | null;
+  replayCandles: Candle[];
   startReplay: (startIndex?: number) => void;
   stopReplay: () => void;
   stepForward: () => void;

@@ -5,7 +5,6 @@ import {
   ArrowDownToLineIcon,
   ArrowUpToLineIcon,
   CheckIcon,
-  CopyIcon,
   DownloadIcon,
   EyeIcon,
   EyeOffIcon,
@@ -23,7 +22,7 @@ import {
   resolveDrawingDisplayColor,
   type ChartDrawing,
   type DrawingFontSize,
-} from "./drawings";
+} from "@auroragl/core";
 
 function formatDrawingSummary(d: ChartDrawing, isVi: boolean, decimals: number): string {
   const typeLabels: Record<ChartDrawing["type"], [string, string]> = {

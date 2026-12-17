@@ -4,17 +4,16 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { FROSTED_PANEL_CARD } from "@/components/panelui/frosted-surface";
-import type { TimelineMark } from "@/lib/charts/types";
-import { toUnixSeconds } from "@/lib/forex/candle";
-import { formatFullDateTimeParts, groupByDateAndTime } from "@/lib/time/display";
+import type { TimelineMark } from "@auroragl/core";
+import { formatDateTimeParts, toUnixSeconds } from "@auroragl/core";
 import { cn } from "@/lib/utils";
-import { HistoryIcon } from "lucide-react";
 
 export type AuroraChartMarkModalProps = {
   selectedMarkCluster: TimelineMark[] | null;
   onClose: () => void;
   decimals: number;
   isVi: boolean;
+  timeZone?: string;
 };
 
 export function AuroraChartMarkModal({
@@ -22,6 +21,7 @@ export function AuroraChartMarkModal({
   onClose,
   decimals,
   isVi,
+  timeZone,
 }: AuroraChartMarkModalProps) {
   return (
     <Dialog
@@ -38,7 +38,7 @@ export function AuroraChartMarkModal({
             const leadMark = selectedMarkCluster[0]!;
             const leadColor = leadMark.glyph?.color || "#38bdf8";
             const anchorSec = toUnixSeconds(leadMark.time);
-            const anchorTimeParts = anchorSec > 0 ? formatFullDateTimeParts(anchorSec) : null;
+            const anchorTimeParts = anchorSec > 0 ? formatDateTimeParts(anchorSec, { timeZone }) : null;
 
             const headerTag =
               hasBothColumns

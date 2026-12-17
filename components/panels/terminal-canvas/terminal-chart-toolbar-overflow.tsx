@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
-import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
+import type { SeriesStyle } from "@auroragl/core";
+import type { ChartDrawingTool } from "@auroragl/core";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { Button } from "@/components/panelui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
@@ -19,8 +19,8 @@ export type TerminalChartToolbarOverflowProps = {
   isVi: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  seriesStyle: ChartSeriesStyle;
-  onSeriesStyleChange: (style: ChartSeriesStyle) => void;
+  seriesStyle: SeriesStyle;
+  onSeriesStyleChange: (style: SeriesStyle) => void;
   activeIndicatorCount: number;
   onOpenAdvancedSettings: () => void;
   chartActiveDrawingTool: ChartDrawingTool;

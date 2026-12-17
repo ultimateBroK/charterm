@@ -10,7 +10,7 @@ import type {
   Mt5AccountSummary,
   Mt5HistoryTrade,
 } from "@/lib/mt5/types";
-import type { TradingCandle } from "@/lib/charts/types";
+import type { Candle } from "@/lib/charts/types";
 import { isMatchingSymbol } from "@/lib/desk/trade-overlays";
 import type { TrackingAccountPreference } from "@/lib/lab-settings";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
@@ -43,8 +43,8 @@ export type UseTerminalProprStreamParams = {
   trackingAccount: TrackingAccountPreference;
   activeBottomTab: BottomDockTab;
   onActiveBottomTabChange: (tab: BottomDockTab) => void;
-  candles: TradingCandle[];
-  liveCandle: TradingCandle | null | undefined;
+  candles: Candle[];
+  liveCandle: Candle | null | undefined;
 };
 
 export function useTerminalProprStream({

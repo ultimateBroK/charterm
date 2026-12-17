@@ -11,7 +11,7 @@ import { TerminalBottomDock, type BottomDockTab } from "./terminal-canvas/termin
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSmcResponse } from "@/lib/desk";
 import { AuroraChart } from "@/components/charts/aurora-chart";
-import type { ChartDrawingTool } from "@/components/charts/aurora/drawings";
+import type { ChartDrawingTool } from "@auroragl/core";
 import { PerformanceHud } from "@/components/desk/mtf-hud";
 import {
   DEFAULT_TRADE_OVERLAY_CONFIG,
@@ -31,8 +31,8 @@ import {
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
-import { normalizeChartSeriesStyle } from "@/components/charts/aurora/series-styles";
-import type { ChartSeriesStyle } from "@/components/charts/aurora/types";
+import { normalizeSeriesStyle } from "@auroragl/core";
+import type { SeriesStyle } from "@auroragl/core";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
 import { TrendSignalsHud } from "@/components/desk/trend-signals-hud";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
@@ -251,9 +251,9 @@ export function TerminalCanvas({
     saveChartAppearancePrefs(next);
   }, []);
 
-  const activeSeriesStyle = normalizeChartSeriesStyle(chartAppearance.seriesStyle);
+  const activeSeriesStyle = normalizeSeriesStyle(chartAppearance.seriesStyle);
   const handleSeriesStyleChange = useCallback(
-    (seriesStyle: ChartSeriesStyle) => {
+    (seriesStyle: SeriesStyle) => {
       setChartAppearance((prev) => {
         const next = { ...prev, seriesStyle };
         saveChartAppearancePrefs(next);

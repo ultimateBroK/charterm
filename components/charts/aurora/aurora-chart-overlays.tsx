@@ -6,15 +6,14 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
-import { toUnixSeconds } from "@/lib/forex/candle";
-import { groupByDateAndTime } from "@/lib/time/display";
-import { isMatchingCapturedPointer } from "./drawings";
-import { colorToRgba } from "./primitives-renderer";
+import { toUnixSeconds, groupItemsByDateAndTime } from "@auroragl/core";
+import { isMatchingCapturedPointer } from "@auroragl/core";
+import { colorToRgba } from "@auroragl/core";
 import { AuroraChartMarkModal } from "./aurora-chart-mark-modal";
 import { AuroraChartContextMenu } from "./aurora-chart-context-menu";
 import { AuroraCornerScaleMenu } from "./corner-scale-menu";
-import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
-import type { AuroraDrawingActions } from "./use-aurora-drawing-actions";
+import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "@auroragl/react";
+import type { AuroraDrawingActions } from "@auroragl/react";
 
 export type AuroraChartOverlaysProps = {
   props: ResolvedAuroraChartProps;
@@ -370,7 +369,7 @@ export function AuroraChartOverlays({
                       <span>Tin tức ({newsItems.length})</span>
                       <span className="text-bear">News</span>
                     </div>
-                    {groupByDateAndTime(newsItems.slice(0, 3), (m) => toUnixSeconds(m.time)).map((g) =>
+                    {groupItemsByDateAndTime(newsItems.slice(0, 3), (m) => toUnixSeconds(m.time), { timeZone: chartProps.timeZone }).map((g) =>
                       g.slots.map((s) => (
                         <div key={`${g.date}-${s.time}`} className="flex flex-col gap-1">
                           {g.date !== "—" && (
@@ -469,6 +468,7 @@ export function AuroraChartOverlays({
           onClose={() => setSelectedMarkCluster(null)}
           decimals={decimals}
           isVi={isVi}
+          timeZone={chartProps.timeZone}
         />
           <AuroraChartContextMenu
             contextMenu={contextMenu}

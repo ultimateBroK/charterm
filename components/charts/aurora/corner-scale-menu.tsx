@@ -3,9 +3,8 @@
 import type { RefObject } from "react";
 import { CheckIcon, ChevronsRightIcon, RotateCcwIcon } from "lucide-react";
 import { Menu } from "@/components/panelui/menu";
-import type { TradingPriceScaleConfig, TradingPriceScaleMode } from "@/lib/charts/types";
+import type { AuroraTheme, PriceScaleConfig, PriceScaleMode } from "@auroragl/core";
 import { cn } from "@/lib/utils";
-import type { AuroraTheme } from "./types";
 
 export function AxisSettingsHexIcon({ className }: { className?: string }) {
   return (
@@ -29,10 +28,10 @@ export type AuroraCornerScaleMenuProps = {
   cornerScaleRef?: RefObject<HTMLDivElement | null>;
   theme: Pick<AuroraTheme, "isDark" | "scaleBackground" | "scaleText">;
   isVi: boolean;
-  effectivePriceScale: TradingPriceScaleConfig;
+  effectivePriceScale: PriceScaleConfig;
   isManualYScale: boolean;
   isAwayFromLive: boolean;
-  updatePriceScale: (patch: Partial<TradingPriceScaleConfig>) => void;
+  updatePriceScale: (patch: Partial<PriceScaleConfig>) => void;
   handleResetAutoYOnly: () => void;
   handleResetScale: () => void;
   handleJumpToLive: () => void;
@@ -54,13 +53,13 @@ export function AuroraCornerScaleMenu({
   onOpenChartSettings,
   defaultOpen,
 }: AuroraCornerScaleMenuProps) {
-  const currentScaleMode: TradingPriceScaleMode = effectivePriceScale.mode ?? "normal";
+  const currentScaleMode: PriceScaleMode = effectivePriceScale.mode ?? "normal";
   const isAutoScale = !isManualYScale && effectivePriceScale.autoScale !== false;
   const isInvertedScale = Boolean(effectivePriceScale.invertScale);
   const hasScaleOverride = currentScaleMode !== "normal" || isInvertedScale || !isAutoScale;
 
   const scaleModeOptions: ReadonlyArray<{
-    mode: TradingPriceScaleMode;
+    mode: PriceScaleMode;
     label: string;
     shortcut?: string;
   }> = [

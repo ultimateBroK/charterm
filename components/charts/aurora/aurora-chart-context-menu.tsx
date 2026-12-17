@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/panelui/button";
 import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
-import type { TradingPriceScaleConfig } from "@/lib/charts/types";
-import type { ChartDrawing, DrawingHit } from "./drawings";
+import type { PriceScaleConfig } from "@auroragl/core";
+import type { ChartDrawing, DrawingHit } from "@auroragl/core";
 import {
   ArrowDownToLineIcon,
   ArrowUpToLineIcon,
@@ -18,7 +18,6 @@ import {
   HistoryIcon,
   LockIcon,
   RotateCcwIcon,
-  RotateCwIcon,
   Trash2Icon,
   UnlockIcon,
 } from "lucide-react";
@@ -93,8 +92,8 @@ export type AuroraChartContextMenuProps = {
   handleResetScale: () => void;
   handleResetAutoYOnly: () => void;
   isManualYScale: boolean;
-  effectivePriceScale: TradingPriceScaleConfig;
-  updatePriceScale: (patch: Partial<TradingPriceScaleConfig>) => void;
+  effectivePriceScale: PriceScaleConfig;
+  updatePriceScale: (patch: Partial<PriceScaleConfig>) => void;
   hoveredDrawingRef: { current: DrawingHit | null };
   handleCopySnapshot: () => Promise<void>;
   handleDownloadSnapshot: () => void;

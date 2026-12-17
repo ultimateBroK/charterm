@@ -1,25 +1,33 @@
 "use client";
 
-import { memo, useCallback } from "react";
+import { memo, useCallback, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import type { TimelineMark, TradingCandle } from "@/lib/charts/types";
-import type { AuroraChartProps } from "./aurora/types";
-import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
+import { useTheme } from "@/components/theme-provider";
+import { useI18n } from "@/lib/i18n";
+import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
+import { TZ_UTC7 } from "@/lib/time/display";
+import type { AuroraChartProps, Candle, TimelineMark } from "@auroragl/core";
+import { createSmcLayerPlugin } from "@auroragl/smc";
 import {
   useAuroraChartState,
+  useAuroraScaleAndLegend,
+  useAuroraRenderLoop,
+  useAuroraEngineSetup,
+  useAuroraResizeGlide,
+  useAuroraDrawingActions,
+  useAuroraPointerEvents,
+  type AuroraChartReactProps,
+  type AuroraToolbarSlotProps,
   type ResolvedAuroraChartProps,
-} from "./aurora/aurora-chart-state";
-import { useAuroraScaleAndLegend } from "./aurora/use-aurora-scale-and-legend";
-import { useAuroraRenderLoop } from "./aurora/use-aurora-render-loop";
-import { useAuroraEngineSetup } from "./aurora/use-aurora-engine-setup";
-import { useAuroraResizeGlide } from "./aurora/use-aurora-resize-glide";
-import { useAuroraDrawingActions } from "./aurora/use-aurora-drawing-actions";
-import { useAuroraPointerEvents } from "./aurora/use-aurora-pointer-events";
+} from "@auroragl/react";
+import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
 import { AuroraChartOverlays } from "./aurora/aurora-chart-overlays";
 
-export { normalizeCandles } from "./aurora/normalize-candles";
+export { normalizeCandles } from "@auroragl/core";
 
-const EMPTY_CANDLES: TradingCandle[] = [];
+const DEFAULT_SMC_LAYERS = [createSmcLayerPlugin()];
+
+const EMPTY_CANDLES: Candle[] = [];
 const EMPTY_LINES: NonNullable<AuroraChartProps["lines"]> = [];
 const EMPTY_LEVELS: NonNullable<AuroraChartProps["levels"]> = [];
 const EMPTY_MARKERS: NonNullable<AuroraChartProps["markers"]> = [];
@@ -74,7 +82,27 @@ export const AuroraChart = memo(function AuroraChart({
   onOpenChartSettings,
   onReplayFromTime,
   showLatestOhlcLegend = true,
-}: AuroraChartProps) {
+  locale: propLocale,
+  timeZone: propTimeZone,
+  storage,
+  crosshairSync,
+  countdownProvider: propCountdownProvider,
+  layers,
+  renderToolbar,
+}: AuroraChartReactProps<ReactNode>) {
+  const { resolvedTheme } = useTheme();
+  const { locale: hostLocale } = useI18n();
+  const locale = propLocale ?? (hostLocale === "vi" ? "vi" : "en");
+  const isDark = propIsDark !== undefined ? propIsDark : resolvedTheme !== "light";
+  const timeZone = propTimeZone ?? TZ_UTC7;
+  const countdownProvider = propCountdownProvider ?? ((target) => {
+    const res = computeCountdownState(target.timeframe, target.symbol, {
+      ignoreHolidayClosed: target.ignoreHolidayClosed,
+      source: target.source,
+    });
+    return { countdownStr: res.countdownStr, isClosed: res.isClosed };
+  });
+
   const resolvedProps: ResolvedAuroraChartProps = {
     candles,
     chartStyle,
@@ -102,7 +130,7 @@ export const AuroraChart = memo(function AuroraChart({
     countdownTarget,
     onLoadOlderCandles,
     isLoadingOlder,
-    isDark: propIsDark,
+    isDark,
     theme: propTheme,
     showGrid: propShowGrid,
     symbol,
@@ -119,6 +147,12 @@ export const AuroraChart = memo(function AuroraChart({
     onOpenChartSettings,
     onReplayFromTime,
     showLatestOhlcLegend,
+    locale,
+    timeZone,
+    storage,
+    crosshairSync,
+    countdownProvider,
+    layers: layers ?? DEFAULT_SMC_LAYERS,
   };
 
   const rt = useAuroraChartState(resolvedProps);
@@ -173,6 +207,68 @@ export const AuroraChart = memo(function AuroraChart({
     setAutoEditLabelId(null);
   }, [setAutoEditLabelId]);
 
+  const toolbarSlotProps: AuroraToolbarSlotProps = {
+    isOpen: drawingToolbarOpen,
+    locale,
+    onToggleOpen: () => setDrawingToolbarOpen((v) => !v),
+    activeTool,
+    onSelectTool: (tool) => {
+      draftRef.current = null;
+      measurePreviewRef.current = null;
+      snapIndicatorRef.current = null;
+      setActiveTool(tool);
+      drawHudOnlyRef.current();
+    },
+    magnetMode,
+    onCycleMagnet: actions.handleCycleMagnet,
+    stayInDrawingMode,
+    onToggleStayInDrawingMode: () => {
+      const next = !stayInDrawingModeRef.current;
+      setStayInDrawingMode(next);
+      announceStatus(
+        next
+          ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
+          : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
+      );
+    },
+    hideAllDrawings,
+    onToggleHideAllDrawings: actions.handleToggleHideAllDrawings,
+    canUndo: drawingHistory.length > 0,
+    onUndo: actions.handleUndoDrawing,
+    canRedo: drawingRedoHistory.length > 0,
+    onRedo: actions.handleRedoDrawing,
+    hasDrawings: drawings.length > 0,
+    onClearDrawings: actions.handleClearDrawings,
+    isDark: theme.isDark,
+    decimals,
+    defaultColor: defaultDrawingColor,
+    onDefaultColorChange: handleDefaultDrawingColorChange,
+    selectedDrawingId,
+    selectedDrawing,
+    allDrawings: drawings,
+    autoEditLabelId,
+    onClearAutoEditLabelId: handleClearAutoEditLabelId,
+    onSelectDrawingFromManager: actions.handleSelectAndFocusDrawing,
+    onUpdateDrawingById: (id, patch) => actions.handleUpdateDrawing(id, patch),
+    onReorderDrawing: actions.handleReorderDrawing,
+    onDeleteDrawingById: (id) => {
+      hoveredDrawingRef.current = null;
+      actions.commitDrawings(
+        drawings.filter((d) => d.id !== id),
+        isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
+        selectedDrawingId === id ? null : undefined,
+      );
+    },
+    onExportDrawings: actions.handleExportDrawings,
+    onImportDrawings: actions.handleImportDrawings,
+    onUpdateSelectedDrawing: actions.handleUpdateSelectedDrawing,
+    onCloneSelected: () => actions.handleCloneDrawing(),
+    onDeleteSelected: actions.handleDeleteSelectedDrawing,
+    drawingCount: drawings.length,
+    statusMessage,
+    hideFloatingTriggers: hideFloatingDrawingTriggers,
+  };
+
   return (
     <div
       className={cn(
@@ -185,68 +281,8 @@ export const AuroraChart = memo(function AuroraChart({
         backgroundColor: theme.background,
       }}
     >
-      {enableDrawingTools && (
-        <AuroraDrawingToolbar
-          isOpen={drawingToolbarOpen}
-          onToggleOpen={() => setDrawingToolbarOpen((v) => !v)}
-          activeTool={activeTool}
-          onSelectTool={(tool) => {
-            draftRef.current = null;
-            measurePreviewRef.current = null;
-            snapIndicatorRef.current = null;
-            setActiveTool(tool);
-            drawHudOnlyRef.current();
-          }}
-          magnetMode={magnetMode}
-          onCycleMagnet={actions.handleCycleMagnet}
-          stayInDrawingMode={stayInDrawingMode}
-          onToggleStayInDrawingMode={() => {
-            const next = !stayInDrawingModeRef.current;
-            setStayInDrawingMode(next);
-            announceStatus(
-              next
-                ? (isVi ? "Giữ chế độ vẽ liên tục" : "Stay in drawing mode ON")
-                : (isVi ? "Tự về con trỏ sau khi vẽ" : "Stay in drawing mode OFF"),
-            );
-          }}
-          hideAllDrawings={hideAllDrawings}
-          onToggleHideAllDrawings={actions.handleToggleHideAllDrawings}
-          canUndo={drawingHistory.length > 0}
-          onUndo={actions.handleUndoDrawing}
-          canRedo={drawingRedoHistory.length > 0}
-          onRedo={actions.handleRedoDrawing}
-          hasDrawings={drawings.length > 0}
-          onClearDrawings={actions.handleClearDrawings}
-          isDark={theme.isDark}
-          decimals={decimals}
-          defaultColor={defaultDrawingColor}
-          onDefaultColorChange={handleDefaultDrawingColorChange}
-          selectedDrawingId={selectedDrawingId}
-          selectedDrawing={selectedDrawing}
-          allDrawings={drawings}
-          autoEditLabelId={autoEditLabelId}
-          onClearAutoEditLabelId={handleClearAutoEditLabelId}
-          onSelectDrawingFromManager={actions.handleSelectAndFocusDrawing}
-          onUpdateDrawingById={(id, patch) => actions.handleUpdateDrawing(id, patch)}
-          onReorderDrawing={actions.handleReorderDrawing}
-          onDeleteDrawingById={(id) => {
-            hoveredDrawingRef.current = null;
-            actions.commitDrawings(
-              drawings.filter((d) => d.id !== id),
-              isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
-              selectedDrawingId === id ? null : undefined,
-            );
-          }}
-          onExportDrawings={actions.handleExportDrawings}
-          onImportDrawings={actions.handleImportDrawings}
-          onUpdateSelectedDrawing={actions.handleUpdateSelectedDrawing}
-          onCloneSelected={() => actions.handleCloneDrawing()}
-          onDeleteSelected={actions.handleDeleteSelectedDrawing}
-          drawingCount={drawings.length}
-          statusMessage={statusMessage}
-          hideFloatingTriggers={hideFloatingDrawingTriggers}
-        />
-      )}
+      {enableDrawingTools &&
+        (renderToolbar ? renderToolbar(toolbarSlotProps) : <AuroraDrawingToolbar {...toolbarSlotProps} />)}
 
       <AuroraChartOverlays
         props={resolvedProps}

@@ -3,14 +3,14 @@
 import { useMemo } from "react";
 import type {
   TimelineMark,
-  TradingBand,
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingLine,
-  TradingMarker,
-  TradingPolyline,
-  TradingSegment,
+  BandOverlay,
+  BoxOverlay,
+  Candle,
+  PriceLevel,
+  LineOverlay,
+  MarkerOverlay,
+  PolylineOverlay,
+  SegmentOverlay,
 } from "@/lib/charts/types";
 import {
   mapReplayMarkersToTradingMarkers,
@@ -20,13 +20,13 @@ import {
 
 export type UseTerminalIndicatorPipelineParams = {
   barReplay: UseBarReplayReturn;
-  chartBoxes: TradingBox[];
-  chartBands: TradingBand[];
-  combinedLevels: TradingLevel[];
-  combinedSegments: TradingSegment[];
-  combinedMarkers: TradingMarker[];
-  chartLines: TradingLine[];
-  chartPolylines: TradingPolyline[];
+  chartBoxes: BoxOverlay[];
+  chartBands: BandOverlay[];
+  combinedLevels: PriceLevel[];
+  combinedSegments: SegmentOverlay[];
+  combinedMarkers: MarkerOverlay[];
+  chartLines: LineOverlay[];
+  chartPolylines: PolylineOverlay[];
   timelineMarks: TimelineMark[];
 };
 

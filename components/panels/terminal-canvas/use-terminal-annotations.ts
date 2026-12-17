@@ -4,13 +4,13 @@ import type { Mt5Position, Mt5HistoryTrade, Mt5PendingOrder } from "@/lib/mt5/ty
 
 const EMPTY_PENDING_ORDERS: Mt5PendingOrder[] = [];
 import type {
-  TradingBand,
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingMarker,
-  TradingPolyline,
-  TradingSegment,
+  BandOverlay,
+  BoxOverlay,
+  Candle,
+  PriceLevel,
+  MarkerOverlay,
+  PolylineOverlay,
+  SegmentOverlay,
 } from "@/lib/charts/types";
 import {
   buildCleanBands,
@@ -60,7 +60,7 @@ import {
 } from "@/lib/forex/indicators/suite-engine";
 
 export interface UseTerminalAnnotationsOptions {
-  candles: TradingCandle[];
+  candles: Candle[];
   liveCandle: LiveCandle | null;
   seriesData?: DeskSeriesResponse | null;
   smcData?: DeskSmcResponse | null;
@@ -83,8 +83,8 @@ export interface UseTerminalAnnotationsOptions {
 }
 
 export function isIndicatorDatasetChanged(
-  prev: { symbol: string; timeframe: string; candles: TradingCandle[] },
-  next: { symbol: string; timeframe: string; candles: TradingCandle[] },
+  prev: { symbol: string; timeframe: string; candles: Candle[] },
+  next: { symbol: string; timeframe: string; candles: Candle[] },
 ): boolean {
   if (prev.symbol !== next.symbol || prev.timeframe !== next.timeframe) {
     return true;
@@ -125,7 +125,7 @@ export function useTerminalAnnotations({
   const [indicatorState, setIndicatorState] = useState<{
     symbol: string;
     timeframe: string;
-    candles: TradingCandle[];
+    candles: Candle[];
   }>(() => ({ symbol, timeframe, candles }));
   const lastIndicatorTimeRef = useRef<number>(
     candles.length > 0 ? candles[candles.length - 1]!.time : 0,
@@ -666,7 +666,7 @@ export function useTerminalAnnotations({
     return extraTs.length > 0 ? [...baseChartLines, ...extraTs] : baseChartLines;
   }, [baseChartLines, trendSignalsIndicator]);
 
-  const chartBoxes: TradingBox[] = useMemo(() => {
+  const chartBoxes: BoxOverlay[] = useMemo(() => {
     const clean = buildCleanBoxes({
       suite: effectiveSuite,
       smcData,
@@ -711,7 +711,7 @@ export function useTerminalAnnotations({
     trendSignalsIndicator,
   ]);
 
-  const chartLevels: TradingLevel[] = useMemo(() => {
+  const chartLevels: PriceLevel[] = useMemo(() => {
     const clean = buildCleanLevels({
       suite: effectiveSuite,
       pivot: effectivePivot,
@@ -724,7 +724,7 @@ export function useTerminalAnnotations({
       : clean;
   }, [effectiveSuite, effectivePivot, indicators, orbIndicator, trendSignalsIndicator]);
 
-  const chartMarkers: TradingMarker[] = useMemo(() => {
+  const chartMarkers: MarkerOverlay[] = useMemo(() => {
     const clean = buildCleanMarkers({
       suite: effectiveSuite,
       indicators,
@@ -745,7 +745,7 @@ export function useTerminalAnnotations({
     trendSignalsIndicator,
   ]);
 
-  const chartSegments: TradingSegment[] = useMemo(() => {
+  const chartSegments: SegmentOverlay[] = useMemo(() => {
     const clean = buildCleanSegments({
       suite: effectiveSuite,
       pivot: effectivePivot,
@@ -790,7 +790,7 @@ export function useTerminalAnnotations({
     trendSignalsIndicator,
   ]);
 
-  const chartPolylines: TradingPolyline[] = useMemo(() => {
+  const chartPolylines: PolylineOverlay[] = useMemo(() => {
     return buildCleanPolylines({
       swings: smcData?.swings,
       indicators,
@@ -798,7 +798,7 @@ export function useTerminalAnnotations({
     });
   }, [smcData?.swings, indicators, indicatorCandles]);
 
-  const chartBands: TradingBand[] = useMemo(() => {
+  const chartBands: BandOverlay[] = useMemo(() => {
     if (!indicators.vwap || chartLines.length === 0) return [];
     return buildCleanBands({
       lines: chartLines,
