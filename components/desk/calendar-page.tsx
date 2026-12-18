@@ -97,7 +97,7 @@ export function CalendarPage({
         />
       ) : null}
 
-      <div className="flex flex-col flex-1 min-h-0 lg:grid lg:grid-cols-[348px_minmax(0,1fr)] xl:grid-cols-[376px_minmax(0,1fr)] gap-2.5 md:gap-3">
+      <div className="flex flex-col flex-1 min-h-0 lg:grid lg:grid-cols-[348px_minmax(0,1fr)] xl:grid-cols-[376px_minmax(0,1fr)] gap-2">
         <aside className="hidden lg:block lg:overflow-y-auto scrollbar-thin pr-0.5">
           <MacroCatalystSidebarSection cal={cal} />
         </aside>

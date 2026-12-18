@@ -15,6 +15,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk/types";
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
 import {
@@ -176,14 +177,14 @@ export function MacroPulseBar({
       ? "border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive/15"
       : hazardState.kind === "upcoming" && hazardState.deltaMin <= 60
         ? "border-warning/35 bg-warning/10 text-warning hover:bg-warning/15"
-        : "border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground";
+        : "border-border/70 dark:border-white/[0.08] bg-muted/40 dark:bg-black/35 text-muted-foreground hover:bg-muted/70 dark:hover:bg-white/[0.06] hover:text-foreground";
 
   const hazardInner = (
     <>
       {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
-        <AlertTriangleIcon className="size-4 shrink-0" />
+        <AlertTriangleIcon className="size-3.5 shrink-0" />
       ) : (
-        <CalendarIcon className="size-4 shrink-0 opacity-75" />
+        <CalendarIcon className="size-3.5 shrink-0 opacity-75" />
       )}
 
       {hazardState.kind === "hazard" && hazardState.event ? (
@@ -229,7 +230,7 @@ export function MacroPulseBar({
               ? `${highTodayCount} tin tác động mạnh hôm nay`
               : `${highTodayCount} high-impact events today`
           }
-          className="gap-1.5 rounded-full px-2 font-mono font-semibold shrink-0"
+          className="gap-1.5 rounded-full px-1.5 py-0 h-5 font-mono font-semibold shrink-0 dark:border-white/[0.08] dark:bg-white/[0.05]"
         >
           <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
           <RollingNumber value={highTodayCount} />
@@ -244,15 +245,15 @@ export function MacroPulseBar({
   return (
     <Frame
       render={<header />}
-      className="relative shrink-0 rounded-2xl bg-background dark:bg-background"
+      className={cn("relative shrink-0 rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}
       data-macro-tab={activeTab}
     >
       {/* Desktop Sleek PanelUI Telemetry Bar */}
-      <div className="hidden md:flex items-center justify-between gap-4 min-h-12 px-4 py-2">
+      <div className="hidden md:flex items-center justify-between gap-3 min-h-9 px-3 py-1">
         {/* Left: Local Clock + Session / Killzone Status */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-baseline gap-1.5 shrink-0">
-            <span className="font-mono text-sm font-semibold tracking-tight tabular-nums text-foreground">
+            <span className="font-mono text-xs font-semibold tracking-tight tabular-nums text-foreground">
               <TimeFlow time={clock.utc7} duration={280} />
             </span>
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
@@ -260,11 +261,11 @@ export function MacroPulseBar({
             </span>
           </div>
 
-          <span className="h-4 w-px bg-border/70 shrink-0" aria-hidden />
+          <span className="h-3.5 w-px bg-border/70 dark:bg-white/[0.09] shrink-0" aria-hidden />
 
           {isClosed ? (
-            <div className="flex items-center gap-2 min-w-0">
-              <Badge variant="warning" size="lg" dot className="rounded-full">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Badge variant="warning" size="sm" dot className="rounded-full">
                 {closedReason ?? t.sessions.marketClosed}
               </Badge>
               {reopenCountdown ? (
@@ -274,10 +275,10 @@ export function MacroPulseBar({
               ) : null}
             </div>
           ) : (
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
               <Badge
                 variant={ictState.sessions.length > 0 ? "success" : "outline"}
-                size="lg"
+                size="sm"
                 dot={ictState.sessions.length > 0 ? "pulse" : true}
                 className="rounded-full font-semibold"
               >
@@ -286,7 +287,7 @@ export function MacroPulseBar({
               {ictState.killzone ? (
                 <Badge
                   variant="info"
-                  size="lg"
+                  size="sm"
                   className="rounded-full font-mono font-semibold shrink-0"
                 >
                   <span>{ictState.killzone}</span>
@@ -300,11 +301,11 @@ export function MacroPulseBar({
         </div>
 
         {/* Right: Tier-1 Catalyst Pulse + PanelUI ButtonGroup Actions */}
-        <div className="flex items-center justify-end gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
           {activeTab === "calendar" ? (
             <div
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1 text-xs min-w-0 max-w-[540px]",
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs min-w-0 max-w-[540px]",
                 hazardToneClass,
               )}
             >
@@ -316,7 +317,7 @@ export function MacroPulseBar({
               search={{ tab: "calendar" }}
               title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors min-w-0 max-w-[540px]",
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors min-w-0 max-w-[540px]",
                 hazardToneClass,
               )}
             >
@@ -330,7 +331,7 @@ export function MacroPulseBar({
               size="sm"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="gap-1.5 text-xs font-medium"
+              className="h-6.5 gap-1.5 px-2 text-xs font-medium"
             >
               <RefreshCwIcon
                 className={cn("size-3.5", isRefreshing && "animate-spin")}
@@ -340,7 +341,7 @@ export function MacroPulseBar({
             <Button
               size="sm"
               variant="ghost"
-              className="gap-1.5 text-xs font-medium"
+              className="h-6.5 gap-1.5 px-2 text-xs font-medium"
               render={<Link to="/chat" search={{ q: chatQuery }} />}
             >
               <MessageSquareIcon className="size-3.5" />
@@ -363,7 +364,7 @@ export function MacroPulseBar({
       </div>
 
       {/* Mobile Compact Single-Row Locked Pulse Strip (< md) */}
-      <div className="flex items-center justify-between gap-1.5 md:hidden min-h-[42px] px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-1.5 md:hidden min-h-[36px] px-2.5 py-1">
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="font-mono text-xs font-semibold tracking-tight tabular-nums text-foreground">
             <TimeFlow time={clock.utc7} duration={280} />
@@ -459,7 +460,7 @@ export function MacroPulseBar({
             disabled={isRefreshing}
             aria-label={t.common.refresh}
             title={t.common.refresh}
-            className="size-8 rounded-lg shrink-0 touch-manipulation"
+            className="size-7 rounded-lg shrink-0 touch-manipulation"
           >
             <RefreshCwIcon
               className={cn("size-3.5", isRefreshing && "animate-spin")}

@@ -6,6 +6,7 @@ import { AlertTriangleIcon, MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-re
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import {
+  FROSTED_PANEL_CHROME,
   FROSTED_POPOVER_SURFACE,
   FROSTED_TOOLTIP_SURFACE,
 } from "@/components/panelui/frosted-surface";
@@ -117,8 +118,9 @@ function FloatingCanvasHud({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "h-[64px] sm:h-10 flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-3 border-b border-border/55 bg-background px-4 text-xs font-mono select-none shrink-0 overflow-hidden",
-        isPinned && "border-b-info/45 bg-info/[0.04]",
+        "h-[64px] sm:h-10 flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-3 border-b border-border/55 dark:border-white/[0.08] px-4 text-xs font-mono select-none shrink-0 overflow-hidden",
+        FROSTED_PANEL_CHROME,
+        isPinned && "border-b-info/45 bg-info/[0.06]",
       )}
     >
       <div className="flex items-center gap-x-2 min-w-0 w-full sm:w-auto sm:flex-1 overflow-hidden whitespace-nowrap">
@@ -568,7 +570,7 @@ function RibbonLane({
       )}
     >
       <div
-        className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-center px-1.5 sm:px-3 select-none"
+        className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           {shortLabel ? (
@@ -690,7 +692,7 @@ function MacroTicksLane({
   return (
     <div className="flex h-7 sm:h-8 border-b border-border/45 shrink-0">
       <div
-        className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-center px-1.5 sm:px-3 select-none"
+        className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           <span className="sm:hidden">MAC</span>
@@ -818,7 +820,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
       )}
     >
       <div
-        className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-center px-1.5 sm:px-3 select-none"
+        className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           NEWS
@@ -1027,7 +1029,7 @@ function HourAxis({
         : "translateX(-50%)";
 
   return (
-    <div className="relative flex bg-background select-none shrink-0 border-t border-border/50">
+    <div className={cn("relative flex select-none shrink-0 border-t border-border/50 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
       <div
         className="w-(--tl-left) shrink-0 border-r border-border/50 flex items-center px-1.5 sm:px-3 font-mono text-[10.5px] uppercase leading-tight"
       >
@@ -1122,7 +1124,7 @@ function RightLiquidityScale({
 
   return (
     <div
-      className="w-(--tl-right) relative shrink-0 border-l border-border/50 bg-background select-none"
+      className="w-(--tl-right) relative shrink-0 border-l border-border/50 dark:border-white/[0.08] bg-transparent select-none"
     >
       {GRID_CROSS_LEVELS.map((lvl) => (
         <span
@@ -1258,7 +1260,7 @@ export function SessionTimeline({
   return (
     <div
       className={cn(
-        "flex flex-col flex-1 min-h-0 bg-background [--tl-left:3.25rem] sm:[--tl-left:6rem] [--tl-right:2.375rem] sm:[--tl-right:3rem]",
+        "flex flex-col flex-1 min-h-0 bg-transparent [--tl-left:3.25rem] sm:[--tl-left:6rem] [--tl-right:2.375rem] sm:[--tl-right:3rem]",
         className,
       )}
     >
@@ -1364,7 +1366,7 @@ export function SessionTimeline({
         {showLiquidityCurve ? (
           <div className="flex flex-1 min-h-[96px] sm:min-h-[110px] border-b border-border/50">
             <div
-              className="w-(--tl-left) shrink-0 border-r border-border/50 bg-background flex items-end px-1.5 sm:px-3 pb-2 select-none"
+              className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-end px-1.5 sm:px-3 pb-2 select-none"
             >
               <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 <span className="sm:hidden">Liq</span>
@@ -1419,7 +1421,7 @@ export function SessionTimeline({
           {showLiquidityCurve ? (
             <div
               aria-hidden
-              className="w-(--tl-right) shrink-0 border-l border-border/50 bg-background"
+              className="w-(--tl-right) shrink-0 border-l border-border/50 dark:border-white/[0.08] bg-transparent"
             />
           ) : null}
         </div>
@@ -1435,7 +1437,7 @@ export function SessionTimeline({
 
       {/* PanelUI Scrub Rail (keyboard ←/→ & touch precision) */}
       {onInspectMinute ? (
-        <div className="flex items-center gap-3 border-t border-border/50 bg-background px-4 py-2 shrink-0">
+        <div className={cn("flex items-center gap-3 border-t border-border/50 dark:border-white/[0.08] px-4 py-2 shrink-0", FROSTED_PANEL_CHROME)}>
           <span className="hidden sm:inline font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
             {t.sessions.timeScrubber}
           </span>

@@ -19,7 +19,9 @@ import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_CARD_SURFACE,
+  FROSTED_COCKPIT_ISLAND,
   FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CHROME,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
@@ -53,10 +55,10 @@ export type CorrelationPanelProps = {
 /** Continuous heat styling using adaptive semantic tokens (fill = sign, outline = selection) */
 function cellStyle(r: number | null, diagonal: boolean): string {
   if (diagonal) {
-    return "bg-muted/20 text-muted-foreground/45 border border-border/30 font-medium select-none";
+    return "bg-muted/20 dark:bg-black/45 text-muted-foreground/45 border border-border/30 dark:border-white/[0.06] font-medium select-none";
   }
   if (r == null) {
-    return "bg-muted/20 text-muted-foreground border border-border/30";
+    return "bg-muted/20 dark:bg-black/35 text-muted-foreground border border-border/30 dark:border-white/[0.06]";
   }
   if (r >= 0.7) {
     return "bg-bull/25 text-bull border border-bull/45 font-bold hover:bg-bull/35 cursor-pointer";
@@ -68,7 +70,7 @@ function cellStyle(r: number | null, diagonal: boolean): string {
     return "bg-bull/10 text-bull/85 border border-bull/20 hover:bg-bull/20 cursor-pointer";
   }
   if (r === 0) {
-    return "bg-card/45 text-muted-foreground border border-border/30 hover:bg-muted/30 cursor-pointer";
+    return "bg-card/45 dark:bg-black/35 text-muted-foreground border border-border/30 dark:border-white/[0.07] hover:bg-muted/30 dark:hover:bg-white/[0.06] cursor-pointer";
   }
   if (r > -0.4) {
     return "bg-bear/10 text-bear/85 border border-bear/20 hover:bg-bear/20 cursor-pointer";
@@ -791,8 +793,8 @@ export function CorrelationPanel({
         data-variant={variant}
       >
         {/* LEFT HERO FRAME: Sculpted Matrix + Basket Telemetry Cards */}
-        <Frame className="flex flex-col shrink-0 md:shrink md:min-h-0 justify-between rounded-2xl overflow-hidden bg-background dark:bg-background">
-          <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+        <Frame className={cn("flex flex-col shrink-0 md:shrink md:min-h-0 justify-between rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+          <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Frame.Title className="text-sm font-semibold text-foreground truncate">
@@ -870,7 +872,7 @@ export function CorrelationPanel({
                 {renderDesktopMatrix(false)}
               </div>
             ) : (
-              <div className="flex flex-col divide-y divide-border/45 rounded-xl border border-border/60 bg-card/35 overflow-hidden">
+              <div className={cn("flex flex-col divide-y divide-border/45 dark:divide-white/[0.08] rounded-xl overflow-hidden", FROSTED_PANEL_SUBCARD)}>
                 {allRanked.map((p) => {
                   const r = p.pearson!;
                   const pos = r >= 0;
@@ -1047,7 +1049,7 @@ export function CorrelationPanel({
 
           {/* Concise Footer */}
           <p
-            className="shrink-0 text-xs leading-snug text-muted-foreground px-4 py-2 border-t border-border/50 bg-background sm:truncate"
+            className={cn("shrink-0 text-xs leading-snug text-muted-foreground px-3.5 py-1.5 border-t border-border/50 dark:border-white/[0.08] sm:truncate", FROSTED_PANEL_CHROME)}
             title={t.correlation.footnote}
           >
             {formatPairCount(validPairsCount, isVi)} /{" "}
@@ -1065,10 +1067,10 @@ export function CorrelationPanel({
         </Frame>
 
         {/* RIGHT INSPECTOR FRAME (Phase Coupling Console + Bipolar Spectrum) */}
-        <Frame className="flex flex-col shrink-0 md:shrink md:min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background">
+        <Frame className={cn("flex flex-col shrink-0 md:shrink md:min-h-0 overflow-hidden rounded-2xl", FROSTED_COCKPIT_ISLAND)}>
           {effectiveSelected ? (
             <>
-              <Frame.Header className="px-4 py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+              <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <h4 className="inline-flex items-center gap-1.5 font-mono text-sm font-bold leading-none text-foreground truncate">

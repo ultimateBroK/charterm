@@ -175,7 +175,7 @@ describe("Macro hub PanelUI & readability guards", () => {
       const src = readFileSync(join(process.cwd(), frameHost), "utf8");
       expect(src).toContain("@/components/panelui/frame");
       expect(src).toContain("rounded-2xl");
-      expect(src).toContain("bg-background dark:bg-background");
+      expect(src).toContain("FROSTED_COCKPIT_ISLAND");
     }
 
     const calendarSrc = readFileSync(
@@ -184,6 +184,19 @@ describe("Macro hub PanelUI & readability guards", () => {
     );
     expect(calendarSrc).toContain("md:overflow-y-auto");
     expect(calendarSrc).not.toContain("buildAgendaColumns");
+    expect(calendarSrc).not.toContain("dark:bg-white/[0.025]");
+
+    const pulseBarSrc = readFileSync(
+      join(process.cwd(), "components/macro/macro-pulse-bar.tsx"),
+      "utf8",
+    );
+    expect(pulseBarSrc).toContain("min-h-9 px-3 py-1");
+
+    const dockSrc = readFileSync(
+      join(process.cwd(), "components/desk/macro-calendar-dock.tsx"),
+      "utf8",
+    );
+    expect(dockSrc).toContain("bg-transparent! dark:bg-transparent!");
   });
 
   it("enforces compact MobileBottomNav dock and locked-vs-scrollable boundaries across Macro views", () => {

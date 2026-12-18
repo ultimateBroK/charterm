@@ -17,7 +17,9 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import {
+  FROSTED_COCKPIT_ISLAND,
   FROSTED_PANEL_CARD_TINTED,
+  FROSTED_PANEL_CHROME,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import { Progress } from "@/components/panelui/progress";
@@ -435,7 +437,7 @@ export function SessionsPage({
           <div
             role="tablist"
             aria-label={isVi ? "Chế độ xem phiên" : "Session view mode"}
-            className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-muted/45 p-1 shrink-0 lg:hidden"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 dark:border-white/[0.08] bg-muted/45 dark:bg-black/45 p-1 shrink-0 lg:hidden"
           >
             <button
               type="button"
@@ -471,11 +473,12 @@ export function SessionsPage({
           {/* LEFT FRAME: 24H Chronometer + ICT Regime */}
           <Frame
             className={cn(
-              "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background",
+              "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
+              FROSTED_COCKPIT_ISLAND,
               mobileView === "dial" ? "flex" : "hidden lg:flex",
             )}
           >
-            <Frame.Header className="px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+            <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
@@ -683,11 +686,12 @@ export function SessionsPage({
           {/* RIGHT FRAME: 24H Seismograph Map */}
           <Frame
             className={cn(
-              "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background",
+              "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
+              FROSTED_COCKPIT_ISLAND,
               mobileView === "map" ? "flex" : "hidden lg:flex",
             )}
           >
-            <Frame.Header className="px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-border/60 bg-card/60 dark:bg-card/55 shrink-0">
+            <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
@@ -701,7 +705,10 @@ export function SessionsPage({
                 <div className="flex items-center gap-2 shrink-0">
                   {weekCells.length ? (
                     <div
-                      className="hidden xl:flex items-center gap-1 rounded-xl border border-border/65 bg-background/60 px-2 py-1"
+                      className={cn(
+                        "hidden xl:flex items-center gap-1 rounded-xl px-2 py-1",
+                        FROSTED_PANEL_SUBCARD,
+                      )}
                       aria-label={isVi ? "Trạng thái 7 ngày" : "7-Day status"}
                     >
                       {weekCells.map((cell) => (
@@ -755,7 +762,7 @@ export function SessionsPage({
               </div>
             </Frame.Header>
 
-            <div className="flex flex-col flex-1 min-h-0 bg-background">
+            <div className="flex flex-col flex-1 min-h-0 bg-transparent">
               <SessionTimeline
                 minuteOfDay={minuteOfDay}
                 inspectedMinute={inspectedMinute}

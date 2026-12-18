@@ -21,7 +21,13 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
-import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_COCKPIT_ISLAND,
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DeskLoadingState } from "@/components/panelui/dot-matrix";
@@ -82,8 +88,8 @@ export function MacroCatalystSidebarSection({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       {/* Next Catalyst Spotlight */}
-      <Frame className="rounded-2xl bg-background dark:bg-background">
-        <Frame.Header className="px-4 py-3 bg-card/70 dark:bg-card/60">
+      <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+        <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center justify-between gap-2">
             <Frame.Title className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {briefing.isSpotlightPast
@@ -116,7 +122,7 @@ export function MacroCatalystSidebarSection({
           </div>
         </Frame.Header>
 
-        <Frame.Panel className="p-4 space-y-3.5 bg-background dark:bg-background">
+        <Frame.Panel className="p-3 space-y-2.5 rounded-none! border-t-0! bg-transparent! dark:bg-transparent!">
           {briefing.spotlight ? (
             <>
               <div className="space-y-1.5">
@@ -232,8 +238,8 @@ export function MacroCatalystSidebarSection({
       </Frame>
 
       {/* Impact Breakdown */}
-      <Frame className="rounded-2xl bg-background dark:bg-background">
-        <Frame.Header className="px-4 py-3 bg-card/70 dark:bg-card/60">
+      <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+        <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center justify-between gap-2">
             <Frame.Title className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isVi ? "Phân bổ tác động" : "Impact Breakdown"}
@@ -247,8 +253,8 @@ export function MacroCatalystSidebarSection({
           </div>
         </Frame.Header>
 
-        <Frame.Panel className="p-4 space-y-3 bg-background dark:bg-background">
-          <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/40">
+        <Frame.Panel className="p-3 space-y-2.5 rounded-none! border-t-0! bg-transparent! dark:bg-transparent!">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/40 dark:bg-white/[0.06]">
             {briefing.highCount > 0 ? (
               <div
                 className="bg-bear h-full"
@@ -311,20 +317,20 @@ export function MacroCatalystSidebarSection({
 
       {/* Biggest Surprises */}
       {showSurprises && briefing.topSurprises.length > 0 ? (
-        <Frame className="rounded-2xl bg-background dark:bg-background">
-          <Frame.Header className="px-4 py-3 bg-card/70 dark:bg-card/60">
+        <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+          <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
             <Frame.Title className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {isVi ? "Chênh lệch thực tế" : "Biggest Surprises"}
             </Frame.Title>
           </Frame.Header>
-          <Frame.Panel className="bg-background dark:bg-background">
+          <Frame.Panel className="rounded-none! border-t-0! bg-transparent! dark:bg-transparent! dark:divide-white/[0.06]">
             {briefing.topSurprises.map((s, idx) => (
               <Frame.Row
                 key={`${s.currency}-${s.title}-${idx}`}
                 className="justify-between gap-2.5 px-4 py-2.5"
               >
                 <div className="min-w-0 flex items-center gap-2">
-                  <Badge variant="secondary" size="sm" className="rounded-md font-mono font-bold shrink-0">
+                  <Badge variant="secondary" size="sm" className="rounded-md font-mono font-bold shrink-0 dark:border dark:border-white/[0.08] dark:bg-white/[0.05]">
                     {s.currency}
                   </Badge>
                   <span className="truncate text-[13px] font-medium text-foreground/95">
@@ -444,12 +450,13 @@ export function MacroCalendarDock({
   return (
     <Frame
       className={cn(
-        "flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl bg-background dark:bg-background",
+        "flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
+        FROSTED_COCKPIT_ISLAND,
         className,
       )}
     >
       {/* Clean PanelUI Filter Toolbar (Locked) */}
-      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 bg-card/60 dark:bg-card/55 px-2 py-1.5 sm:px-4 sm:py-2.5 shrink-0">
+      <div className={cn("flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 dark:border-white/[0.08] px-2 py-1 sm:px-3 sm:py-1.5 shrink-0", FROSTED_PANEL_CHROME)}>
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 sm:gap-1.5">
           <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full overflow-x-auto scrollbar-none">
             {scopes.map((s) => {
@@ -629,7 +636,7 @@ export function MacroCalendarDock({
                           "rounded-lg font-mono text-xs font-semibold",
                           active
                             ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                            : "border-border/60 bg-background text-muted-foreground hover:not-disabled:text-foreground",
+                            : FROSTED_PANEL_CHIP,
                         )}
                       >
                         {c}
@@ -664,7 +671,7 @@ export function MacroCalendarDock({
                           "rounded-lg px-2 text-xs font-semibold",
                           active
                             ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                            : "border-border/60 bg-background text-muted-foreground hover:not-disabled:text-foreground",
+                            : FROSTED_PANEL_CHIP,
                         )}
                       >
                         {opt.label}
@@ -701,7 +708,7 @@ export function MacroCalendarDock({
                           "rounded-lg px-2 text-xs font-semibold",
                           active
                             ? "border-primary/50 bg-primary/10 text-primary hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
-                            : "border-border/60 bg-background text-muted-foreground hover:not-disabled:text-foreground",
+                            : FROSTED_PANEL_CHIP,
                         )}
                       >
                         {src.label}
@@ -730,8 +737,8 @@ export function MacroCalendarDock({
       </div>
 
       {/* Rounded 7-Day Volatility Rhythm Strip (Locked) */}
-      <div className="border-b border-border/50 bg-background px-2.5 py-1.5 sm:px-4 sm:py-2.5 shrink-0">
-        <div className="flex items-stretch gap-2 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-2">
+      <div className="border-b border-border/50 dark:border-white/[0.08] bg-transparent px-2 py-1 sm:px-3 sm:py-1.5 shrink-0">
+        <div className="flex items-stretch gap-1.5 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1.5">
           {weekStrip.map((d) => {
             const active = selectedDay === d.key;
             const barWidthPct =
@@ -751,12 +758,12 @@ export function MacroCalendarDock({
                   setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
                 }}
                 className={cn(
-                  "flex flex-col justify-between gap-1.5 rounded-xl border px-3 py-2 text-left transition-colors min-w-[88px] md:min-w-0",
+                  "flex flex-col justify-between gap-1 rounded-xl border px-2.5 py-1.5 text-left transition-colors min-w-[84px] md:min-w-0",
                   active
                     ? "border-primary/60 bg-primary/12 text-foreground shadow-xs"
                     : d.isToday
-                      ? "border-primary/35 bg-card/50 text-foreground hover:border-primary/55"
-                      : "border-border/50 bg-card/25 text-muted-foreground hover:text-foreground hover:border-border",
+                      ? cn("border-primary/40 text-foreground hover:border-primary/60", FROSTED_PANEL_CARD)
+                      : cn("text-muted-foreground hover:text-foreground", FROSTED_PANEL_SUBCARD),
                 )}
               >
                 <div className="flex items-center justify-between gap-1.5 w-full font-mono text-xs tabular-nums">
@@ -783,7 +790,7 @@ export function MacroCalendarDock({
                     ) : null}
                   </span>
                 </div>
-                <div className="h-1 w-full rounded-full bg-border/40 overflow-hidden">
+                <div className="h-1 w-full rounded-full bg-border/40 dark:bg-white/[0.08] overflow-hidden">
                   <div
                     className={cn(
                       "h-full rounded-full transition-[width]",
@@ -803,7 +810,7 @@ export function MacroCalendarDock({
       </div>
 
       {/* Scrollable Event Ledger */}
-      <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-background">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-transparent">
         <CalendarTimeline
           events={displayEvents}
           nowMs={clock}
@@ -818,7 +825,7 @@ export function MacroCalendarDock({
       </div>
 
       {/* Status Footer (Locked) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-background px-3 py-1.5 sm:px-4 sm:py-2 text-xs shrink-0">
+      <div className={cn("flex flex-wrap items-center justify-between gap-2 border-t border-border/50 dark:border-white/[0.08] px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs shrink-0", FROSTED_PANEL_CHROME)}>
         <span className="inline-flex items-baseline gap-1.5 font-mono tabular-nums text-muted-foreground">
           <RollingNumber value={displayEvents.length} className="font-semibold text-foreground" />
           <span>{isVi ? "sự kiện" : "events"}</span>

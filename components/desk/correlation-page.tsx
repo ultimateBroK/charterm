@@ -17,6 +17,11 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import {
+  FROSTED_COCKPIT_ISLAND,
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -198,8 +203,8 @@ export function CorrelationPage({
       ) : null}
 
       {/* OBSERVATORY CONTROL FRAME (Locked) */}
-      <Frame className="rounded-2xl shrink-0 bg-background dark:bg-background">
-        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-4 sm:py-2.5">
+      <Frame className={cn("rounded-2xl shrink-0", FROSTED_COCKPIT_ISLAND)}>
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5">
           {/* Left: Basket Presets */}
           <ButtonGroup
             ref={basketStripRef}
@@ -263,7 +268,10 @@ export function CorrelationPage({
                   Number(e.target.value) as (typeof LOOKBACK_OPTIONS)[number],
                 )
               }
-              className="h-8 rounded-xl border border-border bg-card/75 px-2.5 sm:px-3 font-mono text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer"
+              className={cn(
+                "h-8 rounded-xl px-2.5 sm:px-3 font-mono text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer",
+                FROSTED_PANEL_SUBCARD,
+              )}
             >
               {LOOKBACK_OPTIONS.map((days) => (
                 <option key={days} value={days}>
@@ -340,7 +348,10 @@ export function CorrelationPage({
                     onChange={(e) => setSymbolQuery(e.target.value)}
                     placeholder={t.correlation.searchSymbol}
                     aria-label={t.correlation.searchSymbol}
-                    className="h-9 w-full rounded-xl border border-border bg-background pl-9 pr-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary"
+                    className={cn(
+                      "h-9 w-full rounded-xl pl-9 pr-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary",
+                      FROSTED_PANEL_SUBCARD,
+                    )}
                   />
                 </div>
 
@@ -362,7 +373,7 @@ export function CorrelationPage({
                             ? "border-primary/60 bg-primary/12 text-primary font-bold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
                             : atMax
                               ? "border-transparent text-muted-foreground/50 opacity-50"
-                              : "border-border/55 bg-background text-muted-foreground font-medium hover:not-disabled:border-border hover:not-disabled:text-foreground",
+                              : FROSTED_PANEL_CHIP,
                         )}
                       >
                         {s}
@@ -380,7 +391,7 @@ export function CorrelationPage({
       {/* Scrollable Matrix + Inspector Content */}
       <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-hidden scrollbar-thin pb-1 md:pb-0">
         {picked.length < 2 ? (
-          <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
+          <Frame className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
             <EmptyState
               title={t.correlation.symbolsDesc}
               description={t.correlation.selectPairs}
@@ -388,7 +399,7 @@ export function CorrelationPage({
             />
           </Frame>
         ) : error ? (
-          <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
+          <Frame className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
             <EmptyState
               title={t.correlation.failed}
               description={localizeError(error, locale)}
@@ -397,7 +408,7 @@ export function CorrelationPage({
             />
           </Frame>
         ) : loading && !data ? (
-          <Frame className="flex flex-1 items-center justify-center rounded-2xl min-h-64 bg-background dark:bg-background">
+          <Frame className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
             <DeskLoadingState
               pattern="scan"
               label={t.correlation.computing}

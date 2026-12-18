@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
 import {
   Popover,
   PopoverContent,
@@ -943,7 +944,7 @@ export function CalendarTimeline({
   }
 
   const renderGroupHeading = (g: AgendaDayGroup) => (
-    <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-card px-4 py-2 text-xs">
+    <div className={cn("flex items-center justify-between gap-2 border-b border-border/70 dark:border-white/[0.08] px-3.5 py-1.5 text-xs", FROSTED_PANEL_CHROME)}>
       <div className="flex flex-wrap items-center gap-2 min-w-0">
         <span className="font-semibold text-primary whitespace-nowrap">
           {g.heading.utc7}
@@ -1006,18 +1007,19 @@ export function CalendarTimeline({
   const renderColumnHeader = (compact: boolean) => (
     <div
       className={cn(
-        "hidden sm:grid items-center border-b border-border/60 bg-muted/20 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
+        "hidden sm:grid items-center border-b border-border/60 dark:border-white/[0.08] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0",
+        FROSTED_PANEL_CHROME,
         compact
           ? "sm:grid-cols-[11rem_minmax(0,1fr)]"
           : "sm:grid-cols-[12rem_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)]",
       )}
     >
-      <span className="px-4 py-2 border-r border-border/45">
+      <span className="px-3.5 py-1.5 border-r border-border/45 dark:border-white/[0.07]">
         {isVi ? `Giờ (${LABEL_UTC7})` : `Time (${LABEL_UTC7})`}
       </span>
       <div
         className={cn(
-          "grid items-center gap-2.5 px-4 py-2",
+          "grid items-center gap-2.5 px-3.5 py-1.5",
           compact
             ? "sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_5.75rem_2rem]"
             : "sm:grid-cols-[minmax(0,1fr)_4.75rem_4.75rem_7.25rem_2.25rem] lg:grid-cols-[minmax(0,1fr)_5.25rem_5.25rem_8rem_2.25rem]",
@@ -1041,7 +1043,7 @@ export function CalendarTimeline({
     >
       {/* Top Context Bars (Day Filter / Past Events Collapse) */}
       {(activeDayKey !== "all" || pastEventCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-3 sm:px-4 py-1.5 sm:py-2 text-xs shrink-0">
+        <div className={cn("flex flex-wrap items-center justify-between gap-2 border-b border-border/60 dark:border-white/[0.08] px-3 sm:px-3.5 py-1 text-xs shrink-0", FROSTED_PANEL_CHROME)}>
           {pastEventCount > 0 ? (
             <Button
               variant="ghost"
@@ -1085,12 +1087,12 @@ export function CalendarTimeline({
       </div>
 
       {/* Scrollable Timeline Viewport */}
-      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-y-auto scrollbar-thin bg-background">
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-y-auto scrollbar-thin bg-transparent">
         {visibleGroups.map(renderGroupMobile)}
 
         {recentPastHighlights.length > 0 ? (
-          <div className="border-t border-border/60 bg-background mt-2">
-            <div className="flex items-center justify-between gap-2 border-b border-border/50 bg-card px-4 py-2 text-xs">
+          <div className="border-t border-border/60 dark:border-white/[0.08] bg-transparent mt-2">
+            <div className={cn("flex items-center justify-between gap-2 border-b border-border/50 dark:border-white/[0.08] px-3.5 py-1.5 text-xs", FROSTED_PANEL_CHROME)}>
               <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
                 {isVi
                   ? "Tin đáng chú ý đã công bố trong tuần"
