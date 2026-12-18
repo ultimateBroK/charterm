@@ -153,6 +153,7 @@ export type ChartStyleButtonProps = {
   onSeriesStyleChange: (style: SeriesStyle) => void;
   openOnHover?: boolean;
   placement?: "toolbar" | "menu";
+  surface?: "pill" | "island";
   className?: string;
 };
 
@@ -161,6 +162,7 @@ export function ChartStyleButton({
   onSeriesStyleChange,
   openOnHover = false,
   placement = "toolbar",
+  surface = "pill",
   className,
 }: ChartStyleButtonProps) {
   const [open, setOpen] = useState(false);
@@ -171,13 +173,15 @@ export function ChartStyleButton({
 
   const triggerButton = (
     <Button
-      variant="outline"
+      variant={placement === "toolbar" && surface === "island" ? "ghost" : "outline"}
       size={placement === "menu" ? "md" : "xs"}
       onFocus={openOnHover ? (e) => e.preventDefault() : undefined}
       className={cn(
         placement === "menu"
           ? "w-full justify-between px-3 rounded-lg border-border/75 bg-background/60 font-mono text-xs font-semibold touch-manipulation"
-          : `gap-1 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border-border/75 bg-background/60 font-mono text-xs touch-manipulation`,
+          : surface === "island"
+            ? `gap-1 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border border-transparent bg-transparent shadow-none backdrop-blur-none font-mono text-xs touch-manipulation hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.08]`
+            : `gap-1 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border-border/75 bg-background/60 font-mono text-xs touch-manipulation`,
         open && "border-primary/50 bg-accent text-primary",
         className,
       )}

@@ -133,6 +133,7 @@ const STORAGE_KEY = "trading_pinned_timeframes";
 export type TimeframeBarProps = {
   timeframe: string;
   onTimeframeChange: (tf: string) => void;
+  surface?: "default" | "island";
   className?: string;
   compact?: boolean;
 };
@@ -140,6 +141,7 @@ export type TimeframeBarProps = {
 function TimeframeBarImpl({
   timeframe,
   onTimeframeChange,
+  surface = "default",
   className,
   compact = false,
 }: TimeframeBarProps) {
@@ -244,7 +246,12 @@ function TimeframeBarImpl({
         {/* Pinned pill row + Dropdown trigger */}
         <ButtonGroup
           aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-          className={`h-7 items-center rounded-lg border border-border/75 bg-background/60 p-0.5 gap-0.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-md [&>*+*]:before:inset-y-1.5 shrink-0`}
+          className={cn(
+            `h-7 items-center rounded-lg p-0.5 gap-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-md [&>*+*]:before:inset-y-1.5 shrink-0`,
+            surface === "island"
+              ? "border-transparent bg-transparent dark:bg-transparent shadow-none [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:border-transparent [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:bg-transparent [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0"
+              : "border border-border/75 bg-background/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]",
+          )}
         >
           {/* Pinned and unpinned visible buttons sorted chronologically */}
           {visibleBarItems.map((tf) => {
@@ -263,9 +270,11 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  `h-[22px] min-h-0 min-w-0 px-2 text-[11px] font-mono font-semibold uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-colors`,
+                  `h-[22px] min-h-0 min-w-0 px-2 text-[11px] font-mono font-semibold uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-all`,
                   isActive
-                    ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/40 font-bold hover:not-disabled:bg-primary/20"
+                    ? surface === "island"
+                      ? "bg-primary/16 text-primary ring-1 ring-inset ring-primary/45 shadow-[0_0_12px_-4px_var(--primary)] font-bold hover:not-disabled:bg-primary/22 dark:bg-primary/18 dark:text-primary"
+                      : "bg-primary/15 text-primary ring-1 ring-inset ring-primary/40 font-bold hover:not-disabled:bg-primary/20"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >

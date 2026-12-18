@@ -39,6 +39,7 @@ export interface ChartMarketStatusBadgeProps {
   indicators?: IndicatorVisibility;
   onIndicatorsChange?: (indicators: IndicatorVisibility) => void;
   isLiveFeedActive?: boolean;
+  surface?: "pill" | "island";
   className?: string;
 }
 
@@ -48,6 +49,7 @@ export function ChartMarketStatusBadge({
   indicators,
   onIndicatorsChange,
   isLiveFeedActive = false,
+  surface = "pill",
   className,
 }: ChartMarketStatusBadgeProps) {
   const { locale } = useI18n();
@@ -98,21 +100,31 @@ export function ChartMarketStatusBadge({
       <PopoverTrigger
         render={
           <Button
-            variant="outline"
+            variant={surface === "island" ? "ghost" : "outline"}
             size="xs"
             className={cn(
               `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
-              effectiveStatus === "open"
-                ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
-                : effectiveStatus === "holiday_early_close"
-                  ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
-                  : effectiveStatus === "weekend_closed"
-                    ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
-                    : effectiveStatus === "daily_break"
-                      ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+              surface === "island"
+                ? effectiveStatus === "open"
+                  ? "border border-transparent bg-transparent text-bull hover:not-disabled:bg-bull/12 hover:not-disabled:text-bull"
+                  : effectiveStatus === "holiday_early_close" || effectiveStatus === "daily_break"
+                    ? "border border-transparent bg-transparent text-warn hover:not-disabled:bg-warn/12 hover:not-disabled:text-warn"
+                    : effectiveStatus === "weekend_closed"
+                      ? "border border-transparent bg-transparent text-bear hover:not-disabled:bg-bear/12 hover:not-disabled:text-bear"
                       : effectiveStatus === "holiday_closed"
-                        ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
-                        : "text-muted-foreground",
+                        ? "border border-transparent bg-transparent text-info hover:not-disabled:bg-info/12 hover:not-disabled:text-info"
+                        : "border border-transparent bg-transparent text-muted-foreground"
+                : effectiveStatus === "open"
+                  ? "border-bull/35 bg-bull/10 text-bull hover:not-disabled:bg-bull/15 hover:not-disabled:text-bull"
+                  : effectiveStatus === "holiday_early_close"
+                    ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                    : effectiveStatus === "weekend_closed"
+                      ? "border-bear/40 bg-bear/15 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear"
+                      : effectiveStatus === "daily_break"
+                        ? "border-warn/40 bg-warn/15 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
+                        : effectiveStatus === "holiday_closed"
+                          ? "border-info/40 bg-info/15 text-info hover:not-disabled:bg-info/20 hover:not-disabled:text-info"
+                          : "text-muted-foreground",
               className,
             )}
             title={
@@ -130,7 +142,7 @@ export function ChartMarketStatusBadge({
           >
             {effectiveStatus === "open" ? (
               <>
-                <span className="size-1.5 rounded-full bg-bull shrink-0" />
+                <span className="size-1.5 rounded-full bg-bull shrink-0 shadow-[0_0_8px_var(--bull)]" />
                 <span className="hidden min-[440px]:inline">{isVi ? "MỞ" : "OPEN"}</span>
               </>
             ) : effectiveStatus === "holiday_early_close" ? (

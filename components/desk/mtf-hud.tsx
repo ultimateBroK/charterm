@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
-import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_CHART_HUD_CARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DeskIndicatorSuite } from "@/lib/desk/types";
@@ -357,10 +357,9 @@ function MtfHudImpl({
       data-chart-theme={chartTheme}
       style={{ ...mobileTopStyle, ...mobileBottomStyle }}
       className={cn(
-        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[top,bottom,width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/78 overflow-hidden [contain:layout_style_paint] transition-[top,bottom,width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
         isOpen ? "z-[22]" : "z-20",
-        FROSTED_POPOVER_SURFACE,
-        "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+        FROSTED_CHART_HUD_CARD,
         getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset }),
         mobileTopStyle && "max-sm:top-[var(--hud-mobile-top)]",
         mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",

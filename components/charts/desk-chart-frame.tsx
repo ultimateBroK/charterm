@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Maximize2Icon,
   Minimize2Icon,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { IconMorph } from "@/components/ui/icon-morph";
 import { PHONE_CHROME_TOOLBAR } from "@/lib/desk/chart-viewport";
@@ -62,8 +63,14 @@ export interface DeskChartFrameProps {
   /** Optional chart polarity ("light" | "dark") and background hex to scope floating chart HUD tokens. */
   chartTheme?: "light" | "dark";
   chartBackground?: string;
+  /** Float the top header seamlessly inside the chart canvas with atmospheric fade and `--desk-chart-top-inset`. */
+  seamlessHeader?: boolean;
+  /** Notifies host when the measured floating header height (`--desk-chart-top-inset`) changes. */
+  onHeaderInsetChange?: (px: number) => void;
   children: ReactNode;
 }
+
+const DEFAULT_SEAMLESS_HEADER_HEIGHT = 44;
 
 /**
  * Shared PanelUI chart workstation container for Terminal.
@@ -99,12 +106,48 @@ export function DeskChartFrame({
   panelClassName,
   chartTheme,
   chartBackground,
+  seamlessHeader = false,
+  onHeaderInsetChange,
   children,
 }: DeskChartFrameProps) {
   const isFlush = surface === "flush";
   const showMeasure = typeof onToggleMeasure === "function";
   const showDrawing = typeof onToggleDrawing === "function";
   const showExpand = typeof onToggleExpand === "function";
+  const seamlessHeaderRef = useRef<HTMLDivElement>(null);
+  const lastReportedInsetRef = useRef<number>(seamlessHeader ? DEFAULT_SEAMLESS_HEADER_HEIGHT : 0);
+  const [headerInsetPx, setHeaderInsetPx] = useState<number>(
+    seamlessHeader ? DEFAULT_SEAMLESS_HEADER_HEIGHT : 0,
+  );
+
+  useEffect(() => {
+    if (!seamlessHeader) {
+      if (lastReportedInsetRef.current !== 0) {
+        lastReportedInsetRef.current = 0;
+        setHeaderInsetPx(0);
+        onHeaderInsetChange?.(0);
+      }
+      return;
+    }
+
+    const node = seamlessHeaderRef.current;
+    if (!node) return;
+
+    const measure = () => {
+      const next = Math.max(36, Math.ceil(node.getBoundingClientRect().height));
+      if (next !== lastReportedInsetRef.current) {
+        lastReportedInsetRef.current = next;
+        setHeaderInsetPx(next);
+        onHeaderInsetChange?.(next);
+      }
+    };
+
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [seamlessHeader, onHeaderInsetChange]);
   const resolvedExpandLabel =
     expandLabel ??
     (expanded
@@ -115,23 +158,18 @@ export function DeskChartFrame({
         ? "Mở rộng biểu đồ"
         : "Expand chart");
 
-  return (
-    <Frame
-      variant={isFlush ? "plain" : "default"}
-      data-testid={panelTestId}
-      className={cn(
-        "min-w-0 w-full flex flex-col min-h-0 overflow-hidden",
-        isFlush
-          ? "bg-transparent"
-          : "rounded-2xl border border-border/80 bg-muted/45",
-        className,
-      )}
-    >
-      {/* Unified PanelUI Chart Header Strip */}
+  const headerStrip = (
       <div
+        ref={seamlessHeader ? seamlessHeaderRef : undefined}
+        data-slot={seamlessHeader ? "desk-chart-seamless-header" : undefined}
         className={cn(
-          "@container/toolbar shrink-0",
-          isFlush && "border-b border-border/65 bg-card/80",
+          "@container/toolbar",
+          seamlessHeader
+            ? "pointer-events-none absolute inset-x-0 top-0 z-[28] bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/38 via-[var(--chart-surface-bg,var(--background))]/10 to-transparent"
+            : cn(
+                "shrink-0",
+                isFlush && "border-b border-border/65 bg-card/55 dark:bg-black/60 backdrop-blur-md",
+              ),
           headerClassName,
         )}
       >
@@ -139,15 +177,18 @@ export function DeskChartFrame({
           data-testid={toolbarTestId}
           role="toolbar"
           aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
-          className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-0.5 min-h-8 min-w-0"
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-1.5 px-2 min-w-0",
+            seamlessHeader ? "py-1.5 min-h-10" : "py-1 min-h-9",
+          )}
         >
           {/* Left Identity & Status Group */}
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div className={cn("flex flex-wrap items-center gap-1.5 min-w-0", seamlessHeader && "pointer-events-auto")}>
             {leftSlot}
           </div>
 
-          {/* Right Controls & Machined Chart Action Dock */}
-          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0 max-w-full">
+          {/* Right Controls & Frosted Cockpit Action Dock */}
+          <div className={cn("flex flex-wrap items-center justify-end gap-1.5 ml-auto min-w-0 max-w-full", seamlessHeader && "pointer-events-auto")}>
             {controlsSlot}
 
             {telemetrySlot}
@@ -160,7 +201,8 @@ export function DeskChartFrame({
                 size="sm"
                 aria-label={isVi ? "Công cụ tương tác biểu đồ" : "Chart interaction tools"}
                 className={cn(
-                  "shrink-0 h-7 pointer-coarse:h-11 gap-0.5 rounded-lg border border-border/75 bg-background/60 p-0.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] [--toolbar-item:1.375rem] pointer-coarse:[--toolbar-item:2.375rem] [--toolbar-radius:0.375rem]",
+                  "shrink-0 h-8 pointer-coarse:h-11 gap-0.5 rounded-xl p-0.5 [--toolbar-item:1.5rem] pointer-coarse:[--toolbar-item:2.375rem] [--toolbar-radius:0.5rem]",
+                  FROSTED_COCKPIT_ISLAND,
                   PHONE_CHROME_TOOLBAR,
                 )}
               >
@@ -177,7 +219,7 @@ export function DeskChartFrame({
                       "border border-transparent",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       measureActive &&
-                        "border-info/45 bg-info/15 text-info hover:bg-info/20 hover:text-info",
+                        "border-info/45 bg-info/15 text-info shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--info)] hover:bg-info/20 hover:text-info",
                     )}
                   >
                     <RulerIcon aria-hidden="true" />
@@ -197,7 +239,7 @@ export function DeskChartFrame({
                       "relative border border-transparent",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       (drawingOpen || drawingActive) &&
-                        "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
+                        "border-primary/45 bg-primary/15 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--primary)] hover:bg-primary/20 hover:text-primary",
                     )}
                   >
                     <PenToolIcon aria-hidden="true" />
@@ -215,6 +257,10 @@ export function DeskChartFrame({
 
                 {extraActionsSlot}
 
+                {showExpand && (showMeasure || showDrawing || extraActionsSlot) ? (
+                  <Toolbar.Separator className="mx-0.5 h-3.5 bg-border/80 dark:bg-white/12" />
+                ) : null}
+
                 {showExpand ? (
                   <Toolbar.Button
                     label={resolvedExpandLabel}
@@ -222,9 +268,9 @@ export function DeskChartFrame({
                     aria-pressed={expanded}
                     onClick={onToggleExpand}
                     className={cn(
-                      "border border-transparent transition-[color,background-color,border-color] duration-200",
+                      "border border-transparent transition-[color,background-color,border-color,box-shadow] duration-200",
                       expanded &&
-                        "border-primary/45 bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary",
+                        "border-primary/45 bg-primary/15 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--primary)] hover:bg-primary/20 hover:text-primary",
                       expandClassName,
                     )}
                   >
@@ -240,8 +286,33 @@ export function DeskChartFrame({
           </div>
         </div>
 
-        {subHeaderSlot}
+        {subHeaderSlot ? (
+          <div className={seamlessHeader ? "pointer-events-auto" : undefined}>{subHeaderSlot}</div>
+        ) : null}
       </div>
+  );
+
+  const canvasStyle: CSSProperties | undefined =
+    chartBackground || seamlessHeader
+      ? ({
+          ...(chartBackground ? { "--chart-surface-bg": chartBackground } : {}),
+          ...(seamlessHeader ? { "--desk-chart-top-inset": `${headerInsetPx}px` } : {}),
+        } as CSSProperties)
+      : undefined;
+
+  return (
+    <Frame
+      variant={isFlush ? "plain" : "default"}
+      data-testid={panelTestId}
+      className={cn(
+        "min-w-0 w-full flex flex-col min-h-0 overflow-hidden",
+        isFlush
+          ? "bg-transparent"
+          : "rounded-2xl border border-border/80 bg-muted/45",
+        className,
+      )}
+    >
+      {!seamlessHeader && headerStrip}
 
       {/* Concentric Inner Chart Panel */}
       <Frame.Panel
@@ -256,9 +327,10 @@ export function DeskChartFrame({
         <div
           data-slot="desk-chart-canvas"
           data-chart-theme={chartTheme}
-          style={chartBackground ? ({ "--chart-surface-bg": chartBackground } as CSSProperties) : undefined}
+          style={canvasStyle}
           className="relative flex-1 min-h-0 flex flex-col"
         >
+          {seamlessHeader && headerStrip}
           {children}
         </div>
         {footerSlot}

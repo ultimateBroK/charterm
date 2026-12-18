@@ -13,6 +13,8 @@ import {
 import { I18nProvider } from "@/lib/i18n";
 import {
   FROSTED_CARD_SURFACE,
+  FROSTED_CHART_HUD_CARD,
+  FROSTED_COCKPIT_ISLAND,
   FROSTED_DOCK_SURFACE,
   FROSTED_GLASS_FILL,
   FROSTED_INSET_PANEL_SURFACE,
@@ -73,14 +75,27 @@ const SHARED_OVERLAY_PRIMITIVES = [
 const CONSUMER_FROSTED_SURFACE_FILES = [
   "components/desk/orb/orb-indicator-hud.tsx",
   "components/desk/mtf-hud.tsx",
+  "components/desk/trend-signals-hud.tsx",
+  "components/desk/chart-indicator-legend.tsx",
   "components/panels/terminal-canvas/replay-toolbar.tsx",
+  "components/panels/terminal-canvas/terminal-chart-position-hud.tsx",
+  "components/panels/terminal-canvas/terminal-bottom-dock.tsx",
+  "components/charts/desk-chart-frame.tsx",
   "components/charts/aurora/drawing-toolbar.tsx",
+  "components/charts/aurora/drawing-inspector-popovers.tsx",
   "components/desk/trade-journal-page.tsx",
   "components/desk/correlation-panel.tsx",
   "components/desk/session-timeline.tsx",
   "components/mt5/open-positions-table.tsx",
+  "components/mt5/history-trades-table.tsx",
   "components/mt5/mt5-dashboard.tsx",
   "components/shell/desk-shell.tsx",
+  "components/shell/context-rail.tsx",
+  "components/shell/challenge-meters.tsx",
+  "components/shell/context-rail/account-cockpit-card.tsx",
+  "components/shell/context-rail/session-cockpit-card.tsx",
+  "components/shell/context-rail/news-radar-card.tsx",
+  "components/shell/context-rail/propr-order-space.tsx",
   "components/shell/command-bar.tsx",
   "components/assistant-ui/tool-group.tsx",
   "components/assistant-ui/composer-queue.tsx",
@@ -116,6 +131,8 @@ describe("Shared frosted-glass window surface framework", () => {
   it("exports semantic frosted surface tokens and tv() helper without legacy glass-* names", () => {
     const tokens = [
       FROSTED_DOCK_SURFACE,
+      FROSTED_COCKPIT_ISLAND,
+      FROSTED_CHART_HUD_CARD,
       FROSTED_CARD_SURFACE,
       FROSTED_GLASS_FILL,
       FROSTED_NAVRAIL_FLYOUT_SURFACE,
@@ -150,6 +167,10 @@ describe("Shared frosted-glass window surface framework", () => {
       expect(dockMatched).toContain("backdrop-blur-md");
       expect(dockMatched).toContain("backdrop-saturate-150");
     }
+    expect(FROSTED_COCKPIT_ISLAND).toContain("backdrop-blur-xl");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("backdrop-saturate-150");
+    expect(FROSTED_CHART_HUD_CARD).toContain("backdrop-blur-xl");
+    expect(FROSTED_CHART_HUD_CARD).toContain("backdrop-saturate-150");
     expect(FROSTED_WINDOW_SURFACE).toContain("frosted-host");
     expect(FROSTED_WINDOW_SURFACE).toContain("backdrop-blur-2xl");
     expect(FROSTED_CARD_SURFACE).toContain("frosted-card");
@@ -317,5 +338,36 @@ describe("Shared frosted-glass window surface framework", () => {
         ).toBe(false);
       }
     }
+
+    const bottomDockSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
+      "utf8",
+    );
+    expect(bottomDockSrc).toContain("FROSTED_COCKPIT_ISLAND");
+    expect(bottomDockSrc).toContain("FROSTED_PANEL_CARD_INTERACTIVE");
+
+    const cockpitSrc = readFileSync(
+      join(process.cwd(), "components/shell/context-rail.tsx"),
+      "utf8",
+    );
+    expect(cockpitSrc).toContain("FROSTED_COCKPIT_ISLAND");
+    expect(cockpitSrc).toContain("FROSTED_PANEL_SUBCARD");
+
+    const statusBarSrc = readFileSync(
+      join(process.cwd(), "components/shell/status-bar.tsx"),
+      "utf8",
+    );
+    expect(statusBarSrc).toContain("backdrop-blur-xl");
+    expect(statusBarSrc).toContain("backdrop-saturate-150");
+    expect(statusBarSrc).toContain("dark:bg-[rgb(5_8_12/0.62)]");
+
+    const commandBarSrc = readFileSync(
+      join(process.cwd(), "components/shell/command-bar.tsx"),
+      "utf8",
+    );
+    expect(commandBarSrc).toContain("dark:bg-[rgb(5_8_12/0.62)]");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_12_18/0.42)]");
+    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_11_16/0.52)]");
+    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-black/48");
   });
 });

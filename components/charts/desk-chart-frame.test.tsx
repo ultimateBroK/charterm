@@ -1,8 +1,11 @@
 import React from "react";
 import { describe, expect, it } from "bun:test";
 import { renderToString } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DeskChartFrame } from "./desk-chart-frame";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
+import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 
 describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
@@ -139,5 +142,75 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     const toolbarIdx = html.indexOf('data-slot="toolbar"');
     expect(feedIdx).toBeGreaterThan(-1);
     expect(toolbarIdx).toBeGreaterThan(feedIdx);
+  });
+
+  it("renders frosted cockpit island surfaces on DeskChartFrame, DeskSymbolPicker, TimeframeBar, and ChartStyleButton", () => {
+    const html = renderToString(
+      <DeskChartFrame
+        isVi={false}
+        surface="flush"
+        onToggleMeasure={() => {}}
+        onToggleDrawing={() => {}}
+        onToggleExpand={() => {}}
+        leftSlot={
+          <DeskSymbolPicker
+            symbol="SOLUSDT"
+            isVi={false}
+            surface="island"
+            livePrice={57.82}
+            decimals={2}
+            onSelect={() => {}}
+          />
+        }
+        controlsSlot={
+          <div className="inline-flex items-center">
+            <TimeframeBar timeframe="m5" surface="island" onTimeframeChange={() => {}} />
+            <ChartStyleButton seriesStyle="candles" surface="island" onSeriesStyleChange={() => {}} />
+          </div>
+        }
+      >
+        <div>Canvas</div>
+      </DeskChartFrame>,
+    );
+
+    expect(html).toContain("backdrop-blur-xl");
+    expect(html).toContain("SOLUSDT");
+    expect(html).toContain("57.82");
+    expect(html).toContain("border-transparent bg-transparent");
+    expect(html).toContain("data-slot=\"toolbar-separator\"");
+  });
+
+  it("connects seamless top header over the chart canvas without a hard divider border and sets --desk-chart-top-inset", () => {
+    const html = renderToString(
+      <DeskChartFrame
+        isVi={false}
+        surface="flush"
+        seamlessHeader={true}
+        chartBackground="#000000"
+        leftSlot={<span>XAUUSD</span>}
+      >
+        <div>Seamless Canvas</div>
+      </DeskChartFrame>,
+    );
+
+    expect(html).toContain('data-slot="desk-chart-seamless-header"');
+    expect(html).toContain("--desk-chart-top-inset:44px");
+    expect(html).toContain("--chart-surface-bg:#000000");
+    expect(html).not.toContain("border-b border-border/65");
+    expect(html.indexOf('data-slot="desk-chart-canvas"')).toBeLessThan(
+      html.indexOf('data-slot="desk-chart-seamless-header"'),
+    );
+  });
+
+  it("renders separated rounded-xl frames for Terminal chart stage and bottom dock with a gap handle", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(src).toContain('"bg-transparent h-full w-full overflow-hidden flex flex-col"');
+    expect(src).toContain(
+      '"h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11]',
+    );
+    expect(src).toContain("aria-[orientation=horizontal]:h-1.5 bg-transparent");
   });
 });

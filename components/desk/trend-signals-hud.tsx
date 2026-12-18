@@ -5,8 +5,8 @@ import { CompassIcon } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import {
+  FROSTED_CHART_HUD_CARD,
   FROSTED_PANEL_CARD,
-  FROSTED_POPOVER_SURFACE,
 } from "@/components/panelui/frosted-surface";
 import {
   getHudPositionClasses,
@@ -123,8 +123,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
         mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
         expanded ? "w-[min(21.5rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",
-        FROSTED_POPOVER_SURFACE,
-        "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+        FROSTED_CHART_HUD_CARD,
         className,
       )}
     >

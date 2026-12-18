@@ -75,14 +75,18 @@ export function getHudPositionClasses(
       return cn(
         leftInsetCls,
         "right-auto bottom-auto",
-        leftOffset ? "top-[3.75rem] @[1160px]/chart:top-8" : "top-8",
+        leftOffset
+          ? "top-[calc(var(--desk-chart-top-inset,0px)+3.75rem)] @[1160px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+2rem)]"
+          : "top-[calc(var(--desk-chart-top-inset,0px)+2rem)]",
       );
     case "top-center":
-      return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-7 @[1040px]/chart:top-2.5";
+      return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-[calc(var(--desk-chart-top-inset,0px)+1.75rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.625rem)]";
     case "top-right":
       return cn(
         "left-auto right-[56px] sm:right-[64px] md:right-[74px] bottom-auto",
-        topOffset ? "top-7 sm:top-11" : "top-7 @[1040px]/chart:top-2.5",
+        topOffset
+          ? "top-[calc(var(--desk-chart-top-inset,0px)+1.75rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.75rem)]"
+          : "top-[calc(var(--desk-chart-top-inset,0px)+1.75rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.625rem)]",
       );
     case "bottom-left":
       return cn(leftInsetCls, "right-auto top-auto", bottomCls);

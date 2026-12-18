@@ -59,6 +59,8 @@ import {
   ToggleChevron,
 } from "@/components/panelui/collapsible-motion";
 import {
+  FROSTED_CHART_HUD_CARD,
+  FROSTED_COCKPIT_ISLAND,
   FROSTED_PANEL_CHIP,
   FROSTED_PANEL_CHROME,
   FROSTED_PANEL_SUBCARD,
@@ -471,8 +473,8 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
       ref={rootRef}
       data-testid="chart-indicator-legend"
       className={cn(
-        "pointer-events-none absolute left-2 top-7 flex max-h-[calc(100%-2.25rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
-        hasElevatedOverlay ? "z-30" : "z-20",
+        "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+1.75rem)] flex max-h-[calc(100%-var(--desk-chart-top-inset,0px)-2.25rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
+        hasElevatedOverlay ? "z-30" : "z-[15]",
         className,
       )}
     >
@@ -487,8 +489,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               data-testid="indicator-legend-controls"
               className={cn(
                 "pointer-events-auto relative overflow-hidden inline-flex h-[28px] items-center rounded-[14px] select-none",
-                FROSTED_POPOVER_SURFACE,
-                "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                FROSTED_COCKPIT_ISLAND,
               )}
             >
               <span
@@ -613,9 +614,8 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 data-testid={`indicator-legend-row-${item.key}`}
                 className={cn(
                   "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-2 sm:px-1.5 h-[26px] sm:h-6 transition-colors select-none",
-                  FROSTED_POPOVER_SURFACE,
-                  "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
-                  isBeingEdited && "border-border-strong bg-card dark:bg-popover",
+                  FROSTED_COCKPIT_ISLAND,
+                  isBeingEdited && "border-primary/45 bg-primary/12 dark:bg-primary/15",
                   isMuted && "opacity-55",
                 )}
               >
@@ -879,8 +879,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             }
             className={cn(
               "relative overflow-hidden h-7 sm:h-5 px-1.5 sm:px-1 rounded-md gap-1 text-micro font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
-              FROSTED_POPOVER_SURFACE,
-              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              FROSTED_COCKPIT_ISLAND,
               collapsed ? "px-2 sm:px-1.5" : "w-7 sm:w-5 justify-center",
             )}
           >
@@ -934,8 +933,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             }
             className={cn(
               "relative overflow-hidden h-7 w-7 sm:h-5 sm:w-5 p-0 rounded-md justify-center font-mono transition-colors duration-150 focus-visible:ring-0",
-              FROSTED_POPOVER_SURFACE,
-              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              FROSTED_COCKPIT_ISLAND,
               allMuted
                 ? "text-warn border-warn/45 bg-warn/12 hover:text-warn"
                 : "text-muted-foreground hover:text-foreground",
@@ -974,8 +972,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
                         className={cn(
                           "relative overflow-hidden h-7 sm:h-5 px-2 sm:px-1.5 rounded-md gap-1 text-micro font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
-                          FROSTED_POPOVER_SURFACE,
-                          "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                          FROSTED_COCKPIT_ISLAND,
                         )}
                       >
                         <span
@@ -1074,7 +1071,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             className={cn(
               "pointer-events-auto relative mt-0.5 w-[min(19.5rem,calc(100vw-1rem))] rounded-xl overflow-hidden flex flex-col",
               FROSTED_POPOVER_SURFACE,
-              "bg-card dark:bg-popover backdrop-blur-none shadow-none",
+              "backdrop-blur-xl dark:border-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_12px_32px_-12px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_14px_36px_-10px_rgb(0_0_0/0.78)]",
             )}
           >
             <div
@@ -1295,8 +1292,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             transition={windowTransition}
             className={cn(
               "pointer-events-auto relative mt-1 min-h-0 max-h-full w-[min(22rem,calc(100dvw-1.5rem))] sm:w-[368px] max-w-full rounded-xl overflow-hidden flex flex-col",
-              FROSTED_POPOVER_SURFACE,
-              "bg-card/96 dark:bg-popover/95 backdrop-blur-none shadow-none",
+              FROSTED_CHART_HUD_CARD,
             )}
           >
             {/* Optional surface token hook (neutralized via globals.css) */}

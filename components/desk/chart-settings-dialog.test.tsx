@@ -43,7 +43,7 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(tab4Src).not.toContain("Cỡ chữ & Độ nét hiển thị");
   });
 
-  it("keeps outer terminal frame rounded while inner chart panel stays flush without double rounded corners", () => {
+  it("separates chart stage and bottom dock into distinct rounded-xl frames without double inner rounded corners", () => {
     const deskShellSrc = readFileSync(
       join(process.cwd(), "components/shell/desk-shell.tsx"),
       "utf8",
@@ -64,7 +64,11 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       terminalCanvasSrc.indexOf("return ("),
       terminalCanvasSrc.indexOf("<ResizablePanelGroup"),
     );
-    expect(outerWrapperSrc).toContain("rounded-xl border border-border");
+    expect(outerWrapperSrc).toContain("bg-transparent");
+    expect(outerWrapperSrc).not.toContain("rounded-xl border border-border");
+    expect(terminalCanvasSrc).toContain(
+      '"h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11]',
+    );
 
     const auroraSrc = readFileSync(
       join(process.cwd(), "components/charts/aurora-chart.tsx"),

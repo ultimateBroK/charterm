@@ -9,8 +9,8 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import {
+  FROSTED_CHART_HUD_CARD,
   FROSTED_PANEL_CARD,
-  FROSTED_POPOVER_SURFACE,
 } from "@/components/panelui/frosted-surface";
 import {
   getHudPositionClasses,
@@ -119,8 +119,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
         getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
         expanded ? "w-[min(21rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",
-        FROSTED_POPOVER_SURFACE,
-        "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+        FROSTED_CHART_HUD_CARD,
         className,
       )}
     >

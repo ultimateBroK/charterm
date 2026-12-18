@@ -79,6 +79,7 @@ export interface DeskSymbolPickerProps {
   /** Accepted for backward compatibility; footer shortcut was removed in sleek list layout. */
   onOpenCommandPalette?: () => void;
   triggerTestId?: string;
+  surface?: "pill" | "island";
   className?: string;
 }
 
@@ -620,6 +621,7 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
   decimals = 2,
   onOpenCommandPalette: _onOpenCommandPalette,
   triggerTestId,
+  surface = "pill",
   className,
 }: DeskSymbolPickerProps) {
   const [open, setOpen] = useState(false);
@@ -655,13 +657,16 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
       <PopoverTrigger
         render={
           <Button
-            variant="outline"
+            variant={surface === "island" ? "ghost" : "outline"}
             size="xs"
             data-testid={triggerTestId}
             aria-label={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
             title={isVi ? "Đổi cặp giao dịch" : "Switch symbol"}
             className={cn(
-              `h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-lg border-border bg-card font-mono touch-manipulation shrink-0`,
+              `h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} gap-1.5 px-2 rounded-lg font-mono touch-manipulation shrink-0`,
+              surface === "island"
+                ? "border border-transparent bg-transparent shadow-none backdrop-blur-none hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.07]"
+                : "border-border bg-card",
               className,
             )}
           >
