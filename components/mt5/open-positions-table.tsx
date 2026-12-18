@@ -32,6 +32,7 @@ import {
   PositionRangeCorridor,
 } from "@/components/trading/position-range-corridor";
 import { ProprPositionActions } from "@/components/mt5/propr-position-actions";
+import { DockViewTransition } from "@/components/panels/terminal-canvas/dock-view-transition";
 
 export type PositionsViewMode = "deck" | "table";
 
@@ -902,44 +903,48 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               );
             };
 
-            return effectiveViewMode === "deck" ? (
-              <div
-                data-slot="positions-execution-deck"
-                className="flex flex-1 min-h-0 flex-col overflow-hidden"
-              >
-                {sortedPositions.length === 0 ? (
-                  <TerminalEmptyPositions
-                    hasFilter={effectiveSearchTerm.trim().length > 0}
-                    emptyText={m.noPositions}
-                    isVi={isVi}
-                  />
-                ) : (
+            return (
+              <DockViewTransition viewKey={effectiveViewMode}>
+                {effectiveViewMode === "deck" ? (
                   <div
-                    role="region"
-                    aria-label={m.openPositionsTitle}
-                    tabIndex={0}
-                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1 sm:p-1.5 space-y-1.5"
+                    data-slot="positions-execution-deck"
+                    className="flex flex-1 min-h-0 flex-col overflow-hidden"
                   >
-                    {sortedPositions.map((pos, idx) =>
-                      renderPositionSpectrumCard(pos, idx, "d"),
+                    {sortedPositions.length === 0 ? (
+                      <TerminalEmptyPositions
+                        hasFilter={effectiveSearchTerm.trim().length > 0}
+                        emptyText={m.noPositions}
+                        isVi={isVi}
+                      />
+                    ) : (
+                      <div
+                        role="region"
+                        aria-label={m.openPositionsTitle}
+                        tabIndex={0}
+                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1 sm:p-1.5 space-y-1.5"
+                      >
+                        {sortedPositions.map((pos, idx) =>
+                          renderPositionSpectrumCard(pos, idx, "d"),
+                        )}
+                      </div>
                     )}
                   </div>
+                ) : (
+                  /* Compact Table Mode (responsive scroll on narrow viewports) */
+                  <TradingTable
+                    variant="terminal"
+                    stickyHeader
+                    maxHeight="100%"
+                    scrollLabel={m.openPositionsTitle}
+                    data={sortedPositions}
+                    columns={columns}
+                    rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
+                    onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
+                    emptyText={m.noPositions}
+                    containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                  />
                 )}
-              </div>
-            ) : (
-              /* Compact Table Mode (responsive scroll on narrow viewports) */
-              <TradingTable
-                variant="terminal"
-                stickyHeader
-                maxHeight="100%"
-                scrollLabel={m.openPositionsTitle}
-                data={sortedPositions}
-                columns={columns}
-                rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
-                onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
-                emptyText={m.noPositions}
-                containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
-              />
+              </DockViewTransition>
             );
           })()}
         </div>

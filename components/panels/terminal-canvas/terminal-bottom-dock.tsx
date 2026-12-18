@@ -53,6 +53,8 @@ import {
   PopoverTrigger,
 } from "@/components/panelui/popover";
 import { cn } from "@/lib/utils";
+import { IconMorph } from "@/components/ui/icon-morph";
+import { DockViewTransition } from "./dock-view-transition";
 import {
   PHONE_CHROME_H,
   PHONE_CHROME_H_SM,
@@ -542,7 +544,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       >
         <div
           className={cn(
-            "flex items-center justify-between px-2 sm:px-3 gap-1 sm:gap-2.5",
+            "flex items-center justify-between px-1.5 sm:px-3 gap-1 sm:gap-2.5",
             isChartMaximized
               ? "h-7 md:h-11 pointer-fine:h-7"
               : `h-11 pointer-fine:h-7 ${PHONE_CHROME_H}`,
@@ -584,8 +586,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       }
                       className={cn(
                         isChartMaximized
-                          ? `h-6 pointer-fine:h-5 shrink-0 px-1.5 sm:px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[10.5px] sm:text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-1 sm:gap-1.5`
-                          : `h-full shrink-0 px-1 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[10.5px] sm:text-[11px] gap-0.5 sm:gap-1.5`,
+                          ? `h-6 pointer-fine:h-5 shrink-0 px-1 sm:px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[10px] sm:text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-0.5 sm:gap-1.5`
+                          : `h-full shrink-0 px-1 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[10px] sm:text-[11px] gap-0.5 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
@@ -665,10 +667,13 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </>
             )}
 
-            {/* Minimal Desktop Telemetry (when expanded) */}
+            {/* Structured Desktop Telemetry (when expanded) */}
             {!isChartMaximized && activeTab === "positions" && filteredPositions.length > 0 && (
-              <>
-                <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
+              <div
+                data-slot="dock-positions-telemetry"
+                className="hidden sm:flex items-center gap-2 min-w-0 shrink-0 h-full"
+              >
+                <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
                 <Badge
                   variant={
                     dockPositionsProfit > 0
@@ -698,7 +703,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                  className="hidden sm:inline-flex px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
+                  className="inline-flex h-5 items-center gap-1 px-2 font-mono text-[11px] leading-none font-semibold tabular-nums shrink-0"
                 >
                   <RollingNumber
                     value={dockPositionsProfit}
@@ -711,90 +716,125 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     }}
                     duration={320}
                   />
-                </Badge>
-                {isPropr && dockPositionsValue > 0 && (
-                  <span
-                    data-slot="dock-propr-position-value"
-                    className="hidden md:inline-flex items-center gap-1 text-[10.5px] font-mono tabular-nums text-muted-foreground shrink-0 whitespace-nowrap"
-                    title={isVi ? "Tổng giá trị vị thế Propr đang mở" : "Total open Propr position value"}
-                  >
-                    <span className="font-sans">{isVi ? "Giá trị vị thế:" : "Position Value:"}</span>
-                    <span className="font-semibold text-foreground">
-                      <RollingNumber
-                        value={dockPositionsValue}
-                        format={{
-                          style: "currency",
-                          currency: "USD",
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        }}
-                        duration={280}
-                      />
+                  {dockPositionsEquityPct !== null && (
+                    <span className="hidden lg:inline text-[9.5px] leading-none font-medium opacity-80">
+                      ({dockPositionsEquityPct >= 0 ? "+" : ""}
+                      {dockPositionsEquityPct.toFixed(2)}%)
                     </span>
-                  </span>
-                )}
-                <span className="hidden xl:inline-flex items-center gap-1 text-[10.5px] font-mono tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">
+                  )}
+                </Badge>
+
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:block h-3 w-px bg-border/55 shrink-0"
+                />
+                <span className="hidden lg:inline-flex h-5 items-center gap-1.5 rounded-md border border-border/55 bg-background/45 px-2 text-[10.5px] leading-none font-mono tabular-nums shrink-0 whitespace-nowrap">
                   {(longCount > 0 || shortCount > 0) && (
                     <>
-                      <span className="inline-flex items-center gap-1 font-sans">
+                      <span className="inline-flex items-center gap-1 font-sans leading-none">
                         {longCount > 0 && (
-                          <span className="text-bull font-medium">
+                          <span className="text-bull font-semibold">
                             {longCount} {isVi ? "Mua" : "Long"}
                           </span>
                         )}
-                        {longCount > 0 && shortCount > 0 && <span className="text-border/60">/</span>}
+                        {longCount > 0 && shortCount > 0 && (
+                          <span className="text-muted-foreground/45">/</span>
+                        )}
                         {shortCount > 0 && (
-                          <span className="text-bear font-medium">
+                          <span className="text-bear font-semibold">
                             {shortCount} {isVi ? "Bán" : "Short"}
                           </span>
                         )}
                       </span>
-                      <span className="text-border/60">·</span>
+                      <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                     </>
                   )}
-                  <span>{dockVolumeSummary.formatted}</span>
+                  <span className="font-medium leading-none text-foreground/90">{dockVolumeSummary.formatted}</span>
                 </span>
-              </>
+
+                {isPropr && dockPositionsValue > 0 && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="hidden md:block h-3 w-px bg-border/55 shrink-0"
+                    />
+                    <span
+                      data-slot="dock-propr-position-value"
+                      className="hidden md:inline-flex h-5 items-center gap-1.5 text-[10.5px] leading-none font-mono tabular-nums text-muted-foreground shrink-0 whitespace-nowrap"
+                      title={isVi ? "Tổng giá trị vị thế Propr đang mở" : "Total open Propr position value"}
+                    >
+                      <span className="font-sans text-[10px] leading-none text-muted-foreground/80">
+                        {isVi ? "Giá trị vị thế:" : "Position Value:"}
+                      </span>
+                      <span className="inline-flex items-center font-semibold leading-none text-foreground">
+                        <RollingNumber
+                          value={dockPositionsValue}
+                          format={{
+                            style: "currency",
+                            currency: "USD",
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          }}
+                          duration={280}
+                        />
+                      </span>
+                    </span>
+                  </>
+                )}
+              </div>
             )}
 
-            {!isChartMaximized && activeTab === "orders" && orderCancelError && (
-              <>
-                <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
-                <span className="hidden sm:inline text-bear text-[10.5px] font-medium truncate max-w-[180px]">
-                  {orderCancelError}
-                </span>
-              </>
+            {!isChartMaximized && activeTab === "orders" && (filteredOpenOrders.length > 0 || orderCancelError) && (
+              <div className="hidden sm:flex items-center gap-2 min-w-0 shrink-0">
+                <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
+                {filteredOpenOrders.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-border/55 bg-background/45 px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">
+                    <span>
+                      Limit <strong className="text-foreground font-semibold">{openOrdersLimitCount}</strong>
+                    </span>
+                    <span className="text-muted-foreground/45" aria-hidden="true">·</span>
+                    <span>
+                      TP/SL <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
+                    </span>
+                  </span>
+                )}
+                {orderCancelError && (
+                  <span className="text-bear text-[10.5px] font-medium truncate max-w-[180px]">
+                    {orderCancelError}
+                  </span>
+                )}
+              </div>
             )}
 
             {!isChartMaximized && activeTab === "history" && (filteredHistory.length > 0 || historyOutcomeFilter !== "all") && (
-              <>
-                <div className="hidden sm:block h-3.5 w-px bg-border/50 shrink-0" />
-                <div className="hidden sm:flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                  {historyOutcomeFilter !== "all" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      onClick={() => setHistoryOutcomeFilter("all")}
-                      title={isVi ? "Xóa lọc kết quả" : "Clear outcome filter"}
-                      className={cn(
-                        "h-5 px-1.5 gap-1 text-micro font-semibold rounded-[5px]",
-                        historyOutcomeFilter === "win" ? "text-bull border-bull/35" : "text-bear border-bear/35",
-                      )}
-                    >
-                      <span>
-                        {historyOutcomeFilter === "win"
-                          ? isVi
-                            ? "Thắng"
-                            : "Win"
-                          : isVi
-                            ? "Thua"
-                            : "Loss"}
-                      </span>
-                      <XIcon className="size-2.5 opacity-75" />
-                    </Button>
-                  )}
-                  {filteredHistory.length > 0 && (
+              <div className="hidden sm:flex items-center gap-2 shrink-0 whitespace-nowrap">
+                <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
+                {historyOutcomeFilter !== "all" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setHistoryOutcomeFilter("all")}
+                    title={isVi ? "Xóa lọc kết quả" : "Clear outcome filter"}
+                    className={cn(
+                      "h-5 px-1.5 gap-1 text-micro font-semibold rounded-[5px]",
+                      historyOutcomeFilter === "win" ? "text-bull border-bull/35" : "text-bear border-bear/35",
+                    )}
+                  >
+                    <span>
+                      {historyOutcomeFilter === "win"
+                        ? isVi
+                          ? "Thắng"
+                          : "Win"
+                        : isVi
+                          ? "Thua"
+                          : "Loss"}
+                    </span>
+                    <XIcon className="size-2.5 opacity-75" />
+                  </Button>
+                )}
+                {filteredHistory.length > 0 && (
+                  <>
                     <Badge
                       variant={dockHistoryNetPnl >= 0 ? "success" : "destructive"}
                       size="sm"
@@ -813,9 +853,17 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         duration={320}
                       />
                     </Badge>
-                  )}
-                </div>
-              </>
+                    <span className="hidden lg:inline-flex h-5 items-center gap-1 font-mono text-[10.5px] leading-none tabular-nums text-muted-foreground">
+                      <span className="font-sans text-[10px] leading-none text-muted-foreground/80">
+                        {isVi ? "Thắng" : "Win Rate"}
+                      </span>
+                      <span className={cn("font-semibold leading-none", dockHistoryWinRate >= 50 ? "text-bull" : "text-foreground")}>
+                        {dockHistoryWinRate.toFixed(1)}%
+                      </span>
+                    </span>
+                  </>
+                )}
+              </div>
             )}
           </div>
 
@@ -831,7 +879,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   handleViewModeChange(positionsViewMode === "deck" ? "table" : "deck")
                 }
                 aria-pressed={positionsViewMode === "table"}
-                className="hidden sm:inline-flex size-7 pointer-fine:size-5 rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
+                className={cn(
+                  "hidden sm:inline-flex size-7 pointer-fine:size-5 rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                  positionsViewMode === "table" && "bg-muted/70 text-foreground",
+                )}
                 title={
                   positionsViewMode === "deck"
                     ? isVi
@@ -851,11 +902,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       : "Switch to Deck view"
                 }
               >
-                {positionsViewMode === "deck" ? (
-                  <Table2Icon className="size-3.5" />
-                ) : (
-                  <Rows3Icon className="size-3.5" />
-                )}
+                <IconMorph
+                  active={positionsViewMode === "table"}
+                  iconOn={<Rows3Icon className="size-3.5" />}
+                  iconOff={<Table2Icon className="size-3.5" />}
+                />
               </Button>
             )}
             {/* Desktop Collapsible Search (only shown when dock is expanded) */}
@@ -1189,7 +1240,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               className={cn(
                 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation transition-[color,background-color,border-color] duration-150",
                 isChartMaximized
-                  ? `h-7 pointer-fine:h-5 ${PHONE_CHROME_H_SM} px-2 gap-1.5 rounded-md border border-border/80 bg-muted/45 text-[11px] font-medium text-foreground/85 hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary`
+                  ? `h-7 pointer-fine:h-5 ${PHONE_CHROME_H_SM} px-1.5 sm:px-2 gap-1.5 rounded-md border border-border/80 bg-muted/45 text-[11px] font-medium text-foreground/85 hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary`
                   : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground`,
               )}
               title={
@@ -1294,7 +1345,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           </span>
                         )}
                       </span>
-                      <span className="text-border/60">·</span>
+                      <span className="text-muted-foreground/50">·</span>
                     </span>
                   )}
                   {filteredPositions.length === 0 ? (
@@ -1325,13 +1376,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             ? "Chuyển sang dạng Deck"
                             : "Switch to Deck view"
                       }
-                      className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
-                    >
-                      {positionsViewMode === "deck" ? (
-                        <Table2Icon className="size-3.5" />
-                      ) : (
-                        <Rows3Icon className="size-3.5" />
+                      className={cn(
+                        "size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                        positionsViewMode === "table" && "bg-muted/70 text-foreground border-border",
                       )}
+                    >
+                      <IconMorph
+                        active={positionsViewMode === "table"}
+                        iconOn={<Rows3Icon className="size-3.5" />}
+                        iconOff={<Table2Icon className="size-3.5" />}
+                      />
                     </Button>
                   )}
                   <Badge
@@ -1379,7 +1433,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <span>
                     {isVi ? "Limit" : "Limit"} {openOrdersLimitCount}
                   </span>
-                  <span className="text-border/60">·</span>
+                  <span className="text-muted-foreground/50">·</span>
                   <span>
                     {isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
                   </span>
@@ -1402,13 +1456,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             ? "Chuyển sang dạng Deck"
                             : "Switch to Deck view"
                       }
-                      className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
-                    >
-                      {positionsViewMode === "deck" ? (
-                        <Table2Icon className="size-3.5" />
-                      ) : (
-                        <Rows3Icon className="size-3.5" />
+                      className={cn(
+                        "size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                        positionsViewMode === "table" && "bg-muted/70 text-foreground border-border",
                       )}
+                    >
+                      <IconMorph
+                        active={positionsViewMode === "table"}
+                        iconOn={<Rows3Icon className="size-3.5" />}
+                        iconOff={<Table2Icon className="size-3.5" />}
+                      />
                     </Button>
                   )}
                   <Button
@@ -1485,13 +1542,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             ? "Chuyển sang dạng Deck"
                             : "Switch to Deck view"
                       }
-                      className="size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
-                    >
-                      {positionsViewMode === "deck" ? (
-                        <Table2Icon className="size-3.5" />
-                      ) : (
-                        <Rows3Icon className="size-3.5" />
+                      className={cn(
+                        "size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                        positionsViewMode === "table" && "bg-muted/70 text-foreground border-border",
                       )}
+                    >
+                      <IconMorph
+                        active={positionsViewMode === "table"}
+                        iconOn={<Rows3Icon className="size-3.5" />}
+                        iconOff={<Table2Icon className="size-3.5" />}
+                      />
                     </Button>
                   )}
                   <Badge
@@ -2031,47 +2091,49 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               )}
 
               {/* Responsive Order Spectrum Deck vs Compact Table (all viewports) */}
-              {positionsViewMode === "deck" ? (
-                <div
-                  data-slot="orders-execution-deck"
-                  className="flex flex-1 min-h-0 flex-col overflow-hidden"
-                >
-                  {filteredOpenOrders.length === 0 ? (
-                    <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
-                      <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
-                        <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
-                          <ListOrderedIcon className="size-3.5" />
+              <DockViewTransition viewKey={positionsViewMode}>
+                {positionsViewMode === "deck" ? (
+                  <div
+                    data-slot="orders-execution-deck"
+                    className="flex flex-1 min-h-0 flex-col overflow-hidden"
+                  >
+                    {filteredOpenOrders.length === 0 ? (
+                      <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
+                        <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
+                          <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
+                            <ListOrderedIcon className="size-3.5" />
+                          </div>
+                          <p className="text-xs font-semibold text-foreground/90 leading-tight">
+                            {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
+                          </p>
                         </div>
-                        <p className="text-xs font-semibold text-foreground/90 leading-tight">
-                          {isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
-                        </p>
                       </div>
-                    </div>
-                  ) : (
-                    <div
-                      role="region"
-                      aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
-                      tabIndex={0}
-                      className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2.5 space-y-1.5 sm:space-y-2"
-                    >
-                      {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <TradingTable
-                  variant="terminal"
-                  stickyHeader
-                  maxHeight="100%"
-                  scrollLabel={isVi ? "Lệnh chờ đang mở" : "Open orders"}
-                  data={filteredOpenOrders}
-                  columns={openOrderColumns}
-                  rowKey={(ord) => ord.orderId}
-                  onRowClick={(ord) => onSelectSymbol(toChartermDisplaySymbol(ord.asset, ord.base))}
-                  emptyText={isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
-                  containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
-                />
-              )}
+                    ) : (
+                      <div
+                        role="region"
+                        aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
+                        tabIndex={0}
+                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2.5 space-y-1.5 sm:space-y-2"
+                      >
+                        {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <TradingTable
+                    variant="terminal"
+                    stickyHeader
+                    maxHeight="100%"
+                    scrollLabel={isVi ? "Lệnh chờ đang mở" : "Open orders"}
+                    data={filteredOpenOrders}
+                    columns={openOrderColumns}
+                    rowKey={(ord) => ord.orderId}
+                    onRowClick={(ord) => onSelectSymbol(toChartermDisplaySymbol(ord.asset, ord.base))}
+                    emptyText={isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
+                    containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                  />
+                )}
+              </DockViewTransition>
             </div>
             );
           })()}

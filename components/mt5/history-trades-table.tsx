@@ -35,6 +35,7 @@ import {
   VolumeDisplay,
 } from "@/components/trading/trading-atoms";
 import { TradeChronometer } from "@/components/trading/trade-chronometer";
+import { DockViewTransition } from "@/components/panels/terminal-canvas/dock-view-transition";
 
 type HistoryTradesTableProps = {
   history: Mt5HistoryTrade[];
@@ -646,7 +647,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             </div>
           </div>
         )}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <DockViewTransition viewKey={effectiveTerminalViewMode}>
           {effectiveTerminalViewMode === "deck" ? (
             <div
               data-slot="history-execution-deck"
@@ -682,7 +683,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
             />
           )}
-        </div>
+        </DockViewTransition>
       </div>
     );
   }
