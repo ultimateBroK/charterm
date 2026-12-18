@@ -4,6 +4,7 @@ import type { SeriesStyle } from "@auroragl/core";
 import type { ChartDrawingTool } from "@auroragl/core";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 import { PHONE_CHROME_SIZE } from "@/lib/desk/chart-viewport";
 import { cn } from "@/lib/utils";
@@ -53,9 +54,12 @@ export function TerminalChartToolbarOverflow({
       <PopoverTrigger
         render={
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon-xs"
-            className={`@[700px]/toolbar:hidden size-7 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-lg border-border/75 bg-background/60 touch-manipulation`}
+            className={cn(
+              `@[700px]/toolbar:hidden size-8 pointer-coarse:size-11 ${PHONE_CHROME_SIZE} rounded-xl touch-manipulation`,
+              FROSTED_COCKPIT_ISLAND,
+            )}
             aria-label={isVi ? "Công cụ biểu đồ" : "Chart tools"}
             title={isVi ? "Kiểu nến, chỉ báo, tua nến" : "Style, indicators, replay"}
           >

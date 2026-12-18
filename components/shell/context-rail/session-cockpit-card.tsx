@@ -10,6 +10,7 @@ import {
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -281,7 +282,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
 
       <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-2">
           {isClosed ? (
-            <div className="p-2.5 rounded-xl bg-background/65 border border-border-subtle text-xs text-muted-foreground/90 leading-snug">
+            <div className={cn("p-2.5 rounded-xl text-xs text-muted-foreground/90 leading-snug", FROSTED_PANEL_SUBCARD)}>
               <span>
                 {closedReason ||
                   (isVi
@@ -312,7 +313,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
               {/* 24H Live Avionics Session Radar Strip */}
               <div
                 data-slot="session-radar-24h"
-                className="rounded-xl bg-background/70 border border-border-subtle p-2 flex flex-col gap-1.5"
+                className={cn("rounded-xl p-2 flex flex-col gap-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}
               >
                 <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
                   <span className="uppercase tracking-wider font-semibold text-muted-foreground">
@@ -397,8 +398,8 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                       className={cn(
                         "flex flex-col px-1.5 py-1.5 rounded-lg border text-center transition-colors",
                         active
-                          ? "bg-primary/[0.08] border-primary/30 text-foreground"
-                          : "bg-muted/20 border-border-subtle text-muted-foreground hover:bg-muted/35",
+                          ? "bg-primary/[0.09] dark:bg-primary/[0.12] border-primary/35 text-foreground"
+                          : cn(FROSTED_PANEL_SUBCARD, "text-muted-foreground hover:bg-accent/55 dark:hover:bg-white/[0.06]"),
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
                     >
@@ -427,7 +428,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone & Overlap Transponder Ledger */}
-              <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle overflow-hidden text-xs">
+              <div className={cn("flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] rounded-xl overflow-hidden text-xs", FROSTED_PANEL_SUBCARD)}>
                 <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                   <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
                     <ZapIcon className="size-3 text-muted-foreground shrink-0" />

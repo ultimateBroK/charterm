@@ -128,7 +128,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-subtle/90 bg-background shrink-0 select-none z-20",
+        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-subtle/90 dark:border-white/[0.08] bg-background/85 dark:bg-[rgb(5_8_12/0.62)] backdrop-blur-xl backdrop-saturate-150 shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -236,7 +236,7 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={tab.href} />}
                     className={cn(
-                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-[11.5px] sm:text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
+                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]"

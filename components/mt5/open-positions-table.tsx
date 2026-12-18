@@ -15,7 +15,11 @@ import { getProprBaseUnit, isProprAccount, summarizeVenueVolume } from "@/lib/pr
 import { formatToLocalDateTime, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { FOREX_PAIRS, resolveForexSymbol } from "@/lib/forex/instruments";
 import { cn } from "@/lib/utils";
@@ -658,9 +662,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   data-layout="two-tier"
                   onClick={onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                   className={cn(
-                    "group relative shrink-0 overflow-hidden rounded-xl border border-border/55 bg-card/55 transition-[background-color,border-color] duration-150",
-                    "hover:bg-card/90 hover:border-border-strong/80",
-                    onSelectSymbol && "cursor-pointer",
+                    "group relative shrink-0 overflow-hidden rounded-xl transition-[background-color,border-color,box-shadow] duration-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.4)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                    onSelectSymbol ? cn("cursor-pointer", FROSTED_PANEL_CARD_INTERACTIVE) : FROSTED_PANEL_CARD,
                   )}
                 >
                   {/* Semantic Directional Left Rail */}
@@ -675,7 +678,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   {/* Tier 1: Command Header (identity · hero PnL · actions) */}
                   <div
                     data-slot="position-tier-header"
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-1.5 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5 border-b border-border/40 min-w-0"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-1.5 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5 border-b border-border/40 dark:border-white/[0.08] min-w-0"
                   >
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
                       {onSelectSymbol ? (
@@ -800,7 +803,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   </div>
 
                   {/* Tier 2: Price Ladder (left, 2/3) | Exposure Matrix (right, 1/3); stacked on phones */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/40">
+                  <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/40 dark:divide-white/[0.08]">
                     <div className="md:col-span-8 min-w-0 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5">
                       <PositionRangeCorridor
                         position={pos}

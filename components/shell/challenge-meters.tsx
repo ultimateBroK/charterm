@@ -34,7 +34,7 @@ import { DurationFlow } from "@/components/desk/rolling-time";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_PANEL_CHIP, FROSTED_PANEL_SUBCARD, FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 
 const RAIL_CARD_CHALLENGE_KEY = "charterm:rail-card-challenge";
 const LEGACY_RAIL_CARD_CHALLENGE_KEY = "chat-lab:rail-card-challenge";
@@ -306,7 +306,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
             return (
-              <div className="p-2 rounded-lg bg-background/55 border border-border-subtle grid grid-cols-[minmax(7.5rem,42%)_minmax(0,1fr)] items-center gap-2">
+              <div className={cn("p-2 rounded-xl grid grid-cols-[minmax(7.5rem,42%)_minmax(0,1fr)] items-center gap-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
                 {/* Left: 230° Calibrated Precision Dial */}
                 <div className="w-full max-w-[8rem] h-[5.75rem] relative flex items-center justify-center shrink-0">
                   <Gauge
@@ -510,7 +510,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           {/* 2. Twin Risk Shield Avionics Pods: Khiên Ngày & Khiên Tổng */}
           <div className="grid grid-cols-2 gap-1.5">
             {/* Dial 3A: Khiên Ngày */}
-            <div className="p-2 rounded-lg bg-background/55 border border-border-subtle flex flex-col items-center min-w-0">
+            <div className={cn("p-2 rounded-xl flex flex-col items-center min-w-0 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
               <div className="w-full max-w-[6.75rem] h-[4.875rem] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
@@ -692,7 +692,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div className="p-2 rounded-lg bg-background/55 border border-border-subtle flex flex-col items-center min-w-0">
+            <div className={cn("p-2 rounded-xl flex flex-col items-center min-w-0 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
               <div className="w-full max-w-[6.75rem] h-[4.875rem] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}
@@ -819,7 +819,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           </div>
 
           {/* 3. Unified Compact Flight Recorder Footer (Account Age + Discipline) */}
-          <div className="rounded-lg bg-muted/15 border border-border-subtle divide-y divide-border-subtle overflow-hidden text-caption font-sans">
+          <div className={cn("rounded-xl divide-y divide-border-subtle dark:divide-white/[0.08] overflow-hidden text-caption font-sans", FROSTED_PANEL_SUBCARD)}>
             <div className="px-2 py-1 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">
                 <CalendarDaysIcon className="size-3.5 text-muted-foreground shrink-0" />
@@ -946,7 +946,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               size="sm"
               aria-expanded={showDcaInfo}
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full h-auto px-2 py-1 rounded-lg bg-muted/25 hover:not-disabled:bg-muted/40 border-border-subtle justify-between text-caption text-muted-foreground hover:not-disabled:text-foreground text-left font-sans transition-colors duration-150"
+              className={cn("w-full h-auto px-2 py-1 rounded-lg justify-between text-caption hover:not-disabled:text-foreground text-left font-sans transition-colors duration-150", FROSTED_PANEL_CHIP)}
             >
               <div className="flex items-center gap-1.5 font-medium min-w-0">
                 <AlertOctagonIcon className="size-3.5 text-muted-foreground shrink-0" />
@@ -956,7 +956,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             </Button>
 
             <CollapsibleContent open={showDcaInfo}>
-              <div className="p-2 rounded-md bg-muted/30 border border-border-subtle text-xs text-foreground/90 leading-relaxed font-sans">
+              <div className={cn("p-2 rounded-lg text-xs text-foreground/90 leading-relaxed font-sans", FROSTED_PANEL_SUBCARD)}>
                 {isVi
                   ? "Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!"
                   : "Never average down on losing trades. Adding 3-5 orders turns 0.5% risk into 4.5%-10% drawdown. Always honor your stop loss!"}

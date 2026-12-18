@@ -4,7 +4,7 @@ import type { Mt5Position } from "@/lib/mt5/types";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
-import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatTradeVolume, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ export function TerminalChartPositionHud({
                   <div
                     data-testid="terminal-chart-position-hud"
                     className={cn(
-                      "absolute left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]",
+                      "absolute left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)] sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]",
                       drawingToolbarOpen ? "bottom-[74px]" : "bottom-8",
                     )}
                   >
@@ -54,9 +54,8 @@ export function TerminalChartPositionHud({
                         <div
                           key={`chart-pos-hud-${pos.ticket}`}
                           className={cn(
-                            "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-popover/82 text-xs font-mono select-none",
-                            FROSTED_POPOVER_SURFACE,
-                            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                            "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-white/[0.08] text-xs font-mono select-none",
+                            FROSTED_COCKPIT_ISLAND,
                           )}
                         >
                           <Badge
@@ -128,9 +127,8 @@ export function TerminalChartPositionHud({
                           {/* Summary Pill */}
                           <div
                             className={cn(
-                              "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-popover/82 text-xs font-mono select-none",
-                              FROSTED_POPOVER_SURFACE,
-                              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                              "inline-flex whitespace-nowrap max-w-full items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-9 sm:h-7 rounded-xl hover:bg-card/85 dark:hover:bg-white/[0.08] text-xs font-mono select-none",
+                              FROSTED_COCKPIT_ISLAND,
                             )}
                           >
                             <Badge
@@ -222,9 +220,8 @@ export function TerminalChartPositionHud({
                                 <div
                                   key={`chart-pos-hud-${pos.ticket}`}
                                   className={cn(
-                                    "inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg hover:bg-card/85 dark:hover:bg-popover/82 text-[11px] font-mono select-none",
-                                    FROSTED_POPOVER_SURFACE,
-                                    "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                                    "inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg hover:bg-card/85 dark:hover:bg-white/[0.08] text-[11px] font-mono select-none",
+                                    FROSTED_COCKPIT_ISLAND,
                                   )}
                                 >
                                   <Badge

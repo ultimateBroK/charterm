@@ -52,6 +52,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/panelui/popover";
+import {
+  FROSTED_COCKPIT_ISLAND,
+  FROSTED_PANEL_CARD,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_CHIP,
+  FROSTED_PANEL_CHIP_ACTIVE,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { IconMorph } from "@/components/ui/icon-morph";
 import { DockViewTransition } from "./dock-view-transition";
@@ -529,8 +538,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       data-slot="terminal-bottom-dock"
       data-dock-state={isChartMaximized ? "collapsed" : "open"}
       className={cn(
-        "flex flex-col h-full w-full min-h-0 pb-[env(safe-area-inset-bottom,0px)] transition-colors duration-200",
-        isChartMaximized ? "bg-background/95" : "bg-card/85",
+        "flex flex-col h-full w-full min-h-0 rounded-xl overflow-hidden pb-[env(safe-area-inset-bottom,0px)] transition-[background-color,border-color,box-shadow] duration-200",
+        FROSTED_COCKPIT_ISLAND,
       )}
     >
       {/* Unified Machined Dock Header */}
@@ -538,16 +547,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         className={cn(
           "flex flex-col shrink-0 text-xs select-none transition-colors duration-200",
           isChartMaximized
-            ? "bg-card/75"
-            : "border-b border-border/70 bg-muted/45",
+            ? "bg-transparent"
+            : cn("border-b border-border/65 dark:border-white/[0.08]", FROSTED_PANEL_CHROME),
         )}
       >
         <div
           className={cn(
-            "flex items-center justify-between px-1.5 sm:px-3 gap-1 sm:gap-2.5",
+            "flex items-center justify-between gap-1.5 sm:gap-2.5",
             isChartMaximized
-              ? "h-7 md:h-11 pointer-fine:h-7"
-              : `h-11 pointer-fine:h-7 ${PHONE_CHROME_H}`,
+              ? `h-8 md:h-11 pointer-fine:h-[34px] px-2.5 sm:px-3 ${PHONE_CHROME_H}`
+              : `h-11 pointer-fine:h-7 px-1.5 sm:px-3 ${PHONE_CHROME_H}`,
           )}
         >
           {/* Left: PanelUI Tabs (calm launcher pills when collapsed, underline tabs when open) */}
@@ -586,7 +595,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       }
                       className={cn(
                         isChartMaximized
-                          ? `h-6 pointer-fine:h-5 shrink-0 px-1 sm:px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[10px] sm:text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-0.5 sm:gap-1.5`
+                          ? `h-6 shrink-0 px-1.5 sm:px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors`
                           : `h-full shrink-0 px-1 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[10px] sm:text-[11px] gap-0.5 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
@@ -620,10 +629,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </Tabs.List>
             </Tabs>
 
-            {/* Collapsed Live Summary Chip (always surfaces open position PnL even when minimized) */}
+            {/* Collapsed Live Summary Chip (always surfaces open position PnL + exposure even when minimized) */}
             {isChartMaximized && positions.length > 0 && (
               <>
-                <div className="hidden sm:block h-3 w-px bg-border/50 shrink-0" />
+                <div className="hidden sm:block h-3.5 w-px bg-border/55 dark:bg-white/[0.09] shrink-0" />
                 <button
                   type="button"
                   data-slot="dock-collapsed-pnl"
@@ -633,7 +642,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   }}
                   title={isVi ? "Mở bảng Vị thế đang mở" : "Open Positions dock"}
                   className={cn(
-                    "hidden sm:inline-flex items-center gap-1.5 h-5 px-2 rounded-md border text-[10.5px] font-mono font-semibold tabular-nums shrink-0 transition-colors cursor-pointer",
+                    "hidden sm:inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg border text-[11px] font-mono font-semibold tabular-nums shrink-0 transition-colors cursor-pointer",
                     dockPositionsProfit > 0
                       ? "border-bull/30 bg-bull/10 text-bull hover:bg-bull/15"
                       : dockPositionsProfit < 0
@@ -663,6 +672,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     }}
                     duration={320}
                   />
+                  {dockVolumeSummary.formatted && (
+                    <span className="hidden lg:inline-flex items-center gap-1.5 font-sans text-micro font-medium text-muted-foreground/90">
+                      <span className="opacity-45" aria-hidden="true">·</span>
+                      <span className="font-mono">{dockVolumeSummary.formatted}</span>
+                    </span>
+                  )}
                 </button>
               </>
             )}
@@ -728,7 +743,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   aria-hidden="true"
                   className="hidden lg:block h-3 w-px bg-border/55 shrink-0"
                 />
-                <span className="hidden lg:inline-flex h-5 items-center gap-1.5 rounded-md border border-border/55 bg-background/45 px-2 text-[10.5px] leading-none font-mono tabular-nums shrink-0 whitespace-nowrap">
+                <span className={cn("hidden lg:inline-flex h-5 items-center gap-1.5 rounded-md px-2 text-[10.5px] leading-none font-mono tabular-nums shrink-0 whitespace-nowrap", FROSTED_PANEL_SUBCARD)}>
                   {(longCount > 0 || shortCount > 0) && (
                     <>
                       <span className="inline-flex items-center gap-1 font-sans leading-none">
@@ -913,7 +928,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             {!isChartMaximized && (showDesktopSearch ? (
               <Input.Group
                 size="sm"
-                className="hidden sm:flex w-36 md:w-44 h-7 pointer-fine:h-5 rounded-[6px] border-border/70 bg-card/70 shadow-none dark:bg-card/70"
+                className={cn(
+                  "hidden sm:flex w-36 md:w-44 h-7 pointer-fine:h-5 rounded-[6px]",
+                  FROSTED_PANEL_SUBCARD,
+                )}
               >
                 <Input.Addon align="start" className="px-0 ps-2 pe-1.5 me-0">
                   <SearchIcon className="size-3 text-muted-foreground/75" />
@@ -974,7 +992,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     data-slot="dock-display-trigger"
                     variant="ghost"
                     size="icon-xs"
-                    className={`relative size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation`}
+                    className={cn(
+                      "relative text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation",
+                      isChartMaximized
+                        ? `size-7 pointer-fine:size-6 ${PHONE_CHROME_SIZE_SM} rounded-lg hover:not-disabled:bg-accent/70 dark:hover:not-disabled:bg-white/[0.06]`
+                        : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px]`,
+                    )}
                     title={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
                     aria-label={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
                   >
@@ -1230,6 +1253,13 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               </PopoverContent>
             </Popover>
 
+            {isChartMaximized && (
+              <div
+                aria-hidden="true"
+                className="hidden sm:block h-3.5 w-px bg-border/55 dark:bg-white/[0.09] shrink-0"
+              />
+            )}
+
             {/* Collapse / Expand Toggle */}
             <Button
               data-slot="dock-toggle"
@@ -1240,7 +1270,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               className={cn(
                 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation transition-[color,background-color,border-color] duration-150",
                 isChartMaximized
-                  ? `h-7 pointer-fine:h-5 ${PHONE_CHROME_H_SM} px-1.5 sm:px-2 gap-1.5 rounded-md border border-border/80 bg-muted/45 text-[11px] font-medium text-foreground/85 hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary`
+                  ? cn(
+                      `h-7 pointer-fine:h-6 ${PHONE_CHROME_H_SM} px-2 gap-1.5 rounded-lg text-[11px] font-medium hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary`,
+                      FROSTED_PANEL_CHIP,
+                    )
                   : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground`,
               )}
               title={
@@ -1268,7 +1301,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <span className="hidden sm:inline leading-none">
                     {isVi ? "Mở dock" : "Expand"}
                   </span>
-                  <kbd className="hidden md:inline-flex items-center rounded border border-border/70 bg-background/60 px-1 py-px font-mono text-micro leading-none text-muted-foreground">
+                  <kbd className="hidden md:inline-flex items-center rounded bg-foreground/[0.06] dark:bg-white/[0.08] px-1 py-0.5 font-mono text-micro leading-none text-muted-foreground/85">
                     ⌘M
                   </kbd>
                 </>
@@ -1281,7 +1314,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         <CollapsibleContent
           open={!isChartMaximized}
           className="sm:hidden"
-          innerClassName="flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[26px] border-t border-border-subtle bg-muted/15 text-[10.5px] text-muted-foreground"
+          innerClassName={cn(
+            "flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[26px] border-t border-border-subtle dark:border-white/[0.08] text-[10.5px] text-muted-foreground",
+            FROSTED_PANEL_CHROME,
+          )}
         >
             {activeTab === "news" ? (
               <>
@@ -1377,8 +1413,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             : "Switch to Deck view"
                       }
                       className={cn(
-                        "size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
-                        positionsViewMode === "table" && "bg-muted/70 text-foreground border-border",
+                        "size-7 rounded-md active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                        positionsViewMode === "table" ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
                       )}
                     >
                       <IconMorph
@@ -1457,8 +1493,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             : "Switch to Deck view"
                       }
                       className={cn(
-                        "size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
-                        positionsViewMode === "table" && "bg-muted/70 text-foreground border-border",
+                        "size-7 rounded-md active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                        positionsViewMode === "table" ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
                       )}
                     >
                       <IconMorph
@@ -1489,7 +1525,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <ButtonGroup
                     aria-label={isVi ? "Lọc kết quả lệnh" : "Outcome filter"}
-                    className="h-6 p-0.5 rounded-md border border-border/60 bg-card/60 shrink-0"
+                    className={cn("h-6 p-0.5 rounded-md shrink-0", FROSTED_PANEL_SUBCARD)}
                   >
                     {(
                       [
@@ -1543,8 +1579,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             : "Switch to Deck view"
                       }
                       className={cn(
-                        "size-7 rounded-md border-border/60 bg-card/60 text-muted-foreground hover:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
-                        positionsViewMode === "table" && "bg-muted/70 text-foreground border-border",
+                        "size-7 rounded-md active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
+                        positionsViewMode === "table" ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
                       )}
                     >
                       <IconMorph
@@ -1594,11 +1630,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         <CollapsibleContent
           open={!isChartMaximized && showMobileSearch}
           className="sm:hidden"
-          innerClassName="flex items-center gap-1.5 px-2.5 py-1.5 border-t border-border-subtle/70 bg-background/50"
+          innerClassName={cn(
+            "flex items-center gap-1.5 px-2.5 py-1.5 border-t border-border-subtle/70 dark:border-white/[0.08]",
+            FROSTED_PANEL_CHROME,
+          )}
         >
             <Input.Group
               size="sm"
-              className="flex-1 h-8 rounded-lg border-border/70 bg-card/70 shadow-none"
+              className={cn("flex-1 h-8 rounded-lg", FROSTED_PANEL_SUBCARD)}
             >
               <Input.Addon align="start" className="px-0 ps-2.5 pe-1.5 me-0">
                 <SearchIcon className="size-3.5 text-muted-foreground/75" />
@@ -1798,7 +1837,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   key={`${keyPrefix}-ord-${ord.orderId}`}
                   data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
                   onClick={() => onSelectSymbol(displaySym)}
-                  className="group relative shrink-0 overflow-hidden rounded-xl border border-border/55 bg-card/55 p-2 sm:p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2 sm:gap-3 hover:bg-card/90 hover:border-border-strong/80 transition-[background-color,border-color] duration-150 cursor-pointer"
+                  className={cn(
+                    "group relative shrink-0 overflow-hidden rounded-xl p-2 sm:p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2 sm:gap-3 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                    FROSTED_PANEL_CARD_INTERACTIVE,
+                  )}
                 >
                   <span
                     aria-hidden="true"
@@ -2271,9 +2313,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       return (
                         <div
                           key={`${group.date}-${slot.time}`}
-                          className="rounded-lg border border-border/50 bg-card/45 overflow-hidden flex items-stretch"
+                          className={cn(
+                            "rounded-xl overflow-hidden flex items-stretch shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                            FROSTED_PANEL_CARD,
+                          )}
                         >
-                          <div className="min-w-[84px] sm:min-w-[96px] shrink-0 border-r border-border/40 bg-muted/20 px-2 py-2 flex flex-col items-start justify-center gap-1">
+                          <div className={cn("min-w-[84px] sm:min-w-[96px] shrink-0 border-r border-border/40 dark:border-white/[0.08] px-2 py-2 flex flex-col items-start justify-center gap-1", FROSTED_PANEL_CHROME)}>
                             <span className="font-mono tabular-nums text-[11px] font-semibold text-foreground/90 leading-none whitespace-nowrap">
                               {slot.time}
                             </span>

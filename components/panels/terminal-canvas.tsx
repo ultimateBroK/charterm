@@ -58,7 +58,6 @@ import {
 import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
 import {
   HistoryIcon,
-  LayersIcon,
   SlidersHorizontalIcon,
   MoonIcon,
   ShieldAlertIcon,
@@ -69,6 +68,7 @@ import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { appToaster } from "@/lib/ui/toaster";
 import { cn } from "@/lib/utils";
@@ -155,6 +155,11 @@ export function TerminalCanvas({
   const [dockSearchTerm, setDockSearchTerm] = useState("");
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
+  const [chartHeaderInsetPx, setChartHeaderInsetPx] = useState(44);
+  const seamlessPriceScale = useMemo(
+    () => ({ topInsetPx: chartHeaderInsetPx }),
+    [chartHeaderInsetPx],
+  );
   const [chartActiveDrawingTool, setChartActiveDrawingTool] = useState<ChartDrawingTool>("cursor");
   const [chartDrawingCount, setChartDrawingCount] = useState(0);
   const [indicators, setIndicators] =
@@ -905,7 +910,7 @@ export function TerminalCanvas({
   return (
     <div
       className={cn(
-        "bg-card h-full w-full overflow-hidden flex flex-col rounded-xl border border-border",
+        "bg-transparent h-full w-full overflow-hidden flex flex-col",
         className
       )}
     >
@@ -938,7 +943,7 @@ export function TerminalCanvas({
               className={cn(
                 "@container/chart flex flex-col min-h-0 bg-card",
                 fullscreenPhase === "inline"
-                  ? "h-full w-full"
+                  ? "h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]"
                   : fullscreenPhase === "fullscreen"
                     ? "fixed inset-0 z-[45] overflow-hidden rounded-none border-0 shadow-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
                     : "fixed z-[45] overflow-hidden [contain:layout_style_paint] ring-1 ring-inset ring-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
@@ -947,6 +952,8 @@ export function TerminalCanvas({
               <DeskChartFrame
                 isVi={isVi}
                 surface="flush"
+                seamlessHeader={true}
+                onHeaderInsetChange={setChartHeaderInsetPx}
                 className="h-full"
                 headerClassName={
                   fullscreenPhase === "entering" || fullscreenPhase === "exiting"
@@ -985,11 +992,18 @@ export function TerminalCanvas({
                       : "Fullscreen chart"
                 }
                 leftSlot={
-                  <>
+                  <div
+                    data-slot="chart-island-identity"
+                    className={cn(
+                      "inline-flex items-center rounded-xl p-0.5 gap-0.5 min-w-0 max-w-full",
+                      FROSTED_COCKPIT_ISLAND,
+                    )}
+                  >
                     <DeskSymbolPicker
                       symbol={symbol}
                       dataSource={dataSource}
                       isVi={isVi}
+                      surface="island"
                       livePrice={liveCandle?.close ?? null}
                       priceTrend={
                         liveCandle
@@ -1004,63 +1018,93 @@ export function TerminalCanvas({
                       onSelect={handleSymbolChange}
                       onOpenCommandPalette={handleOpenCommandPalette}
                     />
+                    <span className="h-3.5 w-px shrink-0 bg-border/80 dark:bg-white/12" aria-hidden="true" />
                     <ChartMarketStatusBadge
                       symbol={symbol}
                       dataSource={effectiveMarketSource}
                       indicators={indicators}
                       onIndicatorsChange={handleIndicatorsChange}
                       isLiveFeedActive={isLiveFeedActive}
+                      surface="island"
                     />
-                  </>
+                  </div>
                 }
                 controlsSlot={
                   <>
                     <div
-                      role="group"
-                      aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-                      className="hidden @[860px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
+                      data-slot="chart-island-lens"
+                      className={cn(
+                        "hidden @[700px]/toolbar:inline-flex items-center rounded-xl p-0.5 gap-0.5 min-w-0 max-w-full",
+                        FROSTED_COCKPIT_ISLAND,
+                      )}
                     >
-                      <TimeframeBar
-                        timeframe={timeframe}
-                        onTimeframeChange={handleTimeframeChange}
-                      />
-                    </div>
-
-                    <div
-                      role="group"
-                      aria-label={isVi ? "Kiểu nến & chỉ báo" : "Chart style & indicators"}
-                      className="hidden @[700px]/toolbar:inline-flex items-center gap-1 shrink-0"
-                    >
-                      <ChartStyleButton
-                        seriesStyle={activeSeriesStyle}
-                        onSeriesStyleChange={handleSeriesStyleChange}
-                      />
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={handleOpenIndicatorSettings}
-                        className={`gap-1.5 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border-border/75 bg-background/60 font-mono text-xs touch-manipulation`}
-                        title={isVi ? "Chỉ báo trên biểu đồ" : "Chart Indicators"}
-                        aria-label={isVi ? "Chỉ báo" : "Indicators"}
+                      <div
+                        role="group"
+                        aria-label={isVi ? "Khung thời gian" : "Timeframes"}
+                        className="hidden @[860px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
                       >
-                        <LayersIcon className="size-3.5 text-primary shrink-0" />
-                        <span className="font-semibold text-xs">
-                          {isVi ? "Chỉ báo" : "Indicators"}
-                          {activeIndicatorCount > 0 ? ` (${activeIndicatorCount})` : ""}
-                        </span>
-                      </Button>
-                      {isMarketClosed ? (
-                        <Badge
-                          variant="destructive"
-                          size="sm"
-                          className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold shrink-0`}
-                          title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                        <TimeframeBar
+                          timeframe={timeframe}
+                          onTimeframeChange={handleTimeframeChange}
+                          surface="island"
+                        />
+                      </div>
+
+                      <span
+                        aria-hidden="true"
+                        className="hidden @[860px]/toolbar:inline-block mx-0.5 h-3.5 w-px shrink-0 bg-border/80 dark:bg-white/12"
+                      />
+
+                      <div
+                        role="group"
+                        aria-label={isVi ? "Kiểu nến & chỉ báo" : "Chart style & indicators"}
+                        className="inline-flex items-center gap-0.5 shrink-0"
+                      >
+                        <ChartStyleButton
+                          seriesStyle={activeSeriesStyle}
+                          onSeriesStyleChange={handleSeriesStyleChange}
+                          surface="island"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={handleOpenIndicatorSettings}
+                          data-testid="chart-indicators-trigger"
+                          className={`gap-1 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border border-transparent bg-transparent font-mono text-xs touch-manipulation text-foreground/90 hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.08]`}
+                          title={
+                            isVi
+                              ? `Chỉ báo trên biểu đồ (${activeIndicatorCount} đang bật)`
+                              : `Chart Indicators (${activeIndicatorCount} active)`
+                          }
+                          aria-label={
+                            isVi
+                              ? `Chỉ báo (${activeIndicatorCount})`
+                              : `Indicators (${activeIndicatorCount})`
+                          }
                         >
-                          <MoonIcon className="size-3 shrink-0" />
-                          <span>{isVi ? "Đóng cửa" : "Closed"}</span>
-                        </Badge>
-                      ) : null}
+                          <span className="italic font-semibold text-xs leading-none text-primary">fx</span>
+                          {activeIndicatorCount > 0 ? (
+                            <>
+                              <span className="text-muted-foreground/55 text-[10px]" aria-hidden="true">·</span>
+                              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-primary/14 border border-primary/30 px-1 font-mono text-[11px] font-semibold leading-none text-primary tabular-nums">
+                                {activeIndicatorCount}
+                              </span>
+                            </>
+                          ) : null}
+                        </Button>
+                      </div>
                     </div>
+                    {isMarketClosed ? (
+                      <Badge
+                        variant="destructive"
+                        size="sm"
+                        className={`hidden @[700px]/toolbar:inline-flex h-8 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2.5 gap-1 rounded-xl font-mono font-semibold shrink-0 backdrop-blur-md`}
+                        title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                      >
+                        <MoonIcon className="size-3 shrink-0" />
+                        <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                      </Badge>
+                    ) : null}
                   </>
                 }
                 overflowSlot={
@@ -1106,7 +1150,7 @@ export function TerminalCanvas({
                       className={cn(
                         "hidden @[700px]/toolbar:inline-flex border border-transparent",
                         barReplay.isReplayActive &&
-                        "border-warn/45 bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn"
+                        "border-warn/45 bg-warn/15 text-warn shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--warn)] hover:bg-warn/20 hover:text-warn"
                       )}
                     >
                       <HistoryIcon aria-hidden="true" />
@@ -1216,6 +1260,7 @@ export function TerminalCanvas({
                       activeDrawingTool={chartActiveDrawingTool}
                       onActiveDrawingToolChange={setChartActiveDrawingTool}
                       onDrawingCountChange={setChartDrawingCount}
+                      priceScale={seamlessPriceScale}
                       lines={displayChart.overlays.lines}
                       boxes={displayChart.overlays.boxes}
                       segments={displayChart.overlays.segments}
@@ -1309,7 +1354,7 @@ export function TerminalCanvas({
                             ? ({ "--replay-mobile-bottom": `${mobileHudOffsets.replayBottomPx}px` } as CSSProperties)
                             : undefined
                         }
-                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-11 sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
+                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.75rem)] sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
                       >
                         <ReplayToolbar
                           replay={barReplay}
@@ -1333,7 +1378,7 @@ export function TerminalCanvas({
         </ResizablePanel>
 
         <ResizableHandle
-          className="bg-border/60 hover:bg-primary/80 data-[resize-handle-active]:bg-primary transition-colors"
+          className="aria-[orientation=horizontal]:h-1.5 bg-transparent hover:bg-transparent before:content-[''] before:h-[2px] before:w-10 before:rounded-full before:bg-border/75 hover:before:bg-primary/80 data-[resize-handle-active]:before:bg-primary before:transition-colors"
         />
 
         <ResizablePanel
@@ -1349,7 +1394,7 @@ export function TerminalCanvas({
             isChartMaximizedRef.current = collapsed;
             setIsChartMaximized(collapsed);
           }}
-          className="flex flex-col min-h-0 bg-background/40 overflow-hidden"
+          className="flex flex-col min-h-0 bg-transparent overflow-hidden"
         >
           <div className="h-full w-full flex flex-col min-h-0">
             <TerminalBottomDock

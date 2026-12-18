@@ -11,6 +11,7 @@ import {
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { FROSTED_PANEL_CHROME, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
@@ -211,10 +212,10 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                           "rounded-lg border overflow-hidden transition-colors",
                           slotHasLockout
                             ? "bg-destructive/10 border-destructive/50"
-                            : "bg-background/65 border-border-subtle",
+                            : FROSTED_PANEL_SUBCARD,
                         )}
                       >
-                        <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-muted/25 border-b border-border-subtle/70 text-[10px] font-mono tabular-nums">
+                        <div className={cn("flex items-center justify-between gap-1.5 px-2 py-1 border-b border-border-subtle/70 dark:border-white/[0.08] text-[10px] font-mono tabular-nums", FROSTED_PANEL_CHROME)}>
                           <span className="font-semibold text-foreground whitespace-nowrap">
                             {slot.time}
                           </span>

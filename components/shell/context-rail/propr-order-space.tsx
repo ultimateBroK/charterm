@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
+import { FROSTED_PANEL_CARD, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
@@ -271,7 +272,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
   return (
     <div
       data-slot="propr-account-footer"
-      className="shrink-0 mt-auto flex flex-col gap-1 px-2.5 py-1.5 bg-muted/15"
+      className="shrink-0 mt-auto flex flex-col gap-1 px-2.5 py-1.5 border-t border-border/65 dark:border-white/[0.075] bg-card/50 dark:bg-black/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]"
     >
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-2 min-w-0">
@@ -1174,7 +1175,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           <div
             role="radiogroup"
             aria-label={isVi ? "Hướng lệnh" : "Order side"}
-            className="relative grid grid-cols-2 w-full p-0.5 rounded-lg bg-muted/35 shrink-0"
+            className={cn("relative grid grid-cols-2 w-full p-0.5 rounded-lg shrink-0", FROSTED_PANEL_SUBCARD)}
           >
             <span
               aria-hidden="true"
@@ -1230,9 +1231,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           </CollapsibleContent>
 
           {/* 3. Crisp Amount Card + Slider (borderless tonal surface, anti-blur tabular numerals) */}
-          <div className="flex flex-col gap-1.5 rounded-xl bg-muted/25 px-2.5 py-1.5 focus-within:bg-muted/35 transition-colors shrink-0">
+          <div className={cn("flex flex-col gap-1.5 rounded-xl px-2.5 py-1.5 transition-colors shrink-0", FROSTED_PANEL_CARD)}>
             {orderKind === "chase" ? (
-              <Input.Group size="sm" className="h-8 rounded-lg border-0! shadow-none! bg-background/65">
+              <Input.Group size="sm" className={cn("h-8 rounded-lg border-0! shadow-none!", FROSTED_PANEL_SUBCARD)}>
                 <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
                   Value
                 </Input.Addon>
@@ -1538,8 +1539,8 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           <Frame variant="plain" className="shrink-0">
             <Frame.Panel
               className={cn(
-                "rounded-xl border-0! ring-0! shadow-none! divide-y-0 transition-colors duration-150",
-                tpSlEnabled ? "bg-muted/30" : "bg-muted/25",
+                "rounded-xl border border-border/70 dark:border-white/[0.07]! ring-0! shadow-none! divide-y-0 transition-colors duration-150",
+                tpSlEnabled ? FROSTED_PANEL_CARD : FROSTED_PANEL_SUBCARD,
               )}
             >
               <div className="grid grid-cols-2 h-8">

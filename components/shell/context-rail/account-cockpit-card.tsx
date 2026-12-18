@@ -4,6 +4,7 @@ import React, { memo, useState, useCallback, useEffect } from "react";
 import { WalletIcon } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
+import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -328,7 +329,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
       </div>
 
       {/* Primary Machined Equity Readout Well */}
-      <div className="rounded-lg border border-border-subtle bg-background/55 p-2 flex flex-col gap-1.5">
+      <div className={cn("rounded-xl p-2 flex flex-col gap-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
         <div className="flex items-end justify-between gap-2">
           <div className="flex flex-col gap-1 min-w-0">
             <span className="text-micro font-medium text-muted-foreground leading-none whitespace-nowrap">
@@ -441,8 +442,8 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
 
       <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-1.5">
           {/* Compact Recessed 2x2 Hairline Ledger — stacked label/value so VN labels + 6-figure balances never clip */}
-          <div className="grid grid-cols-2 rounded-lg bg-muted/20 border border-border-subtle divide-x divide-border-subtle text-xs">
-            <div className="flex flex-col divide-y divide-border-subtle min-w-0">
+          <div className={cn("grid grid-cols-2 rounded-xl divide-x divide-border-subtle dark:divide-white/[0.08] text-xs overflow-hidden", FROSTED_PANEL_SUBCARD)}>
+            <div className="flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] min-w-0">
               <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
                 <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
                   {isVi ? "Số dư (Balance)" : "Balance"}

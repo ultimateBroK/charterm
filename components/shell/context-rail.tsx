@@ -9,6 +9,12 @@ import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
 import { useI18n } from "@/lib/i18n";
+import {
+  FROSTED_COCKPIT_ISLAND,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+  FROSTED_PANEL_CHROME,
+  FROSTED_PANEL_SUBCARD,
+} from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 import {
@@ -368,13 +374,14 @@ function ContextRailImpl({
   return (
     <div
       className={cn(
-        "relative flex flex-col w-full h-full max-h-full rounded-xl overflow-hidden select-none z-20 bg-card border border-border",
+        "relative flex flex-col w-full h-full max-h-full rounded-xl overflow-hidden select-none z-20",
+        FROSTED_COCKPIT_ISLAND,
         className,
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Master Flight Deck Header Bezel */}
-      <div className="flex items-center justify-between gap-1.5 h-9 px-2.5 border-b border-border-subtle shrink-0 bg-background/40">
+      <div className={cn("flex items-center justify-between gap-1.5 h-9 px-2.5 border-b border-border/70 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
         <div className="flex flex-1 items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-micro uppercase">
           <span
             className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
@@ -423,7 +430,10 @@ function ContextRailImpl({
               aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
               data-slot="cockpit-space-toggle"
               onKeyDown={handleSpaceTabKeyDown}
-              className="relative grid grid-cols-2 items-center h-[1.625rem] min-w-[6.75rem] w-auto p-[2px] rounded-lg bg-background/80 border border-border/80 select-none overflow-hidden shrink-0"
+              className={cn(
+                "relative grid grid-cols-2 items-center h-[1.625rem] min-w-[6.75rem] w-auto p-[2px] rounded-lg select-none overflow-hidden shrink-0",
+                FROSTED_PANEL_SUBCARD,
+              )}
             >
               {/* GPU-composited sliding selector pill */}
               <span
@@ -436,7 +446,7 @@ function ContextRailImpl({
                 className={cn(
                   "pointer-events-none absolute inset-y-[2px] left-[2px] w-[calc(50%-2px)] rounded-[6px] overflow-hidden",
                   "transition-[transform,border-color,box-shadow] duration-[280ms] ease-[cubic-bezier(0.22,1.14,0.36,1)] motion-reduce:transition-none",
-                  "bg-card border border-border-strong",
+                  "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16] shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]",
                 )}
               >
                 <span className="absolute inset-0 bg-foreground/[0.04]" />
@@ -520,7 +530,7 @@ function ContextRailImpl({
             }
           }}
           className={cn(
-            "absolute inset-0 overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full flex flex-col divide-y divide-border-subtle [contain:layout_style_paint]",
+            "absolute inset-0 overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] [contain:layout_style_paint]",
             "transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isProprSpace
@@ -585,7 +595,7 @@ function ContextRailImpl({
       {/* 3. Subtle bottom gradient glow indicating content below (cockpit mode only) */}
       <div
         className={cn(
-          "absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-card/90 via-card/40 to-transparent transition-opacity duration-200 z-10 flex items-end justify-center pb-1",
+          "absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-card/85 dark:from-black/80 via-card/35 dark:via-black/30 to-transparent transition-opacity duration-200 z-10 flex items-end justify-center pb-1",
           hasMoreBelow && !isProprSpace
             ? "opacity-100"
             : "opacity-0",

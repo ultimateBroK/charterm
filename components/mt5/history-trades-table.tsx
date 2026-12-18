@@ -23,7 +23,10 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_CARD_SURFACE,
+  FROSTED_PANEL_CARD_INTERACTIVE,
+} from "@/components/panelui/frosted-surface";
 import { Input } from "@/components/panelui/input";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { useI18n } from "@/lib/i18n";
@@ -427,9 +430,10 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         data-slot="history-deck-row"
         data-outcome={isWin ? "win" : "loss"}
         className={cn(
-          "group relative shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-border/55 bg-card/85 px-3 py-2 sm:py-2.5",
+          "group relative shrink-0 overflow-hidden rounded-xl px-3 py-2 sm:py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
           "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(190px,1.05fr)_minmax(260px,1.45fr)_minmax(220px,1.05fr)] items-stretch gap-2.5 sm:gap-3",
-          "transition-colors hover:border-border-strong/70 hover:bg-card",
+          "transition-[background-color,border-color,box-shadow]",
+          FROSTED_PANEL_CARD_INTERACTIVE,
         )}
       >
         <span

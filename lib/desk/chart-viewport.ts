@@ -106,13 +106,13 @@ export function isPhoneLayoutViewport(width: number, height: number): boolean {
 
 /**
  * Collapsed blotter thickness.
- * A phone layout stays at 32px so the plot keeps the row. A coarse pointer on a
- * large screen keeps the 44px thumb target. A mouse desk stays at 32px.
+ * Phone keeps 32px, desktop mouse uses 34px for clean concentric rounded-xl framing,
+ * and large coarse-pointer screens keep the 44px touch target.
  */
 export function dockStripPx(width: number, height: number, coarsePointer: boolean): number {
-  if (isPhoneLayoutViewport(width, height)) return 28;
+  if (isPhoneLayoutViewport(width, height)) return 32;
   if (coarsePointer) return 44;
-  return 28;
+  return 34;
 }
 
 /**

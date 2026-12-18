@@ -43,7 +43,7 @@ export function useTerminalLayout({
   const isTogglingMaximizeRef = useRef(false);
   const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toggleCleanupRef = useRef<(() => void) | null>(null);
-  const [dockStrip, setDockStrip] = useState(28);
+  const [dockStrip, setDockStrip] = useState(34);
   const [chartMin, setChartMin] = useState<"58%" | "40%">("40%");
   const [chartVisibleBars, setChartVisibleBars] = useState(140);
   const [rightMarginPreset, setRightMarginPreset] = useState<RightMarginPreset>(
@@ -53,7 +53,7 @@ export function useTerminalLayout({
   const [chartExtraRightBars, setChartExtraRightBars] = useState(() =>
     rightMarginBarsForWidth(1440, DEFAULT_RIGHT_MARGIN_PRESET),
   );
-  const dockStripRef = useRef(28);
+  const dockStripRef = useRef(34);
 
   const handleRightMarginPresetChange = useCallback((nextPreset: RightMarginPreset) => {
     setRightMarginPreset(nextPreset);
