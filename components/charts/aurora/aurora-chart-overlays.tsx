@@ -141,7 +141,7 @@ export function AuroraChartOverlays({
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className={cn(
-          "pointer-events-none absolute left-2 top-1 right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "pointer-events-none absolute left-2 top-1 right-[54px] sm:right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           enableDrawingTools && drawingToolbarOpen && "sm:left-[54px]",
         )}
         style={{ color: theme.text }}
@@ -153,7 +153,7 @@ export function AuroraChartOverlays({
             theme.isDark && "backdrop-blur-[2px]",
           )}
           style={{
-            backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.78 : 0.94),
+            backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.9 : 0.96),
             color: theme.text,
           }}
         >
@@ -315,7 +315,7 @@ export function AuroraChartOverlays({
                 fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[3px] px-[2px] font-mono font-bold leading-none text-white select-none"
+              className="absolute left-px right-px top-0 items-center justify-center overflow-hidden rounded-[3px] px-px font-mono font-bold leading-none text-white select-none"
             >
               <span ref={livePriceTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
@@ -326,7 +326,7 @@ export function AuroraChartOverlays({
                 fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(16 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[3px] right-[3px] top-0 items-center justify-center overflow-hidden rounded-[2px] border font-mono font-bold leading-none select-none"
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[2px] border font-mono font-bold leading-none select-none"
             >
               <span ref={countdownTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
@@ -337,7 +337,7 @@ export function AuroraChartOverlays({
                 fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[2px] border px-[2px] font-mono font-medium leading-none select-none"
+              className="absolute left-px right-px top-0 items-center justify-center overflow-hidden rounded-[2px] border px-px font-mono font-medium leading-none select-none"
             >
               <span ref={crosshairTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>

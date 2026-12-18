@@ -547,11 +547,24 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   isLoadingOlderRef.current = isLoadingOlder;
   const lastLoadOlderRequestTimeRef = useRef<number>(0);
 
-  // Layout calculations (narrow viewports reclaim 7px for candles while staying legible)
+  // Layout calculations (reclaim horizontal space on compact price columns while auto-widening for 8+ char quotes)
   const chartTextScale = theme.textScale && theme.textScale > 0 ? theme.textScale : 1;
+  const lastCandleClose =
+    props.candles.length > 0 ? props.candles[props.candles.length - 1]!.close : 0;
+  const priceScaleCharEstimate = useMemo(() => {
+    if (!Number.isFinite(lastCandleClose) || lastCandleClose <= 0) {
+      return Math.max(7, 4 + (decimals > 0 ? 1 + decimals : 0));
+    }
+    const intDigits = Math.max(1, Math.floor(Math.log10(Math.abs(lastCandleClose))) + 1);
+    return intDigits + (decimals > 0 ? 1 + decimals : 0);
+  }, [lastCandleClose, decimals]);
   const getPriceScaleWidth = useCallback(
-    (w: number) => Math.round((w < 640 ? 60 : 66) * Math.max(1, chartTextScale)),
-    [chartTextScale],
+    (w: number) => {
+      const extraPx = Math.max(0, priceScaleCharEstimate - 7) * 6;
+      const baseW = (w < 640 ? 50 : 58) + extraPx;
+      return Math.round(baseW * Math.max(1, chartTextScale));
+    },
+    [chartTextScale, priceScaleCharEstimate],
   );
   const timeScaleHeight = Math.round(22 * Math.max(1, chartTextScale));
   const paneCount = panes.length;

@@ -841,7 +841,15 @@ export class ChartEngine {
 
   private getPriceScaleWidth(w: number): number {
     const scale = this.theme.textScale && this.theme.textScale > 0 ? this.theme.textScale : 1;
-    return Math.round((w < 640 ? 60 : 66) * Math.max(1, scale));
+    const lastClose =
+      this.rawCandles.length > 0 ? this.rawCandles[this.rawCandles.length - 1]!.close : 0;
+    const intDigits =
+      Number.isFinite(lastClose) && lastClose > 0
+        ? Math.max(1, Math.floor(Math.log10(Math.abs(lastClose))) + 1)
+        : 4;
+    const charEst = intDigits + (this.decimals > 0 ? 1 + this.decimals : 0);
+    const extraPx = Math.max(0, charEst - 7) * 6;
+    return Math.round(((w < 640 ? 50 : 58) + extraPx) * Math.max(1, scale));
   }
 
   private getTimeScaleHeight(): number {

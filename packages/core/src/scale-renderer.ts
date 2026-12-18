@@ -549,7 +549,7 @@ export class ScaleRenderer {
       // Tick mark
       ctx.beginPath();
       ctx.moveTo(plotWidth, tick.y);
-      ctx.lineTo(plotWidth + 4, tick.y);
+      ctx.lineTo(plotWidth + 3, tick.y);
       ctx.stroke();
 
       // Text label (percentage / indexed / normal)
@@ -557,7 +557,7 @@ export class ScaleRenderer {
         scaleMode && scaleMode !== "normal" && scaleMode !== "logarithmic"
           ? formatScaledPrice(tick.price, decimals, scaleMode, basePrice)
           : tick.text;
-      ctx.fillText(label, Math.round(plotWidth + 7), Math.floor(tick.y) + 3);
+      ctx.fillText(label, Math.round(plotWidth + 4), Math.floor(tick.y) + 3);
     }
 
     // Horizontal Level badges (with collision de-clutter and MT5 position priority)
@@ -639,32 +639,32 @@ export class ScaleRenderer {
           if (item.isPosition) {
             ctx.fillStyle = item.lvl.color;
             ctx.beginPath();
-            safeRoundRect(ctx, ipw + 2, iy - 8, priceScaleWidth - 4, 16, 3);
+            safeRoundRect(ctx, ipw + 1, iy - 8, priceScaleWidth - 2, 16, 3);
             ctx.fill();
 
             ctx.fillStyle = "#ffffff";
             ctx.fillText(
               formatScaledPrice(item.lvl.price, decimals, scaleMode, basePrice),
-              ipw + 5,
+              ipw + 4,
               iy + 4,
             );
           } else {
             // Nền bán trong suốt viền màu chỉ báo (thích ứng Light/Dark theme)
             ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.88)" : "rgba(255, 255, 255, 0.94)";
             ctx.beginPath();
-            safeRoundRect(ctx, ipw + 2, iy - 8, priceScaleWidth - 4, 16, 3);
+            safeRoundRect(ctx, ipw + 1, iy - 8, priceScaleWidth - 2, 16, 3);
             ctx.fill();
 
             ctx.strokeStyle = item.lvl.color;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            safeRoundRect(ctx, ipw + 2, iy - 8, priceScaleWidth - 4, 16, 3);
+            safeRoundRect(ctx, ipw + 1, iy - 8, priceScaleWidth - 2, 16, 3);
             ctx.stroke();
 
             ctx.fillStyle = item.lvl.color;
             ctx.fillText(
               formatScaledPrice(item.lvl.price, decimals, scaleMode, basePrice),
-              ipw + 5,
+              ipw + 4,
               iy + 4,
             );
           }
@@ -708,30 +708,30 @@ export class ScaleRenderer {
           ctx.shadowBlur = Math.round(8 * pulse.intensity);
           ctx.fillStyle = badgeColor;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 2, liveTop, priceScaleWidth - 4, liveBadgeH, 3);
+          safeRoundRect(ctx, ipw + 1, liveTop, priceScaleWidth - 2, liveBadgeH, 3);
           ctx.fill();
           ctx.restore();
         } else {
           ctx.fillStyle = badgeColor;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 2, liveTop, priceScaleWidth - 4, liveBadgeH, 3);
+          safeRoundRect(ctx, ipw + 1, liveTop, priceScaleWidth - 2, liveBadgeH, 3);
           ctx.fill();
         }
         ctx.fillStyle = getContrastTextColor(badgeColor);
         ctx.font = scaleFontBold;
-        ctx.fillText(text, ipw + 6, liveTop + Math.round(liveBadgeH * 0.72));
+        ctx.fillText(text, ipw + 4, liveTop + Math.round(liveBadgeH * 0.72));
 
         // Candle Close Countdown Timer Pill directly below price badge
         if (countdown && cdTop + cdBadgeH <= plotHeight) {
           ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.92)" : theme.badgeBg;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 3, cdTop, priceScaleWidth - 6, cdBadgeH, 3);
+          safeRoundRect(ctx, ipw + 2, cdTop, priceScaleWidth - 4, cdBadgeH, 3);
           ctx.fill();
 
           ctx.strokeStyle = badgeColor;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          safeRoundRect(ctx, ipw + 3, cdTop, priceScaleWidth - 6, cdBadgeH, 3);
+          safeRoundRect(ctx, ipw + 2, cdTop, priceScaleWidth - 4, cdBadgeH, 3);
           ctx.stroke();
 
           ctx.fillStyle = isDark ? "#e2e8f0" : theme.badgeText;
@@ -753,18 +753,18 @@ export class ScaleRenderer {
 
         ctx.fillStyle = theme.badgeBg;
         ctx.beginPath();
-        safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
+        safeRoundRect(ctx, ipw + 1, iy - 9, priceScaleWidth - 2, 18, 3);
         ctx.fill();
 
         ctx.strokeStyle = theme.border;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        safeRoundRect(ctx, ipw + 2, iy - 9, priceScaleWidth - 4, 18, 3);
+        safeRoundRect(ctx, ipw + 1, iy - 9, priceScaleWidth - 2, 18, 3);
         ctx.stroke();
 
         ctx.fillStyle = theme.badgeText;
         ctx.font = scaleFont;
-        ctx.fillText(text, ipw + 6, iy + 4);
+        ctx.fillText(text, ipw + 4, iy + 4);
       }
     }
 
