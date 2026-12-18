@@ -14,6 +14,7 @@ import {
   createDefaultRiskRewardLevels,
   getDrawingHoverCursor,
   hitTestDrawings,
+  hitTestDrawingsInRect,
   isIgnoredMouseRelease,
   isMatchingCapturedPointer,
   resolveAngleLockedCoords,
@@ -85,6 +86,9 @@ export function useAuroraPointerEvents(
     selectedDrawingId,
     selectedDrawingIdRef,
     setSelectedDrawingId,
+    selectedDrawingIds,
+    selectedDrawingIdsRef,
+    setSelectedDrawingIds,
     setAutoEditLabelId,
     effectivePriceScale,
     updatePriceScale,
@@ -95,6 +99,8 @@ export function useAuroraPointerEvents(
     isShiftMeasuringRef,
     snapIndicatorRef,
     activeDragDrawingRef,
+    activeDragDrawingsRef,
+    marqueeSelectionRef,
     pendingDragCommitRef,
     hoveredDrawingRef,
     drawingHudRafRef,
@@ -148,6 +154,8 @@ export function useAuroraPointerEvents(
       }
       const hadActive = Boolean(
         activeDragDrawingRef.current ||
+        activeDragDrawingsRef.current?.length ||
+        marqueeSelectionRef.current ||
         pendingDragCommitRef.current ||
         draggingHandleRef.current ||
         draftRef.current ||
@@ -156,6 +164,8 @@ export function useAuroraPointerEvents(
       kinematicsRef.current?.setEdgePanVelocity(0);
       releaseContainerPointerCapture(pointerId);
       activeDragDrawingRef.current = null;
+      activeDragDrawingsRef.current = null;
+      marqueeSelectionRef.current = null;
       pendingDragCommitRef.current = null;
       draggingHandleRef.current = null;
       draftRef.current = null;
@@ -227,8 +237,8 @@ export function useAuroraPointerEvents(
           e.stopPropagation();
           return;
         }
-        if (selectedDrawingId) {
-          setSelectedDrawingId(null);
+        if (selectedDrawingIdsRef.current.length > 0) {
+          setSelectedDrawingIds([]);
           e.stopPropagation();
           return;
         }
@@ -237,9 +247,20 @@ export function useAuroraPointerEvents(
         }
         return;
       }
-      if ((e.key === "Delete" || e.key === "Backspace") && selectedDrawingId) {
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedDrawingIdsRef.current.length > 0) {
         e.preventDefault();
         handleDeleteSelectedDrawing();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && enableDrawingTools && activeTool === "cursor") {
+        if (visibleDrawingsRef.current.length > 0) {
+          e.preventDefault();
+          const allIds = visibleDrawingsRef.current.map((d) => d.id);
+          setSelectedDrawingIds(allIds);
+          announceStatus(
+            isVi ? `Đã chọn ${allIds.length} hình vẽ` : `Selected ${allIds.length} drawings`,
+          );
+        }
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
@@ -256,9 +277,9 @@ export function useAuroraPointerEvents(
         handleRedoDrawing();
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && selectedDrawingId) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && selectedDrawingIdsRef.current.length > 0) {
         e.preventDefault();
-        handleCloneDrawing(selectedDrawingId);
+        handleCloneDrawing();
         return;
       }
       if (e.altKey && e.key.toLowerCase() === "d" && enableDrawingTools) {
@@ -362,8 +383,10 @@ export function useAuroraPointerEvents(
       isVi,
       scheduleHudDraw,
       selectedDrawingId,
+      selectedDrawingIds,
       setActiveTool,
       setDrawingToolbarOpen,
+      setSelectedDrawingIds,
       setStayInDrawingMode,
       updatePriceScale,
     ],
@@ -511,8 +534,41 @@ export function useAuroraPointerEvents(
         return true;
       }
 
-      if (draggingHandleRef.current && activeDragDrawingRef.current) {
+      if (draggingHandleRef.current && (activeDragDrawingRef.current || activeDragDrawingsRef.current)) {
         const drag = draggingHandleRef.current;
+        if (drag.multiOriginals && drag.multiOriginals.length > 0 && drag.anchorStart) {
+          let nextTime = resolved.time;
+          let nextPrice = resolved.price;
+          if (shiftKey) {
+            const { plotWidth } = resolved.vp.dimensions;
+            const sxStart = logicalToScreenX(
+              timeToLogical(drag.anchorStart.t, resolved.layout.times),
+              resolved.vp.logicalRange,
+              plotWidth,
+            );
+            const syStart = priceToScreenY(
+              drag.anchorStart.p,
+              resolved.vp.priceRange,
+              resolved.plotH,
+            );
+            if (Math.abs(relX - sxStart) >= Math.abs(relY - syStart)) {
+              nextPrice = drag.anchorStart.p;
+            } else {
+              nextTime = drag.anchorStart.t;
+            }
+            snapIndicatorRef.current = null;
+          }
+          drag.moved = true;
+          activeDragDrawingsRef.current = drag.multiOriginals.map((orig) =>
+            applyDrawingHandleDrag(orig, "body", nextTime, nextPrice, {
+              t: drag.anchorStart!.t,
+              p: drag.anchorStart!.p,
+              original: orig,
+            }),
+          );
+          return true;
+        }
+        if (!activeDragDrawingRef.current) return false;
         const baseDrawing = drag.anchorStart ? drag.anchorStart.original : activeDragDrawingRef.current;
         let nextTime = resolved.time;
         let nextPrice = resolved.price;
@@ -878,7 +934,27 @@ export function useAuroraPointerEvents(
         return;
       }
 
-      // 2. Cursor mode: hit-test existing drawings for selection / handle drag
+      // 2. Cursor mode: Ctrl/Meta+Drag marquee box selection (or Ctrl+Click toggle)
+      if (enableDrawingTools && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+        hoveredDrawingRef.current = null;
+        measurePreviewRef.current = null;
+        marqueeSelectionRef.current = {
+          startX: relX,
+          startY: relY,
+          curX: relX,
+          curY: relY,
+          pointerId: e.pointerId,
+          moved: false,
+          matchedIds: [],
+        };
+        captureContainerPointer(e.pointerId);
+        kinematicsRef.current?.setPanPaused(true);
+        setContainerCursor("crosshair");
+        drawHudOnlyRef.current();
+        return;
+      }
+
+      // 3. Cursor mode: hit-test existing drawings for selection / handle drag
       // Check drawing handles before Shift+Measure so Shift+dragging an endpoint constrains angle
       const hit = hitTestDrawings(
         relX,
@@ -890,6 +966,40 @@ export function useAuroraPointerEvents(
       );
       if (hit && (!e.shiftKey || hit.handle !== "body")) {
         const targetDrawing = visibleDrawingsRef.current.find((d) => d.id === hit.drawingId);
+        const isInMultiSelection =
+          hit.handle === "body" &&
+          selectedDrawingIdsRef.current.length > 1 &&
+          selectedDrawingIdsRef.current.includes(hit.drawingId);
+        if (isInMultiSelection && targetDrawing) {
+          const selectedSet = new Set(selectedDrawingIdsRef.current);
+          const unlockedSelected = visibleDrawingsRef.current.filter(
+            (d) => selectedSet.has(d.id) && !d.locked && d.visible !== false,
+          );
+          if (unlockedSelected.length === 0) {
+            hoveredDrawingRef.current = null;
+            setContainerCursor("default");
+            drawHudOnlyRef.current();
+            return;
+          }
+          hoveredDrawingRef.current = null;
+          pendingDragCommitRef.current = null;
+          draggingHandleRef.current = {
+            drawingId: hit.drawingId,
+            handle: "body",
+            anchorStart: { t: resolved.time, p: resolved.price, original: { ...targetDrawing } },
+            multiOriginals: unlockedSelected.map((d) => ({ ...d })),
+            snapshotBefore: drawingsRef.current,
+            moved: false,
+            pointerId: e.pointerId,
+          };
+          activeDragDrawingRef.current = null;
+          activeDragDrawingsRef.current = unlockedSelected.map((d) => ({ ...d }));
+          captureContainerPointer(e.pointerId);
+          kinematicsRef.current?.setPanPaused(true);
+          setContainerCursor("move");
+          drawFrameRef.current();
+          return;
+        }
         setSelectedDrawingId(hit.drawingId);
         if (targetDrawing) {
           if (targetDrawing.locked) {
@@ -911,6 +1021,7 @@ export function useAuroraPointerEvents(
             moved: false,
             pointerId: e.pointerId,
           };
+          activeDragDrawingsRef.current = null;
           activeDragDrawingRef.current = { ...targetDrawing };
           captureContainerPointer(e.pointerId);
           kinematicsRef.current?.setPanPaused(true);
@@ -924,7 +1035,7 @@ export function useAuroraPointerEvents(
         return;
       }
 
-      // 3. Shift+Drag instant measure while in cursor mode (when not grabbing a drawing handle)
+      // 4. Shift+Drag instant measure while in cursor mode (when not grabbing a drawing handle)
       if (e.shiftKey) {
         isShiftMeasuringRef.current = true;
         hoveredDrawingRef.current = null;
@@ -943,20 +1054,23 @@ export function useAuroraPointerEvents(
         measurePreviewRef.current = null;
         drawHudOnlyRef.current();
       }
-      if (selectedDrawingIdRef.current) {
-        setSelectedDrawingId(null);
+      if (selectedDrawingIdsRef.current.length > 0) {
+        setSelectedDrawingIds([]);
       }
     },
     [
       applyDrawingPointerUpdate,
       captureContainerPointer,
       decimals,
+      enableDrawingTools,
       finalizeDraft,
       getMainPlotHeight,
       pushDrawing,
       resolveSnappedChartPoint,
       setActiveTool,
       setContainerCursor,
+      setSelectedDrawingId,
+      setSelectedDrawingIds,
     ],
   );
 
@@ -976,6 +1090,7 @@ export function useAuroraPointerEvents(
       if (
         kinematicsRef.current?.isActivelyDragging() &&
         !draggingHandleRef.current &&
+        !marqueeSelectionRef.current &&
         !isShiftMeasuringRef.current &&
         !draftRef.current &&
         activeToolRef.current === "cursor"
@@ -995,6 +1110,36 @@ export function useAuroraPointerEvents(
       const relY = e.clientY - rect.top;
       const vp = viewportRef.current;
       const plotH = getMainPlotHeight(dimensionsRef.current.height);
+
+      // 0. Ctrl+Drag marquee box selection
+      if (marqueeSelectionRef.current) {
+        const m = marqueeSelectionRef.current;
+        const clampedX = Math.max(0, Math.min(vp.dimensions.plotWidth, relX));
+        const clampedY = Math.max(0, Math.min(plotH, relY));
+        m.curX = clampedX;
+        m.curY = clampedY;
+        if (!m.moved && Math.hypot(clampedX - m.startX, clampedY - m.startY) >= 4) {
+          m.moved = true;
+        }
+        if (m.moved) {
+          const layout = bufferRef.current.getLayout();
+          m.matchedIds = hitTestDrawingsInRect(
+            m.startX,
+            m.startY,
+            clampedX,
+            clampedY,
+            visibleDrawingsRef.current,
+            vp,
+            layout.times,
+            plotH,
+          );
+        } else {
+          m.matchedIds = [];
+        }
+        setContainerCursor("crosshair");
+        scheduleHudDraw();
+        return;
+      }
 
       // 1. Imperative 120fps handle/body drag (ZERO React re-renders, ZERO localStorage writes)
       if (draggingHandleRef.current) {
@@ -1120,8 +1265,64 @@ export function useAuroraPointerEvents(
       kinematicsRef.current?.setEdgePanVelocity(0);
       releaseContainerPointerCapture(e.pointerId);
 
-      if (!draggingHandleRef.current && !isShiftMeasuringRef.current && activeToolRef.current === "cursor") {
+      if (!draggingHandleRef.current && !marqueeSelectionRef.current && !isShiftMeasuringRef.current && activeToolRef.current === "cursor") {
         setContainerCursor("crosshair");
+      }
+      if (marqueeSelectionRef.current) {
+        const marquee = marqueeSelectionRef.current;
+        marqueeSelectionRef.current = null;
+        snapIndicatorRef.current = null;
+        kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
+
+        if (containerRef.current && viewportRef.current) {
+          const rect =
+            containerRectRef.current ??
+            (containerRectRef.current = containerRef.current.getBoundingClientRect());
+          const vp = viewportRef.current;
+          const plotH = getMainPlotHeight(dimensionsRef.current.height);
+          const relX = Math.max(0, Math.min(vp.dimensions.plotWidth, e.clientX - rect.left));
+          const relY = Math.max(0, Math.min(plotH, e.clientY - rect.top));
+          const layout = bufferRef.current.getLayout();
+
+          if (marquee.moved) {
+            const matched = hitTestDrawingsInRect(
+              marquee.startX,
+              marquee.startY,
+              relX,
+              relY,
+              visibleDrawingsRef.current,
+              vp,
+              layout.times,
+              plotH,
+            );
+            setSelectedDrawingIds(matched);
+            if (matched.length > 0) {
+              announceStatus(
+                isVi ? `Đã chọn ${matched.length} hình vẽ` : `Selected ${matched.length} drawings`,
+              );
+            }
+          } else {
+            const hit = hitTestDrawings(
+              relX,
+              relY,
+              visibleDrawingsRef.current,
+              vp,
+              layout.times,
+              plotH,
+            );
+            if (hit) {
+              setSelectedDrawingIds((prev) =>
+                prev.includes(hit.drawingId)
+                  ? prev.filter((id) => id !== hit.drawingId)
+                  : [...prev, hit.drawingId],
+              );
+            } else if (selectedDrawingIdsRef.current.length > 0) {
+              setSelectedDrawingIds([]);
+            }
+          }
+        }
+        drawFrameRef.current();
+        return;
       }
       if (isShiftMeasuringRef.current) {
         isShiftMeasuringRef.current = false;
@@ -1133,12 +1334,42 @@ export function useAuroraPointerEvents(
       if (draggingHandleRef.current) {
         const drag = draggingHandleRef.current;
         const finalDrawing = activeDragDrawingRef.current;
+        const finalDrawings = activeDragDrawingsRef.current;
         draggingHandleRef.current = null;
         snapIndicatorRef.current = null;
         kinematicsRef.current?.setPanPaused(activeToolRef.current !== "cursor");
 
-        const didCommitDrag = Boolean(drag.moved && finalDrawing);
-        if (didCommitDrag && finalDrawing) {
+        let didCommitDrag = false;
+        if (drag.moved && drag.multiOriginals && finalDrawings && finalDrawings.length > 0) {
+          didCommitDrag = true;
+          if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+            cancelAnimationFrame(drawingHudRafRef.current);
+            drawingHudRafRef.current = null;
+          }
+          if (hudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
+            cancelAnimationFrame(hudRafRef.current);
+            hudRafRef.current = null;
+          }
+          if (pendingCrosshairRef.current) {
+            const pending = pendingCrosshairRef.current;
+            pendingCrosshairRef.current = null;
+            applyCrosshairPosition(pending.x, pending.y);
+          }
+          const updatedMap = new Map(finalDrawings.map((d) => [d.id, d]));
+          const nextDrawings = drag.snapshotBefore.map((d) => updatedMap.get(d.id) ?? d);
+          pendingDragCommitRef.current = {
+            expectedDrawings: nextDrawings,
+            originalDrawing: null,
+            originalDrawings: drag.multiOriginals,
+          };
+          activeDragDrawingRef.current = null;
+          activeDragDrawingsRef.current = finalDrawings;
+          drawingsRef.current = nextDrawings;
+          setDrawings(nextDrawings);
+          setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
+          setDrawingRedoHistory([]);
+        } else if (drag.moved && finalDrawing) {
+          didCommitDrag = true;
           if (drawingHudRafRef.current != null && typeof cancelAnimationFrame !== "undefined") {
             cancelAnimationFrame(drawingHudRafRef.current);
             drawingHudRafRef.current = null;
@@ -1161,14 +1392,19 @@ export function useAuroraPointerEvents(
             expectedDrawings: nextDrawings,
             originalDrawing,
           };
+          activeDragDrawingsRef.current = null;
           activeDragDrawingRef.current = finalDrawing;
           drawingsRef.current = nextDrawings;
           setDrawings(nextDrawings);
           setDrawingHistory((h) => [...h.slice(-29), drag.snapshotBefore]);
           setDrawingRedoHistory([]);
         } else {
+          if (!drag.moved && drag.multiOriginals) {
+            setSelectedDrawingId(drag.drawingId);
+          }
           pendingDragCommitRef.current = null;
           activeDragDrawingRef.current = null;
+          activeDragDrawingsRef.current = null;
         }
 
         if (containerRef.current && viewportRef.current && activeToolRef.current === "cursor") {
@@ -1260,18 +1496,23 @@ export function useAuroraPointerEvents(
       }
     },
     [
+      announceStatus,
       applyCrosshairPosition,
       applyDrawingPointerUpdate,
       finalizeDraft,
       getMainPlotHeight,
+      isVi,
       releaseContainerPointerCapture,
       setContainerCursor,
+      setSelectedDrawingId,
+      setSelectedDrawingIds,
     ],
   );
 
   const handleContainerPointerLeave = useCallback(() => {
     if (
       !draggingHandleRef.current &&
+      !marqueeSelectionRef.current &&
       !draftRef.current &&
       !isShiftMeasuringRef.current &&
       hoveredDrawingRef.current
@@ -1310,7 +1551,7 @@ export function useAuroraPointerEvents(
       visibleDrawingsRef.current.length > 0
         ? hitTestDrawings(relX, relY, visibleDrawingsRef.current, vp, layout.times, plotH)
         : null;
-    if (drawingHit) {
+    if (drawingHit && !selectedDrawingIdsRef.current.includes(drawingHit.drawingId)) {
       setSelectedDrawingId(drawingHit.drawingId);
     }
     setContextMenu({

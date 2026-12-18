@@ -731,7 +731,7 @@ export function filterActiveDragPrimitives(
   boxes: BoxOverlay[],
   segments: SegmentOverlay[],
   levels: PriceLevel[],
-  activeDrag: ChartDrawing | null,
+  activeDrag: ChartDrawing | ReadonlyArray<ChartDrawing> | null,
   drawings: ChartDrawing[],
   decimals: number,
   isDark = true,
@@ -744,40 +744,49 @@ export function filterActiveDragPrimitives(
   polylines: PolylineOverlay[];
   notes: DrawingTextNote[];
 } {
-  if (!activeDrag) return { boxes, segments, levels, polylines, notes };
-  const dragPrimId = `udraw-${activeDrag.id}`;
-  const filteredBoxes = boxes.some((b) => b.id === dragPrimId)
-    ? boxes.filter((b) => b.id !== dragPrimId)
+  const dragList = Array.isArray(activeDrag)
+    ? activeDrag
+    : activeDrag
+      ? [activeDrag]
+      : [];
+  if (dragList.length === 0) return { boxes, segments, levels, polylines, notes };
+
+  const dragPrimIds = new Set(dragList.map((d) => `udraw-${d.id}`));
+  const filteredBoxes = boxes.some((b) => b.id != null && dragPrimIds.has(b.id))
+    ? boxes.filter((b) => b.id == null || !dragPrimIds.has(b.id))
     : boxes;
-  const filteredSegments = segments.some((s) => s.id === dragPrimId)
-    ? segments.filter((s) => s.id !== dragPrimId)
+  const filteredSegments = segments.some((s) => s.id != null && dragPrimIds.has(s.id))
+    ? segments.filter((s) => s.id == null || !dragPrimIds.has(s.id))
     : segments;
-  const filteredPolylines = polylines.some((p) => p.id === dragPrimId)
-    ? polylines.filter((p) => p.id !== dragPrimId)
+  const filteredPolylines = polylines.some((p) => p.id != null && dragPrimIds.has(p.id))
+    ? polylines.filter((p) => p.id == null || !dragPrimIds.has(p.id))
     : polylines;
-  const filteredNotes = notes.some((n) => n.id === dragPrimId)
-    ? notes.filter((n) => n.id !== dragPrimId)
+  const filteredNotes = notes.some((n) => dragPrimIds.has(n.id))
+    ? notes.filter((n) => !dragPrimIds.has(n.id))
     : notes;
 
   let filteredLevels = levels;
-  if (levels.some((l) => l.id === dragPrimId)) {
-    filteredLevels = levels.filter((l) => l.id !== dragPrimId);
-  } else {
-    const orig = drawings.find((d) => d.id === activeDrag.id);
+  if (levels.some((l) => l.id != null && dragPrimIds.has(l.id))) {
+    filteredLevels = levels.filter((l) => l.id == null || !dragPrimIds.has(l.id));
+  }
+  for (const dragItem of dragList) {
+    const dragPrimId = `udraw-${dragItem.id}`;
+    if (levels.some((l) => l.id === dragPrimId)) continue;
+    const orig = drawings.find((d) => d.id === dragItem.id);
     if (orig?.type === "horizontal") {
       const expectedTitle = orig.label
         ? `${orig.label} · ${orig.p1.toFixed(decimals)}`
         : `Line ${orig.p1.toFixed(decimals)}`;
       const expectedColor = resolveDrawingDisplayColor(orig.color, orig.type, isDark);
-      for (let i = levels.length - 1; i >= 0; i--) {
-        const l = levels[i]!;
+      for (let i = filteredLevels.length - 1; i >= 0; i--) {
+        const l = filteredLevels[i]!;
         if (
           !l.dashed &&
           l.price === orig.p1 &&
           l.title === expectedTitle &&
           l.color === expectedColor
         ) {
-          filteredLevels = [...levels.slice(0, i), ...levels.slice(i + 1)];
+          filteredLevels = [...filteredLevels.slice(0, i), ...filteredLevels.slice(i + 1)];
           break;
         }
       }

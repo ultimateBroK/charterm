@@ -1243,5 +1243,32 @@ describe("GestureKinematicsController", () => {
         globalThis.cancelAnimationFrame = origCaf;
       }
     });
+    it("reserves pixel headroom above visible candle highs when topInsetPx is configured", () => {
+      const controller = new GestureKinematicsController(
+        { onViewportChange: () => {} },
+        { autoScaleEasing: false },
+      );
+      controller.setDimensions(1000, 400, 1, 65, 26); // plotHeight = 374px
+      controller.setPriceScaleConfig({ topInsetPx: 44, scaleMargins: { top: 0.1, bottom: 0.1 } });
+
+      const count = 40;
+      const data = new Float32Array(count * 8);
+      for (let i = 0; i < count; i++) {
+        data[i * 8] = 1700000000 + i * 3600;
+        data[i * 8 + 1] = 100;
+        data[i * 8 + 2] = 105;
+        data[i * 8 + 3] = 120; // maxHigh = 120
+        data[i * 8 + 4] = 80;  // minLow = 80
+        data[i * 8 + 5] = 1000;
+      }
+      controller.setCandleData(data, count, 8);
+      controller.setRange({ from: 0, to: count - 1 }, true);
+
+      const { min, max } = controller.getPriceRange();
+      const plotHeight = controller.getPlotHeight();
+      const topWickY = ((max - 120) / (max - min)) * plotHeight;
+      // Top clearance = topInsetPx (44) + 28px = 72px
+      expect(topWickY).toBeGreaterThanOrEqual(71.5);
+    });
   });
 });

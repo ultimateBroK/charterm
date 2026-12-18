@@ -881,11 +881,15 @@ export function renderDrawingHud(
     theme: AuroraTheme;
     drawings: ChartDrawing[];
     selectedDrawingId: string | null;
+    selectedDrawingIds?: ReadonlyArray<string>;
     liveDragDrawing?: ChartDrawing | null;
+    liveDragDrawings?: ReadonlyArray<ChartDrawing> | null;
     hoveredDrawing?: DrawingHit | null;
     draft: DrawingDraftState | null;
     measurePreview: { t1: number; p1: number; t2: number; p2: number } | null;
     snapIndicator: { x: number; y: number } | null;
+    marqueeBox?: { x1: number; y1: number; x2: number; y2: number } | null;
+    marqueeMatchedIds?: ReadonlyArray<string>;
   },
 ): void {
   const {
@@ -896,52 +900,101 @@ export function renderDrawingHud(
     theme,
     drawings,
     selectedDrawingId,
+    selectedDrawingIds,
     liveDragDrawing = null,
+    liveDragDrawings = null,
     hoveredDrawing = null,
     draft,
     measurePreview,
     snapIndicator,
+    marqueeBox = null,
+    marqueeMatchedIds,
   } = options;
   const { plotWidth } = viewport.dimensions;
   const isDark = theme.isDark !== false;
 
-  // 1. Live Dragged Drawing Geometry (120fps HUD-only drag preview)
-  if (liveDragDrawing) {
-    renderLiveDrawingGeometry(ctx, liveDragDrawing, viewport, times, plotHeight, decimals, theme);
+  const activeDrags: ChartDrawing[] =
+    liveDragDrawings && liveDragDrawings.length > 0
+      ? [...liveDragDrawings]
+      : liveDragDrawing
+        ? [liveDragDrawing]
+        : [];
+  const activeDragMap = new Map<string, ChartDrawing>();
+  for (const d of activeDrags) {
+    activeDragMap.set(d.id, d);
   }
 
-  // 2. Selected / Live Dragged Drawing Anchor Handles (prefer liveDragDrawing over stale drawings entry)
-  const handleTarget =
-    selectedDrawingId != null
-      ? liveDragDrawing && liveDragDrawing.id === selectedDrawingId
-        ? liveDragDrawing
-        : drawings.find((d) => d.id === selectedDrawingId) ?? null
-      : liveDragDrawing;
+  // 1. Live Dragged Drawing Geometry (120fps HUD-only drag preview)
+  for (const d of activeDrags) {
+    renderLiveDrawingGeometry(ctx, d, viewport, times, plotHeight, decimals, theme);
+  }
 
-  if (handleTarget && handleTarget.visible !== false) {
-    const handles = getDrawingHandlePositions(handleTarget, viewport, times, plotHeight, isDark);
+  // 2. Selected / Live Dragged Drawing Anchor Handles (prefer active drag over stale drawings entry)
+  const resolvedSelectedIds =
+    selectedDrawingIds && selectedDrawingIds.length > 0
+      ? selectedDrawingIds
+      : selectedDrawingId != null
+        ? [selectedDrawingId]
+        : [];
+  const handleTargetMap = new Map<string, ChartDrawing>();
+  for (const id of resolvedSelectedIds) {
+    const target = activeDragMap.get(id) ?? drawings.find((d) => d.id === id) ?? null;
+    if (target) handleTargetMap.set(id, target);
+  }
+  for (const d of activeDrags) {
+    if (!handleTargetMap.has(d.id)) {
+      handleTargetMap.set(d.id, d);
+    }
+  }
+
+  if (handleTargetMap.size > 0) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, plotWidth, plotHeight);
     ctx.clip();
-    for (const h of handles) {
-      ctx.fillStyle = isDark ? "#05070a" : "#ffffff";
-      ctx.strokeStyle = h.color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (handleTarget.locked) {
-        ctx.rect(h.x - 3.5, h.y - 3.5, 7, 7);
-      } else {
-        ctx.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+    for (const handleTarget of handleTargetMap.values()) {
+      if (handleTarget.visible === false) continue;
+      const handles = getDrawingHandlePositions(handleTarget, viewport, times, plotHeight, isDark);
+      for (const h of handles) {
+        ctx.fillStyle = isDark ? "#05070a" : "#ffffff";
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (handleTarget.locked) {
+          ctx.rect(h.x - 3.5, h.y - 3.5, 7, 7);
+        } else {
+          ctx.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
       }
-      ctx.fill();
-      ctx.stroke();
     }
     ctx.restore();
   }
 
-  // 3. Hover Pre-Highlight Rings (only when not actively dragging)
-  if (hoveredDrawing && !liveDragDrawing) {
+  // 3. Hover Pre-Highlight Rings (or live marquee-captured drawing pre-highlights)
+  if (marqueeMatchedIds && marqueeMatchedIds.length > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, plotWidth, plotHeight);
+    ctx.clip();
+    for (const matchedId of marqueeMatchedIds) {
+      if (handleTargetMap.has(matchedId)) continue;
+      const matchedTarget = drawings.find((d) => d.id === matchedId);
+      if (!matchedTarget || matchedTarget.visible === false) continue;
+      const handles = getDrawingHandlePositions(matchedTarget, viewport, times, plotHeight, isDark);
+      for (const h of handles) {
+        ctx.fillStyle = colorToRgba(h.color, 0.24);
+        ctx.strokeStyle = colorToRgba(h.color, 0.92);
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  } else if (hoveredDrawing && activeDrags.length === 0) {
     const hoveredTarget = drawings.find((d) => d.id === hoveredDrawing.drawingId);
     if (hoveredTarget && hoveredTarget.visible !== false) {
       const handles = getDrawingHandlePositions(hoveredTarget, viewport, times, plotHeight, isDark);
@@ -1242,5 +1295,41 @@ export function renderDrawingHud(
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
+
+  // 7. Ctrl+Drag Marquee Multi-Selection Box
+  if (marqueeBox) {
+    const minX = Math.min(marqueeBox.x1, marqueeBox.x2);
+    const minY = Math.min(marqueeBox.y1, marqueeBox.y2);
+    const w = Math.abs(marqueeBox.x2 - marqueeBox.x1);
+    const h = Math.abs(marqueeBox.y2 - marqueeBox.y1);
+    if (w >= 2 || h >= 2) {
+      const marqueeAccent = isDark ? "#38bdf8" : "#0284c7";
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, plotWidth, plotHeight);
+      ctx.clip();
+      ctx.fillStyle = colorToRgba(marqueeAccent, isDark ? 0.11 : 0.09);
+      ctx.fillRect(minX, minY, w, h);
+      ctx.strokeStyle = colorToRgba(marqueeAccent, isDark ? 0.85 : 0.9);
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(snap(minX), snap(minY), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
+      ctx.setLineDash([]);
+      const matchCount = marqueeMatchedIds?.length ?? 0;
+      if (matchCount > 0) {
+        drawCompactHudPill(
+          ctx,
+          `${matchCount} selected`,
+          marqueeBox.x2,
+          marqueeBox.y2,
+          plotWidth,
+          plotHeight,
+          marqueeAccent,
+          theme,
+        );
+      }
+      ctx.restore();
+    }
   }
 }

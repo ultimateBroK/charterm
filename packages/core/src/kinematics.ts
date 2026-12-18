@@ -216,6 +216,7 @@ export class GestureKinematicsController {
     options?: { silent?: boolean; preserveBarSpacing?: boolean; preservePriceRange?: boolean },
   ): void {
     const prevPlotWidth = this.getPlotWidth();
+    const prevHeight = this.height;
     const wasMeasured = this.hasMeasuredDimensions;
     this.width = width;
     this.height = height;
@@ -253,6 +254,13 @@ export class GestureKinematicsController {
       if (!options?.preservePriceRange || isUninitializedPrice) {
         this.updateTargetPriceRange();
       }
+    } else if (
+      wasMeasured &&
+      height !== prevHeight &&
+      (this.priceScaleConfig.topInsetPx ?? 0) > 0 &&
+      !options?.preservePriceRange
+    ) {
+      this.updateTargetPriceRange();
     }
 
     if (!options?.silent) {
@@ -514,7 +522,7 @@ export class GestureKinematicsController {
         }
       }
 
-      if (this.isPanPaused || e.shiftKey) {
+      if (this.isPanPaused || e.shiftKey || e.ctrlKey || e.metaKey) {
         return;
       }
 
@@ -1004,6 +1012,23 @@ export class GestureKinematicsController {
     return { min: nextMin, max: nextMax };
   }
 
+  private resolveEffectiveScaleMargins(): { top: number; bottom: number } {
+    const base = this.priceScaleConfig.scaleMargins;
+    const topInset = Math.max(0, this.priceScaleConfig.topInsetPx ?? 0);
+    if (!(topInset > 0)) {
+      return base;
+    }
+    const topContentClearancePx = topInset + 28;
+    const plotH = Math.max(120, this.getPlotHeight());
+    const minFraction = Math.min(0.4, topContentClearancePx / plotH);
+    const minTopMargin =
+      (minFraction * (1 + base.bottom)) / Math.max(0.15, 1 - minFraction);
+    return {
+      top: Math.max(base.top, minTopMargin),
+      bottom: base.bottom,
+    };
+  }
+
   private updateTargetPriceRange(): void {
     const isUninitialized = this.priceRange.min === 0 && this.priceRange.max === 100;
     if (this.priceScaleConfig.autoScale === false && !isUninitialized) {
@@ -1012,7 +1037,7 @@ export class GestureKinematicsController {
       return;
     }
 
-    const margins = this.priceScaleConfig.scaleMargins;
+    const margins = this.resolveEffectiveScaleMargins();
     if (!this.config.autoScaleEasing) {
       this.priceRange = this.applyScaleFlags(
         this.applyManualPriceZoom(

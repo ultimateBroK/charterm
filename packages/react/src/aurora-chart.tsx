@@ -82,6 +82,7 @@ export const AuroraChart = memo(function AuroraChart({
   hideFloatingDrawingTriggers = false,
   drawingToolbarOpen: propDrawingToolbarOpen,
   onDrawingToolbarOpenChange,
+  onDrawingSideDrawerOpenChange,
   activeDrawingTool: propActiveDrawingTool,
   onActiveDrawingToolChange,
   onDrawingCountChange,
@@ -135,6 +136,7 @@ export const AuroraChart = memo(function AuroraChart({
     hideFloatingDrawingTriggers,
     drawingToolbarOpen: propDrawingToolbarOpen,
     onDrawingToolbarOpenChange,
+    onDrawingSideDrawerOpenChange,
     activeDrawingTool: propActiveDrawingTool,
     onActiveDrawingToolChange,
     onDrawingCountChange,
@@ -209,18 +211,23 @@ export const AuroraChart = memo(function AuroraChart({
     onDefaultColorChange: rt.handleDefaultDrawingColorChange,
     selectedDrawingId: rt.selectedDrawingId,
     selectedDrawing: rt.selectedDrawing,
+    selectedDrawingIds: rt.selectedDrawingIds,
+    selectedDrawings: rt.selectedDrawings,
     allDrawings: rt.drawings,
     autoEditLabelId: rt.autoEditLabelId,
     onClearAutoEditLabelId: handleClearAutoEditLabelId,
     onSelectDrawingFromManager: actions.handleSelectAndFocusDrawing,
     onUpdateDrawingById: (id, patch) => actions.handleUpdateDrawing(id, patch),
     onReorderDrawing: actions.handleReorderDrawing,
+    onReorderSelectedDrawings: actions.handleReorderSelectedDrawings,
     onDeleteDrawingById: (id) => {
       rt.hoveredDrawingRef.current = null;
       actions.commitDrawings(
         rt.drawings.filter((d) => d.id !== id),
         rt.isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
-        rt.selectedDrawingId === id ? null : undefined,
+        rt.selectedDrawingIds.includes(id)
+          ? rt.selectedDrawingIds.filter((sid) => sid !== id)
+          : undefined,
       );
     },
     onExportDrawings: actions.handleExportDrawings,
@@ -231,6 +238,7 @@ export const AuroraChart = memo(function AuroraChart({
     drawingCount: rt.drawings.length,
     statusMessage: rt.statusMessage,
     hideFloatingTriggers: hideFloatingDrawingTriggers,
+    onSideDrawerOpenChange: onDrawingSideDrawerOpenChange,
   };
 
   return (

@@ -82,6 +82,7 @@ export type ResolvedAuroraChartProps = {
   hideFloatingDrawingTriggers: boolean;
   drawingToolbarOpen: AuroraChartProps["drawingToolbarOpen"];
   onDrawingToolbarOpenChange: AuroraChartProps["onDrawingToolbarOpenChange"];
+  onDrawingSideDrawerOpenChange: AuroraChartProps["onDrawingSideDrawerOpenChange"];
   activeDrawingTool: AuroraChartProps["activeDrawingTool"];
   onActiveDrawingToolChange: AuroraChartProps["onActiveDrawingToolChange"];
   onDrawingCountChange: AuroraChartProps["onDrawingCountChange"];
@@ -323,16 +324,47 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
   const [drawingHistory, setDrawingHistory] = useState<ChartDrawing[][]>([]);
   const [drawingRedoHistory, setDrawingRedoHistory] = useState<ChartDrawing[][]>([]);
-  const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
+  const [selectedDrawingIds, setSelectedDrawingIdsState] = useState<string[]>([]);
   const [autoEditLabelId, setAutoEditLabelId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawingsHydratedRef = useRef<{ key: string; ready: boolean }>({ key: "", ready: false });
 
+  const selectedDrawingIdsRef = useRef<string[]>(selectedDrawingIds);
+  selectedDrawingIdsRef.current = selectedDrawingIds;
+
+  const setSelectedDrawingIds = useCallback(
+    (next: string[] | ((prev: string[]) => string[])) => {
+      const resolved =
+        typeof next === "function" ? next(selectedDrawingIdsRef.current) : next;
+      const deduped = Array.from(new Set(resolved));
+      selectedDrawingIdsRef.current = deduped;
+      setSelectedDrawingIdsState(deduped);
+    },
+    [],
+  );
+
+  const selectedDrawingId = useMemo(
+    () => (selectedDrawingIds.length > 0 ? selectedDrawingIds[selectedDrawingIds.length - 1] ?? null : null),
+    [selectedDrawingIds],
+  );
+
+  const setSelectedDrawingId = useCallback(
+    (id: string | null) => {
+      setSelectedDrawingIds(id ? [id] : []);
+    },
+    [setSelectedDrawingIds],
+  );
+
   const visibleDrawings = useMemo(
     () => (hideAllDrawings ? [] : drawings),
     [hideAllDrawings, drawings],
   );
+  const selectedDrawings = useMemo(() => {
+    if (selectedDrawingIds.length === 0) return [];
+    const idSet = new Set(selectedDrawingIds);
+    return visibleDrawings.filter((d) => idSet.has(d.id));
+  }, [selectedDrawingIds, visibleDrawings]);
   const selectedDrawing = useMemo(
     () => (selectedDrawingId ? visibleDrawings.find((d) => d.id === selectedDrawingId) ?? null : null),
     [selectedDrawingId, visibleDrawings],
@@ -388,9 +420,20 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const isShiftMeasuringRef = useRef(false);
   const snapIndicatorRef = useRef<{ x: number; y: number } | null>(null);
   const activeDragDrawingRef = useRef<ChartDrawing | null>(null);
+  const activeDragDrawingsRef = useRef<ChartDrawing[] | null>(null);
+  const marqueeSelectionRef = useRef<{
+    startX: number;
+    startY: number;
+    curX: number;
+    curY: number;
+    pointerId: number;
+    moved: boolean;
+    matchedIds: string[];
+  } | null>(null);
   const pendingDragCommitRef = useRef<{
     expectedDrawings: ChartDrawing[];
     originalDrawing: ChartDrawing | null;
+    originalDrawings?: ChartDrawing[];
   } | null>(null);
   const hoveredDrawingRef = useRef<DrawingHit | null>(null);
   const drawingHudRafRef = useRef<number | null>(null);
@@ -407,6 +450,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     drawingId: string;
     handle: DrawingHandleKind;
     anchorStart?: { t: number; p: number; original: ChartDrawing };
+    multiOriginals?: ChartDrawing[];
     snapshotBefore: ChartDrawing[];
     moved: boolean;
     pointerId?: number;
@@ -671,10 +715,13 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     boxes: typeof boxes;
     segments: typeof segments;
     activeDrag: ChartDrawing | null;
+    activeDrags: ChartDrawing[] | null;
     draft: DrawingDraftState | null;
     measurePreview: { t1: number; p1: number; t2: number; p2: number } | null;
     snapIndicator: { x: number; y: number } | null;
     hoveredDrawing: DrawingHit | null;
+    marqueeBox: { x1: number; y1: number; x2: number; y2: number } | null;
+    marqueeMatchedIds: string[] | null;
   } | null>(null);
   const containerRectRef = useRef<DOMRect | null>(null);
   const lastCursorRef = useRef<string>("");
@@ -773,6 +820,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     setDrawingRedoHistory,
     selectedDrawingId,
     setSelectedDrawingId,
+    selectedDrawingIds,
+    setSelectedDrawingIds,
     autoEditLabelId,
     setAutoEditLabelId,
     statusMessage,
@@ -780,11 +829,13 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     drawingsHydratedRef,
     visibleDrawings,
     selectedDrawing,
+    selectedDrawings,
     drawingsRef,
     visibleDrawingsRef,
     stayInDrawingModeRef,
     hideAllDrawingsRef,
     selectedDrawingIdRef,
+    selectedDrawingIdsRef,
     activeToolRef,
     magnetModeRef,
     draftRef,
@@ -793,6 +844,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     isShiftMeasuringRef,
     snapIndicatorRef,
     activeDragDrawingRef,
+    activeDragDrawingsRef,
+    marqueeSelectionRef,
     pendingDragCommitRef,
     hoveredDrawingRef,
     drawingHudRafRef,

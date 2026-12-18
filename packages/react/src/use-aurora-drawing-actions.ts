@@ -46,8 +46,12 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     selectedDrawingId,
     setSelectedDrawingId,
     selectedDrawingIdRef,
+    selectedDrawingIdsRef,
+    setSelectedDrawingIds,
     hoveredDrawingRef,
     activeDragDrawingRef,
+    activeDragDrawingsRef,
+    marqueeSelectionRef,
     pendingDragCommitRef,
     draggingHandleRef,
     draftRef,
@@ -155,16 +159,20 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
   }, [announceStatus, captureSnapshotCanvas, handleDownloadSnapshot]);
 
   const commitDrawings = useCallback(
-    (nextDrawings: ChartDrawing[], msg: string, nextSelectedId?: string | null) => {
+    (nextDrawings: ChartDrawing[], msg: string, nextSelected?: string | string[] | null) => {
       setDrawingHistory((h) => [...h.slice(-29), drawingsRef.current]);
       setDrawingRedoHistory([]);
       setDrawings(nextDrawings);
-      if (nextSelectedId !== undefined) {
-        setSelectedDrawingId(nextSelectedId);
+      if (nextSelected !== undefined) {
+        if (Array.isArray(nextSelected)) {
+          setSelectedDrawingIds(nextSelected);
+        } else {
+          setSelectedDrawingId(nextSelected);
+        }
       }
       announceStatus(msg);
     },
-    [announceStatus],
+    [announceStatus, setSelectedDrawingId, setSelectedDrawingIds],
   );
 
   const pushDrawing = useCallback(
@@ -186,7 +194,7 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     setDrawings(prev);
     setSelectedDrawingId(null);
     announceStatus(isVi ? "Đã hoàn tác hình vẽ" : "Undid drawing change");
-  }, [announceStatus, drawingHistory, isVi]);
+  }, [announceStatus, drawingHistory, isVi, setSelectedDrawingId]);
 
   const handleRedoDrawing = useCallback(() => {
     if (drawingRedoHistory.length === 0) return;
@@ -197,45 +205,119 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     setDrawings(next);
     setSelectedDrawingId(null);
     announceStatus(isVi ? "Đã làm lại hình vẽ" : "Redid drawing change");
-  }, [announceStatus, drawingRedoHistory, isVi]);
+  }, [announceStatus, drawingRedoHistory, isVi, setSelectedDrawingId]);
+
+  const filterPatchForDrawing = useCallback(
+    (drawing: ChartDrawing, patch: Partial<ChartDrawing>): Partial<ChartDrawing> => {
+      const next: Partial<ChartDrawing> = {};
+      const supportsStyle = drawing.type !== "position_long" && drawing.type !== "position_short";
+      const supportsExtendLeft =
+        drawing.type === "trendline" ||
+        drawing.type === "ray" ||
+        drawing.type === "arrow" ||
+        drawing.type === "channel" ||
+        drawing.type === "fvg_box" ||
+        drawing.type === "rect" ||
+        drawing.type === "fib_retracement";
+      const supportsExtendRight =
+        supportsExtendLeft || drawing.type === "position_long" || drawing.type === "position_short";
+      const supportsMidline =
+        drawing.type === "fvg_box" || drawing.type === "rect" || drawing.type === "channel";
+      const supportsFill = supportsMidline || drawing.type === "fib_retracement";
+
+      for (const [k, v] of Object.entries(patch) as Array<[keyof ChartDrawing, unknown]>) {
+        if ((k === "color" || k === "lineWidth" || k === "lineStyle") && !supportsStyle) continue;
+        if (k === "extendLeft" && !supportsExtendLeft) continue;
+        if (k === "extendRight" && !supportsExtendRight) continue;
+        if (k === "showMidline" && !supportsMidline) continue;
+        if (k === "fillOpacity" && !supportsFill) continue;
+        if (k === "arrowEnd" && drawing.type !== "path") continue;
+        if ((k === "fontSize" || k === "showBg") && drawing.type !== "text") continue;
+        (next as Record<string, unknown>)[k] = v;
+      }
+      return next;
+    },
+    [],
+  );
+
+  const handleUpdateDrawings = useCallback(
+    (targetIds: ReadonlyArray<string>, patch: Partial<ChartDrawing>, msg?: string) => {
+      if (targetIds.length === 0) return;
+      const targetSet = new Set(targetIds);
+      const current = drawingsRef.current;
+      let changed = false;
+      const next = current.map((d) => {
+        if (!targetSet.has(d.id)) return d;
+        const filtered = filterPatchForDrawing(d, patch);
+        if (Object.keys(filtered).length === 0) return d;
+        changed = true;
+        return { ...d, ...filtered };
+      });
+      if (!changed) return;
+
+      const count = targetIds.length;
+      if (patch.visible === false) {
+        hoveredDrawingRef.current = null;
+        const remainingSelected = selectedDrawingIdsRef.current.filter((id) => !targetSet.has(id));
+        const defaultHiddenMsg =
+          count > 1
+            ? isVi ? `Đã ẩn ${count} hình vẽ` : `Hidden ${count} drawings`
+            : isVi ? "Đã ẩn hình vẽ" : "Drawing hidden";
+        commitDrawings(next, msg ?? defaultHiddenMsg, remainingSelected);
+        return;
+      }
+      const defaultMsg =
+        count > 1
+          ? isVi ? `Đã cập nhật ${count} hình vẽ` : `Updated ${count} drawings`
+          : isVi ? "Đã cập nhật hình vẽ" : "Drawing updated";
+      commitDrawings(next, msg ?? defaultMsg);
+    },
+    [commitDrawings, filterPatchForDrawing, isVi],
+  );
 
   const handleUpdateDrawing = useCallback(
     (targetId: string, patch: Partial<ChartDrawing>, msg?: string) => {
-      const current = drawingsRef.current;
-      if (!current.some((d) => d.id === targetId)) return;
-      const next = current.map((d) => (d.id === targetId ? { ...d, ...patch } : d));
-      if (patch.visible === false && selectedDrawingIdRef.current === targetId) {
-        hoveredDrawingRef.current = null;
-        commitDrawings(next, msg ?? (isVi ? "Đã ẩn hình vẽ" : "Drawing hidden"), null);
-        return;
-      }
-      commitDrawings(next, msg ?? (isVi ? "Đã cập nhật hình vẽ" : "Drawing updated"));
+      handleUpdateDrawings([targetId], patch, msg);
     },
-    [commitDrawings, isVi],
+    [handleUpdateDrawings],
   );
 
   const handleUpdateSelectedDrawing = useCallback(
     (patch: Partial<ChartDrawing>) => {
-      if (!selectedDrawingId) return;
-      handleUpdateDrawing(selectedDrawingId, patch);
+      const ids = selectedDrawingIdsRef.current;
+      if (ids.length === 0) return;
+      handleUpdateDrawings(ids, patch);
     },
-    [handleUpdateDrawing, selectedDrawingId],
+    [handleUpdateDrawings],
   );
 
   const handleCloneDrawing = useCallback(
     (targetId?: string) => {
-      const id = targetId ?? selectedDrawingIdRef.current;
-      if (!id) return;
-      const target = drawingsRef.current.find((d) => d.id === id);
-      if (!target) return;
+      const ids = targetId ? [targetId] : selectedDrawingIdsRef.current;
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+      const targets = drawingsRef.current.filter((d) => idSet.has(d.id));
+      if (targets.length === 0) return;
       const vp = viewportRef.current;
       const layout = bufferRef.current.getLayout();
       const barStep = layout.times.length >= 2 ? getEstimatedBarStep(layout.times) : 60;
-      const priceSpan = vp ? Math.abs(vp.priceRange.max - vp.priceRange.min) : Math.abs(target.p1) * 0.01;
-      const cloned = cloneChartDrawing(target, barStep * 2, priceSpan * 0.02);
-      pushDrawing(cloned, isVi ? "Đã nhân bản hình vẽ" : "Drawing cloned");
+      const first = targets[0]!;
+      const priceSpan = vp ? Math.abs(vp.priceRange.max - vp.priceRange.min) : Math.abs(first.p1) * 0.01;
+      const clones = targets.map((t) => cloneChartDrawing(t, barStep * 2, priceSpan * 0.02));
+      if (hideAllDrawingsRef.current) {
+        setHideAllDrawings(false);
+      }
+      const msg =
+        clones.length > 1
+          ? isVi ? `Đã nhân bản ${clones.length} hình vẽ` : `Cloned ${clones.length} drawings`
+          : isVi ? "Đã nhân bản hình vẽ" : "Drawing cloned";
+      commitDrawings(
+        [...drawingsRef.current, ...clones],
+        msg,
+        clones.map((c) => c.id),
+      );
     },
-    [isVi, pushDrawing],
+    [commitDrawings, isVi, setHideAllDrawings],
   );
 
   const handleReorderDrawing = useCallback(
@@ -256,6 +338,30 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     [commitDrawings, isVi],
   );
 
+  const handleReorderSelectedDrawings = useCallback(
+    (direction: "front" | "back") => {
+      const ids = selectedDrawingIdsRef.current;
+      if (ids.length === 0) return;
+      if (ids.length === 1) {
+        handleReorderDrawing(ids[0]!, direction);
+        return;
+      }
+      const idSet = new Set(ids);
+      const current = drawingsRef.current;
+      const selected = current.filter((d) => idSet.has(d.id));
+      if (selected.length === 0) return;
+      const rest = current.filter((d) => !idSet.has(d.id));
+      const next = direction === "front" ? [...rest, ...selected] : [...selected, ...rest];
+      commitDrawings(
+        next,
+        direction === "front"
+          ? (isVi ? `Đã đưa ${selected.length} hình lên trên` : `Brought ${selected.length} drawings to front`)
+          : (isVi ? `Đã đưa ${selected.length} hình xuống dưới` : `Sent ${selected.length} drawings to back`),
+      );
+    },
+    [commitDrawings, handleReorderDrawing, isVi],
+  );
+
   const handleToggleHideAllDrawings = useCallback(() => {
     const next = !hideAllDrawingsRef.current;
     if (next) {
@@ -268,22 +374,28 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
         ? (isVi ? "Đã ẩn tất cả hình vẽ" : "All drawings hidden")
         : (isVi ? "Đã hiện lại hình vẽ" : "Drawings visible"),
     );
-  }, [announceStatus, isVi, setHideAllDrawings]);
+  }, [announceStatus, isVi, setHideAllDrawings, setSelectedDrawingId]);
 
   const handleDeleteSelectedDrawing = useCallback(() => {
-    if (!selectedDrawingId) return;
+    const ids = selectedDrawingIdsRef.current;
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
     hoveredDrawingRef.current = null;
     commitDrawings(
-      drawingsRef.current.filter((d) => d.id !== selectedDrawingId),
-      isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
-      null,
+      drawingsRef.current.filter((d) => !idSet.has(d.id)),
+      ids.length > 1
+        ? (isVi ? `Đã xóa ${ids.length} hình vẽ` : `Deleted ${ids.length} drawings`)
+        : (isVi ? "Đã xóa hình vẽ" : "Drawing deleted"),
+      [],
     );
-  }, [commitDrawings, isVi, selectedDrawingId]);
+  }, [commitDrawings, isVi]);
 
   const handleClearDrawings = useCallback(() => {
     if (drawingsRef.current.length === 0) return;
     hoveredDrawingRef.current = null;
     activeDragDrawingRef.current = null;
+    activeDragDrawingsRef.current = null;
+    marqueeSelectionRef.current = null;
     pendingDragCommitRef.current = null;
     draggingHandleRef.current = null;
     kinematicsRef.current?.setEdgePanVelocity(0);
@@ -300,9 +412,27 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
   }, [announceStatus, setMagnetMode]);
 
   const handleSelectAndFocusDrawing = useCallback(
-    (targetId: string) => {
+    (targetId: string, toggle = false) => {
       const target = drawingsRef.current.find((d) => d.id === targetId);
       if (!target) return;
+      if (toggle) {
+        const cur = selectedDrawingIdsRef.current;
+        const nextIds = cur.includes(targetId)
+          ? cur.filter((id) => id !== targetId)
+          : [...cur, targetId];
+        if (target.visible === false && nextIds.includes(targetId)) {
+          const next = drawingsRef.current.map((d) =>
+            d.id === targetId ? { ...d, visible: true } : d,
+          );
+          commitDrawings(next, isVi ? "Đã hiện & chọn hình vẽ" : "Revealed & selected drawing", nextIds);
+        } else {
+          setSelectedDrawingIds(nextIds);
+        }
+        if (hideAllDrawingsRef.current) {
+          setHideAllDrawings(false);
+        }
+        return;
+      }
       if (target.visible === false) {
         const next = drawingsRef.current.map((d) =>
           d.id === targetId ? { ...d, visible: true } : d,
@@ -335,7 +465,7 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
         }
       }
     },
-    [commitDrawings, isVi],
+    [commitDrawings, isVi, setHideAllDrawings, setSelectedDrawingId, setSelectedDrawingIds],
   );
 
   const handleImportDrawings = useCallback(
@@ -412,9 +542,11 @@ export function useAuroraDrawingActions(props: ResolvedAuroraChartProps, rt: Aur
     handleUndoDrawing,
     handleRedoDrawing,
     handleUpdateDrawing,
+    handleUpdateDrawings,
     handleUpdateSelectedDrawing,
     handleCloneDrawing,
     handleReorderDrawing,
+    handleReorderSelectedDrawings,
     handleToggleHideAllDrawings,
     handleDeleteSelectedDrawing,
     handleClearDrawings,

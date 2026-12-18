@@ -519,6 +519,7 @@ export class ScaleRenderer {
     const scaleMode = viewport.priceScale?.mode;
     const basePrice = viewport.basePrice;
     const borderVisible = viewport.priceScale?.borderVisible !== false;
+    const topClipPx = Math.max(0, Math.round(viewport.priceScale?.topInsetPx ?? 0));
 
     ctx.save();
     // Background for price scale column
@@ -546,6 +547,7 @@ export class ScaleRenderer {
     ctx.strokeStyle = theme.border;
 
     for (const tick of ticks) {
+      if (topClipPx > 0 && tick.y < topClipPx) continue;
       // Tick mark
       ctx.beginPath();
       ctx.moveTo(plotWidth, tick.y);
@@ -577,7 +579,7 @@ export class ScaleRenderer {
 
       for (const lvl of levels) {
         const y = priceToScreenY(lvl.price, viewport.priceRange, plotHeight);
-        if (y >= 0 && y <= plotHeight) {
+        if (y >= topClipPx && y <= plotHeight) {
           const isPosition = lvl.title
             ? /^(BUY|SELL|SL|TP|LIMIT)/i.test(lvl.title) || !lvl.dashed
             : false;

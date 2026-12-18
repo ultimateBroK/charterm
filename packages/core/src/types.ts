@@ -293,6 +293,8 @@ export type PriceScaleConfig = {
   alignLabels?: boolean;
   /** Price scale top and bottom margins (0 to 1). Default: { top: 0.1, bottom: 0.1 } */
   scaleMargins?: { top: number; bottom: number };
+  /** Minimum top pixel inset (e.g. floating header height) reserved above auto-scaled candles & top labels. Default: 0 */
+  topInsetPx?: number;
   /** Draw border between price scale and chart area. Default: true */
   borderVisible?: boolean;
   /** Border color. Default: 'rgba(148, 163, 184, 0.12)' */
@@ -307,6 +309,7 @@ export const DEFAULT_PRICE_SCALE_CONFIG: Required<PriceScaleConfig> = {
   invertScale: false,
   alignLabels: true,
   scaleMargins: { top: 0.1, bottom: 0.1 },
+  topInsetPx: 0,
   borderVisible: true,
   borderColor: "rgba(148, 163, 184, 0.12)",
   entireTextOnly: false,
@@ -521,6 +524,8 @@ export type AuroraChartProps = {
   /** Controlled drawing toolbar open state */
   drawingToolbarOpen?: boolean;
   onDrawingToolbarOpenChange?: (open: boolean) => void;
+  /** Callback when a left-rail drawing flyout/drawer (tool group, object tree, color picker) opens or closes */
+  onDrawingSideDrawerOpenChange?: (open: boolean) => void;
   /** Controlled active drawing/measure tool */
   activeDrawingTool?: ChartDrawingTool;
   onActiveDrawingToolChange?: (tool: ChartDrawingTool) => void;

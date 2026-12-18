@@ -30,6 +30,7 @@ export function renderSessionBox(
   isZoomedOut: boolean,
   fastPass: boolean,
 ): void {
+  const topInset = Math.max(0, Math.round(viewport.priceScale?.topInsetPx ?? 0));
   let startLogical: number | null = null;
   if (typeof b.startBarIndex === "number") startLogical = b.startBarIndex;
   else if (b.startTime != null) startLogical = timeToLogical(b.startTime, times);
@@ -86,7 +87,7 @@ export function renderSessionBox(
         if (sessionLabel) {
           const { w: chipW } = measureFlatLabel(ctx, sessionLabel, {});
           const chipX = Math.max(6, Math.min(plotWidth - chipW - 6, xSep - chipW / 2));
-          submitFlatLabel(ctx, sessionLabel, chipX, 6, LABEL_PRIORITY.session, {
+          submitFlatLabel(ctx, sessionLabel, chipX, topInset + 6, LABEL_PRIORITY.session, {
             color: b.labelColor || "#F43F5E",
             background: b.labelBgColor ?? null,
           });
@@ -316,7 +317,7 @@ export function renderSessionBox(
           };
           const { w: labelW } = measureFlatLabel(ctx, baseLabel, ribbonStyle);
           const labelX = Math.max(4, Math.min(plotWidth - labelW - 4, visLeft + 4));
-          submitFlatLabel(ctx, baseLabel, labelX, 7, LABEL_PRIORITY.session, ribbonStyle);
+          submitFlatLabel(ctx, baseLabel, labelX, topInset + 7, LABEL_PRIORITY.session, ribbonStyle);
         }
       }
     }
@@ -531,7 +532,7 @@ export function renderSessionBox(
             }
           }
         } else {
-          submitFlatLabel(ctx, baseLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
+          submitFlatLabel(ctx, baseLabel, visibleLeft + 6, topInset + 6, LABEL_PRIORITY.session, {
             color: isDark ? "rgba(226, 232, 240, 0.72)" : "rgba(51, 65, 85, 0.85)",
             dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
             background: b.labelBgColor ?? null,

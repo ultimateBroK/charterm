@@ -52,11 +52,15 @@ export function useAuroraRenderLoop(
     effectivePolylines,
     userNotes,
     selectedDrawingId,
+    selectedDrawingIds,
     drawingToolbarOpen,
     drawingsRef,
     visibleDrawingsRef,
     selectedDrawingIdRef,
+    selectedDrawingIdsRef,
     activeDragDrawingRef,
+    activeDragDrawingsRef,
+    marqueeSelectionRef,
     pendingDragCommitRef,
     draftRef,
     measurePreviewRef,
@@ -166,10 +170,19 @@ export function useAuroraRenderLoop(
       countdown,
     } = renderStateRef.current;
 
-    const activeDrag = activeDragDrawingRef.current;
-    const filterDrawings = pendingDragCommitRef.current?.originalDrawing
-      ? [pendingDragCommitRef.current.originalDrawing]
-      : visibleDrawingsRef.current;
+    const activeDragList = activeDragDrawingsRef.current;
+    const activeDrag =
+      activeDragList && activeDragList.length > 0
+        ? activeDragList
+        : activeDragDrawingRef.current;
+    const activeDragSig = Array.isArray(activeDrag)
+      ? activeDrag.map((d) => d.id).join(",")
+      : (activeDrag?.id ?? "");
+    const filterDrawings = pendingDragCommitRef.current?.originalDrawings
+      ? pendingDragCommitRef.current.originalDrawings
+      : pendingDragCommitRef.current?.originalDrawing
+        ? [pendingDragCommitRef.current.originalDrawing]
+        : visibleDrawingsRef.current;
     const {
       boxes: frameBoxes,
       segments: frameSegments,
@@ -206,7 +219,7 @@ export function useAuroraRenderLoop(
     if (ohlcPillRef.current) {
       ohlcPillRef.current.style.backgroundColor = colorToRgba(
         theme.background,
-        theme.isDark ? 0.78 : 0.94,
+        theme.isDark ? 0.56 : 0.74,
       );
       ohlcPillRef.current.style.color = theme.text;
     }
@@ -260,7 +273,7 @@ export function useAuroraRenderLoop(
     const quantizedOverlayAlpha = overlayAlpha < 0.999 ? Math.round(overlayAlpha * 100) : 100;
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${currentShowGrid ? 1 : 0}|${activeDrag?.id ?? ""}|${quantizedOverlayAlpha}`;
+      const bgKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${isFastPass ? 1 : 0}|${currentShowGrid ? 1 : 0}|${activeDragSig}|${quantizedOverlayAlpha}`;
       const prevBgRefs = lastBgRefsRef.current;
       const bgRefsSame =
         prevBgRefs !== null &&
@@ -369,12 +382,21 @@ export function useAuroraRenderLoop(
 
         // Labels from every renderer are queued, then collision-resolved in one flush
         const leftInset = Math.max(0, Math.round(leftLabelInsetRef.current));
+        const topInset = Math.max(0, Math.round(vp.priceScale?.topInsetPx ?? 0));
         beginLabelFrame(isFastPass);
+        if (topInset > 0) {
+          reserveLabelRect({
+            x: 0,
+            y: 0,
+            w: plotWidth,
+            h: topInset + 2,
+          });
+        }
         // Tier 9: protect top-left OHLC HUD and bottom timeline rail
         reserveLabelRect({
           x: 4 + leftInset,
-          y: 2,
-          w: Math.min(Math.round(plotWidth * 0.56), 340),
+          y: topInset + 2,
+          w: Math.min(Math.round(plotWidth * 0.68), 490),
           h: 24,
         });
         const hasMarksRail = Boolean(marks && marks.length > 0);
@@ -496,7 +518,7 @@ export function useAuroraRenderLoop(
       const useDomOverlay = !includeCanvasBadges && Boolean(scaleOverlayRef.current);
       const firstTime = layout.count > 0 ? (layout.times[0] ?? 0) : 0;
       const lastTime = layout.count > 0 ? (layout.times[layout.count - 1] ?? 0) : 0;
-      const scalesKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.priceScale?.mode ?? ""}|${vp.priceScale?.invertScale ? 1 : 0}|${vp.basePrice ?? ""}|${vp.dimensions.width}|${vp.dimensions.height}|${vp.dimensions.priceScaleWidth}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${firstTime}|${lastTime}|${crosshairLogical ?? ""}|${crosshairX ?? ""}|${activeDrag?.id ?? ""}`;
+      const scalesKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.priceScale?.mode ?? ""}|${vp.priceScale?.invertScale ? 1 : 0}|${vp.priceScale?.topInsetPx ?? 0}|${vp.basePrice ?? ""}|${vp.dimensions.width}|${vp.dimensions.height}|${vp.dimensions.priceScaleWidth}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${firstTime}|${lastTime}|${crosshairLogical ?? ""}|${crosshairX ?? ""}|${activeDragSig}`;
       const prevScalesRefs = lastScalesRefsRef.current;
       const scalesRefsSame =
         prevScalesRefs !== null &&
@@ -583,23 +605,38 @@ export function useAuroraRenderLoop(
       const syncedTime = hud.getSyncedTime();
       const currentDrawings = visibleDrawingsRef.current;
       const currentSelectedId = selectedDrawingIdRef.current;
+      const currentSelectedIds = selectedDrawingIdsRef.current;
       const currentDraft = draftRef.current;
       const currentMeasure = measurePreviewRef.current;
       const currentSnap = snapIndicatorRef.current;
       const currentHovered = hoveredDrawingRef.current;
+      const currentMarquee = marqueeSelectionRef.current;
+      const marqueeBox = currentMarquee?.moved
+        ? {
+            x1: currentMarquee.startX,
+            y1: currentMarquee.startY,
+            x2: currentMarquee.curX,
+            y2: currentMarquee.curY,
+          }
+        : null;
+      const marqueeMatchedIds = currentMarquee?.moved ? currentMarquee.matchedIds : null;
+      const singleActiveDrag = Array.isArray(activeDrag) ? null : activeDrag;
+      const multiActiveDrags = Array.isArray(activeDrag) ? activeDrag : null;
 
       const hasHudContent = Boolean(
         crosshairX != null ||
         hoverPrice != null ||
         syncedTime != null ||
         currentDrawings.length > 0 ||
-        activeDrag ||
+        singleActiveDrag ||
+        (multiActiveDrags && multiActiveDrags.length > 0) ||
         currentDraft ||
         currentMeasure ||
-        currentSnap,
+        currentSnap ||
+        marqueeBox,
       );
       const hudKey = hasHudContent
-        ? `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${crosshairX ?? ""}|${hoverPrice ?? ""}|${syncedTime ?? ""}|${currentSelectedId ?? ""}`
+        ? `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.dimensions.width}|${vp.dimensions.height}|${canvasDpr}|${totalPlotH}|${decimals}|${crosshairX ?? ""}|${hoverPrice ?? ""}|${syncedTime ?? ""}|${currentSelectedIds.join(",")}|${marqueeBox ? `${marqueeBox.x1}:${marqueeBox.y1}:${marqueeBox.x2}:${marqueeBox.y2}:${marqueeMatchedIds?.length ?? 0}` : ""}`
         : "";
       const prevHudRefs = lastHudRefsRef.current;
       const hudRefsSame =
@@ -608,11 +645,14 @@ export function useAuroraRenderLoop(
         prevHudRefs.theme === theme &&
         prevHudRefs.boxes === frameBoxes &&
         prevHudRefs.segments === frameSegments &&
-        prevHudRefs.activeDrag === activeDrag &&
+        prevHudRefs.activeDrag === singleActiveDrag &&
+        prevHudRefs.activeDrags === multiActiveDrags &&
         prevHudRefs.draft === currentDraft &&
         prevHudRefs.measurePreview === currentMeasure &&
         prevHudRefs.snapIndicator === currentSnap &&
-        prevHudRefs.hoveredDrawing === currentHovered;
+        prevHudRefs.hoveredDrawing === currentHovered &&
+        prevHudRefs.marqueeBox === marqueeBox &&
+        prevHudRefs.marqueeMatchedIds === marqueeMatchedIds;
 
       const skipHudDraw =
         !fullClear &&
@@ -642,11 +682,13 @@ export function useAuroraRenderLoop(
             );
             if (
               currentDrawings.length > 0 ||
-              activeDrag ||
+              singleActiveDrag ||
+              (multiActiveDrags && multiActiveDrags.length > 0) ||
               currentHovered ||
               currentDraft ||
               currentMeasure ||
-              currentSnap
+              currentSnap ||
+              marqueeBox
             ) {
               renderDrawingHud(ctx, {
                 viewport: vp,
@@ -656,11 +698,15 @@ export function useAuroraRenderLoop(
                 theme,
                 drawings: currentDrawings,
                 selectedDrawingId: currentSelectedId,
-                liveDragDrawing: activeDrag,
+                selectedDrawingIds: currentSelectedIds,
+                liveDragDrawing: singleActiveDrag,
+                liveDragDrawings: multiActiveDrags,
                 hoveredDrawing: currentHovered,
                 draft: currentDraft,
                 measurePreview: currentMeasure,
                 snapIndicator: currentSnap,
+                marqueeBox,
+                marqueeMatchedIds: marqueeMatchedIds ?? undefined,
               });
             }
             lastHudKeyRef.current = hudKey;
@@ -669,11 +715,14 @@ export function useAuroraRenderLoop(
               theme,
               boxes: frameBoxes,
               segments: frameSegments,
-              activeDrag,
+              activeDrag: singleActiveDrag,
+              activeDrags: multiActiveDrags,
               draft: currentDraft,
               measurePreview: currentMeasure,
               snapIndicator: currentSnap,
               hoveredDrawing: currentHovered,
+              marqueeBox,
+              marqueeMatchedIds,
             };
           } else {
             lastHudKeyRef.current = "";
@@ -833,9 +882,10 @@ export function useAuroraRenderLoop(
     ) {
       pendingDragCommitRef.current = null;
       activeDragDrawingRef.current = null;
+      activeDragDrawingsRef.current = null;
     }
     drawFrame();
-  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, effectivePolylines, userNotes, bands, panes, marks, decimals, effectivePriceScale, selectedDrawingId, drawFrame]);
+  }, [effectiveBoxes, lines, effectiveLevels, markers, effectiveSegments, effectivePolylines, userNotes, bands, panes, marks, decimals, effectivePriceScale, selectedDrawingId, selectedDrawingIds, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -875,10 +925,16 @@ export function useAuroraRenderLoop(
       segments: currentSegments,
     } = renderStateRef.current;
 
-    const activeDrag = activeDragDrawingRef.current;
-    const filterDrawings = pendingDragCommitRef.current?.originalDrawing
-      ? [pendingDragCommitRef.current.originalDrawing]
-      : visibleDrawingsRef.current;
+    const activeDragList = activeDragDrawingsRef.current;
+    const activeDrag =
+      activeDragList && activeDragList.length > 0
+        ? activeDragList
+        : activeDragDrawingRef.current;
+    const filterDrawings = pendingDragCommitRef.current?.originalDrawings
+      ? pendingDragCommitRef.current.originalDrawings
+      : pendingDragCommitRef.current?.originalDrawing
+        ? [pendingDragCommitRef.current.originalDrawing]
+        : visibleDrawingsRef.current;
     const {
       boxes: frameBoxes,
       segments: frameSegments,
@@ -892,6 +948,19 @@ export function useAuroraRenderLoop(
       currentDecimals,
       currentTheme.isDark,
     );
+
+    const currentMarquee = marqueeSelectionRef.current;
+    const marqueeBox = currentMarquee?.moved
+      ? {
+          x1: currentMarquee.startX,
+          y1: currentMarquee.startY,
+          x2: currentMarquee.curX,
+          y2: currentMarquee.curY,
+        }
+      : null;
+    const marqueeMatchedIds = currentMarquee?.moved ? currentMarquee.matchedIds : undefined;
+    const singleActiveDrag = Array.isArray(activeDrag) ? null : activeDrag;
+    const multiActiveDrags = Array.isArray(activeDrag) ? activeDrag : null;
 
     // 1. Draw HUD crosshairs (recomputes synced X/legend if driven by remote crosshairBus)
     const ctx = getHudCtx();
@@ -915,11 +984,13 @@ export function useAuroraRenderLoop(
       );
       if (
         visibleDrawingsRef.current.length > 0 ||
-        activeDrag ||
+        singleActiveDrag ||
+        (multiActiveDrags && multiActiveDrags.length > 0) ||
         hoveredDrawingRef.current ||
         draftRef.current ||
         measurePreviewRef.current ||
-        snapIndicatorRef.current
+        snapIndicatorRef.current ||
+        marqueeBox
       ) {
         renderDrawingHud(ctx, {
           viewport: vp,
@@ -929,11 +1000,15 @@ export function useAuroraRenderLoop(
           theme: currentTheme,
           drawings: visibleDrawingsRef.current,
           selectedDrawingId: selectedDrawingIdRef.current,
-          liveDragDrawing: activeDrag,
+          selectedDrawingIds: selectedDrawingIdsRef.current,
+          liveDragDrawing: singleActiveDrag,
+          liveDragDrawings: multiActiveDrags,
           hoveredDrawing: hoveredDrawingRef.current,
           draft: draftRef.current,
           measurePreview: measurePreviewRef.current,
           snapIndicator: snapIndicatorRef.current,
+          marqueeBox,
+          marqueeMatchedIds,
         });
       }
       ctx.restore();

@@ -31,12 +31,15 @@ export interface AuroraToolbarSlotProps {
   onDefaultColorChange: (color: string | null) => void;
   selectedDrawingId: string | null;
   selectedDrawing: ChartDrawing | null;
+  selectedDrawingIds?: string[];
+  selectedDrawings?: ChartDrawing[];
   allDrawings: ChartDrawing[];
   autoEditLabelId: string | null;
   onClearAutoEditLabelId: () => void;
-  onSelectDrawingFromManager: (id: string) => void;
+  onSelectDrawingFromManager: (id: string, toggle?: boolean) => void;
   onUpdateDrawingById: (id: string, patch: Partial<ChartDrawing>) => void;
   onReorderDrawing: (id: string, dir: "front" | "back") => void;
+  onReorderSelectedDrawings?: (dir: "front" | "back") => void;
   onDeleteDrawingById: (id: string) => void;
   onExportDrawings: () => Promise<boolean>;
   onImportDrawings: (rawJson: string) => { ok: boolean; count: number };
@@ -46,6 +49,7 @@ export interface AuroraToolbarSlotProps {
   drawingCount: number;
   statusMessage: string;
   hideFloatingTriggers: boolean;
+  onSideDrawerOpenChange?: (open: boolean) => void;
 }
 
 export type AuroraChartReactProps<TNode = unknown> = AuroraChartProps & {

@@ -17,6 +17,7 @@ import {
   getMagnetModeStorageKey,
   getStayInDrawingModeStorageKey,
   hitTestDrawings,
+  hitTestDrawingsInRect,
   isIgnoredMouseRelease,
   isMatchingCapturedPointer,
   loadHideAllDrawings,
@@ -1068,5 +1069,140 @@ describe("hideAllDrawings persistence", () => {
     // Rect exposes 8 resize handles and diagonal resize cursor
     expect(getDrawingHandlePositions(drawings[2]!, testViewport, times, 474).length).toBe(8);
     expect(getDrawingHoverCursor({ drawingId: "rc1", handle: "p1" }, drawings)).toBe("nwse-resize");
+  });
+
+  it("supports Ctrl+Drag marquee hitTestDrawingsInRect, multi-drag primitive filtering, and HUD marquee rendering", () => {
+    const times = new Float64Array([1000, 1060, 1120, 1180, 1240, 1300]);
+    const drawings: ChartDrawing[] = [
+      { id: "t1", type: "trendline", t1: 1060, p1: 120, t2: 1180, p2: 150 },
+      { id: "b1", type: "fvg_box", t1: 1120, p1: 145, t2: 1240, p2: 135 },
+      { id: "h-hidden", type: "horizontal", t1: 1000, p1: 140, visible: false },
+      { id: "h-far", type: "horizontal", t1: 1000, p1: 190 },
+      { id: "txt1", type: "text", t1: 1120, p1: 140, label: "OB" },
+    ];
+
+    // Marquee covering middle bars (logical ~0.8..4.2) and price ~125..155
+    const rx1 = (0.8 / 10) * testViewport.dimensions.plotWidth;
+    const rx2 = (4.2 / 10) * testViewport.dimensions.plotWidth;
+    const ry1 = priceToScreenY(155, testViewport.priceRange, 474);
+    const ry2 = priceToScreenY(125, testViewport.priceRange, 474);
+    const matched = hitTestDrawingsInRect(rx1, ry1, rx2, ry2, drawings, testViewport, times, 474);
+    expect(matched).toEqual(["t1", "b1", "txt1"]);
+
+    // Multi-drag primitive filtering removes all actively dragged drawings
+    const prims = drawingsToPrimitives(drawings, 2, true);
+    const filtered = filterActiveDragPrimitives(
+      prims.boxes,
+      prims.segments,
+      prims.levels,
+      [drawings[0]!, drawings[1]!],
+      drawings,
+      2,
+      true,
+      prims.polylines,
+      prims.notes,
+    );
+    expect(filtered.segments.length).toBe(0);
+    expect(filtered.boxes.length).toBe(0);
+    expect(filtered.levels.length).toBe(1);
+    expect(filtered.notes.length).toBe(1);
+
+    // HUD rendering draws marquee box, count pill, and multi-selection handles
+    const texts: string[] = [];
+    let strokeRectCount = 0;
+    let arcCount = 0;
+    const mockCtx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      rect: () => {},
+      clip: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      strokeRect: () => {
+        strokeRectCount++;
+      },
+      roundRect: () => {},
+      fillText: (text: string) => {
+        texts.push(text);
+      },
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      arc: () => {
+        arcCount++;
+      },
+      setLineDash: () => {},
+      strokeStyle: "",
+      fillStyle: "",
+      lineWidth: 1,
+      font: "",
+      textAlign: "left",
+      textBaseline: "middle",
+    } as unknown as CanvasRenderingContext2D;
+
+    renderDrawingHud(mockCtx, {
+      viewport: testViewport,
+      times,
+      plotHeight: 474,
+      decimals: 2,
+      theme: {
+        isDark: true,
+        background: "#000",
+        surface: "#000",
+        grid: "#111",
+        border: "#222",
+        text: "#fff",
+        textMuted: "#888",
+        bull: "#10b981",
+        bear: "#ef4444",
+        bullWick: "#10b981",
+        bearWick: "#ef4444",
+        crosshair: "#888",
+        scaleBackground: "#000",
+        scaleText: "#888",
+        badgeBg: "#111",
+        badgeText: "#fff",
+      },
+      drawings,
+      selectedDrawingId: "t1",
+      selectedDrawingIds: ["t1", "b1"],
+      liveDragDrawings: [drawings[0]!, drawings[1]!],
+      hoveredDrawing: null,
+      draft: null,
+      measurePreview: null,
+      snapIndicator: null,
+      marqueeBox: { x1: rx1, y1: ry1, x2: rx2, y2: ry2 },
+      marqueeMatchedIds: ["t1", "b1", "txt1"],
+    });
+
+    expect(strokeRectCount).toBeGreaterThanOrEqual(2);
+    expect(arcCount).toBeGreaterThanOrEqual(10); // handles for t1 (2) + b1 (8) + txt1 pre-highlight (1)
+    expect(texts.some((t) => t.includes("3 selected"))).toBe(true);
+
+    // GestureKinematicsController ignores Ctrl/Meta+Drag in plot so marquee selection won't pan chart
+    const ctrl = new GestureKinematicsController({ onViewportChange: () => {} });
+    ctrl.setDimensions(800, 500, 1, 65, 26, 0);
+    const data = new Float32Array([
+      0, 1000, 100, 110, 90, 105, 0, 1,
+      1, 1060, 105, 120, 100, 115, 0, 1,
+    ]);
+    ctrl.setCandleData(data, 2, 8);
+    ctrl.setRange({ from: 0, to: 10 }, true);
+    ctrl.step(100);
+    (ctrl as any).element = { getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    const beforeFrom = ctrl.getLogicalRange().from;
+    (ctrl as any).onPointerDown({
+      button: 0,
+      pointerId: 9,
+      pointerType: "mouse",
+      clientX: 200,
+      clientY: 200,
+      ctrlKey: true,
+    });
+    (ctrl as any).onPointerMove({ pointerId: 9, pointerType: "mouse", clientX: 350, clientY: 200 });
+    (ctrl as any).onPointerUp({ pointerId: 9, pointerType: "mouse" });
+    expect(ctrl.getLogicalRange().from).toBe(beforeFrom);
   });
 });
