@@ -49,7 +49,7 @@ import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
-import { FROSTED_POPOVER_SURFACE, FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_CHART_HUD_CARD, FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import type { AuroraLocale } from "@auroragl/core";
 import {
   getDrawingColorPresets,
@@ -87,12 +87,15 @@ export interface AuroraDrawingToolbarProps {
   onDefaultColorChange?: (color: string | null) => void;
   selectedDrawingId: string | null;
   selectedDrawing?: ChartDrawing | null;
+  selectedDrawingIds?: string[];
+  selectedDrawings?: ChartDrawing[];
   allDrawings?: ChartDrawing[];
   autoEditLabelId?: string | null;
   onClearAutoEditLabelId?: () => void;
-  onSelectDrawingFromManager?: (id: string) => void;
+  onSelectDrawingFromManager?: (id: string, toggle?: boolean) => void;
   onUpdateDrawingById?: (id: string, patch: Partial<ChartDrawing>) => void;
   onReorderDrawing?: (id: string, dir: "front" | "back") => void;
+  onReorderSelectedDrawings?: (dir: "front" | "back") => void;
   onDeleteDrawingById?: (id: string) => void;
   onExportDrawings?: () => Promise<boolean>;
   onImportDrawings?: (rawJson: string) => { ok: boolean; count: number };
@@ -105,6 +108,8 @@ export interface AuroraDrawingToolbarProps {
   hideFloatingTriggers?: boolean;
   /** Optional initial expanded tool group ID (useful for testing or deep links). */
   defaultOpenGroup?: DrawingToolGroupId | null;
+  /** Callback reporting when a left-rail side drawer (tool group flyout, object tree, default palette) is open. */
+  onSideDrawerOpenChange?: (open: boolean) => void;
   /** UI locale ("en" default) */
   locale?: AuroraLocale;
 }
@@ -411,12 +416,15 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   onDefaultColorChange,
   selectedDrawingId,
   selectedDrawing = null,
+  selectedDrawingIds,
+  selectedDrawings,
   allDrawings,
   autoEditLabelId = null,
   onClearAutoEditLabelId,
   onSelectDrawingFromManager,
   onUpdateDrawingById,
   onReorderDrawing,
+  onReorderSelectedDrawings,
   onDeleteDrawingById,
   onExportDrawings,
   onImportDrawings,
@@ -427,6 +435,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   statusMessage,
   hideFloatingTriggers = false,
   defaultOpenGroup = null,
+  onSideDrawerOpenChange,
   locale = "en",
 }: AuroraDrawingToolbarProps) {
   const isVi = locale === "vi";
@@ -460,40 +469,63 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     );
   }, [activeTool]);
 
+  const resolvedSelectedIds =
+    selectedDrawingIds && selectedDrawingIds.length > 0
+      ? selectedDrawingIds
+      : selectedDrawingId
+        ? [selectedDrawingId]
+        : [];
+  const resolvedSelectedDrawings =
+    selectedDrawings && selectedDrawings.length > 0
+      ? selectedDrawings
+      : selectedDrawing
+        ? [selectedDrawing]
+        : [];
+  const primarySelectedDrawing =
+    selectedDrawing ??
+    (resolvedSelectedDrawings.length > 0
+      ? resolvedSelectedDrawings[resolvedSelectedDrawings.length - 1] ?? null
+      : null);
+  const isMultiSelect = resolvedSelectedDrawings.length > 1;
+  const hasSelection = resolvedSelectedIds.length > 0;
+
   useEffect(() => {
     const prevId = prevSelectedIdRef.current;
     prevSelectedIdRef.current = selectedDrawingId;
-    if (!selectedDrawingId) {
+    if (!hasSelection) {
       setEditingLabel(false);
       setPropertiesOpen(false);
       setQuickColorOpen(false);
       setLabelDraft("");
       return;
     }
+    if (isMultiSelect) {
+      setEditingLabel(false);
+    }
     if (prevId !== selectedDrawingId) {
       setQuickColorOpen(false);
-      const shouldAutoEdit = autoEditLabelId === selectedDrawingId;
+      const shouldAutoEdit = !isMultiSelect && autoEditLabelId === selectedDrawingId;
       setEditingLabel(shouldAutoEdit);
-      setLabelDraft(selectedDrawing?.label ?? "");
+      setLabelDraft(primarySelectedDrawing?.label ?? "");
       if (shouldAutoEdit) {
         onClearAutoEditLabelId?.();
       }
     }
-  }, [selectedDrawingId, selectedDrawing?.label, autoEditLabelId, onClearAutoEditLabelId]);
+  }, [hasSelection, isMultiSelect, selectedDrawingId, primarySelectedDrawing?.label, autoEditLabelId, onClearAutoEditLabelId]);
 
   useEffect(() => {
-    if (autoEditLabelId && selectedDrawingId && autoEditLabelId === selectedDrawingId) {
+    if (!isMultiSelect && autoEditLabelId && selectedDrawingId && autoEditLabelId === selectedDrawingId) {
       setEditingLabel(true);
-      setLabelDraft(selectedDrawing?.label ?? "");
+      setLabelDraft(primarySelectedDrawing?.label ?? "");
       onClearAutoEditLabelId?.();
     }
-  }, [autoEditLabelId, selectedDrawingId, selectedDrawing?.label, onClearAutoEditLabelId]);
+  }, [isMultiSelect, autoEditLabelId, selectedDrawingId, primarySelectedDrawing?.label, onClearAutoEditLabelId]);
 
   useEffect(() => {
     if (!editingLabel) {
-      setLabelDraft(selectedDrawing?.label ?? "");
+      setLabelDraft(primarySelectedDrawing?.label ?? "");
     }
-  }, [editingLabel, selectedDrawing?.label]);
+  }, [editingLabel, primarySelectedDrawing?.label]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -540,41 +572,96 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     activeTool,
     isDark,
   );
-  const currentColor = selectedDrawing
-    ? resolveDrawingDisplayColor(selectedDrawing.color, selectedDrawing.type, isDark)
+  const styleDrawings = resolvedSelectedDrawings.filter(
+    (d) => d.type !== "position_long" && d.type !== "position_short",
+  );
+  const supportsStyle = styleDrawings.length > 0;
+  const firstStyleDrawing = styleDrawings[0] ?? null;
+  const currentColor = firstStyleDrawing
+    ? resolveDrawingDisplayColor(firstStyleDrawing.color, firstStyleDrawing.type, isDark)
     : activeDefaultSwatch;
-  const currentWidth =
-    selectedDrawing?.lineWidth ??
-    (selectedDrawing?.type === "fvg_box"
-      ? 1.25
-      : selectedDrawing?.type === "fib_retracement"
-        ? 1
-        : 1.75);
-  const currentLineStyle: DrawingLineStyle =
-    selectedDrawing?.lineStyle ??
-    (selectedDrawing?.type === "fib_retracement" ? "dashed" : "solid");
-  const supportsStyle =
-    selectedDrawing != null &&
-    selectedDrawing.type !== "position_long" &&
-    selectedDrawing.type !== "position_short";
+  const resolvedStyleColors = styleDrawings.map((d) =>
+    resolveDrawingDisplayColor(d.color, d.type, isDark).toLowerCase(),
+  );
+  const hasUniformColor =
+    resolvedStyleColors.length > 0 &&
+    resolvedStyleColors.every((c) => c === resolvedStyleColors[0]);
+  const getDefaultWidthFor = (d: ChartDrawing) =>
+    d.type === "fvg_box" ? 1.25 : d.type === "fib_retracement" ? 1 : 1.75;
+  const currentWidth = firstStyleDrawing
+    ? (firstStyleDrawing.lineWidth ?? getDefaultWidthFor(firstStyleDrawing))
+    : 1.75;
+  const hasUniformWidth =
+    styleDrawings.length > 0 &&
+    styleDrawings.every(
+      (d) => Math.round(d.lineWidth ?? getDefaultWidthFor(d)) === Math.round(currentWidth),
+    );
+  const currentLineStyle: DrawingLineStyle = firstStyleDrawing
+    ? (firstStyleDrawing.lineStyle ??
+        (firstStyleDrawing.type === "fib_retracement" ? "dashed" : "solid"))
+    : "solid";
   const supportsExtendLeft =
-    selectedDrawing != null &&
-    (selectedDrawing.type === "trendline" ||
-      selectedDrawing.type === "ray" ||
-      selectedDrawing.type === "arrow" ||
-      selectedDrawing.type === "channel" ||
-      selectedDrawing.type === "fvg_box" ||
-      selectedDrawing.type === "rect" ||
-      selectedDrawing.type === "fib_retracement");
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every(
+      (d) =>
+        d.type === "trendline" ||
+        d.type === "ray" ||
+        d.type === "arrow" ||
+        d.type === "channel" ||
+        d.type === "fvg_box" ||
+        d.type === "rect" ||
+        d.type === "fib_retracement",
+    );
   const supportsExtendRight =
-    supportsExtendLeft ||
-    selectedDrawing?.type === "position_long" ||
-    selectedDrawing?.type === "position_short";
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every(
+      (d) =>
+        d.type === "trendline" ||
+        d.type === "ray" ||
+        d.type === "arrow" ||
+        d.type === "channel" ||
+        d.type === "fvg_box" ||
+        d.type === "rect" ||
+        d.type === "fib_retracement" ||
+        d.type === "position_long" ||
+        d.type === "position_short",
+    );
   const supportsMidline =
-    selectedDrawing?.type === "fvg_box" ||
-    selectedDrawing?.type === "rect" ||
-    selectedDrawing?.type === "channel";
-  const supportsArrowEnd = selectedDrawing?.type === "path";
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every(
+      (d) => d.type === "fvg_box" || d.type === "rect" || d.type === "channel",
+    );
+  const supportsArrowEnd =
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every((d) => d.type === "path");
+  const supportsFill =
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every(
+      (d) =>
+        d.type === "fvg_box" ||
+        d.type === "rect" ||
+        d.type === "fib_retracement" ||
+        d.type === "channel",
+    );
+  const isAllText =
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every((d) => d.type === "text");
+  const supportsPropertiesPopover =
+    !isMultiSelect ||
+    supportsFill ||
+    isAllText ||
+    Boolean(onReorderSelectedDrawings || onReorderDrawing);
+  const allExtendLeft =
+    supportsExtendLeft && resolvedSelectedDrawings.every((d) => Boolean(d.extendLeft));
+  const allExtendRight =
+    supportsExtendRight && resolvedSelectedDrawings.every((d) => Boolean(d.extendRight));
+  const allMidline =
+    supportsMidline && resolvedSelectedDrawings.every((d) => d.showMidline !== false);
+  const allArrowEnd =
+    supportsArrowEnd && resolvedSelectedDrawings.every((d) => d.arrowEnd !== false);
+  const allLocked =
+    resolvedSelectedDrawings.length > 0 &&
+    resolvedSelectedDrawings.every((d) => Boolean(d.locked));
 
   const cycleStrokeWidth = () => {
     if (!onUpdateSelectedDrawing) return;
@@ -639,12 +726,14 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       if (prev === group.id) return null;
       if (anchorEl && dockRef.current) {
         const dockRect = dockRef.current.getBoundingClientRect();
+        const dockOffsetTop = dockRef.current.offsetTop;
         const btnRect = anchorEl.getBoundingClientRect();
         const itemCount = getGroupTools(group).length;
         const estimatedHeight = Math.min(384, itemCount * 32 + group.sections.length * 26 + 24);
         const relTop = btnRect.top - dockRect.top;
-        const maxTop = Math.max(6, dockRect.height - estimatedHeight - 8);
-        setFlyoutTop(Math.max(6, Math.min(maxTop, relTop)));
+        const minTop = dockOffsetTop + 6;
+        const maxTop = Math.max(minTop, dockOffsetTop + dockRect.height - estimatedHeight - 8);
+        setFlyoutTop(Math.max(minTop, Math.min(maxTop, dockOffsetTop + relTop)));
       }
       return group.id;
     });
@@ -653,6 +742,11 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   const activeFlyoutGroup = openFlyoutGroup
     ? TOOL_GROUPS.find((g) => g.id === openFlyoutGroup && getGroupTools(g).length > 1) ?? null
     : null;
+
+  const sideDrawerOpen = Boolean(isOpen && (activeFlyoutGroup || objectManagerOpen || defaultPaletteOpen));
+  useEffect(() => {
+    onSideDrawerOpenChange?.(sideDrawerOpen);
+  }, [sideDrawerOpen, onSideDrawerOpenChange]);
 
   const renderToolbarItems = (vertical: boolean) => (
     <>
@@ -947,7 +1041,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         ref={dockRef}
         data-slot="aurora-drawing-dock"
         aria-hidden={!isOpen || undefined}
-        className="pointer-events-none hidden sm:flex sm:absolute sm:inset-y-0 sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
+        className="pointer-events-none hidden sm:flex sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-0 sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
       >
         <AnimatePresence initial={false}>
           {isOpen && (
@@ -959,7 +1053,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               animate={{ opacity: 1, x: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
               transition={slideTransition}
-              className="pointer-events-auto relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl border border-border-strong/75 bg-card/82 dark:bg-popover/76 backdrop-blur-md backdrop-saturate-150 shadow-sm py-1.5"
+              className={cn(
+                "pointer-events-auto relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl py-1.5",
+                FROSTED_COCKPIT_ISLAND,
+              )}
             >
               <div
                 aria-hidden
@@ -1001,7 +1098,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   size="sm"
                   orientation="vertical"
                   aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
-                  className="rounded-2xl [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]"
+                  className={cn(
+                    "rounded-2xl [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]",
+                    FROSTED_COCKPIT_ISLAND,
+                  )}
                 >
                   <Toolbar.Button
                     label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
@@ -1068,9 +1168,8 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   aria-label={isVi ? "Hiện thanh công cụ vẽ ở cạnh trái (Alt+D)" : "Show left-edge drawing toolbar (Alt+D)"}
                   title={isVi ? "Hiện công cụ vẽ (Alt+D)" : "Show drawing tools (Alt+D)"}
                   className={cn(
-                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-1 rounded-r-2xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-popover/85 w-7 hover:w-8 pl-0.5 py-2.5 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
-                    FROSTED_POPOVER_SURFACE,
-                    "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-1 rounded-r-2xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-white/[0.08] w-7 hover:w-8 pl-0.5 py-2.5 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
+                    FROSTED_COCKPIT_ISLAND,
                     activeTool !== "cursor" && "text-primary border-primary/40",
                   )}
                 >
@@ -1128,14 +1227,17 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   : { opacity: 0, y: 8, scale: 0.96 }
             }
             transition={flyoutTransition}
-            style={isDesktop ? { top: `${flyoutTop}px` } : undefined}
+            style={
+              isDesktop
+                ? { top: `max(calc(var(--desk-chart-top-inset, 0px) + 6px), ${flyoutTop}px)` }
+                : undefined
+            }
             className={cn(
-              "pointer-events-auto absolute z-[18] flex w-56 max-h-[min(24rem,calc(100%-1rem))] origin-left flex-col gap-0.5 overflow-y-auto scrollbar-none rounded-2xl p-1.5 text-xs",
+              "pointer-events-auto absolute z-[26] flex w-56 max-h-[min(24rem,calc(100%-var(--desk-chart-top-inset,0px)-1rem))] origin-left flex-col gap-0.5 overflow-y-auto scrollbar-none rounded-2xl p-1.5 text-xs",
               isDesktop
                 ? "left-[50px]"
                 : "bottom-[76px] left-1/2 -translate-x-1/2 origin-bottom",
-              FROSTED_POPOVER_SURFACE,
-              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              FROSTED_CHART_HUD_CARD,
             )}
           >
             <span
@@ -1223,12 +1325,11 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           data-testid="drawing-default-color-popover"
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "pointer-events-auto absolute z-[16] flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
+            "pointer-events-auto absolute z-[26] flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
             isDesktop
-              ? "left-[52px] top-1/2 -translate-y-1/2"
+              ? "left-[52px] top-[max(calc(var(--desk-chart-top-inset,0px)+0.5rem),50%)] -translate-y-1/2"
               : "bottom-[76px] left-1/2 -translate-x-1/2",
-            FROSTED_POPOVER_SURFACE,
-            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+            FROSTED_COCKPIT_ISLAND,
           )}
         >
           <span
@@ -1292,14 +1393,15 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         <DrawingObjectManagerPopover
           drawings={allDrawings}
           selectedDrawingId={selectedDrawingId}
+          selectedDrawingIds={resolvedSelectedIds}
           decimals={decimals}
           isDark={isDark}
           isVi={isVi}
           isDesktop={isDesktop}
           onClose={() => setObjectManagerOpen(false)}
-          onSelectDrawing={(id) => {
-            onSelectDrawingFromManager(id);
-            setObjectManagerOpen(false);
+          onSelectDrawing={(id, toggle) => {
+            onSelectDrawingFromManager(id, toggle);
+            if (!toggle) setObjectManagerOpen(false);
           }}
           onUpdateDrawing={onUpdateDrawingById}
           onReorderDrawing={onReorderDrawing}
@@ -1309,7 +1411,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         />
       )}
 
-      {selectedDrawingId && (
+      {hasSelection && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
@@ -1321,15 +1423,28 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           data-slot="aurora-drawing-quickbar"
           className={cn(
             "pointer-events-auto flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-[11px] font-mono",
-            FROSTED_TOOLTIP_SURFACE,
-            "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+            FROSTED_COCKPIT_ISLAND,
           )}
         >
-          <span className={selectedDrawing ? "sr-only" : "px-1.5 text-muted-foreground whitespace-nowrap"}>
-            {isVi ? "Đã chọn hình vẽ" : "Drawing selected"}
+          <span className={primarySelectedDrawing ? "sr-only" : "px-1.5 text-muted-foreground whitespace-nowrap"}>
+            {isMultiSelect
+              ? (isVi ? `Đã chọn ${resolvedSelectedDrawings.length} hình vẽ` : `${resolvedSelectedDrawings.length} drawings selected`)
+              : (isVi ? "Đã chọn hình vẽ" : "Drawing selected")}
           </span>
 
-          {selectedDrawing && onUpdateSelectedDrawing && (
+          {isMultiSelect && (
+            <>
+              <span
+                data-testid="drawing-multi-count"
+                className="px-1.5 text-[10.5px] font-semibold text-primary whitespace-nowrap tabular-nums"
+              >
+                {isVi ? `${resolvedSelectedDrawings.length} đã chọn` : `${resolvedSelectedDrawings.length} selected`}
+              </span>
+              <div className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
+            </>
+          )}
+
+          {primarySelectedDrawing && onUpdateSelectedDrawing && (
             <>
               {supportsStyle && (
                 <>
@@ -1349,7 +1464,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 
                   <div className="hidden md:flex shrink-0 items-center gap-1 px-1" role="group" aria-label={isVi ? "Màu hình vẽ" : "Drawing color"}>
                     {colorPresets.map((preset) => {
-                      const active = currentColor.toLowerCase() === preset.toLowerCase();
+                      const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
                       return (
                         <button
                           key={preset}
@@ -1378,7 +1493,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     aria-label={isVi ? "Đổi độ dày nét" : "Cycle stroke width"}
                     className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-[10.5px] tabular-nums text-foreground"
                   >
-                    {Math.round(currentWidth)}px
+                    {hasUniformWidth ? `${Math.round(currentWidth)}px` : "~px"}
                   </Button>
 
                   <Button
@@ -1398,12 +1513,12 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               {supportsExtendLeft && (
                 <Button
                   type="button"
-                  variant={selectedDrawing.extendLeft ? "secondary" : "ghost"}
+                  variant={allExtendLeft ? "secondary" : "ghost"}
                   size="xs"
                   onClick={() =>
-                    onUpdateSelectedDrawing({ extendLeft: !selectedDrawing.extendLeft })
+                    onUpdateSelectedDrawing({ extendLeft: !allExtendLeft })
                   }
-                  aria-pressed={Boolean(selectedDrawing.extendLeft)}
+                  aria-pressed={allExtendLeft}
                   title={isVi ? "Kéo dài sang trái" : "Extend left"}
                   aria-label={isVi ? "Kéo dài sang trái" : "Extend left"}
                   className="h-6 w-6 shrink-0 rounded-lg p-0"
@@ -1415,50 +1530,49 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               {supportsExtendRight && (
                 <Button
                   type="button"
-                  variant={selectedDrawing.extendRight ? "secondary" : "ghost"}
+                  variant={allExtendRight ? "secondary" : "ghost"}
                   size="xs"
                   onClick={() =>
-                    onUpdateSelectedDrawing({ extendRight: !selectedDrawing.extendRight })
+                    onUpdateSelectedDrawing({ extendRight: !allExtendRight })
                   }
-                  aria-pressed={Boolean(selectedDrawing.extendRight)}
+                  aria-pressed={allExtendRight}
                   title={isVi ? "Kéo dài sang phải" : "Extend right"}
                   aria-label={isVi ? "Kéo dài sang phải" : "Extend right"}
-                  className="h-6 shrink-0 gap-1 rounded-lg px-1.5 lg:px-2 text-[10.5px]"
+                  className="h-6 w-6 shrink-0 rounded-lg p-0"
                 >
                   <ArrowRightToLineIcon className="size-3.5" aria-hidden="true" />
-                  <span className="hidden lg:inline">{isVi ? "Kéo dài" : "Extend"}</span>
                 </Button>
               )}
 
               {supportsMidline && (
                 <Button
                   type="button"
-                  variant={selectedDrawing.showMidline !== false ? "secondary" : "ghost"}
+                  variant={allMidline ? "secondary" : "ghost"}
                   size="xs"
                   onClick={() =>
                     onUpdateSelectedDrawing({
-                      showMidline: selectedDrawing.showMidline === false,
+                      showMidline: !allMidline,
                     })
                   }
-                  aria-pressed={selectedDrawing.showMidline !== false}
+                  aria-pressed={allMidline}
                   title={isVi ? "Bật/tắt đường trung bình 50%" : "Toggle 50% midline"}
                   className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-[10.5px] whitespace-nowrap"
                 >
-                  {selectedDrawing.type === "fvg_box" ? "CE 50%" : "50%"}
+                  {resolvedSelectedDrawings.every((d) => d.type === "fvg_box") ? "CE 50%" : "50%"}
                 </Button>
               )}
 
               {supportsArrowEnd && (
                 <Button
                   type="button"
-                  variant={selectedDrawing.arrowEnd !== false ? "secondary" : "ghost"}
+                  variant={allArrowEnd ? "secondary" : "ghost"}
                   size="xs"
                   onClick={() =>
                     onUpdateSelectedDrawing({
-                      arrowEnd: selectedDrawing.arrowEnd === false,
+                      arrowEnd: !allArrowEnd,
                     })
                   }
-                  aria-pressed={selectedDrawing.arrowEnd !== false}
+                  aria-pressed={allArrowEnd}
                   title={isVi ? "Đầu mũi tên" : "Arrowhead"}
                   className="h-6 w-6 shrink-0 rounded-lg p-0 text-[10.5px]"
                 >
@@ -1466,66 +1580,70 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 </Button>
               )}
 
-              <Button
-                type="button"
-                variant={propertiesOpen ? "secondary" : "ghost"}
-                size="xs"
-                onClick={() => setPropertiesOpen((v) => !v)}
-                aria-expanded={propertiesOpen}
-                title={isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
-                aria-label={isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
-                className="h-6 w-6 shrink-0 rounded-lg p-0"
-              >
-                <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
-              </Button>
-
-              {editingLabel ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    commitLabel();
-                  }}
-                  className="flex shrink-0 items-center gap-1"
-                >
-                  <Input
-                    value={labelDraft}
-                    onChange={(e) => setLabelDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      e.stopPropagation();
-                      if (e.key === "Escape") {
-                        setEditingLabel(false);
-                        setLabelDraft(selectedDrawing.label ?? "");
-                      }
-                    }}
-                    placeholder={isVi ? "Nhãn..." : "Label..."}
-                    autoFocus
-                    className="h-6 w-24 rounded-lg px-1.5 py-0 text-[10.5px] font-mono"
-                  />
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="xs"
-                    aria-label={isVi ? "Lưu nhãn" : "Save label"}
-                    className="h-6 w-6 shrink-0 rounded-lg p-0"
-                  >
-                    <CheckIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                </form>
-              ) : (
+              {supportsPropertiesPopover && (
                 <Button
                   type="button"
-                  variant={selectedDrawing.label ? "secondary" : "ghost"}
+                  variant={propertiesOpen ? "secondary" : "ghost"}
                   size="xs"
-                  onClick={() => {
-                    setLabelDraft(selectedDrawing.label ?? "");
-                    setEditingLabel(true);
-                  }}
-                  title={isVi ? "Sửa nhãn chữ" : "Edit label"}
-                  aria-label={isVi ? "Sửa nhãn chữ" : "Edit label"}
+                  onClick={() => setPropertiesOpen((v) => !v)}
+                  aria-expanded={propertiesOpen}
+                  title={isMultiSelect ? (isVi ? "Thuộc tính chung" : "Common Properties") : (isVi ? "Thông số & Tọa độ" : "Coordinates & Style")}
+                  aria-label={isMultiSelect ? (isVi ? "Thuộc tính chung" : "Common Properties") : (isVi ? "Thông số & Tọa độ" : "Coordinates & Style")}
                   className="h-6 w-6 shrink-0 rounded-lg p-0"
                 >
-                  <TagIcon className="size-3.5" aria-hidden="true" />
+                  <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
                 </Button>
+              )}
+
+              {!isMultiSelect && (
+                editingLabel ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      commitLabel();
+                    }}
+                    className="flex shrink-0 items-center gap-1"
+                  >
+                    <Input
+                      value={labelDraft}
+                      onChange={(e) => setLabelDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        e.stopPropagation();
+                        if (e.key === "Escape") {
+                          setEditingLabel(false);
+                          setLabelDraft(primarySelectedDrawing.label ?? "");
+                        }
+                      }}
+                      placeholder={isVi ? "Nhãn..." : "Label..."}
+                      autoFocus
+                      className="h-6 w-24 rounded-lg px-1.5 py-0 text-[10.5px] font-mono"
+                    />
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      size="xs"
+                      aria-label={isVi ? "Lưu nhãn" : "Save label"}
+                      className="h-6 w-6 shrink-0 rounded-lg p-0"
+                    >
+                      <CheckIcon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  </form>
+                ) : (
+                  <Button
+                    type="button"
+                    variant={primarySelectedDrawing.label ? "secondary" : "ghost"}
+                    size="xs"
+                    onClick={() => {
+                      setLabelDraft(primarySelectedDrawing.label ?? "");
+                      setEditingLabel(true);
+                    }}
+                    title={isVi ? "Sửa nhãn chữ" : "Edit label"}
+                    aria-label={isVi ? "Sửa nhãn chữ" : "Edit label"}
+                    className="h-6 w-6 shrink-0 rounded-lg p-0"
+                  >
+                    <TagIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                )
               )}
 
               <div className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
@@ -1544,19 +1662,33 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 </Button>
               )}
 
+              {isMultiSelect && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onUpdateSelectedDrawing({ visible: false })}
+                  title={isVi ? "Ẩn các hình đã chọn" : "Hide selected drawings"}
+                  aria-label={isVi ? "Ẩn các hình đã chọn" : "Hide selected drawings"}
+                  className="h-6 w-6 shrink-0 rounded-lg p-0"
+                >
+                  <EyeOffIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              )}
+
               <Button
                 type="button"
-                variant={selectedDrawing.locked ? "secondary" : "ghost"}
+                variant={allLocked ? "secondary" : "ghost"}
                 size="xs"
                 onClick={() =>
-                  onUpdateSelectedDrawing({ locked: !selectedDrawing.locked })
+                  onUpdateSelectedDrawing({ locked: !allLocked })
                 }
-                aria-pressed={Boolean(selectedDrawing.locked)}
-                title={selectedDrawing.locked ? (isVi ? "Mở khóa" : "Unlock") : (isVi ? "Khóa vị trí" : "Lock position")}
-                aria-label={selectedDrawing.locked ? (isVi ? "Mở khóa hình vẽ" : "Unlock drawing") : (isVi ? "Khóa hình vẽ" : "Lock drawing")}
-                className={cn("h-6 w-6 shrink-0 rounded-lg p-0", selectedDrawing.locked && "text-warn")}
+                aria-pressed={allLocked}
+                title={allLocked ? (isVi ? "Mở khóa" : "Unlock") : (isVi ? "Khóa vị trí" : "Lock position")}
+                aria-label={allLocked ? (isVi ? "Mở khóa hình vẽ" : "Unlock drawing") : (isVi ? "Khóa hình vẽ" : "Lock drawing")}
+                className={cn("h-6 w-6 shrink-0 rounded-lg p-0", allLocked && "text-warn")}
               >
-                {selectedDrawing.locked ? (
+                {allLocked ? (
                   <LockIcon className="size-3.5" aria-hidden="true" />
                 ) : (
                   <UnlockIcon className="size-3.5" aria-hidden="true" />
@@ -1579,18 +1711,17 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           </Button>
         </div>
 
-        {quickColorOpen && selectedDrawing && supportsStyle && onUpdateSelectedDrawing && (
+        {quickColorOpen && primarySelectedDrawing && supportsStyle && onUpdateSelectedDrawing && (
           <div
             className={cn(
               "pointer-events-auto md:hidden flex items-center gap-1.5 rounded-xl px-2.5 py-1.5",
-              FROSTED_TOOLTIP_SURFACE,
-              "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              FROSTED_COCKPIT_ISLAND,
             )}
             role="group"
             aria-label={isVi ? "Chọn màu hình vẽ" : "Pick drawing color"}
           >
             {colorPresets.map((preset) => {
-              const active = currentColor.toLowerCase() === preset.toLowerCase();
+              const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
               return (
                 <button
                   key={preset}
@@ -1614,17 +1745,20 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         </div>
       )}
 
-      {selectedDrawingId && selectedDrawing && propertiesOpen && onUpdateSelectedDrawing && (
+      {hasSelection && primarySelectedDrawing && propertiesOpen && onUpdateSelectedDrawing && (
         <DrawingPropertiesPopover
-          drawing={selectedDrawing}
+          drawing={primarySelectedDrawing}
+          selectedDrawings={resolvedSelectedDrawings}
           decimals={decimals}
           isVi={isVi}
           isOpenToolbar={isOpen}
           onUpdate={onUpdateSelectedDrawing}
           onReorder={
-            onReorderDrawing
-              ? (dir) => onReorderDrawing(selectedDrawing.id, dir)
-              : undefined
+            isMultiSelect && onReorderSelectedDrawings
+              ? onReorderSelectedDrawings
+              : onReorderDrawing
+                ? (dir) => onReorderDrawing(primarySelectedDrawing.id, dir)
+                : undefined
           }
           onClose={() => setPropertiesOpen(false)}
         />
@@ -1650,7 +1784,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   size="sm"
                   orientation="horizontal"
                   aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-                  className="max-w-full flex-nowrap overflow-x-auto scrollbar-none rounded-xl bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-sm [--toolbar-item:2rem] [--toolbar-icon:1rem] [--toolbar-radius:0.5rem] [--toolbar-pad:0.25rem]"
+                  className={cn(
+                    "max-w-full flex-nowrap overflow-x-auto scrollbar-none rounded-xl [--toolbar-item:2rem] [--toolbar-icon:1rem] [--toolbar-radius:0.5rem] [--toolbar-pad:0.25rem]",
+                    FROSTED_COCKPIT_ISLAND,
+                  )}
                 >
                   {renderToolbarItems(false)}
                 </Toolbar>

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_CHART_HUD_CARD, FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { toUnixSeconds, groupItemsByDateAndTime } from "@auroragl/core";
 import { isMatchingCapturedPointer } from "@auroragl/core";
 import { colorToRgba } from "@auroragl/core";
@@ -100,6 +100,7 @@ export function AuroraChartOverlays({
     updatePriceScale,
     isManualYScale,
     isAwayFromLive,
+    selectedDrawingIds,
     setSelectedDrawingId,
     setActiveTool,
     announceStatus,
@@ -118,8 +119,11 @@ export function AuroraChartOverlays({
     handleUndoDrawing,
     handleRedoDrawing,
     handleUpdateDrawing,
+    handleUpdateDrawings,
     handleCloneDrawing,
     handleReorderDrawing,
+    handleReorderSelectedDrawings,
+    handleDeleteSelectedDrawing,
     handleToggleHideAllDrawings,
     handleClearDrawings,
   } = actions;
@@ -141,7 +145,7 @@ export function AuroraChartOverlays({
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className={cn(
-          "pointer-events-none absolute left-2 top-1 right-[54px] sm:right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+4px)] right-[54px] sm:right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           enableDrawingTools && drawingToolbarOpen && "sm:left-[54px]",
         )}
         style={{ color: theme.text }}
@@ -149,11 +153,10 @@ export function AuroraChartOverlays({
         <div
           ref={ohlcPillRef}
           className={cn(
-            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded px-1.5 py-0.5",
-            theme.isDark && "backdrop-blur-[2px]",
+            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-border/50 dark:border-white/[0.08] px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
           )}
           style={{
-            backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.9 : 0.96),
+            backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.42 : 0.72),
             color: theme.text,
           }}
         >
@@ -362,7 +365,7 @@ export function AuroraChartOverlays({
                 top: Math.max(82, hoveredMarkInfo.y - 12),
               }}
             >
-              <div className={cn("flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl px-3 py-2.5 text-xs", FROSTED_TOOLTIP_SURFACE)}>
+              <div className={cn("flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl px-3 py-2.5 text-xs", FROSTED_CHART_HUD_CARD)}>
                 {newsItems.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -478,8 +481,12 @@ export function AuroraChartOverlays({
             isVi={isVi}
             onReplayFromTime={onReplayFromTime}
             handleUpdateDrawing={handleUpdateDrawing}
+            handleUpdateDrawings={handleUpdateDrawings}
             handleCloneDrawing={handleCloneDrawing}
             handleReorderDrawing={handleReorderDrawing}
+            handleReorderSelectedDrawings={handleReorderSelectedDrawings}
+            handleDeleteSelectedDrawing={handleDeleteSelectedDrawing}
+            selectedDrawingIds={selectedDrawingIds}
             handleToggleHideAllDrawings={handleToggleHideAllDrawings}
             setSelectedDrawingId={setSelectedDrawingId}
             commitDrawings={commitDrawings}
@@ -535,13 +542,12 @@ export function AuroraChartOverlays({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-micro leading-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-lg border border-border/55 dark:border-white/[0.09] px-2 py-0.5 font-mono text-micro leading-none backdrop-blur-md backdrop-saturate-150 transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
                   enableDrawingTools && drawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-12.5rem)]",
-                  theme.isDark && "backdrop-blur-[2px]",
                   floatBottomCls,
                 )}
                 style={{
-                  backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.78 : 0.94),
+                  backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.42 : 0.74),
                   color: theme.textMuted,
                 }}
               >
@@ -582,13 +588,11 @@ export function AuroraChartOverlays({
                 {hasDynamicChip ? (
                   <div
                     className={cn(
-                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-micro leading-none shadow-xs",
-                      theme.isDark && "backdrop-blur-md",
+                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 font-mono text-micro leading-none",
+                      FROSTED_COCKPIT_ISLAND,
                       dynamicChipBottomCls,
                     )}
                     style={{
-                      backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.85 : 0.95),
-                      borderColor: theme.border,
                       color: theme.textMuted,
                     }}
                   >

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
-import { FROSTED_POPOVER_SURFACE } from "@/components/panelui/frosted-surface";
+import { FROSTED_CHART_HUD_CARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import {
   resolveDrawingDisplayColor,
@@ -60,12 +60,13 @@ function formatDrawingSummary(d: ChartDrawing, isVi: boolean, decimals: number):
 export interface DrawingObjectManagerPopoverProps {
   drawings: ChartDrawing[];
   selectedDrawingId: string | null;
+  selectedDrawingIds?: string[];
   decimals: number;
   isDark: boolean;
   isVi: boolean;
   isDesktop: boolean;
   onClose: () => void;
-  onSelectDrawing: (id: string) => void;
+  onSelectDrawing: (id: string, toggle?: boolean) => void;
   onUpdateDrawing: (id: string, patch: Partial<ChartDrawing>) => void;
   onReorderDrawing?: (id: string, dir: "front" | "back") => void;
   onDeleteDrawing: (id: string) => void;
@@ -76,6 +77,7 @@ export interface DrawingObjectManagerPopoverProps {
 export function DrawingObjectManagerPopover({
   drawings,
   selectedDrawingId,
+  selectedDrawingIds,
   decimals,
   isDark,
   isVi,
@@ -93,6 +95,13 @@ export function DrawingObjectManagerPopover({
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
 
   const reversed = [...drawings].reverse();
+  const selectedSet = new Set(
+    selectedDrawingIds && selectedDrawingIds.length > 0
+      ? selectedDrawingIds
+      : selectedDrawingId
+        ? [selectedDrawingId]
+        : [],
+  );
 
   return (
     <div
@@ -100,10 +109,11 @@ export function DrawingObjectManagerPopover({
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto absolute z-[17] flex w-72 max-h-[min(22rem,calc(100%-3rem))] flex-col gap-1.5 rounded-2xl p-2.5 text-[11px] font-mono",
-        isDesktop ? "left-[52px] top-10" : "bottom-[76px] left-1/2 -translate-x-1/2",
-        FROSTED_POPOVER_SURFACE,
-        "bg-card/95 dark:bg-popover/95 backdrop-blur-none shadow-none",
+        "pointer-events-auto absolute z-[26] flex w-72 max-h-[min(22rem,calc(100%-var(--desk-chart-top-inset,0px)-3rem))] flex-col gap-1.5 rounded-2xl p-2.5 text-[11px] font-mono",
+        isDesktop
+          ? "left-[52px] top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)]"
+          : "bottom-[76px] left-1/2 -translate-x-1/2",
+        FROSTED_CHART_HUD_CARD,
       )}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1.5">
@@ -199,7 +209,7 @@ export function DrawingObjectManagerPopover({
         <div className="flex flex-col gap-0.5 overflow-y-auto pr-0.5">
           {reversed.map((d) => {
             const swatch = resolveDrawingDisplayColor(d.color, d.type, isDark);
-            const isSelected = d.id === selectedDrawingId;
+            const isSelected = selectedSet.has(d.id);
             const isHidden = d.visible === false;
             return (
               <div
@@ -214,7 +224,7 @@ export function DrawingObjectManagerPopover({
               >
                 <button
                   type="button"
-                  onClick={() => onSelectDrawing(d.id)}
+                  onClick={(e) => onSelectDrawing(d.id, e.ctrlKey || e.metaKey)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer"
                 >
                   <span
@@ -291,6 +301,7 @@ export function DrawingObjectManagerPopover({
 
 export interface DrawingPropertiesPopoverProps {
   drawing: ChartDrawing;
+  selectedDrawings?: ChartDrawing[];
   decimals: number;
   isVi: boolean;
   isOpenToolbar: boolean;
@@ -308,6 +319,7 @@ const FONT_SIZE_OPTIONS: Array<{ id: DrawingFontSize; label: string }> = [
 
 export function DrawingPropertiesPopover({
   drawing,
+  selectedDrawings,
   decimals,
   isVi,
   isOpenToolbar,
@@ -315,6 +327,8 @@ export function DrawingPropertiesPopover({
   onReorder,
   onClose,
 }: DrawingPropertiesPopoverProps) {
+  const activeList = selectedDrawings && selectedDrawings.length > 0 ? selectedDrawings : [drawing];
+  const isMulti = activeList.length > 1;
   const [p1Str, setP1Str] = useState(() => drawing.p1.toFixed(decimals));
   const [p2Str, setP2Str] = useState(() => (drawing.p2 != null ? drawing.p2.toFixed(decimals) : ""));
   const [p3Str, setP3Str] = useState(() => (drawing.p3 != null ? drawing.p3.toFixed(decimals) : ""));
@@ -333,12 +347,15 @@ export function DrawingPropertiesPopover({
     setTpStr(drawing.targetPrice != null ? drawing.targetPrice.toFixed(decimals) : "");
   }, [drawing.id, drawing.p1, drawing.p2, drawing.p3, drawing.stopPrice, drawing.targetPrice, decimals]);
 
-  const isPosition = drawing.type === "position_long" || drawing.type === "position_short";
-  const supportsFill =
-    drawing.type === "fvg_box" ||
-    drawing.type === "rect" ||
-    drawing.type === "fib_retracement" ||
-    drawing.type === "channel";
+  const isPosition = !isMulti && (drawing.type === "position_long" || drawing.type === "position_short");
+  const supportsFill = activeList.every(
+    (d) =>
+      d.type === "fvg_box" ||
+      d.type === "rect" ||
+      d.type === "fib_retracement" ||
+      d.type === "channel",
+  );
+  const isAllText = activeList.every((d) => d.type === "text");
   const hasP2Price =
     drawing.p2 != null &&
     drawing.type !== "horizontal" &&
@@ -390,13 +407,18 @@ export function DrawingPropertiesPopover({
       className={cn(
         "pointer-events-auto absolute left-1/2 top-[4.5rem] z-[16] -translate-x-1/2 flex w-64 flex-col gap-2 rounded-2xl p-2.5 text-[10px] font-mono",
         isOpenToolbar && "sm:left-[calc(50%+23px)]",
-        FROSTED_POPOVER_SURFACE,
-        "bg-card/95 dark:bg-popover/95 backdrop-blur-none shadow-none",
+        FROSTED_CHART_HUD_CARD,
       )}
     >
       <div className="flex items-center justify-between border-b border-border/60 pb-1">
         <span className="font-semibold text-foreground">
-          {isVi ? "Thông số & Tọa độ" : "Coordinates & Style"}
+          {isMulti
+            ? isVi
+              ? `Thuộc tính chung (${activeList.length})`
+              : `Common Properties (${activeList.length})`
+            : isVi
+              ? "Thông số & Tọa độ"
+              : "Coordinates & Style"}
         </span>
         <Button
           type="button"
@@ -410,7 +432,7 @@ export function DrawingPropertiesPopover({
         </Button>
       </div>
 
-      {drawing.type !== "vertical" && drawing.type !== "path" && drawing.type !== "brush" && (
+      {!isMulti && drawing.type !== "vertical" && drawing.type !== "path" && drawing.type !== "brush" && (
         <form onSubmit={commitCoords} className="flex flex-col gap-1.5">
           <div className="grid grid-cols-2 gap-1.5">
             <label className="flex flex-col gap-0.5 text-muted-foreground">
@@ -517,7 +539,7 @@ export function DrawingPropertiesPopover({
         </div>
       )}
 
-      {drawing.type === "text" && (
+      {isAllText && (
         <div className="flex items-center justify-between gap-1 border-t border-border/50 pt-1.5">
           <div className="flex items-center gap-1">
             <span className="text-muted-foreground">{isVi ? "Cỡ chữ" : "Size"}</span>
@@ -536,9 +558,9 @@ export function DrawingPropertiesPopover({
           </div>
           <Button
             type="button"
-            variant={drawing.showBg !== false ? "secondary" : "ghost"}
+            variant={activeList.every((d) => d.showBg !== false) ? "secondary" : "ghost"}
             size="xs"
-            onClick={() => onUpdate({ showBg: drawing.showBg === false })}
+            onClick={() => onUpdate({ showBg: !activeList.every((d) => d.showBg !== false) })}
             className="h-5 px-1.5 text-[10px]"
           >
             {isVi ? "Nền hộp" : "Box BG"}

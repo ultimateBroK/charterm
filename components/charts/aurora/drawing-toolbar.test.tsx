@@ -8,6 +8,7 @@ import {
   DrawingObjectManagerPopover,
   DrawingPropertiesPopover,
 } from "./drawing-inspector-popovers";
+import { AuroraChartContextMenu } from "./aurora-chart-context-menu";
 import { buildCleanBoxes } from "@/lib/desk/chart-cleaner";
 import { DEFAULT_INDICATORS } from "@/lib/desk/indicator-profiles";
 
@@ -128,7 +129,8 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(html).toContain("Hide all drawings (Alt+H)");
     expect(html).toContain("Redo (Ctrl+Shift+Z)");
     expect(html).toContain("CE 50%");
-    expect(html).toContain("Extend");
+    expect(html).toContain('aria-label="Extend right"');
+    expect(html).not.toContain(">Extend<");
     expect(html).toContain("2px");
     expect(html).toContain("Clone drawing (Ctrl+D)");
     expect(html).toContain("Lock drawing");
@@ -171,7 +173,9 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(canvasSrc).toContain("sm:left-[54px]");
     expect(src).toContain("hud-glass-sheen");
     expect(src).toContain("w-[46px]");
-    expect(src).toContain("sm:absolute sm:inset-y-0 sm:left-0");
+    expect(src).toContain(
+      "sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-0 sm:left-0",
+    );
     expect(src).toContain("rounded-2xl");
 
     const stateSrc = readFileSync(
@@ -338,5 +342,184 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(propsHtml).toContain("TP");
     expect(propsHtml).toContain("1:2");
     expect(propsHtml).toContain("2650.00");
+  });
+
+  it("renders multi-selection quickbar, batch properties popover, object tree highlights, and context menu actions", () => {
+    const fvg1 = {
+      id: "f1",
+      type: "fvg_box" as const,
+      t1: 1000,
+      p1: 150,
+      t2: 1200,
+      p2: 130,
+      lineWidth: 2,
+      color: "#38bdf8",
+    };
+    const fvg2 = {
+      id: "f2",
+      type: "fvg_box" as const,
+      t1: 1100,
+      p1: 160,
+      t2: 1300,
+      p2: 140,
+      lineWidth: 3,
+      color: "#fbbf24",
+    };
+    const line1 = {
+      id: "t1",
+      type: "trendline" as const,
+      t1: 1000,
+      p1: 120,
+      t2: 1250,
+      p2: 170,
+      lineWidth: 2,
+    };
+
+    const homogeneousHtml = renderToString(
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="vi"
+        selectedDrawingId="f2"
+        selectedDrawing={fvg2}
+        selectedDrawingIds={["f1", "f2"]}
+        selectedDrawings={[fvg1, fvg2]}
+        onUpdateSelectedDrawing={() => {}}
+        onCloneSelected={() => {}}
+        onReorderSelectedDrawings={() => {}}
+      />,
+    );
+    expect(homogeneousHtml).toContain('data-testid="drawing-multi-count"');
+    expect(homogeneousHtml).toContain("2 đã chọn");
+    expect(homogeneousHtml).toContain("~px");
+    expect(homogeneousHtml).toContain("CE 50%");
+    expect(homogeneousHtml).toContain("Ẩn các hình đã chọn");
+    expect(homogeneousHtml).not.toContain("Sửa nhãn chữ");
+
+    const mixedHtml = renderToString(
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="en"
+        selectedDrawingId="t1"
+        selectedDrawing={line1}
+        selectedDrawingIds={["f1", "t1"]}
+        selectedDrawings={[fvg1, line1]}
+        onUpdateSelectedDrawing={() => {}}
+      />,
+    );
+    expect(mixedHtml).toContain("2 selected");
+    expect(mixedHtml).toContain("2px");
+    expect(mixedHtml).not.toContain("CE 50%");
+
+    const batchPropsHtml = renderToString(
+      <DrawingPropertiesPopover
+        drawing={fvg2}
+        selectedDrawings={[fvg1, fvg2]}
+        decimals={2}
+        isVi={true}
+        isOpenToolbar={true}
+        onUpdate={() => {}}
+        onReorder={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(batchPropsHtml).toContain("Thuộc tính chung (2)");
+    expect(batchPropsHtml).toContain("Độ mờ nền");
+    expect(batchPropsHtml).toContain("Thứ tự lớp");
+    expect(batchPropsHtml).not.toContain("P1");
+
+    const managerMultiHtml = renderToString(
+      <DrawingObjectManagerPopover
+        drawings={[fvg1, fvg2, line1]}
+        selectedDrawingId="f2"
+        selectedDrawingIds={["f1", "f2"]}
+        decimals={2}
+        isDark={true}
+        isVi={true}
+        isDesktop={true}
+        onClose={() => {}}
+        onSelectDrawing={() => {}}
+        onUpdateDrawing={() => {}}
+        onDeleteDrawing={() => {}}
+      />,
+    );
+    expect(managerMultiHtml.match(/bg-primary\/15/g)?.length).toBe(2);
+
+    const ctxHtml = renderToString(
+      <AuroraChartContextMenu
+        contextMenu={{
+          x: 120,
+          y: 120,
+          clientX: 120,
+          clientY: 120,
+          price: 150,
+          timeSec: 1100,
+          barIndex: 2,
+          drawingId: "f1",
+        }}
+        onClose={() => {}}
+        drawings={[fvg1, fvg2]}
+        selectedDrawingIds={["f1", "f2"]}
+        decimals={2}
+        isVi={true}
+        handleUpdateDrawing={() => {}}
+        handleUpdateDrawings={() => {}}
+        handleCloneDrawing={() => {}}
+        handleReorderDrawing={() => {}}
+        handleReorderSelectedDrawings={() => {}}
+        handleDeleteSelectedDrawing={() => {}}
+        handleToggleHideAllDrawings={() => {}}
+        setSelectedDrawingId={() => {}}
+        commitDrawings={() => {}}
+        setActiveTool={() => {}}
+        handleUndoDrawing={() => {}}
+        handleRedoDrawing={() => {}}
+        canUndo={false}
+        canRedo={false}
+        handleJumpToLive={() => {}}
+        handleResetScale={() => {}}
+        handleResetAutoYOnly={() => {}}
+        isManualYScale={false}
+        effectivePriceScale={{ mode: "normal", autoScale: true, invertScale: false }}
+        updatePriceScale={() => {}}
+        hoveredDrawingRef={{ current: null }}
+        handleCopySnapshot={async () => {}}
+        handleDownloadSnapshot={() => {}}
+        handleClearDrawings={() => {}}
+        announceStatus={() => {}}
+        scheduleHudDraw={() => {}}
+        dimensions={{ width: 800, height: 500 }}
+      />,
+    );
+    expect(ctxHtml).toContain("Nhân bản 2 hình vẽ");
+    expect(ctxHtml).toContain("Khóa 2 hình vẽ");
+    expect(ctxHtml).toContain("Đưa 2 hình lên trên cùng");
+    expect(ctxHtml).toContain("Ẩn 2 hình vẽ");
+    expect(ctxHtml).toContain("Xóa 2 hình vẽ");
+  });
+
+  it("elevates expanded drawing flyout/popovers in front of passive indicator legend without pushing legend sideways", () => {
+    const html = renderToString(
+      <AuroraDrawingToolbar
+        {...baseProps}
+        locale="vi"
+        isOpen={true}
+        defaultOpenGroup="lines"
+      />,
+    );
+    expect(html).toContain('data-testid="drawing-flyout-lines"');
+    expect(html).toContain("z-[26]");
+
+    const legendSrc = readFileSync(
+      join(process.cwd(), "components/desk/chart-indicator-legend.tsx"),
+      "utf8",
+    );
+    expect(legendSrc).toContain('hasElevatedOverlay ? "z-30" : "z-[15]"');
+
+    const canvasSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(canvasSrc).toContain('sm:left-[54px]');
+    expect(canvasSrc).not.toContain('sm:left-[284px]');
   });
 });

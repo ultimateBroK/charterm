@@ -78,11 +78,15 @@ export type AuroraChartContextMenuProps = {
   isVi: boolean;
   onReplayFromTime?: (timeSec: number, barIndex: number) => void;
   handleUpdateDrawing: (id: string, patch: Partial<ChartDrawing>, statusMsg?: string) => void;
-  handleCloneDrawing: (id: string) => void;
+  handleUpdateDrawings?: (ids: ReadonlyArray<string>, patch: Partial<ChartDrawing>, statusMsg?: string) => void;
+  handleCloneDrawing: (id?: string) => void;
   handleReorderDrawing: (id: string, direction: "front" | "back") => void;
+  handleReorderSelectedDrawings?: (direction: "front" | "back") => void;
+  handleDeleteSelectedDrawing?: () => void;
+  selectedDrawingIds?: string[];
   handleToggleHideAllDrawings: () => void;
   setSelectedDrawingId: (id: string | null) => void;
-  commitDrawings: (next: ChartDrawing[], msg: string, nextSelectedId?: string | null) => void;
+  commitDrawings: (next: ChartDrawing[], msg: string, nextSelectedId?: string | string[] | null) => void;
   setActiveTool: (tool: "horizontal" | "cursor") => void;
   handleUndoDrawing: () => void;
   handleRedoDrawing: () => void;
@@ -112,8 +116,12 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
     isVi,
     onReplayFromTime,
     handleUpdateDrawing,
+    handleUpdateDrawings,
     handleCloneDrawing,
     handleReorderDrawing,
+    handleReorderSelectedDrawings,
+    handleDeleteSelectedDrawing,
+    selectedDrawingIds,
     handleToggleHideAllDrawings,
     setSelectedDrawingId,
     commitDrawings,
@@ -222,6 +230,132 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
             onContextMenu={(e) => e.preventDefault()}
           >
             {(() => {
+              const multiIds =
+                selectedDrawingIds &&
+                selectedDrawingIds.length > 1 &&
+                (!contextMenu.drawingId || selectedDrawingIds.includes(contextMenu.drawingId))
+                  ? selectedDrawingIds
+                  : null;
+              if (multiIds) {
+                const multiSet = new Set(multiIds);
+                const multiDrawings = drawings.filter((d) => multiSet.has(d.id));
+                if (multiDrawings.length > 1) {
+                  const allLocked = multiDrawings.every((d) => Boolean(d.locked));
+                  const count = multiDrawings.length;
+                  return (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          handleCloneDrawing();
+                          onClose();
+                        }}
+                        className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <CopyIcon className="size-3.5 text-muted-foreground" />
+                          <span>{isVi ? `Nhân bản ${count} hình vẽ` : `Clone ${count} drawings`}</span>
+                        </span>
+                        <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">⌘D</kbd>
+                      </Button>
+                      {handleUpdateDrawings && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            handleUpdateDrawings(
+                              multiIds,
+                              { locked: !allLocked },
+                              !allLocked
+                                ? (isVi ? `Đã khóa ${count} hình vẽ` : `Locked ${count} drawings`)
+                                : (isVi ? `Đã mở khóa ${count} hình vẽ` : `Unlocked ${count} drawings`),
+                            );
+                            onClose();
+                          }}
+                          className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                        >
+                          {allLocked ? (
+                            <UnlockIcon className="size-3.5 text-warn" />
+                          ) : (
+                            <LockIcon className="size-3.5 text-muted-foreground" />
+                          )}
+                          <span>
+                            {allLocked
+                              ? (isVi ? `Mở khóa ${count} hình vẽ` : `Unlock ${count} drawings`)
+                              : (isVi ? `Khóa ${count} hình vẽ` : `Lock ${count} drawings`)}
+                          </span>
+                        </Button>
+                      )}
+                      {handleReorderSelectedDrawings && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              handleReorderSelectedDrawings("front");
+                              onClose();
+                            }}
+                            className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                          >
+                            <ArrowUpToLineIcon className="size-3.5 text-muted-foreground" />
+                            <span>{isVi ? `Đưa ${count} hình lên trên cùng` : `Bring ${count} to front`}</span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              handleReorderSelectedDrawings("back");
+                              onClose();
+                            }}
+                            className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                          >
+                            <ArrowDownToLineIcon className="size-3.5 text-muted-foreground" />
+                            <span>{isVi ? `Đưa ${count} hình xuống dưới cùng` : `Send ${count} to back`}</span>
+                          </Button>
+                        </>
+                      )}
+                      {handleUpdateDrawings && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            handleUpdateDrawings(multiIds, { visible: false });
+                            onClose();
+                          }}
+                          className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
+                        >
+                          <EyeOffIcon className="size-3.5 text-muted-foreground" />
+                          <span>{isVi ? `Ẩn ${count} hình vẽ` : `Hide ${count} drawings`}</span>
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (handleDeleteSelectedDrawing) {
+                            handleDeleteSelectedDrawing();
+                          } else {
+                            hoveredDrawingRef.current = null;
+                            commitDrawings(
+                              drawings.filter((d) => !multiSet.has(d.id)),
+                              isVi ? `Đã xóa ${count} hình vẽ` : `Deleted ${count} drawings`,
+                              [],
+                            );
+                          }
+                          onClose();
+                        }}
+                        className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2Icon className="size-3.5" />
+                        <span>{isVi ? `Xóa ${count} hình vẽ` : `Delete ${count} drawings`}</span>
+                      </Button>
+                      <div className="mx-1 my-1 h-px bg-border" role="separator" />
+                    </>
+                  );
+                }
+              }
+
               const ctxDrawing = contextMenu.drawingId
                 ? drawings.find((d) => d.id === contextMenu.drawingId) ?? null
                 : null;

@@ -74,6 +74,7 @@ export const AuroraChart = memo(function AuroraChart({
   hideFloatingDrawingTriggers = false,
   drawingToolbarOpen: propDrawingToolbarOpen,
   onDrawingToolbarOpenChange,
+  onDrawingSideDrawerOpenChange,
   activeDrawingTool: propActiveDrawingTool,
   onActiveDrawingToolChange,
   onDrawingCountChange,
@@ -139,6 +140,7 @@ export const AuroraChart = memo(function AuroraChart({
     hideFloatingDrawingTriggers,
     drawingToolbarOpen: propDrawingToolbarOpen,
     onDrawingToolbarOpenChange,
+    onDrawingSideDrawerOpenChange,
     activeDrawingTool: propActiveDrawingTool,
     onActiveDrawingToolChange,
     onDrawingCountChange,
@@ -191,6 +193,8 @@ export const AuroraChart = memo(function AuroraChart({
     handleDefaultDrawingColorChange,
     selectedDrawingId,
     selectedDrawing,
+    selectedDrawingIds,
+    selectedDrawings,
     autoEditLabelId,
     setAutoEditLabelId,
     setSelectedDrawingId,
@@ -245,18 +249,23 @@ export const AuroraChart = memo(function AuroraChart({
     onDefaultColorChange: handleDefaultDrawingColorChange,
     selectedDrawingId,
     selectedDrawing,
+    selectedDrawingIds,
+    selectedDrawings,
     allDrawings: drawings,
     autoEditLabelId,
     onClearAutoEditLabelId: handleClearAutoEditLabelId,
     onSelectDrawingFromManager: actions.handleSelectAndFocusDrawing,
     onUpdateDrawingById: (id, patch) => actions.handleUpdateDrawing(id, patch),
     onReorderDrawing: actions.handleReorderDrawing,
+    onReorderSelectedDrawings: actions.handleReorderSelectedDrawings,
     onDeleteDrawingById: (id) => {
       hoveredDrawingRef.current = null;
       actions.commitDrawings(
         drawings.filter((d) => d.id !== id),
         isVi ? "Đã xóa hình vẽ" : "Drawing deleted",
-        selectedDrawingId === id ? null : undefined,
+        selectedDrawingIds.includes(id)
+          ? selectedDrawingIds.filter((sid) => sid !== id)
+          : undefined,
       );
     },
     onExportDrawings: actions.handleExportDrawings,
@@ -267,6 +276,7 @@ export const AuroraChart = memo(function AuroraChart({
     drawingCount: drawings.length,
     statusMessage,
     hideFloatingTriggers: hideFloatingDrawingTriggers,
+    onSideDrawerOpenChange: onDrawingSideDrawerOpenChange,
   };
 
   return (
