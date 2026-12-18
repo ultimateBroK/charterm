@@ -126,10 +126,20 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
       if (cache.width !== priceScaleWidth) {
         cache.width = priceScaleWidth;
         overlay.style.width = `${priceScaleWidth}px`;
+        const pxVal = `${priceScaleWidth}px`;
+        const auroraRoot = overlay.closest<HTMLElement>("[data-aurora-root]");
+        auroraRoot?.style.setProperty("--aurora-price-scale-width", pxVal);
+        const canvasHost = overlay.closest<HTMLElement>('[data-slot="desk-chart-canvas"]');
+        canvasHost?.style.setProperty("--aurora-price-scale-width", pxVal);
       }
       if (cache.height !== totalPlotH) {
         cache.height = totalPlotH;
         overlay.style.height = `${totalPlotH}px`;
+      }
+      const timeScaleVal = `${timeScaleHeight}px`;
+      const auroraRootForTime = overlay.closest<HTMLElement>("[data-aurora-root]");
+      if (auroraRootForTime && auroraRootForTime.style.getPropertyValue("--aurora-time-scale-height") !== timeScaleVal) {
+        auroraRootForTime.style.setProperty("--aurora-time-scale-height", timeScaleVal);
       }
 
       const corner = cornerScaleRef.current;

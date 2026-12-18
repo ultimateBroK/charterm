@@ -145,7 +145,7 @@ export function AuroraChartOverlays({
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className={cn(
-          "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+4px)] right-[54px] sm:right-16 z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+4px)] right-[calc(var(--aurora-price-scale-width,64px)+6px)] z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           enableDrawingTools && drawingToolbarOpen && "sm:left-[54px]",
         )}
         style={{ color: theme.text }}
@@ -153,10 +153,12 @@ export function AuroraChartOverlays({
         <div
           ref={ohlcPillRef}
           className={cn(
-            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-border/50 dark:border-white/[0.08] px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-border-strong/75 px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
           )}
           style={{
-            backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.42 : 0.72),
+            backgroundColor: theme.isDark
+              ? colorToRgba(theme.background, 0.84)
+              : "rgba(243, 246, 250, 0.84)",
             color: theme.text,
           }}
         >
@@ -542,12 +544,14 @@ export function AuroraChartOverlays({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-lg border border-border/55 dark:border-white/[0.09] px-2 py-0.5 font-mono text-micro leading-none backdrop-blur-md backdrop-saturate-150 transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-lg border border-border-strong/75 px-2 py-0.5 font-mono text-micro leading-none backdrop-blur-md backdrop-saturate-150 transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
                   enableDrawingTools && drawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-12.5rem)]",
                   floatBottomCls,
                 )}
                 style={{
-                  backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.42 : 0.74),
+                  backgroundColor: theme.isDark
+                    ? colorToRgba(theme.background, 0.84)
+                    : "rgba(243, 246, 250, 0.84)",
                   color: theme.textMuted,
                 }}
               >
@@ -588,7 +592,7 @@ export function AuroraChartOverlays({
                 {hasDynamicChip ? (
                   <div
                     className={cn(
-                      "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 font-mono text-micro leading-none",
+                      "absolute right-[calc(var(--aurora-price-scale-width,66px)+6px)] z-[7] inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 font-mono text-micro leading-none",
                       FROSTED_COCKPIT_ISLAND,
                       dynamicChipBottomCls,
                     )}

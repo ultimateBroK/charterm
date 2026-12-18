@@ -392,13 +392,21 @@ export function useAuroraRenderLoop(
             h: topInset + 2,
           });
         }
-        // Tier 9: protect top-left OHLC HUD and bottom timeline rail
+        // Tier 9: protect top-left OHLC HUD, indicator legend strip, and bottom timeline rail
         reserveLabelRect({
           x: 4 + leftInset,
           y: topInset + 2,
-          w: Math.min(Math.round(plotWidth * 0.68), 490),
+          w: Math.min(Math.round(plotWidth * 0.72), 620),
           h: 24,
         });
+        if (topInset > 0) {
+          reserveLabelRect({
+            x: 4 + leftInset,
+            y: topInset + 28,
+            w: Math.min(Math.round(plotWidth * 0.48), 320),
+            h: 28,
+          });
+        }
         const hasMarksRail = Boolean(marks && marks.length > 0);
         if (hasMarksRail) {
           reserveLabelRect({ x: 0, y: Math.max(0, totalPlotH - 28), w: plotWidth, h: 28 });

@@ -1018,7 +1018,7 @@ export class GestureKinematicsController {
     if (!(topInset > 0)) {
       return base;
     }
-    const topContentClearancePx = topInset + 28;
+    const topContentClearancePx = topInset + 56;
     const plotH = Math.max(120, this.getPlotHeight());
     const minFraction = Math.min(0.4, topContentClearancePx / plotH);
     const minTopMargin =

@@ -507,6 +507,38 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(subText?.color).toBe("#334155");
   });
 
+  it("renderBoxes places live_halt HUD card below topInsetPx and reserves its label rect", () => {
+    const { ctx, texts } = createMockCtx();
+    const liveHaltBoxEn: BoxOverlay = {
+      id: "market-break-live-inset",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 5,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      label: "Market Closed (Weekend Break)",
+      reopenTimeStr: "2026-12-21 06:00 (UTC+7)",
+      locale: "en",
+    };
+
+    const insetViewport = {
+      ...baseViewport,
+      priceScale: { ...baseViewport.priceScale, topInsetPx: 49 },
+    };
+
+    renderBoxes(ctx, [liveHaltBoxEn], insetViewport, times, 474, "overlay", { isDark: false });
+    const titleText = texts.find((t) => t.text.includes("Market Closed (Weekend Break)"));
+    const subText = texts.find((t) => t.text.includes("Reopens: 2026-12-21 06:00 (UTC+7)"));
+    expect(titleText).toBeDefined();
+    expect(subText).toBeDefined();
+    // hudY = topInset(49) + 36 = 85 -> title baseline = hudY + 18 = 103, sub baseline = hudY + 35 = 120
+    expect(titleText!.y).toBeGreaterThanOrEqual(49 + 36 + 18);
+    expect(subText!.y).toBeGreaterThanOrEqual(49 + 36 + 35);
+  });
+
   it("renderBoxes renders riskReward position tool with R:R pill", () => {
     const { ctx, texts, fills } = createMockCtx();
     const rrBox: BoxOverlay[] = [

@@ -14,6 +14,7 @@ import {
   LABEL_PRIORITY,
   LABEL_RADIUS,
   measureFlatLabel,
+  reserveLabelRect,
   submitFlatLabel,
 } from "@auroragl/core/label-layer";
 import { colorToRgba } from "@auroragl/core/primitives";
@@ -174,16 +175,21 @@ export function renderSessionBox(
         const hudW = Math.max(220, Math.max(tw1, tw2) + 24);
         const hudH = 46;
 
+        const minHudX = topInset > 0 ? 54 : 12;
         const hudX = Math.round(
           Math.max(
-            12,
+            minHudX,
             Math.min(
               plotWidth - hudW - 16,
-              Math.max(xLiveStart + 16, 16),
+              Math.max(xLiveStart + 16, minHudX),
             ),
           ),
         );
-        const hudY = 16;
+        const preferredHudY = topInset > 0 ? topInset + 36 : 16;
+        const hudY = Math.round(
+          Math.min(Math.max(16, mainPlotHeight - hudH - 8), preferredHudY),
+        );
+        reserveLabelRect({ x: hudX, y: hudY, w: hudW, h: hudH });
 
         const isHolidayHalt = Boolean(b.sessionTag?.includes("Holiday"));
         const isDailyHalt = Boolean(b.sessionTag?.includes("Daily"));
@@ -283,18 +289,19 @@ export function renderSessionBox(
       const visRight = Math.min(plotWidth, xRight);
       const visW = visRight - visLeft;
       if (visW >= 2) {
+        const ribbonY = topInset > 0 ? topInset + 1 : 2;
         const strokeColor = b.borderColor || "rgba(148, 163, 184, 0.42)";
         const borderScale = 0.25 + 0.75 * sessionProx;
         ctx.fillStyle = colorToRgba(strokeColor, 0.35 + 0.50 * sessionProx);
-        ctx.fillRect(visLeft, 2, visW, 3);
+        ctx.fillRect(visLeft, ribbonY, visW, 3);
 
         if (xLeft >= 0 && xLeft <= plotWidth) {
           ctx.strokeStyle = colorToRgba(strokeColor, 0.30 * borderScale);
           ctx.lineWidth = 1;
           ctx.setLineDash([]);
           ctx.beginPath();
-          ctx.moveTo(snap(xLeft), 2);
-          ctx.lineTo(snap(xLeft), 11);
+          ctx.moveTo(snap(xLeft), ribbonY);
+          ctx.lineTo(snap(xLeft), ribbonY + 9);
           ctx.stroke();
         }
 

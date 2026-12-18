@@ -1041,7 +1041,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         ref={dockRef}
         data-slot="aurora-drawing-dock"
         aria-hidden={!isOpen || undefined}
-        className="pointer-events-none hidden sm:flex sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-0 sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
+        className="pointer-events-none hidden sm:flex sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-[var(--aurora-time-scale-height,26px)] sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
       >
         <AnimatePresence initial={false}>
           {isOpen && (

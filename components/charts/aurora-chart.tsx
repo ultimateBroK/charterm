@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
@@ -279,17 +279,37 @@ export const AuroraChart = memo(function AuroraChart({
     onSideDrawerOpenChange: onDrawingSideDrawerOpenChange,
   };
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const initialPriceScaleW = rt.getPriceScaleWidth(1024);
+
+  useEffect(() => {
+    const canvasHost = rootRef.current?.closest<HTMLElement>('[data-slot="desk-chart-canvas"]');
+    if (!canvasHost) return;
+    canvasHost.style.setProperty("--aurora-price-scale-width", `${initialPriceScaleW}px`);
+    canvasHost.style.setProperty("--aurora-time-scale-height", `${rt.timeScaleHeight}px`);
+    return () => {
+      canvasHost.style.removeProperty("--aurora-price-scale-width");
+      canvasHost.style.removeProperty("--aurora-time-scale-height");
+    };
+  }, [initialPriceScaleW, rt.timeScaleHeight]);
+
   return (
     <div
+      ref={rootRef}
+      data-aurora-root=""
       className={cn(
         "@container/aurora relative flex w-full select-none flex-col sm:flex-row overflow-hidden rounded-none font-sans [contain:layout_style]",
         fitContainerHeight && "h-full min-h-0",
         className,
       )}
-      style={{
-        height: fitContainerHeight ? "100%" : calculatedHeight,
-        backgroundColor: theme.background,
-      }}
+      style={
+        {
+          height: fitContainerHeight ? "100%" : calculatedHeight,
+          backgroundColor: theme.background,
+          "--aurora-price-scale-width": `${initialPriceScaleW}px`,
+          "--aurora-time-scale-height": `${rt.timeScaleHeight}px`,
+        } as CSSProperties
+      }
     >
       {enableDrawingTools &&
         (renderToolbar ? renderToolbar(toolbarSlotProps) : <AuroraDrawingToolbar {...toolbarSlotProps} />)}

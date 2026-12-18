@@ -174,7 +174,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(src).toContain("hud-glass-sheen");
     expect(src).toContain("w-[46px]");
     expect(src).toContain(
-      "sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-0 sm:left-0",
+      "sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-[var(--aurora-time-scale-height,26px)] sm:left-0",
     );
     expect(src).toContain("rounded-2xl");
 

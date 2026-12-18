@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Maximize2Icon,
   Minimize2Icon,
@@ -71,6 +71,7 @@ export interface DeskChartFrameProps {
 }
 
 const DEFAULT_SEAMLESS_HEADER_HEIGHT = 44;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
  * Shared PanelUI chart workstation container for Terminal.
@@ -115,6 +116,7 @@ export function DeskChartFrame({
   const showDrawing = typeof onToggleDrawing === "function";
   const showExpand = typeof onToggleExpand === "function";
   const seamlessHeaderRef = useRef<HTMLDivElement>(null);
+  const canvasHostRef = useRef<HTMLDivElement>(null);
   const lastReportedInsetRef = useRef<number>(seamlessHeader ? DEFAULT_SEAMLESS_HEADER_HEIGHT : 0);
   const [headerInsetPx, setHeaderInsetPx] = useState<number>(
     seamlessHeader ? DEFAULT_SEAMLESS_HEADER_HEIGHT : 0,
@@ -148,6 +150,27 @@ export function DeskChartFrame({
     ro.observe(node);
     return () => ro.disconnect();
   }, [seamlessHeader, onHeaderInsetChange]);
+
+  // Keep chart-scoped polarity and CSS surface variables synced even if SSR hydrated before client theme/appearance prefs resolved
+  useIsomorphicLayoutEffect(() => {
+    const node = canvasHostRef.current;
+    if (!node) return;
+    if (chartTheme) {
+      node.setAttribute("data-chart-theme", chartTheme);
+    } else {
+      node.removeAttribute("data-chart-theme");
+    }
+    if (chartBackground) {
+      node.style.setProperty("--chart-surface-bg", chartBackground);
+    } else {
+      node.style.removeProperty("--chart-surface-bg");
+    }
+    if (seamlessHeader) {
+      node.style.setProperty("--desk-chart-top-inset", `${headerInsetPx}px`);
+    } else {
+      node.style.removeProperty("--desk-chart-top-inset");
+    }
+  }, [chartTheme, chartBackground, seamlessHeader, headerInsetPx]);
   const resolvedExpandLabel =
     expandLabel ??
     (expanded
@@ -165,7 +188,7 @@ export function DeskChartFrame({
         className={cn(
           "@container/toolbar",
           seamlessHeader
-            ? "pointer-events-none absolute inset-x-0 top-0 z-[28] bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/38 via-[var(--chart-surface-bg,var(--background))]/10 to-transparent"
+            ? "pointer-events-none absolute left-0 right-[var(--aurora-price-scale-width,0px)] top-0 z-[28] bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/72 via-[var(--chart-surface-bg,var(--background))]/24 to-transparent"
             : cn(
                 "shrink-0",
                 isFlush && "border-b border-border/65 bg-card/55 dark:bg-black/60 backdrop-blur-md",
@@ -325,10 +348,12 @@ export function DeskChartFrame({
         )}
       >
         <div
+          ref={canvasHostRef}
           data-slot="desk-chart-canvas"
           data-chart-theme={chartTheme}
+          suppressHydrationWarning
           style={canvasStyle}
-          className="relative flex-1 min-h-0 flex flex-col"
+          className="relative flex-1 min-h-0 flex flex-col text-foreground"
         >
           {seamlessHeader && headerStrip}
           {children}

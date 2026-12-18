@@ -519,7 +519,8 @@ export class ScaleRenderer {
     const scaleMode = viewport.priceScale?.mode;
     const basePrice = viewport.basePrice;
     const borderVisible = viewport.priceScale?.borderVisible !== false;
-    const topClipPx = Math.max(0, Math.round(viewport.priceScale?.topInsetPx ?? 0));
+    const rawTopInset = Math.max(0, Math.round(viewport.priceScale?.topInsetPx ?? 0));
+    const topClipPx = rawTopInset > 0 ? 10 : 0;
 
     ctx.save();
     // Background for price scale column
