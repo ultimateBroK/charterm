@@ -118,6 +118,13 @@ type TerminalCanvasProps = {
 
 const CHART_DRAWING_TOOLBAR_OPEN_KEY = "charterm:chart-drawing-toolbar-open";
 
+function scopedViewportStorageKey(baseKey: string): string {
+  if (typeof window !== "undefined" && window.innerWidth < 640) {
+    return `${baseKey}:phone`;
+  }
+  return baseKey;
+}
+
 export function TerminalCanvas({
   symbol: propSymbol,
   timeframe: propTimeframe,
@@ -167,11 +174,18 @@ export function TerminalCanvas({
     setIndicatorParams(loadIndicatorParams());
     setMutedIndicators(loadIndicatorMuted());
     try {
-      setIndicatorLegendCollapsed(
-        window.localStorage.getItem(IND_LEGEND_COLLAPSED_KEY) === "1",
+      const savedLegendCollapsed = window.localStorage.getItem(
+        scopedViewportStorageKey(IND_LEGEND_COLLAPSED_KEY),
       );
+      if (savedLegendCollapsed !== null) {
+        setIndicatorLegendCollapsed(savedLegendCollapsed === "1");
+      } else if (window.innerWidth < 640) {
+        setIndicatorLegendCollapsed(true);
+      }
       setChartDrawingToolbarOpen(
-        window.localStorage.getItem(CHART_DRAWING_TOOLBAR_OPEN_KEY) === "1",
+        window.localStorage.getItem(
+          scopedViewportStorageKey(CHART_DRAWING_TOOLBAR_OPEN_KEY),
+        ) === "1",
       );
     } catch {
       /* ignore */
@@ -216,7 +230,10 @@ export function TerminalCanvas({
   const handleChartDrawingToolbarOpenChange = useCallback((open: boolean) => {
     setChartDrawingToolbarOpen(open);
     try {
-      window.localStorage.setItem(CHART_DRAWING_TOOLBAR_OPEN_KEY, open ? "1" : "0");
+      window.localStorage.setItem(
+        scopedViewportStorageKey(CHART_DRAWING_TOOLBAR_OPEN_KEY),
+        open ? "1" : "0",
+      );
     } catch {
       /* ignore */
     }
@@ -225,7 +242,10 @@ export function TerminalCanvas({
   const handleIndicatorLegendCollapsedChange = useCallback((collapsed: boolean) => {
     setIndicatorLegendCollapsed(collapsed);
     try {
-      window.localStorage.setItem(IND_LEGEND_COLLAPSED_KEY, collapsed ? "1" : "0");
+      window.localStorage.setItem(
+        scopedViewportStorageKey(IND_LEGEND_COLLAPSED_KEY),
+        collapsed ? "1" : "0",
+      );
     } catch {
       /* ignore */
     }
@@ -882,7 +902,7 @@ export function TerminalCanvas({
       >
         <ResizablePanel
           id="chart"
-          defaultSize="68%"
+          defaultSize="64%"
           minSize={chartMin}
           className="flex flex-col min-h-0"
         >
@@ -1155,6 +1175,7 @@ export function TerminalCanvas({
                     isTrackingPropr={isTrackingPropr}
                     locale={locale}
                     isPositionHudExpanded={isPositionHudExpanded}
+                    drawingToolbarOpen={chartDrawingToolbarOpen}
                     onToggleExpanded={handleTogglePositionHud}
                     onOpenPositionsTab={handleOpenPositionsTab}
                   />
@@ -1207,6 +1228,7 @@ export function TerminalCanvas({
                       chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
+                      bottomOffset={chartDrawingToolbarOpen}
                       className=""
                     />
 
@@ -1217,6 +1239,7 @@ export function TerminalCanvas({
                       isVi={isVi}
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
+                      bottomOffset={chartDrawingToolbarOpen}
                     />
 
                     <ChartIndicatorLegend
@@ -1229,7 +1252,10 @@ export function TerminalCanvas({
                       collapsed={indicatorLegendCollapsed}
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
                       className={cn(
-                        "transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                        "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                        Boolean(effectiveIndicators.mtf_dash && displayChart.suite?.mtfDashboard) &&
+                          !indicatorLegendCollapsed &&
+                          "max-w-[calc(100%-15.25rem)] sm:max-w-[calc(100%-5.25rem)]",
                         chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",
                       )}
                       onOpenFullSettings={handleOpenIndicatorSettings}
@@ -1284,7 +1310,7 @@ export function TerminalCanvas({
 
         <ResizablePanel
           id="bottom"
-          defaultSize="32%"
+          defaultSize="36%"
           minSize="15%"
           collapsible={true}
           collapsedSize={`${dockStrip}px`}

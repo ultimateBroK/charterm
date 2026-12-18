@@ -674,7 +674,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   {/* Tier 1: Command Header (identity · hero PnL · actions) */}
                   <div
                     data-slot="position-tier-header"
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-2 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 sm:pl-5 border-b border-border/40 min-w-0"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-1.5 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5 border-b border-border/40 min-w-0"
                   >
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
                       {onSelectSymbol ? (
@@ -800,7 +800,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                   {/* Tier 2: Price Ladder (left, 2/3) | Exposure Matrix (right, 1/3); stacked on phones */}
                   <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/40">
-                    <div className="md:col-span-8 min-w-0 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 sm:pl-5">
+                    <div className="md:col-span-8 min-w-0 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5">
                       <PositionRangeCorridor
                         position={pos}
                         decimals={dec}
@@ -813,17 +813,17 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                     <div
                       data-slot="position-exposure-matrix"
-                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-2 sm:gap-y-2.5 px-3 py-2 pl-4 sm:px-4 sm:py-2.5 md:pl-5 text-micro sm:text-xs"
+                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-0.5 sm:gap-y-1.5 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 md:pl-4.5 text-micro sm:text-xs"
                     >
                       {isPropr && posValue > 0 && (
                         <div
                           data-slot={keyPrefix === "d" ? "propr-position-value" : undefined}
-                          className="min-w-0"
+                          className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block"
                         >
-                          <div className="font-sans text-muted-foreground">
+                          <div className="font-sans text-muted-foreground truncate">
                             {isVi ? "Giá trị vị thế" : "Position Value"}
                           </div>
-                          <div className="mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                          <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
                             <RollingNumber
                               value={posValue}
                               format={{
@@ -838,23 +838,23 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         </div>
                       )}
                       {isPropr && posMargin > 0 && (
-                        <div className="min-w-0">
-                          <div className="font-sans text-muted-foreground">
+                        <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
+                          <div className="font-sans text-muted-foreground truncate">
                             {isVi ? "Ký quỹ" : "Margin Used"}
                           </div>
-                          <div className="mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                          <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
                             ${posMargin.toFixed(2)}
                           </div>
                         </div>
                       )}
                       {riskAtSl !== null && (
-                        <div className="min-w-0">
-                          <div className="font-sans text-muted-foreground">
+                        <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
+                          <div className="font-sans text-muted-foreground truncate">
                             {isVi ? "Rủi ro tại SL" : "Risk at SL"}
                           </div>
                           <div
                             className={cn(
-                              "mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold truncate",
+                              "sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold shrink-0 sm:truncate",
                               riskAtSl >= 0 ? "text-bull/90" : "text-bear/90",
                             )}
                           >
@@ -865,11 +865,14 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           </div>
                         </div>
                       )}
-                      <div className="min-w-0" title={`${m.openTime}: ${openedFull}`}>
-                        <div className="font-sans text-muted-foreground">
+                      <div
+                        className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block"
+                        title={`${m.openTime}: ${openedFull}`}
+                      >
+                        <div className="font-sans text-muted-foreground truncate">
                           {isVi ? "Mở lúc" : "Opened"}
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px] sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                        <div className="sm:mt-0.5 font-mono text-[11px] sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
                           {openedShort}
                         </div>
                       </div>
@@ -878,7 +881,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                   {/* Mobile Action Footer (below metrics so symbol, PnL, and price ladder read first) */}
                   {canManageProprPositions && proprAccountId && matchedProprPos && (
-                    <div className="sm:hidden border-t border-border/40 px-3 py-2 pl-4">
+                    <div className="sm:hidden border-t border-border/40 px-2.5 py-1 pl-3">
                       <ProprPositionActions
                         position={pos}
                         proprPosition={matchedProprPos}
@@ -915,7 +918,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     role="region"
                     aria-label={m.openPositionsTitle}
                     tabIndex={0}
-                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2 space-y-1.5"
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1 sm:p-1.5 space-y-1.5"
                   >
                     {sortedPositions.map((pos, idx) =>
                       renderPositionSpectrumCard(pos, idx, "d"),

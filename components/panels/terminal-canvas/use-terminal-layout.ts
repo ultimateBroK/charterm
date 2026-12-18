@@ -23,7 +23,7 @@ export type ChartFullscreenPhase = "inline" | "entering" | "fullscreen" | "exiti
 
 export const PANEL_IDS = ["chart", "bottom"];
 export const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:${PANEL_IDS.join(":")}`;
-export const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 68, bottom: 32 };
+export const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 64, bottom: 36 };
 
 export type UseTerminalLayoutParams = {
   deskFullscreen: ReturnType<typeof useDeskChartFullscreen>;
@@ -124,11 +124,15 @@ export function useTerminalLayout({
             Number.isFinite(parsed.chart) &&
             Number.isFinite(parsed.bottom)
           ) {
+            const nextBottom =
+              phone && parsed.bottom > 8 && parsed.bottom < 38 ? 42 : parsed.bottom;
+            const nextChart =
+              phone && parsed.bottom > 8 && parsed.bottom < 38 ? 58 : parsed.chart;
             panelGroupRef.current?.setLayout({
-              chart: parsed.chart,
-              bottom: parsed.bottom,
+              chart: nextChart,
+              bottom: nextBottom,
             });
-            const initialCollapsed = parsed.bottom <= 8;
+            const initialCollapsed = nextBottom <= 8;
             isChartMaximizedRef.current = initialCollapsed;
             setIsChartMaximized(initialCollapsed);
             return;
@@ -482,6 +486,11 @@ export function useTerminalLayout({
         typeof window !== "undefined" &&
         Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
+      const isPhone =
+        typeof window !== "undefined" &&
+        isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+      const expandPct = isPhone ? 42 : 36;
+
       const groupEl =
         typeof document !== "undefined"
           ? document.getElementById("desk-terminal-layout")
@@ -493,7 +502,7 @@ export function useTerminalLayout({
         const bottomH = bottomEl.getBoundingClientRect().height;
         const targetBottomH =
           action === "expand"
-            ? Math.max(groupH * 0.32, dockStripRef.current)
+            ? Math.max(groupH * (expandPct / 100), dockStripRef.current)
             : dockStripRef.current;
         const deltaPx = Math.round(bottomH - targetBottomH);
         if (Math.abs(deltaPx) > 4) {
@@ -510,9 +519,13 @@ export function useTerminalLayout({
       }
 
       if (action === "expand") {
+        const wasCollapsed = panel.isCollapsed() || panel.getSize().asPercentage <= 6;
         panel.expand();
-        if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
-          panel.resize("32%");
+        if (wasCollapsed || (isPhone && panel.getSize().asPercentage < 40)) {
+          panelGroupRef.current?.setLayout({
+            chart: 100 - expandPct,
+            bottom: expandPct,
+          });
         }
         isChartMaximizedRef.current = false;
         setIsChartMaximized(false);

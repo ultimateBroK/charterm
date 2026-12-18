@@ -256,7 +256,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       <div
         data-slot="position-corridor"
         data-layout="pro"
-        className={cn("flex flex-col gap-2 sm:gap-2.5 min-w-0 w-full select-none", className)}
+        className={cn("flex flex-col gap-1 sm:gap-1.5 min-w-0 w-full select-none", className)}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs font-mono tabular-nums leading-none">
           <div className="min-w-0">{headerLead}</div>

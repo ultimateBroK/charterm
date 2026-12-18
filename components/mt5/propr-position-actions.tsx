@@ -300,7 +300,7 @@ export function ProprPositionActions({
           className={cn(
             "h-6 px-2 gap-1 text-[10.5px] font-medium border-border/70 bg-card/70 hover:bg-card whitespace-nowrap",
             compact && "h-6 px-1.5 text-[10px]",
-            stretch && "flex-1 h-8 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
+            stretch && "flex-1 h-7 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
             short && "bg-background hover:bg-muted/60",
           )}
         >
@@ -327,7 +327,7 @@ export function ProprPositionActions({
           className={cn(
             "h-6 px-2 text-[10.5px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 whitespace-nowrap",
             compact && "h-6 px-1.5 text-[10px]",
-            stretch && "flex-1 h-8 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
+            stretch && "flex-1 h-7 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
             short && "bg-transparent",
           )}
         >

@@ -588,7 +588,7 @@ export function Mt5Dashboard({
         >
           <Tabs.List
             aria-label={isVi ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-            className="h-10 shadow-none lg:w-auto"
+            className="h-10 shadow-none max-w-full overflow-x-auto scrollbar-none lg:w-auto"
           >
             {toolbarItems.map((tab) => {
               const Icon = tab.icon;
@@ -600,7 +600,7 @@ export function Mt5Dashboard({
                   key={tab.id}
                   value={tab.id}
                   className={cn(
-                    "h-10 px-2 xl:px-2.5 text-caption gap-1.5",
+                    "h-10 px-1.5 sm:px-2 xl:px-2.5 text-xs sm:text-caption gap-1 sm:gap-1.5 shrink-0",
                     isSetupTab && "ml-2.5",
                   )}
                 >
@@ -807,8 +807,8 @@ export function Mt5Dashboard({
           <Alert.Icon />
           <Alert.Title className="text-caption">
             {isVi
-              ? "Chưa phát hiện kết nối MT5 — Tìm thấy tài khoản Propr Live:"
-              : "No live MT5 detected — Found Propr Live account:"}
+              ? "Chưa phát hiện kết nối MT5, đã tìm thấy tài khoản Propr Live:"
+              : "No live MT5 detected; found Propr Live account:"}
           </Alert.Title>
           <Alert.Description className="font-mono text-micro">
             {resolveProprLocalizedText(selectedProprAccount.label, "Propr")}

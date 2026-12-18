@@ -449,9 +449,9 @@ export function MacroCalendarDock({
       )}
     >
       {/* Clean PanelUI Filter Toolbar (Locked) */}
-      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 bg-card/60 dark:bg-card/55 px-2.5 py-2 sm:px-4 sm:py-2.5 shrink-0">
-        <div className="flex items-center justify-between gap-1.5 overflow-x-auto scrollbar-none">
-          <ButtonGroup aria-label={t.calendar.window} className="shrink-0">
+      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 bg-card/60 dark:bg-card/55 px-2 py-1.5 sm:px-4 sm:py-2.5 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 sm:gap-1.5">
+          <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full overflow-x-auto scrollbar-none">
             {scopes.map((s) => {
               const active = effectiveScope === s.id;
               const disabledForOtherWeek = weekOffset !== 0 && s.id !== "week";
@@ -466,7 +466,7 @@ export function MacroCalendarDock({
                     setScope(s.id);
                     setSelectedDay("all");
                   }}
-                  className="px-2 sm:px-2.5 text-xs font-semibold touch-manipulation"
+                  className="px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold touch-manipulation"
                 >
                   {s.label}
                 </Button>
@@ -482,8 +482,9 @@ export function MacroCalendarDock({
               disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
               title={t.calendar.prevWeek}
               aria-label={t.calendar.prevWeek}
+              className="size-7 sm:size-8"
             >
-              <ChevronLeftIcon className="size-4" />
+              <ChevronLeftIcon className="size-3.5 sm:size-4" />
             </Button>
             <Button
               variant="ghost"
@@ -496,7 +497,7 @@ export function MacroCalendarDock({
                   ? t.calendar.thisWeek
                   : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
               }
-              className="px-2 sm:px-2.5 font-mono text-xs font-semibold tabular-nums"
+              className="px-1.5 sm:px-2.5 font-mono text-[11px] sm:text-xs font-semibold tabular-nums"
             >
               {weekOffset === 0
                 ? weekRangeLabel || t.calendar.thisWeek
@@ -509,13 +510,14 @@ export function MacroCalendarDock({
               disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
               title={t.calendar.nextWeek}
               aria-label={t.calendar.nextWeek}
+              className="size-7 sm:size-8"
             >
-              <ChevronRightIcon className="size-4" />
+              <ChevronRightIcon className="size-3.5 sm:size-4" />
             </Button>
           </ButtonGroup>
         </div>
 
-        <div className="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
+        <div className="flex items-center justify-between md:justify-end gap-1 sm:gap-2 overflow-x-auto scrollbar-none">
           <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0">
             {(
               [
@@ -530,7 +532,7 @@ export function MacroCalendarDock({
                 size="sm"
                 aria-pressed={impacts.has(opt.id)}
                 onClick={() => toggleImpact(opt.id)}
-                className="gap-1 sm:gap-1.5 px-2 sm:px-2.5 text-xs font-semibold touch-manipulation"
+                className="gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold touch-manipulation"
               >
                 <span className={cn("size-2 rounded-full shrink-0", opt.dot)} />
                 <span>{opt.label}</span>
@@ -553,7 +555,7 @@ export function MacroCalendarDock({
             ))}
           </ButtonGroup>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <Popover>
               <PopoverTrigger
                 render={
@@ -562,7 +564,7 @@ export function MacroCalendarDock({
                     size="sm"
                     aria-label={t.calendar.currencyFilter}
                     className={cn(
-                      "gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation",
+                      "gap-1 sm:gap-1.5 rounded-xl px-2 sm:px-3 text-[11px] sm:text-xs font-semibold shrink-0 touch-manipulation",
                       activeExtraCount > 0 && "border-primary/45 text-primary",
                     )}
                   >
@@ -716,7 +718,7 @@ export function MacroCalendarDock({
             size="sm"
             onClick={() => setWeekDialogOpen(true)}
             aria-label={isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
-            className="gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
+            className="gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
           >
             <CalendarDaysIcon className="size-3.5" />
             <span className="hidden sm:inline">{isVi ? "Mật độ" : "Density"}</span>

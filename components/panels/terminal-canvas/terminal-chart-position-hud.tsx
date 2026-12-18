@@ -17,6 +17,7 @@ export type TerminalChartPositionHudProps = {
   isTrackingPropr: boolean;
   locale: "vi" | "en";
   isPositionHudExpanded: boolean;
+  drawingToolbarOpen?: boolean;
   onToggleExpanded: () => void;
   onOpenPositionsTab: () => void;
 };
@@ -28,11 +29,17 @@ export function TerminalChartPositionHud({
   isTrackingPropr,
   locale,
   isPositionHudExpanded,
+  drawingToolbarOpen = false,
   onToggleExpanded,
   onOpenPositionsTab: handleOpenPositionsTab,
 }: TerminalChartPositionHudProps) {
   return (
-                  <div className="absolute bottom-8 left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]">
+                  <div
+                    className={cn(
+                      "absolute left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]",
+                      drawingToolbarOpen ? "bottom-[74px]" : "bottom-8",
+                    )}
+                  >
                     {currentSymbolPositions.length === 1 ? (() => {
                       const pos = currentSymbolPositions[0];
                       const isBuy = pos.type === "BUY";

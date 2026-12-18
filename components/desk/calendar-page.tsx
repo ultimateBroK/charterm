@@ -108,10 +108,12 @@ export function CalendarPage({
               variant="outline"
               size="sm"
               onClick={() => setBriefingOpen(true)}
-              className="lg:hidden gap-1.5 rounded-xl px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
+              aria-label={isVi ? "Tâm điểm" : "Briefing"}
+              title={isVi ? "Tâm điểm & Tóm tắt tin" : "Catalyst Briefing"}
+              className="lg:hidden gap-1.5 rounded-xl px-2 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
             >
               <FlameIcon className="size-3.5 text-primary" aria-hidden />
-              <span>{isVi ? "Tâm điểm" : "Briefing"}</span>
+              <span className="hidden min-[440px]:inline">{isVi ? "Tâm điểm" : "Briefing"}</span>
             </Button>
           }
         />

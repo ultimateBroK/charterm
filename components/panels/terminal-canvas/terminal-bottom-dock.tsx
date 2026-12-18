@@ -541,7 +541,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         )}
       >
         <div
-          className={`flex items-center justify-between px-2 sm:px-3 h-11 pointer-fine:h-7 ${PHONE_CHROME_H} gap-1.5 sm:gap-2.5`}
+          className={cn(
+            "flex items-center justify-between px-2 sm:px-3 gap-1 sm:gap-2.5",
+            isChartMaximized
+              ? "h-7 md:h-11 pointer-fine:h-7"
+              : `h-11 pointer-fine:h-7 ${PHONE_CHROME_H}`,
+          )}
         >
           {/* Left: PanelUI Tabs (calm launcher pills when collapsed, underline tabs when open) */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 h-full">
@@ -553,7 +558,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 onTabChange(next as BottomDockTab);
                 if (isChartMaximized) onToggleMaximizeChart();
               }}
-              className="gap-0 h-full min-w-0 max-w-full"
+              className="gap-0 h-full min-w-0 max-w-full flex-1 sm:flex-initial"
             >
               <Tabs.List
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
@@ -579,14 +584,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       }
                       className={cn(
                         isChartMaximized
-                          ? `h-6 pointer-fine:h-5 shrink-0 px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-1.5`
-                          : `h-full shrink-0 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
+                          ? `h-6 pointer-fine:h-5 shrink-0 px-1.5 sm:px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-md text-[10.5px] sm:text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 before:hidden gap-1 sm:gap-1.5`
+                          : `h-full shrink-0 px-1 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[10.5px] sm:text-[11px] gap-0.5 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
                       <TabIcon
                         className={cn(
-                          "hidden min-[400px]:inline-block size-3.5 shrink-0 transition-colors",
+                          "hidden min-[420px]:inline-block size-3.5 shrink-0 transition-colors",
                           isActive
                             ? "text-primary"
                             : isChartMaximized
@@ -598,7 +603,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       {tab.count > 0 && (
                         <Tabs.Badge
                           className={cn(
-                            "h-4 min-w-4 px-1 text-micro font-mono tabular-nums",
+                            "h-3.5 sm:h-4 min-w-3.5 sm:min-w-4 px-1 text-[9.5px] sm:text-micro font-mono tabular-nums",
                             isChartMaximized &&
                               (tab.id === "positions" || tab.id === "orders") &&
                               "bg-primary/12 text-primary",
@@ -815,7 +820,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           </div>
 
           {/* Right: Expandable Search (open only), Quick View Toggle, Display/Filters Popover & Collapse/Expand */}
-          <div className="flex items-center gap-1.5 shrink-0 pr-0.5">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 pr-0.5">
             {!isChartMaximized && activeTab !== "news" && (
               <Button
                 data-slot="dock-view-mode-toggle"
@@ -1209,7 +1214,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               <ToggleChevron open={!isChartMaximized} direction="up" className="size-3.5 shrink-0" />
               {isChartMaximized && (
                 <>
-                  <span className="hidden min-[440px]:inline leading-none">
+                  <span className="hidden sm:inline leading-none">
                     {isVi ? "Mở dock" : "Expand"}
                   </span>
                   <kbd className="hidden md:inline-flex items-center rounded border border-border/70 bg-background/60 px-1 py-px font-mono text-micro leading-none text-muted-foreground">
@@ -1225,7 +1230,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         <CollapsibleContent
           open={!isChartMaximized}
           className="sm:hidden"
-          innerClassName="flex items-center justify-between gap-2 px-2.5 py-1 border-t border-border-subtle bg-muted/15 text-[11px] text-muted-foreground"
+          innerClassName="flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[26px] border-t border-border-subtle bg-muted/15 text-[10.5px] text-muted-foreground"
         >
             {activeTab === "news" ? (
               <>
@@ -1292,22 +1297,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       <span className="text-border/60">·</span>
                     </span>
                   )}
-                  <span>
-                    {isVi ? "Khối lượng" : isPropr ? "Size" : "Volume"}{" "}
-                    <span className="font-mono tabular-nums">{dockVolumeSummary.formatted}</span>
-                    {isPropr && dockPositionsValue > 0 && (
-                      <>
-                        {" · "}
-                        <span className="font-mono tabular-nums font-semibold text-foreground">
-                          $
-                          {dockPositionsValue.toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      </>
-                    )}
-                  </span>
+                  {filteredPositions.length === 0 ? (
+                    <span className="text-muted-foreground">
+                      {isVi ? "0 vị thế đang mở" : "0 open positions"}
+                    </span>
+                  ) : (
+                    <span>
+                      <span className="font-mono tabular-nums">{dockVolumeSummary.formatted}</span>
+                    </span>
+                  )}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   {filteredPositions.length > 0 && (
@@ -1345,7 +1343,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           : "outline"
                     }
                     size="sm"
-                    className="px-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
+                    className="h-5 px-1.5 font-mono text-[10.5px] font-semibold tabular-nums shrink-0"
                   >
                     <RollingNumber
                       value={dockPositionsProfit}
@@ -1740,7 +1738,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   key={`${keyPrefix}-ord-${ord.orderId}`}
                   data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
                   onClick={() => onSelectSymbol(displaySym)}
-                  className="group relative shrink-0 overflow-hidden rounded-xl border border-border/55 bg-card/55 p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2.5 sm:gap-3 hover:bg-card/90 hover:border-border-strong/80 transition-[background-color,border-color] duration-150 cursor-pointer"
+                  className="group relative shrink-0 overflow-hidden rounded-xl border border-border/55 bg-card/55 p-2 sm:p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2 sm:gap-3 hover:bg-card/90 hover:border-border-strong/80 transition-[background-color,border-color] duration-150 cursor-pointer"
                 >
                   <span
                     aria-hidden="true"

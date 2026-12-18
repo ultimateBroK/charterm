@@ -928,7 +928,7 @@ export function RiskGuardCard({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-1.5 text-xs">
               <span className="text-foreground font-semibold flex items-center gap-2 min-w-0">
-                <div className="size-6 rounded-md bg-warn/15 text-warn ring-1 ring-warn/30 flex items-center justify-center shrink-0">
+                <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0">
                   <FlameIcon className="size-3.5" />
                 </div>
                 <span className="truncate">{isVi ? "Đệm lỗ ngày" : "Daily DD Buffer"}</span>
@@ -936,7 +936,7 @@ export function RiskGuardCard({
               <span
                 className={cn(
                   "font-mono tabular-nums font-bold text-[11px] px-1.5 py-0.5 rounded border shrink-0",
-                  risk.daily.status === "safe" && "text-bull bg-bull/15 border-bull/30",
+                  risk.daily.status === "safe" && "text-foreground/85 bg-muted/40 border-border/60",
                   risk.daily.status === "warning" && "text-warn bg-warn/15 border-warn/30",
                   (risk.daily.status === "danger" || risk.daily.status === "breached") &&
                     "text-bear bg-bear/15 border-bear/30"
@@ -955,7 +955,7 @@ export function RiskGuardCard({
               <div
                 className={cn(
                   "text-xl sm:text-2xl font-bold font-sans tracking-tight tabular-nums leading-none",
-                  risk.daily.status === "safe" && "text-bull",
+                  risk.daily.status === "safe" && "text-foreground",
                   risk.daily.status === "warning" && "text-warn",
                   (risk.daily.status === "danger" || risk.daily.status === "breached") &&
                     "text-bear"
@@ -991,7 +991,7 @@ export function RiskGuardCard({
             )}
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1 min-w-0 truncate">
-                <ClockIcon className="size-3 shrink-0 text-warn" />
+                <ClockIcon className="size-3 shrink-0 text-muted-foreground" />
                 <span className="inline-flex items-baseline gap-1 truncate">
                   <span>{isVi ? "Reset sau" : "Reset in"}</span>
                   {(() => {
@@ -1080,7 +1080,7 @@ export function RiskGuardCard({
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-1.5 text-xs">
               <span className="text-foreground font-semibold flex items-center gap-2 min-w-0">
-                <div className="size-6 rounded-md bg-primary/15 text-primary ring-1 ring-primary/30 flex items-center justify-center shrink-0">
+                <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0">
                   <ShieldAlertIcon className="size-3.5" />
                 </div>
                 <span className="truncate">{isVi ? "Đệm lỗ tối đa (Max DD)" : "Max DD Buffer"}</span>
@@ -1088,7 +1088,7 @@ export function RiskGuardCard({
               <span
                 className={cn(
                   "font-mono tabular-nums font-bold text-[11px] px-1.5 py-0.5 rounded border shrink-0",
-                  risk.maxDrawdown.status === "safe" && "text-bull bg-bull/15 border-bull/30",
+                  risk.maxDrawdown.status === "safe" && "text-foreground/85 bg-muted/40 border-border/60",
                   risk.maxDrawdown.status === "warning" && "text-warn bg-warn/15 border-warn/30",
                   (risk.maxDrawdown.status === "danger" || risk.maxDrawdown.status === "breached") &&
                     "text-bear bg-bear/15 border-bear/30"
@@ -1107,7 +1107,7 @@ export function RiskGuardCard({
               <div
                 className={cn(
                   "text-xl sm:text-2xl font-bold font-sans tracking-tight tabular-nums leading-none",
-                  risk.maxDrawdown.status === "safe" && "text-bull",
+                  risk.maxDrawdown.status === "safe" && "text-foreground",
                   risk.maxDrawdown.status === "warning" && "text-warn",
                   (risk.maxDrawdown.status === "danger" || risk.maxDrawdown.status === "breached") &&
                     "text-bear"
@@ -1150,7 +1150,7 @@ export function RiskGuardCard({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs gap-1">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="size-6 rounded-md bg-bull/15 text-bull ring-1 ring-bull/30 flex items-center justify-center shrink-0">
+                <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0">
                   <TargetIcon className="size-3.5" />
                 </div>
                 <span className="text-foreground font-semibold truncate">{isVi ? "Mục tiêu lợi nhuận" : "Profit Target"}</span>
@@ -1506,7 +1506,7 @@ export function RiskGuardCard({
             </div>
             <div className="flex items-center justify-between pt-1 border-t border-border/30">
               <span className="flex items-center gap-1">
-                <ClockIcon className="size-3 text-primary" />
+                <ClockIcon className="size-3 text-muted-foreground" />
                 <span>{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>
               </span>
               <span className="font-bold text-foreground">
@@ -1756,7 +1756,7 @@ export function RiskGuardCard({
             {(risk.selectedModel || risk.config.firm === "propr") && (
               <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:[&>*:nth-child(odd)]:border-r sm:[&>*:nth-child(n+3)]:border-t divide-border/60 text-xs">
                 <div className="flex items-start gap-2.5 p-3 min-w-0">
-                  <div className="size-6 rounded-md bg-primary/15 text-primary ring-1 ring-primary/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0 mt-0.5">
                     <ShieldCheckIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -1773,7 +1773,7 @@ export function RiskGuardCard({
                 </div>
 
                 <div className="flex items-start gap-2.5 p-3 min-w-0">
-                  <div className="size-6 rounded-md bg-warn/15 text-warn ring-1 ring-warn/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0 mt-0.5">
                     <ClockIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -1816,7 +1816,7 @@ export function RiskGuardCard({
                 </div>
 
                 <div className="flex items-start gap-2.5 p-3 min-w-0">
-                  <div className="size-6 rounded-md bg-warn/15 text-warn ring-1 ring-warn/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0 mt-0.5">
                     <ZapIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -1830,7 +1830,7 @@ export function RiskGuardCard({
                 </div>
 
                 <div className="flex items-start gap-2.5 p-3 min-w-0">
-                  <div className="size-6 rounded-md bg-info/15 text-info ring-1 ring-info/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0 mt-0.5">
                     <InfoIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -1932,7 +1932,7 @@ export function RiskGuardCard({
 
                 <div className="pt-2 border-t border-border/40 space-y-1">
                   <div className="font-bold text-foreground flex items-center gap-1.5 text-[11px]">
-                    <TargetIcon className="size-3.5 text-bull shrink-0" />
+                    <TargetIcon className="size-3.5 text-muted-foreground shrink-0" />
                     <span className="truncate">
                       {isVi ? "Khuyến nghị quản trị vốn cho sản phẩm" : "Capital Allocation Tip"}
                     </span>
