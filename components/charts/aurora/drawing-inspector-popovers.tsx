@@ -101,7 +101,7 @@ export function DrawingObjectManagerPopover({
       onKeyDown={(e) => e.stopPropagation()}
       className={cn(
         "pointer-events-auto absolute z-[17] flex w-72 max-h-[min(22rem,calc(100%-3rem))] flex-col gap-1.5 rounded-2xl p-2.5 text-[11px] font-mono",
-        isDesktop ? "left-[52px] top-10" : "bottom-20 left-1/2 -translate-x-1/2",
+        isDesktop ? "left-[52px] top-10" : "bottom-[76px] left-1/2 -translate-x-1/2",
         FROSTED_POPOVER_SURFACE,
         "bg-card/95 dark:bg-popover/95 backdrop-blur-none shadow-none",
       )}

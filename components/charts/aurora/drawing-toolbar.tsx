@@ -744,10 +744,12 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     "absolute z-20 flex items-center justify-center bg-transparent transition-[opacity,transform,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none",
                     vertical
                       ? "-right-[4px] top-1/2 -translate-y-1/2 h-6 w-2.5"
-                      : "-right-1 -top-0.5 size-3.5",
+                      : "right-0 top-0 size-3.5",
                     isFlyoutOpen
                       ? "opacity-100 scale-100 pointer-events-auto text-primary"
-                      : "opacity-0 scale-90 pointer-events-none text-muted-foreground hover:text-foreground group-hover/tool:opacity-100 group-hover/tool:scale-100 group-hover/tool:pointer-events-auto group-focus-within/tool:opacity-100 group-focus-within/tool:scale-100 group-focus-within/tool:pointer-events-auto",
+                      : vertical
+                        ? "opacity-0 scale-90 pointer-events-none text-muted-foreground hover:text-foreground group-hover/tool:opacity-100 group-hover/tool:scale-100 group-hover/tool:pointer-events-auto group-focus-within/tool:opacity-100 group-focus-within/tool:scale-100 group-focus-within/tool:pointer-events-auto"
+                        : "opacity-75 scale-100 pointer-events-auto text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <motion.span
@@ -765,7 +767,11 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         })}
       </Toolbar.Group>
 
-      <Toolbar.Separator />
+      {vertical ? (
+        <Toolbar.Separator />
+      ) : (
+        <Toolbar.Separator className="mx-0.5 my-0 h-4 w-px" />
+      )}
 
       {onDefaultColorChange && (
         <Toolbar.Button
@@ -1037,11 +1043,11 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         </div>
       )}
 
-      {/* Flush Left-Edge Pull-Tab Handle when hosted toolbar is hidden */}
+      {/* Flush Left-Edge Pull-Tab Handle when hosted toolbar is hidden (desktop sm+; mobile uses header overflow menu) */}
       {hideFloatingTriggers && (
         <div
           data-slot="aurora-drawing-edge-toggle"
-          className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
+          className="pointer-events-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
         >
           <AnimatePresence initial={false}>
             {!isOpen && (
@@ -1127,7 +1133,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               "pointer-events-auto absolute z-[18] flex w-56 max-h-[min(24rem,calc(100%-1rem))] origin-left flex-col gap-0.5 overflow-y-auto scrollbar-none rounded-2xl p-1.5 text-xs",
               isDesktop
                 ? "left-[50px]"
-                : "bottom-20 left-1/2 -translate-x-1/2 origin-bottom",
+                : "bottom-[76px] left-1/2 -translate-x-1/2 origin-bottom",
               FROSTED_POPOVER_SURFACE,
               "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
             )}
@@ -1220,7 +1226,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             "pointer-events-auto absolute z-[16] flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
             isDesktop
               ? "left-[52px] top-1/2 -translate-y-1/2"
-              : "bottom-20 left-1/2 -translate-x-1/2",
+              : "bottom-[76px] left-1/2 -translate-x-1/2",
             FROSTED_POPOVER_SURFACE,
             "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
           )}
@@ -1624,26 +1630,27 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         />
       )}
 
-      {/* Mobile Compact Bottom-Center Rail (Desktop uses structural left dock above) */}
+      {/* Mobile Compact Single-Row Scrollable Bottom Rail (clears right price axis & bottom timeline) */}
       {!isDesktop && (
-        <div className="pointer-events-none absolute z-[14] bottom-9 left-1/2 -translate-x-1/2 max-w-[calc(100%-1rem)] sm:hidden">
+        <div className="pointer-events-none absolute z-[14] left-2 right-[62px] bottom-7 flex justify-center sm:hidden">
           <AnimatePresence initial={false}>
             {isOpen && (
               <motion.div
                 key="aurora-drawing-rail-mobile"
                 data-testid="drawing-left-rail"
+                onPointerDown={(e) => e.stopPropagation()}
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 16, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
                 transition={slideTransition}
-                className="pointer-events-auto"
+                className="pointer-events-auto max-w-full"
               >
                 <Toolbar
                   variant="floating"
                   size="sm"
                   orientation="horizontal"
                   aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-                  className="rounded-2xl overflow-x-auto scrollbar-none [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]"
+                  className="max-w-full flex-nowrap overflow-x-auto scrollbar-none rounded-xl bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-sm [--toolbar-item:2rem] [--toolbar-icon:1rem] [--toolbar-radius:0.5rem] [--toolbar-pad:0.25rem]"
                 >
                   {renderToolbarItems(false)}
                 </Toolbar>

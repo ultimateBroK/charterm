@@ -442,8 +442,8 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
         keepMountedAfterOpen={true}
         className="shrink-0 max-w-full"
         innerClassName={cn(
-          "flex flex-col items-start gap-1 max-w-full p-px",
-          configOpen && activeItems.length > 4 && "max-h-[min(10.5rem,30vh)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "flex flex-col items-start gap-1 max-w-full p-px max-h-[min(10.5rem,32vh)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-none sm:overflow-visible",
+          configOpen && activeItems.length > 4 && "sm:max-h-[min(10.5rem,30vh)] sm:overflow-y-auto",
         )}
       >
         <AnimatePresence initial={false} mode="popLayout">
@@ -465,7 +465,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 transition={rowTransition}
                 data-testid={`indicator-legend-row-${item.key}`}
                 className={cn(
-                  "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-1.5 h-6 transition-colors select-none",
+                  "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-2 sm:px-1.5 h-7 sm:h-6 transition-colors select-none",
                   FROSTED_POPOVER_SURFACE,
                   "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                   isBeingEdited && "border-border-strong bg-card dark:bg-popover",
@@ -495,7 +495,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   />
                   <span
                     className={cn(
-                      "truncate text-[10.5px] font-medium text-foreground max-w-[9.5rem] sm:max-w-[13rem]",
+                      "truncate text-[11px] sm:text-[10.5px] font-medium text-foreground max-w-[7.25rem] sm:max-w-[13rem]",
                       isMuted && "line-through text-muted-foreground",
                     )}
                   >
@@ -512,8 +512,8 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   </span>
                 </button>
 
-                {/* 5 TradingView-style Action Icons: Eye | Settings | {} | Trash | ••• */}
-                <div className="relative z-10 flex shrink-0 items-center gap-0.5 pl-0.5 border-l border-border/50 ml-0.5">
+                {/* TradingView-style Action Icons: compact on phone (Eye | •••), full row on sm+ */}
+                <div className="relative z-10 flex shrink-0 items-center gap-1 sm:gap-0.5 pl-1 sm:pl-0.5 border-l border-border/50 ml-0.5">
                   <Button
                     type="button"
                     variant="ghost"
@@ -538,14 +538,14 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                           : "Hide on chart"
                     }
                     className={cn(
-                      "size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                      "size-6 sm:size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0",
                       isMuted && "text-warn hover:text-warn",
                     )}
                   >
                     {isMuted ? (
-                      <EyeOffIcon className="size-2.5" />
+                      <EyeOffIcon className="size-3 sm:size-2.5" />
                     ) : (
-                      <EyeIcon className="size-2.5" />
+                      <EyeIcon className="size-3 sm:size-2.5" />
                     )}
                   </Button>
 
@@ -564,7 +564,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       isVi ? "Cấu hình thông số chỉ báo" : "Configure indicator parameters"
                     }
                     className={cn(
-                      "size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                      "hidden sm:inline-flex size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0",
                       isBeingEdited && configTab === "inputs" && "text-foreground bg-muted",
                     )}
                   >
@@ -584,7 +584,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     }
                     title={isVi ? "Thông số JSON & Chi tiết" : "Parameters JSON & Details"}
                     className={cn(
-                      "hidden @[420px]/chart:inline-flex size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                      "hidden sm:inline-flex size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0",
                       isBeingEdited && configTab === "source" && "text-foreground bg-muted",
                     )}
                   >
@@ -601,7 +601,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       isVi ? `Gỡ ${rowTitle}` : `Remove ${rowTitle}`
                     }
                     title={isVi ? "Tắt / gỡ chỉ báo" : "Remove indicator"}
-                    className="size-4 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 focus-visible:ring-0"
+                    className="hidden sm:inline-flex size-4 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 focus-visible:ring-0"
                   >
                     <Trash2Icon className="size-2.5" />
                   </Button>
@@ -620,9 +620,9 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                           size="icon-xs"
                           aria-label={isVi ? "Thêm tùy chọn" : "More options"}
                           title={isVi ? "Thêm tùy chọn" : "More options"}
-                          className="size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                          className="size-6 sm:size-4 rounded text-muted-foreground hover:text-foreground focus-visible:ring-0"
                         >
-                          <MoreHorizontalIcon className="size-2.5" />
+                          <MoreHorizontalIcon className="size-3 sm:size-2.5" />
                         </Button>
                       }
                     />
@@ -680,6 +680,16 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         variant="ghost"
                         size="xs"
                         fullWidth
+                        onClick={() => handleRemoveIndicator(item.key)}
+                        className="justify-start gap-2 h-7 px-2 text-xs font-normal text-destructive hover:text-destructive hover:bg-destructive/10 focus-visible:ring-0"
+                      >
+                        <Trash2Icon className="size-3.5" />
+                        <span>{isVi ? "Gỡ chỉ báo này" : "Remove indicator"}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        fullWidth
                         onClick={() => {
                           setOpenRowMenuKey(null);
                           onIndicatorsChange({ ...PRESETS.clean });
@@ -718,10 +728,10 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   : "Collapse indicator legend"
             }
             className={cn(
-              "relative overflow-hidden h-5 px-1 rounded-md gap-1 text-micro font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
+              "relative overflow-hidden h-7 sm:h-5 px-1.5 sm:px-1 rounded-md gap-1 text-micro font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
               FROSTED_POPOVER_SURFACE,
               "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
-              collapsed ? "px-1.5" : "w-5 justify-center",
+              collapsed ? "px-2 sm:px-1.5" : "w-7 sm:w-5 justify-center",
             )}
           >
             <span
@@ -773,7 +783,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   : "Hide all indicators"
             }
             className={cn(
-              "relative overflow-hidden h-5 w-5 p-0 rounded-md justify-center font-mono transition-colors duration-150 focus-visible:ring-0",
+              "relative overflow-hidden h-7 w-7 sm:h-5 sm:w-5 p-0 rounded-md justify-center font-mono transition-colors duration-150 focus-visible:ring-0",
               FROSTED_POPOVER_SURFACE,
               "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
               allMuted
@@ -813,7 +823,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         data-testid="indicator-legend-add-btn"
                         title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
                         className={cn(
-                          "relative overflow-hidden h-5 px-1.5 rounded-md gap-1 text-micro font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                          "relative overflow-hidden h-7 sm:h-5 px-2 sm:px-1.5 rounded-md gap-1 text-micro font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
                           FROSTED_POPOVER_SURFACE,
                           "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                         )}

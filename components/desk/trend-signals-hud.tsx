@@ -32,6 +32,7 @@ export interface TrendSignalsHudProps {
   topOffset?: boolean;
   leftOffset?: boolean;
   drawingRailOffset?: boolean;
+  bottomOffset?: boolean;
   className?: string;
 }
 
@@ -43,6 +44,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
   topOffset = false,
   leftOffset = false,
   drawingRailOffset = false,
+  bottomOffset = false,
   className,
 }: TrendSignalsHudProps) {
   const [expanded, setExpanded] = useState(true);
@@ -102,7 +104,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
       aria-label={isVi ? "Độ uy tín tín hiệu Trend Signals Pro" : "Trend Signals Pro Credibility & Win Rate Stats"}
       className={cn(
         "absolute z-20 pointer-events-auto select-none",
-        getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
+        getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset }),
         expanded ? "w-[min(21.5rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",
         FROSTED_POPOVER_SURFACE,

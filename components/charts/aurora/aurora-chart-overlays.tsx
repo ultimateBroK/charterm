@@ -521,6 +521,12 @@ export function AuroraChartOverlays({
 
         const hasMarksRail = marks.length > 0;
         const floatBottomCls = hasMarksRail ? "bottom-[54px]" : "bottom-[28px]";
+        const dynamicChipBottomCls =
+          enableDrawingTools && drawingToolbarOpen
+            ? hasMarksRail
+              ? "bottom-[74px] sm:bottom-[54px]"
+              : "bottom-[74px] sm:bottom-[28px]"
+            : floatBottomCls;
         const hasDynamicChip =
           Boolean(effectivePriceScale.invertScale) || isManualYScale || isAwayFromLive;
 
@@ -578,7 +584,7 @@ export function AuroraChartOverlays({
                     className={cn(
                       "absolute right-[66px] sm:right-[72px] z-[7] inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 font-mono text-micro leading-none shadow-xs",
                       theme.isDark && "backdrop-blur-md",
-                      floatBottomCls,
+                      dynamicChipBottomCls,
                     )}
                     style={{
                       backgroundColor: colorToRgba(theme.background, theme.isDark ? 0.85 : 0.95),

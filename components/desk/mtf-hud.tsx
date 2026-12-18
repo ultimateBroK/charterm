@@ -147,6 +147,8 @@ export type MtfHudProps = {
   leftOffset?: boolean;
   /** Shift left-docked HUD clear of the 44px desktop left drawing rail */
   drawingRailOffset?: boolean;
+  /** Lift bottom-docked HUD above the mobile bottom drawing toolbar */
+  bottomOffset?: boolean;
   className?: string;
 };
 
@@ -159,6 +161,7 @@ function MtfHudImpl({
   topOffset = false,
   leftOffset = false,
   drawingRailOffset = false,
+  bottomOffset = false,
   className,
 }: MtfHudProps) {
   const { locale } = useI18n();
@@ -335,13 +338,14 @@ function MtfHudImpl({
       ref={hudRef}
       data-chart-theme={chartTheme}
       className={cn(
-        "pointer-events-auto absolute z-20 max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        isOpen ? "z-[22]" : "z-20",
         FROSTED_POPOVER_SURFACE,
         "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
-        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
+        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset }),
         isOpen
-          ? "w-[244px] rounded-xl"
-          : cn("rounded-[14px]", hasConflict ? "w-[198px]" : "w-[184px]"),
+          ? "w-[228px] sm:w-[244px] rounded-xl"
+          : cn("rounded-[14px]", hasConflict ? "w-[178px] sm:w-[198px]" : "w-[166px] sm:w-[184px]"),
         className
       )}
     >
@@ -355,7 +359,7 @@ function MtfHudImpl({
       {/* Row 1: Persistent Morphing 28px Header Bar */}
       <div
         className={cn(
-          "relative z-10 flex items-center gap-1.5 h-[28px] pl-2.5 pr-1.5 border-b transition-colors duration-200 motion-reduce:transition-none",
+          "relative z-10 flex items-center gap-1 sm:gap-1.5 h-[28px] pl-2 pr-1 sm:pl-2.5 sm:pr-1.5 border-b transition-colors duration-200 motion-reduce:transition-none",
           isOpen ? "border-border-subtle/70" : "border-transparent"
         )}
       >
@@ -368,7 +372,7 @@ function MtfHudImpl({
               ? `${ratingLabel} — ${isVi ? "Bấm để thu gọn" : "Click to collapse"}`
               : `${ratingLabel}${htfSummary ? ` · ${htfSummary}` : ""} — ${isVi ? "Bấm để mở ma trận đa khung" : "Click to expand timeframe matrix"}`
           }
-          className="flex-1 min-w-0 h-full flex items-center gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="flex-1 min-w-0 h-full flex items-center gap-1 sm:gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <span aria-hidden className={cn("size-1.5 rounded-full shrink-0", accentBarClass)} />
           <span className="text-muted-foreground font-semibold tracking-wider uppercase shrink-0">MTF</span>
@@ -385,16 +389,16 @@ function MtfHudImpl({
             <span
               aria-hidden={isOpen || undefined}
               className={cn(
-                "absolute inset-y-0 left-0 inline-flex items-center gap-1.5 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                "absolute inset-y-0 left-0 inline-flex items-center gap-1 sm:gap-1.5 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                 isOpen ? "opacity-0 -translate-y-0.5 scale-95 pointer-events-none" : "opacity-100 translate-y-0 scale-100"
               )}
             >
-              <span className="inline-flex items-center gap-[2px]" aria-hidden>
+              <span className="inline-flex items-center gap-[1.5px] sm:gap-[2px]" aria-hidden>
                 {mtf.timeframes.map((t) => (
                   <span
                     key={`pip-${t.tf}`}
                     className={cn(
-                      "w-[2.5px] h-2 rounded-full",
+                      "w-[2px] sm:w-[2.5px] h-2 rounded-full",
                       t.isBull ? "bg-bull/85" : "bg-bear/85"
                     )}
                   />

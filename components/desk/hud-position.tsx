@@ -53,12 +53,23 @@ export function getHudPositionLabel(pos: HudPosition, isVi: boolean): string {
 
 export function getHudPositionClasses(
   pos: HudPosition,
-  opts: { topOffset?: boolean; leftOffset?: boolean; drawingRailOffset?: boolean } = {},
+  opts: {
+    topOffset?: boolean;
+    leftOffset?: boolean;
+    drawingRailOffset?: boolean;
+    bottomOffset?: boolean;
+  } = {},
 ): string {
-  const { topOffset = false, leftOffset = false, drawingRailOffset = false } = opts;
+  const {
+    topOffset = false,
+    leftOffset = false,
+    drawingRailOffset = false,
+    bottomOffset = false,
+  } = opts;
   const leftInsetCls = drawingRailOffset
     ? "left-2.5 sm:left-[56px] transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
     : "left-2.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+  const bottomCls = bottomOffset ? "bottom-[74px] sm:bottom-[54px]" : "bottom-[54px]";
   switch (pos) {
     case "top-left":
       return cn(
@@ -74,11 +85,11 @@ export function getHudPositionClasses(
         topOffset ? "top-11" : "top-7 @[1040px]/chart:top-2.5",
       );
     case "bottom-left":
-      return cn(leftInsetCls, "right-auto bottom-[54px] top-auto");
+      return cn(leftInsetCls, "right-auto top-auto", bottomCls);
     case "bottom-center":
-      return "left-1/2 -translate-x-1/2 right-auto bottom-[54px] top-auto";
+      return cn("left-1/2 -translate-x-1/2 right-auto top-auto", bottomCls);
     case "bottom-right":
-      return "left-auto right-[64px] sm:right-[74px] bottom-[54px] top-auto";
+      return cn("left-auto right-[64px] sm:right-[74px] top-auto", bottomCls);
   }
 }
 
