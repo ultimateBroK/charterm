@@ -81,15 +81,15 @@ export function getHudPositionClasses(
       return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-7 @[1040px]/chart:top-2.5";
     case "top-right":
       return cn(
-        "left-auto right-[64px] sm:right-[74px] bottom-auto",
-        topOffset ? "top-11" : "top-7 @[1040px]/chart:top-2.5",
+        "left-auto right-[56px] sm:right-[64px] md:right-[74px] bottom-auto",
+        topOffset ? "top-7 sm:top-11" : "top-7 @[1040px]/chart:top-2.5",
       );
     case "bottom-left":
       return cn(leftInsetCls, "right-auto top-auto", bottomCls);
     case "bottom-center":
       return cn("left-1/2 -translate-x-1/2 right-auto top-auto", bottomCls);
     case "bottom-right":
-      return cn("left-auto right-[64px] sm:right-[74px] top-auto", bottomCls);
+      return cn("left-auto right-[56px] sm:right-[64px] md:right-[74px] top-auto", bottomCls);
   }
 }
 

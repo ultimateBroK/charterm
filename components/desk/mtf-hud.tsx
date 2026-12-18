@@ -149,6 +149,10 @@ export type MtfHudProps = {
   drawingRailOffset?: boolean;
   /** Lift bottom-docked HUD above the mobile bottom drawing toolbar */
   bottomOffset?: boolean;
+  /** Dynamic mobile-only (<640px) top offset to clear top chart overlays */
+  mobileTopOffsetPx?: number;
+  /** Dynamic mobile-only (<640px) bottom offset to clear bottom chart overlays */
+  mobileBottomOffsetPx?: number;
   className?: string;
 };
 
@@ -162,6 +166,8 @@ function MtfHudImpl({
   leftOffset = false,
   drawingRailOffset = false,
   bottomOffset = false,
+  mobileTopOffsetPx,
+  mobileBottomOffsetPx,
   className,
 }: MtfHudProps) {
   const { locale } = useI18n();
@@ -333,19 +339,34 @@ function MtfHudImpl({
         : "HTF ·"
     : null;
 
+  const isTopDocked = position.startsWith("top-");
+  const mobileTopStyle =
+    isTopDocked && typeof mobileTopOffsetPx === "number" && mobileTopOffsetPx > 0
+      ? ({ "--hud-mobile-top": `${mobileTopOffsetPx}px` } as React.CSSProperties)
+      : undefined;
+  const mobileBottomStyle =
+    !isTopDocked && typeof mobileBottomOffsetPx === "number" && mobileBottomOffsetPx > 0
+      ? ({ "--hud-mobile-bottom": `${mobileBottomOffsetPx}px` } as React.CSSProperties)
+      : undefined;
+
   return (
     <div
       ref={hudRef}
+      data-testid="mtf-hud"
+      data-hud-position={position}
       data-chart-theme={chartTheme}
+      style={{ ...mobileTopStyle, ...mobileBottomStyle }}
       className={cn(
-        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/85 overflow-hidden [contain:layout_style_paint] transition-[top,bottom,width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
         isOpen ? "z-[22]" : "z-20",
         FROSTED_POPOVER_SURFACE,
         "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
         getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset }),
+        mobileTopStyle && "max-sm:top-[var(--hud-mobile-top)]",
+        mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
         isOpen
-          ? "w-[228px] sm:w-[244px] rounded-xl"
-          : cn("rounded-[14px]", hasConflict ? "w-[178px] sm:w-[198px]" : "w-[166px] sm:w-[184px]"),
+          ? "w-[196px] sm:w-[244px] rounded-xl"
+          : cn("rounded-[14px]", hasConflict ? "w-[154px] sm:w-[198px]" : "w-[144px] sm:w-[184px]"),
         className
       )}
     >
@@ -494,7 +515,7 @@ function MtfHudImpl({
             )}
           >
             {/* Row 2: Compact 5x2 Horizontal Micro-Chips */}
-            <div className="p-1.5 grid grid-cols-5 gap-1">
+            <div className="p-1 sm:p-1.5 grid grid-cols-5 gap-0.5 sm:gap-1">
               {mtf.timeframes.map((t) => {
                 const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
                 const targetTf = mapScaleToTimeframe(t.tf, t.name);
@@ -507,7 +528,7 @@ function MtfHudImpl({
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "h-5.5 px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[0.6875rem] font-medium leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "h-5.5 px-0.5 sm:px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] sm:text-[0.6875rem] font-medium leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                       t.isBull
                         ? "bg-bull/10 text-bull hover:not-disabled:bg-bull/20"
                         : "bg-bear/10 text-bear hover:not-disabled:bg-bear/20",

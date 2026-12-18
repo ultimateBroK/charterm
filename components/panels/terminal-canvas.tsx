@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -40,6 +40,7 @@ import {
   useMtfAnchorBars,
   useTerminalStreamData,
   useTerminalAnnotations,
+  useMobileChartHudLayout,
 } from "./terminal-canvas/index";
 import { useBarReplay } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
@@ -800,6 +801,22 @@ export function TerminalCanvas({
         ? lastReadyChartRef.current
         : null;
 
+  const chartSceneRef = useRef<HTMLDivElement>(null);
+  const mobileHudOffsets = useMobileChartHudLayout(chartSceneRef, {
+    active: Boolean(displayChart),
+    drawingToolbarOpen: chartDrawingToolbarOpen,
+    indicatorLegendCollapsed,
+    activeIndicatorCount,
+    showMtfDash: Boolean(effectiveIndicators.mtf_dash && displayChart?.suite?.mtfDashboard),
+    showTrendSignals: Boolean(
+      effectiveIndicators.trend_signals &&
+        indicatorParams.trend_signals.showPerfTable &&
+        displayChart?.trendSignalsIndicator,
+    ),
+    showChartPositionHud,
+    isReplayActive: barReplay.isReplayActive,
+  });
+
   const targetDoorSignal = isSwitchingUncached
     ? `closed:${streamSwitchKey}`
     : candles.length > 0
@@ -1183,6 +1200,7 @@ export function TerminalCanvas({
 
                 {displayChart ? (
                   <div
+                    ref={chartSceneRef}
                     data-slot="terminal-chart-scene"
                     className="relative flex flex-1 min-h-0 flex-col"
                   >
@@ -1229,6 +1247,8 @@ export function TerminalCanvas({
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       bottomOffset={chartDrawingToolbarOpen}
+                      mobileTopOffsetPx={mobileHudOffsets.mtfTopPx}
+                      mobileBottomOffsetPx={mobileHudOffsets.mtfBottomPx}
                       className=""
                     />
 
@@ -1240,6 +1260,8 @@ export function TerminalCanvas({
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       bottomOffset={chartDrawingToolbarOpen}
+                      mobileTopOffsetPx={mobileHudOffsets.trendTopPx}
+                      mobileBottomOffsetPx={mobileHudOffsets.trendBottomPx}
                     />
 
                     <ChartIndicatorLegend
@@ -1253,9 +1275,6 @@ export function TerminalCanvas({
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
                       className={cn(
                         "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                        Boolean(effectiveIndicators.mtf_dash && displayChart.suite?.mtfDashboard) &&
-                          !indicatorLegendCollapsed &&
-                          "max-w-[calc(100%-15.25rem)] sm:max-w-[calc(100%-5.25rem)]",
                         chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",
                       )}
                       onOpenFullSettings={handleOpenIndicatorSettings}
@@ -1284,10 +1303,19 @@ export function TerminalCanvas({
                     )}
 
                     {barReplay.isReplayActive && (
-                      <ReplayToolbar
-                        replay={barReplay}
-                        className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
-                      />
+                      <div
+                        style={
+                          typeof mobileHudOffsets.replayBottomPx === "number"
+                            ? ({ "--replay-mobile-bottom": `${mobileHudOffsets.replayBottomPx}px` } as CSSProperties)
+                            : undefined
+                        }
+                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-11 sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
+                      >
+                        <ReplayToolbar
+                          replay={barReplay}
+                          className="max-w-full"
+                        />
+                      </div>
                     )}
                   </div>
                 ) : chartLoading ? (

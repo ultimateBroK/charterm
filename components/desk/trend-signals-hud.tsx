@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useState, type CSSProperties } from "react";
 import { CompassIcon } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
@@ -33,6 +33,8 @@ export interface TrendSignalsHudProps {
   leftOffset?: boolean;
   drawingRailOffset?: boolean;
   bottomOffset?: boolean;
+  mobileTopOffsetPx?: number;
+  mobileBottomOffsetPx?: number;
   className?: string;
 }
 
@@ -45,6 +47,8 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
   leftOffset = false,
   drawingRailOffset = false,
   bottomOffset = false,
+  mobileTopOffsetPx,
+  mobileBottomOffsetPx,
   className,
 }: TrendSignalsHudProps) {
   const [expanded, setExpanded] = useState(true);
@@ -95,6 +99,15 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
   const wrGood = stats.netR > 0 || stats.winRatePct >= 45;
 
   const engineMeta = TREND_ENGINE_LABELS[params.engine];
+  const isTopDocked = position.startsWith("top-");
+  const mobileTopStyle =
+    isTopDocked && typeof mobileTopOffsetPx === "number" && mobileTopOffsetPx > 0
+      ? ({ "--hud-mobile-top": `${mobileTopOffsetPx}px` } as CSSProperties)
+      : undefined;
+  const mobileBottomStyle =
+    !isTopDocked && typeof mobileBottomOffsetPx === "number" && mobileBottomOffsetPx > 0
+      ? ({ "--hud-mobile-bottom": `${mobileBottomOffsetPx}px` } as CSSProperties)
+      : undefined;
 
   return (
     <section
@@ -102,9 +115,12 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
       data-testid="trend-signals-hud"
       data-hud-position={position}
       aria-label={isVi ? "Độ uy tín tín hiệu Trend Signals Pro" : "Trend Signals Pro Credibility & Win Rate Stats"}
+      style={{ ...mobileTopStyle, ...mobileBottomStyle }}
       className={cn(
-        "absolute z-20 pointer-events-auto select-none",
+        "absolute z-20 pointer-events-auto select-none transition-[top,bottom] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset }),
+        mobileTopStyle && "max-sm:top-[var(--hud-mobile-top)]",
+        mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
         expanded ? "w-[min(21.5rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",
         FROSTED_POPOVER_SURFACE,

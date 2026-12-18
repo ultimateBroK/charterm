@@ -208,9 +208,45 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [openRowMenuKey, setOpenRowMenuKey] = useState<IndicatorKey | null>(null);
   const [copiedJson, setCopiedJson] = useState(false);
+  const [isCompactMobile, setIsCompactMobile] = useState(false);
+  const [mobileTrayOpen, setMobileTrayOpen] = useState(false);
+  const [mobileAddExpanded, setMobileAddExpanded] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const prevMutedBeforeMuteAllRef = useRef<IndicatorMutedMap | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const sync = () => {
+      setIsCompactMobile(mql.matches);
+      if (!mql.matches) {
+        setMobileTrayOpen(false);
+        setMobileAddExpanded(false);
+      }
+    };
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileTrayOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (target && rootRef.current?.contains(target)) return;
+      setMobileTrayOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileTrayOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileTrayOpen]);
 
   const activeItems = useMemo(
     () => ACTIVE_INDICATOR_META_LIST.filter((item) => Boolean(indicators[item.key])),
@@ -291,6 +327,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     setConfigMinimized(false);
     setConfigOpen(true);
     setOpenRowMenuKey(null);
+    setMobileTrayOpen(false);
   };
 
   const handleToggleMuted = (key: IndicatorKey) => {
@@ -427,22 +464,132 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     return null;
   }
 
+  const hasElevatedOverlay = configOpen || addMenuOpen || openRowMenuKey !== null || mobileTrayOpen;
+
   return (
     <div
       ref={rootRef}
       data-testid="chart-indicator-legend"
       className={cn(
-        "pointer-events-none absolute left-2 top-7 z-20 flex max-h-[calc(100%-2.25rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
+        "pointer-events-none absolute left-2 top-7 flex max-h-[calc(100%-2.25rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
+        hasElevatedOverlay ? "z-30" : "z-20",
         className,
       )}
     >
+      <div
+        data-testid="indicator-legend-stack"
+        className="flex flex-col items-start gap-1 max-w-full"
+      >
+      {isCompactMobile ? (
+        <>
+          {activeCount > 0 && (
+            <div
+              data-testid="indicator-legend-controls"
+              className={cn(
+                "pointer-events-auto relative overflow-hidden inline-flex h-[28px] items-center rounded-[14px] select-none",
+                FROSTED_POPOVER_SURFACE,
+                "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
+              )}
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+              />
+              <button
+                type="button"
+                data-testid="indicator-legend-collapse-btn"
+                aria-expanded={mobileTrayOpen}
+                onClick={() => {
+                  setConfigOpen(false);
+                  setMobileTrayOpen((v) => !v);
+                }}
+                title={
+                  isVi
+                    ? `Quản lý chỉ báo (${visibleCount}/${activeCount})`
+                    : `Manage indicators (${visibleCount}/${activeCount})`
+                }
+                className="relative z-10 inline-flex h-full items-center gap-1 pl-1.5 pr-1 font-mono text-[10.5px] touch-manipulation cursor-pointer focus-visible:outline-none"
+              >
+                <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
+                  {activeItems.slice(0, 3).map((item, idx) => {
+                    const isMuted = Boolean(muted[item.key]);
+                    const dotColor = getEffectiveAccentColor(item.key, params);
+                    return (
+                      <span
+                        key={item.key}
+                        className={cn(
+                          "size-1.5 rounded-full shrink-0 ring-1 ring-background/80 transition-opacity",
+                          idx > 0 && "hidden min-[380px]:inline-block",
+                          isMuted && "opacity-30",
+                        )}
+                        style={{ backgroundColor: dotColor }}
+                      />
+                    );
+                  })}
+                </span>
+                <span
+                  className={cn(
+                    "font-semibold tabular-nums leading-none",
+                    allMuted ? "text-warn" : "text-foreground",
+                  )}
+                >
+                  {visibleCount}/{activeCount}
+                </span>
+                <ToggleChevron
+                  open={mobileTrayOpen}
+                  direction="down"
+                  className="size-2.5 text-muted-foreground"
+                />
+              </button>
+
+              <span className="relative z-10 h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
+
+              <button
+                type="button"
+                data-testid="indicator-legend-mute-all-btn"
+                aria-pressed={allMuted}
+                onClick={handleToggleMuteAll}
+                title={
+                  allMuted
+                    ? isVi
+                      ? "Hiện lại toàn bộ chỉ báo"
+                      : "Show all indicators"
+                    : isVi
+                      ? "Ẩn nhanh toàn bộ chỉ báo"
+                      : "Hide all indicators"
+                }
+                aria-label={
+                  allMuted
+                    ? isVi
+                      ? "Hiện lại toàn bộ chỉ báo"
+                      : "Show all indicators"
+                    : isVi
+                      ? "Ẩn nhanh toàn bộ chỉ báo"
+                      : "Hide all indicators"
+                }
+                className={cn(
+                  "relative z-10 inline-flex h-full w-6 items-center justify-center touch-manipulation cursor-pointer transition-colors focus-visible:outline-none",
+                  allMuted
+                    ? "text-warn bg-warn/12"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {allMuted ? <EyeOffIcon className="size-3" /> : <EyeIcon className="size-3" />}
+              </button>
+            </div>
+          )}
+          {extraBelowSlot}
+        </>
+      ) : (
+        <>
       {/* Collapsible Top-Left Indicator Legend List */}
       <CollapsibleContent
         open={!collapsed}
         keepMountedAfterOpen={true}
         className="shrink-0 max-w-full"
         innerClassName={cn(
-          "flex flex-col items-start gap-1 max-w-full p-px max-h-[min(10.5rem,32vh)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-none sm:overflow-visible",
+          "flex flex-col items-start gap-1 max-w-full p-px max-h-[min(9rem,28vh)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-h-none sm:overflow-visible",
           configOpen && activeItems.length > 4 && "sm:max-h-[min(10.5rem,30vh)] sm:overflow-y-auto",
         )}
       >
@@ -465,7 +612,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 transition={rowTransition}
                 data-testid={`indicator-legend-row-${item.key}`}
                 className={cn(
-                  "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-2 sm:px-1.5 h-7 sm:h-6 transition-colors select-none",
+                  "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-2 sm:px-1.5 h-[26px] sm:h-6 transition-colors select-none",
                   FROSTED_POPOVER_SURFACE,
                   "bg-card/95 dark:bg-popover/94 backdrop-blur-none shadow-none",
                   isBeingEdited && "border-border-strong bg-card dark:bg-popover",
@@ -495,7 +642,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   />
                   <span
                     className={cn(
-                      "truncate text-[11px] sm:text-[10.5px] font-medium text-foreground max-w-[7.25rem] sm:max-w-[13rem]",
+                      "truncate text-[11px] sm:text-[10.5px] font-medium text-foreground max-w-[10.5rem] sm:max-w-[13rem]",
                       isMuted && "line-through text-muted-foreground",
                     )}
                   >
@@ -710,7 +857,10 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
 
       {/* Collapse / Expand Chevron Row + Quick Add (hidden when no indicators are active) */}
       {activeCount > 0 && (
-        <div className="pointer-events-auto shrink-0 flex items-center gap-1">
+        <div
+          data-testid="indicator-legend-controls"
+          className="pointer-events-auto shrink-0 flex items-center gap-1"
+        >
           <Button
             type="button"
             variant="outline"
@@ -905,6 +1055,219 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
 
       {/* Optional stacked slot below the legend pill */}
       {extraBelowSlot}
+        </>
+      )}
+      </div>
+
+      {/* Mobile Compact Floating Indicator Manager Tray */}
+      <AnimatePresence>
+        {isCompactMobile && mobileTrayOpen && !configOpen && (
+          <motion.section
+            key="mobile-indicator-tray"
+            data-testid="mobile-indicator-tray"
+            role="dialog"
+            aria-label={isVi ? "Quản lý chỉ báo trên biểu đồ" : "Chart indicators"}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+            transition={rowTransition}
+            className={cn(
+              "pointer-events-auto relative mt-0.5 w-[min(19.5rem,calc(100vw-1rem))] rounded-xl overflow-hidden flex flex-col",
+              FROSTED_POPOVER_SURFACE,
+              "bg-card dark:bg-popover backdrop-blur-none shadow-none",
+            )}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+            />
+
+            {/* Tray Header */}
+            <div
+              className={cn(
+                "relative z-10 flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60",
+                FROSTED_PANEL_CHROME,
+              )}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-xs font-bold text-foreground">
+                  {isVi ? "Chỉ báo" : "Indicators"}
+                </span>
+                <span className="rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                  {visibleCount}/{activeCount}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {inactiveItems.length > 0 && (
+                  <Button
+                    type="button"
+                    variant={mobileAddExpanded ? "secondary" : "outline"}
+                    size="xs"
+                    onClick={() => setMobileAddExpanded((v) => !v)}
+                    className="h-6 px-2 gap-1 text-[10.5px] font-semibold rounded-md focus-visible:ring-0"
+                  >
+                    <PlusIcon className="size-3" />
+                    <span>{isVi ? "Thêm" : "Add"}</span>
+                  </Button>
+                )}
+                {onOpenFullSettings && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      setMobileTrayOpen(false);
+                      onOpenFullSettings();
+                    }}
+                    className="h-6 px-2 gap-1 text-[10.5px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                  >
+                    <SparklesIcon className="size-3" />
+                    <span>{isVi ? "Preset" : "Presets"}</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Active Indicator Rows */}
+            <div className="relative z-10 max-h-[min(14.5rem,38vh)] overflow-y-auto divide-y divide-border/45">
+              {activeItems.map((item) => {
+                const isMuted = Boolean(muted[item.key]);
+                const accentColor = getEffectiveAccentColor(item.key, params);
+                const rowTitle = getLegendRowLabel(item.key, params, isVi);
+                const summary = formatIndicatorParamSummary(item.key, params, isVi);
+                return (
+                  <div
+                    key={item.key}
+                    data-testid={`indicator-legend-row-${item.key}`}
+                    className={cn(
+                      "flex items-center justify-between gap-2 px-3 py-1.5 min-h-[38px]",
+                      isMuted && "opacity-60",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openConfigFor(item.key, "inputs")}
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer touch-manipulation focus-visible:outline-none"
+                    >
+                      <span
+                        className="size-2 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20"
+                        style={{ backgroundColor: accentColor }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={cn(
+                          "truncate text-xs font-medium text-foreground",
+                          isMuted && "line-through text-muted-foreground",
+                        )}
+                      >
+                        {rowTitle}
+                      </span>
+                      <span className="shrink-0 rounded bg-muted/65 dark:bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] leading-none text-muted-foreground tabular-nums">
+                        {summary}
+                      </span>
+                    </button>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => handleToggleMuted(item.key)}
+                        aria-label={isMuted ? (isVi ? `Hiện ${rowTitle}` : `Show ${rowTitle}`) : (isVi ? `Ẩn ${rowTitle}` : `Hide ${rowTitle}`)}
+                        className={cn(
+                          "size-7 rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-0",
+                          isMuted && "text-warn hover:text-warn",
+                        )}
+                      >
+                        {isMuted ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        data-testid={`indicator-settings-btn-${item.key}`}
+                        onClick={() => openConfigFor(item.key, "inputs")}
+                        aria-label={isVi ? `Cài đặt thông số ${rowTitle}` : `${rowTitle} settings`}
+                        className="size-7 rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                      >
+                        <SettingsIcon className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        data-testid={`indicator-remove-btn-${item.key}`}
+                        onClick={() => handleRemoveIndicator(item.key)}
+                        aria-label={isVi ? `Gỡ ${rowTitle}` : `Remove ${rowTitle}`}
+                        className="size-7 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 focus-visible:ring-0"
+                      >
+                        <Trash2Icon className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Inline Quick-Add Inactive Indicators */}
+            {mobileAddExpanded && inactiveItems.length > 0 && (
+              <div className="relative z-10 border-t border-border/60 bg-muted/25 px-3 py-2 space-y-1.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {isVi ? "Bật thêm chỉ báo" : "Quick Add"}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {inactiveItems.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handleEnableIndicator(item.key)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground hover:bg-accent/70 cursor-pointer touch-manipulation"
+                    >
+                      <span
+                        className="size-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span>{getLegendRowLabel(item.key, params, isVi)}</span>
+                      <PlusIcon className="size-2.5 text-muted-foreground" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Tray Footer */}
+            {activeCount > 0 && (
+              <div className="relative z-10 flex items-center justify-between gap-2 px-3 py-1.5 border-t border-border/55 bg-muted/20">
+                <button
+                  type="button"
+                  onClick={handleToggleMuteAll}
+                  className="text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
+                >
+                  {allMuted
+                    ? isVi
+                      ? "Hiện tất cả"
+                      : "Show all"
+                    : isVi
+                      ? "Ẩn tạm tất cả"
+                      : "Hide all"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTrayOpen(false);
+                    onIndicatorsChange({ ...PRESETS.clean });
+                  }}
+                  className="text-[11px] font-medium text-destructive hover:underline cursor-pointer touch-manipulation"
+                >
+                  {isVi ? "Nến trơn" : "Clear all"}
+                </button>
+              </div>
+            )}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {/* Floating On-Chart Indicator Parameter Configuration Window (locked to selected indicator) */}
       <AnimatePresence>

@@ -35,6 +35,7 @@ export function TerminalChartPositionHud({
 }: TerminalChartPositionHudProps) {
   return (
                   <div
+                    data-testid="terminal-chart-position-hud"
                     className={cn(
                       "absolute left-2 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-4.75rem)] overflow-x-auto sm:bottom-auto sm:top-2.5 sm:left-auto sm:right-[76px] sm:items-end sm:max-w-md animate-in fade-in-50 duration-200 [scrollbar-width:none]",
                       drawingToolbarOpen ? "bottom-[74px]" : "bottom-8",
