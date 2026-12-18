@@ -218,7 +218,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
           <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
             03
           </span>
-          <ClockIcon className="size-3.5 text-primary shrink-0" />
+          <ClockIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span className="tracking-wider whitespace-nowrap">
             {isVi ? "Phiên Giao Dịch" : "Forex Sessions"}
           </span>
@@ -335,7 +335,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                 <div className="relative h-11 rounded-md bg-muted/20 border border-border-subtle/70 overflow-hidden flex flex-col justify-between py-1">
                   {/* Peak Overlap Band: 20:00–23:00 VN (1200..1380 / 1440 = 83.33%..95.83%) */}
                   <div
-                    className="absolute inset-y-0 bg-primary/12 border-x border-primary/25 pointer-events-none"
+                    className="absolute inset-y-0 bg-foreground/[0.04] border-x border-border/70 pointer-events-none"
                     style={{ left: "83.33%", width: "12.5%" }}
                     aria-hidden="true"
                   />
@@ -354,8 +354,8 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                                 "absolute inset-y-0 rounded-full transition-colors",
                                 active
                                   ? isOverlapActive && (pill.id === "london" || pill.id === "new_york")
-                                    ? "bg-primary/85"
-                                    : "bg-bull/80"
+                                    ? "bg-primary/90"
+                                    : "bg-primary/65"
                                   : "bg-muted-foreground/22",
                               )}
                               style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
@@ -369,12 +369,12 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
 
                   {/* Live NOW vertical sweep cursor */}
                   <div
-                    className="absolute inset-y-0 w-[1.5px] bg-primary pointer-events-none z-10"
+                    className="absolute inset-y-0 w-[1.5px] bg-foreground/85 pointer-events-none z-10"
                     style={{ left: `${vnNowPct}%` }}
                     suppressHydrationWarning
                     aria-hidden="true"
                   >
-                    <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 size-1.5 rotate-45 bg-primary rounded-[1px]" />
+                    <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 size-1.5 rotate-45 bg-foreground rounded-[1px]" />
                   </div>
                 </div>
 
@@ -397,7 +397,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                       className={cn(
                         "flex flex-col px-1.5 py-1.5 rounded-lg border text-center transition-colors",
                         active
-                          ? "bg-bull/12 border-bull/35 border-t-2 border-t-bull text-bull"
+                          ? "bg-primary/[0.08] border-primary/30 text-foreground"
                           : "bg-muted/20 border-border-subtle text-muted-foreground hover:bg-muted/35",
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
@@ -430,7 +430,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
               <div className="flex flex-col divide-y divide-border-subtle rounded-lg bg-muted/20 border border-border-subtle overflow-hidden text-xs">
                 <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                   <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
-                    <ZapIcon className="size-3 text-warn shrink-0" />
+                    <ZapIcon className="size-3 text-muted-foreground shrink-0" />
                     <span>Killzone:</span>
                   </span>
 
@@ -469,7 +469,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                 {/* Overlap & UTC Reference */}
                 <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-[11px]">
                   <span className="text-muted-foreground flex items-center gap-1 whitespace-nowrap">
-                    <FlameIcon className="size-3 text-bear shrink-0" />
+                    <FlameIcon className="size-3 text-muted-foreground shrink-0" />
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (

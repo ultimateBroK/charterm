@@ -373,12 +373,12 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
               className={cn(
                 "[writing-mode:vertical-rl] rotate-180 text-micro font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
                 risk.config.phase === "phase1"
-                  ? "text-info bg-info/15 border-info/30"
+                  ? "text-foreground/85 bg-muted/60 border-border-subtle"
                   : risk.config.phase === "phase2"
-                  ? "text-warn bg-warn/15 border-warn/30"
+                  ? "text-foreground/85 bg-muted/60 border-border-subtle"
                   : risk.config.phase === "phase3"
-                  ? "text-primary bg-primary/15 border-primary/30"
-                  : "text-bull bg-bull/15 border-bull/30"
+                  ? "text-foreground/85 bg-muted/60 border-border-subtle"
+                  : "text-foreground bg-muted/70 border-border-strong"
               )}
               title={
                 risk.config.phase === "phase1"
@@ -404,7 +404,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
               className={cn(
                 "[writing-mode:vertical-rl] rotate-180 text-micro font-mono font-bold px-1 py-0.5 rounded border leading-none tabular-nums whitespace-nowrap",
                 risk.daily.bufferPercent >= 60
-                  ? "text-bull bg-bull/12 border-bull/30"
+                  ? "text-foreground/85 bg-muted/50 border-border-subtle"
                   : risk.daily.bufferPercent >= 30
                     ? "text-warn bg-warn/12 border-warn/30"
                     : "text-bear bg-bear/12 border-bear/30",
@@ -415,7 +415,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
             </span>
           ) : null}
           {risk?.accountAgeDays ? (
-            <span className="[writing-mode:vertical-rl] rotate-180 text-micro font-mono font-bold text-primary whitespace-nowrap">
+            <span className="[writing-mode:vertical-rl] rotate-180 text-micro font-mono font-bold text-muted-foreground whitespace-nowrap">
               {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
             </span>
           ) : null}
@@ -430,7 +430,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
                 ? "text-bear"
                 : risk?.overallStatus === "warning"
                   ? "text-warn"
-                  : "text-bull",
+                  : "text-muted-foreground",
             )}
           />
           <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />

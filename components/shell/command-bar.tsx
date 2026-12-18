@@ -222,10 +222,10 @@ export function CommandBar({
         <NavigationMenu
           variant="bar"
           aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
-          className="w-fit min-w-0 max-w-full h-full lg:justify-self-center"
-          barClassName="h-full w-fit gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
+          className="flex-1 min-w-0 lg:flex-initial lg:w-fit h-full lg:justify-self-center"
+          barClassName="h-full w-full lg:w-fit min-w-0 gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
         >
-          <NavigationMenu.List className="-mx-1 my-0 px-1 py-0.5 gap-1 h-full items-center [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
+          <NavigationMenu.List className="my-0 px-0.5 py-0.5 gap-0.5 sm:gap-1 h-full max-w-full overflow-x-auto scrollbar-none items-center justify-start lg:justify-center [mask-image:linear-gradient(to_right,black_calc(100%-10px),transparent)] lg:[mask-image:none] [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
             {activeSubtabs.map((tab) => {
               const active = isSubtabActive(pathname, currentTab, tab);
               const fullLabel = isVi ? tab.labelVi : tab.labelEn;
@@ -236,7 +236,7 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={tab.href} />}
                     className={cn(
-                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-3 text-[13px] md:text-caption font-medium touch-manipulation transition-[color,background-color] duration-150",
+                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-[11.5px] sm:text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]"

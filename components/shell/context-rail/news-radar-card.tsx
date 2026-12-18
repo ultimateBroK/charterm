@@ -128,7 +128,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
           <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
             04
           </span>
-          <CalendarIcon className="size-3.5 text-warn shrink-0" />
+          <CalendarIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span className="tracking-wider truncate">
             {headerTitle}
           </span>
@@ -227,7 +227,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                 : isImminent
                                   ? "px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-semibold leading-none"
                                   : diffMins > 0
-                                    ? "text-primary"
+                                    ? "text-muted-foreground"
                                     : "text-muted-foreground/70",
                             )}
                           >

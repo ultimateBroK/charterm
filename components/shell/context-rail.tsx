@@ -380,12 +380,7 @@ function ContextRailImpl({
             className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
             aria-hidden="true"
           />
-          <ShieldCheckIcon
-            className={cn(
-              "size-3.5 shrink-0 transition-colors duration-200",
-              isProprAccount && !isProprSpace ? "text-bull" : "text-primary",
-            )}
-          />
+          <ShieldCheckIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <div className="relative flex-1 overflow-hidden min-w-0 h-4 flex items-center">
             <span
               aria-hidden={isProprSpace}
@@ -441,17 +436,10 @@ function ContextRailImpl({
                 className={cn(
                   "pointer-events-none absolute inset-y-[2px] left-[2px] w-[calc(50%-2px)] rounded-[6px] overflow-hidden",
                   "transition-[transform,border-color,box-shadow] duration-[280ms] ease-[cubic-bezier(0.22,1.14,0.36,1)] motion-reduce:transition-none",
-                  isProprSpace
-                    ? "bg-card border border-primary/50"
-                    : "bg-card border border-bull/45",
+                  "bg-card border border-border-strong",
                 )}
               >
-                <span
-                  className={cn(
-                    "absolute inset-0 transition-colors duration-200",
-                    isProprSpace ? "bg-primary/14" : "bg-bull/12",
-                  )}
-                />
+                <span className="absolute inset-0 bg-foreground/[0.04]" />
               </span>
               <button
                 ref={cockpitTabRef}
@@ -465,7 +453,7 @@ function ContextRailImpl({
                   "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-micro leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
                   "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
                   !isProprSpace
-                    ? "font-semibold text-bull"
+                    ? "font-semibold text-foreground"
                     : "font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -483,7 +471,7 @@ function ContextRailImpl({
                   "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-micro leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
                   "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
                   isProprSpace
-                    ? "font-semibold text-primary"
+                    ? "font-semibold text-foreground"
                     : "font-medium text-muted-foreground hover:text-foreground",
                 )}
               >

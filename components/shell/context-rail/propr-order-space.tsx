@@ -301,26 +301,28 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
         </div>
       </div>
 
-      {/* Max Loss — Daily Limit — Start — Target gradient bar */}
+      {/* Max Loss — Daily Limit — Start — Target neutral corridor bar with floor danger zone */}
       <div className="flex flex-col gap-0.5">
         <div className="relative h-2 flex items-center">
-          <div
-            className="w-full h-1 rounded-full"
-            style={{
-              background:
-                "linear-gradient(90deg, var(--bear) 0%, var(--warn) 38%, var(--bull) 100%)",
-            }}
-          />
+          <div className="relative w-full h-1 rounded-full bg-muted-foreground/25 overflow-hidden">
+            <div
+              className="absolute inset-y-0 left-0 bg-bear/45 rounded-l-full"
+              style={{
+                width: `${dailyLimitMarkerPct ?? Math.min(35, startMarkerPct * 0.5)}%`,
+              }}
+              aria-hidden="true"
+            />
+          </div>
           {dailyLimitMarkerPct != null && (
             <span
-              className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 bg-bear rounded-full"
+              className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 bg-bear/85 rounded-full"
               style={{ left: `${dailyLimitMarkerPct}%` }}
               title={`Daily Limit: ${formatUsd(derivedRisk.dailyLimit)}`}
               aria-hidden="true"
             />
           )}
           <span
-            className="absolute top-0 bottom-0 w-0.5 bg-foreground/40 rounded-full"
+            className="absolute top-0 bottom-0 w-0.5 bg-foreground/45 rounded-full"
             style={{ left: `${startMarkerPct}%` }}
             aria-hidden="true"
           />
@@ -389,7 +391,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
                       "font-semibold",
                       dailyLossUsedUsd >= dailyMaxLossUsd
                         ? "text-bear"
-                        : dailyLossUsedUsd > 0
+                        : dailyMaxLossUsd > 0 && dailyLossUsedUsd >= dailyMaxLossUsd * 0.5
                           ? "text-warn"
                           : "text-foreground",
                     )}
@@ -414,7 +416,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
                   "font-semibold",
                   ddUsedUsd >= derivedRisk.ddAmount
                     ? "text-bear"
-                    : ddUsedUsd > 0
+                    : derivedRisk.ddAmount > 0 && ddUsedUsd >= derivedRisk.ddAmount * 0.5
                       ? "text-warn"
                       : "text-foreground",
                 )}
@@ -453,7 +455,18 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
                   : "Percentage of available margin currently utilized by open positions."
               }
             />
-            <span className="inline-flex items-center gap-1 font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums text-bull truncate">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums truncate",
+                derivedRisk.marginRatio >= 0.8
+                  ? "text-bear"
+                  : derivedRisk.marginRatio >= 0.5
+                    ? "text-warn"
+                    : derivedRisk.marginRatio > 0
+                      ? "text-foreground"
+                      : "text-muted-foreground",
+              )}
+            >
               <GaugeIcon className="size-3 shrink-0" />
               <span>{(derivedRisk.marginRatio * 100).toFixed(2)}%</span>
             </span>
@@ -1134,9 +1147,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 <span className="font-sans font-bold tabular-nums shrink-0">{leverage}x</span>
                 {autoMaxLeverage && (
                   <Badge
-                    variant="success"
+                    variant="outline"
                     size="sm"
-                    className="h-4 px-1 text-[9px] font-bold tracking-tight shrink-0 whitespace-nowrap"
+                    className="h-4 px-1 text-[9px] font-semibold tracking-tight text-muted-foreground shrink-0 whitespace-nowrap"
                   >
                     AUTO MAX
                   </Badge>
@@ -1170,7 +1183,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               }}
               className={cn(
                 "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md transition-[transform,background-color] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                isBuy ? "bg-bull/16 ring-1 ring-bull/25" : "bg-bear/16 ring-1 ring-bear/25",
+                isBuy ? "bg-bull/12 ring-1 ring-bull/20" : "bg-bear/12 ring-1 ring-bear/20",
               )}
             />
             <button
@@ -1316,17 +1329,15 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                       className={cn(
                         "size-1.5 rounded-full transition-colors",
                         sizing.utilizationPct >= stop
-                          ? isBuy
-                            ? "bg-bull/80"
-                            : "bg-bear/80"
-                          : "bg-muted-foreground/65",
+                          ? "bg-foreground/75"
+                          : "bg-muted-foreground/55",
                       )}
                     />
                   ))}
                 </div>
                 <Slider
                   variant="line"
-                  color={isBuy ? "success" : "destructive"}
+                  color="neutral"
                   min={0}
                   max={100}
                   step={1}
@@ -1496,7 +1507,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                       setLimitPriceInput(liveMarkPrice.toFixed(assetMeta.priceDecimals));
                     }
                   }}
-                  className="h-6 px-1.5 text-xs font-semibold text-bull backdrop-blur-none"
+                  className="h-6 px-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground backdrop-blur-none"
                 >
                   Mid
                 </Button>

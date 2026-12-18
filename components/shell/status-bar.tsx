@@ -323,13 +323,13 @@ export const StatusBar = memo(function StatusBar({
               aria-hidden="true"
             />
           ) : (
-            <ShieldCheckIcon className="size-3 text-bull shrink-0" aria-hidden="true" />
+            <ShieldCheckIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
           )}
           <span className="font-sans text-muted-foreground/80">{isVi ? "Rủi ro:" : "Risk:"}</span>
           <span
             className={cn(
               "font-mono tabular-nums font-medium",
-              isRiskDanger ? "text-bear" : isRiskWarn ? "text-warn" : "text-bull",
+              isRiskDanger ? "text-bear" : isRiskWarn ? "text-warn" : "text-foreground/90",
             )}
           >
             {displayRiskPerTrade}
@@ -350,7 +350,7 @@ export const StatusBar = memo(function StatusBar({
                 className={cn(
                   "font-mono tabular-nums font-medium",
                   risk.daily.status === "safe"
-                    ? "text-bull"
+                    ? "text-foreground/90"
                     : risk.daily.status === "warning"
                       ? "text-warn"
                       : "text-bear",

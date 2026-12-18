@@ -124,26 +124,26 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         return {
           label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
           shortLabel: "P1",
-          variant: "info",
+          variant: "outline" as const,
         };
       case "phase2":
         return {
           label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
           shortLabel: "P2",
-          variant: "warning",
+          variant: "outline" as const,
         };
       case "phase3":
         return {
           label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
           shortLabel: "P3",
-          variant: "default",
+          variant: "outline" as const,
         };
       case "funded":
       default:
         return {
           label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
           shortLabel: "LIVE",
-          variant: "success",
+          variant: "secondary" as const,
         };
     }
   })();
@@ -258,7 +258,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
           <span className="font-mono text-micro font-bold px-1 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
             01
           </span>
-          <WalletIcon className="size-3.5 text-primary shrink-0" />
+          <WalletIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span className="uppercase tracking-wide whitespace-nowrap">
             {isVi ? "Tài Khoản" : "Account"}
           </span>
@@ -478,9 +478,9 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                   className={cn(
                     "font-semibold text-xs leading-tight whitespace-nowrap inline-flex items-center gap-1.5",
                     margin === 0
-                      ? "text-bull"
+                      ? "text-foreground"
                       : marginLevel > 300
-                        ? "text-bull"
+                        ? "text-foreground"
                         : marginLevel > 150
                           ? "text-warn"
                           : "text-bear",
@@ -490,7 +490,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                     className={cn(
                       "size-1.5 rounded-full shrink-0",
                       margin === 0
-                        ? "bg-bull"
+                        ? "bg-muted-foreground/60"
                         : marginLevel > 300
                           ? "bg-bull"
                           : marginLevel > 150
@@ -532,11 +532,13 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 <span
                   className={cn(
                     "text-micro font-medium",
-                    marginUtilPct < 30
-                      ? "text-bull"
-                      : marginUtilPct < 70
-                        ? "text-warn"
-                        : "text-bear",
+                    marginUtilPct <= 0
+                      ? "text-muted-foreground"
+                      : marginUtilPct < 30
+                        ? "text-foreground/85"
+                        : marginUtilPct < 70
+                          ? "text-warn"
+                          : "text-bear",
                   )}
                 >
                   {marginUtilPct < 30
@@ -571,11 +573,13 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 width={4.5}
                 cap="round"
                 color={(v) =>
-                  v < 30
-                    ? "var(--bull)"
-                    : v < 70
-                      ? "var(--warn)"
-                      : "var(--bear)"
+                  marginUtilPct <= 0
+                    ? "color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
+                    : v < 30
+                      ? "var(--bull)"
+                      : v < 70
+                        ? "var(--warn)"
+                        : "var(--bear)"
                 }
                 dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
               />

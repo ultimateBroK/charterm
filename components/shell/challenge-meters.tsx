@@ -172,26 +172,26 @@ export const ChallengeMeters = memo(function ChallengeMeters({
         return {
           label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
           shortLabel: "P1",
-          variant: "info" as const,
+          variant: "outline" as const,
         };
       case "phase2":
         return {
           label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
           shortLabel: "P2",
-          variant: "warning" as const,
+          variant: "outline" as const,
         };
       case "phase3":
         return {
           label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
           shortLabel: "P3",
-          variant: "default" as const,
+          variant: "outline" as const,
         };
       case "funded":
       default:
         return {
           label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
           shortLabel: "LIVE",
-          variant: "success" as const,
+          variant: "secondary" as const,
         };
     }
   })();
@@ -214,7 +214,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           <span className="font-mono text-micro font-bold px-1 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
             02
           </span>
-          <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
+          <ShieldCheckIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span className="uppercase tracking-wide truncate" title={isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}>
             {isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}
           </span>
@@ -231,13 +231,16 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           <Badge
             variant={
               risk.overallStatus === "safe"
-                ? "success"
+                ? "outline"
                 : risk.overallStatus === "warning"
                   ? "warning"
                   : "destructive"
             }
             size="sm"
-            className="font-semibold whitespace-nowrap"
+            className={cn(
+              "font-semibold whitespace-nowrap",
+              risk.overallStatus === "safe" && "text-foreground/85",
+            )}
           >
             {risk.overallStatus === "safe"
               ? (isVi ? "AN TOÀN" : "SAFE")
@@ -432,7 +435,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 {/* Right: Crisp HTML Telemetry Stack — zero SVG text squishing */}
                 <div className="flex flex-col gap-1.5 min-w-0">
                   <div className="flex items-center gap-1 text-micro font-semibold text-muted-foreground">
-                    <TargetIcon className="size-3 text-primary shrink-0" />
+                    <TargetIcon className="size-3 text-muted-foreground shrink-0" />
                     <span className="truncate">
                       {isFunded
                         ? (isVi ? "Lợi Nhuận Ròng" : "Net Profit & Loss")
@@ -526,7 +529,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     width={5}
                     offset={21}
                     gap={4}
-                    opacity={0.62}
+                    opacity={0.24}
                     endCap="round"
                   />
                   <GaugeMarks
@@ -542,7 +545,11 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     litLength={7.5}
                     width={2.2}
                     offset={-16}
-                    color={dailyColor}
+                    color={
+                      risk.daily.status === "safe"
+                        ? "color-mix(in oklab, var(--muted-foreground) 45%, transparent)"
+                        : dailyColor
+                    }
                     dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
                   />
                   <GaugeTrack width={14} color="var(--foreground)" opacity={0.11} cap="round" />
@@ -618,11 +625,11 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 className="flex items-center justify-center gap-1 text-[11px] w-full px-1.5 py-0.5 rounded-md bg-muted/30 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/45 transition-colors"
                 title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", isVi ? " VN" : " ICT") || (isVi ? "05:00 VN" : "05:00 ICT")}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${(isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn) || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
-                <ClockIcon className="size-3 shrink-0 text-warn" />
+                <ClockIcon className="size-3 shrink-0 text-muted-foreground" />
                 <span className="text-muted-foreground font-medium whitespace-nowrap">
                   {isVi ? "Reset" : "Reset"}
                 </span>
-                <span className="font-mono text-warn font-bold tabular-nums whitespace-nowrap">
+                <span className="font-mono text-foreground font-semibold tabular-nums whitespace-nowrap">
                   {liveResetMinutes != null ? (
                     <DurationFlow
                       totalMinutes={liveResetMinutes}
@@ -704,7 +711,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     width={5}
                     offset={21}
                     gap={4}
-                    opacity={0.62}
+                    opacity={0.24}
                     endCap="round"
                   />
                   <GaugeMarks
@@ -720,7 +727,11 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     litLength={7.5}
                     width={2.2}
                     offset={-16}
-                    color={maxDdColor}
+                    color={
+                      risk.maxDrawdown.status === "safe"
+                        ? "color-mix(in oklab, var(--muted-foreground) 45%, transparent)"
+                        : maxDdColor
+                    }
                     dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
                   />
                   <GaugeTrack width={14} color="var(--foreground)" opacity={0.11} cap="round" />
@@ -811,7 +822,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
           <div className="rounded-lg bg-muted/15 border border-border-subtle divide-y divide-border-subtle overflow-hidden text-caption font-sans">
             <div className="px-2 py-1 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">
-                <CalendarDaysIcon className="size-3.5 text-primary shrink-0" />
+                <CalendarDaysIcon className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="whitespace-nowrap">{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -914,10 +925,10 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 title={hasDailyLimit ? `1R = ${fmtMoney(risk.config.oneRAmount)}` : undefined}
               >
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <ShieldCheckIcon className="size-3.5 text-bull shrink-0" />
+                  <ShieldCheckIcon className="size-3.5 text-muted-foreground shrink-0" />
                   <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>
                 </div>
-                <span className="text-bull font-semibold tabular-nums whitespace-nowrap shrink-0">
+                <span className="text-foreground font-semibold tabular-nums whitespace-nowrap shrink-0">
                   {!hasDailyLimit
                     ? (isVi ? "Không giới hạn ngày" : "No daily limit")
                     : isVi
@@ -935,17 +946,17 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               size="sm"
               aria-expanded={showDcaInfo}
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full h-auto px-2 py-1 rounded-lg bg-warn/10 hover:not-disabled:bg-warn/15 border-warn/30 justify-between text-caption text-warn hover:not-disabled:text-warn text-left font-sans transition-colors duration-150"
+              className="w-full h-auto px-2 py-1 rounded-lg bg-muted/25 hover:not-disabled:bg-muted/40 border-border-subtle justify-between text-caption text-muted-foreground hover:not-disabled:text-foreground text-left font-sans transition-colors duration-150"
             >
-              <div className="flex items-center gap-1.5 font-semibold min-w-0">
-                <AlertOctagonIcon className="size-3.5 text-warn shrink-0" />
+              <div className="flex items-center gap-1.5 font-medium min-w-0">
+                <AlertOctagonIcon className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="truncate">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
               </div>
               <ToggleChevron open={showDcaInfo} className="size-3.5 text-muted-foreground shrink-0" />
             </Button>
 
             <CollapsibleContent open={showDcaInfo}>
-              <div className="p-2 rounded-md bg-warn/10 border border-warn/25 text-xs text-foreground/90 leading-relaxed font-sans">
+              <div className="p-2 rounded-md bg-muted/30 border border-border-subtle text-xs text-foreground/90 leading-relaxed font-sans">
                 {isVi
                   ? "Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!"
                   : "Never average down on losing trades. Adding 3-5 orders turns 0.5% risk into 4.5%-10% drawdown. Always honor your stop loss!"}
