@@ -247,10 +247,16 @@ export const StatusBar = memo(function StatusBar({
         }
       }}
       className={cn(
-        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2 sm:px-2.5 border-t border-border/75 dark:border-white/[0.08] bg-card/72 dark:bg-[rgb(5_8_12/0.62)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.45)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2 sm:px-2.5 shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height,min-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         className,
       )}
     >
+      {/* Put backdrop-blur on a sibling backdrop layer instead of <footer> itself so floating descendants (RailNav + NavigationMenu popup) keep their own backdrop-filter sampling of the chart/canvas above. */}
+      <div
+        aria-hidden="true"
+        data-slot="status-bar-backdrop"
+        className="pointer-events-none absolute inset-0 -z-10 border-t border-border-strong/75 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(5_8_12/0.62)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]"
+      />
       {/* Left Zone: Connection Status · Risk · Spread */}
       <div className="flex items-center min-w-0 overflow-hidden h-full justify-self-start">
         {/* 1. Connection Status & Ping Segment */}

@@ -62,8 +62,8 @@ const tabsVariants = tv({
       'data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
       // Scrolls rather than wraps, with no bar of its own; the fade says there is more.
       'data-[orientation=horizontal]:max-w-full data-[orientation=horizontal]:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-      'data-overflow-start:[--fade-start:3rem] data-overflow-end:[--fade-end:3rem]',
-      '[mask-image:linear-gradient(to_right,transparent,#000_var(--fade-start,0px),#000_calc(100%-var(--fade-end,0px)),transparent)]',
+      'data-overflow-start:[--fade-start:1.25rem] data-overflow-end:[--fade-end:1.25rem]',
+      '[&[data-overflow-start],&[data-overflow-end]]:[mask-image:linear-gradient(to_right,transparent,#000_var(--fade-start,0px),#000_calc(100%-var(--fade-end,0px)),transparent)]',
     ],
     trigger: [
       'relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap text-sm font-medium outline-none select-none',
@@ -126,7 +126,7 @@ const tabsVariants = tv({
         ],
       },
       pills: {
-        list: 'w-fit gap-1',
+        list: 'w-fit gap-1 p-0.5',
         trigger:
           'h-8 rounded-full px-3.5 hover:bg-muted data-active:text-primary-foreground data-active:hover:bg-transparent',
         badge: 'in-data-active:bg-primary-foreground/20 in-data-active:text-primary-foreground',
@@ -205,8 +205,8 @@ function TabsList({
     const list = ref.current;
     if (!list) return;
     const read = () => {
-      const start = list.scrollLeft > 1;
-      const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 1;
+      const start = list.scrollLeft > 2;
+      const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 2;
       list.toggleAttribute('data-overflow-start', start);
       list.toggleAttribute('data-overflow-end', end);
     };

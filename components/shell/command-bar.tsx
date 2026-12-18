@@ -128,7 +128,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-subtle/90 dark:border-white/[0.08] bg-background/85 dark:bg-[rgb(5_8_12/0.62)] backdrop-blur-xl backdrop-saturate-150 shrink-0 select-none z-20",
+        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(5_8_12/0.62)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -225,7 +225,7 @@ export function CommandBar({
           className="flex-1 min-w-0 lg:flex-initial lg:w-fit h-full lg:justify-self-center"
           barClassName="h-full w-full lg:w-fit min-w-0 gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
         >
-          <NavigationMenu.List className="my-0 px-0.5 py-0.5 gap-0.5 sm:gap-1 h-full max-w-full overflow-x-auto scrollbar-none items-center justify-start lg:justify-center [mask-image:linear-gradient(to_right,black_calc(100%-10px),transparent)] lg:[mask-image:none] [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
+          <NavigationMenu.List className="m-0 px-1 py-0.5 gap-0.5 sm:gap-1 h-full max-w-full overflow-x-auto scrollbar-none items-center justify-start lg:justify-center [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
             {activeSubtabs.map((tab) => {
               const active = isSubtabActive(pathname, currentTab, tab);
               const fullLabel = isVi ? tab.labelVi : tab.labelEn;

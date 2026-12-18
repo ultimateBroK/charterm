@@ -62,6 +62,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tv } from '@/lib/utils';
+import { useActiveScrollIntoView } from '@/hooks/use-active-scroll-into-view';
 import {
   FROSTED_DOCK_SURFACE,
   FROSTED_GLASS_FILL,
@@ -81,13 +82,13 @@ const navigationMenuVariants = tv({
       'relative z-10 flex max-w-full min-w-0 items-center',
       `transition-[background-color,box-shadow] duration-300 ${EASE} motion-reduce:transition-none`,
     ],
-    // Scrolls sideways when the bar is wider than the screen, with room kept
-    // for focus rings at its edges.
+    // Scrolls sideways when the bar is wider than the screen, fading only edges with hidden items.
     list: [
       'relative -m-0.5 flex min-w-0 list-none items-center gap-0.5 overflow-x-auto overscroll-x-contain p-0.5',
       '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-      // Overflowing, its edges fade, so a clipped word reads as more to scroll to.
-      'data-overflow:[mask-image:linear-gradient(to_right,transparent,black_1rem,black_calc(100%-1rem),transparent)]',
+      // Overflowing, fade only the edge(s) that still have off-screen items to scroll to.
+      'data-overflow-start:[--nav-fade-start:1rem] data-overflow-end:[--nav-fade-end:1rem]',
+      'data-overflow:[mask-image:linear-gradient(to_right,transparent,#000_var(--nav-fade-start,0px),#000_calc(100%-var(--nav-fade-end,0px)),transparent)]',
     ],
     highlight: [
       'pointer-events-none absolute top-0.5 left-0 z-0 m-0 list-none h-[calc(100%-0.25rem)] rounded-full bg-foreground/[0.08]',
@@ -101,7 +102,7 @@ const navigationMenuVariants = tv({
       // Every destination reads at full strength; the highlight, not the colour, says where the pointer is.
       'text-foreground',
       'data-active:text-foreground data-popup-open:text-foreground',
-      'focus-visible:ring-2 focus-visible:ring-ring',
+      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       '[&_svg]:size-4 [&_svg]:shrink-0',
     ],
     linkLabel: '',
@@ -114,7 +115,7 @@ const navigationMenuVariants = tv({
     popup: [
       `group/popup relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) text-popover-foreground outline-none ${FROSTED_GLASS_FILL}`,
       // A gentler ease than the bar's own, so the growth reads as a glide rather than a snap.
-      'transition-[width,height,clip-path,opacity,scale] duration-[360ms] ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none',
+      'transition-[width,height,clip-path,opacity,scale] duration-[270ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
     ],
     viewport: 'relative size-full overflow-hidden rounded-[inherit]',
     // The outer box keeps clear of the bar; the inner one is the layout, and
@@ -125,7 +126,7 @@ const navigationMenuVariants = tv({
       // otherwise it comes back into view while the surface is still shrinking.
       'group-data-ending-style/popup:opacity-0',
       // The contents fade in once, together, a beat after the surface starts to grow.
-      `transition-[opacity,translate] duration-200 ${EASE} motion-reduce:transition-none`,
+      `transition-[opacity,translate] duration-[190ms] ${EASE} motion-reduce:transition-none`,
       'data-open:delay-75 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:delay-0',
       'data-starting-style:data-[activation-direction=left]:-translate-x-1/4 data-starting-style:data-[activation-direction=right]:translate-x-1/4',
       'data-ending-style:data-[activation-direction=left]:translate-x-1/4 data-ending-style:data-[activation-direction=right]:-translate-x-1/4',
@@ -574,11 +575,19 @@ function NavigationMenuList({
   // With nothing under the pointer or the keyboard, the highlight is put away:
   // it marks where you are about to go, not a resting box.
   const rest = useCallback(() => {
-    place(null);
+    const openTrigger = list.current?.querySelector<HTMLElement>('[data-popup-open]');
+    place(openTrigger ?? null);
   }, [place]);
 
   useIsomorphicLayoutEffect(() => {
     if (!pointed.current) rest();
+  });
+
+  useActiveScrollIntoView(list, {
+    activeSelector: '[data-active], [aria-current="page"], [data-popup-open]',
+    axis: 'horizontal',
+    align: 'center',
+    edgePadding: 24,
   });
 
   useEffect(() => {
@@ -592,15 +601,22 @@ function NavigationMenuList({
     const measure = () => {
       // Only a list that scrolls can overflow; a dock's labels float outside it on purpose.
       const scrolls = getComputedStyle(host).overflowX !== 'visible';
-      host.toggleAttribute('data-overflow', scrolls && host.scrollWidth > host.clientWidth + 1);
+      const overflows = scrolls && host.scrollWidth > host.clientWidth + 2;
+      const start = overflows && host.scrollLeft > 2;
+      const end = overflows && host.scrollLeft + host.clientWidth < host.scrollWidth - 2;
+      host.toggleAttribute('data-overflow', start || end);
+      host.toggleAttribute('data-overflow-start', start);
+      host.toggleAttribute('data-overflow-end', end);
       if (pointed.current) place(pointed.current);
       else rest();
     };
     measure();
+    host.addEventListener('scroll', measure, { passive: true });
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     resize?.observe(host);
     return () => {
       observer.disconnect();
+      host.removeEventListener('scroll', measure);
       resize?.disconnect();
     };
   }, [rest, place]);

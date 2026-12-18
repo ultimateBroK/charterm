@@ -162,7 +162,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain("useReducedMotion");
     expect(src).toContain("initial={false}");
     expect(src).toContain("rounded-[24px]");
-    expect(src).toContain("ring-1 ring-border-strong/75");
+    expect(src).toContain("ring-1 ring-foreground/[0.14]");
     expect(src).not.toContain("border border-border-strong/80");
     expect(src).toContain("[dismissAfterNavigation, pathname, searchStr]");
     expect(src).toContain("event.preventBaseUIHandler?.()");
@@ -170,6 +170,9 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain("suppressOpenUntilRef");
     expect(src).toContain("document.activeElement.blur()");
     expect(src).toContain("opacity: { duration: 0 }");
+    expect(src).toContain("backdrop-blur-lg");
+    expect(src).toContain("before:-bottom-3");
+    expect(src).toContain("inset-0 flex items-center justify-center origin-center");
     expect(src).not.toContain('ref={pinGlideLayerRef} className="will-change-transform"');
   });
 
@@ -238,9 +241,31 @@ describe("App Shell PanelUI compliance", () => {
     );
     expect(terminalLayoutSrc).toContain('mode: "live-resize"');
     expect(terminalLayoutSrc).toContain('mode: "snap-crisp"');
+    expect(terminalLayoutSrc).toContain("{ chart: 81, bottom: 19 }");
+    expect(terminalLayoutSrc).toContain("DEFAULT_DECK_DOCK_PX = 215");
+    expect(terminalLayoutSrc).toContain("syncDockHeightLock");
+    expect(terminalLayoutSrc).toContain("runSmoothPanelGlide");
     expect(terminalCanvasSrc).toContain('data-slot="terminal-chart-fullscreen-host"');
     expect(terminalCanvasSrc).toContain("useDeskChartFullscreen");
     expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
+    expect(terminalCanvasSrc).toContain('defaultSize="81%"');
+    expect(terminalCanvasSrc).toContain('defaultSize="19%"');
+    expect(terminalCanvasSrc).toContain("disabled={isDockHeightLocked}");
+
+    const bottomDockSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
+      "utf8",
+    );
+    expect(bottomDockSrc).toContain('data-slot="dock-height-lock-indicator"');
+    expect(bottomDockSrc).toContain("onLockedContentHeightChange");
+    expect(bottomDockSrc).toContain("disableInnerScroll");
+
+    const openPosSrc = readFileSync(
+      join(process.cwd(), "components/mt5/open-positions-table.tsx"),
+      "utf8",
+    );
+    expect(openPosSrc).toContain('data-dock-measure="true"');
+    expect(openPosSrc).toContain("disableInnerScroll");
 
     const auroraResizeGlideSrc = readFileSync(
       join(process.cwd(), "packages/react/src/use-aurora-resize-glide.ts"),
@@ -264,6 +289,7 @@ describe("App Shell PanelUI compliance", () => {
       "utf8",
     );
     expect(statusBarSrc).toContain("data-pinned=true");
+    expect(statusBarSrc).toContain('data-slot="status-bar-backdrop"');
     expect(statusBarSrc).toContain("notifyChartLayoutGlideEnd");
 
     const cssSrc = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
