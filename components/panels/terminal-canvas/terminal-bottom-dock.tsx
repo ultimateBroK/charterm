@@ -5,6 +5,7 @@ import {
   HistoryIcon,
   LayersIcon,
   ListOrderedIcon,
+  LockIcon,
   NewspaperIcon,
   Rows3Icon,
   SearchIcon,
@@ -106,6 +107,9 @@ export interface TerminalBottomDockProps {
   onTradeOverlayConfigChange: (next: TradeOverlayConfig) => void;
   onOpenOverlaySettings: () => void;
   onSelectSymbol: (symbol: string) => void;
+  isHeightLocked?: boolean;
+  disableInnerScroll?: boolean;
+  onLockedContentHeightChange?: (heightPx: number | null) => void;
 }
 
 function formatOrderKindLabel(rawType: string, isVi: boolean): string {
@@ -164,6 +168,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   onTradeOverlayConfigChange,
   onOpenOverlaySettings,
   onSelectSymbol,
+  isHeightLocked = false,
+  disableInnerScroll = false,
+  onLockedContentHeightChange,
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
   const isPropr = isProprAccount(account) || Boolean(proprAccountId);
@@ -180,9 +187,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
+  const dockHeaderRef = useRef<HTMLDivElement>(null);
+  const dockBodyRef = useRef<HTMLDivElement>(null);
   const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
   const showDesktopSearch = desktopSearchOpen || searchTerm.trim().length > 0;
-  const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 300 });
+  const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 220 });
   const [hasMountedBody, setHasMountedBody] = useState(!isChartMaximized);
   const wasBodyMountedRef = useRef(!isChartMaximized);
 
@@ -210,6 +219,81 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       desktopSearchInputRef.current?.focus();
     }
   }, [desktopSearchOpen]);
+
+  useEffect(() => {
+    if (!onLockedContentHeightChange) return;
+    const isTradeTab = activeTab === "positions" || activeTab === "orders";
+    const tradeCount = activeTab === "orders" ? (openOrders?.length ?? 0) : positions.length;
+    if (isChartMaximized || !isTradeTab || tradeCount === 0) {
+      onLockedContentHeightChange(null);
+      return;
+    }
+
+    let rafId: number | null = null;
+    const reportHeight = () => {
+      const headerEl = dockHeaderRef.current;
+      const bodyEl = dockBodyRef.current;
+      if (!headerEl || !bodyEl) return;
+
+      const headerH = headerEl.getBoundingClientRect().height;
+      const measureEl = bodyEl.querySelector<HTMLElement>('[data-dock-measure="true"]');
+      let innerH = 0;
+      if (measureEl) {
+        const parent = measureEl.parentElement;
+        const cs = parent && typeof window !== "undefined" ? window.getComputedStyle(parent) : null;
+        const padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
+        innerH = measureEl.getBoundingClientRect().height + padY;
+      } else {
+        const tableEl = bodyEl.querySelector<HTMLElement>("table");
+        if (tableEl) {
+          innerH = tableEl.getBoundingClientRect().height + 2;
+        }
+      }
+
+      if (innerH > 0) {
+        onLockedContentHeightChange(Math.ceil(headerH + innerH + 8));
+      }
+    };
+
+    const scheduleReport = () => {
+      if (typeof window === "undefined") return;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        reportHeight();
+      });
+    };
+
+    reportHeight();
+    if (typeof ResizeObserver === "undefined") {
+      return () => {
+        if (rafId !== null && typeof window !== "undefined") window.cancelAnimationFrame(rafId);
+      };
+    }
+
+    const ro = new ResizeObserver(scheduleReport);
+    if (dockHeaderRef.current) ro.observe(dockHeaderRef.current);
+    if (dockBodyRef.current) {
+      ro.observe(dockBodyRef.current);
+      const measureEl = dockBodyRef.current.querySelector<HTMLElement>('[data-dock-measure="true"]');
+      const tableEl = dockBodyRef.current.querySelector<HTMLElement>("table");
+      if (measureEl) ro.observe(measureEl);
+      else if (tableEl) ro.observe(tableEl);
+    }
+
+    return () => {
+      ro.disconnect();
+      if (rafId !== null && typeof window !== "undefined") window.cancelAnimationFrame(rafId);
+    };
+  }, [
+    activeTab,
+    isChartMaximized,
+    onLockedContentHeightChange,
+    openOrders?.length,
+    positions.length,
+    positionsViewMode,
+    searchTerm,
+  ]);
 
   // Refresh news countdown every 30s while on News tab
   useEffect(() => {
@@ -544,6 +628,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     >
       {/* Unified Machined Dock Header */}
       <div
+        ref={dockHeaderRef}
         className={cn(
           "flex flex-col shrink-0 text-xs select-none transition-colors duration-200",
           isChartMaximized
@@ -796,10 +881,24 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </span>
                   </>
                 )}
+
+                {isHeightLocked && (
+                  <span
+                    data-slot="dock-height-lock-indicator"
+                    title={
+                      isVi
+                        ? "Khoá chiều cao theo lệnh đang mở để không cần cuộn dọc"
+                        : "Dock height locked to open trades"
+                    }
+                    className="hidden sm:inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-primary/85 bg-primary/10 border border-primary/25 shrink-0"
+                  >
+                    <LockIcon className="size-2.5 shrink-0" aria-hidden="true" />
+                  </span>
+                )}
               </div>
             )}
 
-            {!isChartMaximized && activeTab === "orders" && (filteredOpenOrders.length > 0 || orderCancelError) && (
+            {!isChartMaximized && activeTab === "orders" && (filteredOpenOrders.length > 0 || orderCancelError || isHeightLocked) && (
               <div className="hidden sm:flex items-center gap-2 min-w-0 shrink-0">
                 <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
                 {filteredOpenOrders.length > 0 && (
@@ -811,6 +910,19 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     <span>
                       TP/SL <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
                     </span>
+                  </span>
+                )}
+                {isHeightLocked && (
+                  <span
+                    data-slot="dock-height-lock-indicator"
+                    title={
+                      isVi
+                        ? "Khoá chiều cao theo lệnh chờ để không cần cuộn dọc"
+                        : "Dock height locked to open orders"
+                    }
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-primary/85 bg-primary/10 border border-primary/25 shrink-0"
+                  >
+                    <LockIcon className="size-2.5 shrink-0" aria-hidden="true" />
                   </span>
                 )}
                 {orderCancelError && (
@@ -1674,17 +1786,17 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       <div className="relative flex-1 min-h-0 overflow-hidden [contain:layout_style_paint]">
         {hasMountedBody && (
           <div
+            ref={dockBodyRef}
             data-slot="dock-body"
             data-phase={dockDoor.phase}
             onTransitionEnd={dockDoor.onTransitionEnd}
             aria-hidden={dockDoor.phase === "closed" || undefined}
             inert={dockDoor.phase === "closed" ? true : undefined}
             className={cn(
-              "flex flex-col h-full w-full overflow-hidden [contain:layout_style_paint] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-              dockDoor.isOverlay && "will-change-[transform,opacity]",
+              "flex flex-col h-full w-full overflow-hidden [contain:layout_style_paint] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               isBodyVisible
                 ? "translate-y-0 opacity-100"
-                : "translate-y-3 opacity-0 pointer-events-none",
+                : "translate-y-2 opacity-0 pointer-events-none",
               dockDoor.phase === "closed" && "invisible pointer-events-none",
             )}
           >
@@ -1706,6 +1818,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 proprDailyMetrics={proprDailyMetrics}
                 onRefreshPropr={onRefreshPropr}
                 onSelectSymbol={onSelectSymbol}
+                disableInnerScroll={disableInnerScroll}
               />
             </div>
           )}
@@ -1838,7 +1951,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
                   onClick={() => onSelectSymbol(displaySym)}
                   className={cn(
-                    "group relative shrink-0 overflow-hidden rounded-xl p-2 sm:p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2 sm:gap-3 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                    "group relative shrink-0 overflow-hidden rounded-xl p-2 sm:p-2.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2 sm:gap-2.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
                     FROSTED_PANEL_CARD_INTERACTIVE,
                   )}
                 >
@@ -2155,9 +2268,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         role="region"
                         aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
                         tabIndex={0}
-                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1.5 sm:p-2.5 space-y-1.5 sm:space-y-2"
+                        className={cn(
+                          "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5",
+                          disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
+                        )}
                       >
-                        {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
+                        <div data-dock-measure="true" className="flex flex-col gap-1">
+                          {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
+                        </div>
                       </div>
                     )}
                   </div>

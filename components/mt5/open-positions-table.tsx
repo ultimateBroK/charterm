@@ -57,6 +57,7 @@ type OpenPositionsTableProps = {
   proprDailyMetrics?: ProprDailyMetrics | null;
   onRefreshPropr?: () => void;
   locale?: "vi" | "en";
+  disableInnerScroll?: boolean;
 };
 
 function getPositionDecimals(symbol: string, fallbackPrice: number): number {
@@ -88,6 +89,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   proprDailyMetrics,
   onRefreshPropr,
   locale: externalLocale,
+  disableInnerScroll = false,
 }: OpenPositionsTableProps) {
   const { locale: hookLocale, t } = useI18n();
   const locale = externalLocale ?? hookLocale;
@@ -678,7 +680,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   {/* Tier 1: Command Header (identity · hero PnL · actions) */}
                   <div
                     data-slot="position-tier-header"
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-1.5 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5 border-b border-border/40 dark:border-white/[0.08] min-w-0"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-1 px-2.5 py-1 pl-3 sm:px-3 sm:py-1.5 sm:pl-4 border-b border-border/40 dark:border-white/[0.08] min-w-0"
                   >
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
                       {onSelectSymbol ? (
@@ -804,7 +806,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                   {/* Tier 2: Price Ladder (left, 2/3) | Exposure Matrix (right, 1/3); stacked on phones */}
                   <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/40 dark:divide-white/[0.08]">
-                    <div className="md:col-span-8 min-w-0 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 sm:pl-4.5">
+                    <div className="md:col-span-8 min-w-0 px-2.5 py-1 pl-3 sm:px-3 sm:py-1.5 sm:pl-4">
                       <PositionRangeCorridor
                         position={pos}
                         decimals={dec}
@@ -817,7 +819,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                     <div
                       data-slot="position-exposure-matrix"
-                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-0.5 sm:gap-y-1.5 px-2.5 py-1 pl-3 sm:px-3.5 sm:py-2 md:pl-4.5 text-micro sm:text-xs"
+                      className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-0.5 sm:gap-y-1 px-2.5 py-1 pl-3 sm:px-3 sm:py-1.5 md:pl-4 text-micro sm:text-xs"
                     >
                       {isPropr && posValue > 0 && (
                         <div
@@ -924,11 +926,16 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         role="region"
                         aria-label={m.openPositionsTitle}
                         tabIndex={0}
-                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-thin p-1 sm:p-1.5 space-y-1.5"
-                      >
-                        {sortedPositions.map((pos, idx) =>
-                          renderPositionSpectrumCard(pos, idx, "d"),
+                        className={cn(
+                          "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5",
+                          disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
                         )}
+                      >
+                        <div data-dock-measure="true" className="flex flex-col gap-1">
+                          {sortedPositions.map((pos, idx) =>
+                            renderPositionSpectrumCard(pos, idx, "d"),
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

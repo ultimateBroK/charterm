@@ -22,8 +22,54 @@ const useIsomorphicLayoutEffect =
 export type ChartFullscreenPhase = "inline" | "entering" | "fullscreen" | "exiting";
 
 export const PANEL_IDS = ["chart", "bottom"];
-export const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:${PANEL_IDS.join(":")}`;
-export const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 64, bottom: 36 };
+export const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:v7:${PANEL_IDS.join(":")}`;
+const SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY = "charterm:dock-single-order-px:v1";
+export const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 81, bottom: 19 };
+const DEFAULT_DECK_DOCK_PX = 215;
+
+function readRootFontPx(): number {
+  if (typeof document === "undefined") return 17;
+  const raw = Number.parseFloat(document.documentElement.style.fontSize || getComputedStyle(document.documentElement).fontSize);
+  return Number.isFinite(raw) && raw >= 12 && raw <= 24 ? raw : 17;
+}
+
+function resolveDefaultSingleOrderDockPx(): number {
+  const rootFontPx = readRootFontPx();
+  const estimatedPx = Math.round(212 * (rootFontPx / 17));
+  if (typeof window === "undefined") return estimatedPx;
+  try {
+    const raw = window.localStorage.getItem(SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { fontPx?: unknown; heightPx?: unknown };
+      if (
+        typeof parsed.fontPx === "number" &&
+        Math.abs(parsed.fontPx - rootFontPx) < 0.25 &&
+        typeof parsed.heightPx === "number" &&
+        Number.isFinite(parsed.heightPx) &&
+        parsed.heightPx >= 185 &&
+        parsed.heightPx <= 245
+      ) {
+        return Math.round(parsed.heightPx);
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return estimatedPx;
+}
+
+function saveSingleOrderDockPx(heightPx: number): void {
+  if (typeof window === "undefined") return;
+  if (!Number.isFinite(heightPx) || heightPx < 185 || heightPx > 245) return;
+  try {
+    window.localStorage.setItem(
+      SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY,
+      JSON.stringify({ fontPx: readRootFontPx(), heightPx: Math.round(heightPx) }),
+    );
+  } catch {
+    /* ignore */
+  }
+}
 
 export type UseTerminalLayoutParams = {
   deskFullscreen: ReturnType<typeof useDeskChartFullscreen>;
@@ -41,6 +87,10 @@ export function useTerminalLayout({
   const [isChartMaximized, setIsChartMaximized] = useState(false);
   const isChartMaximizedRef = useRef(false);
   const isTogglingMaximizeRef = useRef(false);
+  const isHeightLockedRef = useRef(false);
+  const wasHeightLockedRef = useRef(false);
+  const hasUserResizedRef = useRef(false);
+  const lastUnlockedLayoutRef = useRef<Layout>(DEFAULT_TERMINAL_LAYOUT);
   const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toggleCleanupRef = useRef<(() => void) | null>(null);
   const [dockStrip, setDockStrip] = useState(34);
@@ -111,10 +161,7 @@ export function useTerminalLayout({
       const bucket = phone ? "phone" : "desk";
       try {
         const key = `${TERMINAL_LAYOUT_STORAGE_KEY}:${bucket}`;
-        let raw = window.localStorage.getItem(key);
-        if (!raw && bucket === "desk") {
-          raw = window.localStorage.getItem(TERMINAL_LAYOUT_STORAGE_KEY);
-        }
+        const raw = window.localStorage.getItem(key);
         if (raw) {
           const parsed = JSON.parse(raw) as Record<string, unknown>;
           if (
@@ -125,13 +172,15 @@ export function useTerminalLayout({
             Number.isFinite(parsed.bottom)
           ) {
             const nextBottom =
-              phone && parsed.bottom > 8 && parsed.bottom < 38 ? 42 : parsed.bottom;
+              phone && parsed.bottom > 8 && parsed.bottom < 34 ? 36 : parsed.bottom;
             const nextChart =
-              phone && parsed.bottom > 8 && parsed.bottom < 38 ? 58 : parsed.chart;
-            panelGroupRef.current?.setLayout({
-              chart: nextChart,
-              bottom: nextBottom,
-            });
+              phone && parsed.bottom > 8 && parsed.bottom < 34 ? 64 : parsed.chart;
+            const nextLayout = { chart: nextChart, bottom: nextBottom };
+            hasUserResizedRef.current = true;
+            if (nextBottom > 8) {
+              lastUnlockedLayoutRef.current = nextLayout;
+            }
+            panelGroupRef.current?.setLayout(nextLayout);
             const initialCollapsed = nextBottom <= 8;
             isChartMaximizedRef.current = initialCollapsed;
             setIsChartMaximized(initialCollapsed);
@@ -148,7 +197,33 @@ export function useTerminalLayout({
         isChartMaximizedRef.current = true;
         setIsChartMaximized(true);
       } else {
-        panelGroupRef.current?.setLayout(DEFAULT_TERMINAL_LAYOUT);
+        const groupEl =
+          typeof document !== "undefined"
+            ? document.getElementById("desk-terminal-layout")
+            : null;
+        const groupH = groupEl ? groupEl.getBoundingClientRect().height : 0;
+        const defaultDockPx = resolveDefaultSingleOrderDockPx();
+        const bottomPct =
+          groupH > 0
+            ? Math.min(25, Math.max(12, Math.round((defaultDockPx / groupH) * 1000) / 10))
+            : DEFAULT_TERMINAL_LAYOUT.bottom;
+        const defaultLayout = { chart: 100 - bottomPct, bottom: bottomPct };
+        hasUserResizedRef.current = false;
+        lastUnlockedLayoutRef.current = defaultLayout;
+        panelGroupRef.current?.setLayout(defaultLayout);
+        if (groupH > defaultDockPx * 2) {
+          bottomPanelRef.current?.resize(`${defaultDockPx}px`);
+        } else if (groupH <= 0 && typeof window !== "undefined") {
+          window.requestAnimationFrame(() => {
+            if (hasUserResizedRef.current || isHeightLockedRef.current || isChartMaximizedRef.current) return;
+            const el = document.getElementById("desk-terminal-layout");
+            const h = el ? el.getBoundingClientRect().height : 0;
+            const px = resolveDefaultSingleOrderDockPx();
+            if (h > px * 2) {
+              bottomPanelRef.current?.resize(`${px}px`);
+            }
+          });
+        }
         isChartMaximizedRef.current = false;
         setIsChartMaximized(false);
       }
@@ -172,27 +247,45 @@ export function useTerminalLayout({
     };
     const barsPhone = window.matchMedia("(max-width: 639px)");
     const barsDesk = window.matchMedia("(min-width: 1280px)");
+    const onSettingsChanged = () => {
+      if (hasUserResizedRef.current || isHeightLockedRef.current || isChartMaximizedRef.current) return;
+      const phone = isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+      if (phone) return;
+      const el = document.getElementById("desk-terminal-layout");
+      const h = el ? el.getBoundingClientRect().height : 0;
+      const px = resolveDefaultSingleOrderDockPx();
+      if (h > px * 2) {
+        bottomPanelRef.current?.resize(`${px}px`);
+      }
+    };
     widthQuery.addEventListener("change", applySavedLayout);
     heightQuery.addEventListener("change", applySavedLayout);
     coarseQuery.addEventListener("change", applySavedLayout);
     barsPhone.addEventListener("change", onBars);
     barsDesk.addEventListener("change", onBars);
+    window.addEventListener("charterm:settings-changed", onSettingsChanged);
     return () => {
       widthQuery.removeEventListener("change", applySavedLayout);
       heightQuery.removeEventListener("change", applySavedLayout);
       coarseQuery.removeEventListener("change", applySavedLayout);
       barsPhone.removeEventListener("change", onBars);
       barsDesk.removeEventListener("change", onBars);
+      window.removeEventListener("charterm:settings-changed", onSettingsChanged);
     };
   }, [bottomPanelRef, ensurePanelFlexBasisZero, panelGroupRef]);
 
   const onLayoutChanged = useCallback((layout: Layout, meta: LayoutChangedMeta) => {
-    if (!meta.isUserInteraction || typeof window === "undefined") return;
+    if (!meta.isUserInteraction || isHeightLockedRef.current || typeof window === "undefined") return;
+    const requested = meta.requestedLayout ?? layout;
+    hasUserResizedRef.current = true;
+    if (typeof requested.bottom === "number" && requested.bottom > 8) {
+      lastUnlockedLayoutRef.current = requested;
+    }
     try {
       const phone = isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
       window.localStorage.setItem(
         `${TERMINAL_LAYOUT_STORAGE_KEY}:${phone ? "phone" : "desk"}`,
-        JSON.stringify(meta.requestedLayout ?? layout),
+        JSON.stringify(requested),
       );
     } catch { }
   }, []);
@@ -467,11 +560,12 @@ export function useTerminalLayout({
     setFullscreenPhase("exiting");
   }, [clearFullscreenAnimTimers, deskFullscreen]);
 
-  const animateDockPanel = useCallback(
-    (action: "expand" | "collapse") => {
-      const panel = bottomPanelRef.current;
-      if (!panel) return;
-
+  const runSmoothPanelGlide = useCallback(
+    (
+      targetBottomPx: number | null,
+      mutateLayout: () => void,
+      options?: { isToggle?: boolean; durationMs?: number },
+    ) => {
       toggleCleanupRef.current?.();
       toggleCleanupRef.current = null;
       if (toggleTimerRef.current !== null) {
@@ -480,16 +574,14 @@ export function useTerminalLayout({
       }
 
       ensurePanelFlexBasisZero();
-      isTogglingMaximizeRef.current = true;
+      if (options?.isToggle) {
+        isTogglingMaximizeRef.current = true;
+      }
 
       const reducedMotion =
         typeof window !== "undefined" &&
         Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-
-      const isPhone =
-        typeof window !== "undefined" &&
-        isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
-      const expandPct = isPhone ? 42 : 36;
+      const durationMs = options?.durationMs ?? 240;
 
       const groupEl =
         typeof document !== "undefined"
@@ -497,19 +589,15 @@ export function useTerminalLayout({
           : null;
       const bottomEl =
         typeof document !== "undefined" ? document.getElementById("bottom") : null;
-      if (!reducedMotion && groupEl && bottomEl) {
-        const groupH = groupEl.getBoundingClientRect().height;
+
+      if (!reducedMotion && groupEl && bottomEl && targetBottomPx !== null) {
         const bottomH = bottomEl.getBoundingClientRect().height;
-        const targetBottomH =
-          action === "expand"
-            ? Math.max(groupH * (expandPct / 100), dockStripRef.current)
-            : dockStripRef.current;
-        const deltaPx = Math.round(bottomH - targetBottomH);
-        if (Math.abs(deltaPx) > 4) {
+        const deltaPx = Math.round(bottomH - targetBottomPx);
+        if (Math.abs(deltaPx) > 2) {
           notifyChartLayoutGlide({
             axis: "y",
             deltaPx,
-            durationMs: 300,
+            durationMs,
             mode: "live-resize",
           });
         }
@@ -518,25 +606,7 @@ export function useTerminalLayout({
         void groupEl.offsetHeight;
       }
 
-      if (action === "expand") {
-        const wasCollapsed = panel.isCollapsed() || panel.getSize().asPercentage <= 6;
-        panel.expand();
-        if (wasCollapsed || (isPhone && panel.getSize().asPercentage < 40)) {
-          panelGroupRef.current?.setLayout({
-            chart: 100 - expandPct,
-            bottom: expandPct,
-          });
-        }
-        isChartMaximizedRef.current = false;
-        setIsChartMaximized(false);
-      } else {
-        panel.collapse();
-        if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
-          panel.resize(`${dockStripRef.current}px`);
-        }
-        isChartMaximizedRef.current = true;
-        setIsChartMaximized(true);
-      }
+      mutateLayout();
 
       const finish = () => {
         toggleCleanupRef.current?.();
@@ -548,29 +618,186 @@ export function useTerminalLayout({
         if (typeof document !== "undefined") {
           document.getElementById("desk-terminal-layout")?.removeAttribute("data-dock-animating");
         }
-        isTogglingMaximizeRef.current = false;
+        if (options?.isToggle) {
+          isTogglingMaximizeRef.current = false;
+        }
         notifyChartLayoutGlideEnd();
       };
 
-      if (reducedMotion) {
+      if (reducedMotion || !bottomEl) {
         finish();
         return;
       }
 
-      if (bottomEl) {
-        const onEnd = (e: TransitionEvent) => {
-          if (e.target !== bottomEl || e.propertyName !== "flex-grow") return;
-          finish();
-        };
-        bottomEl.addEventListener("transitionend", onEnd);
-        toggleCleanupRef.current = () => {
-          bottomEl.removeEventListener("transitionend", onEnd);
-        };
+      const onEnd = (e: TransitionEvent) => {
+        if (e.target !== bottomEl || e.propertyName !== "flex-grow") return;
+        finish();
+      };
+      bottomEl.addEventListener("transitionend", onEnd);
+      toggleCleanupRef.current = () => {
+        bottomEl.removeEventListener("transitionend", onEnd);
+      };
+      toggleTimerRef.current = setTimeout(finish, durationMs + 40);
+    },
+    [ensurePanelFlexBasisZero],
+  );
+
+  const lockedTargetPxRef = useRef<number | null>(null);
+
+  const animateDockPanel = useCallback(
+    (action: "expand" | "collapse") => {
+      const panel = bottomPanelRef.current;
+      if (!panel) return;
+
+      const isPhone =
+        typeof window !== "undefined" &&
+        isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+      const unlockedBottom =
+        !isPhone &&
+        typeof lastUnlockedLayoutRef.current.bottom === "number" &&
+        lastUnlockedLayoutRef.current.bottom >= 12
+          ? lastUnlockedLayoutRef.current.bottom
+          : DEFAULT_TERMINAL_LAYOUT.bottom;
+      const expandPct = isPhone ? 36 : unlockedBottom;
+      const groupEl =
+        typeof document !== "undefined"
+          ? document.getElementById("desk-terminal-layout")
+          : null;
+      const groupH = groupEl ? groupEl.getBoundingClientRect().height : 0;
+      const lockedPx =
+        action === "expand" && isHeightLockedRef.current && lockedTargetPxRef.current
+          ? lockedTargetPxRef.current
+          : null;
+      const defaultDockPx = resolveDefaultSingleOrderDockPx();
+      const unlockedPx =
+        !isPhone && !hasUserResizedRef.current && groupH > defaultDockPx * 2
+          ? defaultDockPx
+          : null;
+      const targetBottomH =
+        action === "expand"
+          ? lockedPx ?? unlockedPx ?? Math.max(groupH * (expandPct / 100), dockStripRef.current)
+          : dockStripRef.current;
+
+      runSmoothPanelGlide(
+        targetBottomH,
+        () => {
+          if (action === "expand") {
+            const wasCollapsed = panel.isCollapsed() || panel.getSize().asPercentage <= 6;
+            panel.expand();
+            if (lockedPx) {
+              panel.resize(`${lockedPx}px`);
+            } else if (unlockedPx) {
+              panel.resize(`${unlockedPx}px`);
+            } else if (wasCollapsed || (isPhone && panel.getSize().asPercentage < 40)) {
+              panelGroupRef.current?.setLayout({
+                chart: 100 - expandPct,
+                bottom: expandPct,
+              });
+            }
+            isChartMaximizedRef.current = false;
+            setIsChartMaximized(false);
+          } else {
+            panel.collapse();
+            if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
+              panel.resize(`${dockStripRef.current}px`);
+            }
+            isChartMaximizedRef.current = true;
+            setIsChartMaximized(true);
+          }
+        },
+        { isToggle: true, durationMs: 240 },
+      );
+    },
+    [bottomPanelRef, panelGroupRef, runSmoothPanelGlide],
+  );
+
+  const syncDockHeightLock = useCallback(
+    (locked: boolean, contentHeightPx: number | null): boolean => {
+      const prevLocked = wasHeightLockedRef.current;
+      isHeightLockedRef.current = locked;
+      wasHeightLockedRef.current = locked;
+
+      const panel = bottomPanelRef.current;
+      if (!panel) {
+        lockedTargetPxRef.current = null;
+        return false;
       }
 
-      toggleTimerRef.current = setTimeout(finish, 340);
+      if (locked && contentHeightPx && contentHeightPx > 0) {
+        const groupEl =
+          typeof document !== "undefined"
+            ? document.getElementById("desk-terminal-layout")
+            : null;
+        const groupH = groupEl ? groupEl.getBoundingClientRect().height : 0;
+        const isPhone =
+          typeof window !== "undefined" &&
+          isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+        const maxPct = isPhone ? 0.5 : 0.44;
+        const maxAllowedPx =
+          groupH > 0
+            ? Math.max(dockStripRef.current + 80, Math.floor(groupH * maxPct))
+            : contentHeightPx;
+        const minLockedPx = dockStripRef.current + 56;
+        const targetPx = Math.min(Math.max(contentHeightPx, minLockedPx), maxAllowedPx);
+        lockedTargetPxRef.current = targetPx;
+        if (!isPhone && contentHeightPx >= 185 && contentHeightPx <= 245) {
+          saveSingleOrderDockPx(targetPx);
+        }
+
+        if (!isTogglingMaximizeRef.current && !isChartMaximizedRef.current) {
+          const currentPx = panel.getSize().inPixels;
+          if (Math.abs(currentPx - targetPx) > 1) {
+            runSmoothPanelGlide(
+              targetPx,
+              () => {
+                panel.resize(`${targetPx}px`);
+              },
+              { durationMs: 240 },
+            );
+          }
+        }
+        return contentHeightPx <= maxAllowedPx;
+      }
+
+      lockedTargetPxRef.current = null;
+      if (!locked && prevLocked && !isTogglingMaximizeRef.current && !isChartMaximizedRef.current) {
+        const isPhone =
+          typeof window !== "undefined" &&
+          isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+        const fallback = isPhone
+          ? { chart: 64, bottom: 36 }
+          : lastUnlockedLayoutRef.current;
+        const groupEl =
+          typeof document !== "undefined"
+            ? document.getElementById("desk-terminal-layout")
+            : null;
+        const groupH = groupEl ? groupEl.getBoundingClientRect().height : 0;
+        const fallbackBottomPct =
+          typeof fallback.bottom === "number" ? fallback.bottom : DEFAULT_TERMINAL_LAYOUT.bottom;
+        const defaultDockPx = resolveDefaultSingleOrderDockPx();
+        const unlockedDefaultPx =
+          !isPhone && !hasUserResizedRef.current && groupH > defaultDockPx * 2
+            ? defaultDockPx
+            : null;
+        const targetPx =
+          unlockedDefaultPx ??
+          (groupH > 0 ? Math.max(groupH * (fallbackBottomPct / 100), dockStripRef.current) : null);
+        runSmoothPanelGlide(
+          targetPx,
+          () => {
+            if (unlockedDefaultPx) {
+              panel.resize(`${unlockedDefaultPx}px`);
+            } else {
+              panelGroupRef.current?.setLayout(fallback);
+            }
+          },
+          { durationMs: 240 },
+        );
+      }
+
+      return false;
     },
-    [bottomPanelRef, ensurePanelFlexBasisZero],
+    [bottomPanelRef, panelGroupRef, runSmoothPanelGlide],
   );
 
   const handleOpenPositionsTab = useCallback(() => {
@@ -661,5 +888,6 @@ export function useTerminalLayout({
     toggleChartFullscreen,
     handleOpenPositionsTab,
     toggleMaximizeChart,
+    syncDockHeightLock,
   };
 }

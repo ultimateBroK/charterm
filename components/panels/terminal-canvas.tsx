@@ -153,6 +153,8 @@ export function TerminalCanvas({
 
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("positions");
   const [dockSearchTerm, setDockSearchTerm] = useState("");
+  const [dockLockedContentPx, setDockLockedContentPx] = useState<number | null>(null);
+  const [dockInnerScrollDisabled, setDockInnerScrollDisabled] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
   const [chartHeaderInsetPx, setChartHeaderInsetPx] = useState(44);
@@ -400,6 +402,7 @@ export function TerminalCanvas({
     toggleChartFullscreen,
     handleOpenPositionsTab,
     toggleMaximizeChart,
+    syncDockHeightLock,
   } = useTerminalLayout({
     deskFullscreen,
     chartSettingsOpen,
@@ -554,6 +557,21 @@ export function TerminalCanvas({
     candles,
     liveCandle,
   });
+
+  const activeLockedTradeCount =
+    activeBottomTab === "orders"
+      ? isTrackingPropr
+        ? (proprData?.openOrders?.length ?? 0)
+        : 0
+      : activeBottomTab === "positions"
+        ? positions.length
+        : 0;
+  const isDockHeightLocked = !isChartMaximized && activeLockedTradeCount > 0;
+
+  useEffect(() => {
+    const fitsWithoutScroll = syncDockHeightLock(isDockHeightLocked, dockLockedContentPx);
+    setDockInnerScrollDisabled(fitsWithoutScroll);
+  }, [dockLockedContentPx, isDockHeightLocked, syncDockHeightLock]);
 
   const { filteredNewsEvents, timelineMarks } = useTerminalTimelineMarks({
     calendarData,
@@ -924,7 +942,7 @@ export function TerminalCanvas({
       >
         <ResizablePanel
           id="chart"
-          defaultSize="64%"
+          defaultSize="81%"
           minSize={chartMin}
           className="flex flex-col min-h-0"
         >
@@ -1378,13 +1396,19 @@ export function TerminalCanvas({
         </ResizablePanel>
 
         <ResizableHandle
-          className="aria-[orientation=horizontal]:h-1.5 bg-transparent hover:bg-transparent before:content-[''] before:h-[2px] before:w-10 before:rounded-full before:bg-border/75 hover:before:bg-primary/80 data-[resize-handle-active]:before:bg-primary before:transition-colors"
+          disabled={isDockHeightLocked}
+          className={cn(
+            "aria-[orientation=horizontal]:h-1.5 bg-transparent hover:bg-transparent before:content-[''] before:h-[2px] before:w-10 before:rounded-full before:bg-border/75 before:transition-colors",
+            isDockHeightLocked
+              ? "cursor-default before:opacity-35 hover:before:bg-border/75"
+              : "hover:before:bg-primary/80 data-[resize-handle-active]:before:bg-primary",
+          )}
         />
 
         <ResizablePanel
           id="bottom"
-          defaultSize="36%"
-          minSize="15%"
+          defaultSize="19%"
+          minSize="12%"
           collapsible={true}
           collapsedSize={`${dockStrip}px`}
           panelRef={bottomPanelRef}
@@ -1422,6 +1446,9 @@ export function TerminalCanvas({
               onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
               onOpenOverlaySettings={handleOpenOverlaySettings}
               onSelectSymbol={handleSymbolChange}
+              isHeightLocked={isDockHeightLocked}
+              disableInnerScroll={dockInnerScrollDisabled}
+              onLockedContentHeightChange={setDockLockedContentPx}
             />
           </div>
         </ResizablePanel>
