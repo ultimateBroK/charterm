@@ -421,4 +421,47 @@ describe("Propr -> MT5 unified read-only adapter", () => {
     // Existing open position SL/TP orders are not duplicated in pendingOrders
     expect(adaptProprOpenOrders(SAMPLE_SNAPSHOT.openOrders, SAMPLE_SNAPSHOT.openPositions)).toEqual([]);
   });
+
+  test("preserves Propr cumulativeFunding sign (positive = credit, negative = fee) for positions and history", () => {
+    const snapWithFunding: ProprSnapshot = {
+      ...SAMPLE_SNAPSHOT,
+      trades: [],
+      closedPositions: [
+        {
+          ...SAMPLE_SNAPSHOT.closedPositions[0]!,
+          positionId: "urn:prp-position:shortCredit",
+          realizedPnl: "10.00",
+          cumulativeTradingFees: "1.00",
+          cumulativeFunding: "0.35",
+        },
+        {
+          ...SAMPLE_SNAPSHOT.closedPositions[0]!,
+          positionId: "urn:prp-position:longDebit",
+          positionSide: "long",
+          realizedPnl: "5.00",
+          cumulativeTradingFees: "1.00",
+          cumulativeFunding: "-0.20",
+        },
+      ],
+    };
+
+    const adapted = adaptProprSnapshotToMt5(snapWithFunding);
+    expect(adapted).not.toBeNull();
+    // Open position has cumulativeFunding = "+0.2" credit
+    expect(adapted!.positions[0]!.swap).toBeCloseTo(0.2, 6);
+    expect(adapted!.positions[0]!.commission).toBeCloseTo(-0.8, 6);
+
+    const byComment = (needle: string) =>
+      adapted!.history.find((h) => h.ticket !== 0 && h.comment?.includes(needle) === false && h.profit === (needle === "short" ? 10 : 5));
+    const shortTrade = byComment("short")!;
+    const longTrade = byComment("long")!;
+    expect(shortTrade.swap).toBeCloseTo(0.35, 6);
+    expect(shortTrade.commission).toBeCloseTo(-1.0, 6);
+    expect(longTrade.swap).toBeCloseTo(-0.2, 6);
+    expect(longTrade.commission).toBeCloseTo(-1.0, 6);
+
+    // Net realized matches gross - fees + funding = (10 + 5) - 2 + (0.35 - 0.20) = 13.15
+    const net = adapted!.history.reduce((s, h) => s + h.profit + h.swap + h.commission, 0);
+    expect(net).toBeCloseTo(13.15, 6);
+  });
 });
