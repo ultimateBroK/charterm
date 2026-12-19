@@ -766,8 +766,19 @@ export const OverviewDistributionMatrix: React.FC<
                           ? "text-bull"
                           : "text-muted-foreground",
                     )}
+                    title={
+                      consistencyPct > 100
+                        ? isVi
+                          ? `Ngày lãi cao nhất vượt tổng lãi ròng (${consistencyPct.toFixed(1)}%)`
+                          : `Best day exceeds net profit (${consistencyPct.toFixed(1)}%)`
+                        : undefined
+                    }
                   >
-                    {consistencyPct > 0 ? `${consistencyPct.toFixed(1)}%` : "0.0%"}
+                    {consistencyPct > 100
+                      ? ">100%"
+                      : consistencyPct > 0
+                        ? `${consistencyPct.toFixed(1)}%`
+                        : "0.0%"}
                   </span>
                 </div>
                 <div

@@ -374,8 +374,15 @@ export function OverviewTacticalRail({
                 }
                 size="sm"
                 className="font-mono"
+                title={
+                  consistencyPct > 100
+                    ? isVi
+                      ? `Ngày lãi cao nhất vượt tổng lãi ròng (${consistencyPct.toFixed(1)}%)`
+                      : `Best day exceeds net profit (${consistencyPct.toFixed(1)}%)`
+                    : undefined
+                }
               >
-                {consistencyPct.toFixed(1)}%
+                {consistencyPct > 100 ? ">100%" : `${consistencyPct.toFixed(1)}%`}
               </Badge>
             </Frame.Actions>
           </Frame.Row>
