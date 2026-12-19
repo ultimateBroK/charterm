@@ -6,7 +6,7 @@
 > **TL;DR:** Exact definitions for every price-action term, ICT array, market-hour schedule, execution model, and behavioral bias used across Charterm charts and AI tools.
 
 <p align="center">
-  <img src="../assets/screens/macro.png" alt="Charterm Macro & Intelligence hub showing live FX sessions, ICT Killzones, liquidity profile, and dual UTC/UTC+7 timeline" width="100%" />
+  <img src="../assets/screens/macro.png" alt="Charterm Macro & Intelligence hub showing live FX sessions, ICT Killzones, liquidity profile, and local UTC+7 timeline" width="100%" />
 </p>
 
 ---

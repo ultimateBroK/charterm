@@ -6,6 +6,7 @@
  * Output: docs/assets/hero-showcase.png
  *         docs/assets/hubs-showcase.png
  *         docs/assets/theme-split.png
+ *         docs/assets/mobile-showcase.png
  *         docs/assets/screens/*.png
  *
  * Run: bun run scripts/compose-docs-showcase.ts
@@ -110,9 +111,9 @@ async function buildHeroShowcase(): Promise<void> {
     <circle cx="${frameX + 26}" cy="${frameY + 22}" r="5.5" fill="#2a3136"/>
     <circle cx="${frameX + 44}" cy="${frameY + 22}" r="5.5" fill="#2a3136"/>
     <circle cx="${frameX + 62}" cy="${frameY + 22}" r="5.5" fill="#2a3136"/>
-    <rect x="${W / 2 - 190}" y="${frameY + 10}" width="380" height="24" rx="12" fill="#090c0e" stroke="#1f272b" stroke-width="1"/>
-    <circle cx="${W / 2 - 172}" cy="${frameY + 22}" r="3.5" fill="#00df81"/>
-    <text x="${W / 2 + 4}" y="${frameY + 26}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#9fb0b8">charterm.local  ·  XAUUSD M15  ·  WebGL2 + Pure-Rust Axum</text>
+    <rect x="${W / 2 - 245}" y="${frameY + 10}" width="490" height="24" rx="12" fill="#090c0e" stroke="#1f272b" stroke-width="1"/>
+    <circle cx="${W / 2 - 226}" cy="${frameY + 22}" r="3.5" fill="#00df81"/>
+    <text x="${W / 2 + 6}" y="${frameY + 26}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#9fb0b8">charterm.local  ·  XAUUSD M15  ·  @auroragl WebGL2 + Pure-Rust Axum</text>
     <text x="${frameX + frameW - 22}" y="${frameY + 26}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00df81">AMOLED OBSIDIAN · PANELUI</text>
   </svg>`);
 
@@ -228,11 +229,79 @@ async function buildFramedScreen(rawName: string, outName: string): Promise<void
   await writeOptimizedPng(composed, path.join(SCREENS_DIR, outName));
 }
 
+async function buildMobileShowcase(): Promise<void> {
+  const W = 1600;
+  const H = 920;
+  const padX = 48;
+  const gap = 28;
+  const phoneW = Math.floor((W - padX * 2 - gap * 3) / 4); // 355
+  const bezel = 8;
+  const topBezel = 26;
+  const botBezel = 12;
+  const screenW = phoneW - bezel * 2; // 339
+  const screenH = Math.round(screenW * (844 / 390)); // 734
+  const phoneH = screenH + topBezel + botBezel; // 772
+  const phoneY = 104;
+
+  const phones = [
+    { file: "mobile-terminal.png", tag: "01 · /", title: "Terminal · HUD &amp; Dock" },
+    { file: "mobile-macro.png", tag: "02 · /macro", title: "UTC+7 &amp; Biquote" },
+    { file: "mobile-portfolio.png", tag: "03 · /portfolio", title: "2×2 AccountSpine" },
+    { file: "mobile-shadow-audit.png", tag: "04 · Shadow", title: "Bias Audit Cards" },
+  ] as const;
+
+  const phoneSvgs = phones
+    .map((p, i) => {
+      const x = padX + i * (phoneW + gap);
+      const pillW = Math.min(132, p.tag.length * 8 + 26);
+      const pillX = x + Math.round((phoneW - pillW) / 2);
+      return `
+      <rect x="${pillX}" y="30" width="${pillW}" height="22" rx="11" fill="#08271b" stroke="#0f5137" stroke-width="1"/>
+      <text x="${x + phoneW / 2}" y="45" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#00df81">${p.tag}</text>
+      <text x="${x + phoneW / 2}" y="78" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf0">${p.title}</text>
+      <rect x="${x}" y="${phoneY}" width="${phoneW}" height="${phoneH}" rx="34" fill="#101316" stroke="#263036" stroke-width="1.5"/>
+      <rect x="${x + Math.round(phoneW / 2) - 40}" y="${phoneY + 9}" width="80" height="8" rx="4" fill="#1d2428"/>
+    `;
+    })
+    .join("\n");
+
+  const backdropSvg = Buffer.from(`
+  <svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="mobAura" cx="50%" cy="0%" r="80%">
+        <stop offset="0%" stop-color="#00df81" stop-opacity="0.14"/>
+        <stop offset="55%" stop-color="#041911" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#020304" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="#020304"/>
+    <rect width="${W}" height="${H}" fill="url(#mobAura)"/>
+    ${phoneSvgs}
+    <text x="${W / 2}" y="${H - 14}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#6f8089">MOBILE RESPONSIVE · 390×844 @2x · AMOLED OBSIDIAN FROSTED TOKENS</text>
+  </svg>`);
+
+  const composites = await Promise.all(
+    phones.map(async (p, i) => {
+      const x = padX + i * (phoneW + gap);
+      const shot = await roundResize(rawPath(p.file), screenW, screenH, 24);
+      return {
+        input: shot,
+        left: x + bezel,
+        top: phoneY + topBezel,
+      };
+    }),
+  );
+
+  const composed = sharp(backdropSvg).composite(composites);
+  await writeOptimizedPng(composed, path.join(OUT_DIR, "mobile-showcase.png"));
+}
+
 async function main(): Promise<void> {
   mkdirSync(SCREENS_DIR, { recursive: true });
   await buildHeroShowcase();
   await buildHubsMosaic();
   await buildThemeSplit();
+  await buildMobileShowcase();
 
   const screenMap: Array<[string, string]> = [
     ["terminal-dark.png", "terminal.png"],
@@ -247,7 +316,7 @@ async function main(): Promise<void> {
   for (const [rawName, outName] of screenMap) {
     await buildFramedScreen(rawName, outName);
   }
-  console.log("[compose-docs] All 10 visual assets generated cleanly.");
+  console.log("[compose-docs] All 11 visual assets generated cleanly.");
 }
 
 main().catch((err) => {

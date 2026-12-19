@@ -18,6 +18,7 @@ const RAW_DIR = path.join(ROOT, "docs", "assets", "raw");
 const BASE_URL = (process.env.DOCS_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const CHROMIUM_BIN = process.env.CHROMIUM_BIN ?? "/usr/bin/chromium";
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 2 };
+const MOBILE_VIEWPORT = { width: 390, height: 844, deviceScaleFactor: 2 };
 const IS_LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(BASE_URL);
 if (IS_LOOPBACK) {
   const existing = process.env.NO_PROXY ?? process.env.no_proxy ?? "";
@@ -206,7 +207,10 @@ async function waitForWsEndpoint(proc: ReturnType<typeof Bun.spawn>): Promise<st
 async function createPageTarget(
   cdp: CdpClient,
   colorScheme: "dark" | "light",
+  opts: { mobile?: boolean } = {},
 ): Promise<{ sessionId: string; targetId: string; contextId: string }> {
+  const mobile = opts.mobile ?? false;
+  const vp = mobile ? MOBILE_VIEWPORT : VIEWPORT;
   const { browserContextId } = await cdp.send<{ browserContextId: string }>("Target.createBrowserContext");
   const { targetId } = await cdp.send<{ targetId: string }>("Target.createTarget", {
     url: "about:blank",
@@ -222,13 +226,16 @@ async function createPageTarget(
   await cdp.send(
     "Emulation.setDeviceMetricsOverride",
     {
-      width: VIEWPORT.width,
-      height: VIEWPORT.height,
-      deviceScaleFactor: VIEWPORT.deviceScaleFactor,
-      mobile: false,
+      width: vp.width,
+      height: vp.height,
+      deviceScaleFactor: vp.deviceScaleFactor,
+      mobile,
     },
     sessionId,
   );
+  if (mobile) {
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true }, sessionId);
+  }
   await cdp.send(
     "Emulation.setEmulatedMedia",
     {
@@ -322,7 +329,7 @@ async function capturePage(
   await Bun.sleep(settleMs);
 
   let bodyText = "";
-  const lazyDeadline = Date.now() + 5_000;
+  const lazyDeadline = Date.now() + 18_000;
   while (Date.now() < lazyDeadline) {
     bodyText = await evaluate<string>(cdp, sessionId, "document.body ? document.body.innerText : ''");
     if (!bodyText.includes("Loading data...") && !bodyText.includes("Đang tải dữ liệu...")) {
@@ -330,7 +337,7 @@ async function capturePage(
     }
     await Bun.sleep(250);
   }
-  await Bun.sleep(300);
+  await Bun.sleep(500);
 
   for (const marker of ERROR_MARKERS) {
     if (bodyText.includes(marker)) {
@@ -445,6 +452,32 @@ async function main(): Promise<void> {
     if (want("shadow-audit")) await capturePage(cdp, dark.sessionId, "/portfolio?tab=shadow", "shadow-audit.png", { settleMs: 2200 });
     if (want("copilot")) await capturePage(cdp, dark.sessionId, "/chat", "copilot.png", { settleMs: 2200 });
     if (want("gate-finance")) await capturePage(cdp, dark.sessionId, "/portfolio?tab=gate", "gate-finance.png", { settleMs: 2200 });
+
+    const wantAnyMobile =
+      want("mobile-terminal") ||
+      want("mobile-macro") ||
+      want("mobile-portfolio") ||
+      want("mobile-shadow-audit");
+    if (wantAnyMobile) {
+      const mobile = await createPageTarget(cdp, "dark", { mobile: true });
+      if (want("mobile-terminal")) {
+        await capturePage(cdp, mobile.sessionId, "/?symbol=XAUUSD&tf=m15", "mobile-terminal.png", {
+          theme: "dark",
+          settleMs: 3600,
+          chartOnly: true,
+        });
+      }
+      if (want("mobile-macro")) {
+        await capturePage(cdp, mobile.sessionId, "/macro", "mobile-macro.png", { settleMs: 2400 });
+      }
+      if (want("mobile-portfolio")) {
+        await capturePage(cdp, mobile.sessionId, "/portfolio", "mobile-portfolio.png", { settleMs: 2400 });
+      }
+      if (want("mobile-shadow-audit")) {
+        await capturePage(cdp, mobile.sessionId, "/portfolio?tab=shadow", "mobile-shadow-audit.png", { settleMs: 2400 });
+      }
+      await cdp.send("Target.disposeBrowserContext", { browserContextId: mobile.contextId });
+    }
 
     console.log(`[capture-docs] Done! Captured live views into ${RAW_DIR}`);
   } finally {

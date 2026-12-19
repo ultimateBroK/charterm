@@ -36,7 +36,7 @@ sequenceDiagram
 | 3 | `market_compare` | Base-100 performance chart and/or Pearson log-return correlation matrix (2–6 symbols) | Chart / Correlation Matrix |
 | 4 | `market_scan` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets with confluence & Killzone filtering | Scanner Panel |
 | 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
-| 6 | `market_calendar` | TradingView / Biquote / FXEmpire events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
+| 6 | `market_calendar` | Biquote (default) / FXEmpire fallback events (`week`, `today`, `tomorrow`, `next_24h`, `upcoming_high`) | Calendar Panel |
 | 7 | `market_news` | Aggregates 20 curated news feeds (`analysis`: 13 portals, `hot_news`: 7 hot feeds incl. Telegram) | News Card |
 | 8 | `account_size` | Exact lot size from `{ symbol, entryPrice, slPrice, riskPercent?, riskAmountUsd?, accountBalance?, source?, accountId? }` | Position Size Card |
 | 9 | `account_risk` | Total lots, margin level, floating DD, SL liquidity-pool exposure warnings & Prop Guard warnings across MT5 or Propr (`{ symbolFilter?, source?, accountId? }`) | Risk Exposure Card |
@@ -88,7 +88,7 @@ sequenceDiagram
 | `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
 | `/api/desk/orb` | `GET` | `symbol`, `timeframe?`, `lookbackDays?` | Live NY Opening Range Breakout (30m) + FVG detector |
 | `/api/desk/orb/signals` | `GET`, `POST` | `GET`: `symbol?`, `status?`<br>`POST`: `action` (`scan` \| `evaluate` \| `cancel`) | Tracked `orb_fvg_signals` SQLite lifecycle CRUD & bar evaluation |
-| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar with stale cache fallback |
+| `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar (`biquote` default, `fxempire` fallback, stale cache fallback) |
 | `/api/desk/session` | `GET` | — | Active FX sessions, ICT Killzones, 3 Silver Bullets |
 | `/api/desk/correlation` | `GET` | `symbols` | Pearson log-returns correlation matrix |
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Watchlist OHLC summary + day change |

@@ -3,7 +3,7 @@
 # Operations: Brand Presets, Packaging, Rust Runtime & Docker
 
 > [!TIP]
-> **TL;DR:** Switch between **6 brand presets** with zero code changes, package production builds via `scripts/package-product.mts`, run the **pure-Rust workspace** (`charterm_server`, `charterm_core`, `charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), deploy with multi-stage Rust Docker, and regenerate docs visuals in 3 commands.
+> **TL;DR:** Switch between **6 brand presets** with zero code changes, package production builds via `scripts/package-product.mts`, build the **`@auroragl/*`** packages (`bun run packages:build`) and **7-crate pure-Rust workspace**, deploy with multi-stage Rust Docker, and regenerate all **11** desktop + mobile docs visuals in 3 commands.
 
 ---
 
@@ -53,9 +53,15 @@ bun run scripts/train-gate.ts
 
 ---
 
-## 4. Pure-Rust Native Binaries (`Cargo.toml`)
+## 4. Pure-Rust Native Workspace (`Cargo.toml` — 7 Crates) & `@auroragl/*` Packages
 
-Zero Python runtime dependencies: all 6 runtime engines compile cleanly via `cargo build --release --workspace --locked`:
+Build the extracted frontend chart packages first when changing `packages/`:
+
+```bash
+bun run packages:build                # Builds @auroragl/{core,smc,react,ui}
+```
+
+Zero Python runtime dependencies: all 7 Rust crates compile cleanly via `cargo build --release --workspace --locked` (`charterm_core` provides `rlib`/`cdylib` SMC & ORB math; `charterm_curl` provides shared `libcurl` HTTP/WS FFI):
 
 ```bash
 ./target/release/charterm_server      # Axum SPA + API server (replaces Bun SSR)
@@ -87,13 +93,13 @@ Open `http://localhost:3000` in Chrome, Edge, or Safari and click **Install** to
 
 ## 6. Docs Visual Refresh & Parity Runbook
 
-Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all 12 showcase PNGs and verify 100% documentation parity in three commands (with `bun run start:rust` or `bun dev` running on port `3000`):
+Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all **11** showcase PNGs (desktop + mobile) and verify 100% documentation parity in three commands (with `bun run start:rust` or `bun dev` running on port `3000`):
 
 ```bash
-# 1. Capture 10 live HiDPI views (WebGL2 + Dark/Cool Paper Light) into gitignored docs/assets/raw/
+# 1. Capture live HiDPI desktop (1440×900 @2x) + mobile (390×844 @2x) views into gitignored docs/assets/raw/
 bun run scripts/capture-docs-screenshots.ts
 
-# 2. Compose hero-showcase.png, hubs-showcase.png, theme-split.png & 9 framed screens (<=650 KB each)
+# 2. Compose hero-showcase.png, hubs-showcase.png, theme-split.png, mobile-showcase.png & 7 framed screens (<=650 KB each)
 bun run scripts/compose-docs-showcase.ts
 
 # 3. Verify links, PNG integrity, file-size cap, and live codebase parity

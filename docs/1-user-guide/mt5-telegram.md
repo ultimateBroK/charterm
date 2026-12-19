@@ -21,7 +21,7 @@ flowchart LR
         RG["Prop Firm Reset Guard<br/>propr, goat, ftmo, the5ers, e8"]
         EVT["Live Trade Event Bus<br/>GET /api/mt5/events (SSE)"]
         FP["Strategy Fingerprint<br/>GET /api/mt5/strategy-fingerprint"]
-        CH["Pure-Rust Chart Rasterizer (Sharp in TS)<br/>/api/mt5/trade-chart"]
+        CH["Pure-Rust Chart Rasterizer<br/>/api/mt5/trade-chart"]
         WH["EA Webhook Fallback<br/>POST /api/mt5/webhook"]
     end
     UI["/ & /portfolio<br/>230° ChallengeMeters · Audio/TTS"]
@@ -45,7 +45,8 @@ flowchart LR
 - **Broker suffixes & DST server time**: Preserves broker Market Watch symbol suffixes (e.g., `.r`, `m`, `#`) when resolving quotes and threads DST-aware `serverOffsetHours` across tables and `TradeChronometer`.
 - **Per-port API keys**: `resolveMcpApiKey` checks `portKeys[port]` first, then falls back to the default `apiKey`.
 - **Official MarketData Key**: Optionally supply `MT5_MARKET_DATA_KEY` (`mq-...`) for MetaTrader MarketData MCP historical candles.
-- **Server Config Hydration**: Open `/portfolio` → **MT5 & Telegram** tab to inspect live connection state (Connected / Disconnected, broker, login, server, latency) and edit candidate ports, per-port keys, or Telegram credentials directly with instant server persistence (`/api/mt5/config`).
+- **Server Config Hydration & Auto-Save**: Open `/portfolio` → **MT5 & Telegram** tab to inspect live connection state (Connected / Disconnected, broker, login, server, latency) and edit candidate ports, per-port keys, Risk Guard rules, Propr execution preferences, or Telegram credentials with instant auto-save persistence (`/api/mt5/config`, `/api/mt5/risk-guard`, `/api/propr/config`).
+- **Mobile Portfolio Polish**: Features a compact 2×2 sticky mobile `AccountSpine` with zero shift, 2×2 `PulseBand` in Analytics, card-defaulted history ledgers, pro-layout `PositionRangeCorridor`, and inline `TradeChronometer` readouts.
 
 ### 2.2 Environment Variables (`.env.local`)
 
@@ -97,7 +98,7 @@ TELEGRAM_CHAT_ID="-1001234567890"
 | `/api/telegram/test` | `POST` | Verifies bot token and chat ID connectivity |
 | `/api/telegram/send-positions` | `POST` | Formatted summary of all currently open MT5 positions |
 | `/api/telegram/send-direct-positions` | `POST` | Lightweight plain-text snapshot of open positions |
-| `/api/telegram/send-position-charts` | `POST` | Renders a PNG candlestick chart (pure-Rust rasterizer in prod / Sharp in TS) with Entry/SL/TP per open position |
+| `/api/telegram/send-position-charts` | `POST` | Renders a PNG candlestick chart (pure-Rust rasterizer) with Entry/SL/TP per open position |
 | `/api/telegram/send-account-growth` | `POST` | Account equity summary + PNG equity growth curve |
 | `/api/telegram/test-chart` | `POST` | Renders and dispatches a test candlestick PNG to verify media upload |
 
@@ -108,10 +109,10 @@ TELEGRAM_CHAT_ID="-1001234567890"
 # 1. Verify Telegram credentials
 curl -X POST http://localhost:3000/api/telegram/test
 
-# 2. Send Sharp PNG charts for all open MT5 positions
+# 2. Send pure-Rust PNG charts for all open MT5 positions
 curl -X POST http://localhost:3000/api/telegram/send-position-charts
 
-# 3. Send account summary + Sharp equity growth chart
+# 3. Send account summary + pure-Rust equity growth chart
 curl -X POST http://localhost:3000/api/telegram/send-account-growth
 ```
 

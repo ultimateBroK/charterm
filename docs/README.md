@@ -8,7 +8,8 @@
   <a href="../README.md"><b>Home (README)</b></a> ·
   <a href="./1-user-guide/overview.md"><b>1. User Guide</b></a> ·
   <a href="./2-architecture/system-spec.md"><b>2. Architecture</b></a> ·
-  <a href="./3-operations/workflows.md"><b>3. Operations</b></a>
+  <a href="./3-operations/workflows.md"><b>3. Operations</b></a> ·
+  <a href="../DESIGN.md"><b>Design System</b></a>
 </p>
 
 <br />
@@ -41,15 +42,16 @@ docs/
 │   ├── hero-showcase.png              # AMOLED Obsidian terminal hero frame
 │   ├── hubs-showcase.png              # Hub mosaic (/macro, /portfolio, /chat)
 │   ├── theme-split.png                # AMOLED Obsidian vs Cool Paper Light split
+│   ├── mobile-showcase.png            # Mobile 390×844 @2x showcase (/, /macro, /portfolio, shadow)
 │   └── screens/                       # Framed individual hub & feature captures
 ├── 1-user-guide/                      # Trader manuals
-│   ├── overview.md                    # Hubs, AuroraChart, 7 presets, Replay, Drawings, Audio Desk
+│   ├── overview.md                    # Hubs, @auroragl AuroraChart, 13 styles, 19 tools, Trend Signals Pro, Audio
 │   ├── mt5-telegram.md                # MT5 Native MCP (22345–22350), Gate Finance, Propr.xyz, Telegram
 │   ├── zen-wellness.md                # MtfHud, 9-pt A+ scorecard, Shadow Audit 6 biases, Risk Guard
 │   ├── prompts.md                     # 4-part formula & scenario prompts for all 12 AI tools
 │   └── concepts.md                    # ICT/SMC, Market Schedule, Gate 6, 6 setups, 3 execution models
 ├── 2-architecture/                    # Engineering specifications
-│   ├── system-spec.md                 # Pure-Rust charterm_server, Before/After Rust, WebGL2 AuroraChart, 66 PanelUI entries
+│   ├── system-spec.md                 # Pure-Rust charterm_server (7 crates), @auroragl/*, 66 PanelUI entries
 │   ├── tools-api.md                   # 12 AI tools, MAX_TOOL_STEPS = 8, 45 REST & SSE APIs
 │   └── database.md                    # Dual SQLite (rusqlite WAL), 47-col trading_signals, 13-col gate, 31-col orb_fvg_signals
 ├── 3-operations/                      # Ops & release runbooks
@@ -67,14 +69,14 @@ docs/
 ## Complete Guide Index
 
 ### 1. User Guide
-- **[Overview](./1-user-guide/overview.md)** — Tour of the hubs, WebGL2 `AuroraChart`, **7 indicator presets**, docked drawing toolbar, Vela Bar Replay, **7 Trading sound packs**, and Kokoro/Piper neural voice callouts (`charterm_tts`).
+- **[Overview](./1-user-guide/overview.md)** — Tour of the hubs, `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, **19 drawing tools**), **7 indicator presets** (`8` curated active keys incl. `trend_signals`, **`Alt+V`**), global `textScale`, Vela Bar Replay, **7 Trading sound packs**, and Kokoro/Piper neural voice callouts (`charterm_tts`).
 - **[MT5 Native MCP, Gate Finance & Telegram](./1-user-guide/mt5-telegram.md)** — Multi-port MT5 MCP discovery (`22345–22350`), `/api/mt5/events` live SSE stream, `/api/mt5/strategy-fingerprint`, **Gate.io Finance Dashboard (`/portfolio?tab=gate`)**, **Propr.xyz** live gateway, Prop Firm Reset Guard with 230° `ChallengeMeters`, and **6 Telegram endpoints**.
 - **[Discipline, `MtfHud` & Shadow Audit](./1-user-guide/zen-wellness.md)** — 10-TF `MtfHud`, 9-point A+ criteria (`>= 7/9` Grade A, `>= 8/9` engine gate), Shadow Audit 6 behavioral biases, Counterfactual Equity Delta, and calm desk audio cues.
 - **[Prompt Library (12 AI Tools)](./1-user-guide/prompts.md)** — 4-part prompt formula and scenario-grouped copy-paste prompts covering all 12 unified AI Copilot tools.
 - **[Forex, ICT & Pure Price Action Concepts](./1-user-guide/concepts.md)** — Fibonacci Pivots, ICT/SMC arrays, Market Schedule & 3-mode weekend breaks, Gate 6 invariant, 6 setups, 3 execution models, and 5-column no-repaint anchoring.
 
 ### 2. Architecture
-- **[System Spec](./2-architecture/system-spec.md)** — Unified Rust runtime (Dev `scripts/dev.ts` proxy vs Prod pure-Rust `charterm_server` + Before/After Rust comparison), **PanelUI Web design language (66 primitives)**, 5-layer `AuroraChart`, Audio/Neural TTS engine, `charterm_core`, `MarketFeedHub`, and SPA hydration rules.
+- **[System Spec](./2-architecture/system-spec.md)** — Unified Rust runtime (7 crates incl. `charterm_curl`, Before/After Rust comparison), **`@auroragl/{core,smc,react,ui}`** monorepo packages, **PanelUI Web design language (66 primitives)**, [`DESIGN.md`](../DESIGN.md), Audio/Neural TTS engine, `MarketFeedHub`, and SPA hydration rules.
 - **[12 AI Tools & 45 REST APIs](./2-architecture/tools-api.md)** — Verified tool input schemas, all **45 REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs`, `MAX_TOOL_STEPS = 8`, KV-cache prefix stabilization, and LAN guard.
 - **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL, `rusqlite` in `charterm_server` with `drizzle/*.sql` DDL), **47-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, **13-column `gate_equity_snapshots`**, **31-column `orb_fvg_signals`**, `historical_candles`, and prepared-statement caching.
 

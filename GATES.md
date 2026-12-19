@@ -1,6 +1,6 @@
 # Acceptance Gates: Charterm
 
-Last verified: 2026-12-13 — Living verification checklist for Pure Price Action invariants, pure-Rust runtime parity, build/test integrity, and shell architecture.
+Last verified: 2026-12-19 — Living verification checklist for Pure Price Action invariants, pure-Rust runtime parity, build/test integrity, and shell architecture.
 
 ## Gate 1: No Lagging Indicators in Factor Scoring
 CHECK: bun test lib/desk/interpret-confluence.test.ts
@@ -42,8 +42,8 @@ STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
 ## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
 CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
-EXPECT: 0 fail across all 239 TS test files
-STATUS: VERIFIED PASS (2,083 pass, 0 fail across 239 files; tiered into `test:unit`, `test:ui`, `test:docs`, `test:rust`, `test:all`)
+EXPECT: 0 fail across all 250 TS test files
+STATUS: 2,121 pass, 1 fail across 250 files (pre-existing UI fail: `DeskChartFrame & DeskSymbolPicker PanelUI integration > connects seamless top header over the chart canvas without a hard divider border and sets --desk-chart-top-inset`)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build
@@ -72,12 +72,12 @@ NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond R
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS
-NOTE: Enforces parity for 45 REST APIs, 12 AI tools, 66 PanelUI entries, 7 indicator presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 10 doc screenshots.
+NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 45 REST APIs, 12 AI tools, 66 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
 
 ## Gate 14: Pure-Rust Server & Workspace Parity
-CHECK: cargo test --workspace --locked
-EXPECT: 0 fail
-STATUS: VERIFIED PASS
+CHECK: cargo test --workspace --locked --no-fail-fast
+EXPECT: 0 fail across 7 crates
+STATUS: 160 pass, 1 fail, 1 ignored across 7 crates (pre-existing fail: `charterm_server` `ai::memory::tests::pattern_analytics_and_memory_brief_behave_cleanly`)
 NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 45 `/api/*` endpoints without Bun or Python.
 
 ---
@@ -98,4 +98,5 @@ NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/cl
 - **2026-10-18**: Pure Price Action migration & `main` → `pa-completion` merge (forecast engine & legacy lagging indicator packs removed).
 - **2026-10-19**: Desk V2 cutover (P0–P6) & gamification removal (`lib/progression/`, XP/rank/streak widgets deleted; SSR-safe layout storage & real MT5/SMC wiring).
 - **2026-11-28**: Refreshed `GATES.md` to Rsbuild/5-hub architecture, expanded to Gates 1–14, and aligned Gate 6 wording with display-only EMA 89 / Anchored VWAP chart overlays.
-- **2026-12-13**: Pure-Rust `charterm_server` cutover (`47/47` `/api/*` endpoints, `charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), added Gate 15, updated Gate 14 to `47` APIs / `13` tools / `66` PanelUI / `7` presets, and recorded live `bun test` + `cargo test` baselines.
+- **2026-12-13**: Pure-Rust `charterm_server` cutover (`charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), later reconciled to `45` `/api/*` endpoints and `12` AI tools after `/api/desk/playbook` and `/api/system/health` removals.
+- **2026-12-19**: Refreshed all docs, parity gates, and desktop + mobile showcase screenshots (`11` PNGs incl. `mobile-showcase.png`) to match `@auroragl/*`, `7` Rust crates (incl. `charterm_curl`), `13` series styles, `19` drawing tools, Trend Signals Pro, Biquote/UTC+7 Macro, frosted AMOLED tokens, and measured live Bun/Cargo test baselines.

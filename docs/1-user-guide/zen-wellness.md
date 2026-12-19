@@ -63,7 +63,8 @@ Powered by `lib/desk/behavioral-bias-engine.ts`, Shadow Audit replays your close
 ### 4.2 Counterfactual Equity & Trade Inspection
 - **Counterfactual Delta**: Computes `deltaTotalPnl = shadowTotalPnl - actualTotalPnl` and plots **Actual Equity** vs **Shadow Equity** side by side.
 - **Biases Ranked by Dollar Cost**: Highlights the single highest-leak habit and prescribes one concrete rule (e.g., *Enable 15-Minute Cooldown After Stop Loss*).
-- **Per-Trade Inspection (`ShadowTradeInspectionDialog`)**: Click any flagged ticket to inspect candle replay around the exit gap and save a structured lesson into SQLite `trade_memories`.
+- **Per-Trade Inspection (`ShadowTradeInspectionDialog`)**: Click any flagged ticket to inspect candle replay around the exit gap (streamlined mobile header + unclipped M30 chart) and save a structured lesson into SQLite `trade_memories`.
+- **Modular AMOLED Cards**: Shadow Audit uses modularized AMOLED frosted panels with a mobile toolbar, 2×2 KPI strip, symmetric signed radar domain, and card ledger view.
 
 ---
 

@@ -29,6 +29,7 @@ const REQUIRED_VISUAL_ASSETS: ReadonlyArray<{ path: string; width: number; heigh
   { path: "docs/assets/hero-showcase.png", width: 1600, height: 980 },
   { path: "docs/assets/hubs-showcase.png", width: 1600, height: 1040 },
   { path: "docs/assets/theme-split.png", width: 1600, height: 900 },
+  { path: "docs/assets/mobile-showcase.png", width: 1600, height: 920 },
   { path: "docs/assets/screens/terminal.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/command-palette.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/macro.png", width: 1280, height: 800 },
@@ -87,6 +88,34 @@ function countPanelUiPrimitives(): number {
   return entries.filter((name) => !name.includes(".test.")).length;
 }
 
+function extractCargoCrateCount(): number {
+  const toml = readRepoFile("Cargo.toml");
+  const match = toml.match(/members\s*=\s*\[([\s\S]*?)\]/);
+  if (!match) throw new Error("Could not parse Cargo.toml members");
+  return [...match[1]!.matchAll(/"crates\/[^"]+"/g)].length;
+}
+
+function extractSeriesStyleCount(): number {
+  const src = readRepoFile("packages/core/src/series-styles.ts");
+  const match = src.match(/export const SERIES_STYLES[\s\S]*?=\s*\[([\s\S]*?)\];/);
+  if (!match) throw new Error("Could not parse SERIES_STYLES");
+  return [...match[1]!.matchAll(/id:\s*"[a-z_]+"/g)].length;
+}
+
+function extractDrawingToolCount(): number {
+  const src = readRepoFile("packages/core/src/drawings/types.ts");
+  const match = src.match(/export type ChartDrawingTool\s*=([\s\S]*?);/);
+  if (!match) throw new Error("Could not parse ChartDrawingTool union");
+  return [...match[1]!.matchAll(/\|\s*"[a-z_]+"/g)].length;
+}
+
+function extractIndicatorKeyCount(): number {
+  const src = readRepoFile("lib/desk/indicator-profiles.ts");
+  const match = src.match(/export type IndicatorKey\s*=([\s\S]*?);/);
+  if (!match) throw new Error("Could not parse IndicatorKey union");
+  return [...match[1]!.matchAll(/\|\s*"[a-z_]+"/g)].length;
+}
+
 describe("Charterm docs integrity & live-codebase parity", () => {
   test("all required showcase and hub screenshot assets exist, are valid PNGs with exact dimensions, and stay <= 650 KB", () => {
     const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -129,16 +158,25 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("README.md embeds hero showcase, hubs mosaic, light/dark split, Rust comparison, and Mermaid architecture diagram", () => {
+  test("README.md embeds hero showcase, hubs mosaic, light/dark split, mobile showcase, @auroragl, 7 crates, and Mermaid architecture diagram", () => {
     const readme = readRepoFile("README.md");
     expect(readme).toContain("docs/assets/hero-showcase.png");
     expect(readme).toContain("docs/assets/hubs-showcase.png");
     expect(readme).toContain("docs/assets/theme-split.png");
+    expect(readme).toContain("docs/assets/mobile-showcase.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
     expect(readme).toContain("66 PanelUI Primitives");
     expect(readme).toContain("45 APIs");
     expect(readme).toContain("12 Grounded AI Tools");
+    expect(readme).toContain("7 Rust Crates");
+    expect(readme).toContain("charterm_curl");
     expect(readme).toContain("charterm_server");
+    expect(readme).toContain("@auroragl/core");
+    expect(readme).toContain("13 series");
+    expect(readme).toContain("19 drawing tools");
+    expect(readme).toContain("trend_signals");
+    expect(readme).toContain("Biquote");
+    expect(readme).toContain("DESIGN.md");
     expect(readme).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(readme).toContain("```mermaid");
     expect(readme).not.toContain("1386 tests");
@@ -153,7 +191,41 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).not.toContain("7 Telegram APIs");
     expect(readme).not.toContain("17 Tools");
     expect(readme).not.toContain("17 tools");
+    expect(readme).not.toContain("6 Rust Crates");
+    expect(readme).not.toContain("13 unified tools");
+    expect(readme).not.toContain("47 REST APIs");
+    expect(readme).not.toContain("47 APIs");
+    expect(readme).not.toContain("8 tools");
+    expect(readme).not.toContain("scripts/prod-server.ts");
+    expect(readme).not.toContain("bun run db:studio");
+    expect(readme).not.toContain("bun run db:generate");
+    expect(readme).not.toContain("bun run seed:forex");
     expect(readme).not.toContain("price-action-strategy-dock.tsx");
+  });
+
+  test("managed docs, AGENTS.md, and GATES.md have zero stale counts or removed calendar/runtime claims", () => {
+    const crates = extractCargoCrateCount();
+    const styles = extractSeriesStyleCount();
+    const tools = extractDrawingToolCount();
+    const indicatorKeys = extractIndicatorKeyCount();
+    expect(crates).toBe(7);
+    expect(styles).toBe(13);
+    expect(tools).toBe(19);
+    expect(indicatorKeys).toBe(13);
+
+    for (const docPath of [...MANAGED_DOCS, "AGENTS.md", "GATES.md"]) {
+      const content = readRepoFile(docPath);
+      expect(content, `Stale "13 unified tools" in ${docPath}`).not.toContain("13 unified tools");
+      expect(content, `Stale "13 AI Tools" in ${docPath}`).not.toContain("13 AI Tools");
+      expect(content, `Stale "47 REST APIs" in ${docPath}`).not.toContain("47 REST APIs");
+      expect(content, `Stale "47 APIs" in ${docPath}`).not.toContain("47 APIs");
+      expect(content, `Stale "6 Rust Crates" in ${docPath}`).not.toContain("6 Rust Crates");
+      expect(content, `Stale "6 crates" in ${docPath}`).not.toContain("6 crates");
+      expect(content, `Removed "Forex Factory" calendar reference in ${docPath}`).not.toContain("Forex Factory");
+      expect(content, `Removed "TradingView / Biquote" calendar reference in ${docPath}`).not.toContain(
+        "TradingView / Biquote",
+      );
+    }
   });
 
   test("every leaf doc includes top navigation bar and bottom Next reading link", () => {
@@ -353,7 +425,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).not.toContain("verified against live server tool output through `GroundingGate`");
   });
 
-  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, Gate Finance, scorecard, and SSR defaults", () => {
+  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, series styles, indicators, Gate Finance, scorecard, and SSR defaults", () => {
     const overview = readRepoFile("docs/1-user-guide/overview.md");
     const mt5Doc = readRepoFile("docs/1-user-guide/mt5-telegram.md");
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
@@ -362,16 +434,33 @@ describe("Charterm docs integrity & live-codebase parity", () => {
 
     for (const doc of [overview, spec]) {
       expect(doc).toContain("components/charts/aurora/drawings.ts");
+      expect(doc).toContain("packages/core/src/drawings/");
+      expect(doc).toContain("@auroragl/core");
       expect(doc).toContain("snapToCandleBuffer");
       expect(doc).toContain("applyAngleLock");
+      expect(doc).toContain("19");
+      expect(doc).toContain("heikin_ashi");
+      expect(doc).toContain("trend_signals");
+      expect(doc).toContain("Alt+V");
+      expect(doc).toContain("textScale");
+      expect(doc).toContain("DESIGN.md");
       expect(doc).not.toContain("drawing-tools.ts");
       expect(doc).not.toContain("snapToCandleOHLC");
       expect(doc).not.toContain("applyShiftAngleSnap");
+      expect(doc).not.toContain("8 tools");
     }
     expect(overview).toContain("`ray`");
-    expect(overview).toContain("8 tools");
+    expect(overview).toContain("`channel`");
+    expect(overview).toContain("`extended_line`");
+    expect(overview).toContain("`crossline`");
+    expect(overview).toContain("`rect`");
+    expect(overview).toContain("Biquote");
+    expect(overview).toContain("UTC+7");
+    expect(overview).toContain("19 drawing tools");
     expect(overview).toContain("/portfolio?tab=gate");
     expect(overview).not.toContain("price-action-strategy-dock.tsx");
+    expect(spec).toContain("charterm_curl");
+    expect(spec.toLowerCase()).toContain("7 crates");
     expect(mt5Doc).toContain("/portfolio?tab=gate");
     expect(mt5Doc).toContain("../assets/screens/gate-finance.png");
 

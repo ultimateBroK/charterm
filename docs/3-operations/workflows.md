@@ -3,7 +3,7 @@
 # Operations: Tool Workflows, Health Checks & Anti-Patterns
 
 > [!TIP]
-> **TL;DR:** Standard AI tool pipelines (`A–O`) mapped to the **13 unified tools**, live health checks for `charterm_server`, MT5 MCP, Propr.xyz, Gate.io Finance, Telegram, and Neural TTS, the Bun + Cargo verification suite, and hard anti-patterns.
+> **TL;DR:** Standard AI tool pipelines (`A–O`) mapped to the **12 unified tools**, live health checks for `charterm_server`, MT5 MCP, Propr.xyz, Gate.io Finance, Telegram, and Neural TTS, the Bun + Cargo verification suite, and hard anti-patterns.
 
 ---
 
@@ -121,15 +121,20 @@ curl -X POST http://localhost:3000/api/gate/telegram-report
 ### 2.5 Verification Suite
 
 ```bash
+bun run packages:build                        # Build @auroragl/{core,smc,react,ui}
 bun run start:prod                            # Build SPA + Rust workspace and boot charterm_server
 curl -fsS http://localhost:3000/healthz       # Pure-Rust server health check
-cargo test --workspace --locked               # Rust workspace suite (145 passed, 1 ignored)
+cargo test --workspace --locked               # Rust workspace suite (7 crates: 160 passed, 1 failed*, 1 ignored)
 bun run typecheck                             # tsc --noEmit (0 errors)
-bun test                                      # Full Bun suite (2,274 tests across 256 files)
-bun test scripts/verify-docs.test.ts          # Docs parity, links, and <=650 KB asset checks
+bun test                                      # Full Bun suite (2,121 passed, 1 failed* across 250 files)
+bun run test:unit                             # Pure domain/hook unit tests (lib/, hooks/)
+bun run test:ui                               # React SSR, AuroraChart & UI guardrail tests
+bun run test:docs                             # Docs parity, links, and <=650 KB asset checks
+bun run test:all                              # Combined Bun + Cargo workspace suite
 bun run test:forex                            # Forex domain integration gate (alias: test:gate)
 bun run test:bun                              # Core Bun unit tests (risk, calendar, interpret, bridge)
 ```
+*\*Measured 2026-12-19: see `GATES.md` for the two pre-existing test failures.*
 
 ---
 

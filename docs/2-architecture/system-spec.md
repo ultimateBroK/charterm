@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with a **pure-Rust Axum `0.8` production server (`crates/charterm_server`)**, serving **45 `/api/*` endpoints** (+ `/healthz`), a 5-layer WebGL2 chart (`AuroraChart`), **66 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, Rust `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **45 `/api/*` endpoints** (+ `/healthz`), **66 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -13,7 +13,7 @@
 flowchart TB
     subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 66 Entries)"]
         HUBS["5 Hubs: / · /macro · /portfolio · /chat · /blog"]
-        CHART["AuroraChart (5-Layer WebGL2 + 2D)<br/>Replay · Docked Drawings · 7 Presets · MtfHud"]
+        CHART["@auroragl/{core,smc,react,ui}<br/>13 Series Styles · 19 Drawing Tools · 7 Presets · MtfHud"]
         AUDIO["Client Audio Queue<br/>7 Trading Packs · Sequential Playback"]
     end
 
@@ -26,10 +26,10 @@ flowchart TB
         TGAPI["Telegram Suite (6)<br/>Positions · Pure-Rust PNG Charts · Account Growth"]
     end
 
-    subgraph Runtime["Rust Workspace Engines & Persistence"]
+    subgraph Runtime["Rust Workspace (7 Crates) & Dual SQLite"]
         FEED["MarketFeedHub<br/>MT5 MCP -> Gate WS -> Gate REST (<=2 req/s)"]
         SMC["charterm_core<br/>Linked rlib in prod / cdylib FFI (<0.2ms) in Bun"]
-        AUX["Rust Companion Binaries<br/>charterm_tts · charterm_news · charterm_ws_bridge · charterm_julia"]
+        AUX["Companion Crates & Binaries<br/>charterm_curl · charterm_tts · charterm_news · charterm_ws_bridge · charterm_julia"]
         DB["Dual SQLite WAL (rusqlite)<br/>data/charterm.sqlite + data/market-history.sqlite"]
     end
 
@@ -50,11 +50,12 @@ flowchart TB
 | Layer | Paths | Responsibility |
 | :--- | :--- | :--- |
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.chat*.tsx`, `_desk.blog*.tsx`), 308 redirects (`$.tsx`). |
-| **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` wrapper, 24px OHLC telemetry bar, Vela Bar Replay, docked header drawing toolbar, `TerminalBottomDock` (Positions/History/News), `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, avionics `ContextRail`, 230° `ChallengeMeters`. |
-| **Aurora WebGL2 Engine** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | 5-layer GPU instanced SDF candle renderer, `Float64Array` buffer, single-pass `label-layer.ts`, `primitives-renderer.ts`, `candle-animator.ts`, Canvas 2D fallback. |
+| **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` host wrapper, 24px OHLC telemetry bar, Vela Bar Replay, floating pill drawing dock, `TerminalBottomDock` (dock height lock & smooth transition glide, Positions/History/News), chart vault door loader & stream retry, `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, Trend Signals Pro HUD, avionics `ContextRail`, 230° `ChallengeMeters`, mobile chart HUD & compact legend tray. |
+| **`@auroragl/*` Chart Packages** | `packages/core`, `packages/smc`, `packages/react`, `packages/ui` | `@auroragl/core`: zero-dep WebGL2 + Canvas2D engine, `series-styles.ts` (13 styles incl. `heikin_ashi`), `drawings/` (19 tools, geometry, hit-test, renderer, store), `scale-renderer.ts`, `hud-controller.ts`, `label-layer.ts`, `kinematics.ts`; `@auroragl/smc`: `smc-layer-plugin.ts` & `primitives-killzone-boxes.ts`; `@auroragl/react`: host component & 6 hooks; `@auroragl/ui`: `aurora-toolbar.tsx` & `aurora-ui.css`. |
+| **Aurora Chart Host** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Charterm host wiring for `@auroragl/*`, `drawings.ts` (`snapToCandleBuffer`, `applyAngleLock`), floating pill `drawing-toolbar.tsx`, object manager/inspector popovers, marquee multi-select, batch quickbar, corner scale menu, borderless scale insets, viewport-clamped context menu. |
 | **PanelUI Design System** | `components/panelui/*` (**66 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
 | **ORB Engine** | `lib/orb/*`, `crates/charterm_core/src/orb_engine.rs` | NY Opening Range Breakout + FVG telemetry and tracked `orb_fvg_signals` lifecycles. |
-| **Rust Core Engine** | `crates/charterm_core`, `lib/forex/smc/` | Compiled as `rlib` directly inside `charterm_server` and as `cdylib` (`libcharterm_core.so`/`.dylib`) for Bun `dlopen` (`charterm_smc_scan`, `charterm_smc_backtest`, `charterm_free_string`). |
+| **Rust Workspace (7 Crates)** | `crates/charterm_core`, `crates/charterm_curl`, `crates/charterm_server`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_ws_bridge`, `crates/charterm_julia` | `charterm_core` links as `rlib` inside `charterm_server` and `cdylib` (`libcharterm_core.so`/`.dylib`) for Bun `dlopen`; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`. |
 | **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`), 7 Trading sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen libonnxruntime.so` + `libespeak-ng`. |
 | **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `crates/charterm_server/src/market/` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
 | **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `crates/charterm_server/src/market/` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation (NY 17:00 rollover bucketing). |
@@ -77,7 +78,7 @@ Charterm's interface is standardized on **66 PanelUI Web entries** built over `@
 3. **Tinted Status vs. Single Solid Focal Accent**: Only the primary focal action uses solid `bg-primary`; status badges use `color-mix(in oklab, ...)` tints readable across dark and light modes.
 4. **Compound Parts + Base UI `render`**: Dot-notation composition (`Frame.Header`, `Command.Dialog`, `Sheet.Content`, `Tabs.Trigger`) with polymorphic `render` props.
 5. **Data-First KPI Grammar**: Tabular numerals (`tabular-nums`), `RollingNumber` live animations, and signed polarity-aware `Kpi.Trend`.
-6. **Quiet AMOLED Surface Hierarchy**: Zero legacy `.glass-*` / `.liquid-glass-*` blur clutter—clean flat elevation from `#000000` canvas (`--background`) through `--card`, `--muted`, and `--popover` with hairline `1px` borders.
+6. **Refined Frosted AMOLED Surface Hierarchy**: Clean elevation from `#000000` canvas (`--background`) through refined translucent frosted `--card`, `--muted`, and `--popover` cockpit islands with hairline `1px` borders and sharpened light-mode contrast (tokens summarized in [`DESIGN.md`](../../DESIGN.md)).
 7. **Tactile Physics & Reduced-Motion Discipline**: Weighted drawers, sliding tab markers, instant zero-animation `Command.Dialog`, and `motion-reduce` guards everywhere.
 8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
@@ -99,9 +100,11 @@ Charterm's interface is standardized on **66 PanelUI Web entries** built over `@
 4. **Layer 3 (Canvas 2D)**: Price and time scales (`scale-renderer.ts`).
 5. **Layer 4 (Canvas 2D)**: Crosshair and high-frequency HUD (`hud-controller.ts`).
 
-### 4.2 Vela Bar Replay, Docked Drawings & Logistic Gate
+### 4.2 Vela Bar Replay, Drawing Suite, Trend Signals Pro & Logistic Gate
+- **13 Series Styles (`packages/core/src/series-styles.ts`)**: `bars`, `candles`, `hollow_candles`, `hlc_bars`, `line`, `line_markers`, `step_line`, `area`, `hlc_area`, `baseline`, `columns`, `high_low`, and **`heikin_ashi`** (preserving raw OHLC prices for labels/drawings).
 - **Vela Bar Replay (`use-bar-replay.ts`)**: Strictly slices candle memory to `[0..T]` with zero lookahead (`0.5x`, `1x`, `2x`, `5x`).
-- **Docked Header Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`)**: Localized controls docked cleanly in the terminal header with `off | weak | strong` OHLC magnet snap (`snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), primitive conversion (`drawingsToPrimitives`), and 8 tools (`cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`).
+- **Floating Pill Drawing Dock (`packages/core/src/drawings/`, `components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`)**: Localized floating pill dock with `off | weak | strong` OHLC magnet snap (`snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), primitive conversion (`drawingsToPrimitives`), marquee multi-select, batch drag & batch quickbar, context menu, object manager & inspector popovers, persisted magnet/stay-in-mode/hide-all prefs, and **19 drawing tools** across 6 groups (`cursor`, `measure`, `trendline`, `ray`, `extended_line`, `arrow`, `horizontal`, `horizontal_ray`, `vertical`, `crossline`, `channel`, `fib_retracement`, `fvg_box`, `rect`, `position_long`, `position_short`, `brush`, `path`, `text`).
+- **Trend Signals Pro & Quick Hide-All (`lib/forex/indicators/suite/signals/trend-signals-pro.ts`, `lib/desk/indicator-profiles.ts`)**: `trend_signals` engine (`signal_engine` settings group) with HUD and legend controls, plus curated indicator list (`8` active keys out of `13` total `IndicatorKey` entries) and **`Alt+V`** quick hide-all toggle.
 - **Logistic Signal Gate (`lib/signals/gate/`)**: Optional logistic meta-label filter (`models/signal-gate.json`, shadow mode default `SIGNAL_GATE_SHADOW !== "0"`) evaluated against 6 Pure Price Action setups (`MIN_EXECUTABLE_SCORE = 8` on the 9-point scorecard).
 
 ---
@@ -134,7 +137,7 @@ flowchart LR
 ### 6.1 Unified Pure-Rust Runtime (`crates/charterm_server`) & Dev Proxy (`scripts/dev.ts`)
 - **Primary Pure-Rust Server (`./target/release/charterm_server`, `13M`)**:
   - Loads `.env` and `.env.local` via `env_loader.rs`, opens `MainDb` (`data/charterm.sqlite`) and `CandleDb` (`data/market-history.sqlite`) with `rusqlite` WAL mode, starts `mt5_worker`, and spawns a 300-second background WAL checkpoint loop.
-  - Serves all **47 `/api/*` routes**, `/healthz`, immutable `/assets/*` (with bounded 64-entry `flate2` gzip LRU cache), `public/*` (with traversal protection), and SPA fallback `_shell.html` from `dist/client`.
+  - Serves all **45 `/api/*` routes**, `/healthz`, immutable `/assets/*` (with bounded 64-entry `flate2` gzip LRU cache), `public/*` (with traversal protection), and SPA fallback `_shell.html` from `dist/client`.
 - **Dev Workflow (`bun run dev`)**: `scripts/dev.ts` launches `charterm_server` (`:3001`) alongside `rsbuild dev` (`:3000`) proxying `/api` and `/healthz` to `:3001`, so dev and production execute against the exact same Rust backend.
 
 ### 6.2 Before vs After Rust Migration
@@ -148,12 +151,13 @@ flowchart LR
 | **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | NDJSON daemon (`dlopen libonnxruntime.so` + `libespeak-ng`) | `crates/charterm_tts` (`623K`) |
 | **News Aggregator** | TS fetch/parse scripts | `libcurl` FFI multi-source scraper (20 feeds) | `crates/charterm_news` (`675K`) |
 | **Propr WebSocket** | JS WebSocket client | `libcurl` FFI WebSocket bridge + `ws_hub.rs` | `crates/charterm_ws_bridge` (`494K`) |
+| **Shared `libcurl` FFI** | Duplicated per-crate HTTP/WS C bindings | Shared hardened `libcurl` FFI crate | `crates/charterm_curl` |
 | **Decision Model** | Python PyTorch `Julia-1` | Native safetensors + BLAS inference | `crates/charterm_julia` (`712K`) |
 | **Docker Runner** | Required Bun + `node_modules` + Python/PyTorch | `debian:bookworm-slim` + static `dist/client` (zero Bun/Node/Python) | `Dockerfile` |
 
-### 6.2 Core Design Tokens & Type Scale (`src/globals.css`)
+### 6.3 Core Design Tokens & Type Scale (`src/globals.css`, `DESIGN.md`)
 
-Typography uses `Inter Variable` + `JetBrains Mono Variable` across a 7-step semantic terminal scale (`--text-micro` `11px` floor through `--text-kpi-hero` `24px`).
+Typography uses `Inter Variable` + `JetBrains Mono Variable` (`Source Serif 4` for `/blog`) across a 7-step semantic terminal scale (`--text-micro` `11px` floor through `--text-kpi-hero` `24px`), plus global **`textScale`** (`compact` | `standard` | `large`) in `lib/desk/chart-appearance.ts` propagating across UI and `AuroraTheme`.
 
 | Token | AMOLED Obsidian (Dark) | Cool Paper (Light) | Role |
 | :--- | :--- | :--- | :--- |
@@ -163,11 +167,11 @@ Typography uses `Inter Variable` + `JetBrains Mono Variable` across a 7-step sem
 | `--bull` | `oklch(0.75 0.155 158)` | `oklch(0.460 0.120 168.0)` | Bullish / Buy / TP |
 | `--bear` | `oklch(0.68 0.205 24)` | `oklch(0.52 0.19 25)` | Bearish / Sell / SL |
 
-### 6.3 SSR Hydration Contract (TanStack Start + React 19)
+### 6.4 SSR Hydration Contract (TanStack Start + React 19)
 1. Never access `window`, `document`, `localStorage`, or `sessionStorage` during render.
 2. Guard client-only storage behind SSR no-op shims (e.g., `layoutStorage` in `components/panels/terminal-canvas.tsx`).
 3. Gate client-only mounts with `useState(false)` + `useEffect` or `useSyncExternalStore`.
 
 ---
 
-**Next → [13 AI Tools & 47 REST APIs](./tools-api.md)**
+**Next → [12 AI Tools & 45 REST APIs](./tools-api.md)**

@@ -117,6 +117,9 @@ CREATE INDEX IF NOT EXISTS idx_candles_range
   - `mt5:risk-guard:config` — Prop firm reset rules
   - `charterm:threads:*` — `@assistant-ui/react` threads scoped per `X-Client-ID`
   - `desk:trade-journal:trades` — Persisted trade journal records
+- **Client UI Preference Keys (`localStorage`)**:
+  - `desk:analyze:indicators:v27-curated` — Curated active indicator visibility (8 UI keys across 13 `IndicatorKey` entries)
+  - Chart appearance & drawing prefs — `textScale` (`compact | standard | large`), `seriesStyle` (13 styles incl. `heikin_ashi`), `magnet`, `stay-in-mode`, and `hide-all` drawing toggles
 
 ---
 

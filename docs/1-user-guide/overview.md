@@ -3,7 +3,7 @@
 # User Guide: Research Desk Overview
 
 > [!TIP]
-> **TL;DR:** Charterm splits your trading day across dedicated hubs (`/` Terminal, `/macro`, `/portfolio`, `/chat`, `/blog`), pairs a GPU WebGL2 chart with **7 Pure Price Action presets**, and adds a live **Audio Desk** (7 Trading sound packs + pure-Rust Kokoro/Piper neural voice callouts).
+> **TL;DR:** Charterm splits your trading day across dedicated hubs (`/` Terminal, `/macro`, `/portfolio`, `/chat`, `/blog`), pairs the **`@auroragl/*` WebGL2 chart** (**13 series styles**, **19 drawing tools**, **Trend Signals Pro**, **7 Pure Price Action presets**) with a live **Audio Desk** (7 Trading sound packs + pure-Rust Kokoro/Piper neural voice callouts).
 
 <p align="center">
   <img src="../assets/screens/terminal.png" alt="Charterm Trading Terminal showing WebGL2 AuroraChart, docked drawing toolbar, and Trading Cockpit" width="100%" />
@@ -18,9 +18,9 @@
 
 | Hub | Route | Sub-Views | What Lives Inside |
 | :--- | :--- | :--- | :--- |
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. WebGL2 `AuroraChart` (24px OHLC telemetry bar, right-margin label rail, killzone ribbons), **7 indicator presets** (incl. `orb_fvg`), docked header drawing toolbar (8 tools), Vela Bar Replay, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters` & 24H session radar, 5-dot Workspace Compass Floating Dock, Watchlist sidebar, and Mobile Cockpit Drawer. |
-| **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | Live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, interactive UTC/UTC+7 timeline scrubber, Economic Calendar (Forex Factory / FXEmpire with stale cache fallback), and Pearson Log-Returns Correlation observatory (2–6 symbols). |
-| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Shared Account Spine, MT5 Live + **Propr.xyz** Live & ULID Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`) + 20W `HeatmapChart` / `DayGrid` calendar, **Gate.io Finance** multi-wallet NAV, Stocks/ETF, Dividends & Simple Earn (`?tab=gate`), Trade Journal & Backtest Lab (`TradeChartReviewDialog`, CSV/Markdown export), and **Shadow Audit** (6 behavioral biases + counterfactual equity). |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, 24px OHLC telemetry bar, borderless scale insets, corner scale menu), **7 indicator presets** (`8` curated active keys incl. `trend_signals`, **`Alt+V`** quick hide-all), floating pill dock (**19 drawing tools** across 6 groups + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth transition glide, Positions / History / News), chart vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist sidebar. |
+| **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | PanelUI-standardized hub on **local `UTC+7`**: live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, Economic Calendar (**Biquote** default, `fxempire` fallback, stale cache fallback), responsive mobile briefing sheet, and Pearson Log-Returns Correlation observatory (2–6 symbols). |
+| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Compact 2×2 sticky mobile `AccountSpine`, MT5 Live + **Propr.xyz** Live & ULID Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`, auto-save settings) + 2×2 `PulseBand` + 20W `HeatmapChart` / `DayGrid` calendar + symmetric signed radar, **Gate.io Finance** (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and modularized **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + mobile card ledger + unclipped M30 inspection). |
 | **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), Solo or Swarm committee mode, DeepSeek (`deepseek-flash`, thinking ON) / LM Studio local, unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and `trade_memory`. |
 | **Research Blog** | `/blog` | `/blog`<br>`/blog/$slug` | 42 long-form trading craft, prop-firm, AI philosophy, and market-microstructure essays with interactive PanelUI diagrams. |
 
@@ -37,12 +37,12 @@
 
 ## 2. Trading Terminal (`/`)
 
-### 2.1 `AuroraChart` WebGL2 Engine (`components/charts/aurora/`)
-- **5-layer hybrid canvas stack**: Background 2D → WebGL2 instanced SDF candlesticks & volume (with automatic Canvas 2D fallback) → Primitives & single-pass collision labels (`label-layer.ts`, `primitives-renderer.ts`) → Price/Time scales → High-frequency crosshair HUD.
-- **24px OHLC Telemetry Bar & Right-Margin Label Rail**: Compact live bar readout paired with right-margin viewport presets, non-overlapping label lanes, killzone ribbons, and hover-to-reveal segment HUDs.
-- **Zero float jitter**: Timestamps live in `Float64Array` and render relative to the viewport origin `T0`.
-- **Zero-GC live ticks**: `CandleAnimator` uses exponential lerp (`easeRate = 26.0`, `pulseDecayRate = 3.5`) and snaps immediately when `prefers-reduced-motion` is active.
-- **Weekend & daily breaks**: Draws historical gap separators, live halt projections, and UTC+7 reopen countdowns on non-crypto markets (distinguishing hard weekend/daily closes from holiday probes).
+### 2.1 `AuroraChart` WebGL2 Engine (`@auroragl/*`, `components/charts/aurora/`)
+- **Extracted monorepo packages (`packages/`)**: `@auroragl/core`, `@auroragl/smc`, `@auroragl/react`, and `@auroragl/ui` power the 5-layer hybrid canvas stack (Background 2D → WebGL2 instanced SDF candlesticks/volume with Canvas 2D fallback → Primitives & single-pass collision labels → Price/Time scales → High-frequency crosshair HUD).
+- **13 Series Display Styles (`packages/core/src/series-styles.ts`)**: `bars`, `candles`, `hollow_candles`, `hlc_bars`, `line`, `line_markers`, `step_line`, `area`, `hlc_area`, `baseline`, `columns`, `high_low`, and **`heikin_ashi`** (raw OHLC prices stay preserved for labels and drawings).
+- **Chart Chrome & Mobile HUD**: Borderless scale insets, corner scale menu, viewport-clamped context menu, chart vault door loader with stream-error retry, compact legend tray, and mobile chart HUD clearances.
+- **Zero float jitter & Zero-GC live ticks**: Timestamps live in `Float64Array` relative to viewport origin `T0`; `CandleAnimator` uses exponential lerp (`easeRate = 26.0`, `pulseDecayRate = 3.5`) respecting `prefers-reduced-motion`.
+- **Weekend & daily breaks**: Draws historical gap separators, live halt projections, and local `UTC+7` reopen countdowns on non-crypto markets.
 
 ### 2.2 Keyboard Navigation, Floating Dock & PanelUI Command Palette
 
@@ -56,9 +56,9 @@
 - **Watchlist Sidebar**: Toggle left watchlist panel or open full multi-pair view at `/?tab=watchlist` (edits persist to SQLite `kv` key `desk:watchlist:symbols`, max 8 symbols; reset via `bun run db:clean`).
 - **Candle Countdown (`CandleCountdownBadge`)**: Live timer to current bar close.
 
-### 2.3 All 7 Indicator Presets (`lib/desk/indicator-profiles.ts`)
+### 2.3 All 7 Indicator Presets & Trend Signals Pro (`lib/desk/indicator-profiles.ts`)
 
-Presets separate trading lenses across **12 overlay keys** (`sr`, `structure`, `ob`, `liq`, `htf`, `kz`, `orb_fvg`, `mtf_dash`, `ema`, `vwap`, `pp`, `breaks`) stored in local preferences (`breaks` can be toggled independently from `ChartMarketStatusBadge` without switching the active preset to custom):
+`IndicatorKey` defines **13 keys** stored under `IND_PREF_KEY = "desk:analyze:indicators:v27-curated"`. The Chart Settings & Legend UI exposes **8 curated active keys** (`htf`, `ob`, `kz`, `pp`, `ema`, `mtf_dash`, `breaks`, and **`trend_signals`** — Trend Signals Pro in its own `signal_engine` group), while 5 deprecated keys (`sr`, `structure`, `liq`, `orb_fvg`, `vwap`) are hidden from the UI and forced off on sanitize. Press **`Alt+V`** to quickly toggle hide-all indicators (`breaks` stays independent on `ChartMarketStatusBadge`).
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
@@ -70,10 +70,16 @@ Presets separate trading lenses across **12 overlay keys** (`sr`, `structure`, `
 | `orb_fvg` | NY ORB(30m) + FVG Orderflow | Pure NY Opening Range (30m) + Fair Value Gap without S/R clutter |
 | `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all 12 overlays off) |
 
-### 2.4 Docked Drawing Toolbar, Vela Bar Replay & Bottom Dock
-- **Docked Drawing Toolbar (`components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`, terminal header)**: Localized labels, OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), and **8 tools**: `cursor`, `measure`, `trendline`, `ray`, `horizontal`, `fvg_box`, `position_long`, `position_short`.
+### 2.4 Floating Pill Drawing Dock, Vela Bar Replay & Bottom Dock
+- **Floating Pill Drawing Dock (`packages/core/src/drawings/`, `components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`)**: Localized floating pill dock with OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), marquee multi-select, batch drag & quickbar, context menu, object manager/inspector popovers, persisted prefs (`magnet`, `stay-in-mode`, `hide-all`), and **19 drawing tools** across **6 groups**:
+  - `cursor`: `cursor`
+  - `lines`: `trendline`, `ray`, `extended_line`, `arrow`, `horizontal`, `horizontal_ray`, `vertical`, `crossline`, `channel`
+  - `zones`: `fib_retracement`, `fvg_box`, `rect`
+  - `positions`: `position_long`, `position_short`
+  - `annotation`: `brush`, `path`, `text`
+  - `measure`: `measure`
 - **Vela Bar Replay (`use-bar-replay.ts`, `replay-toolbar.tsx`)**: Strict no-lookahead slicing (`[0..T]`)—every structure break and overlay recalculates exclusively on visible candles. Playback speeds: `0.5x` (2000 ms), `1x` (1000 ms), `2x` (500 ms), `5x` (200 ms).
-- **Collapsible `TerminalBottomDock` (`components/panels/terminal-canvas/terminal-bottom-dock.tsx`)**: Resizable bottom dock with three tabs—**Positions** (Deck or Table mode), **History**, and **News**—plus Entry/SL/TP projection onto `AuroraChart` when clicking any ticket.
+- **Collapsible `TerminalBottomDock` (`components/panels/terminal-canvas/terminal-bottom-dock.tsx`)**: Resizable dock with height lock, smooth view transition glide, and three tabs—**Positions** (Deck or Table mode), **History**, and **News**—plus Entry/SL/TP projection onto `AuroraChart` when clicking any ticket.
 
 ---
 
@@ -105,10 +111,11 @@ Charterm routes sequential audio cues and optional local AI voice callouts throu
 
 | Setting | Options | Notes |
 | :--- | :--- | :--- |
-| **Theme** | AMOLED Obsidian / Cool Paper | True-black `#000000` canvas with mint accent, or warm Cool Paper light with deep teal ink (GPU radial-wave View Transition syncs PanelUI chrome + WebGL2 `AuroraChart`). |
+| **Theme** | AMOLED Obsidian / Cool Paper | True-black `#000000` frosted canvas with mint accent, or sharpened Cool Paper light with deep teal ink ([`DESIGN.md`](../../DESIGN.md); GPU radial-wave View Transition syncs PanelUI chrome + WebGL2 `AuroraChart`). |
+| **Text Scale (`textScale`)** | `compact` / `standard` / `large` | Global readability setting (`lib/desk/chart-appearance.ts`) propagating across UI chrome and `AuroraTheme`. |
 | **AI Provider & Thinking** | DeepSeek (`deepseek-flash`) / LM Studio | Thinking **ON** by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`). LM Studio runs locally with tool calling disabled. |
 | **Market Data Source** | `mt5` / `gate` | `MarketFeedHub` prefers MT5 Local MCP → Gate Spot/TradFi WS → Gate REST (`<= 2 req/s`). |
-| **Dual Clock & PWA** | UTC + UTC+7 · Installable | Live dual clock in status bar; offline PWA support (`charterm-v2`) via `public/sw.js` and institutional AMOLED `public/offline.html`. |
+| **Local Clock & PWA** | `UTC+7` · Installable | Standardized local `UTC+7` across Macro/Calendar/Sessions; offline PWA support (`charterm-v2`) via `public/sw.js` and institutional AMOLED `public/offline.html`. |
 
 **Offline Self-Contained HTML Guides (`docs/trading-guide/`):**
 - [Price Action & Market Structure](../trading-guide/price-action-market-structure.md) ([HTML](../trading-guide/price-action-market-structure.html))
