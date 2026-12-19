@@ -145,7 +145,7 @@ export function AuroraChartOverlays({
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className={cn(
-          "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+4px)] right-[calc(var(--aurora-price-scale-width,64px)+6px)] z-[6] flex h-5 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+6px)] right-[calc(var(--aurora-price-scale-width,64px)+8px)] z-[6] flex h-6 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           enableDrawingTools && drawingToolbarOpen && "sm:left-[54px]",
         )}
         style={{ color: theme.text }}
@@ -153,14 +153,10 @@ export function AuroraChartOverlays({
         <div
           ref={ohlcPillRef}
           className={cn(
-            "inline-flex min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-border-strong/75 px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+            "relative overflow-hidden inline-flex h-[24px] min-w-0 items-center gap-2 rounded-xl px-2.5",
+            FROSTED_COCKPIT_ISLAND,
           )}
-          style={{
-            backgroundColor: theme.isDark
-              ? colorToRgba(theme.background, 0.84)
-              : "rgba(243, 246, 250, 0.84)",
-            color: theme.text,
-          }}
+          style={{ color: theme.text }}
         >
           <span
             ref={legendTitleRef}
@@ -186,7 +182,7 @@ export function AuroraChartOverlays({
             />
             <span
               ref={legendTimeRef}
-              className="hidden @[400px]/aurora:inline min-w-0 truncate leading-none tabular-nums"
+              className="hidden @[480px]/aurora:inline min-w-0 truncate leading-none tabular-nums"
               style={{ color: theme.textMuted }}
             />
             <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">
@@ -533,8 +529,8 @@ export function AuroraChartOverlays({
         const dynamicChipBottomCls =
           enableDrawingTools && drawingToolbarOpen
             ? hasMarksRail
-              ? "bottom-[74px] sm:bottom-[54px]"
-              : "bottom-[74px] sm:bottom-[28px]"
+              ? "bottom-[80px] sm:bottom-[54px]"
+              : "bottom-[80px] sm:bottom-[28px]"
             : floatBottomCls;
         const hasDynamicChip =
           Boolean(effectivePriceScale.invertScale) || isManualYScale || isAwayFromLive;
@@ -544,16 +540,12 @@ export function AuroraChartOverlays({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-lg border border-border-strong/75 px-2 py-0.5 font-mono text-micro leading-none backdrop-blur-md backdrop-saturate-150 transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
+                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-xl px-2.5 py-1 font-mono text-micro leading-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
+                  FROSTED_COCKPIT_ISLAND,
                   enableDrawingTools && drawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-12.5rem)]",
                   floatBottomCls,
                 )}
-                style={{
-                  backgroundColor: theme.isDark
-                    ? colorToRgba(theme.background, 0.84)
-                    : "rgba(243, 246, 250, 0.84)",
-                  color: theme.textMuted,
-                }}
+                style={{ color: theme.textMuted }}
               >
                 {legendLines.map((l) => (
                   <span key={l.key} className="inline-flex shrink-0 items-center gap-1">
@@ -592,7 +584,7 @@ export function AuroraChartOverlays({
                 {hasDynamicChip ? (
                   <div
                     className={cn(
-                      "absolute right-[calc(var(--aurora-price-scale-width,66px)+6px)] z-[7] inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 font-mono text-micro leading-none",
+                      "absolute right-[calc(var(--aurora-price-scale-width,66px)+8px)] z-[7] inline-flex items-center gap-0.5 rounded-xl px-1.5 py-0.5 font-mono text-micro leading-none",
                       FROSTED_COCKPIT_ISLAND,
                       dynamicChipBottomCls,
                     )}

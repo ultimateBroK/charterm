@@ -1415,17 +1415,22 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         <div
           onPointerDown={(e) => e.stopPropagation()}
           className={cn(
-            "pointer-events-none absolute left-1/2 top-10 z-[15] -translate-x-1/2 flex max-w-[calc(100%-1rem)] flex-col items-center gap-1.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "pointer-events-none absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+4.5rem)] z-[26] -translate-x-1/2 flex max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] flex-col items-center gap-1.5 transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)] sm:max-w-[calc(100%-1rem)]",
             isOpen && "sm:left-[calc(50%+26px)] sm:max-w-[calc(100%-4.5rem)]",
           )}
         >
         <div
           data-slot="aurora-drawing-quickbar"
           className={cn(
-            "pointer-events-auto flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-[11px] font-mono",
+            "pointer-events-auto relative flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-[11px] font-mono",
             FROSTED_COCKPIT_ISLAND,
           )}
         >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+          />
           <span className={primarySelectedDrawing ? "sr-only" : "px-1.5 text-muted-foreground whitespace-nowrap"}>
             {isMultiSelect
               ? (isVi ? `Đã chọn ${resolvedSelectedDrawings.length} hình vẽ` : `${resolvedSelectedDrawings.length} drawings selected`)
@@ -1712,14 +1717,19 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         </div>
 
         {quickColorOpen && primarySelectedDrawing && supportsStyle && onUpdateSelectedDrawing && (
-          <div
-            className={cn(
-              "pointer-events-auto md:hidden flex items-center gap-1.5 rounded-xl px-2.5 py-1.5",
-              FROSTED_COCKPIT_ISLAND,
-            )}
-            role="group"
-            aria-label={isVi ? "Chọn màu hình vẽ" : "Pick drawing color"}
-          >
+        <div
+          className={cn(
+            "pointer-events-auto relative overflow-hidden md:hidden flex items-center gap-1.5 rounded-xl px-2.5 py-1.5",
+            FROSTED_COCKPIT_ISLAND,
+          )}
+          role="group"
+          aria-label={isVi ? "Chọn màu hình vẽ" : "Pick drawing color"}
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+          />
             {colorPresets.map((preset) => {
               const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
               return (
@@ -1764,9 +1774,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
         />
       )}
 
-      {/* Mobile Compact Single-Row Scrollable Bottom Rail (clears right price axis & bottom timeline) */}
+      {/* Mobile Compact Full-Width Scrollable Bottom Rail (stretches across chart & price scale above timeline) */}
       {!isDesktop && (
-        <div className="pointer-events-none absolute z-[14] left-2 right-[62px] bottom-7 flex justify-center sm:hidden">
+        <div className="pointer-events-none absolute z-[14] left-2 right-2 bottom-7 flex justify-center sm:hidden">
           <AnimatePresence initial={false}>
             {isOpen && (
               <motion.div
@@ -1779,18 +1789,27 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 transition={slideTransition}
                 className="pointer-events-auto max-w-full"
               >
-                <Toolbar
-                  variant="floating"
-                  size="sm"
-                  orientation="horizontal"
-                  aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+                <div
                   className={cn(
-                    "max-w-full flex-nowrap overflow-x-auto scrollbar-none rounded-xl [--toolbar-item:2rem] [--toolbar-icon:1rem] [--toolbar-radius:0.5rem] [--toolbar-pad:0.25rem]",
+                    "relative max-w-full overflow-hidden rounded-xl",
                     FROSTED_COCKPIT_ISLAND,
                   )}
                 >
-                  {renderToolbarItems(false)}
-                </Toolbar>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                    style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+                  />
+                  <Toolbar
+                    variant="inline"
+                    size="sm"
+                    orientation="horizontal"
+                    aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+                    className="relative z-10 max-w-full flex-nowrap overflow-x-auto scrollbar-none p-1 [--toolbar-item:1.875rem] min-[400px]:[--toolbar-item:2rem] [--toolbar-icon:1rem] [--toolbar-radius:0.5rem] [--toolbar-pad:0.25rem]"
+                  >
+                    {renderToolbarItems(false)}
+                  </Toolbar>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

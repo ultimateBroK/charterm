@@ -522,4 +522,39 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(canvasSrc).toContain('sm:left-[54px]');
     expect(canvasSrc).not.toContain('sm:left-[284px]');
   });
+
+  it("stretches header and mobile bottom rail across full chart width including price scale with crisp frosted shell", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      "utf8",
+    );
+    const frameSrc = readFileSync(
+      join(process.cwd(), "components/charts/desk-chart-frame.tsx"),
+      "utf8",
+    );
+    expect(frameSrc).toContain("left-0 right-0 top-0 z-[28]");
+    expect(frameSrc).not.toContain("right-[var(--aurora-price-scale-width,0px)] top-0 z-[28]");
+    expect(src).toContain("left-2 right-2 bottom-7 flex justify-center sm:hidden");
+    expect(src).not.toContain("right-[62px]");
+    expect(src).not.toContain("[mask-image:linear-gradient(to_right,black_calc(100%-14px),transparent)]");
+  });
+
+  it("anchors selected-drawing quickbar and properties popover below --desk-chart-top-inset above chart HUD layers", () => {
+    const toolbarSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      "utf8",
+    );
+    const popoverSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/drawing-inspector-popovers.tsx"),
+      "utf8",
+    );
+
+    expect(toolbarSrc).toContain("top-[calc(var(--desk-chart-top-inset,0px)+4.5rem)]");
+    expect(toolbarSrc).toContain("sm:top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)]");
+    expect(toolbarSrc).not.toContain("left-1/2 top-10 z-[15]");
+
+    expect(popoverSrc).toContain("top-[calc(var(--desk-chart-top-inset,0px)+7rem)]");
+    expect(popoverSrc).toContain("sm:top-[calc(var(--desk-chart-top-inset,0px)+3.25rem)]");
+    expect(popoverSrc).not.toContain("left-1/2 top-[4.5rem] z-[16]");
+  });
 });

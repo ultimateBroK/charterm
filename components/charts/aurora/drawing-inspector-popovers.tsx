@@ -405,7 +405,7 @@ export function DrawingPropertiesPopover({
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto absolute left-1/2 top-[4.5rem] z-[16] -translate-x-1/2 flex w-64 flex-col gap-2 rounded-2xl p-2.5 text-[10px] font-mono",
+        "pointer-events-auto absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+7rem)] z-[27] -translate-x-1/2 flex w-64 max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] flex-col gap-2 rounded-2xl p-2.5 text-[10px] font-mono sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+3.25rem)]",
         isOpenToolbar && "sm:left-[calc(50%+23px)]",
         FROSTED_CHART_HUD_CARD,
       )}
