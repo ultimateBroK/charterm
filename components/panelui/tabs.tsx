@@ -108,21 +108,17 @@ const tabsVariants = tv({
         trigger: [
           'h-10 px-3',
           'group-data-[orientation=vertical]/tabs:h-9 group-data-[orientation=vertical]/tabs:pe-5',
+          'data-active:text-foreground data-active:font-semibold data-active:[&_svg]:text-primary',
           // The hover fill sits inside the row, clear of the line.
           "before:absolute before:inset-x-0.5 before:inset-y-1.5 before:-z-10 before:rounded-md before:transition-colors before:content-[''] hover:before:bg-muted/70",
         ],
         indicator: [
-          'bg-foreground',
-          // The two ends move separately: the one going first is quick and the
-          // other follows, so the line stretches on the way and settles.
-          'data-[orientation=horizontal]:bottom-0 data-[orientation=horizontal]:h-0.5 data-[orientation=horizontal]:rounded-t-full',
-          'data-[orientation=horizontal]:left-(--active-tab-left) data-[orientation=horizontal]:right-(--active-tab-right)',
-          'data-[orientation=vertical]:right-0 data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:rounded-s-full',
-          'data-[orientation=vertical]:top-(--active-tab-top) data-[orientation=vertical]:bottom-(--active-tab-bottom)',
-          `transition-[left,right,top,bottom] ${EASE} motion-reduce:transition-none`,
-          '[transition-duration:300ms]',
-          'data-[activation-direction=right]:[transition-duration:420ms,200ms] data-[activation-direction=left]:[transition-duration:200ms,420ms]',
-          'data-[activation-direction=down]:[transition-duration:0ms,0ms,420ms,200ms] data-[activation-direction=up]:[transition-duration:0ms,0ms,200ms,420ms]',
+          'z-20 bg-primary',
+          'data-[orientation=horizontal]:bottom-0 data-[orientation=horizontal]:h-[2px] data-[orientation=horizontal]:rounded-t-full',
+          'data-[orientation=horizontal]:left-(--active-tab-left) data-[orientation=horizontal]:w-(--active-tab-width)',
+          'data-[orientation=vertical]:right-0 data-[orientation=vertical]:w-[2px] data-[orientation=vertical]:rounded-s-full',
+          'data-[orientation=vertical]:top-(--active-tab-top) data-[orientation=vertical]:h-(--active-tab-height)',
+          `transition-[left,width,top,height] duration-250 ${EASE} motion-reduce:transition-none`,
         ],
       },
       pills: {
