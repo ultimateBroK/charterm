@@ -170,9 +170,10 @@ export function BlogMasthead({
 
               <button
                 type="button"
+                data-blog-pill=""
                 onClick={onOpenCommand}
                 aria-label="Tìm nhanh chuyên đề"
-                className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer shrink-0"
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer shrink-0"
               >
                 <SearchIcon className="size-3.5 text-primary" />
                 <span>Tìm</span>
@@ -188,12 +189,13 @@ export function BlogMasthead({
 
             <button
               type="button"
+              data-blog-pill=""
               onClick={onOpenCommand}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer"
             >
               <SearchIcon className="size-3 text-primary" />
               <span>Tìm nhanh</span>
-              <kbd className="hidden sm:inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/50 px-1 text-[10px] leading-none text-muted-foreground">
+              <kbd className="hidden sm:inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/60 dark:bg-black/70 px-1 text-[10px] leading-none text-muted-foreground">
                 /
               </kbd>
             </button>

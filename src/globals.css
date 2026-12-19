@@ -1693,6 +1693,110 @@ main[data-chart-fullscreen="true"],
   border-color: rgb(255 255 255 / 0.08);
 }
 
+/* Unified AMOLED obsidian frosted glass across /blog hub & /blog/$slug reader (eliminates milky dark:bg-input/* gray wash). */
+.dark [data-amoled-cards] :is([data-slot="input-group"], [data-slot="select-trigger"], [data-slot="chip"], [data-blog-pill]) {
+  background-color: rgb(8 8 8 / 0.78);
+  border-color: rgb(255 255 255 / 0.10);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.065);
+}
+
+.dark [data-amoled-cards] :is([data-slot="select-trigger"], [data-blog-pill]):hover:not(:disabled) {
+  background-color: rgb(20 20 20 / 0.88);
+  border-color: rgb(255 255 255 / 0.18);
+}
+
+.dark [data-amoled-cards] [data-slot="input-group"]:focus-within {
+  background-color: rgb(10 10 10 / 0.90);
+  border-color: color-mix(in oklab, var(--primary) 48%, transparent);
+}
+
+.dark [data-amoled-cards] [data-blog-pill][aria-pressed="true"] {
+  background-color: color-mix(in oklab, var(--primary) 14%, rgb(6 6 6 / 0.88));
+  border-color: color-mix(in oklab, var(--primary) 52%, transparent);
+  color: var(--primary);
+}
+
+.dark [data-amoled-cards] [data-slot="blog-card"] {
+  background-color: rgb(8 8 8 / 0.80);
+  border-color: rgb(255 255 255 / 0.085);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 10px 26px -14px rgb(0 0 0 / 0.85);
+}
+
+.dark [data-amoled-cards] [data-slot="blog-card"]:hover {
+  background-color: rgb(12 12 12 / 0.88);
+  border-color: rgb(255 255 255 / 0.16);
+}
+
+.dark [data-amoled-cards] [data-slot="blog-filter-bar"] {
+  background-color: rgb(6 6 6 / 0.80);
+  border-color: rgb(255 255 255 / 0.085);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.dark [data-amoled-cards] [data-slot="scroll-header-bar"] > [data-slot="scroll-header-surface"] {
+  background-color: rgb(6 6 6 / 0.80);
+  border-bottom-color: rgb(255 255 255 / 0.085);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.dark [data-amoled-cards] .editorial-code-block {
+  background-color: rgb(4 4 4 / 0.96);
+  border-color: rgb(255 255 255 / 0.085);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+.dark [data-amoled-cards] .editorial-code-block > div:first-child {
+  background-color: rgb(10 10 10 / 0.92);
+  border-bottom-color: rgb(255 255 255 / 0.075);
+}
+
+.dark [data-amoled-cards] [data-slot="blog-image-frame"] {
+  background-color: rgb(4 4 4 / 0.92);
+  border-color: rgb(255 255 255 / 0.085);
+}
+
+.dark [data-amoled-cards] .blog-reader-toolbar:not(.bg-transparent) {
+  background-color: rgb(8 8 8 / 0.80);
+  border-color: rgb(255 255 255 / 0.09);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.dark [data-amoled-cards] [data-slot="focus-mode-dock"],
+.dark [data-slot="mobile-reader-dock"],
+.dark [data-slot="mobile-reader-back-top"] {
+  background-color: rgb(8 8 8 / 0.82);
+  border-color: rgb(255 255 255 / 0.11);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 12px 32px -12px rgb(0 0 0 / 0.90);
+}
+
+.dark [data-slot="mobile-reader-dock"] {
+  --tw-ring-color: rgb(255 255 255 / 0.10);
+}
+
+.dark [data-slot="mobile-reader-back-top"]:hover:not(:disabled) {
+  background-color: rgb(20 20 20 / 0.90);
+  border-color: rgb(255 255 255 / 0.18);
+}
+
+.dark [data-amoled-cards] [data-slot="blog-spotlight"] [data-slot="blog-spotlight-inner-pill"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: rgb(8 8 8 / 0.78);
+  border-color: rgb(255 255 255 / 0.12);
+}
+
 /* Flat hairline surfaces inside Settings Command Deck (zero dark button drop shadows) */
 [data-testid="settings-command-deck"] {
   --btn-frosted-shadow: none;

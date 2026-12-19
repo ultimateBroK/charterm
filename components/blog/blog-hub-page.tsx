@@ -256,6 +256,7 @@ export function BlogHubPage() {
     return (
       <motion.article
         key={post.slug}
+        data-slot="blog-card"
         initial={reduce ? false : { opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: "some" }}
@@ -264,7 +265,7 @@ export function BlogHubPage() {
           delay: Math.min((idx % 3) * 0.045, 0.14),
           ease: HUB_EASE,
         }}
-        className="group flex flex-col justify-between gap-2.5 pb-4 border-b border-border-subtle"
+        className="group flex flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-card/70 p-3 sm:p-3.5 transition-colors hover:border-border-strong"
       >
         <Link
           to="/blog/$slug"
@@ -272,7 +273,7 @@ export function BlogHubPage() {
           className="flex flex-col gap-2.5 flex-1"
         >
           {post.coverImage && (
-            <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20 dark:bg-black/65">
               <img
                 src={post.coverImage}
                 alt={post.title}
@@ -312,7 +313,10 @@ export function BlogHubPage() {
   };
 
   return (
-    <div className="blog-typography relative min-h-full w-full bg-background pb-16">
+    <div
+      data-amoled-cards="true"
+      className="blog-typography relative min-h-full w-full bg-background pb-16"
+    >
       <BlogMasthead
         totalPosts={BLOG_POSTS.length}
         filteredCount={filteredPosts.length}
@@ -330,7 +334,8 @@ export function BlogHubPage() {
       {/* Slim Sticky Editorial Filter Bar */}
       <div
         ref={articlesSectionRef}
-        className="md:sticky md:top-0 z-20 bg-background/92 backdrop-blur-md border-y border-border-subtle"
+        data-slot="blog-filter-bar"
+        className="md:sticky md:top-0 z-20 bg-background/84 backdrop-blur-xl backdrop-saturate-150 border-y border-border-subtle"
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 py-1.5">
@@ -500,10 +505,10 @@ export function BlogHubPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11px] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] transition-colors cursor-pointer",
+                      "shrink-0 rounded-full border px-3 py-1 sm:px-2.5 sm:py-0.5 font-mono text-[11px] shadow-[var(--btn-frosted-shadow)] transition-colors cursor-pointer",
                       isSelected
-                        ? "border-primary text-primary bg-primary/12"
-                        : "border-border bg-card/65 dark:bg-input/25 text-muted-foreground hover:text-foreground hover:bg-accent/75 dark:hover:bg-input/45 hover:border-border-strong",
+                        ? "border-primary/60 text-primary bg-primary/12"
+                        : "border-border bg-card/75 dark:bg-[rgb(8_8_8/0.86)] text-muted-foreground hover:text-foreground hover:bg-accent/75 dark:hover:bg-[rgb(20_20_20/0.92)] hover:border-border-strong",
                     )}
                   >
                     #{tag}
@@ -523,7 +528,7 @@ export function BlogHubPage() {
               transition={{ duration: 0.28, ease: HUB_EASE }}
             >
               {viewMode === "grid" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                   {pagedPosts.map((post, idx) => renderStandardCard(post, idx))}
                 </div>
               )}

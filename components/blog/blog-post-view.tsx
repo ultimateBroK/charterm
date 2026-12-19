@@ -215,9 +215,9 @@ function ArticleSkeleton() {
         <span>Đang tải nội dung nghiên cứu...</span>
       </div>
       <div className="space-y-3">
-        <div className="h-6 w-2/3 rounded-md bg-muted/50 animate-pulse" />
-        <div className="h-4 w-full rounded-md bg-muted/35 animate-pulse" />
-        <div className="h-4 w-5/6 rounded-md bg-muted/35 animate-pulse" />
+        <div className="h-6 w-2/3 rounded-md bg-muted/50 dark:bg-foreground/[0.06] animate-pulse" />
+        <div className="h-4 w-full rounded-md bg-muted/35 dark:bg-foreground/[0.045] animate-pulse" />
+        <div className="h-4 w-5/6 rounded-md bg-muted/35 dark:bg-foreground/[0.045] animate-pulse" />
       </div>
     </Card>
   );
@@ -239,6 +239,7 @@ function BlogPostSurface({
     <div
       ref={rootRef}
       style={coverVars}
+      data-amoled-cards={prefs.surface === "obsidian" ? "true" : undefined}
       data-reader-size={prefs.fontSize}
       data-reader-font={prefs.fontFamily}
       data-reader-surface={prefs.surface}
@@ -259,7 +260,7 @@ function BlogPostSurface({
 }
 
 const TOPBAR_PILL_CLASS =
-  "size-8 p-0 justify-center sm:size-auto sm:h-7 sm:gap-1.5 sm:px-2.5 text-xs font-medium border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/85 hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:border-border-strong hover:not-disabled:text-foreground";
+  "size-8 p-0 justify-center sm:size-auto sm:h-7 sm:gap-1.5 sm:px-2.5 text-xs font-medium border-border/80 bg-card/72 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/85 hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-[rgb(20_20_20/0.88)] hover:not-disabled:border-border-strong hover:not-disabled:text-foreground";
 
 function FocusModeBarButton() {
   const { prefs, toggleFocusMode } = useBlogReaderPrefs();
@@ -424,7 +425,8 @@ export function BlogPostView({ slug }: { slug: string }) {
                     shape="pill"
                     render={<Link to="/blog" />}
                     aria-label="Quay lại Khảo Cứu & Blog"
-                    className="shrink-0 size-8 sm:size-7 border-border/80 bg-card/65 dark:bg-input/28 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/45 hover:not-disabled:border-border-strong hover:not-disabled:text-foreground"
+                    data-blog-pill=""
+                    className="shrink-0 size-8 sm:size-7 border-border/80 bg-card/72 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-muted-foreground hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-[rgb(20_20_20/0.88)] hover:not-disabled:border-border-strong hover:not-disabled:text-foreground"
                   >
                     <ArrowLeftIcon className="size-3.5" />
                   </Button>
@@ -494,6 +496,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                           variant="outline"
                           size="xs"
                           shape="pill"
+                          data-blog-pill=""
                           className={TOPBAR_PILL_CLASS}
                           render={
                             <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" />
@@ -508,6 +511,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                         variant="outline"
                         size="xs"
                         shape="pill"
+                        data-blog-pill=""
                         onClick={handleCopy}
                         aria-label={copied ? "Đã sao chép liên kết" : "Chia sẻ bài viết"}
                         className={cn(
@@ -711,7 +715,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                             alt={post.title}
                             caption={`${post.title} — ${post.author.name} · ${post.date}`}
                             radius={16}
-                            className="blog-cover-plate-shadow group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border/70 bg-card/50 aspect-[16/9] sm:aspect-[16/10] lg:aspect-[4/3] text-left"
+                            className="blog-cover-plate-shadow group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border/70 bg-card/50 dark:bg-black/65 aspect-[16/9] sm:aspect-[16/10] lg:aspect-[4/3] text-left"
                           >
                             <img
                               src={post.coverImage}
@@ -744,11 +748,11 @@ export function BlogPostView({ slug }: { slug: string }) {
                           <div
                             key={idx}
                             className={cn(
-                              "rounded-xl border border-border/55 bg-card/45 px-3 py-2.5 sm:rounded-none sm:border-0 sm:bg-transparent sm:py-0 sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left",
+                              "rounded-xl border border-border/60 bg-card/55 dark:bg-[rgb(8_8_8/0.76)] px-3 py-2.5 sm:rounded-none sm:border-0 sm:bg-transparent dark:sm:bg-transparent sm:py-0 sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left",
                               stats.length === 3 && idx === 2 && "col-span-2 sm:col-span-1",
                             )}
                           >
-                            <div className="text-[10px] sm:text-[10.5px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.14em] text-muted-foreground">
+                            <div className="text-micro font-mono uppercase tracking-[0.12em] sm:tracking-[0.14em] text-muted-foreground">
                               {s.label}
                             </div>
                             <div className="mt-0.5 sm:mt-1 text-[13px] sm:text-[13.5px] font-medium text-foreground tabular-nums leading-snug">

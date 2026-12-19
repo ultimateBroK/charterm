@@ -19,7 +19,7 @@ function PostPreviewPane({ post }: { post: BlogPost }) {
     <div className="flex h-full flex-col justify-between p-4 gap-4">
       <div className="space-y-3">
         {post.coverImage && (
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border-subtle bg-muted/30">
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border-subtle bg-muted/30 dark:bg-black/65">
             <img
               src={post.coverImage}
               alt={post.title}

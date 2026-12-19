@@ -207,17 +207,19 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           <>
             <button
               type="button"
+              data-blog-pill=""
               onClick={handlePrev}
               aria-label="Bài tiêu điểm trước"
-              className="group/nav absolute -bottom-12 left-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/nav absolute -bottom-12 left-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-left-4 lg:-left-5 2xl:-left-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronLeftIcon className="size-5 transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
             </button>
             <button
               type="button"
+              data-blog-pill=""
               onClick={handleNext}
               aria-label="Bài tiêu điểm tiếp theo"
-              className="group/nav absolute -bottom-12 right-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-input/30 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-input/48 hover:border-border-strong transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/nav absolute -bottom-12 right-0 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:-right-4 lg:-right-5 2xl:-right-14 z-30 inline-flex size-9 sm:size-11 items-center justify-center rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] text-foreground/90 hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRightIcon className="size-5 transition-transform duration-200 group-hover/nav:translate-x-0.5" />
             </button>
@@ -232,12 +234,12 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[460px] xl:h-[488px]">
           {/* Left 6 Cols — Framed Cover Artwork Plate */}
-          <div className="lg:col-span-6 p-3 sm:p-6 lg:py-7 lg:pl-7 lg:pr-4 flex items-center lg:h-full">
+          <div className="lg:col-span-6 p-3.5 sm:p-6 lg:py-7 lg:pl-7 lg:pr-4 flex items-center lg:h-full">
             <div
               ref={plateRef}
               onMouseMove={handlePlatePointerMove}
               onMouseLeave={handlePlatePointerLeave}
-              className="blog-cover-plate-shadow relative aspect-[16/9] sm:aspect-[16/10] lg:aspect-auto lg:h-full w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20"
+              className="blog-cover-plate-shadow relative aspect-[16/9] sm:aspect-[16/10] lg:aspect-auto lg:h-full w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20 dark:bg-black/70"
             >
               <AnimatePresence initial={false}>
                 <motion.div
@@ -281,7 +283,8 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       {/* Anchored Top-Right Open Cue */}
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-3.5 right-3.5 inline-flex size-7 items-center justify-center rounded-lg border border-border-subtle bg-background/85 backdrop-blur-md text-foreground/80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                        data-slot="blog-spotlight-inner-pill"
+                        className="pointer-events-none absolute top-3.5 right-3.5 inline-flex size-7 items-center justify-center rounded-lg border border-border-subtle bg-background/82 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md text-foreground/80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
                       >
                         <ArrowUpRightIcon className="size-4" />
                       </div>
@@ -333,7 +336,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           </div>
 
           {/* Right 6 Cols — Editorial Headline, Excerpt, Stats & CTA */}
-          <article className="lg:col-span-6 relative px-4 pt-1 pb-4 sm:px-7 sm:py-6 lg:py-6 lg:pl-6 lg:pr-8 flex flex-col justify-between gap-3 lg:h-full overflow-hidden">
+          <article className="lg:col-span-6 relative px-3.5 pt-1 pb-4 sm:px-7 sm:py-6 lg:py-6 lg:pl-6 lg:pr-8 flex flex-col justify-between gap-3 lg:h-full overflow-hidden">
             {/* Oversized Ghosted Folio Numeral */}
             <div
               aria-hidden="true"
@@ -404,7 +407,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                         {activePost.stats.slice(0, 3).map((stat, idx) => (
                           <div
                             key={idx}
-                            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-background/55 px-2.5 py-1"
+                            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-background/60 dark:bg-black/68 px-2.5 py-1"
                           >
                             <span
                               aria-hidden="true"
@@ -434,7 +437,8 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             <Link
               to="/blog/$slug"
               params={{ slug: activePost.slug }}
-              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-input/35 backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-[13px] sm:text-[13.5px] font-medium text-foreground hover:bg-accent/85 dark:hover:bg-input/52 hover:border-foreground/35 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-slot="blog-spotlight-inner-pill"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-[rgb(8_8_8/0.82)] shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-[13px] sm:text-[13.5px] font-medium text-foreground hover:bg-accent/85 dark:hover:bg-[rgb(22_22_22/0.92)] hover:border-foreground/35 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Đọc chuyên đề</span>
               <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />

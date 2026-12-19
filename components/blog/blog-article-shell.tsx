@@ -646,6 +646,7 @@ export function ArticleImage({
 
   const trigger = (
     <div
+      data-slot="blog-image-frame"
       className={cn(
         "rounded-xl border border-border-subtle hover:border-border-strong transition-colors bg-muted/20 p-2 sm:p-3 flex items-center justify-center",
         className,
@@ -1411,7 +1412,7 @@ export function BlogArticleShell({
         value={prefs.fontSize}
         onValueChange={(v) => setFontSize(v as BlogReaderSize)}
         aria-label="Cỡ chữ đọc"
-        className="rounded-lg bg-foreground/[0.04] p-0.5 ring-1 ring-inset ring-border-subtle/70"
+        className="rounded-lg bg-foreground/[0.04] dark:bg-black/65 p-0.5 ring-1 ring-inset ring-border-subtle/70"
       >
         <Toolbar.Tool value="sm" label="Cỡ chữ nhỏ">
           <span className="font-sans text-[11px] font-medium leading-none">S</span>
@@ -1599,7 +1600,7 @@ export function BlogArticleShell({
                         <button
                           type="button"
                           aria-label="Mở mục lục bài viết"
-                          className="flex-1 min-w-0 h-9 rounded-full px-2.5 inline-flex items-center gap-2 text-left hover:bg-accent/65 dark:hover:bg-input/45 transition-colors cursor-pointer"
+                          className="flex-1 min-w-0 h-9 rounded-full px-2.5 inline-flex items-center gap-2 text-left hover:bg-accent/65 dark:hover:bg-foreground/[0.08] transition-colors cursor-pointer"
                         />
                       }
                     >
@@ -1657,7 +1658,7 @@ export function BlogArticleShell({
                   <Menu>
                     <Menu.Trigger
                       aria-label="Tùy chỉnh hiển thị đọc"
-                      className="size-9 rounded-full inline-flex items-center justify-center shrink-0 hover:bg-accent/65 dark:hover:bg-input/45 text-foreground/85 hover:text-foreground transition-colors cursor-pointer"
+                      className="size-9 rounded-full inline-flex items-center justify-center shrink-0 hover:bg-accent/65 dark:hover:bg-foreground/[0.08] text-foreground/85 hover:text-foreground transition-colors cursor-pointer"
                     >
                       <span className="font-serif text-[13px] font-semibold leading-none">Aa</span>
                     </Menu.Trigger>
@@ -1722,10 +1723,11 @@ export function BlogArticleShell({
                   <Button
                     variant="outline"
                     size="icon"
+                    data-slot="mobile-reader-back-top"
                     tabIndex={showBackToTop ? 0 : -1}
                     onClick={scrollToTop}
                     className={cn(
-                      "size-11 shrink-0 rounded-full border-border/80 bg-card/65 dark:bg-input/30 backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-input/48",
+                      "size-11 shrink-0 rounded-full border-border/80 bg-card/72 dark:bg-[rgb(8_8_8/0.82)] backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/75 dark:hover:not-disabled:bg-[rgb(20_20_20/0.90)]",
                       "transition-[opacity,transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                       showBackToTop ? "opacity-100 scale-100" : "opacity-0 scale-75",
                     )}
