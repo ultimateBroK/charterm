@@ -249,10 +249,19 @@ export function AccountSpine({
           ? "còn lại tối đa"
           : "max left";
 
+    const remainingRText = `${Math.max(0, propBufferVm.bindingMetric.remainingInR).toFixed(1)}R`;
+    const cellClass =
+      "flex items-center justify-between gap-1.5 sm:gap-2 min-w-0 px-2.5 py-1.5 sm:px-3";
+
     return (
-      <Card className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-border/60 text-caption tabular-nums min-w-0">
+      <Card className="grid grid-cols-2 lg:grid-cols-4 text-caption tabular-nums min-w-0 overflow-hidden">
           {/* 1. Balance & Equity */}
-          <div className="flex items-center justify-between gap-2 min-w-0 px-3 py-2 lg:py-1.5 sm:border-r sm:border-border/60 lg:border-r-0">
+          <div
+            className={cn(
+              cellClass,
+              "border-r border-b border-border/50 dark:border-white/[0.07] lg:border-b-0"
+            )}
+          >
             <div className="flex items-center gap-1.5 min-w-0">
               <WalletIcon className="size-3.5 text-muted-foreground shrink-0" />
               <span className="font-mono font-bold text-foreground truncate">
@@ -271,7 +280,7 @@ export function AccountSpine({
             {!isLiveConnected ? (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase border shrink-0",
+                  "px-1.5 py-0.5 rounded text-micro leading-none font-sans font-semibold uppercase border shrink-0",
                   source === "disconnected"
                     ? "bg-bear/10 text-bear border-bear/30"
                     : "bg-muted text-muted-foreground border-border/50"
@@ -282,7 +291,7 @@ export function AccountSpine({
             ) : overview.tradingActivity.totalTrades > 0 ? (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-micro font-mono font-semibold shrink-0",
+                  "px-1.5 py-0.5 rounded text-micro leading-none font-mono font-semibold shrink-0",
                   overview.netPnLChangePercent >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
                 )}
               >
@@ -293,14 +302,20 @@ export function AccountSpine({
           </div>
 
           {/* 2. Floating P/L or Realized P&L */}
-          <div className="flex items-center justify-between gap-2 min-w-0 px-3 py-2 lg:py-1.5">
+          <div
+            className={cn(
+              cellClass,
+              "border-b border-border/50 dark:border-white/[0.07] lg:border-b-0 lg:border-r"
+            )}
+          >
             {hasPositions ? (
               <>
                 <span className={cn("font-mono font-bold truncate", isProfitable ? "text-bull" : "text-bear")}>
                   {fmtUsd(floatingProfit, true)}
                 </span>
-                <span className="text-micro text-muted-foreground shrink-0 truncate">
-                  {positions.length} {isVi ? "vị thế mở" : "open"} · {openLotsTotal.toFixed(2)}L
+                <span className="text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
+                  {positions.length} {isVi ? "mở" : "open"}
+                  <span className="hidden sm:inline"> · {openLotsTotal.toFixed(2)}L</span>
                 </span>
               </>
             ) : (
@@ -308,9 +323,9 @@ export function AccountSpine({
                 <span className={cn("font-mono font-bold truncate", displayRealized >= 0 ? "text-bull" : "text-bear")}>
                   {totalClosedCount > 0 ? fmtUsd(displayRealized, true) : isVi ? "Đứng ngoài" : "Flat"}
                 </span>
-                <span className="text-micro text-muted-foreground shrink-0 truncate">
+                <span className="text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
                   {totalClosedCount > 0
-                    ? `${overview.winsCount}W · ${overview.lossesCount}L`
+                    ? `${overview.winsCount}W·${overview.lossesCount}L`
                     : isVi
                       ? "0 lệnh"
                       : "0 trades"}
@@ -320,36 +335,46 @@ export function AccountSpine({
           </div>
 
           {/* 3. Prop Buffer */}
-          <div className="flex items-center justify-between gap-2 min-w-0 px-3 py-2 lg:py-1.5 sm:border-t sm:border-r sm:border-border/60 lg:border-t-0 lg:border-r-0">
+          <div
+            className={cn(
+              cellClass,
+              "border-r border-border/50 dark:border-white/[0.07]"
+            )}
+            title={`${bufferTag} · ${remainingRText}`}
+          >
             <div className="flex items-center gap-1.5 min-w-0">
               <ShieldCheckIcon className={cn("size-3.5 shrink-0", bufferColorClass)} />
               <span className={cn("font-mono font-bold truncate", bufferColorClass)}>
                 {fmtUsd(propBufferVm.bindingMetric.bufferRemaining)}
               </span>
-              <span className="hidden sm:inline text-micro text-muted-foreground truncate">
-                {bufferTag} · {Math.max(0, propBufferVm.bindingMetric.remainingInR).toFixed(1)}R
+              <span className="hidden sm:inline text-micro leading-none text-muted-foreground truncate">
+                {bufferTag} · {remainingRText}
               </span>
             </div>
-            {onOpenRules && (
+            {onOpenRules ? (
               <Button
                 variant="ghost"
                 size="xs"
                 onClick={onOpenRules}
-                className="h-5 px-1.5 text-micro text-muted-foreground hover:not-disabled:text-primary shrink-0"
+                className="h-5 px-1.5 text-micro leading-none text-muted-foreground hover:not-disabled:text-primary border border-border/50 dark:border-white/[0.08] bg-slate-900/[0.03] dark:bg-white/[0.03] hover:not-disabled:bg-slate-900/[0.06] dark:hover:not-disabled:bg-white/[0.07] shrink-0 whitespace-nowrap"
               >
                 {isVi ? "Luật quỹ" : "Rules"}
               </Button>
+            ) : (
+              <span className="sm:hidden text-micro leading-none font-mono text-muted-foreground shrink-0">
+                {remainingRText}
+              </span>
             )}
           </div>
 
           {/* 4. Discipline & Habits */}
-          <div className="flex items-center justify-between gap-2 min-w-0 px-3 py-2 lg:py-1.5 sm:border-t sm:border-border/60 lg:border-t-0">
+          <div className={cellClass}>
             <div className="flex items-center gap-1.5 min-w-0">
               <ActivityIcon className="size-3.5 text-muted-foreground shrink-0" />
-              <span className="font-mono font-bold text-foreground">
+              <span className="font-mono font-bold text-foreground whitespace-nowrap">
                 {totalBiasTrades > 0 ? `${disciplineScore}/100` : "—"}
               </span>
-              <span className="hidden xl:inline text-micro text-muted-foreground truncate">
+              <span className="hidden xl:inline text-micro leading-none text-muted-foreground truncate">
                 {bestPairName && bestPairName !== "—" && bestPairName !== "None"
                   ? bestPairName
                   : `${violationCount}/${totalBiasTrades}`}
@@ -357,12 +382,14 @@ export function AccountSpine({
             </div>
             {totalBiasTrades > 0 && Math.abs(shadowDelta) >= 1 && (
               <span
+                title={`${isVi ? "Lệch tâm lý (Shadow)" : "Shadow bias delta"}: ${fmtUsd(shadowDelta, true)}`}
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-micro font-mono font-semibold shrink-0",
+                  "rounded px-1.5 py-0.5 text-micro leading-none font-mono font-semibold shrink-0 whitespace-nowrap",
                   shadowDelta > 0 ? "bg-warn/15 text-warn" : "bg-bull/15 text-bull"
                 )}
               >
-                {isVi ? "Lệch" : "Shadow"} {fmtUsd(shadowDelta, true)}
+                <span className="hidden sm:inline font-sans">{isVi ? "Lệch" : "Shadow"} </span>
+                {fmtUsd(shadowDelta, true)}
               </span>
             )}
           </div>

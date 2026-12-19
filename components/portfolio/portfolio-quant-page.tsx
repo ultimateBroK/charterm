@@ -104,7 +104,11 @@ function PortfolioContent() {
           isLiveConnected={shared.isLiveConnected}
           onOpenRules={handleOpenRules}
           collapsed={spineCollapsed}
-          className="shrink-0"
+          className={
+            spineCollapsed
+              ? "shrink-0 sticky top-0 z-30 w-auto! -mx-1.5 -mt-1.5 px-1.5 pt-1.5 pb-1.5 bg-background/92 backdrop-blur-xl border-b border-border/40 dark:border-white/[0.06] lg:static lg:w-full! lg:mx-0 lg:mt-0 lg:px-0 lg:pt-0 lg:pb-0 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0"
+              : "shrink-0"
+          }
         />
       )}
       <Suspense
