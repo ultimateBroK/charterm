@@ -85,7 +85,7 @@ export const ThreadListSearch = forwardRef<
         aria-label={t.chat.searchPlaceholder}
         placeholder={t.chat.searchPlaceholder}
         className={cn(
-          "h-8 border-border/30 bg-muted/25 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-[background-color,border-color] duration-150 shadow-2xs rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+          "h-8 border-border/50 bg-transparent dark:border-white/[0.085] dark:bg-white/[0.03] focus-visible:bg-background dark:focus-visible:bg-black/80 focus-visible:border-primary/45 text-xs transition-[background-color,border-color] duration-150 shadow-none rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
           className,
         )}
         {...props}
@@ -271,7 +271,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     <Fragment key={group.key}>
       <div
         data-slot="aui_thread-list-group-label"
-        className="sticky top-0 z-10 bg-card/72 dark:bg-popover/68 backdrop-blur-md text-foreground/70 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/20 mb-1"
+        className="sticky top-0 z-10 bg-sidebar/90 dark:bg-black/82 backdrop-blur-md text-foreground/65 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/25 dark:border-white/[0.06] mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
         <span className="text-[10px] font-medium text-muted-foreground">
@@ -304,7 +304,7 @@ export const ThreadListNew = forwardRef<
         fullWidth
         data-slot="aui_thread-list-new"
         className={cn(
-          "group relative justify-start gap-2 px-2.5 text-xs font-semibold hover:not-disabled:border-primary/40",
+          "group relative justify-start gap-2 px-2.5 text-xs font-semibold backdrop-blur-none shadow-none dark:border-white/[0.09] dark:bg-white/[0.03] dark:hover:not-disabled:bg-white/[0.06] hover:not-disabled:border-primary/40",
           className,
         )}
         {...props}
@@ -384,7 +384,7 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex h-8.5 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
+      className="group relative flex h-8.5 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
     >
       <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3.5 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
       

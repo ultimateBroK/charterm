@@ -472,10 +472,10 @@ const ThreadRail: FC = memo(function ThreadRail() {
       aria-hidden={collapsed || undefined}
       inert={collapsed ? true : undefined}
       className={cn(
-        "hidden md:flex flex-col h-full min-h-0 shrink-0 rounded-l-xl bg-card border-r border-border/40 [contain:layout_style_paint]",
+        "hidden md:flex flex-col h-full min-h-0 shrink-0 rounded-l-xl bg-sidebar border-r border-border/50 dark:bg-black dark:border-white/[0.075] [contain:layout_style_paint]",
         collapsed ? "absolute inset-y-0 left-0 z-20 pointer-events-none" : "relative",
-        !collapsed && !isResizing && "shadow-xs",
-        isResizing && "select-none shadow-md",
+        !collapsed && !isResizing && "shadow-none",
+        isResizing && "select-none",
       )}
     >
       <MemoThreadList className="flex-1 min-h-0 w-full min-w-[200px]" />
@@ -629,9 +629,9 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
       </Sheet.Trigger>
       <Sheet.Content
         detached={false}
-        className="flex w-72 flex-col p-0"
+        className="flex w-72 flex-col p-0 dark:border-white/[0.085] dark:bg-[rgb(6_6_6/0.92)]"
       >
-        <div className="flex h-12 items-center border-b border-border px-4 text-sm font-medium">
+        <div className="flex h-12 items-center border-b border-border/50 dark:border-white/[0.075] px-4 text-sm font-medium">
           <Sheet.Title className="text-sm font-medium">{t.chat.threads}</Sheet.Title>
         </div>
         <div className="relative flex flex-1 min-h-0 flex-col" onClick={handleListClick}>
@@ -827,7 +827,7 @@ function ChatInner({
 
   // The drawer has no desk topbar to portal into, so it carries its own header.
   const embeddedHeader = embedInDesk ? (
-    <div className="flex shrink-0 items-center justify-between border-b border-border/25 px-2.5 py-1.5 bg-card/10">
+    <div className="flex shrink-0 items-center justify-between border-b border-border/40 dark:border-white/[0.075] px-2.5 py-1.5 bg-transparent">
       <div className="flex items-center gap-1.5 min-w-0">
         <DrawerThreadPopover />
         <span className="text-muted-foreground/40 font-mono text-xs select-none">/</span>
@@ -902,11 +902,12 @@ function ChatInner({
           </ChatTopbarPortal>
         )}
         <div
+          data-amoled-cards="true"
           className={cn(
             "relative h-full w-full overflow-hidden flex flex-col",
             embedInDesk
               ? "border-0 bg-transparent rounded-none shadow-none"
-              : "rounded-xl border border-border/40 bg-card/20"
+              : "rounded-none border-0 bg-background md:rounded-xl md:border md:border-border/50 dark:bg-black md:dark:border-white/[0.075]"
           )}
         >
           {content}

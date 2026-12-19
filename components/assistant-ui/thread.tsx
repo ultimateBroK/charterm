@@ -177,7 +177,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
           // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
-          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-3 sm:px-6 pt-3 pb-2",
+          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-2.5 sm:px-6 pt-3 pb-2",
           isEmpty && "justify-center",
         )}
       >
@@ -203,7 +203,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-3 sm:px-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0.5 bg-transparent",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-2.5 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-1 bg-transparent",
           isEmpty && "bg-transparent",
         )}
       >
@@ -237,6 +237,7 @@ const ThreadScrollToBottom: FC = () => {
         className={cn(
           "aui-thread-scroll-to-bottom absolute -top-12 z-10 self-center transform-gpu transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none motion-reduce:transition-none",
           FROSTED_DOCK_SURFACE,
+          "dark:bg-[rgb(10_10_10/0.82)] dark:ring-white/[0.11]",
         )}
       >
         <ArrowDownIcon className="size-4" />
@@ -647,12 +648,14 @@ const Composer: FC = () => {
               <Prompt.Tool
                 label={t.chat.thinking}
                 showLabel
+                labelClassName="hidden sm:inline"
+                className="max-sm:w-8 max-sm:px-0"
                 pressed={settings.thinking}
                 onPressedChange={(checked) =>
                   desk?.onSettingsChange({ ...settings, thinking: checked })
                 }
               >
-                <BrainIcon />
+                <BrainIcon className="size-3.5 sm:size-4" />
               </Prompt.Tool>
 
               <Prompt.Model
@@ -663,6 +666,7 @@ const Composer: FC = () => {
                 }}
                 variant="ghost"
                 label={t.chat.modelLabel}
+                className="max-w-[192px] sm:max-w-none"
               />
 
               <ThreadContextUsage />
@@ -749,7 +753,7 @@ const ThreadContextUsage: FC = () => {
       label={isVi ? "Ngữ cảnh phiên" : "Session context"}
       segments={segments}
     >
-      <Usage.Trigger variant="ring" className="size-7" />
+      <Usage.Trigger variant="ring" className="size-7 dark:hover:bg-white/[0.06]" />
       <Usage.Content side="top" align="start">
         <Usage.Summary
           label={isVi ? "Cửa sổ ngữ cảnh (ước tính)" : "Context window (est.)"}
@@ -824,7 +828,7 @@ const AssistantMessage: FC = () => {
         <Message.Content className="w-full gap-1">
           <Message.Bubble
             data-slot="aui_assistant-message-content"
-            className="text-foreground px-1.5 text-sm leading-relaxed break-words [overflow-wrap:anywhere]"
+            className="text-foreground px-1.5 text-[0.875rem] sm:text-sm leading-relaxed break-words [overflow-wrap:anywhere]"
           >
             <MessagePrimitive.GroupedParts
               groupBy={groupPartByType({
@@ -976,7 +980,7 @@ const UserMessage: FC = () => {
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         <Message from="user" className="w-auto justify-end">
           <Message.Content className="max-w-none items-end">
-            <Message.Bubble className="aui-user-message-content peer bg-muted text-foreground rounded-2xl rounded-se-sm px-3.5 py-2 text-sm leading-relaxed break-words [overflow-wrap:anywhere] empty:hidden border border-border">
+            <Message.Bubble className="aui-user-message-content peer rounded-2xl rounded-se-sm border border-border/75 bg-muted/85 px-3.5 py-2 text-[0.875rem] sm:text-sm leading-relaxed text-foreground break-words [overflow-wrap:anywhere] empty:hidden dark:border-white/[0.10] dark:bg-[rgb(12_12_12/0.86)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
               <MessagePrimitive.Parts />
             </Message.Bubble>
           </Message.Content>
@@ -1030,12 +1034,11 @@ const EditComposer: FC = () => {
     >
       <ComposerPrimitive.Root
         className={cn(
-          "aui-edit-composer-root ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius)",
-          FROSTED_CARD_SURFACE,
+          "aui-edit-composer-root ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius) border border-border/80 bg-card/88 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.10] dark:bg-[rgb(8_8_8/0.80)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
         )}
       >
         <ComposerPrimitive.Input
-          className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none"
+          className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-sm sm:px-4 sm:text-[0.9375rem] outline-none"
           autoFocus
         />
         <div className="aui-edit-composer-footer mx-2.5 mb-2.5 flex items-center gap-1.5 self-end">

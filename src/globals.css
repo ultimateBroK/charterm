@@ -1640,6 +1640,59 @@ main[data-chart-fullscreen="true"],
   border-color: rgb(255 255 255 / 0.16);
 }
 
+/* Unified frosted-glass Prompt tray inside AMOLED workspaces (no nested double-blur on inner controls). */
+[data-amoled-cards] [data-slot="prompt-field"] {
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+[data-amoled-cards] :is(
+  [data-slot="prompt-banner"],
+  [data-slot="prompt-status"],
+  [data-slot="prompt-tasks"],
+  [data-slot="prompt-commands"],
+  [data-slot="prompt-context"]
+) > div > div {
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+[data-amoled-cards] [data-slot="prompt-field"] :is(
+  [data-slot="prompt-menu"],
+  [data-slot="prompt-tool"],
+  [data-slot="prompt-submit"],
+  [data-slot="select-trigger"]
+) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dark [data-amoled-cards] [data-slot="prompt-field"] {
+  background-color: rgb(8 8 8 / 0.80);
+  border-color: rgb(255 255 255 / 0.10);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 12px 32px -12px rgb(0 0 0 / 0.88);
+}
+
+.dark [data-amoled-cards] [data-slot="prompt-field"]:focus-within {
+  border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.10),
+    0 14px 36px -12px rgb(0 0 0 / 0.92);
+}
+
+.dark [data-amoled-cards] :is(
+  [data-slot="prompt-banner"],
+  [data-slot="prompt-status"],
+  [data-slot="prompt-tasks"],
+  [data-slot="prompt-commands"],
+  [data-slot="prompt-context"]
+) > div > div {
+  background-color: rgb(6 6 6 / 0.86);
+  border-color: rgb(255 255 255 / 0.08);
+}
+
 /* Flat hairline surfaces inside Settings Command Deck (zero dark button drop shadows) */
 [data-testid="settings-command-deck"] {
   --btn-frosted-shadow: none;
