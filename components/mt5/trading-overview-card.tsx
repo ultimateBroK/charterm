@@ -78,7 +78,7 @@ const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 // Shared card surface — reuses the frosted overview card pattern
 const CARD = SHARED_CARD;
 
-const DAILY_CHART_MARGIN = { margin: { top: 24, right: 20, left: 4, bottom: 10 } };
+const DAILY_CHART_MARGIN = { margin: { top: 24, right: 20, left: 4, bottom: 24 } };
 const DAILY_X_PADDING = { left: 8, right: 12 };
 const DAILY_Y_DOMAIN: [(min: number) => number, (max: number) => number] = [
   (min) => Math.min(0, Math.floor(min * 1.18)),

@@ -542,28 +542,17 @@ export function resolveChartDotLabelProps({
 
   if (total > 1 && index >= 0) {
     const xRatio = index / (total - 1);
-    if (xRatio >= 0.85) {
+    if (xRatio >= 0.8) {
       textAnchor = "end";
-      dx = -4;
-    } else if (xRatio <= 0.15) {
+      dx = -6;
+    } else if (xRatio <= 0.2) {
       textAnchor = "start";
-      dx = 4;
+      dx = 6;
     }
   }
 
-  const span = Math.max(1, yMax - yMin);
-  const yRatio = (y - yMin) / span;
-
-  let position: "top" | "bottom" = preferredPosition;
-  let dy = preferredPosition === "top" ? -3 : 3;
-
-  if (preferredPosition === "bottom" && yRatio < 0.18) {
-    position = "top";
-    dy = -3;
-  } else if (preferredPosition === "top" && yRatio > 0.88) {
-    position = "bottom";
-    dy = 3;
-  }
+  const position: "top" | "bottom" = preferredPosition;
+  const dy = preferredPosition === "top" ? -10 : 12;
 
   return {
     value,

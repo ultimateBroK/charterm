@@ -2,6 +2,7 @@ import { describe, it, expect } from "bun:test";
 import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,
+  resolveChartDotLabelProps,
   type CumulativePoint,
 } from "./cumulative-analytics";
 
@@ -98,5 +99,35 @@ describe("CumulativeAnalytics", () => {
     expect(calendar.points[calendar.points.length - 1].date).toBe("16/11");
     expect(calendar.points[calendar.points.length - 1].cumulativePnl).toBe(-80.96);
     expect(calendar.monthDividers).toEqual([{ date: "01/11", label: "Nov" }]);
+  });
+
+  it("keeps Best Day above top and Worst Day below bottom with clear padding instead of flipping into bar bodies", () => {
+    const best = resolveChartDotLabelProps({
+      value: "Best Day",
+      index: 0,
+      total: 4,
+      y: 3.21,
+      yMin: -12,
+      yMax: 3.5,
+      preferredPosition: "top",
+      fill: "#00df81",
+    });
+    expect(best.position).toBe("top");
+    expect(best.dy).toBeLessThanOrEqual(-8);
+    expect(best.textAnchor).toBe("start");
+
+    const worst = resolveChartDotLabelProps({
+      value: "Worst Day",
+      index: 3,
+      total: 4,
+      y: -10.48,
+      yMin: -12,
+      yMax: 3.5,
+      preferredPosition: "bottom",
+      fill: "#f43f5e",
+    });
+    expect(worst.position).toBe("bottom");
+    expect(worst.dy).toBeGreaterThanOrEqual(8);
+    expect(worst.textAnchor).toBe("end");
   });
 });

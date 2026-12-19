@@ -42,6 +42,20 @@ interface NormalizedRadarRow extends RadarChartDatum {
   winRate?: number;
 }
 
+export function computeRadarDomain(rows: readonly NormalizedRadarRow[]): [number, number] {
+  const vals = rows.map((r) => (Number.isFinite(r.value) ? r.value : 0));
+  if (vals.length === 0) return [0, 1];
+  const minVal = Math.min(...vals);
+  const maxVal = Math.max(...vals);
+  if (minVal < 0) {
+    const maxAbs = Math.max(Math.abs(minVal), Math.abs(maxVal), 0.01);
+    const pad = maxAbs * 1.12;
+    return [-pad, pad];
+  }
+  const top = maxVal <= 0 ? 1 : maxVal * 1.08;
+  return [0, top];
+}
+
 function buildRadarRows(
   rawData: any[],
   mode: HighlightMode,
@@ -237,6 +251,7 @@ function RadarCardPanel({
 }) {
   const radarWrapRef = useRef<HTMLDivElement>(null);
   const [radarSize, setRadarSize] = useState<number>(176);
+  const radarDomain = useMemo(() => computeRadarDomain(rows), [rows]);
 
   useEffect(() => {
     const node = radarWrapRef.current;
@@ -299,13 +314,14 @@ function RadarCardPanel({
           <>
             <div
               ref={radarWrapRef}
-              className="my-0.5 flex-1 min-h-[155px] w-full flex items-center justify-center"
+              className="my-0.5 flex-1 min-h-[155px] w-full flex items-center justify-center overflow-hidden"
             >
               {rows.length >= 3 ? (
                 <RadarChart
                   data={rows}
                   axisKey="axis"
                   size={radarSize}
+                  domain={radarDomain}
                   label={`${title} performance radar`}
                 >
                   <RadarChart.Grid rings={4} />
@@ -399,6 +415,14 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
   const [showPairsStats, setShowPairsStats] = useState(true);
   const [pairsHighlightMode, setPairsHighlightMode] = useState<HighlightMode>("none");
   const [thirdTab, setThirdTab] = useState<ThirdCardMode>("pairs");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setShowWeekdayStats(false);
+      setShowSessionStats(false);
+      setShowPairsStats(false);
+    }
+  }, []);
 
   const weekdayRows = useMemo(
     () => buildRadarRows(radars.weekday.data ?? [], weekdayHighlightMode, shortenWeekday),
