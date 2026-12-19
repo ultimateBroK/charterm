@@ -69,17 +69,20 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).not.toContain('data-slot="table-of-contents-code"');
   });
 
-  it("keeps descriptive chapter titles and offers search in long outlines", () => {
+  it("renders concise single-line PanelUI contour labels without a permanent search box", () => {
     const sections = Array.from({ length: 8 }, (_, i) => ({
-      id: `part-${i}`, label: `Kiến trúc FlowCheck ${i}`, cat: `Mục ${i}`, icon: BookOpenIcon,
+      id: `part-${i}`, label: `Kiến trúc FlowCheck ${i}`, cat: `Phần ${i + 1} · Mục ${i}`, icon: BookOpenIcon,
     }));
     const html = renderToString(
       <BlogArticleShell sections={sections} themeColor="emerald" showFooter={false}>
         <p>Test</p>
       </BlogArticleShell>,
     );
-    expect(html).toContain('aria-label="Lọc mục lục"');
-    expect(html).toContain(">Kiến trúc FlowCheck 3<");
+    expect(html).not.toContain('aria-label="Lọc mục lục"');
+    expect(html).toContain(">Mục 3<");
+    expect(html).toContain('title="4. Kiến trúc FlowCheck 3"');
+    expect(html).toContain("truncate");
+    expect(html).not.toContain("invisible h-0");
   });
 
   it("renders BlogArticleShell with TanStack BlogArticleFooter under Router SSR", async () => {
@@ -196,7 +199,9 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain('data-depth="1"');
     expect(html).toContain('data-slot="table-of-contents-code"');
     expect(html).toContain('data-toc-sub="Phân tích luồng"');
-    expect(html).toContain("line-clamp-2");
+    expect(html).toContain('data-toc-kind="pillar"');
+    expect(html).toContain("truncate");
+    expect(html).not.toContain("line-clamp-2");
     expect(html.replaceAll("<!-- -->", "")).toContain(
       "01.</span><span>Mở đầu rất dài cần xuống hai dòng</span></h2>",
     );

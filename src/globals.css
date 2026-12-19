@@ -2021,11 +2021,11 @@ main[data-chart-fullscreen="true"],
 }
 .blog-calm-rail [data-slot="table-of-contents-link"][data-active] {
   color: var(--foreground);
-  font-weight: 600;
+  font-weight: 500;
 }
 .blog-calm-rail [data-active] > span > span:first-child:not(:only-child) {
-  color: var(--primary);
-  opacity: 1;
+  color: var(--foreground);
+  opacity: 0.9;
 }
 
 /* One translucent shell per illustration. Nested plots keep a quiet contrast layer. */
@@ -2104,7 +2104,7 @@ main[data-chart-fullscreen="true"],
 @media (width >= 64rem) {
   .blog-reader-surface {
     --outline-left: 24px;
-    --outline-width: clamp(204px, 16vw, 248px);
+    --outline-width: clamp(216px, 17vw, 256px);
     --reading-gutter-min: calc(var(--outline-left) + var(--outline-width) + 28px);
   }
   /* Start below the full-bleed banner, then stay centered between header (86px) and footer (30px). */

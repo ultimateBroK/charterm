@@ -12,9 +12,7 @@ import {
   Maximize2Icon,
   Minimize2Icon,
   QuoteIcon,
-  SearchIcon,
   Share2Icon,
-  XIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseReadMinutes } from "@/lib/blog/posts-data";
@@ -26,7 +24,6 @@ import { Card } from "@/components/panelui/card";
 import { Frame } from "@/components/panelui/frame";
 import { FROSTED_DOCK_SURFACE } from "@/components/panelui/frosted-surface";
 import { ImageViewer, useImageViewerContext } from "@/components/panelui/image-viewer";
-import { Input } from "@/components/panelui/input";
 import { Menu } from "@/components/panelui/menu";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -454,6 +451,7 @@ export function ArticlePillarCard({
       id={pillarId}
       data-toc-sub={title}
       data-toc-badge={`T${pillarNumber}`}
+      data-toc-kind="pillar"
       data-reading-block=""
       className={cn("scroll-mt-24 overflow-hidden", className)}
     >
@@ -843,8 +841,8 @@ function ReadingProgressRail({
   const pct = useReadingProgressValue(store);
   return (
     <>
-      <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums text-muted-foreground">
-        <span className="inline-flex items-baseline font-medium text-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums text-muted-foreground">
+        <span className="inline-flex items-baseline">
           <RollingNumber value={pct} locales="en-US" />
           <span>%</span>
         </span>
@@ -853,7 +851,8 @@ function ReadingProgressRail({
       <Progress
         size="xs"
         color="muted"
-        indicatorClassName="bg-[var(--cover-accent,var(--foreground))] opacity-75"
+        className="h-[2px] bg-border/60"
+        indicatorClassName="bg-foreground/55"
         value={pct}
         aria-label="Tiến độ đọc bài"
       />
@@ -897,8 +896,18 @@ function MobileTocSheetProgress({
   return <Progress size="xs" color={color} value={pct} aria-label="Tiến độ đọc bài" />;
 }
 
-function normalizeTocText(text: string) {
-  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+function deriveShortTocLabel(title: string, cat?: string): string {
+  const cleanCat = cat
+    ?.replace(/^(?:phần|chương|bước|mục)\s*\d+(?:\.\d+)*\s*[·:–—-]\s*/i, "")
+    .trim();
+  if (cleanCat && cleanCat.length >= 3 && cleanCat.length <= 36) {
+    return cleanCat;
+  }
+  const colonIdx = title.indexOf(":");
+  if (colonIdx > 3 && colonIdx <= 34) {
+    return title.slice(0, colonIdx).trim();
+  }
+  return title;
 }
 
 export function BlogArticleShell({
@@ -931,7 +940,6 @@ export function BlogArticleShell({
   } = useBlogReaderPrefs();
 
   const [activeSection, setActiveSection] = useState<string>(sections[0]?.id || "");
-  const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
   const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(contextScrollerEl);
@@ -1210,6 +1218,7 @@ export function BlogArticleShell({
     const seenSubIds = new Set<string>();
     const grouped: Record<string, DiscoveredSubItem[]> = {};
     subNodes.forEach((node) => {
+      if (node.getAttribute("data-toc-kind") === "pillar") return;
       const parentSection = node.closest("section[id]");
       const parentId = parentSection?.getAttribute("id");
       const title = node.getAttribute("data-toc-sub");
@@ -1286,22 +1295,25 @@ export function BlogArticleShell({
       if (s.cat) catTotals.set(s.cat, (catTotals.get(s.cat) ?? 0) + 1);
     }
 
-    const q = normalizeTocText(searchFilter.trim());
     const seenCats = new Set<string>();
     const out: PreparedTocItem[] = [];
 
     for (const s of sections) {
       const { badge: extractedBadge, cleanTitle } = cleanSectionTitle(s.label);
       const badge = s.badge || extractedBadge;
-      const title = cleanTitle || s.label;
+      const fullTitle = cleanTitle || s.label;
+      const catCount = s.cat ? (catTotals.get(s.cat) ?? 0) : 0;
       const meta = explicitMeta.get(s.id);
+      const title = meta?.code
+        ? fullTitle
+        : deriveShortTocLabel(fullTitle, catCount === 1 ? s.cat : undefined);
 
       let depth = 0;
       if (typeof meta?.depth === "number") {
         depth = meta.depth;
       } else if (typeof meta?.level === "number") {
         depth = Math.min(2, Math.max(0, meta.level - 1));
-      } else if (s.cat && (catTotals.get(s.cat) ?? 0) > 1) {
+      } else if (s.cat && catCount > 1) {
         if (seenCats.has(s.cat)) {
           depth = 1;
         } else {
@@ -1327,29 +1339,17 @@ export function BlogArticleShell({
         id: sub.id,
         parentId: s.id,
         badge: sub.badge,
-        title: sub.title,
+        title: deriveShortTocLabel(sub.title),
         rawLabel: sub.title,
         depth: Math.min(2, depth + 1),
         cat: s.cat,
       }));
 
-      if (!q) {
-        out.push(sectionItem, ...subItems);
-      } else {
-        const sectionMatches =
-          normalizeTocText(sectionItem.rawLabel).includes(q) ||
-          (sectionItem.cat && normalizeTocText(sectionItem.cat).includes(q));
-        const matchingSubs = subItems.filter((sub) => normalizeTocText(sub.rawLabel).includes(q));
-        if (sectionMatches) {
-          out.push(sectionItem, ...(matchingSubs.length > 0 ? matchingSubs : subItems));
-        } else if (matchingSubs.length > 0) {
-          out.push(sectionItem, ...matchingSubs);
-        }
-      }
+      out.push(sectionItem, ...subItems);
     }
 
     return out;
-  }, [sections, searchFilter, explicitMeta, discoveredSubs]);
+  }, [sections, explicitMeta, discoveredSubs]);
 
   const currentSection = useMemo(() => {
     const direct = sections.find((s) => s.id === activeSection);
@@ -1367,76 +1367,42 @@ export function BlogArticleShell({
     return idx >= 0 ? idx + 1 : 1;
   }, [currentSection?.id, sections]);
 
-  const hasLongToc = sections.length + Object.values(discoveredSubs).flat().length >= 8;
-  const tocSearch = hasLongToc && (
-    <Input.Group size="sm">
-      <Input.Addon>
-        <SearchIcon className="size-3.5" />
-      </Input.Addon>
-      <Input
-        value={searchFilter}
-        onChange={(e) => setSearchFilter(e.target.value)}
-        placeholder="Tìm trong mục lục"
-        aria-label="Lọc mục lục"
-        onKeyDown={(event) => { if (event.key === "Escape") setSearchFilter(""); }}
-      />
-      {searchFilter && (
-        <Input.Addon align="end">
-          <button
-            type="button"
-            onClick={() => setSearchFilter("")}
-            aria-label="Xóa lọc mục lục"
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <XIcon className="size-3" />
-          </button>
-        </Input.Addon>
-      )}
-    </Input.Group>
-  );
-  const emptyToc = preparedTocItems.length === 0 && (
-    <p role="status" className="py-2 text-sm text-muted-foreground">Không tìm thấy mục phù hợp.</p>
-  );
-
   const renderTocItemContent = (item: PreparedTocItem) => {
     if (item.code) {
       return <TableOfContents.Code className="text-xs">{item.title}</TableOfContents.Code>;
     }
+    const showNum = item.badge && /^\d/.test(item.badge);
     return (
-      <span className="flex items-baseline gap-2">
-        {item.badge && /^\d/.test(item.badge) && (
-          <span className="min-w-[2ch] shrink-0 text-right font-mono text-[12px] tabular-nums opacity-75">{item.badge}</span>
+      <span className="flex min-w-0 items-baseline gap-2">
+        {showNum && (
+          <span className="shrink-0 font-mono text-xs tabular-nums opacity-60">{item.badge}</span>
         )}
-        <span className={item.depth ? "text-[13.5px] leading-[1.45]" : "font-medium"}>{item.title}</span>
+        <span className="truncate">{item.title}</span>
       </span>
     );
   };
 
   const renderDesktopToc = () => (
     <TableOfContents
-      key={`contour-${searchFilter}-${preparedTocItems.length}`}
       root={scrollerEl}
-      observe={!searchFilter.trim()}
+      observe
       offset={90}
       variant="contour"
       defaultValue={activeSection}
       onValueChange={setActiveSection}
       aria-label="Mục lục bài viết"
-      className="ps-1 pe-1"
+      className="ps-0.5 pe-1"
     >
-      <TableOfContents.List className="ms-2">
+      <TableOfContents.List className="ms-1">
         {preparedTocItems.map((item) => (
           <TableOfContents.Item
             key={item.id}
             value={item.id}
             depth={item.depth}
-            // Keep the links mounted so the scroll observer still tracks collapsed chapters.
-            className={item.parentId && item.parentId !== currentSection?.id && !searchFilter.trim()
-              ? "invisible h-0 overflow-hidden" : undefined}
           >
             <TableOfContents.Link
               href={`#${item.id}`}
-              className="block py-2 font-sans text-[14px] leading-[1.45] min-w-0 data-active:text-primary [&:not([data-active])>span>span:last-child]:line-clamp-2"
+              className="block py-[5px] font-sans text-[13.5px] leading-[1.35] min-w-0"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1455,7 +1421,7 @@ export function BlogArticleShell({
       aria-label="Mục lục bài viết di động"
       className="ps-1 pe-1"
     >
-      <TableOfContents.List className="ms-2">
+      <TableOfContents.List className="ms-1">
         {preparedTocItems.map((item) => (
           <TableOfContents.Item key={item.id} value={item.id} depth={item.depth}>
             <TableOfContents.Link
@@ -1465,7 +1431,7 @@ export function BlogArticleShell({
                 onDone();
                 scrollToSectionDirect(item.id);
               }}
-              className="block py-3 font-sans text-[15px] leading-[1.42] min-w-0"
+              className="block py-2 font-sans text-[14.5px] leading-[1.38] min-w-0"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1532,7 +1498,7 @@ export function BlogArticleShell({
         "blog-reader-toolbar",
         embedded
           ? "border-0 bg-transparent p-0"
-          : "rounded-xl border border-border-subtle bg-card/60 px-1.5 py-1",
+          : "border-0 bg-transparent p-0 -ms-1.5 text-muted-foreground opacity-80 hover:opacity-100 transition-opacity",
       )}
     >
       <Menu>
@@ -1577,20 +1543,16 @@ export function BlogArticleShell({
           : "opacity-100 translate-x-0 visible delay-75",
       )}
     >
-      <div className="shrink-0 space-y-3">
-        <div className="flex items-center justify-between gap-3 text-[14px] font-medium">
+      <div className="shrink-0">
+        <div className="flex items-center gap-2 text-[13px] font-normal text-muted-foreground">
+          <AlignLeftIcon className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
           <span>Mục lục</span>
-          <span className="text-[12px] font-normal tabular-nums text-muted-foreground">
-            {currentSectionIndex} / {sections.length}
-          </span>
         </div>
-        {tocSearch}
-        {emptyToc}
       </div>
       <ScrollArea viewportRef={tocViewportRef}>
         {renderDesktopToc()}
       </ScrollArea>
-      <div className="shrink-0 space-y-2 pt-3 border-t border-border-subtle">
+      <div className="shrink-0 space-y-2.5 pt-3 border-t border-border-subtle/70 opacity-75 hover:opacity-100 focus-within:opacity-100 transition-opacity">
         <ReadingProgressRail store={progressStore} totalReadMins={totalReadMins} />
         <div>{renderReaderToolbar(false)}</div>
       </div>
@@ -1675,10 +1637,7 @@ export function BlogArticleShell({
                     FROSTED_DOCK_SURFACE,
                   )}
                 >
-                  <Sheet side="bottom" open={mobileTocOpen} onOpenChange={(open) => {
-                    setMobileTocOpen(open);
-                    if (!open) setSearchFilter("");
-                  }}>
+                  <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
                     <Sheet.Trigger
                       render={
                         <button
@@ -1692,9 +1651,12 @@ export function BlogArticleShell({
                         {currentSectionIndex}/{sections.length}
                       </Badge>
                       <span className="text-xs font-medium text-foreground truncate flex-1 min-w-0">
-                        {cleanSectionTitle(currentSection?.label || "Mục lục").cleanTitle ||
-                          currentSection?.label ||
-                          "Mục lục"}
+                        {deriveShortTocLabel(
+                          cleanSectionTitle(currentSection?.label || "Mục lục").cleanTitle ||
+                            currentSection?.label ||
+                            "Mục lục",
+                          currentSection?.cat,
+                        )}
                       </span>
                       <MobileTocProgress store={progressStore} />
                     </Sheet.Trigger>
@@ -1705,11 +1667,8 @@ export function BlogArticleShell({
                       <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
                       <Sheet.Body className="space-y-3">
                         <MobileTocSheetProgress store={progressStore} color={theme.panelColor} />
-
-                        {tocSearch}
-                        {emptyToc}
                         <div className="pt-1">
-                          {renderMobileToc(() => { setMobileTocOpen(false); setSearchFilter(""); })}
+                          {renderMobileToc(() => setMobileTocOpen(false))}
                         </div>
                       </Sheet.Body>
                     </Sheet.Content>
