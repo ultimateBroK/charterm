@@ -451,7 +451,7 @@ fn chat_completions_url(base: &str) -> String {
     let b = base.trim_end_matches('/');
     if b.ends_with("/chat/completions") {
         b.to_string()
-    } else if b.ends_with("/v1") {
+    } else if b.ends_with("/v1") || b.ends_with("/openai") {
         format!("{b}/chat/completions")
     } else {
         format!("{b}/v1/chat/completions")
@@ -528,11 +528,14 @@ pub async fn run_interpret(
 ) -> Value {
     let pre = score_confluence(input);
     let is_en = input.locale.as_deref() == Some("en");
-    let lmstudio_url = std::env::var("LMSTUDIO_BASE_URL").ok().filter(|s| !s.trim().is_empty());
     let ds_key = llm_key
         .map(str::to_string)
         .or_else(|| std::env::var("DEEPSEEK_API_KEY").ok())
         .filter(|s| !s.trim().is_empty());
+    let gemini_key = std::env::var("GEMINI_API_KEY")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| std::env::var("GOOGLE_API_KEY").ok().filter(|s| !s.trim().is_empty()));
 
     let (base_url, api_key, model_name, is_deepseek) = if let Some(k) = ds_key {
         let b = llm_base
@@ -541,10 +544,17 @@ pub async fn run_interpret(
             .unwrap_or_else(|| "https://api.deepseek.com".to_string());
         let m = std::env::var("DEEPSEEK_MODEL").unwrap_or_else(|_| "deepseek-flash".to_string());
         (b, k, m, true)
-    } else if let Some(lm_base) = lmstudio_url {
-        let k = std::env::var("LMSTUDIO_API_KEY").unwrap_or_else(|_| "lm-studio".to_string());
-        let m = std::env::var("LMSTUDIO_MODEL").unwrap_or_else(|_| "local-model".to_string());
-        (lm_base, k, m, false)
+    } else if let Some(k) = gemini_key {
+        let b = std::env::var("GEMINI_BASE_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "https://generativelanguage.googleapis.com/v1beta/openai".to_string());
+        let m = std::env::var("GEMINI_MODEL")
+            .ok()
+            .map(|s| s.trim().strip_prefix("models/").unwrap_or(s.trim()).to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "gemini-4-hydrogen".to_string());
+        (b, k, m, false)
     } else {
         let fallback_model = std::env::var("DEEPSEEK_MODEL").unwrap_or_else(|_| "deepseek-flash".to_string());
         return build_fallback_interpret(input, &pre, &fallback_model);

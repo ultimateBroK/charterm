@@ -13,7 +13,7 @@ pub struct ChatUiMessage {
 }
 
 pub fn is_model_vision_capable(provider: &str, _model_id: &str) -> bool {
-    provider == "deepseek"
+    matches!(provider, "deepseek" | "google" | "gemini" | "aistudio")
 }
 
 fn is_text_part(p: &serde_json::Value) -> Option<&str> {
@@ -89,35 +89,6 @@ pub fn sanitize_messages_for_provider(
     provider: &str,
     model_id: &str,
 ) -> Vec<ChatUiMessage> {
-    if provider == "lmstudio" {
-        let mut cleaned = Vec::new();
-        for m in messages {
-            if !matches!(m.role.as_str(), "user" | "assistant") {
-                continue;
-            }
-            let joined: String = m
-                .parts
-                .iter()
-                .filter_map(is_text_part)
-                .collect::<Vec<_>>()
-                .join("\n");
-            let text_content = if !joined.trim().is_empty() {
-                joined.trim().to_string()
-            } else {
-                m.content.as_deref().unwrap_or("").trim().to_string()
-            };
-            if !text_content.is_empty() {
-                cleaned.push(ChatUiMessage {
-                    id: m.id,
-                    role: m.role,
-                    content: None,
-                    parts: vec![json!({ "type": "text", "text": text_content })],
-                });
-            }
-        }
-        return cleaned;
-    }
-
     let is_vision = is_model_vision_capable(provider, model_id);
     if !is_vision {
         return messages
@@ -178,7 +149,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sanitizer_strips_tool_parts_for_lmstudio_and_keeps_png_for_deepseek() {
+    fn sanitizer_keeps_tools_and_images_for_deepseek_and_google() {
         let msgs = vec![
             ChatUiMessage {
                 id: "u1".to_string(),
@@ -201,10 +172,10 @@ mod tests {
             },
         ];
 
-        let lm = sanitize_messages_for_provider(msgs.clone(), "lmstudio", "local-model");
-        assert_eq!(lm.len(), 2);
-        assert_eq!(lm[0].parts, vec![json!({ "type": "text", "text": "Analyze chart" })]);
-        assert_eq!(lm[1].parts, vec![json!({ "type": "text", "text": "XAUUSD bullish" })]);
+        let gg = sanitize_messages_for_provider(msgs.clone(), "google", "gemini-4-hydrogen");
+        assert_eq!(gg[0].parts.len(), 2);
+        assert_eq!(gg[0].parts[1]["mediaType"], "image/png");
+        assert_eq!(gg[1].parts.len(), 2);
 
         let ds = sanitize_messages_for_provider(msgs, "deepseek", "deepseek-flash");
         assert_eq!(ds[0].parts.len(), 2);

@@ -605,3 +605,105 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     assert_eq!(jrn.ui_output["stats"]["totalTrades"], 1);
     assert!(jrn.ui_output["stats"]["netProfit"].as_f64().is_some());
 }
+
+#[tokio::test]
+async fn google_provider_sends_reasoning_effort_and_echoes_thought_signature() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    #[derive(Clone, Default)]
+    struct CaptureState {
+        calls: Arc<AtomicUsize>,
+        bodies: Arc<Mutex<Vec<Value>>>,
+    }
+
+    async fn mock_google_chat(
+        axum::extract::State(cap): axum::extract::State<CaptureState>,
+        Json(body): Json<Value>,
+    ) -> Response {
+        cap.bodies.lock().unwrap().push(body);
+        let n = cap.calls.fetch_add(1, Ordering::SeqCst);
+        let sse = if n == 0 {
+            let chunk = json!({
+                "choices": [{
+                    "delta": {
+                        "tool_calls": [{
+                            "id": "call_gg_1",
+                            "type": "function",
+                            "extra_content": {
+                                "google": {
+                                    "thought_signature": "sig_abc_123"
+                                }
+                            },
+                            "function": {
+                                "name": "market_session",
+                                "arguments": "{\"symbol\":\"XAUUSD\",\"timeframe\":\"m15\"}"
+                            }
+                        }]
+                    }
+                }]
+            });
+            format!("data: {chunk}\n\ndata: [DONE]\n\n")
+        } else {
+            let chunk = json!({
+                "choices": [{ "delta": { "content": "London session active." } }]
+            });
+            format!("data: {chunk}\n\ndata: [DONE]\n\n")
+        };
+        (
+            StatusCode::OK,
+            [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+            sse,
+        )
+            .into_response()
+    }
+
+    let cap = CaptureState::default();
+    let app = Router::new()
+        .route("/chat/completions", post(mock_google_chat))
+        .with_state(cap.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let (base, _st) = spawn_charterm(format!("http://{addr}"), None);
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let resp = client
+        .post(format!("{base}/api/chat"))
+        .json(&json!({
+            "provider": "google",
+            "modelId": "gemini-4-hydrogen",
+            "apiKey": "AIza-test-key",
+            "thinking": true,
+            "messages": [{ "id": "u1", "role": "user", "parts": [{ "type": "text", "text": "session?" }] }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get("x-ai-provider").and_then(|v| v.to_str().ok()),
+        Some("google")
+    );
+    assert_eq!(
+        resp.headers().get("x-ai-model").and_then(|v| v.to_str().ok()),
+        Some("gemini-4-hydrogen")
+    );
+    let body_txt = resp.text().await.unwrap();
+    assert!(body_txt.contains("London session active."));
+
+    let captured = cap.bodies.lock().unwrap();
+    assert_eq!(captured.len(), 2);
+    assert_eq!(captured[0]["reasoning_effort"], "high");
+    assert!(captured[0].get("thinking").is_none());
+    let assistant_with_tc = captured[1]["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["role"] == "assistant" && m["tool_calls"].is_array())
+        .expect("assistant tool_calls message present on turn 2");
+    assert_eq!(
+        assistant_with_tc["tool_calls"][0]["extra_content"]["google"]["thought_signature"],
+        "sig_abc_123"
+    );
+}

@@ -1,6 +1,6 @@
 use crate::ai::prompts::{immutable_system_prompt, MAX_TOOL_STEPS};
 use crate::ai::provider::{
-    merge_openai_tools, resolve_reasoning_effort, ProviderId,
+    merge_openai_tools, resolve_google_reasoning_effort, resolve_reasoning_effort, ProviderId,
 };
 use crate::ai::sanitizer::ChatUiMessage;
 use crate::ai::stream_unwrapper::MarkdownStreamUnwrapper;
@@ -33,6 +33,7 @@ struct PendingToolCall {
     id: String,
     name: String,
     arguments: String,
+    thought_signature: Option<String>,
     started_emitted: bool,
 }
 
@@ -44,7 +45,7 @@ fn sse_bytes(payload: &Value) -> Bytes {
 }
 
 pub fn ui_messages_to_openai(messages: &[ChatUiMessage]) -> Vec<Value> {
-    ui_messages_to_openai_for_provider(messages, ProviderId::LmStudio)
+    ui_messages_to_openai_for_provider(messages, ProviderId::Google)
 }
 
 pub fn ui_messages_to_openai_for_provider(
@@ -269,26 +270,39 @@ pub fn translate_stream_error(
         || lower.contains("context length")
         || lower.contains("exceeds the available context")
         || lower.contains("too many tokens")
+        || lower.contains("token limit")
     {
         return if is_vi {
             format!(
-                "[Lỗi Context Size trong LM Studio] Request vượt quá Context Size hiện tại của mô hình ({raw_msg}).\n👉 Cách khắc phục: Trong LM Studio -> Model Settings -> Tăng Context Length (n_ctx) lên 16384 hoặc 32768 tokens rồi Reload lại model."
+                "[Lỗi Giới Hạn Context] Request vượt quá giới hạn context hiện tại của mô hình ({raw_msg}). Hãy rút gọn nội dung hoặc tạo đoạn chat mới."
             )
         } else {
             format!(
-                "[LM Studio Context Size Error] Request exceeds the model's context length ({raw_msg}). Open LM Studio -> Model Settings -> increase Context Length (n_ctx) to 16384 or 32768 and reload."
+                "[Context Limit Error] Request exceeds the model's context length ({raw_msg}). Shorten the prompt or start a new chat."
             )
         };
     }
 
-    if raw_msg.contains("Invalid type for 'input'") || raw_msg.contains("invalid_union") {
+    if provider == ProviderId::Google && (raw_msg.contains("429") || lower.contains("resource_exhausted") || lower.contains("quota")) {
         return if is_vi {
             format!(
-                "[Lỗi Định Dạng LM Studio] LM Studio từ chối định dạng input ({raw_msg}).\n👉 Cách khắc phục: Đảm bảo bạn đang nạp một Chat LLM (vd: Qwen2.5-Instruct, Llama-3.1-Instruct) và thử tạo đoạn chat mới."
+                "[Lỗi Hạn Mức Google AI Studio 429] Đã vượt quá quota hoặc rate limit của Gemini API ({raw_msg}). Vui lòng thử lại sau hoặc chuyển sang model Flash-Lite."
             )
         } else {
             format!(
-                "[LM Studio Format Error] LM Studio rejected the input payload ({raw_msg}). Make sure a Chat LLM is loaded and try starting a new chat."
+                "[Google AI Studio Quota Error 429] Gemini API rate limit or quota exceeded ({raw_msg}). Retry shortly or switch to a Flash-Lite model."
+            )
+        };
+    }
+
+    if provider == ProviderId::Google && raw_msg.contains("400") && lower.contains("thought_signature") {
+        return if is_vi {
+            format!(
+                "[Lỗi Google AI Studio 400] Thiếu thought_signature cho lượt gọi công cụ nối tiếp ({raw_msg}). Hãy tạo đoạn chat mới và thử lại."
+            )
+        } else {
+            format!(
+                "[Google AI Studio Error 400] Missing thought_signature on multi-turn tool call ({raw_msg}). Start a new chat and retry."
             )
         };
     }
@@ -331,6 +345,7 @@ pub fn spawn_openai_chat_loop(
         };
         let completions_url = format!("{}/chat/completions", cfg.base_url.trim_end_matches('/'));
         let effort = resolve_reasoning_effort();
+        let google_effort = resolve_google_reasoning_effort(cfg.thinking_enabled, &cfg.model_id);
 
         for step in 0..MAX_TOOL_STEPS {
             if !emit(&tx, json!({ "type": "start-step" })).await {
@@ -353,6 +368,8 @@ pub fn spawn_openai_chat_loop(
                 if cfg.thinking_enabled {
                     body["reasoning_effort"] = json!(effort);
                 }
+            } else if cfg.provider == ProviderId::Google {
+                body["reasoning_effort"] = json!(google_effort);
             }
 
             let resp = match state
@@ -512,7 +529,19 @@ pub fn spawn_openai_chat_loop(
 
                     if let Some(calls) = delta["tool_calls"].as_array() {
                         for call in calls {
-                            let idx = call["index"].as_u64().unwrap_or(0) as usize;
+                            let idx = if let Some(explicit) = call["index"].as_u64() {
+                                explicit as usize
+                            } else if let Some(id) = call["id"].as_str().filter(|s| !s.is_empty()) {
+                                pending_calls
+                                    .iter()
+                                    .find(|(_, v)| v.id == id)
+                                    .map(|(k, _)| *k)
+                                    .unwrap_or_else(|| {
+                                        pending_calls.keys().next_back().map_or(0, |k| k + 1)
+                                    })
+                            } else {
+                                pending_calls.keys().next_back().copied().unwrap_or(0)
+                            };
                             let entry = pending_calls.entry(idx).or_default();
                             if let Some(id) = call["id"].as_str() {
                                 if !id.is_empty() {
@@ -522,6 +551,13 @@ pub fn spawn_openai_chat_loop(
                             if let Some(name) = call["function"]["name"].as_str() {
                                 if !name.is_empty() {
                                     entry.name = name.to_string();
+                                }
+                            }
+                            if let Some(sig) =
+                                call["extra_content"]["google"]["thought_signature"].as_str()
+                            {
+                                if !sig.is_empty() {
+                                    entry.thought_signature = Some(sig.to_string());
                                 }
                             }
                             if entry.id.is_empty() {
@@ -611,7 +647,7 @@ pub fn spawn_openai_chat_loop(
                 return;
             }
 
-            let mut parsed_calls: Vec<(String, String, String, Value)> = Vec::new();
+            let mut parsed_calls: Vec<(String, String, String, Value, Option<String>)> = Vec::new();
             let mut has_frontend_only_tool = false;
             for (_idx, tc) in pending_calls {
                 if tc.name.is_empty() {
@@ -635,17 +671,27 @@ pub fn spawn_openai_chat_loop(
                     }),
                 )
                 .await;
-                parsed_calls.push((tc.id, tc.name, tc.arguments, args));
+                parsed_calls.push((tc.id, tc.name, tc.arguments, args, tc.thought_signature));
             }
 
             let openai_tool_calls: Vec<Value> = parsed_calls
                 .iter()
-                .map(|(id, name, raw_args, _)| {
-                    json!({
+                .map(|(id, name, raw_args, _, thought_sig)| {
+                    let mut obj = json!({
                         "id": id,
                         "type": "function",
                         "function": { "name": name, "arguments": raw_args }
-                    })
+                    });
+                    if cfg.provider == ProviderId::Google {
+                        if let Some(sig) = thought_sig {
+                            obj["extra_content"] = json!({
+                                "google": {
+                                    "thought_signature": sig
+                                }
+                            });
+                        }
+                    }
+                    obj
                 })
                 .collect();
 
@@ -659,7 +705,7 @@ pub fn spawn_openai_chat_loop(
             }
             openai_messages.push(assistant_msg);
 
-            let futs = parsed_calls.iter().map(|(id, name, _, args)| {
+            let futs = parsed_calls.iter().map(|(id, name, _, args, _)| {
                 let st = Arc::clone(&state);
                 let id_c = id.clone();
                 let name_c = name.clone();

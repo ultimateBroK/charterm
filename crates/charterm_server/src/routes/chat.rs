@@ -1,8 +1,8 @@
 use crate::ai::context::{assemble_dynamic_request_context, inject_trailing_request_context};
 use crate::ai::loop_runner::{spawn_openai_chat_loop, ChatLoopConfig};
 use crate::ai::provider::{
-    is_deepseek_key_valid, resolve_model_id, resolve_provider_base_url, resolve_thinking_enabled,
-    ProviderId,
+    is_provider_key_valid, resolve_model_id, resolve_provider_base_url,
+    resolve_provider_server_key, resolve_thinking_enabled, ProviderId,
 };
 use crate::ai::sanitizer::{
     extract_last_user_text, normalize_incoming_messages, sanitize_messages_for_provider,
@@ -220,29 +220,11 @@ pub async fn post_chat(
     .await;
     inject_trailing_request_context(&mut base_messages, &trailing_ctx);
 
-    let mut server_key = if allow_server_keys {
-        if provider == ProviderId::DeepSeek {
-            state
-                .ai_server_key_override
-                .clone()
-                .or_else(|| std::env::var(provider.env_key()).ok())
-                .unwrap_or_default()
-                .trim()
-                .to_string()
-        } else {
-            std::env::var(provider.env_key())
-                .ok()
-                .unwrap_or_default()
-                .trim()
-                .to_string()
-        }
+    let server_key = if allow_server_keys {
+        resolve_provider_server_key(&state, provider)
     } else {
         String::new()
     };
-
-    if provider == ProviderId::LmStudio && api_key.is_empty() && server_key.is_empty() {
-        server_key = "lm-studio".to_string();
-    }
 
     let base_url = resolve_provider_base_url(&state, provider);
     let mut effective_key = if !api_key.is_empty() {
@@ -262,8 +244,7 @@ pub async fn post_chat(
         && !server_key.is_empty()
         && !api_key.is_empty()
         && api_key != server_key
-        && provider == ProviderId::DeepSeek
-        && !is_deepseek_key_valid(&state, &base_url, &api_key).await
+        && !is_provider_key_valid(&state, provider, &base_url, &api_key).await
     {
         effective_key = server_key;
         key_source = "server-env-fallback";
