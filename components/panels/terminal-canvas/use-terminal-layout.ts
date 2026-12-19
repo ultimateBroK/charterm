@@ -24,6 +24,7 @@ export type ChartFullscreenPhase = "inline" | "entering" | "fullscreen" | "exiti
 export const PANEL_IDS = ["chart", "bottom"];
 export const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:v7:${PANEL_IDS.join(":")}`;
 const SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY = "charterm:dock-single-order-px:v1";
+const SINGLE_ORDER_DOCK_HEIGHT_PHONE_STORAGE_KEY = "charterm:dock-single-order-px:phone:v1";
 export const DEFAULT_TERMINAL_LAYOUT: Layout = { chart: 81, bottom: 19 };
 const DEFAULT_DECK_DOCK_PX = 215;
 
@@ -33,12 +34,17 @@ function readRootFontPx(): number {
   return Number.isFinite(raw) && raw >= 12 && raw <= 24 ? raw : 17;
 }
 
-function resolveDefaultSingleOrderDockPx(): number {
+export function resolveDefaultSingleOrderDockPx(isPhone = false): number {
   const rootFontPx = readRootFontPx();
-  const estimatedPx = Math.round(212 * (rootFontPx / 17));
+  const basePx = isPhone ? 266 : 212;
+  const maxPx = isPhone ? 320 : 245;
+  const estimatedPx = Math.round(basePx * (rootFontPx / 17));
   if (typeof window === "undefined") return estimatedPx;
+  const storageKey = isPhone
+    ? SINGLE_ORDER_DOCK_HEIGHT_PHONE_STORAGE_KEY
+    : SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY;
   try {
-    const raw = window.localStorage.getItem(SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw) as { fontPx?: unknown; heightPx?: unknown };
       if (
@@ -47,7 +53,7 @@ function resolveDefaultSingleOrderDockPx(): number {
         typeof parsed.heightPx === "number" &&
         Number.isFinite(parsed.heightPx) &&
         parsed.heightPx >= 185 &&
-        parsed.heightPx <= 245
+        parsed.heightPx <= maxPx
       ) {
         return Math.round(parsed.heightPx);
       }
@@ -58,12 +64,16 @@ function resolveDefaultSingleOrderDockPx(): number {
   return estimatedPx;
 }
 
-function saveSingleOrderDockPx(heightPx: number): void {
+export function saveSingleOrderDockPx(heightPx: number, isPhone = false): void {
   if (typeof window === "undefined") return;
-  if (!Number.isFinite(heightPx) || heightPx < 185 || heightPx > 245) return;
+  const maxPx = isPhone ? 320 : 245;
+  if (!Number.isFinite(heightPx) || heightPx < 185 || heightPx > maxPx) return;
+  const storageKey = isPhone
+    ? SINGLE_ORDER_DOCK_HEIGHT_PHONE_STORAGE_KEY
+    : SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY;
   try {
     window.localStorage.setItem(
-      SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY,
+      storageKey,
       JSON.stringify({ fontPx: readRootFontPx(), heightPx: Math.round(heightPx) }),
     );
   } catch {
@@ -171,17 +181,13 @@ export function useTerminalLayout({
             Number.isFinite(parsed.chart) &&
             Number.isFinite(parsed.bottom)
           ) {
-            const nextBottom =
-              phone && parsed.bottom > 8 && parsed.bottom < 34 ? 36 : parsed.bottom;
-            const nextChart =
-              phone && parsed.bottom > 8 && parsed.bottom < 34 ? 64 : parsed.chart;
-            const nextLayout = { chart: nextChart, bottom: nextBottom };
+            const nextLayout = { chart: parsed.chart, bottom: parsed.bottom };
             hasUserResizedRef.current = true;
-            if (nextBottom > 8) {
+            if (parsed.bottom > 8) {
               lastUnlockedLayoutRef.current = nextLayout;
             }
             panelGroupRef.current?.setLayout(nextLayout);
-            const initialCollapsed = nextBottom <= 8;
+            const initialCollapsed = parsed.bottom <= 8;
             isChartMaximizedRef.current = initialCollapsed;
             setIsChartMaximized(initialCollapsed);
             return;
@@ -668,9 +674,9 @@ export function useTerminalLayout({
         action === "expand" && isHeightLockedRef.current && lockedTargetPxRef.current
           ? lockedTargetPxRef.current
           : null;
-      const defaultDockPx = resolveDefaultSingleOrderDockPx();
+      const defaultDockPx = resolveDefaultSingleOrderDockPx(isPhone);
       const unlockedPx =
-        !isPhone && !hasUserResizedRef.current && groupH > defaultDockPx * 2
+        (isPhone || !hasUserResizedRef.current) && groupH > defaultDockPx * 2
           ? defaultDockPx
           : null;
       const targetBottomH =
@@ -740,8 +746,9 @@ export function useTerminalLayout({
         const minLockedPx = dockStripRef.current + 56;
         const targetPx = Math.min(Math.max(contentHeightPx, minLockedPx), maxAllowedPx);
         lockedTargetPxRef.current = targetPx;
-        if (!isPhone && contentHeightPx >= 185 && contentHeightPx <= 245) {
-          saveSingleOrderDockPx(targetPx);
+        const maxSavePx = isPhone ? 320 : 245;
+        if (contentHeightPx >= 185 && contentHeightPx <= maxSavePx) {
+          saveSingleOrderDockPx(targetPx, isPhone);
         }
 
         if (!isTogglingMaximizeRef.current && !isChartMaximizedRef.current) {
@@ -764,9 +771,7 @@ export function useTerminalLayout({
         const isPhone =
           typeof window !== "undefined" &&
           isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
-        const fallback = isPhone
-          ? { chart: 64, bottom: 36 }
-          : lastUnlockedLayoutRef.current;
+        const fallback = lastUnlockedLayoutRef.current;
         const groupEl =
           typeof document !== "undefined"
             ? document.getElementById("desk-terminal-layout")
@@ -774,14 +779,18 @@ export function useTerminalLayout({
         const groupH = groupEl ? groupEl.getBoundingClientRect().height : 0;
         const fallbackBottomPct =
           typeof fallback.bottom === "number" ? fallback.bottom : DEFAULT_TERMINAL_LAYOUT.bottom;
-        const defaultDockPx = resolveDefaultSingleOrderDockPx();
+        const defaultDockPx = resolveDefaultSingleOrderDockPx(isPhone);
         const unlockedDefaultPx =
-          !isPhone && !hasUserResizedRef.current && groupH > defaultDockPx * 2
+          (isPhone || !hasUserResizedRef.current) && groupH > defaultDockPx * 2
             ? defaultDockPx
             : null;
         const targetPx =
           unlockedDefaultPx ??
           (groupH > 0 ? Math.max(groupH * (fallbackBottomPct / 100), dockStripRef.current) : null);
+        const currentPx = panel.getSize().inPixels;
+        if (targetPx != null && Math.abs(currentPx - targetPx) <= 1) {
+          return false;
+        }
         runSmoothPanelGlide(
           targetPx,
           () => {

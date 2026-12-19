@@ -110,7 +110,7 @@ export function isPhoneLayoutViewport(width: number, height: number): boolean {
  * and large coarse-pointer screens keep the 44px touch target.
  */
 export function dockStripPx(width: number, height: number, coarsePointer: boolean): number {
-  if (isPhoneLayoutViewport(width, height)) return 32;
+  if (isPhoneLayoutViewport(width, height)) return 38;
   if (coarsePointer) return 44;
   return 34;
 }

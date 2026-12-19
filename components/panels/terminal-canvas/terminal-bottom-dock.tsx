@@ -222,9 +222,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
   useEffect(() => {
     if (!onLockedContentHeightChange) return;
-    const isTradeTab = activeTab === "positions" || activeTab === "orders";
-    const tradeCount = activeTab === "orders" ? (openOrders?.length ?? 0) : positions.length;
-    if (isChartMaximized || !isTradeTab || tradeCount === 0) {
+    if (isChartMaximized || activeTab !== "positions" || positions.length === 0) {
       onLockedContentHeightChange(null);
       return;
     }
@@ -632,7 +630,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         className={cn(
           "flex flex-col shrink-0 text-xs select-none transition-colors duration-200",
           isChartMaximized
-            ? "bg-transparent"
+            ? "h-full bg-transparent"
             : cn("border-b border-border/65 dark:border-white/[0.08]", FROSTED_PANEL_CHROME),
         )}
       >
@@ -640,7 +638,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           className={cn(
             "flex items-center justify-between gap-1.5 sm:gap-2.5",
             isChartMaximized
-              ? `h-8 md:h-11 pointer-fine:h-[34px] px-2.5 sm:px-3 ${PHONE_CHROME_H}`
+              ? "h-full px-2 sm:px-3"
               : `h-11 pointer-fine:h-7 px-1.5 sm:px-3 ${PHONE_CHROME_H}`,
           )}
         >
@@ -680,7 +678,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       }
                       className={cn(
                         isChartMaximized
-                          ? `h-6 shrink-0 px-1.5 sm:px-2 min-h-8 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors`
+                          ? "h-6 min-h-0 shrink-0 px-1.5 sm:px-2 rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
                           : `h-full shrink-0 px-1 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[10px] sm:text-[11px] gap-0.5 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
@@ -995,7 +993,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           </div>
 
           {/* Right: Expandable Search (open only), Quick View Toggle, Display/Filters Popover & Collapse/Expand */}
-          <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 pr-0.5">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {!isChartMaximized && activeTab !== "news" && (
               <Button
                 data-slot="dock-view-mode-toggle"
@@ -1107,7 +1105,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     className={cn(
                       "relative text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation",
                       isChartMaximized
-                        ? `size-7 pointer-fine:size-6 ${PHONE_CHROME_SIZE_SM} rounded-lg hover:not-disabled:bg-accent/70 dark:hover:not-disabled:bg-white/[0.06]`
+                        ? "size-6 min-h-0 min-w-0 rounded-lg hover:not-disabled:bg-accent/70 dark:hover:not-disabled:bg-white/[0.06]"
                         : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px]`,
                     )}
                     title={isVi ? "Hiển thị, chế độ xem & bộ lọc" : "Display, layout & filters"}
@@ -1383,7 +1381,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation transition-[color,background-color,border-color] duration-150",
                 isChartMaximized
                   ? cn(
-                      `h-7 pointer-fine:h-6 ${PHONE_CHROME_H_SM} px-2 gap-1.5 rounded-lg text-[11px] font-medium hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary`,
+                      "h-6 min-h-0 w-6 min-w-6 sm:w-auto sm:px-2 gap-1.5 rounded-lg text-[11px] font-medium hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary",
                       FROSTED_PANEL_CHIP,
                     )
                   : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground`,
@@ -1951,7 +1949,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
                   onClick={() => onSelectSymbol(displaySym)}
                   className={cn(
-                    "group relative shrink-0 overflow-hidden rounded-xl p-2 sm:p-2.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] items-stretch gap-2 sm:gap-2.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                    "group relative shrink-0 overflow-hidden rounded-xl p-2 sm:p-2.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                    "flex flex-col gap-1.5 xl:grid xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] xl:items-stretch xl:gap-2.5",
                     FROSTED_PANEL_CARD_INTERACTIVE,
                   )}
                 >
@@ -1963,8 +1962,168 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     )}
                   />
 
-                  {/* Module 1 (Left): Identity + Order Value */}
-                  <div className="pl-1.5 lg:order-1 flex flex-col justify-between gap-2.5 min-w-0 xl:pr-3.5 xl:border-r xl:border-border/45">
+                  {/* Mobile / Tablet Balanced Layout (< xl) — matches Position card height & rhythm */}
+                  <div className="xl:hidden pl-1.5 min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+                    {/* Row 1: Identity + Hero Outcome/Target */}
+                    <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
+                      <div className="flex flex-col gap-1 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectSymbol(displaySym);
+                            }}
+                            className="font-mono text-sm font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer"
+                          >
+                            {displaySym}
+                          </button>
+                          <DirectionBadge
+                            type={isBuyOrd ? (isVi ? "MUA" : "BUY") : isVi ? "BÁN" : "SELL"}
+                            variant="outline"
+                            size="sm"
+                          />
+                          <VolumeDisplay
+                            volume={qtyNum}
+                            unit={ord.base}
+                            size="xs"
+                            className="font-semibold text-foreground"
+                          />
+                          {ord.reduceOnly && (
+                            <Badge variant="outline" size="sm" className="h-4.5 px-1.5 text-[10px] font-medium">
+                              {isVi ? "Giảm VT" : "Reduce"}
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-semibold text-foreground/85 leading-none">
+                          {kindLabel}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-0.5 shrink-0 text-right">
+                        <span
+                          className={cn(
+                            "font-mono text-sm font-bold tabular-nums leading-tight",
+                            estOutcomeUsd !== null
+                              ? estOutcomeUsd >= 0
+                                ? "text-bull"
+                                : "text-bear"
+                              : "text-foreground",
+                          )}
+                        >
+                          {estOutcomeUsd !== null ? formatEstimatedPnlUsd(estOutcomeUsd) : formattedTargetPx}
+                        </span>
+                        <span className="text-[10.5px] font-mono text-muted-foreground leading-none tabular-nums">
+                          {estOutcomeUsd !== null
+                            ? isStopLoss
+                              ? isVi ? "Lỗ dự kiến" : "Est. Loss"
+                              : isVi ? "Lãi dự kiến" : "Est. Profit"
+                            : isTriggerType
+                              ? isVi ? "Chờ kích hoạt" : "Waiting trigger"
+                              : isVi ? "Chờ khớp Limit" : "Pending fill"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Distance Readout + Progress Track */}
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] leading-none min-w-0">
+                        <span className="text-muted-foreground font-sans">
+                          {hasPartial
+                            ? `${isVi ? "Đã khớp" : "Filled"} ${formatProprQuantity(filledNum)}/${formatProprQuantity(qtyNum)}`
+                            : isTriggerType
+                              ? isVi ? "Tiến độ kích hoạt" : "Trigger distance"
+                              : isVi ? "Khoảng cách Limit" : "Limit distance"}
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums text-foreground/90 shrink-0">
+                          {hasDistance
+                            ? hasLinkedEntry
+                              ? isStopLoss
+                                ? `${absDiffPrice.toFixed(dec)} pts`
+                                : `${linkedProgressPct >= 0 ? `${Math.round(Math.min(100, linkedProgressPct))}% · ` : ""}${absDiffPrice.toFixed(dec)} pts`
+                              : `${diffPrice >= 0 ? "+" : ""}${diffPrice.toFixed(dec)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`
+                            : isVi ? "Đang chờ" : "Waiting"}
+                        </span>
+                      </div>
+
+                      <div className="relative w-full h-2.5 flex items-center" aria-hidden="true">
+                        <div className="relative w-full h-[5px] rounded-full overflow-hidden border border-border/45 bg-card">
+                          <div
+                            className={cn(
+                              "absolute inset-y-0 left-0 rounded-full transition-[width] duration-300",
+                              barFillColor,
+                            )}
+                            style={{ width: `${trackFillPct}%` }}
+                          />
+                        </div>
+                        <span
+                          className={cn(
+                            "absolute -translate-x-1/2 size-2.5 rounded-full border-2 border-card",
+                            dotColor,
+                          )}
+                          style={{ left: `${dotPosPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Row 3: 2x2 Metrics Grid (matches Position card) */}
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums leading-tight">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="font-sans text-muted-foreground">
+                          {isTriggerType ? (isVi ? "Kích hoạt" : "Trigger Price") : "Limit Price"}
+                        </span>
+                        <strong className="text-foreground">{formattedTargetPx}</strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="font-sans text-muted-foreground">
+                          {isVi ? "Giá TT" : "Current Mark"}
+                        </span>
+                        <strong className="text-foreground">
+                          {markPxNum > 0 ? `$${markPxNum.toFixed(dec)}` : "—"}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="font-sans text-muted-foreground">
+                          {isVi ? "Giá trị lệnh" : "Order Value"}
+                        </span>
+                        <strong className="text-foreground">
+                          {orderValueUsd > 0
+                            ? `$${orderValueUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : "—"}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="font-sans text-muted-foreground">
+                          {isVi ? "Hiệu lực" : "TIF"}
+                        </span>
+                        <strong className="text-foreground">{ord.timeInForce || "GTC"}</strong>
+                      </div>
+                    </div>
+
+                    {/* Row 4: Timestamp + Balanced Action Button */}
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/40">
+                      <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums truncate">
+                        {createdStr}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleCancelProprOrder(ord.orderId);
+                        }}
+                        className="h-7 min-w-[116px] px-3 gap-1.5 text-[11px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0"
+                      >
+                        <Trash2Icon className="size-3" />
+                        <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Module 1 (Left): Identity + Order Value (Desktop xl+) */}
+                  <div className="hidden xl:flex pl-1.5 lg:order-1 flex-col justify-between gap-2.5 min-w-0 xl:pr-3.5 xl:border-r xl:border-border/45">
                     <div className="flex flex-col gap-1.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap min-w-0">
                         <button
@@ -2033,8 +2192,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </div>
                   </div>
 
-                  {/* Module 2 (Center): Trigger/Limit vs Live Market Distance Spectrum */}
-                  <div className="min-w-0 lg:col-span-2 lg:order-3 xl:col-span-1 xl:order-2 rounded-lg border border-border/45 bg-muted/30 px-3.5 py-2.5 flex flex-col justify-between gap-2">
+                  {/* Module 2 (Center): Trigger/Limit vs Live Market Distance Spectrum (Desktop xl+) */}
+                  <div className="hidden xl:flex min-w-0 lg:col-span-2 lg:order-3 xl:col-span-1 xl:order-2 rounded-lg border border-border/45 bg-muted/30 px-3.5 py-2.5 flex-col justify-between gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <span className="font-semibold text-foreground">{kindLabel}</span>
                       <span className="font-mono tabular-nums text-muted-foreground">
@@ -2152,8 +2311,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </div>
                   </div>
 
-                  {/* Module 3 (Right): Estimated Outcome / Target Price + TIF + Cancel Action */}
-                  <div className="min-w-0 lg:order-2 xl:order-3 flex flex-col justify-between gap-2.5 xl:pl-3.5 xl:border-l xl:border-border/45">
+                  {/* Module 3 (Right): Estimated Outcome / Target Price + TIF + Cancel Action (Desktop xl+) */}
+                  <div className="hidden xl:flex min-w-0 lg:order-2 xl:order-3 flex-col justify-between gap-2.5 xl:pl-3.5 xl:border-l xl:border-border/45">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-col gap-0.5 min-w-0">
                         {estOutcomeUsd !== null ? (
@@ -2269,8 +2428,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                         aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
                         tabIndex={0}
                         className={cn(
-                          "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5",
-                          disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
+                          "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto",
                         )}
                       >
                         <div data-dock-measure="true" className="flex flex-col gap-1">

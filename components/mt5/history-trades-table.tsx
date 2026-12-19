@@ -435,8 +435,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         data-slot="history-deck-row"
         data-outcome={isWin ? "win" : "loss"}
         className={cn(
-          "group relative shrink-0 overflow-hidden rounded-xl px-3 py-2 sm:py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
-          "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(190px,1.05fr)_minmax(260px,1.45fr)_minmax(220px,1.05fr)] items-stretch gap-2.5 sm:gap-3",
+          "group relative shrink-0 overflow-hidden rounded-xl px-2.5 py-2 sm:px-3 sm:py-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+          "flex flex-col gap-1.5 lg:grid lg:grid-cols-[minmax(190px,1.05fr)_minmax(260px,1.45fr)_minmax(220px,1.05fr)] lg:items-stretch lg:gap-3",
           "transition-[background-color,border-color,box-shadow]",
           FROSTED_PANEL_CARD_INTERACTIVE,
         )}
@@ -449,8 +449,169 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           )}
         />
 
-        {/* Module 1: Identity, Size & Closed Value */}
-        <div className="min-w-0 pl-1.5 flex flex-col justify-between gap-2">
+        {/* Mobile / Tablet Balanced Layout (< lg) — matches Position card height & rhythm */}
+        <div className="lg:hidden pl-1.5 min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+          {/* Row 1: Identity + Hero Realized PnL */}
+          <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
+            <div className="flex flex-col gap-1 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                {onSelectSymbol ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    onClick={() => onSelectSymbol(h.symbol)}
+                    className="h-auto p-0 font-mono text-sm font-bold tracking-tight text-foreground hover:not-disabled:text-primary"
+                  >
+                    {h.symbol}
+                  </Button>
+                ) : (
+                  <span className="font-mono text-sm font-bold tracking-tight text-foreground">
+                    {h.symbol}
+                  </span>
+                )}
+                <DirectionBadge type={h.type} variant="outline" size="sm" />
+                <VolumeDisplay
+                  volume={h.volume}
+                  unit={isPropr ? getProprBaseUnit(h.symbol) : "L"}
+                  size="xs"
+                  className="font-semibold text-foreground"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground leading-none">
+                <span
+                  className={cn(
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border leading-none",
+                    isWin
+                      ? "bg-bull/10 text-bull border-bull/25"
+                      : "bg-bear/10 text-bear border-bear/25",
+                  )}
+                >
+                  {isWin ? (isVi ? "Lệnh Thắng" : "Winning Trade") : (isVi ? "Lệnh Thua" : "Losing Trade")}
+                </span>
+                {h.ticket ? <span className="font-mono">#{h.ticket}</span> : null}
+              </div>
+            </div>
+
+            <div className="flex flex-col items-end gap-0.5 shrink-0 text-right">
+              <PnlDisplay
+                value={netPnl}
+                size="sm"
+                showIcon={false}
+                animated={false}
+                className="font-mono font-bold tracking-tight leading-tight"
+              />
+              {tradePct !== null ? (
+                <span
+                  className={cn(
+                    "font-mono text-[10.5px] font-medium tabular-nums leading-none",
+                    tradePct >= 0 ? "text-bull" : "text-bear",
+                  )}
+                >
+                  {tradePct >= 0 ? "+" : ""}
+                  {tradePct.toFixed(2)}% eq
+                </span>
+              ) : (
+                <span className="text-[10.5px] text-muted-foreground leading-none">
+                  {isVi ? "Lãi/lỗ ròng" : "Net PnL"}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Entry -> Close + Outcome Track */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums leading-none min-w-0">
+              <span className="inline-flex items-center gap-1 text-muted-foreground truncate">
+                <span className="font-sans">{isVi ? "Vào" : "Entry"}</span>
+                <strong className="text-foreground/90">{openPriceStr}</strong>
+                <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" />
+                <strong className="text-foreground">{closePriceStr}</strong>
+              </span>
+              {priceMovePoints !== null && (
+                <span
+                  className={cn(
+                    "font-semibold shrink-0",
+                    priceMovePoints >= 0 ? "text-bull" : "text-bear",
+                  )}
+                >
+                  {pointSign}
+                  {priceMovePoints.toFixed(decimals)} pts
+                </span>
+              )}
+            </div>
+
+            <div className="relative h-[5px] rounded-full bg-background/80 border border-border/40 overflow-hidden">
+              <div
+                className={cn(
+                  "h-full w-full rounded-full",
+                  isWin ? "bg-bull/65" : "bg-bear/65",
+                )}
+              />
+            </div>
+          </div>
+
+          {/* Row 3: 2x2 Metrics Grid (matches Position card) */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums leading-tight">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-sans text-muted-foreground">
+                {isVi ? "Giá trị đóng" : "Closed Value"}
+              </span>
+              <strong className="text-foreground">
+                {closedValue !== null
+                  ? `$${closedValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                  : "—"}
+              </strong>
+            </div>
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-sans text-muted-foreground">
+                {isVi ? "Thời gian giữ" : "Hold Time"}
+              </span>
+              {h.openTime ? (
+                <TradeChronometer
+                  openTime={h.openTime}
+                  endTime={h.closeTime}
+                  serverOffsetHours={serverOffsetHours}
+                  mode="closed"
+                  locale={locale}
+                  compact
+                />
+              ) : (
+                <strong className="text-foreground">—</strong>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-sans text-muted-foreground">
+                {isVi ? "Mở" : "Opened"}
+              </span>
+              <span className="text-foreground/85 truncate">{openTimeStr ?? "—"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="font-sans text-muted-foreground">
+                {isVi ? "Đóng" : "Closed"}
+              </span>
+              <span className="text-foreground/85 truncate">{closeTimeStr}</span>
+            </div>
+          </div>
+
+          {/* Row 4: Footer Summary */}
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/40 text-[10.5px] font-mono tabular-nums text-muted-foreground leading-none">
+            <span>{isVi ? "Lệnh đã đóng" : "Executed trade"}</span>
+            {Math.abs(feesTotal) >= 0.01 ? (
+              <span>
+                <span className="font-sans">{isVi ? "Phí: " : "Fees: "}</span>
+                <strong className="text-foreground/85">
+                  {feesTotal >= 0 ? `+$${feesTotal.toFixed(2)}` : `-$${Math.abs(feesTotal).toFixed(2)}`}
+                </strong>
+              </span>
+            ) : (
+              <span className="font-sans">{isVi ? "Không phí" : "No fees"}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Module 1: Identity, Size & Closed Value (Desktop lg+) */}
+        <div className="hidden lg:flex min-w-0 pl-1.5 flex-col justify-between gap-2">
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               {onSelectSymbol ? (
@@ -512,8 +673,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           )}
         </div>
 
-        {/* Module 2: Entry -> Close Spectrum Box */}
-        <div className="min-w-0 rounded-[var(--radius-sm)] border border-border/50 bg-muted/30 px-2.5 py-2 flex flex-col justify-between gap-2">
+        {/* Module 2: Entry -> Close Spectrum Box (Desktop lg+) */}
+        <div className="hidden lg:flex min-w-0 rounded-[var(--radius-sm)] border border-border/50 bg-muted/30 px-2.5 py-2 flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
             <div className="inline-flex items-center gap-1.5 flex-wrap font-mono tabular-nums">
               <span className="font-sans text-muted-foreground">
@@ -558,8 +719,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         </div>
 
-        {/* Module 3: Realized Result, Hold Duration & Fees */}
-        <div className="min-w-0 flex flex-col justify-between gap-2 lg:items-end lg:text-right">
+        {/* Module 3: Realized Result, Hold Duration & Fees (Desktop lg+) */}
+        <div className="hidden lg:flex min-w-0 flex-col justify-between gap-2 lg:items-end lg:text-right">
           <div className="flex flex-wrap items-baseline justify-between lg:justify-end gap-x-2 gap-y-1 w-full">
             <span className="text-[11px] text-muted-foreground">
               {isVi ? "Lãi/lỗ ròng" : "Net Profit/Loss"}
