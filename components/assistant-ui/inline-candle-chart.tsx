@@ -4,6 +4,7 @@ import type { SyntaxHighlighterProps } from "@assistant-ui/react-streamdown";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { type FC, memo, useEffect, useMemo, useState } from "react";
 import { CandlestickChart, type CandleDatum } from "@/components/charts/candlestick-chart";
+import { formatCompactAxisLabel } from "@/components/panelui/candlestick-chart/candles";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   computeSmartYDomain,
@@ -181,6 +182,8 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     if (!all || all.length === 0) return [];
     return all.length <= barWindow ? all : all.slice(all.length - barWindow);
   }, [seriesState.data, barWindow]);
+
+  const allVisibleTimes = useMemo(() => visibleCandles.map((c) => c.t), [visibleCandles]);
 
   const { markers, resolved: resolvedReactions } = useMemo(
     () => (spec ? resolveReactionMarkers(visibleCandles, spec) : { markers: [], resolved: [] }),
@@ -382,7 +385,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       {/* Step-by-Step Interactive Playbook Bar */}
       {steps.length > 0 && (
         <div className="border-b border-border-subtle/60 bg-muted/10 px-3.5 py-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={handleTogglePlay}
@@ -457,7 +460,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           yDomain={yDomain}
           decimals={dec}
           fitOverlays={scaleMode === "fit"}
-          height={320}
+          height={stepMarkers.length > 1 ? 344 : 320}
           maxDisplayBars={barWindow}
         />
       </div>
@@ -466,88 +469,93 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       {(resolvedReactions.length > 0 || sortedLevels.length > 0 || spec.bands.length > 0) && (
         <div className="flex flex-col gap-1.5 border-t border-border-subtle/70 bg-muted/15 px-3.5 py-2.5 text-[11px]">
           {resolvedReactions.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="grid grid-cols-1 items-baseline gap-x-2.5 gap-y-1 sm:grid-cols-[72px_minmax(0,1fr)]">
               <span className="font-semibold uppercase tracking-wider text-muted-foreground text-[10px]">
-                Phản ứng:
+                Phản ứng
               </span>
-              {resolvedReactions.map((r, i) => {
-                const isBear = r.color === "destructive";
-                const isBull = r.color === "success";
+              <div className="flex flex-wrap items-center gap-1.5">
+                {resolvedReactions.map((r, i) => {
+                  const isBear = r.color === "destructive";
+                  const isBull = r.color === "success";
+                  const shortTime = formatCompactAxisLabel(r.timeLabel, allVisibleTimes);
+                  return (
+                    <span
+                      key={`rx-${i}`}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] tabular-nums",
+                        isBear
+                          ? "border-bear/35 bg-bear/10 text-bear"
+                          : isBull
+                            ? "border-bull/35 bg-bull/10 text-bull"
+                            : "border-warn/35 bg-warn/10 text-warn",
+                      )}
+                    >
+                      <span className="font-mono font-semibold">{i + 1}.</span>
+                      <span className="font-mono opacity-80">{shortTime}</span>
+                      <span>· {r.label}</span>
+                      <span className="font-mono font-semibold">({r.price.toFixed(dec)})</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 items-baseline gap-x-2.5 gap-y-1 sm:grid-cols-[72px_minmax(0,1fr)]">
+            <span className="font-semibold uppercase tracking-wider text-muted-foreground text-[10px]">
+              Mốc & Vùng
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {spec.bands.map((b, i) => {
+                const isBear = b.kind === "sell" || b.kind === "bear" || b.kind === "supply";
+                const isBull = b.kind === "buy" || b.kind === "bull" || b.kind === "demand";
                 return (
                   <span
-                    key={`rx-${i}`}
+                    key={`bpill-${i}`}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 tabular-nums",
+                      "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] tabular-nums",
                       isBear
-                        ? "border-bear/35 bg-bear/10 text-bear"
+                        ? "border-bear/30 bg-bear/10 text-bear"
                         : isBull
-                          ? "border-bull/35 bg-bull/10 text-bull"
-                          : "border-warn/35 bg-warn/10 text-warn",
+                          ? "border-bull/30 bg-bull/10 text-bull"
+                          : "border-info/30 bg-info/10 text-info",
                     )}
                   >
-                    <span className="font-mono font-semibold">{i + 1}.</span>
-                    <span className="font-mono opacity-80">{r.timeLabel}</span>
-                    <span>· {r.label}</span>
-                    <span className="font-mono font-semibold">({r.price.toFixed(dec)})</span>
+                    <span className="font-sans">{b.label ?? "Zone"}</span>
+                    <span className="font-mono">
+                      {b.bottom.toFixed(dec)}–{b.top.toFixed(dec)}
+                    </span>
+                  </span>
+                );
+              })}
+              {sortedLevels.map((l, i) => {
+                const isBear = l.kind === "sell" || l.kind === "sl" || l.kind === "resistance";
+                const isBull = l.kind === "buy" || l.kind === "tp" || l.kind === "support";
+                const delta = lastClose !== null ? l.price - lastClose : null;
+                return (
+                  <span
+                    key={`lpill-${i}`}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] tabular-nums",
+                      isBear
+                        ? "border-bear/30 bg-bear/10 text-bear"
+                        : isBull
+                          ? "border-bull/30 bg-bull/10 text-bull"
+                          : "border-border/70 bg-muted/40 text-foreground",
+                    )}
+                  >
+                    <span className="font-sans">{l.label ?? l.kind ?? "Level"}</span>
+                    <span className="font-mono font-semibold">{l.price.toFixed(dec)}</span>
+                    {delta !== null && (
+                      <span className="font-mono opacity-70">
+                        ({delta >= 0 ? "+" : ""}
+                        {delta.toFixed(dec >= 3 ? 3 : 1)})
+                      </span>
+                    )}
                   </span>
                 );
               })}
             </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold uppercase tracking-wider text-muted-foreground text-[10px]">
-              Mốc & Vùng:
-            </span>
-            {spec.bands.map((b, i) => {
-              const isBear = b.kind === "sell" || b.kind === "bear" || b.kind === "supply";
-              const isBull = b.kind === "buy" || b.kind === "bull" || b.kind === "demand";
-              return (
-                <span
-                  key={`bpill-${i}`}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono tabular-nums",
-                    isBear
-                      ? "border-bear/30 bg-bear/10 text-bear"
-                      : isBull
-                        ? "border-bull/30 bg-bull/10 text-bull"
-                        : "border-info/30 bg-info/10 text-info",
-                  )}
-                >
-                  <span>{b.label ?? "Zone"}</span>
-                  <span>
-                    {b.bottom.toFixed(dec)}–{b.top.toFixed(dec)}
-                  </span>
-                </span>
-              );
-            })}
-            {sortedLevels.map((l, i) => {
-              const isBear = l.kind === "sell" || l.kind === "sl" || l.kind === "resistance";
-              const isBull = l.kind === "buy" || l.kind === "tp" || l.kind === "support";
-              const delta = lastClose !== null ? l.price - lastClose : null;
-              return (
-                <span
-                  key={`lpill-${i}`}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono tabular-nums",
-                    isBear
-                      ? "border-bear/30 bg-bear/10 text-bear"
-                      : isBull
-                        ? "border-bull/30 bg-bull/10 text-bull"
-                        : "border-border/70 bg-muted/40 text-foreground",
-                  )}
-                >
-                  <span>{l.label ?? l.kind ?? "Level"}</span>
-                  <span className="font-semibold">{l.price.toFixed(dec)}</span>
-                  {delta !== null && (
-                    <span className="opacity-70">
-                      ({delta >= 0 ? "+" : ""}
-                      {delta.toFixed(dec >= 3 ? 3 : 1)})
-                    </span>
-                  )}
-                </span>
-              );
-            })}
           </div>
         </div>
       )}

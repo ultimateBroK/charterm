@@ -39,7 +39,6 @@ import {
   defineChart,
   ruleX,
   ruleY,
-  text,
   type ChartInteractionController,
   type ChartMark,
   type ChartMotionContext,
@@ -77,6 +76,7 @@ import {
   candlesOf,
   changeOf,
   labelledPeriods,
+  layoutAnnotationPills,
   ohlcOf,
   priceTicks,
   type Candle,
@@ -326,6 +326,121 @@ function createPriceBandMark(band: RegisteredBand) {
         ],
         focusAnchors: [],
       };
+    },
+  }));
+}
+
+/**
+ * Draws collision-resolved pill labels for horizontal ReferenceLines and
+ * vertical Markers in true pixel space so badges never overlap each other,
+ * clip outside the plot, or get sliced by dashed guide lines.
+ */
+function createAnnotationLabelsMark(
+  referenceLines: readonly RegisteredReferenceLine[],
+  markers: readonly RegisteredMarker[],
+  total: number
+) {
+  const refWithLabels = referenceLines.filter((l) => Number.isFinite(l.y) && Boolean(l.label?.trim()));
+  const markersWithLabels = markers.filter((m) => m.index >= 0 && m.index < total && Boolean(m.label?.trim()));
+
+  return createMark(() => ({
+    id: 'candlestick-annotation-labels',
+    channels: {
+      ...(markersWithLabels.length > 0
+        ? { x: { scale: 'x', values: markersWithLabels.map((m) => m.index) } }
+        : {}),
+      ...(refWithLabels.length > 0
+        ? { y: { scale: 'y', values: refWithLabels.map((l) => l.y) } }
+        : {}),
+    },
+    render: ({ scales, chart }) => {
+      const xScale = scales.x;
+      const yScale = scales.y;
+      const bandOffset = typeof xScale.bandwidth === 'number' ? xScale.bandwidth / 2 : 0;
+
+      const pills = layoutAnnotationPills({
+        chart,
+        fontSize: ANNOTATION_FONT_SIZE,
+        referenceLines: refWithLabels.map((line) => ({
+          id: line.id,
+          label: line.label ?? '',
+          color: line.stroke,
+          lineY: yScale.map(line.y),
+        })),
+        markers: markersWithLabels.map((marker) => ({
+          id: marker.id,
+          label: marker.label ?? '',
+          color: marker.stroke,
+          lineX: xScale.map(marker.index) + bandOffset,
+        })),
+      });
+
+      const markerLineXById = new Map(
+        markersWithLabels.map((marker) => [marker.id, xScale.map(marker.index) + bandOffset])
+      );
+
+      const nodes: SceneNode[] = pills.flatMap((pill) => {
+        const isMarker = pill.kind === 'marker';
+        const pillNodes: SceneNode[] = [];
+
+        // Subtle marker anchor dot on the dashed vertical line at the pill's lane height.
+        if (isMarker) {
+          const lineX = markerLineXById.get(pill.id);
+          if (typeof lineX === 'number') {
+            pillNodes.push({
+              kind: 'dot' as const,
+              key: `ann-dot-${pill.kind}-${pill.id}`,
+              x: lineX,
+              y: pill.y + pill.height / 2,
+              radius: 2.25,
+              ariaHidden: true,
+              style: {
+                fill: pill.color,
+                fillOpacity: 0.95,
+              },
+            });
+          }
+        }
+
+        pillNodes.push(
+          {
+            kind: 'rect' as const,
+            key: `ann-bg-${pill.kind}-${pill.id}`,
+            x: pill.x,
+            y: pill.y,
+            width: pill.width,
+            height: pill.height,
+            radius: 3.5,
+            ariaHidden: true,
+            style: {
+              fill: 'var(--card)',
+              fillOpacity: isMarker ? 0.94 : 0.9,
+              stroke: pill.color,
+              strokeOpacity: isMarker ? 0.55 : 0.35,
+              strokeWidth: isMarker ? 0.85 : 0.75,
+            },
+          },
+          {
+            kind: 'label' as const,
+            key: `ann-text-${pill.kind}-${pill.id}`,
+            x: pill.textX,
+            y: pill.textY,
+            text: pill.label,
+            anchor: 'middle',
+            baseline: 'middle',
+            fontSize: ANNOTATION_FONT_SIZE,
+            fontWeight: 600,
+            ariaHidden: true,
+            style: {
+              fill: pill.color,
+            },
+          }
+        );
+
+        return pillNodes;
+      });
+
+      return { nodes, focusAnchors: [] };
     },
   }));
 }
@@ -593,30 +708,11 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
               strokeOpacity: 0.85,
             })
           ),
-          ...(line.label && total > 0
-            ? [
-                decorative(
-                  text([line.label], {
-                    id: `candlestick-ref-label-${line.id}`,
-                    x: () => Math.max(0, total - 1),
-                    y: () => line.y,
-                    text: () => line.label ?? '',
-                    fill: line.stroke,
-                    fontSize: ANNOTATION_FONT_SIZE,
-                    fontWeight: 600,
-                    anchor: 'end',
-                    dx: -4,
-                    dy: -6,
-                  })
-                ),
-              ]
-            : []),
         ];
       });
 
       const markerMarks = markers.flatMap((marker) => {
         if (marker.index < 0 || marker.index >= total) return [];
-        const nearEnd = marker.index > total * 0.75;
         return [
           decorative(
             ruleX([marker.index], {
@@ -624,29 +720,19 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
               stroke: marker.stroke,
               strokeWidth: 1,
               strokeDasharray: marker.dashArray ?? '3 3',
-              strokeOpacity: 0.75,
+              strokeOpacity: 0.72,
             })
           ),
-          ...(marker.label
-            ? [
-                decorative(
-                  text([marker.label], {
-                    id: `candlestick-marker-label-${marker.id}`,
-                    x: () => marker.index,
-                    y: () => extent[1],
-                    text: () => marker.label ?? '',
-                    fill: marker.stroke,
-                    fontSize: ANNOTATION_FONT_SIZE,
-                    fontWeight: 600,
-                    anchor: nearEnd ? 'end' : 'start',
-                    dx: nearEnd ? -5 : 5,
-                    dy: 12,
-                  })
-                ),
-              ]
-            : []),
         ];
       });
+
+      const hasAnnotationLabels =
+        referenceLines.some((l) => Number.isFinite(l.y) && Boolean(l.label?.trim())) ||
+        markers.some((m) => m.index >= 0 && m.index < total && Boolean(m.label?.trim()));
+      const annotationLabelMarks =
+        hasAnnotationLabels && total > 0
+          ? [decorative(createAnnotationLabelsMark(referenceLines, markers, total))]
+          : [];
 
       const gap = candleWidth !== undefined ? 0 : candleGap;
       const x = {
@@ -688,7 +774,7 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
         marks:
           loading || !candlesSlot
             ? []
-            : [...bandMarks, wicks, bodies, ...referenceMarks, ...markerMarks],
+            : [...bandMarks, ...referenceMarks, ...markerMarks, wicks, bodies, ...annotationLabelMarks],
         scales: { x, y },
         ...(compact ? { guides: false as const, margin: 0 } : {}),
         ...(loading && yAxis ? { margin: { left: LOADING_GUTTER } } : {}),

@@ -12,6 +12,7 @@ import {
   CandlestickChart as PanelCandlestickChart,
   type CandlestickChartDatum,
 } from "@/components/panelui/candlestick-chart";
+import { formatCompactAxisLabel } from "@/components/panelui/candlestick-chart/candles";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { type CandleDatum } from "@/lib/forex/candle";
 import { useI18n } from "@/lib/i18n";
@@ -145,6 +146,11 @@ export const CandlestickChart = memo(function CandlestickChart({
   const formatPrice = useCallback((value: number) => formatTick(value, decimals), [decimals]);
   const formatTooltipPrice = useCallback((value: number) => formatTick(value, decimals), [decimals]);
   const formatTooltipX = useCallback((datum: CandlestickChartDatum) => String(datum.t ?? ""), []);
+  const allXLabels = useMemo(() => displayData.map((d) => String(d.t ?? "")), [displayData]);
+  const formatXAxis = useCallback(
+    (datum: CandlestickChartDatum) => formatCompactAxisLabel(String(datum.t ?? ""), allXLabels),
+    [allXLabels],
+  );
 
   const plot = (
     <PanelCandlestickChart
@@ -238,7 +244,7 @@ export const CandlestickChart = memo(function CandlestickChart({
         />
       ))}
 
-      <PanelCandlestickChart.XAxis />
+      <PanelCandlestickChart.XAxis format={formatXAxis} />
       <PanelCandlestickChart.YAxis ticks={4} format={formatPrice} />
       <PanelCandlestickChart.Tooltip
         formatValue={formatTooltipPrice}
