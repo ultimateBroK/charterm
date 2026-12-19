@@ -453,19 +453,19 @@ export function ArticlePillarCard({
       data-toc-badge={`T${pillarNumber}`}
       data-toc-kind="pillar"
       data-reading-block=""
-      className={cn("scroll-mt-24 overflow-hidden", className)}
+      className={cn("scroll-mt-24 h-full overflow-hidden", className)}
     >
       <Card.Header className="pb-2.5 border-b border-border-subtle">
         <div className="space-y-1.5">
-          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase">
+          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase tracking-[0.04em]">
             {badgeText}
           </Badge>
-          <Card.Title as="h3" className="font-serif text-[1.12em] sm:text-[1.18em] font-semibold tracking-[-0.014em] leading-snug">
+          <Card.Title as="h3" className="font-serif text-[1.14em] sm:text-[1.22em] font-semibold tabular-nums tracking-[-0.014em] leading-snug">
             {title}
           </Card.Title>
         </div>
       </Card.Header>
-      <Card.Content className="pt-2.5 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
+      <Card.Content className="pt-3 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
         {children}
       </Card.Content>
     </Card>

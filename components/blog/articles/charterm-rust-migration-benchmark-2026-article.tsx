@@ -29,7 +29,6 @@ import { RustMigrationComputeSpeedupChart } from "../diagrams/charts/rust-migrat
 import { RustMigrationServerFootprintChart } from "../diagrams/charts/rust-migration-server-footprint-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Table } from "@/components/panelui/table";
 
 const SECTIONS: BlogSectionItem[] = [
@@ -341,11 +340,11 @@ export function ChartermRustMigrationBenchmark2026Article() {
         author="Charterm Engineering"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-6">
         <ArticlePillarCard pillarNumber={1} kicker="SMC Scan 500 nến" title="1.580× nhanh hơn" badgeColor="emerald">
           Python Pixi mất <strong>357,1 ms</strong> vì phải nạp interpreter và pandas; <code>charterm_core</code> FFI xử lý trong <strong>0,226 ms</strong>.
         </ArticlePillarCard>
-        <ArticlePillarCard pillarNumber={2} kicker="Phát HTML /" title="570× nhanh hơn" badgeColor="emerald">
+        <ArticlePillarCard pillarNumber={2} kicker="Phát HTML (GET /)" title="570× nhanh hơn" badgeColor="emerald">
           Bun SSR render mất <strong>99,164 ms</strong> (p50); <code>charterm_server</code> phát static SPA + gzip LRU trong <strong>0,174 ms</strong>.
         </ArticlePillarCard>
         <ArticlePillarCard pillarNumber={3} kicker="Bias Audit 500 lệnh" title="66,4× nhanh hơn" badgeColor="blue">
@@ -419,25 +418,36 @@ export function ChartermRustMigrationBenchmark2026Article() {
             <code>charterm_server</code> thay thế đồng thời cả <code>scripts/prod-server.ts</code> lẫn toàn bộ 47 API routes trong <code>app/api/**</code>. Engine AI tại <code>crates/charterm_server/src/ai/</code> giữ nguyên byte-0 DeepSeek KV prompt cache, <code>reasoning_content</code>, incremental markdown unwrapper, vòng lặp gọi tool tối đa 8 bước (<code>MAX_TOOL_STEPS = 8</code>), và phát chuẩn stream SSE của AI SDK v7 cho <code>@assistant-ui/react-ai-sdk</code>. Toàn bộ truy vấn <code>rusqlite</code> chạy trong <code>tokio::task::spawn_blocking</code> để không bao giờ block event loop hay giữ mutex qua điểm <code>.await</code>.
           </ArticleParagraph>
 
-          <div className="mt-4">
-            <Table>
+          <div
+            data-slot="table-flush"
+            className="mt-4 -mx-3.5 -mb-3.5 sm:-mx-5 sm:-mb-5 border-t border-border-subtle"
+          >
+            <Table framed>
               <Table.Header>
                 <Table.Row>
-                  <Table.Head>Crate</Table.Head>
+                  <Table.Head className="w-[1%] whitespace-nowrap">Crate</Table.Head>
                   <Table.Head>Vai trò trong kiến trúc Rust</Table.Head>
                   <Table.Head>Thay thế trực tiếp</Table.Head>
-                  <Table.Head className="text-right">Dung lượng release</Table.Head>
+                  <Table.Head align="end" className="w-[1%] whitespace-nowrap">
+                    Dung lượng
+                  </Table.Head>
                 </Table.Row>
               </Table.Header>
               <Table.Body>
                 {CRATE_SUMMARY_ROWS.map((row) => (
                   <Table.Row key={row.crateName}>
-                    <Table.Cell className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    <Table.Cell className="whitespace-nowrap font-mono text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">
                       {row.crateName}
                     </Table.Cell>
-                    <Table.Cell>{row.role}</Table.Cell>
-                    <Table.Cell className="font-mono text-xs text-muted-foreground">{row.replaces}</Table.Cell>
-                    <Table.Cell className="text-right font-mono tabular-nums">{row.size}</Table.Cell>
+                    <Table.Cell className="text-[13px] leading-snug text-foreground/90">
+                      {row.role}
+                    </Table.Cell>
+                    <Table.Cell className="font-mono text-[12px] leading-snug text-muted-foreground">
+                      {row.replaces}
+                    </Table.Cell>
+                    <Table.Cell align="end" className="whitespace-nowrap font-mono text-[13px] tabular-nums text-foreground/90">
+                      {row.size}
+                    </Table.Cell>
                   </Table.Row>
                 ))}
               </Table.Body>
@@ -496,79 +506,97 @@ export function ChartermRustMigrationBenchmark2026Article() {
         subtitle="Lọc theo lớp FFI, CLI/AI hoặc HTTP Server để xem chi tiết từng phép đo"
         icon={CpuIcon}
       >
-        <ArticleCard>
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <ButtonGroup>
-              <Button
-                variant={catFilter === "all" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCatFilter("all")}
-              >
-                Tất cả ({BENCHMARK_ROWS.length})
-              </Button>
-              <Button
-                variant={catFilter === "ffi" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCatFilter("ffi")}
-              >
-                Compute FFI ({BENCHMARK_ROWS.filter((r) => r.cat === "ffi").length})
-              </Button>
-              <Button
-                variant={catFilter === "cli" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCatFilter("cli")}
-              >
-                CLI &amp; AI ({BENCHMARK_ROWS.filter((r) => r.cat === "cli").length})
-              </Button>
-              <Button
-                variant={catFilter === "server" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCatFilter("server")}
-              >
-                Server &amp; HTTP ({BENCHMARK_ROWS.filter((r) => r.cat === "server").length})
-              </Button>
-            </ButtonGroup>
+        <ArticleCard className="p-0 sm:p-0 space-y-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-border-subtle">
+            <div role="group" aria-label="Lọc phép đo theo phân hệ" className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: "Tất cả", count: BENCHMARK_ROWS.length },
+                  { id: "ffi", label: "Compute FFI", count: BENCHMARK_ROWS.filter((r) => r.cat === "ffi").length },
+                  { id: "cli", label: "CLI & AI", count: BENCHMARK_ROWS.filter((r) => r.cat === "cli").length },
+                  { id: "server", label: "Server & HTTP", count: BENCHMARK_ROWS.filter((r) => r.cat === "server").length },
+                ] as const
+              ).map((tab) => {
+                const active = catFilter === tab.id;
+                return (
+                  <Button
+                    key={tab.id}
+                    variant="outline"
+                    size="sm"
+                    shape="pill"
+                    data-blog-pill=""
+                    aria-pressed={active}
+                    onClick={() => setCatFilter(tab.id)}
+                    className="gap-1.5 px-3 text-[12.5px] font-medium text-muted-foreground"
+                  >
+                    <span>{tab.label}</span>
+                    <span className="font-mono text-[11px] tabular-nums opacity-75">({tab.count})</span>
+                  </Button>
+                );
+              })}
+            </div>
 
-            <Badge variant="outline" className="font-mono">
-              Đang hiển thị {filteredRows.length} phép đo thực nghiệm
-            </Badge>
+            <span className="font-mono text-[12px] tabular-nums text-muted-foreground shrink-0">
+              Hiển thị {filteredRows.length}/{BENCHMARK_ROWS.length} phép đo
+            </span>
           </div>
 
-          <Table>
-            <Table.Header>
-              <Table.Row>
-                <Table.Head>Phân hệ</Table.Head>
-                <Table.Head>Tác vụ &amp; Phương pháp đo</Table.Head>
-                <Table.Head className="text-right">Trước (TS/Py/Bun)</Table.Head>
-                <Table.Head className="text-right">Sau (Rust)</Table.Head>
-                <Table.Head className="text-right">Tăng tốc</Table.Head>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {filteredRows.map((row) => (
-                <Table.Row key={row.id}>
-                  <Table.Cell className="whitespace-nowrap">
-                    <Badge variant="outline" className="font-mono text-[11px]">
-                      {row.catLabel}
-                    </Badge>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <div className="font-medium text-foreground">{row.workload}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{row.method}</div>
-                  </Table.Cell>
-                  <Table.Cell className="text-right font-mono tabular-nums text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                    {row.beforeText}
-                  </Table.Cell>
-                  <Table.Cell className="text-right font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                    {row.afterText}
-                  </Table.Cell>
-                  <Table.Cell className="text-right font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                    {row.speedup}
-                  </Table.Cell>
+          <div data-slot="table-flush">
+            <Table framed>
+              <Table.Header>
+                <Table.Row>
+                  <Table.Head className="w-[1%] whitespace-nowrap">Phân hệ</Table.Head>
+                  <Table.Head>Tác vụ &amp; Phương pháp đo</Table.Head>
+                  <Table.Head align="end" className="w-[1%] whitespace-nowrap">
+                    Trước
+                  </Table.Head>
+                  <Table.Head align="end" className="w-[1%] whitespace-nowrap">
+                    Sau (Rust)
+                  </Table.Head>
+                  <Table.Head align="end" className="w-[1%] whitespace-nowrap">
+                    Tăng tốc
+                  </Table.Head>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
+              </Table.Header>
+              <Table.Body>
+                {filteredRows.map((row) => (
+                  <Table.Row key={row.id}>
+                    <Table.Cell className="whitespace-nowrap">
+                      <Badge variant="outline" className="font-mono text-[11px] whitespace-nowrap">
+                        {row.catLabel}
+                      </Badge>
+                    </Table.Cell>
+                    <Table.Cell className="min-w-0">
+                      <div className="text-[13.5px] font-medium leading-snug text-foreground">
+                        {row.workload}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11.5px] leading-snug text-muted-foreground">
+                        {row.method}
+                      </div>
+                    </Table.Cell>
+                    <Table.Cell
+                      align="end"
+                      className="font-mono text-[13px] tabular-nums text-amber-600 dark:text-amber-400 whitespace-nowrap"
+                    >
+                      {row.beforeText}
+                    </Table.Cell>
+                    <Table.Cell
+                      align="end"
+                      className="font-mono text-[13px] tabular-nums font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
+                    >
+                      {row.afterText}
+                    </Table.Cell>
+                    <Table.Cell
+                      align="end"
+                      className="font-mono text-[13px] tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
+                    >
+                      {row.speedup}
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+          </div>
         </ArticleCard>
       </ArticleSection>
 
