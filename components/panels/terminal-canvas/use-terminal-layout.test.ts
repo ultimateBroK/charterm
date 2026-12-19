@@ -48,5 +48,8 @@ describe("single-order dock default height parity", () => {
     );
     expect(dockSrc).toContain('activeTab !== "positions" || positions.length === 0');
     expect(dockSrc).toContain("overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto");
+    expect(dockSrc).toContain("lastDeckHeightByCountRef");
+    expect(dockSrc).toContain("resolveDefaultSingleOrderDockPx(isPhone)");
+    expect(dockSrc).toContain("Math.max(tableTotalH, cachedDeckH)");
   });
 });

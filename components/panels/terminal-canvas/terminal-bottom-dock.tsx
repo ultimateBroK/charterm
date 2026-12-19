@@ -66,11 +66,13 @@ import { cn } from "@/lib/utils";
 import { IconMorph } from "@/components/ui/icon-morph";
 import { DockViewTransition } from "./dock-view-transition";
 import {
+  isPhoneLayoutViewport,
   PHONE_CHROME_H,
   PHONE_CHROME_H_SM,
   PHONE_CHROME_MIN0,
   PHONE_CHROME_SIZE_SM,
 } from "@/lib/desk/chart-viewport";
+import { resolveDefaultSingleOrderDockPx } from "./use-terminal-layout";
 
 const HistoryTradesTable = lazy(() =>
   import("@/components/mt5/history-trades-table").then((m) => ({
@@ -189,6 +191,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const dockHeaderRef = useRef<HTMLDivElement>(null);
   const dockBodyRef = useRef<HTMLDivElement>(null);
+  const lastDeckHeightByCountRef = useRef<Map<string, number>>(new Map());
   const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
   const showDesktopSearch = desktopSearchOpen || searchTerm.trim().length > 0;
   const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 220 });
@@ -234,6 +237,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       if (!headerEl || !bodyEl) return;
 
       const headerH = headerEl.getBoundingClientRect().height;
+      const isPhone =
+        typeof window !== "undefined" &&
+        isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+      const bucketKey = `${isPhone ? "phone" : "desk"}:${positions.length}`;
       const measureEl = bodyEl.querySelector<HTMLElement>('[data-dock-measure="true"]');
       let innerH = 0;
       if (measureEl) {
@@ -241,15 +248,25 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         const cs = parent && typeof window !== "undefined" ? window.getComputedStyle(parent) : null;
         const padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
         innerH = measureEl.getBoundingClientRect().height + padY;
-      } else {
-        const tableEl = bodyEl.querySelector<HTMLElement>("table");
-        if (tableEl) {
-          innerH = tableEl.getBoundingClientRect().height + 2;
+        if (innerH > 0) {
+          const deckTotalH = Math.ceil(headerH + innerH + 8);
+          lastDeckHeightByCountRef.current.set(bucketKey, deckTotalH);
+          onLockedContentHeightChange(deckTotalH);
         }
+        return;
       }
 
-      if (innerH > 0) {
-        onLockedContentHeightChange(Math.ceil(headerH + innerH + 8));
+      const tableEl = bodyEl.querySelector<HTMLElement>("table");
+      if (tableEl) {
+        innerH = tableEl.getBoundingClientRect().height + 2;
+      }
+      const cachedDeckH =
+        lastDeckHeightByCountRef.current.get(bucketKey) ??
+        resolveDefaultSingleOrderDockPx(isPhone);
+      const tableTotalH = innerH > 0 ? Math.ceil(headerH + innerH + 8) : 0;
+      const targetH = Math.max(tableTotalH, cachedDeckH);
+      if (targetH > 0) {
+        onLockedContentHeightChange(targetH);
       }
     };
 
