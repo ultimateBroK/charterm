@@ -525,12 +525,14 @@ export function AuroraChartOverlays({
         if (!showScaleReset && !hasLegend) return null;
 
         const hasMarksRail = marks.length > 0;
-        const floatBottomCls = hasMarksRail ? "bottom-[54px]" : "bottom-[28px]";
+        const floatBottomCls = hasMarksRail
+          ? "bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]"
+          : "bottom-[calc(var(--aurora-time-scale-height,22px)+4px)]";
         const dynamicChipBottomCls =
           enableDrawingTools && drawingToolbarOpen
             ? hasMarksRail
-              ? "bottom-[80px] sm:bottom-[54px]"
-              : "bottom-[80px] sm:bottom-[28px]"
+              ? "bottom-[80px] sm:bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]"
+              : "bottom-[80px] sm:bottom-[calc(var(--aurora-time-scale-height,22px)+4px)]"
             : floatBottomCls;
         const hasDynamicChip =
           Boolean(effectivePriceScale.invertScale) || isManualYScale || isAwayFromLive;
@@ -540,9 +542,9 @@ export function AuroraChartOverlays({
             {hasLegend ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute left-2 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-xl px-2.5 py-1 font-mono text-micro leading-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
+                  "pointer-events-none absolute left-1.5 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-xl px-2.5 py-1 font-mono text-micro leading-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",
                   FROSTED_COCKPIT_ISLAND,
-                  enableDrawingTools && drawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-12.5rem)]",
+                  enableDrawingTools && drawingToolbarOpen && "sm:left-[50px] sm:max-w-[calc(100%-12.5rem)]",
                   floatBottomCls,
                 )}
                 style={{ color: theme.textMuted }}
@@ -584,7 +586,7 @@ export function AuroraChartOverlays({
                 {hasDynamicChip ? (
                   <div
                     className={cn(
-                      "absolute right-[calc(var(--aurora-price-scale-width,66px)+8px)] z-[7] inline-flex items-center gap-0.5 rounded-xl px-1.5 py-0.5 font-mono text-micro leading-none",
+                      "absolute right-[calc(var(--aurora-price-scale-width,64px)+4px)] z-[7] inline-flex items-center gap-0.5 rounded-xl px-1.5 py-0.5 font-mono text-micro leading-none",
                       FROSTED_COCKPIT_ISLAND,
                       dynamicChipBottomCls,
                     )}

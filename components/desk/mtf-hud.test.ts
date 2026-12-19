@@ -153,13 +153,21 @@ describe("MTF HUD Helpers", () => {
       assert.ok(cls.length > 0);
     }
     assert.equal(isMtfHudPosition("invalid"), false);
-    assert.ok(getMtfHudPositionClasses("bottom-right").includes("bottom-[54px]"));
-    assert.ok(getMtfHudPositionClasses("bottom-right").includes("right-[74px]"));
+    assert.ok(
+      getMtfHudPositionClasses("bottom-right").includes(
+        "bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]",
+      ),
+    );
+    assert.ok(
+      getMtfHudPositionClasses("bottom-right").includes(
+        "right-[calc(var(--aurora-price-scale-width,64px)+4px)]",
+      ),
+    );
     assert.ok(getMtfHudPositionClasses("bottom-center").includes("-translate-x-1/2"));
     assert.ok(getMtfHudPositionClasses("top-center").includes("-translate-x-1/2"));
     assert.ok(
       getMtfHudPositionClasses("top-left", { leftOffset: true }).includes(
-        "top-[calc(var(--desk-chart-top-inset,0px)+3.75rem)]",
+        "top-[calc(var(--desk-chart-top-inset,0px)+3.25rem)]",
       ),
     );
   });

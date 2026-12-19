@@ -8,14 +8,14 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const MOBILE_HUD_BREAKPOINT_PX = 640;
-const TOP_BASE_PX = 36; // matches top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)]
-const BOTTOM_HUD_BASE_PX = 54;
+const TOP_BASE_PX = 30; // matches top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)]
+const BOTTOM_HUD_BASE_PX = 46; // matches bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]
 const BOTTOM_DRAWING_BAR_BASE_PX = 80;
 const BOTTOM_POS_HUD_BASE_PX = 32; // matches bottom-8
 const HORIZONTAL_GAP_PX = 8;
 const VERTICAL_GAP_PX = 6;
 const PRICE_AXIS_RIGHT_PX = 56;
-const LEFT_EDGE_PX = 8;
+const LEFT_EDGE_PX = 6;
 
 export interface MobileHudElementMeasure {
   position: HudPosition;

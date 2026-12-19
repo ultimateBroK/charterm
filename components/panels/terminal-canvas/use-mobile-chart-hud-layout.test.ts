@@ -67,7 +67,7 @@ describe("computeMobileChartHudOffsets", () => {
       replayToolbar: null,
       drawingToolbarOpen: false,
     });
-    expect(out.mtfTopPx).toBe(188);
+    expect(out.mtfTopPx).toBe(182);
   });
 
   it("pushes top-left MTF HUD below collapsed legend even when narrow", () => {
@@ -80,7 +80,7 @@ describe("computeMobileChartHudOffsets", () => {
       replayToolbar: null,
       drawingToolbarOpen: false,
     });
-    expect(out.mtfTopPx).toBe(70);
+    expect(out.mtfTopPx).toBe(64);
   });
 
   it("stacks TrendSignalsHud above bottom PositionHud and ReplayToolbar on mobile", () => {

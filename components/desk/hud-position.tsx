@@ -67,33 +67,37 @@ export function getHudPositionClasses(
     bottomOffset = false,
   } = opts;
   const leftInsetCls = drawingRailOffset
-    ? "left-2.5 sm:left-[56px] transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-    : "left-2.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
-  const bottomCls = bottomOffset ? "bottom-[80px] sm:bottom-[54px]" : "bottom-[54px]";
+    ? "left-1.5 sm:left-[50px] transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+    : "left-1.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+  const rightInsetCls = "right-[calc(var(--aurora-price-scale-width,64px)+4px)]";
+  const bottomCls = bottomOffset
+    ? "bottom-[80px] sm:bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]"
+    : "bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]";
   switch (pos) {
     case "top-left":
       return cn(
         leftInsetCls,
         "right-auto bottom-auto",
         leftOffset
-          ? "top-[calc(var(--desk-chart-top-inset,0px)+3.75rem)] @[1160px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+2rem)]"
-          : "top-[calc(var(--desk-chart-top-inset,0px)+2rem)]",
+          ? "top-[calc(var(--desk-chart-top-inset,0px)+3.25rem)] @[1160px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)]"
+          : "top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)]",
       );
     case "top-center":
-      return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.625rem)]";
+      return "left-1/2 -translate-x-1/2 right-auto bottom-auto top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.125rem)]";
     case "top-right":
       return cn(
-        "left-auto right-[56px] sm:right-[64px] md:right-[74px] bottom-auto",
+        "left-auto bottom-auto",
+        rightInsetCls,
         topOffset
-          ? "top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.75rem)]"
-          : "top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.625rem)]",
+          ? "top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)]"
+          : "top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.125rem)]",
       );
     case "bottom-left":
       return cn(leftInsetCls, "right-auto top-auto", bottomCls);
     case "bottom-center":
       return cn("left-1/2 -translate-x-1/2 right-auto top-auto", bottomCls);
     case "bottom-right":
-      return cn("left-auto right-[56px] sm:right-[64px] md:right-[74px] top-auto", bottomCls);
+      return cn("left-auto top-auto", rightInsetCls, bottomCls);
   }
 }
 
