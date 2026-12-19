@@ -103,7 +103,7 @@ export function ChartMarketStatusBadge({
             variant={surface === "island" ? "ghost" : "outline"}
             size="xs"
             className={cn(
-              `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums touch-manipulation`,
+              `gap-1.5 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums whitespace-nowrap touch-manipulation`,
               surface === "island"
                 ? effectiveStatus === "open"
                   ? "border border-transparent bg-transparent text-bull hover:not-disabled:bg-bull/12 hover:not-disabled:text-bull"
@@ -143,12 +143,12 @@ export function ChartMarketStatusBadge({
             {effectiveStatus === "open" ? (
               <>
                 <span className="size-1.5 rounded-full bg-bull shrink-0 shadow-[0_0_8px_var(--bull)]" />
-                <span className="hidden min-[440px]:inline">{isVi ? "MỞ" : "OPEN"}</span>
+                <span className="hidden min-[380px]:inline">{isVi ? "MỞ" : "OPEN"}</span>
               </>
             ) : effectiveStatus === "holiday_early_close" ? (
               <>
                 <CalendarIcon className="size-3 text-warn shrink-0" />
-                <span className="hidden min-[440px]:inline">
+                <span className="hidden min-[380px]:inline">
                   {isHolidayLiveOverride
                     ? (isVi ? "LỄ·MỞ" : "HOL·LIVE")
                     : (isVi ? "LỄ" : "EARLY")}
@@ -157,22 +157,22 @@ export function ChartMarketStatusBadge({
             ) : effectiveStatus === "weekend_closed" ? (
               <>
                 <MoonIcon className="size-3 text-bear shrink-0" />
-                <span className="hidden min-[440px]:inline">{isVi ? "ĐÓNG" : "CLOSED"}</span>
+                <span className="hidden min-[380px]:inline">{isVi ? "ĐÓNG" : "CLOSED"}</span>
               </>
             ) : effectiveStatus === "daily_break" ? (
               <>
                 <ClockIcon className="size-3 text-warn shrink-0" />
-                <span className="hidden min-[440px]:inline">{isVi ? "NGHỈ" : "BREAK"}</span>
+                <span className="hidden min-[380px]:inline">{isVi ? "NGHỈ" : "BREAK"}</span>
               </>
             ) : effectiveStatus === "holiday_closed" ? (
               <>
                 <CalendarIcon className="size-3 text-info shrink-0" />
-                <span className="hidden min-[440px]:inline">{isVi ? "NGHỈ LỄ" : "HOLIDAY"}</span>
+                <span className="hidden min-[380px]:inline">{isVi ? "NGHỈ LỄ" : "HOLIDAY"}</span>
               </>
             ) : (
               <>
                 <ClockIcon className="size-3 text-muted-foreground shrink-0" />
-                <span className="hidden min-[440px]:inline">{isVi ? "NGOÀI GIỜ" : "OFF"}</span>
+                <span className="hidden min-[380px]:inline">{isVi ? "NGOÀI GIỜ" : "OFF"}</span>
               </>
             )}
           </Button>

@@ -1,0 +1,35 @@
+import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const terminalCanvasSrc = readFileSync(
+  resolve(process.cwd(), "components/panels/terminal-canvas.tsx"),
+  "utf8",
+);
+const statusBadgeSrc = readFileSync(
+  resolve(process.cwd(), "components/charts/chart-market-status-badge.tsx"),
+  "utf8",
+);
+
+describe("terminal market status deduplication & mobile timeframe strip", () => {
+  it("keeps ChartMarketStatusBadge as the single Closed status control (no duplicate Closed badges)", () => {
+    expect(terminalCanvasSrc).toContain("<ChartMarketStatusBadge");
+    expect(terminalCanvasSrc).not.toContain('<span>{isVi ? "Đóng cửa" : "Closed"}</span>');
+    expect(terminalCanvasSrc).not.toContain('<span>{isVi ? "Đóng" : "Closed"}</span>');
+  });
+
+  it("shows concise CLOSED/ĐÓNG label on ChartMarketStatusBadge starting at 380px phones", () => {
+    expect(statusBadgeSrc).toContain("min-[380px]:inline");
+    expect(statusBadgeSrc).not.toContain('hidden min-[440px]:inline">{isVi ? "ĐÓNG" : "CLOSED"}');
+  });
+
+  it("keeps the mobile timeframe bar wrapper free of border-dissolving mask styles and uses frosted glass", () => {
+    expect(terminalCanvasSrc).toContain("pr-1");
+    expect(terminalCanvasSrc).not.toContain("[mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)]");
+    const timeframeSrc = readFileSync(
+      resolve(process.cwd(), "components/desk/timeframe-bar.tsx"),
+      "utf8",
+    );
+    expect(timeframeSrc).toContain("FROSTED_COCKPIT_ISLAND");
+  });
+});

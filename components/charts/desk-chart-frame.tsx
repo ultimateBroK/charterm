@@ -188,7 +188,7 @@ export function DeskChartFrame({
         className={cn(
           "@container/toolbar",
           seamlessHeader
-            ? "pointer-events-none absolute left-0 right-[var(--aurora-price-scale-width,0px)] top-0 z-[28] bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/72 via-[var(--chart-surface-bg,var(--background))]/24 to-transparent"
+            ? "pointer-events-none absolute left-0 right-0 top-0 z-[28] bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/82 via-[var(--chart-surface-bg,var(--background))]/36 to-transparent"
             : cn(
                 "shrink-0",
                 isFlush && "border-b border-border/65 bg-card/55 dark:bg-black/60 backdrop-blur-md",

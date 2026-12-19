@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H, PHONE_CHROME_H_SM, PHONE_CHROME_PAD, PHONE_CHROME_SIZE_SM } from "@/lib/desk/chart-viewport";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -247,10 +248,10 @@ function TimeframeBarImpl({
         <ButtonGroup
           aria-label={isVi ? "Khung thời gian" : "Timeframes"}
           className={cn(
-            `h-7 items-center rounded-lg p-0.5 gap-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-md [&>*+*]:before:inset-y-1.5 shrink-0`,
+            `h-7 items-center rounded-xl p-0.5 gap-0.5 [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0.5 pointer-coarse:h-11 pointer-coarse:[&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-1 ${PHONE_CHROME_H} ${PHONE_CHROME_PAD} [&>*]:rounded-lg [&>*+*]:before:inset-y-1.5 shrink-0`,
             surface === "island"
               ? "border-transparent bg-transparent dark:bg-transparent shadow-none [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:border-transparent [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:bg-transparent [&:not(:has(>[data-slot=button-group-separator],>[data-slot=button-group]))]:p-0"
-              : "border border-border/75 bg-background/60 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]",
+              : FROSTED_COCKPIT_ISLAND,
           )}
         >
           {/* Pinned and unpinned visible buttons sorted chronologically */}

@@ -59,14 +59,12 @@ import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } fr
 import {
   HistoryIcon,
   SlidersHorizontalIcon,
-  MoonIcon,
   ShieldAlertIcon,
   XIcon,
 } from "lucide-react";
 import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { Toolbar } from "@/components/panelui/toolbar";
@@ -158,9 +156,22 @@ export function TerminalCanvas({
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
   const [chartHeaderInsetPx, setChartHeaderInsetPx] = useState(44);
+  const [isCompactMobileChart, setIsCompactMobileChart] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsCompactMobileChart(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const seamlessPriceScale = useMemo(
-    () => ({ topInsetPx: chartHeaderInsetPx }),
-    [chartHeaderInsetPx],
+    () => ({
+      topInsetPx: chartHeaderInsetPx,
+      bottomInsetPx: isCompactMobileChart && chartDrawingToolbarOpen ? 50 : 0,
+      borderVisible: false,
+    }),
+    [chartHeaderInsetPx, isCompactMobileChart, chartDrawingToolbarOpen],
   );
   const [chartActiveDrawingTool, setChartActiveDrawingTool] = useState<ChartDrawingTool>("cursor");
   const [chartDrawingCount, setChartDrawingCount] = useState(0);
@@ -469,7 +480,6 @@ export function TerminalCanvas({
     isLiveConnected,
     effectiveMarketSource,
     isMarketClosed,
-    marketClosedReason,
     isHolidayLiveOverride,
     isLiveFeedActive,
     handleLoadOlderCandles,
@@ -1112,17 +1122,6 @@ export function TerminalCanvas({
                         </Button>
                       </div>
                     </div>
-                    {isMarketClosed ? (
-                      <Badge
-                        variant="destructive"
-                        size="sm"
-                        className={`hidden @[700px]/toolbar:inline-flex h-8 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2.5 gap-1 rounded-xl font-mono font-semibold shrink-0 backdrop-blur-md`}
-                        title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
-                      >
-                        <MoonIcon className="size-3 shrink-0" />
-                        <span>{isVi ? "Đóng cửa" : "Closed"}</span>
-                      </Badge>
-                    ) : null}
                   </>
                 }
                 overflowSlot={
@@ -1177,26 +1176,13 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div className="@[860px]/toolbar:hidden flex items-center justify-between gap-2 px-2 py-0.5 border-t border-border-subtle">
-                      <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none">
+                    <div className="@[860px]/toolbar:hidden flex items-center gap-2 px-2 pb-1">
+                      <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none pr-1">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
                         />
                       </div>
-                      {isMarketClosed ? (
-                        <div className="@[700px]/toolbar:hidden shrink-0">
-                          <Badge
-                            variant="destructive"
-                            size="sm"
-                            className={`h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 gap-1 font-mono font-semibold`}
-                            title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
-                          >
-                            <MoonIcon className="size-3 shrink-0" />
-                            <span>{isVi ? "Đóng" : "Closed"}</span>
-                          </Badge>
-                        </div>
-                      ) : null}
                     </div>
 
                     {hasChartAlertBanner && (
