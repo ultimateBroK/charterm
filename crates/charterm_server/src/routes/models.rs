@@ -216,13 +216,23 @@ mod tests {
     #[tokio::test]
     async fn test_models_route_curated_and_validation() {
         let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
-        let state = Arc::new(AppState::for_test(
+        let mut state = AppState::for_test(
             MainDb::open_in_memory(&drizzle_dir).unwrap(),
             CandleDb::open_in_memory().unwrap(),
             std::env::temp_dir(),
             std::env::temp_dir(),
             std::env::temp_dir(),
-        ));
+        );
+        // Exercise the curated fallback without consulting the host's Google configuration.
+        let mock = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        state.ai_base_url_override = Some(format!("http://{}", mock.local_addr().unwrap()));
+        tokio::spawn(async move {
+            let app = axum::Router::new().route("/models", axum::routing::get(|| async {
+                axum::Json(serde_json::json!({"data": []}))
+            }));
+            axum::serve(mock, app).await.unwrap();
+        });
+        let state = Arc::new(state);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move {
@@ -247,6 +257,7 @@ mod tests {
 
         let gg: serde_json::Value = client
             .get(format!("{}/api/models?provider=google", base))
+            .header("x-provider-key", "test-only")
             .send()
             .await
             .unwrap()
