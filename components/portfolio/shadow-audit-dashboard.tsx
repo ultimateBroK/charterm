@@ -123,6 +123,7 @@ export function ShadowAuditDashboard({
     }
   }, [shared, fetchStandaloneData]);
 
+  const isProprActive = shared?.activeProvider === "propr";
   const liveHistory = shared
     ? shared.isLiveConnected
       ? shared.history
@@ -493,7 +494,7 @@ export function ShadowAuditDashboard({
     const lines: string[] = [
       `# Behavioral Bias & Shadow Audit Report`,
       `Date: ${new Date().toISOString()}`,
-      `Dataset: ${isDemo ? "HKUDS Vibe-Trading Demo Fixture" : "MT5 Live & Journal"}`,
+      `Dataset: ${isDemo ? "HKUDS Vibe-Trading Demo Fixture" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
       ``,
       `## Summary`,
       `- Delta-PnL: ${formatSignedUsd(report.summary.deltaTotalPnl)}`,
@@ -542,7 +543,13 @@ export function ShadowAuditDashboard({
               }}
               className="h-7 px-2.5 text-micro font-medium"
             >
-              {isVi ? "MT5 thực tế" : "Live MT5"}
+              {isProprActive
+                ? isVi
+                  ? "Propr thực tế"
+                  : "Live Propr"
+                : isVi
+                  ? "MT5 thực tế"
+                  : "Live MT5"}
             </Button>
             <Button
               type="button"
@@ -750,6 +757,7 @@ export function ShadowAuditDashboard({
           onToggleShowAllRows={() => setShowAllRows((v) => !v)}
           isDemo={isDemo}
           hasTrades={trades.length > 0}
+          isPropr={isProprActive}
           isVi={isVi}
           onSelectTrade={handleRowClick}
           onSwitchToDemo={() => {

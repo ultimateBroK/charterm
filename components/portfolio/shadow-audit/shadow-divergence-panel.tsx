@@ -39,6 +39,7 @@ export interface ShadowDivergencePanelProps {
   onToggleShowAllRows: () => void;
   isDemo: boolean;
   hasTrades: boolean;
+  isPropr?: boolean;
   isVi: boolean;
   onSelectTrade: (ticket: number) => void;
   onSwitchToDemo: () => void;
@@ -62,6 +63,7 @@ export function ShadowDivergencePanel({
   onToggleShowAllRows,
   isDemo,
   hasTrades,
+  isPropr = false,
   isVi,
   onSelectTrade,
   onSwitchToDemo,
@@ -158,9 +160,13 @@ export function ShadowDivergencePanel({
             {!isDemo && !hasTrades ? (
               <>
                 <p>
-                  {isVi
-                    ? "Tài khoản MT5 hiện chưa có lịch sử lệnh đóng để đối soát."
-                    : "Live MT5 account currently has no closed trade history to audit."}
+                  {isPropr
+                    ? isVi
+                      ? "Tài khoản Propr hiện chưa có lịch sử lệnh đóng để đối soát."
+                      : "Live Propr account currently has no closed trade history to audit."
+                    : isVi
+                      ? "Tài khoản MT5 hiện chưa có lịch sử lệnh đóng để đối soát."
+                      : "Live MT5 account currently has no closed trade history to audit."}
                 </p>
                 <Button
                   type="button"
