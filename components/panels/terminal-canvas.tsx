@@ -1324,7 +1324,7 @@ export function TerminalCanvas({
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
                       className={cn(
                         "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                        chartDrawingToolbarOpen && "sm:left-[54px] sm:max-w-[calc(100%-8.5rem)]",
+                        chartDrawingToolbarOpen && "sm:left-[50px] sm:max-w-[calc(100%-8.5rem)]",
                       )}
                       onOpenFullSettings={handleOpenIndicatorSettings}
                     />
@@ -1358,7 +1358,7 @@ export function TerminalCanvas({
                             ? ({ "--replay-mobile-bottom": `${mobileHudOffsets.replayBottomPx}px` } as CSSProperties)
                             : undefined
                         }
-                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.75rem)] sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
+                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
                       >
                         <ReplayToolbar
                           replay={barReplay}

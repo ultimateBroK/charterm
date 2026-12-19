@@ -473,7 +473,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
       ref={rootRef}
       data-testid="chart-indicator-legend"
       className={cn(
-        "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] flex max-h-[calc(100%-var(--desk-chart-top-inset,0px)-2.75rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
+        "pointer-events-none absolute left-1.5 top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)] flex max-h-[calc(100%-var(--desk-chart-top-inset,0px)-2.25rem)] max-w-[calc(100%-5.25rem)] flex-col items-start gap-1",
         hasElevatedOverlay ? "z-30" : "z-[15]",
         className,
       )}

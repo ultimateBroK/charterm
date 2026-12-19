@@ -145,8 +145,8 @@ export function AuroraChartOverlays({
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
         className={cn(
-          "pointer-events-none absolute left-2 top-[calc(var(--desk-chart-top-inset,0px)+6px)] right-[calc(var(--aurora-price-scale-width,64px)+8px)] z-[6] flex h-6 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          enableDrawingTools && drawingToolbarOpen && "sm:left-[54px]",
+          "pointer-events-none absolute left-1.5 top-[calc(var(--desk-chart-top-inset,0px)+2px)] right-[calc(var(--aurora-price-scale-width,64px)+4px)] z-[6] flex h-6 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          enableDrawingTools && drawingToolbarOpen && "sm:left-[50px]",
         )}
         style={{ color: theme.text }}
       >

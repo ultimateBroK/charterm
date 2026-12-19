@@ -170,7 +170,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
     );
-    expect(canvasSrc).toContain("sm:left-[54px]");
+    expect(canvasSrc).toContain("sm:left-[50px]");
     expect(src).toContain("hud-glass-sheen");
     expect(src).toContain("w-[46px]");
     expect(src).toContain(
@@ -519,7 +519,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
     );
-    expect(canvasSrc).toContain('sm:left-[54px]');
+    expect(canvasSrc).toContain('sm:left-[50px]');
     expect(canvasSrc).not.toContain('sm:left-[284px]');
   });
 

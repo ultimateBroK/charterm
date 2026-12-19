@@ -201,8 +201,8 @@ export function DeskChartFrame({
           role="toolbar"
           aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
           className={cn(
-            "flex flex-wrap items-center justify-between gap-1.5 px-2 min-w-0",
-            seamlessHeader ? "py-1.5 min-h-10" : "py-1 min-h-9",
+            "flex flex-wrap items-center justify-between gap-1.5 px-1.5 min-w-0",
+            seamlessHeader ? "py-1 min-h-9" : "py-1 min-h-9",
           )}
         >
           {/* Left Identity & Status Group */}
