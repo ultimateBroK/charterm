@@ -520,20 +520,25 @@ export class ScaleRenderer {
     const basePrice = viewport.basePrice;
     const borderVisible = viewport.priceScale?.borderVisible !== false;
     const rawTopInset = Math.max(0, Math.round(viewport.priceScale?.topInsetPx ?? 0));
-    const topClipPx = rawTopInset > 0 ? 10 : 0;
+    const topClipPx = rawTopInset > 0 ? rawTopInset + 6 : 0;
+    const rawBottomInset = Math.max(0, Math.round(viewport.priceScale?.bottomInsetPx ?? 0));
+    const bottomClipPx = rawBottomInset > 0 ? rawBottomInset + 4 : 0;
+    const maxTickY = bottomClipPx > 0 ? plotHeight - bottomClipPx : plotHeight;
 
     ctx.save();
     // Background for price scale column
     ctx.fillStyle = theme.scaleBackground;
     ctx.fillRect(plotWidth, 0, priceScaleWidth, height);
 
-    // Left border line
+    // Left border line (stops cleanly at full-width header/bottom dock boundaries)
     if (borderVisible) {
+      const borderTopY = rawTopInset > 0 ? rawTopInset : 0;
+      const borderBottomY = rawBottomInset > 0 ? Math.max(borderTopY, plotHeight - rawBottomInset) : height;
       ctx.strokeStyle = viewport.priceScale?.borderColor ?? theme.border;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(Math.floor(plotWidth) + 0.5, 0);
-      ctx.lineTo(Math.floor(plotWidth) + 0.5, height);
+      ctx.moveTo(Math.floor(plotWidth) + 0.5, borderTopY);
+      ctx.lineTo(Math.floor(plotWidth) + 0.5, borderBottomY);
       ctx.stroke();
     }
 
@@ -549,11 +554,14 @@ export class ScaleRenderer {
 
     for (const tick of ticks) {
       if (topClipPx > 0 && tick.y < topClipPx) continue;
-      // Tick mark
-      ctx.beginPath();
-      ctx.moveTo(plotWidth, tick.y);
-      ctx.lineTo(plotWidth + 3, tick.y);
-      ctx.stroke();
+      if (bottomClipPx > 0 && tick.y > maxTickY) continue;
+      if (borderVisible) {
+        // Tick mark
+        ctx.beginPath();
+        ctx.moveTo(plotWidth, tick.y);
+        ctx.lineTo(plotWidth + 3, tick.y);
+        ctx.stroke();
+      }
 
       // Text label (percentage / indexed / normal)
       const label =
@@ -580,7 +588,7 @@ export class ScaleRenderer {
 
       for (const lvl of levels) {
         const y = priceToScreenY(lvl.price, viewport.priceRange, plotHeight);
-        if (y >= topClipPx && y <= plotHeight) {
+        if (y >= topClipPx && y <= maxTickY) {
           const isPosition = lvl.title
             ? /^(BUY|SELL|SL|TP|LIMIT)/i.test(lvl.title) || !lvl.dashed
             : false;
@@ -685,7 +693,7 @@ export class ScaleRenderer {
     // Last Price Badge Pill
     if (!options?.skipLivePriceBadge && lastPrice != null && Number.isFinite(lastPrice)) {
       const y = priceToScreenY(lastPrice, viewport.priceRange, plotHeight);
-      if (y >= 0 && y <= plotHeight) {
+      if (y >= topClipPx && y <= maxTickY) {
         const iy = Math.round(y);
         const ipw = Math.round(plotWidth);
         const bullBadge = theme.livePriceBull ?? theme.bull;
@@ -749,7 +757,7 @@ export class ScaleRenderer {
     // Crosshair Price Badge
     if (!options?.skipCrosshairBadge && crosshairPrice != null && Number.isFinite(crosshairPrice)) {
       const y = priceToScreenY(crosshairPrice, viewport.priceRange, plotHeight);
-      if (y >= 0 && y <= plotHeight) {
+      if (y >= topClipPx && y <= maxTickY) {
         const iy = Math.round(y);
         const ipw = Math.round(plotWidth);
         const text = formatScaledPrice(crosshairPrice, decimals, scaleMode, basePrice);
@@ -840,16 +848,20 @@ export class ScaleRenderer {
     ctx.fillStyle = theme.scaleBackground;
     ctx.fillRect(0, timeScaleTop, width, timeScaleHeight);
 
+    const borderVisible = viewport.priceScale?.borderVisible !== false;
+
     // Top border line
-    ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, Math.floor(timeScaleTop) + 0.5);
-    ctx.lineTo(width, Math.floor(timeScaleTop) + 0.5);
-    ctx.stroke();
+    if (borderVisible) {
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, Math.floor(timeScaleTop) + 0.5);
+      ctx.lineTo(width, Math.floor(timeScaleTop) + 0.5);
+      ctx.stroke();
+    }
 
     // Seamless T-junction vertical divider down into the bottom-right scale corner
-    if (viewport.priceScale?.borderVisible !== false && plotWidth < width) {
+    if (borderVisible && plotWidth < width) {
       ctx.strokeStyle = viewport.priceScale?.borderColor ?? theme.border;
       ctx.beginPath();
       ctx.moveTo(Math.floor(plotWidth) + 0.5, Math.floor(timeScaleTop) + 1);
@@ -871,11 +883,13 @@ export class ScaleRenderer {
           tick.weight === "year" || tick.weight === "month" || tick.weight === "day";
 
         // Tick mark
-        ctx.strokeStyle = theme.border;
-        ctx.beginPath();
-        ctx.moveTo(snappedX, timeScaleTop);
-        ctx.lineTo(snappedX, timeScaleTop + (isMajor ? 5 : 3));
-        ctx.stroke();
+        if (borderVisible) {
+          ctx.strokeStyle = theme.border;
+          ctx.beginPath();
+          ctx.moveTo(snappedX, timeScaleTop);
+          ctx.lineTo(snappedX, timeScaleTop + (isMajor ? 5 : 3));
+          ctx.stroke();
+        }
 
         // Label (bold high-contrast for Day/Month/Year separators)
         ctx.font = isMajor ? timeFontBold : timeFont;

@@ -295,6 +295,8 @@ export type PriceScaleConfig = {
   scaleMargins?: { top: number; bottom: number };
   /** Minimum top pixel inset (e.g. floating header height) reserved above auto-scaled candles & top labels. Default: 0 */
   topInsetPx?: number;
+  /** Minimum bottom pixel inset (e.g. mobile floating drawing toolbar height) reserved below auto-scaled candles & scale ticks. Default: 0 */
+  bottomInsetPx?: number;
   /** Draw border between price scale and chart area. Default: true */
   borderVisible?: boolean;
   /** Border color. Default: 'rgba(148, 163, 184, 0.12)' */
@@ -310,6 +312,7 @@ export const DEFAULT_PRICE_SCALE_CONFIG: Required<PriceScaleConfig> = {
   alignLabels: true,
   scaleMargins: { top: 0.1, bottom: 0.1 },
   topInsetPx: 0,
+  bottomInsetPx: 0,
   borderVisible: true,
   borderColor: "rgba(148, 163, 184, 0.12)",
   entireTextOnly: false,

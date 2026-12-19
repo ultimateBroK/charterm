@@ -257,7 +257,8 @@ export class GestureKinematicsController {
     } else if (
       wasMeasured &&
       height !== prevHeight &&
-      (this.priceScaleConfig.topInsetPx ?? 0) > 0 &&
+      ((this.priceScaleConfig.topInsetPx ?? 0) > 0 ||
+        (this.priceScaleConfig.bottomInsetPx ?? 0) > 0) &&
       !options?.preservePriceRange
     ) {
       this.updateTargetPriceRange();
@@ -1015,17 +1016,30 @@ export class GestureKinematicsController {
   private resolveEffectiveScaleMargins(): { top: number; bottom: number } {
     const base = this.priceScaleConfig.scaleMargins;
     const topInset = Math.max(0, this.priceScaleConfig.topInsetPx ?? 0);
-    if (!(topInset > 0)) {
+    const bottomInset = Math.max(0, this.priceScaleConfig.bottomInsetPx ?? 0);
+    if (!(topInset > 0) && !(bottomInset > 0)) {
       return base;
     }
-    const topContentClearancePx = topInset + 56;
     const plotH = Math.max(120, this.getPlotHeight());
-    const minFraction = Math.min(0.4, topContentClearancePx / plotH);
-    const minTopMargin =
-      (minFraction * (1 + base.bottom)) / Math.max(0.15, 1 - minFraction);
+    let nextTop = base.top;
+    let nextBottom = base.bottom;
+    if (topInset > 0) {
+      const topContentClearancePx = topInset + 56;
+      const minFraction = Math.min(0.4, topContentClearancePx / plotH);
+      const minTopMargin =
+        (minFraction * (1 + base.bottom)) / Math.max(0.15, 1 - minFraction);
+      nextTop = Math.max(base.top, minTopMargin);
+    }
+    if (bottomInset > 0) {
+      const bottomContentClearancePx = bottomInset + 12;
+      const minFraction = Math.min(0.35, bottomContentClearancePx / plotH);
+      const minBottomMargin =
+        (minFraction * (1 + nextTop)) / Math.max(0.15, 1 - minFraction);
+      nextBottom = Math.max(base.bottom, minBottomMargin);
+    }
     return {
-      top: Math.max(base.top, minTopMargin),
-      bottom: base.bottom,
+      top: nextTop,
+      bottom: nextBottom,
     };
   }
 

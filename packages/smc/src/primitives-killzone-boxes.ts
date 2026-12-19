@@ -137,9 +137,9 @@ export function renderSessionBox(
               b.label.includes("Daily Maintenance") ||
               b.label.includes("Weekend Break")));
         const defaultTitle = isEn
-          ? "🔴 MARKET CLOSED · WEEKEND BREAK"
-          : "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
-        const title = b.label || defaultTitle;
+          ? "MARKET CLOSED · WEEKEND BREAK"
+          : "THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
+        const title = (b.label || defaultTitle).replace(/^[🔴\s]+/u, "");
 
         const reopenPrefix = isEn ? "Reopens" : "Mở lại";
         const defaultReopenStr = isEn
@@ -164,32 +164,7 @@ export function renderSessionBox(
             reopenStr = `${reopenPrefix}: ${b.reopenTimeStr}`;
           }
         }
-        const subTitle = `⏳ ${reopenStr}`;
-
-        const titleFont = `600 11px ${LABEL_FONT_FAMILY}`;
-        const subTitleFont = `500 11px ${LABEL_FONT_FAMILY}`;
-        ctx.font = titleFont;
-        const tw1 = Math.ceil(ctx.measureText(title).width);
-        ctx.font = subTitleFont;
-        const tw2 = Math.ceil(ctx.measureText(subTitle).width);
-        const hudW = Math.max(220, Math.max(tw1, tw2) + 24);
-        const hudH = 46;
-
-        const minHudX = topInset > 0 ? 54 : 12;
-        const hudX = Math.round(
-          Math.max(
-            minHudX,
-            Math.min(
-              plotWidth - hudW - 16,
-              Math.max(xLiveStart + 16, minHudX),
-            ),
-          ),
-        );
-        const preferredHudY = topInset > 0 ? topInset + 36 : 16;
-        const hudY = Math.round(
-          Math.min(Math.max(16, mainPlotHeight - hudH - 8), preferredHudY),
-        );
-        reserveLabelRect({ x: hudX, y: hudY, w: hudW, h: hudH });
+        const subTitle = reopenStr;
 
         const isHolidayHalt = Boolean(b.sessionTag?.includes("Holiday"));
         const isDailyHalt = Boolean(b.sessionTag?.includes("Daily"));
@@ -222,6 +197,62 @@ export function renderSessionBox(
           ? "rgba(226, 232, 240, 0.90)"
           : "#334155";
 
+        const isNarrowPlot = plotWidth < 460;
+        const titleFont = `600 11px ${LABEL_FONT_FAMILY}`;
+        const subTitleFont = `500 ${isNarrowPlot ? 10 : 11}px ${LABEL_FONT_FAMILY}`;
+
+        if (isNarrowPlot) {
+          ctx.font = subTitleFont;
+          const chipTextW = Math.ceil(ctx.measureText(subTitle).width);
+          const chipW = chipTextW + 16;
+          const chipH = 22;
+          const availW = plotWidth - xLiveStart - 16;
+          if (availW >= chipW) {
+            const chipX = Math.round(
+              Math.max(xLiveStart + 8, Math.min(plotWidth - chipW - 8, xLiveStart + 8)),
+            );
+            const preferredChipY = topInset > 0 ? topInset + 72 : 16;
+            const chipY = Math.round(
+              Math.min(Math.max(16, mainPlotHeight - chipH - 8), preferredChipY),
+            );
+            reserveLabelRect({ x: chipX, y: chipY, w: chipW, h: chipH });
+            ctx.fillStyle = hudBg;
+            ctx.beginPath();
+            safeRoundRect(ctx, chipX, chipY, chipW, chipH, LABEL_RADIUS);
+            ctx.fill();
+            ctx.strokeStyle = hudBorder;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = hudSubTitleColor;
+            ctx.fillText(subTitle, chipX + 8, chipY + 15);
+          }
+          ctx.restore();
+          return;
+        }
+
+        ctx.font = titleFont;
+        const tw1 = Math.ceil(ctx.measureText(title).width);
+        ctx.font = subTitleFont;
+        const tw2 = Math.ceil(ctx.measureText(subTitle).width);
+        const hudW = Math.max(220, Math.max(tw1, tw2) + 24);
+        const hudH = 46;
+
+        const minHudX = topInset > 0 ? 54 : 12;
+        const hudX = Math.round(
+          Math.max(
+            minHudX,
+            Math.min(
+              plotWidth - hudW - 16,
+              Math.max(xLiveStart + 16, minHudX),
+            ),
+          ),
+        );
+        const preferredHudY = topInset > 0 ? topInset + 36 : 16;
+        const hudY = Math.round(
+          Math.min(Math.max(16, mainPlotHeight - hudH - 8), preferredHudY),
+        );
+        reserveLabelRect({ x: hudX, y: hudY, w: hudW, h: hudH });
+
         ctx.fillStyle = hudBg;
         ctx.beginPath();
         safeRoundRect(ctx, hudX, hudY, hudW, hudH, LABEL_RADIUS);
@@ -230,12 +261,10 @@ export function renderSessionBox(
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Line 1: Tiêu đề trạng thái
         ctx.font = titleFont;
         ctx.fillStyle = hudTitleColor;
         ctx.fillText(title, hudX + 12, hudY + 18);
 
-        // Line 2: Đếm ngược / thời gian mở lại
         ctx.font = subTitleFont;
         ctx.fillStyle = hudSubTitleColor;
         ctx.fillText(subTitle, hudX + 12, hudY + 35);

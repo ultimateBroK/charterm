@@ -107,6 +107,37 @@ export function reserveLabelRect(rect: LabelRect): void {
 }
 
 /**
+ * Computes screen-space rectangles occupied by the floating chart header,
+ * OHLC telemetry strip, and indicator legend pill so canvas labels drop or nudge clear.
+ */
+export function computeTopHudReservedRects(
+  plotWidth: number,
+  leftInset: number,
+  topInset: number,
+): LabelRect[] {
+  const rects: LabelRect[] = [];
+  if (topInset > 0) {
+    rects.push({ x: 0, y: 0, w: plotWidth, h: topInset + 2 });
+  }
+  const isNarrow = plotWidth < 480;
+  rects.push({
+    x: isNarrow ? 0 : 4 + leftInset,
+    y: topInset + 4,
+    w: isNarrow ? plotWidth : Math.min(Math.round(plotWidth * 0.72), 620),
+    h: 28,
+  });
+  if (topInset > 0) {
+    rects.push({
+      x: 4 + leftInset,
+      y: topInset + 36,
+      w: Math.min(Math.round(plotWidth * 0.48), 320),
+      h: 28,
+    });
+  }
+  return rects;
+}
+
+/**
  * Queue a label while a frame is open, otherwise draw it immediately
  * (keeps standalone renderer calls and unit tests working unchanged).
  */

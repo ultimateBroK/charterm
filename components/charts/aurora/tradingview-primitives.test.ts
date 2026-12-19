@@ -539,6 +539,94 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(subText!.y).toBeGreaterThanOrEqual(49 + 36 + 35);
   });
 
+  it("renderBoxes strips emojis and renders a compact reopen-only chip on narrow mobile plots", () => {
+    const { ctx, texts } = createMockCtx();
+    const liveHaltBoxEn: BoxOverlay = {
+      id: "market-break-live-mobile",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 2,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      label: "Market Closed (Weekend Break)",
+      reopenTimeStr: "2026-12-21 06:00 (UTC+7)",
+      locale: "en",
+    };
+
+    const mobileViewport = {
+      ...baseViewport,
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 390,
+        plotWidth: 326,
+      },
+      priceScale: { ...baseViewport.priceScale, topInsetPx: 76 },
+    };
+
+    renderBoxes(ctx, [liveHaltBoxEn], mobileViewport, times, 474, "overlay", { isDark: false });
+
+    expect(texts.some((t) => t.text.includes("Market Closed"))).toBe(false);
+    expect(texts.some((t) => t.text.includes("⏳") || t.text.includes("🔴"))).toBe(false);
+    const chip = texts.find((t) => t.text.includes("Reopens: 2026-12-21 06:00 (UTC+7)"));
+    expect(chip).toBeDefined();
+    expect(chip!.y).toBeGreaterThanOrEqual(76 + 64);
+  });
+
+  it("renderBoxes omits the mobile reopen chip when the future halt zone is too narrow", () => {
+    const { ctx, texts } = createMockCtx();
+    const liveHaltBoxEn: BoxOverlay = {
+      id: "market-break-live-mobile-narrow",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 9,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      label: "Market Closed (Weekend Break)",
+      reopenTimeStr: "2026-12-21 06:00 (UTC+7)",
+      locale: "en",
+    };
+
+    const mobileViewport = {
+      ...baseViewport,
+      dimensions: {
+        ...baseViewport.dimensions,
+        width: 390,
+        plotWidth: 326,
+      },
+      priceScale: { ...baseViewport.priceScale, topInsetPx: 76 },
+    };
+
+    renderBoxes(ctx, [liveHaltBoxEn], mobileViewport, times, 474, "overlay", { isDark: false });
+    expect(texts.some((t) => t.text.includes("Reopens"))).toBe(false);
+  });
+
+  it("renderBoxes omits emojis from the desktop live_halt HUD card", () => {
+    const { ctx, texts } = createMockCtx();
+    const liveHaltBox: BoxOverlay = {
+      id: "market-break-live-no-emoji",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 5,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      reopenTimeStr: "05:00 Thứ Hai (VN · UTC+7)",
+    };
+
+    renderBoxes(ctx, [liveHaltBox], baseViewport, times, 474);
+    expect(texts.some((t) => t.text.includes("⏳") || t.text.includes("🔴"))).toBe(false);
+    expect(texts.some((t) => t.text.includes("THỊ TRƯỜNG ĐÓNG CỬA"))).toBe(true);
+    expect(texts.some((t) => t.text.includes("Mở lại: 05:00 Thứ Hai"))).toBe(true);
+  });
+
   it("renderBoxes renders riskReward position tool with R:R pill", () => {
     const { ctx, texts, fills } = createMockCtx();
     const rrBox: BoxOverlay[] = [

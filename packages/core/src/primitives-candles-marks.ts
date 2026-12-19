@@ -358,12 +358,14 @@ export function renderTimelineMarks(
   ctx.fillStyle = railBg;
   ctx.fillRect(0, laneY, plotWidth, laneH);
 
-  ctx.strokeStyle = railBorder;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, snap(laneY));
-  ctx.lineTo(plotWidth, snap(laneY));
-  ctx.stroke();
+  if (viewport.priceScale?.borderVisible !== false) {
+    ctx.strokeStyle = railBorder;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, snap(laneY));
+    ctx.lineTo(plotWidth, snap(laneY));
+    ctx.stroke();
+  }
 
   // 2. Map marks to screen X and filter visible
   type PositionedMark = { mark: TimelineMark; x: number };

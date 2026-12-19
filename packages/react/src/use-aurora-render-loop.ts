@@ -5,7 +5,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-import { beginLabelFrame, flushLabels, getLastPlacedLabelRects, reserveLabelRect } from "@auroragl/core";
+import {
+  beginLabelFrame,
+  computeTopHudReservedRects,
+  flushLabels,
+  getLastPlacedLabelRects,
+  reserveLabelRect,
+} from "@auroragl/core";
 import { filterActiveDragPrimitives, renderDrawingHud, renderTextNotes } from "@auroragl/core";
 import {
   colorToRgba,
@@ -384,28 +390,8 @@ export function useAuroraRenderLoop(
         const leftInset = Math.max(0, Math.round(leftLabelInsetRef.current));
         const topInset = Math.max(0, Math.round(vp.priceScale?.topInsetPx ?? 0));
         beginLabelFrame(isFastPass);
-        if (topInset > 0) {
-          reserveLabelRect({
-            x: 0,
-            y: 0,
-            w: plotWidth,
-            h: topInset + 2,
-          });
-        }
-        // Tier 9: protect top-left OHLC HUD, indicator legend strip, and bottom timeline rail
-        reserveLabelRect({
-          x: 4 + leftInset,
-          y: topInset + 2,
-          w: Math.min(Math.round(plotWidth * 0.72), 620),
-          h: 24,
-        });
-        if (topInset > 0) {
-          reserveLabelRect({
-            x: 4 + leftInset,
-            y: topInset + 28,
-            w: Math.min(Math.round(plotWidth * 0.48), 320),
-            h: 28,
-          });
+        for (const rect of computeTopHudReservedRects(plotWidth, leftInset, topInset)) {
+          reserveLabelRect(rect);
         }
         const hasMarksRail = Boolean(marks && marks.length > 0);
         if (hasMarksRail) {
@@ -500,12 +486,15 @@ export function useAuroraRenderLoop(
           ctx.restore();
         }
 
-        // Timeline Marks Lane (Vela-style Economic News, MT5 executions, Prop resets)
-        timelineMarkHitsRef.current = renderTimelineMarks(
-          ctx,
-          marks,
-          vp,
-          layout.times,
+        // Timeline Marks Lane (hidden while mobile bottom drawing toolbar occupies the rail)
+        const hasBottomDockInset = (vp.priceScale?.bottomInsetPx ?? 0) > 0;
+        timelineMarkHitsRef.current = hasBottomDockInset
+          ? []
+          : renderTimelineMarks(
+              ctx,
+              marks,
+              vp,
+              layout.times,
           totalPlotH,
           theme,
           { fastPass: isFastPass },
@@ -526,7 +515,7 @@ export function useAuroraRenderLoop(
       const useDomOverlay = !includeCanvasBadges && Boolean(scaleOverlayRef.current);
       const firstTime = layout.count > 0 ? (layout.times[0] ?? 0) : 0;
       const lastTime = layout.count > 0 ? (layout.times[layout.count - 1] ?? 0) : 0;
-      const scalesKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.priceScale?.mode ?? ""}|${vp.priceScale?.invertScale ? 1 : 0}|${vp.priceScale?.topInsetPx ?? 0}|${vp.basePrice ?? ""}|${vp.dimensions.width}|${vp.dimensions.height}|${vp.dimensions.priceScaleWidth}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${firstTime}|${lastTime}|${crosshairLogical ?? ""}|${crosshairX ?? ""}|${activeDragSig}`;
+      const scalesKey = `${vp.logicalRange.from.toFixed(4)}|${vp.logicalRange.to.toFixed(4)}|${vp.priceRange.min}|${vp.priceRange.max}|${vp.priceScale?.mode ?? ""}|${vp.priceScale?.invertScale ? 1 : 0}|${vp.priceScale?.topInsetPx ?? 0}|${vp.priceScale?.bottomInsetPx ?? 0}|${vp.basePrice ?? ""}|${vp.dimensions.width}|${vp.dimensions.height}|${vp.dimensions.priceScaleWidth}|${canvasDpr}|${totalPlotH}|${decimals}|${layout.count}|${firstTime}|${lastTime}|${crosshairLogical ?? ""}|${crosshairX ?? ""}|${activeDragSig}`;
       const prevScalesRefs = lastScalesRefsRef.current;
       const scalesRefsSame =
         prevScalesRefs !== null &&

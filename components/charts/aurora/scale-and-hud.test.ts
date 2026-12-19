@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { findHoveredBox, findHoveredSegment, HUDController } from "@auroragl/core";
+import { computeTopHudReservedRects, findHoveredBox, findHoveredSegment, HUDController } from "@auroragl/core";
 import { renderBoxes, renderSegments } from "@auroragl/core";
 import { renderSessionBox } from "@auroragl/smc";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "@auroragl/core";
@@ -1299,5 +1299,138 @@ describe("ScaleRenderer & HUDController", () => {
     const pill = placedPillCoords[0]!;
     // Must not sit at the colliding y=145.9 band
     expect(Math.abs(pill.y - 154) > 10 || pill.x < 350).toBe(true);
+  });
+});
+
+describe("computeTopHudReservedRects", () => {
+  it("reserves full plotWidth for the OHLC band on narrow mobile plots (< 480px)", () => {
+    const rects = computeTopHudReservedRects(320, 0, 76);
+    expect(rects[0]).toEqual({ x: 0, y: 0, w: 320, h: 78 });
+    expect(rects[1]).toEqual({ x: 0, y: 80, w: 320, h: 28 });
+    expect(rects[2]).toEqual({ x: 4, y: 112, w: 154, h: 28 });
+  });
+
+  it("keeps narrower 72% OHLC reservation on wide desktop plots (>= 480px)", () => {
+    const rects = computeTopHudReservedRects(900, 46, 48);
+    expect(rects[0]).toEqual({ x: 0, y: 0, w: 900, h: 50 });
+    expect(rects[1]).toEqual({ x: 50, y: 52, w: 620, h: 28 });
+    expect(rects[2]).toEqual({ x: 50, y: 84, w: 320, h: 28 });
+  });
+
+  it("handles zero topInset cleanly without emitting header/legend bands", () => {
+    const rects = computeTopHudReservedRects(320, 0, 0);
+    expect(rects).toHaveLength(1);
+    expect(rects[0]).toEqual({ x: 0, y: 4, w: 320, h: 28 });
+  });
+});
+
+describe("ScaleRenderer topInsetPx & bottomInsetPx clipping", () => {
+  it("clips price ticks, badges, and scale border line cleanly outside topInsetPx and bottomInsetPx", () => {
+    const filledTexts: Array<{ text: string; y: number }> = [];
+    const lines: Array<{ y1: number; y2: number }> = [];
+    let lastMoveY = 0;
+
+    const ctx = {
+      save() {},
+      restore() {},
+      fillRect() {},
+      beginPath() {},
+      moveTo(_x: number, y: number) {
+        lastMoveY = y;
+      },
+      lineTo(_x: number, y: number) {
+        lines.push({ y1: lastMoveY, y2: y });
+      },
+      stroke() {},
+      fill() {},
+      fillText(text: string, _x: number, y: number) {
+        filledTexts.push({ text, y });
+      },
+      measureText(text: string) {
+        return { width: text.length * 6 };
+      },
+      roundRect() {},
+      font: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      textAlign: "left",
+      textBaseline: "alphabetic",
+    } as unknown as CanvasRenderingContext2D;
+
+    const vp: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 3600, max: 3700 },
+      targetPriceRange: { min: 3600, max: 3700 },
+      dimensions: {
+        width: 390,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 64,
+        timeScaleHeight: 26,
+        plotWidth: 326,
+        plotHeight: 474,
+      },
+      priceScale: {
+        topInsetPx: 76,
+        bottomInsetPx: 50,
+      },
+      subPanes: [],
+    };
+
+    const theme: AuroraTheme = {
+      background: "#000000",
+      grid: "#111111",
+      border: "#222222",
+      bull: "#10b981",
+      bear: "#ef4444",
+      text: "#ffffff",
+      subText: "#94a3b8",
+      scaleBackground: "#000000",
+      scaleText: "#94a3b8",
+      badgeBg: "#111827",
+      badgeText: "#ffffff",
+      crosshair: "#64748b",
+      isDark: true,
+    };
+
+    const renderer = new ScaleRenderer();
+    renderer.renderPriceScale(ctx, vp, theme, 2, 3699, true, 3601, [], undefined, undefined, {
+      precomputedTicks: [
+        { price: 3695, y: 24, text: "3695.00" },
+        { price: 3650, y: 237, text: "3650.00" },
+        { price: 3605, y: 450, text: "3605.00" },
+      ],
+    });
+
+    // Vertical divider starts at topInsetPx (76) and stops at plotHeight - bottomInsetPx (424)
+    expect(lines[0]).toEqual({ y1: 76, y2: 424 });
+    // Only the mid tick survives; top (24 < 82), bottom (450 > 420), live (3699), crosshair (3601) are clipped
+    expect(filledTexts.map((t) => t.text)).toEqual(["3650.00"]);
+
+    // When borderVisible is false, zero divider/tick lines are emitted (invisible alignment)
+    filledTexts.length = 0;
+    lines.length = 0;
+    renderer.renderPriceScale(
+      ctx,
+      { ...vp, priceScale: { ...vp.priceScale, borderVisible: false } },
+      theme,
+      2,
+      3699,
+      true,
+      3601,
+      [],
+      undefined,
+      undefined,
+      {
+        precomputedTicks: [
+          { price: 3695, y: 24, text: "3695.00" },
+          { price: 3650, y: 237, text: "3650.00" },
+          { price: 3605, y: 450, text: "3605.00" },
+        ],
+      },
+    );
+    expect(lines).toHaveLength(0);
+    expect(filledTexts.map((t) => t.text)).toEqual(["3650.00"]);
   });
 });

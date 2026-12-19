@@ -136,6 +136,15 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
         cache.height = totalPlotH;
         overlay.style.height = `${totalPlotH}px`;
       }
+      const topInset = Math.max(0, Math.round(vp.priceScale?.topInsetPx ?? 0));
+      const bottomInset = Math.max(0, Math.round(vp.priceScale?.bottomInsetPx ?? 0));
+      const clipTop = topInset > 0 ? topInset + 4 : 0;
+      const clipBottom = bottomInset > 0 ? bottomInset + 4 : 0;
+      const nextClipPath =
+        clipTop > 0 || clipBottom > 0 ? `inset(${clipTop}px 0px ${clipBottom}px 0px)` : "";
+      if (overlay.style.clipPath !== nextClipPath) {
+        overlay.style.clipPath = nextClipPath;
+      }
       const timeScaleVal = `${timeScaleHeight}px`;
       const auroraRootForTime = overlay.closest<HTMLElement>("[data-aurora-root]");
       if (auroraRootForTime && auroraRootForTime.style.getPropertyValue("--aurora-time-scale-height") !== timeScaleVal) {
