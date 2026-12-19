@@ -73,7 +73,7 @@ export function PropFourWayCostAndTrustChart() {
       >
         <BarChart.Grid />
         <BarChart.Bar dataKey="costPer1kDd" color="info" />
-        <BarChart.XAxis />
+        <BarChart.XAxis format={(_, i) => ["GOAT", "GFT Std", "FTMO", "5ers HS", "E8 Pro", "E8 One"][i]} />
         <BarChart.YAxis format={(v) => `$${v.toFixed(0)}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, memo } from "react";
+import { useEffect, useId, useRef, useState, memo } from "react";
 import { CheckIcon, CopyIcon, LayersIcon } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
@@ -27,6 +27,9 @@ export const MermaidDiagram = memo(function MermaidDiagram({
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [svgContent, setSvgContent] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [canExpand, setCanExpand] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -79,7 +82,7 @@ export const MermaidDiagram = memo(function MermaidDiagram({
             flowchart: {
               curve: "basis",
               htmlLabels: true,
-              useMaxWidth: true,
+              useMaxWidth: false,
             },
           });
           mermaidThemeApplied = targetTheme;
@@ -105,6 +108,17 @@ export const MermaidDiagram = memo(function MermaidDiagram({
     };
   }, [chart, isLight, reactId]);
 
+  useEffect(() => {
+    const box = viewport.current;
+    const svg = box?.querySelector("svg");
+    if (!box || !svg || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      setCanExpand(svg.viewBox.baseVal.width > box.clientWidth + 1);
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [svgContent]);
+
   const copySource = () => {
     navigator.clipboard.writeText(chart.trim());
     setCopied(true);
@@ -113,12 +127,22 @@ export const MermaidDiagram = memo(function MermaidDiagram({
 
   return (
     <Frame variant="band" className="my-4">
-      <Frame.Header>
+      <Frame.Header className="flex flex-wrap justify-between gap-2">
         <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
           <LayersIcon className="size-3.5 text-primary shrink-0" />
           <span>{title || "Sơ đồ Mermaid"}</span>
         </Frame.Title>
-        <Frame.Action>
+        <Frame.Action className="flex flex-wrap items-center gap-1">
+          {canExpand && (
+            <Button
+              size="xs"
+              variant="outline"
+              aria-pressed={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? "Vừa khung" : "Phóng to"}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="xs"
@@ -154,7 +178,12 @@ export const MermaidDiagram = memo(function MermaidDiagram({
               </Alert>
             ) : svgContent ? (
               <div
-                className="w-full flex justify-center overflow-x-auto py-1 [&_svg]:max-w-full [&_svg]:h-auto text-foreground"
+                ref={viewport}
+                data-expanded={expanded}
+                role="region"
+                aria-label={title || "Sơ đồ Mermaid"}
+                tabIndex={0}
+                className="w-full overflow-x-auto py-1 [&>svg]:mx-auto [&>svg]:max-w-full data-[expanded=true]:[&>svg]:max-w-none [&>svg]:h-auto text-foreground"
                 dangerouslySetInnerHTML={{ __html: svgContent }}
               />
             ) : (

@@ -84,7 +84,7 @@ export function PropFourWayDrawdownFloorChart() {
             • Static 10%: <strong className="text-emerald-600 dark:text-emerald-400">Đứng yên $90.000</strong>
           </span>
           <span>
-            • E8 Dynamic 6%: <strong className="text-blue-600 dark:text-blue-400">Khóa cứng tại $100.000</strong>
+            • E8 Dynamic 6%: <strong className="text-blue-600 dark:text-blue-400">Khóa tại vốn gốc $100.000 (đường nét đứt)</strong>
           </span>
           <span>
             • FTMO Instant 10%: <strong className="text-amber-600 dark:text-amber-400">Không reset khi rút (đệm $1K)</strong>
@@ -111,9 +111,8 @@ export function PropFourWayDrawdownFloorChart() {
           y={100000}
           color="info"
           dashArray="5 5"
-          label="Mức vốn gốc $100.000 (E8 khóa sàn tại đây)"
         />
-        <AreaChart.XAxis ticks={7} />
+        <AreaChart.XAxis ticks={7} format={(_, index) => index === 0 ? "Mở" : `N${index}`} />
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}

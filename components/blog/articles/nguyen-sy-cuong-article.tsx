@@ -562,11 +562,11 @@ export function NguyenSyCuongArticle() {
           />
 
           <div className="space-y-3 text-foreground/90">
-            <div className="flex gap-2.5">
+            <div className="flex flex-col gap-1">
               <span className="text-blue-400 font-bold shrink-0">1. Không gian tưởng niệm số & Thực địa:</span>
               <span className="text-muted-foreground">Giới trẻ kết hợp định vị Google Maps <em>("Cây BMW NSC 30525")</em> với hành động đặt hoa tại gốc cây số 55 Nguyễn Huy Tự. Dù hoa bị dọn dẹp và có lực lượng giám sát, hành động này đã biến địa điểm tai nạn thành một "không gian tưởng niệm công dân".</span>
             </div>
-            <div className="flex gap-2.5">
+            <div className="flex flex-col gap-1">
               <span className="text-blue-400 font-bold shrink-0">2. Sự chuyển dịch nhận thức Gen Z:</span>
               <span className="text-muted-foreground">Thế hệ Gen Z vốn bị coi là thờ ơ chính trị đã nhận ra: Sự an toàn của một nữ sinh 18 tuổi đi đúng đường có thể bị tước đoạt bởi một chiếc BMW đi sai làn, và công lý sau đó có thể bị vô hiệu hóa bởi quyền lực. Nỗi sợ biến thành sự tỉnh thức về quyền bình đẳng trước pháp luật.</span>
             </div>

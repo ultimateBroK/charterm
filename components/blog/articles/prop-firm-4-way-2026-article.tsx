@@ -38,7 +38,7 @@ import { Table } from "@/components/panelui/table";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "kiem-toan-va-diem-sua-12-2026",
-    label: "Kiểm toán lại bản đồ 4 quỹ (10/2026 -> 12/2026): 5 điểm đã cập nhật & xác thực",
+    label: "Kiểm toán lại bản đồ 4 quỹ (10/2026 → 12/2026): 5 điểm đã cập nhật & xác thực",
     icon: FileSearchIcon,
     cat: "Kiểm toán 12/2026",
   },
@@ -560,11 +560,9 @@ function DailyFloorSimulator() {
     <ArticleCard className="p-4 sm:p-6 space-y-5 border-border/80">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-mono text-[10.5px] uppercase tracking-wider">
-              Công cụ kiểm tra sàn ngày &amp; giờ Reset
-            </Badge>
-          </div>
+          <p className="font-sans text-xs text-muted-foreground">
+            Công cụ kiểm tra sàn ngày &amp; giờ Reset
+          </p>
           <h4 className="font-serif text-base sm:text-lg font-semibold text-foreground">
             Tính sàn ngày thực tế ($) và đệm an toàn từ Balance qua giờ Reset
           </h4>
@@ -706,11 +704,11 @@ export function PropFirm4Way2026Article() {
       readTime="28 phút đọc"
     >
       {/* ------------------------------------------------------------ */}
-      {/* 01. KIỂM TOÁN 10/2026 -> 12/2026                             */}
+      {/* 01. KIỂM TOÁN 10/2026 → 12/2026                             */}
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="kiem-toan-va-diem-sua-12-2026"
-        title="Kiểm toán lại bản đồ 4 quỹ (10/2026 -> 12/2026): 5 điểm đã cập nhật & xác thực"
+        title="Kiểm toán lại bản đồ 4 quỹ (10/2026 → 12/2026): 5 điểm đã cập nhật & xác thực"
         subtitle="Rà soát toàn bộ số liệu 32 gói sản phẩm từ bản gốc tháng 10/2026 đến cập nhật 05/12/2026 về đồng hồ giờ Việt Nam mùa đông, công thức sàn ngày, gói mới và hồ sơ Trustpilot"
         icon={FileSearchIcon}
       >
@@ -730,16 +728,14 @@ export function PropFirm4Way2026Article() {
           Quá trình kiểm chứng lại phát hiện các thay đổi và mảnh ghép quan trọng so với bản nháp tháng 10: công thức tính sàn ngày của The5ers thực chất đã rõ ràng (cùng họ max(Balance, Equity) với GFT), GFT nâng trần lãi ngày trên tài khoản funded lên $4.000 và bổ sung Instant Daily / 2-Step Premium, E8 Markets đưa trở lại E8 Classic (v.2) nâng danh mục lên 5 gói 1-Phase kèm giới hạn KYC Việt Nam $200K trên E8 One, đồng hồ reset giờ Việt Nam của GFT và E8 đã dịch về 05:00 sáng sau ngày 01/11/2026, và hồ sơ Trustpilot phân hóa rất mạnh khi đặt cạnh giá bán.
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-4">
-          {KPI_CARDS.map((card) => (
-            <ArticleCard key={card.value} className="p-3.5 space-y-1.5">
-              <div className="font-mono text-base sm:text-lg font-semibold text-foreground tabular-nums">
-                {card.value}
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{card.label}</p>
-            </ArticleCard>
+        <dl className="divide-y divide-border-subtle border-y border-border-subtle font-sans">
+          {KPI_CARDS.map(({ value, label }) => (
+            <div key={value} className="grid gap-1 py-4 sm:grid-cols-[11rem_1fr] sm:gap-5">
+              <dt className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}</dt>
+              <dd className="text-sm leading-relaxed text-muted-foreground">{label}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
 
         <ArticleSubheading
           badge="1.1"

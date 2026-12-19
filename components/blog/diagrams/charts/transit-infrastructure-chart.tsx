@@ -23,13 +23,13 @@ export function TransitInfrastructureChart() {
       description="Thang điểm chuẩn hóa 0 - 100 — Sự chênh lệch khổng lồ giữa cấm cưỡng chế và chuẩn bị hạ tầng"
       badge="ĐỐI SÁNH HẠ TẦNG • ĐÔ THỊ"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        <div className="lg:col-span-8 flex justify-center">
+      <div className="grid grid-cols-1 @min-[48rem]:grid-cols-12 gap-5 items-center">
+        <div className="@min-[48rem]:col-span-8 flex justify-center">
           <RadarChart
             data={TRANSIT_DATA}
             axisKey="subject"
             domain={[0, 100]}
-            size={250}
+            size={190}
             label="So sánh hạ tầng giao thông công cộng"
           >
             <RadarChart.Grid />
@@ -43,7 +43,7 @@ export function TransitInfrastructureChart() {
           </RadarChart>
         </div>
 
-        <div className="lg:col-span-4 space-y-2.5 text-xs">
+        <div className="@min-[48rem]:col-span-4 space-y-2.5 text-xs">
           <Card size="sm" className="p-3 border-destructive/25 bg-destructive/5 space-y-1.5">
             <Badge variant="destructive" dot size="sm" className="font-mono">
               Hà Nội: &apos;Chặt Chân Trước&apos;

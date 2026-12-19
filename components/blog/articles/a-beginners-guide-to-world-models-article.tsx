@@ -530,7 +530,7 @@ export function BeginnersGuideToWorldModelsArticle() {
               Nhà nghiên cứu Khoa học Dữ liệu & AI tại Towards Data Science. Mã nguồn đầy đủ có sẵn trên GitHub.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:shrink-0">
             <Button variant="outline" size="sm" render={<a href="https://github.com/mdipietro09/WorldModel/tree/main" target="_blank" rel="noopener noreferrer" />}>
               <Code2Icon className="size-3.5 mr-1.5" /> Mã nguồn GitHub
             </Button>

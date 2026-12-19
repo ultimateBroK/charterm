@@ -583,7 +583,7 @@ ${activeTab === "broken"
                 />
               }
             >
-              <span>Đọc toàn văn Paper (arXiv: 2608.28880)</span>
+              <span>Đọc bài trên arXiv (2608.28880)</span>
               <ExternalLinkIcon className="size-3.5" />
             </Button>
             <Button

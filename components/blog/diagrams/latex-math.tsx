@@ -50,9 +50,9 @@ export const LatexMath = memo(function LatexMath({
   };
 
   return (
-    <Frame variant="band">
+    <Frame variant="band" className="blog-formula min-w-0">
       <Frame.Header>
-        <Frame.Title className="flex items-center gap-2 text-xs font-mono font-semibold">
+        <Frame.Title className="flex items-center gap-2 text-[15px] font-sans font-semibold">
           <SparklesIcon className="size-3.5 text-warn shrink-0" />
           <span>{title || "Công thức Toán học"}</span>
         </Frame.Title>
@@ -78,10 +78,13 @@ export const LatexMath = memo(function LatexMath({
         </Frame.Action>
       </Frame.Header>
 
-      <Frame.Panel className="p-4 sm:p-5">
+      <Frame.Panel className="px-2 py-4 sm:p-5">
         {html ? (
           <div
-            className="w-full overflow-x-auto py-2 text-center text-sm sm:text-base font-serif text-foreground [&_.katex-display]:my-0"
+            className="w-full overflow-x-auto py-2 text-center text-[14px] sm:text-[20px] font-serif text-foreground [&_.katex-display]:my-0 [&_.katex-display]:min-w-max"
+            role="region"
+            aria-label={title || "Công thức toán học"}
+            tabIndex={0}
             dangerouslySetInnerHTML={{ __html: html }}
           />
         ) : (
@@ -93,7 +96,7 @@ export const LatexMath = memo(function LatexMath({
 
       {description && (
         <Frame.Footer>
-          <p className="text-caption text-muted-foreground leading-relaxed font-sans">
+          <p className="text-[15px] text-muted-foreground leading-relaxed font-sans">
             <strong className="text-foreground">Giải thích:</strong> {description}
           </p>
         </Frame.Footer>

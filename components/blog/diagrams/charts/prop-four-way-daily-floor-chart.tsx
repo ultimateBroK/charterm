@@ -72,7 +72,7 @@ export function PropFourWayDailyFloorChart() {
         <BarChart.Bar dataKey="ftmoFixed5" color="success" />
         <BarChart.Bar dataKey="maxBalEq5" color="warning" />
         <BarChart.Bar dataKey="e8Fixed4" color="info" />
-        <BarChart.XAxis />
+        <BarChart.XAxis format={(d) => String(d.state).split(" (")[0]} />
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}

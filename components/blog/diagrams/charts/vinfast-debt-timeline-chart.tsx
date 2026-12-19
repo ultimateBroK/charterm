@@ -45,7 +45,7 @@ export function VinfastDebtTimelineChart() {
         <AreaChart.Grid />
         <AreaChart.Area dataKey="totalDebt" color="warning" />
         <AreaChart.Area dataKey="accumulatedLoss" color="destructive" />
-        <AreaChart.XAxis />
+        <AreaChart.XAxis ticks={3} />
         <AreaChart.YAxis format={(v) => `${Math.round(v / 1000)}k tỷ`} />
         <AreaChart.Tooltip
           labels={DEBT_LABELS}

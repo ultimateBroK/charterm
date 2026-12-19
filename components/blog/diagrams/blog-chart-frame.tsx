@@ -85,19 +85,19 @@ export function BlogChartFrame({
   const meta = BLOG_CHART_TONE_META[tone];
 
   return (
-    <Frame variant="band" className={cn("my-4", className)}>
-      <Frame.Header>
-        <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+    <Frame variant="band" className={cn("blog-chart my-6 min-w-0 font-sans", className)}>
+      <Frame.Header className="flex flex-col items-start gap-2">
+        <Frame.Title className="flex items-baseline gap-2 text-base leading-snug font-semibold">
           <Icon className={cn("size-4 shrink-0", meta.iconClass)} />
           <span>{title}</span>
         </Frame.Title>
         {description && (
-          <Frame.Description className="text-xs">{description}</Frame.Description>
+          <Frame.Description className="text-[15px] leading-relaxed">{description}</Frame.Description>
         )}
         {(headerAction || badge) && (
-          <Frame.Action>
+          <Frame.Action className="order-first max-w-full">
             {headerAction ?? (
-              <Badge variant={meta.badgeVariant} dot size="sm" className="font-mono">
+              <Badge variant={meta.badgeVariant} size="sm" className="h-auto whitespace-normal text-left font-mono leading-relaxed">
                 {badge}
               </Badge>
             )}
@@ -110,7 +110,7 @@ export function BlogChartFrame({
       </Frame.Panel>
 
       {footer && (
-        <Frame.Footer className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-micro font-mono text-muted-foreground">
+        <Frame.Footer className="flex flex-col items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
           {footer}
         </Frame.Footer>
       )}
@@ -148,16 +148,16 @@ export function BlogChartStatCard({
     >
       <Stat>
         <Stat.Content>
-          <Stat.Label className="text-micro font-mono">{label}</Stat.Label>
+          <Stat.Label className="text-[13px] font-sans font-medium">{label}</Stat.Label>
           <Stat.Value
             size="sm"
-            className={cn("font-mono", meta ? meta.textClass : "text-foreground")}
+            className={cn("font-sans tabular-nums", meta ? meta.textClass : "text-foreground")}
           >
             {value}
             {unit && <Stat.Unit>{unit}</Stat.Unit>}
           </Stat.Value>
           {hint && (
-            <p className="text-[11px] text-muted-foreground leading-snug pt-0.5">
+            <p className="text-[13px] text-muted-foreground leading-snug pt-0.5">
               {hint}
             </p>
           )}

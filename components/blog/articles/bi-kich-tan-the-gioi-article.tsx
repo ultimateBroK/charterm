@@ -300,8 +300,8 @@ export function BiKichTanTheGioiArticle() {
         </div>
 
         {/* Author Quote Box */}
-        <div className="my-8 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-card/50 to-background p-6 shadow-xl">
-          <div className="flex items-start justify-between">
+        <div className="my-8 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-card/50 to-background p-4 sm:p-6">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-lg border border-warning/30 bg-warning/10 flex items-center justify-center shrink-0">
                 <LandmarkIcon className="size-5 text-warning" />

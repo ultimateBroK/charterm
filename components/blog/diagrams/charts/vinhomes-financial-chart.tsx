@@ -35,7 +35,7 @@ export function VinhomesFinancialChart() {
         <BarChart.Grid />
         <BarChart.Bar dataKey="q1_2024" color="info" />
         <BarChart.Bar dataKey="q1_2025" color="destructive" />
-        <BarChart.XAxis />
+        <BarChart.XAxis format={(_, index) => ["LNST", "DTTC", "Lãi vay", "Biên (%)"][index]} />
         <BarChart.YAxis />
         <BarChart.Tooltip labels={VINHOMES_LABELS} />
         <BarChart.Legend labels={VINHOMES_LABELS} />

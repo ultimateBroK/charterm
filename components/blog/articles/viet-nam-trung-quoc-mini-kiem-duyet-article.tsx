@@ -352,7 +352,7 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
                 key={idx}
                 className="p-4 rounded-xl border border-border/80 bg-card/60 dark:bg-muted/30 space-y-2 hover:border-primary/40 transition-colors"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-xs sm:text-sm font-bold text-foreground">{item.character}</h4>
                   <Badge variant="secondary" className="text-[10px] font-mono">
                     {item.role}

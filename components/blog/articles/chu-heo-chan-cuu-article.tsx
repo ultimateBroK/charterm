@@ -762,7 +762,7 @@ export function ChuHeoChanCuuArticle() {
                   exit={{ opacity: 0, y: -10 }}
                   className="rounded-2xl border border-emerald-500/30 bg-card/80 p-5 space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-base font-bold text-foreground flex items-center gap-2">
                       {(() => {
                         const ActiveIcon = PERSONAS[selectedPersona].Icon;
