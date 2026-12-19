@@ -332,7 +332,7 @@ export function GateOverviewBottomRow({
 
         {/* 3-Cell Wallet Summary Strip */}
         <div className="mb-2 grid grid-cols-3 gap-1.5 shrink-0">
-          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5">
+          <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1.5">
             <div className="text-micro text-muted-foreground">Simple Earn</div>
             <div className="font-mono text-xs font-semibold tabular-nums">
               {formatMoney(snapshot.metrics.earnTotalUsdt, currency, fx)}
@@ -341,7 +341,7 @@ export function GateOverviewBottomRow({
               {snapshot.earnLends.length} {isVi ? "gói" : "lends"}
             </div>
           </div>
-          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5">
+          <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1.5">
             <div className="text-micro text-muted-foreground">Spot &amp; Dust</div>
             <div className="font-mono text-xs font-semibold tabular-nums">
               {formatMoney(snapshot.metrics.spotTotalUsdt, currency, fx)}
@@ -350,7 +350,7 @@ export function GateOverviewBottomRow({
               {snapshot.spotBalances.length} {isVi ? "coin" : "assets"}
             </div>
           </div>
-          <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1.5">
+          <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1.5">
             <div className="text-micro text-muted-foreground">Maker / Taker</div>
             <div className="font-mono text-xs font-semibold tabular-nums">
               {snapshot.feeInfo

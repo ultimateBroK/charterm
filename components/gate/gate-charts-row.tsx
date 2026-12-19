@@ -160,7 +160,7 @@ export function GateChartsRow({
                   : "Share across holdings & wallets"}
             </p>
           </div>
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5 shrink-0">
+          <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-black/48 p-0.5 shrink-0">
             <Button
               type="button"
               size="xs"
@@ -295,7 +295,7 @@ export function GateChartsRow({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5">
+            <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-black/48 p-0.5">
               <Button
                 type="button"
                 size="xs"
@@ -314,7 +314,7 @@ export function GateChartsRow({
               </Button>
             </div>
             {curveMode === "equity" && (
-              <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5">
+              <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-black/48 p-0.5">
                 {(["24h", "7d", "30d", "all"] as const).map((r) => (
                   <Button
                     key={r}
@@ -336,25 +336,25 @@ export function GateChartsRow({
         <div className="mb-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4 shrink-0">
           {curveMode === "equity" ? (
             <>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Cao nhất" : "High"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {formatMoney(navStats.highUsdt, currency, fx)}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Thấp nhất" : "Low"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {formatMoney(navStats.lowUsdt, currency, fx)}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Giá vốn" : "Cost Basis"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.stocksCostBasisUsdt, currency, fx)}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tiền mặt" : "Cash"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)}
@@ -363,7 +363,7 @@ export function GateChartsRow({
             </>
           ) : (
             <>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tổng cổ tức" : "Dividends"}</span>
                 <span className="font-mono text-xs font-semibold text-[var(--success)] tabular-nums">
                   {formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, {
@@ -371,13 +371,13 @@ export function GateChartsRow({
                   })}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Số lần nhận" : "Payouts"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {snapshot.metrics.dividendCurve.length}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Gần nhất" : "Latest"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {snapshot.metrics.dividendCurve.length > 0
@@ -385,7 +385,7 @@ export function GateChartsRow({
                     : "—"}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tổng phí" : "Total Fees"}</span>
                 <span className="font-mono text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.totalStockFeesUsdt, currency, fx)}

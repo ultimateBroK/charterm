@@ -1513,37 +1513,96 @@ main[data-chart-fullscreen="true"],
   background-color: oklch(1 0 0 / 0.045);
 }
 
-/* AMOLED pure-black card surfaces across Portfolio tabs (Live Account, Trade Journal, Shadow & Biases, Gate Finance) in dark mode. */
+/* Unified AMOLED obsidian frosted-glass surfaces across Portfolio tabs (Live Account, Trade Journal, Shadow & Biases, Gate Finance) in dark mode. */
 .dark [data-amoled-cards] {
-  --card: oklch(0 0 0);
+  --card: rgb(6 9 14);
+  --secondary: rgb(255 255 255 / 0.045);
+  --muted: rgb(255 255 255 / 0.03);
 }
 
 .dark [data-amoled-cards] :is(
   [data-slot="card"],
   [data-slot="frame"],
-  [data-slot="frame-panel"],
   [data-config-card],
   .frosted-card,
-  [data-slot="position-deck-row"],
   [data-slot="trading-table-container"]
 ) {
-  background-color: oklch(0 0 0);
+  background-color: rgb(8 12 18 / 0.44);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-color: rgb(255 255 255 / 0.10);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 10px 28px -12px rgb(0 0 0 / 0.85);
+}
+
+/* Clear nested backdrop-filter inside frosted frames/cards and keep inner panels deep AMOLED obsidian (no gray wash). */
+.dark [data-amoled-cards] [data-slot="frame"] > [data-slot="frame-panel"] {
+  background-color: rgb(3 5 9 / 0.62);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  border-color: rgb(255 255 255 / 0.075);
   box-shadow: none;
-  border-color: oklch(1 0 0 / 0.11);
 }
 
-.dark [data-amoled-cards] thead.bg-card {
-  background-color: oklch(0 0 0);
+.dark [data-amoled-cards] [data-slot="frame"][data-variant="default"] > [data-slot="frame-panel"] {
+  border-top-color: rgb(255 255 255 / 0.08);
 }
 
+/* Keep Frame band outer tray clean & single-depth without a harsh double gray outline. */
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] {
-  border-color: oklch(1 0 0 / 0.085);
+  background-color: rgb(8 12 18 / 0.42);
+  border-color: rgb(255 255 255 / 0.10);
 }
 
-.dark [data-amoled-cards] :is([data-slot="frame-header"], [data-slot="frame-footer"], [data-slot="card-footer"]) {
-  background-color: transparent;
+.dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] > [data-slot="frame-panel"] {
+  background-color: rgb(2 4 8 / 0.68);
+  border-color: rgb(255 255 255 / 0.065);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.055);
+}
+
+/* Frame header & footer chrome strips align with FROSTED_PANEL_CHROME without turning gray. */
+.dark [data-amoled-cards] :is(
+  [data-slot="frame-header"],
+  [data-slot="frame-footer"],
+  [data-slot="card-footer"]
+) {
+  background-color: rgb(0 0 0 / 0.30);
+}
+
+.dark [data-amoled-cards] [data-slot="frame-footer"],
+.dark [data-amoled-cards] [data-slot="card-footer"] {
+  border-color: rgb(255 255 255 / 0.075);
+}
+
+/* Neutral inner badges, segmented tracks, and active pills — crisp smoked obsidian glass, never flat opaque gray. */
+.dark [data-amoled-cards] [data-slot="badge"][data-variant="secondary"] {
+  background-color: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.09);
+  color: oklch(0.82 0.008 250);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.dark [data-amoled-cards] [data-slot="tabs"][data-variant="segmented"] [data-slot="tabs-list"],
+.dark [data-amoled-cards] [data-slot="button-group"]:not(:has(>[data-slot="button-group-separator"],>[data-slot="button-group"])) {
+  background-color: rgb(0 0 0 / 0.48);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+.dark [data-amoled-cards] [data-slot="tabs"][data-variant="segmented"] [data-slot="tabs-indicator"],
+.dark [data-amoled-cards] [data-slot="button-group"]:not(:has(>[data-slot="button-group-separator"],>[data-slot="button-group"])) > :is([data-variant="outline"],[data-variant="ghost"]):is(:hover:not(:disabled),[aria-pressed="true"],[data-active="true"]) {
+  background-color: rgb(14 20 30 / 0.88);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1px 2px rgb(0 0 0 / 0.55);
+  --tw-ring-color: rgb(255 255 255 / 0.12);
+  --tw-inset-ring-color: rgb(255 255 255 / 0.12);
+}
+
+/* Nested sub-cards, table headers, config wells, and interactive deck rows. */
+.dark [data-amoled-cards] thead.bg-card {
+  background-color: rgb(8 12 18 / 0.92);
 }
 
 .dark [data-amoled-cards] :is(
@@ -1552,13 +1611,24 @@ main[data-chart-fullscreen="true"],
   [data-slot="config-subpanel"],
   [data-slot="config-subpanel-header"]
 ) {
-  background-color: oklch(1 0 0 / 0.02);
-  border-color: oklch(1 0 0 / 0.09);
+  background-color: rgb(0 0 0 / 0.46);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  border-color: rgb(255 255 255 / 0.075);
+}
+
+.dark [data-amoled-cards] [data-slot="position-deck-row"] {
+  background-color: rgb(8 11 16 / 0.52);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.055);
+  border-color: rgb(255 255 255 / 0.085);
 }
 
 .dark [data-amoled-cards] [data-slot="position-deck-row"]:hover {
-  background-color: oklch(1 0 0 / 0.025);
-  border-color: oklch(1 0 0 / 0.18);
+  background-color: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.16);
 }
 
 /* Flat hairline surfaces inside Settings Command Deck (zero dark button drop shadows) */

@@ -16,6 +16,7 @@ import { summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
+import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { Progress, type ProgressColor } from "@/components/panelui/progress";
 
 export interface OverviewTacticalRailProps {
@@ -164,7 +165,7 @@ export function OverviewTacticalRail({
 
             return (
               <Frame.Row key={sess.name} className="py-2.5">
-                <Frame.Media className="size-8 rounded-lg bg-muted/70 font-mono text-micro font-semibold text-foreground">
+                <Frame.Media className={cn("size-8 rounded-lg font-mono text-micro font-semibold text-foreground", FROSTED_PANEL_SUBCARD)}>
                   {meta.code}
                 </Frame.Media>
 
@@ -217,7 +218,7 @@ export function OverviewTacticalRail({
           })}
         </Frame.Panel>
 
-        <Frame.Footer className="flex-col items-stretch gap-1.5 border-t border-border/60 py-2.5">
+        <Frame.Footer className="flex-col items-stretch gap-1.5 border-t border-border/60 dark:border-white/[0.075] py-2.5">
           <Progress
             size="xs"
             aria-label={isVi ? "Tỷ trọng P&L theo phiên" : "Session P&L share"}
@@ -257,7 +258,7 @@ export function OverviewTacticalRail({
             onClick={onNavigateTab ? () => onNavigateTab("positions") : undefined}
             className="py-2.5"
           >
-            <Frame.Media className="size-8 rounded-lg bg-muted/70 text-muted-foreground">
+            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <LayersIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
@@ -295,7 +296,7 @@ export function OverviewTacticalRail({
             onClick={onNavigateTab ? () => onNavigateTab("history") : undefined}
             className="py-2.5"
           >
-            <Frame.Media className="size-8 rounded-lg bg-muted/70 text-muted-foreground">
+            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ActivityIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
@@ -351,7 +352,7 @@ export function OverviewTacticalRail({
             onClick={onNavigateTab ? () => onNavigateTab("rules") : undefined}
             className="py-2.5"
           >
-            <Frame.Media className="size-8 rounded-lg bg-muted/70 text-muted-foreground">
+            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ShieldAlertIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
@@ -385,7 +386,7 @@ export function OverviewTacticalRail({
             onClick={onOpenShadow}
             className="py-2.5"
           >
-            <Frame.Media className="size-8 rounded-lg bg-muted/70 text-muted-foreground">
+            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ScaleIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
