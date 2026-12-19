@@ -43,7 +43,7 @@
 - **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **45 `/api/*` endpoints**, `/healthz`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
 - **Pure Price Action Discipline (Gate 6)** — Lagging-indicator clutter is banned on price charts by automated gates. Execute across **7 indicator presets** (`8` curated active keys across `13` `IndicatorKey` entries incl. `trend_signals`), **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
 - **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **66 PanelUI entries** (`@base-ui/react` + `tailwind-variants`), frosted AMOLED obsidian & sharpened light-mode tokens ([`DESIGN.md`](./DESIGN.md)), global `textScale` (`compact | standard | large`), 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**7 Trading sound packs**), and pure-Rust **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts` via `charterm_tts`).
-- **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or local LM Studio orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
+- **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or Google AI Studio (`gemini-4-hydrogen`) orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
 
 ---
 
@@ -58,7 +58,7 @@
 | `/` | **Trading Terminal** | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, borderless scale insets, corner scale menu), **7 indicator presets** (`8` active keys incl. `trend_signals`, `Alt+V` hide-all), floating pill dock (**19 drawing tools** + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth glide), vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
 | `/macro` | **Macro & Intelligence** | PanelUI-standardized hub on **local `UTC+7`**: live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, Economic Calendar (**Biquote** default, `fxempire` fallback, `?tab=calendar`), responsive mobile briefing sheet, and Pearson Log-Returns Correlation observatory (`?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | Compact 2×2 sticky mobile `AccountSpine`, MT5 Live + Propr.xyz Live/Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`, auto-save settings) + 2×2 `PulseBand` + 20W `HeatmapChart` / `DayGrid` calendar + symmetric signed radar (`/portfolio`), **Gate.io Finance** (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and modularized **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + mobile card ledger + unclipped M30 inspection). |
-| `/chat` | **AI Copilot** | Solo or Swarm committee modes (`@assistant-ui/react`, AI SDK v7), DeepSeek / LM Studio, 12 unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and persistent `trade_memory`. |
+| `/chat` | **AI Copilot** | Solo or Swarm committee modes (`@assistant-ui/react`, AI SDK v7), DeepSeek / Google AI Studio, 12 unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and persistent `trade_memory`. |
 | `/blog` | **Research Blog** | 42 long-form trading craft, prop-firm, AI philosophy, and market-microstructure essays with interactive PanelUI diagrams. |
 
 > [!NOTE]
@@ -115,7 +115,7 @@ flowchart LR
 
     subgraph Server["Prod: charterm_server (Pure-Rust Axum · 45 APIs + /healthz) | Dev: Rsbuild + Bun"]
         API["45 /api/* Endpoints<br/>Core (4) · Desk/ORB (17) · MT5 (9) · TG (6) · Gate (4) · Propr (5)"]
-        WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / LM Studio"]
+        WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / Google AI Studio"]
         AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
     end
 
@@ -130,7 +130,7 @@ flowchart LR
         MT5["MetaTrader 5 Desktop<br/>Native MCP (:22345-22350)"]
         PROPR["Propr.xyz Gateway<br/>REST + ULID Orders + WS Bridge"]
         GATE["Gate.io v4 Read-Only<br/>Stocks/ETF · Earn · Spot · Futures"]
-        LLM["DeepSeek (deepseek-flash)<br/>or LM Studio Local"]
+        LLM["DeepSeek (deepseek-flash)<br/>or Google AI Studio (gemini-4-hydrogen)"]
         TG["Telegram Suite<br/>6 Alert & Pure-Rust PNG Chart Endpoints"]
     end
 
@@ -170,7 +170,7 @@ flowchart LR
 ```bash
 bun install
 cp .env.example .env.local
-# Add at least DEEPSEEK_API_KEY (or LMSTUDIO_BASE_URL for local LLM)
+# Add at least DEEPSEEK_API_KEY or GEMINI_API_KEY
 bun run start:prod   # Builds dist/client + Cargo release workspace, then starts ./target/release/charterm_server
 ```
 
@@ -201,7 +201,7 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | **Design System** | **PanelUI Web** (66 entries in `components/panelui/`, `@base-ui/react`, `tailwind-variants`, Tailwind CSS v4) · `Inter Variable` + `JetBrains Mono` · [`DESIGN.md`](./DESIGN.md) |
 | **Charts** | **`@auroragl/{core,smc,react,ui}`** WebGL2 `AuroraChart` (13 series styles incl. `heikin_ashi`, 19 drawing tools, Canvas 2D fallback) + SVG `CandlestickChart` + Recharts + `@xyflow/react` |
 | **SMC Acceleration** | `crates/charterm_core` linked directly in `charterm_server` (`rlib`) and loaded via Bun `dlopen` (`cdylib`, `<0.2 ms` → TS `~1 ms`) |
-| **AI & Chat** | `@assistant-ui/react`, AI SDK v7, DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) / LM Studio, **12 unified server tools** |
+| **AI & Chat** | `@assistant-ui/react`, AI SDK v7, DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) / Google AI Studio (`gemini-4-hydrogen`), **12 unified server tools** |
 | **Audio & TTS** | Web Audio mastering bus (7 Trading packs) + `/api/audio/tts` (`charterm_tts` Kokoro EN / Piper VI) |
 | **Database** | Dual SQLite WAL (`rusqlite` in Rust, DDL in `drizzle/*.sql`): `data/charterm.sqlite` (5 tables: `kv`, `trade_memories`, `trading_signals`, `gate_equity_snapshots`, `orb_fvg_signals`) + `data/market-history.sqlite` |
 | **MT5, Propr, Gate & TG** | MT5 Native MCP (`:22345–22350`), `/api/mt5/events` SSE, Propr.xyz Live & ULID Orders (5 endpoints), Gate.io v4 Read-Only Finance (4 endpoints), Telegram (6 endpoints) |

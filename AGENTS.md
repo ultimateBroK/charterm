@@ -22,7 +22,7 @@
 - `/` (`src/routes/_desk.index.tsx`): Trading Terminal (SSR prefetch `XAUUSD` `h1`), AuroraChart, Vela Replay, Drawings, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail`, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`).
 - `/macro` (`src/routes/_desk.macro.tsx`): PanelUI-standardized on local `UTC+7` — Sessions & ICT Killzones (`/macro`), Economic Calendar (`biquote` default + `fxempire` fallback, `/macro?tab=calendar`), Pearson Correlation (`/macro?tab=correlation`).
 - `/portfolio` (`src/routes/_desk.portfolio.tsx`): MT5 Live & Risk Guard (`/portfolio`), Gate.io Finance (`/portfolio?tab=gate`), Journal & Backtest (`/portfolio?tab=backtest`), Shadow Audit (`/portfolio?tab=shadow`: 6 biases `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit` + counterfactual equity curve).
-- `/chat` & `/chat/$threadId` (`src/routes/_desk.chat*.tsx`): AI Copilot (`@assistant-ui/react`, AI SDK v7), DeepSeek (`deepseek-flash` default, thinking ON, `DEFAULT_REASONING_EFFORT = "high"` or env `max`) / LM Studio local.
+- `/chat` & `/chat/$threadId` (`src/routes/_desk.chat*.tsx`): AI Copilot (`@assistant-ui/react`, AI SDK v7), DeepSeek (`deepseek-flash` default, thinking ON, `DEFAULT_REASONING_EFFORT = "high"` or env `max`) / Google AI Studio (`gemini-4-hydrogen`, OpenAI-compatible endpoint).
 - `/blog` & `/blog/$slug` (`src/routes/_desk.blog*.tsx`): Research Blog & monographs.
 - Legacy 308 redirects (`src/routes/$.tsx`): `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`.
 

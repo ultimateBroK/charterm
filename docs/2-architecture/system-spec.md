@@ -64,7 +64,7 @@ flowchart TB
 | **Gate.io Finance** | `crates/charterm_server/src/gate/`, `lib/gate/*`, `components/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
 | **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts`, `crates/charterm_server/src/routes/mt5_shadow.rs` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
 | **MT5, Guard & Telegram** | `crates/charterm_server/src/mt5/`, `crates/charterm_server/src/telegram/`, `crates/charterm_server/src/charts/` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, pure-Rust SVG/PNG chart rasterizer + Telegram suite (6 endpoints). |
-| **AI Copilot & Tools** | `crates/charterm_server/src/ai/`, `crates/charterm_server/src/routes/chat.rs` | DeepSeek / LM Studio streaming, **12 unified tools**, `MAX_TOOL_STEPS = 8`, `charterm_julia` optional local decision meta-filter. |
+| **AI Copilot & Tools** | `crates/charterm_server/src/ai/`, `crates/charterm_server/src/routes/chat.rs` | DeepSeek / Google AI Studio streaming, **12 unified tools**, `MAX_TOOL_STEPS = 8`, `charterm_julia` optional local decision meta-filter. |
 | **Dual SQLite & Prod Server** | `crates/charterm_server/src/db/`, `drizzle/*.sql`, `public/sw.js` | Isolated WAL SQLite databases (`rusqlite`), pure-Rust Axum static SPA server, PWA service worker. |
 
 ---

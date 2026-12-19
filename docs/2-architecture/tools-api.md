@@ -14,7 +14,7 @@ sequenceDiagram
     participant U as User (/chat)
     participant R as POST /api/chat
     participant C as Context Builder (KV-Cache Prefix)
-    participant M as DeepSeek / LM Studio
+    participant M as DeepSeek / Google AI Studio
     participant T as 12 Unified Server Tools
 
     U->>R: Messages + activeSymbol
@@ -71,7 +71,7 @@ sequenceDiagram
 | Endpoint | Methods | Purpose |
 | :--- | :---: | :--- |
 | `/api/chat` | `POST` | AI Copilot multi-step stream (12 unified tools, `MAX_TOOL_STEPS = 8`) |
-| `/api/models` | `GET` | Lists available models for `deepseek` and `lmstudio` |
+| `/api/models` | `GET` | Lists available models for `deepseek` and `google` |
 | `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`charterm_tts`: Kokoro EN / Piper VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
 
@@ -146,7 +146,7 @@ sequenceDiagram
 ## 4. Provider Routing, KV-Cache Prefixing & LAN Guard
 
 - **DeepSeek (`deepseek`, default)**: Uses `deepseek-flash` (`DEEPSEEK_MODEL` overrides), thinking ON by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max`), all 12 unified tools enabled, `MAX_TOOL_STEPS = 8`.
-- **LM Studio (`lmstudio`)**: OpenAI-compatible local server (`http://localhost:1234/v1`); tool calling disabled (`supportsTools = false`).
+- **Google AI Studio (`google`)**: OpenAI-compatible Gemini endpoint (`https://generativelanguage.googleapis.com/v1beta/openai`); supports thinking (`reasoning_effort`), vision, and tool calling (`supportsTools = true`, preserves `extra_content.google.thought_signature` across multi-step tool turns).
 - **Message Sanitizer (`lib/chat/message-sanitizer.ts`)**: Strips unsupported binary parts and flattens history for text-only local models.
 - **KV-Cache Prefix Stabilization (`lib/chat/chat-context-builder.ts`)**: Keeps the static system prompt immutable from byte 0 while injecting dynamic UTC / UTC+7 / MT5 DST timestamps, live prices, and session/calendar snapshots in trailing context.
 - **LAN Guard (`lib/auth/api-guard.ts`)**: Non-localhost requests must present `LAN_ACCESS_PIN` or a client-supplied provider API key.
