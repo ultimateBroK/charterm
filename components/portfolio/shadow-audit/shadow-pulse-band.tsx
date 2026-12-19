@@ -87,22 +87,22 @@ export function ShadowPulseBand({
         <Kpi.Group
           orientation="horizontal"
           className={cn(
-            "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0",
-            "divide-y sm:divide-y-0 lg:divide-x divide-border/60",
-            "sm:[&>*:nth-child(odd)]:border-r sm:[&>*:nth-child(n+3)]:border-t",
+            "grid grid-cols-2 lg:grid-cols-4 gap-0",
+            "lg:divide-x divide-border/60",
+            "[&>*:nth-child(odd)]:border-r [&>*:nth-child(n+3)]:border-t",
             "lg:[&>*:nth-child(odd)]:border-r-0 lg:[&>*:nth-child(n+3)]:border-t-0",
-            "*:px-3.5 *:py-2.5 *:first:ps-3.5 *:last:pe-3.5",
+            "*:px-2.5 *:py-2 sm:*:px-3.5 sm:*:py-2.5 *:first:ps-2.5 sm:*:first:ps-3.5 *:last:pe-2.5 sm:*:last:pe-3.5",
           )}
         >
           {/* Cell 1: Discipline Score */}
           <Kpi className="justify-between gap-1.5">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="gap-1">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider truncate">
                 {isVi ? "Điểm kỷ luật" : "Discipline Score"}
               </Kpi.Title>
-              <Kpi.Actions>
-                <Badge variant={scoreBadgeVariant} size="sm" className="font-mono">
-                  {summary.disciplineRate}% {isVi ? "chuẩn" : "clean"}
+              <Kpi.Actions className="shrink-0">
+                <Badge variant={scoreBadgeVariant} size="sm" className="font-mono whitespace-nowrap">
+                  {summary.disciplineRate}%<span className="hidden sm:inline"> {isVi ? "chuẩn" : "clean"}</span>
                 </Badge>
               </Kpi.Actions>
             </Kpi.Header>
@@ -111,7 +111,7 @@ export function ShadowPulseBand({
               <Kpi.Content className="items-baseline gap-1">
                 <Kpi.Value
                   className={cn(
-                    "text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight",
+                    "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                     totalTrades > 0 ? scoreTone : "text-muted-foreground",
                   )}
                 >
@@ -140,29 +140,30 @@ export function ShadowPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="font-mono truncate">
                 {cleanCount} {isVi ? "đúng chuẩn" : "clean"}
               </span>
               <span
                 className={cn(
-                  "font-mono shrink-0",
+                  "font-mono shrink-0 whitespace-nowrap",
                   summary.violationCount > 0 ? "text-bear" : "text-muted-foreground",
                 )}
               >
-                {summary.violationCount} {isVi ? "lệch" : "violations"}
+                {summary.violationCount}{" "}
+                {isVi ? "lệch" : summary.violationCount === 1 ? "violation" : "violations"}
               </span>
             </Kpi.Footer>
           </Kpi>
 
           {/* Cell 2: Discipline Leakage / Shadow Delta */}
           <Kpi className="justify-between gap-1.5">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="gap-1">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider truncate">
                 {isVi ? "Chi phí lệch (Δ$)" : "Shadow Delta (Δ$)"}
               </Kpi.Title>
-              <Kpi.Actions>
-                <Badge variant={deltaBadgeVariant} size="sm" className="font-mono">
+              <Kpi.Actions className="shrink-0 hidden sm:flex">
+                <Badge variant={deltaBadgeVariant} size="sm" className="font-mono whitespace-nowrap">
                   {Math.abs(delta) < 0.05
                     ? isVi ? "Cân bằng" : "Neutral"
                     : delta > 0
@@ -175,7 +176,7 @@ export function ShadowPulseBand({
             <Kpi.Content className="items-baseline gap-1.5">
               <Kpi.Value
                 className={cn(
-                  "text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight",
+                  "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                   deltaTone,
                 )}
               >
@@ -183,7 +184,7 @@ export function ShadowPulseBand({
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="truncate font-mono">
                 {isVi ? "Thực" : "Actual"}{" "}
                 <strong
@@ -195,7 +196,7 @@ export function ShadowPulseBand({
                   {formatCurrency(summary.actualTotalPnl)}
                 </strong>
               </span>
-              <span className="font-mono shrink-0">
+              <span className="hidden sm:inline font-mono shrink-0">
                 Shadow{" "}
                 <strong
                   className={cn(
@@ -211,18 +212,23 @@ export function ShadowPulseBand({
 
           {/* Cell 3: Dominant Bias */}
           <Kpi className="justify-between gap-1.5">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="gap-1">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider truncate">
                 {isVi ? "Bias ảnh hưởng nhất" : "Dominant Bias"}
               </Kpi.Title>
-              <Kpi.Actions>
+              <Kpi.Actions className="shrink-0">
                 {topBias ? (
                   <Badge
                     variant={topBias.isViolationTone ? "warning" : "info"}
                     size="sm"
-                    className="font-mono"
+                    className="font-mono whitespace-nowrap"
                   >
-                    {topBias.count} {isVi ? "lệnh" : "trades"}
+                    {topBias.count}
+                    <span className="hidden sm:inline">
+                      {" "}
+                      {isVi ? "lệnh" : topBias.count === 1 ? "trade" : "trades"}
+                    </span>
+                    <span className="sm:hidden">T</span>
                   </Badge>
                 ) : (
                   <Badge variant="success" size="sm" className="font-mono">
@@ -232,19 +238,19 @@ export function ShadowPulseBand({
               </Kpi.Actions>
             </Kpi.Header>
 
-            <Kpi.Content className="items-baseline justify-between gap-2">
+            <Kpi.Content className="items-baseline justify-between gap-2 min-w-0">
               {topBias && onFilterBias ? (
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => onFilterBias(topBias.key)}
-                  className="h-auto p-0 text-left font-semibold text-base sm:text-lg leading-tight text-foreground hover:not-disabled:text-primary hover:not-disabled:bg-transparent truncate"
+                  className="h-auto p-0 text-left font-semibold text-sm sm:text-lg leading-tight text-foreground hover:not-disabled:text-primary hover:not-disabled:bg-transparent truncate max-w-full"
                   title={isVi ? "Nhấn để lọc các lệnh thuộc bias này" : "Filter table by this bias"}
                 >
                   {isVi ? topBias.labelVi : topBias.labelEn}
                 </Button>
               ) : (
-                <span className="text-base sm:text-lg font-semibold leading-tight text-foreground truncate">
+                <span className="text-sm sm:text-lg font-semibold leading-tight text-foreground truncate">
                   {topBias
                     ? isVi
                       ? topBias.labelVi
@@ -256,19 +262,19 @@ export function ShadowPulseBand({
               )}
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="truncate">
                 {topBias
                   ? isVi
-                    ? "Tác động ròng"
-                    : "Net impact"
+                    ? "Tác động"
+                    : "Impact"
                   : isVi
-                    ? "Kỷ luật ổn định"
-                    : "Steady discipline"}
+                    ? "Ổn định"
+                    : "Steady"}
               </span>
               <span
                 className={cn(
-                  "font-mono font-semibold shrink-0",
+                  "font-mono font-semibold shrink-0 whitespace-nowrap",
                   topBias
                     ? topBias.isViolationTone
                       ? "text-warn"
@@ -283,15 +289,15 @@ export function ShadowPulseBand({
 
           {/* Cell 4: Candle Replay Verification */}
           <Kpi className="justify-between gap-1.5">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="gap-1">
+              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider truncate">
                 {isVi ? "Kiểm chứng nến" : "Replay Coverage"}
               </Kpi.Title>
-              <Kpi.Actions>
+              <Kpi.Actions className="shrink-0">
                 <Badge
                   variant={isAllVerified ? "success" : verifiedCount > 0 ? "info" : "secondary"}
                   size="sm"
-                  className="font-mono"
+                  className="font-mono whitespace-nowrap"
                 >
                   {totalTrades > 0 ? `${Math.round(verifiedPct)}%` : "0%"}
                 </Badge>
@@ -301,7 +307,7 @@ export function ShadowPulseBand({
             <div className="space-y-1.5">
               <Kpi.Content className="items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-1">
-                  <Kpi.Value className="text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight">
+                  <Kpi.Value className="text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap">
                     <RollingNumber value={verifiedCount} format={{ maximumFractionDigits: 0 }} duration={300} />
                   </Kpi.Value>
                   <span className="text-xs font-mono text-muted-foreground">/{totalTrades}</span>
@@ -317,15 +323,15 @@ export function ShadowPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="truncate font-mono">
                 {isAllVerified
                   ? isVi
-                    ? "Đã khớp nến M30"
-                    : "All trades verified"
+                    ? "Đã khớp M30"
+                    : "All verified"
                   : isVi
-                    ? `Còn ${unverifiedCount} lệnh chưa quét`
-                    : `${unverifiedCount} pending scan`}
+                    ? `${unverifiedCount} chưa quét`
+                    : `${unverifiedCount} pending`}
               </span>
               {onVerifyCandles && unverifiedCount > 0 && (
                 <button

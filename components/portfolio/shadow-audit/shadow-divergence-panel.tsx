@@ -73,20 +73,20 @@ export function ShadowDivergencePanel({
       data-shadow-hero-table
       className={cn("min-w-0 flex flex-col lg:h-full lg:min-h-0", className)}
     >
-      <Frame.Header className="px-3 py-2 flex-wrap gap-2">
+      <Frame.Header className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Scale className="size-4 text-primary shrink-0" />
           <Frame.Title className="text-sm font-semibold text-foreground truncate">
             {isVi ? "Lệnh nào lệch bao nhiêu" : "Per-Trade Shadow Divergence"}
           </Frame.Title>
-          <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+          <Badge variant="secondary" size="sm" className="font-mono tabular-nums shrink-0">
             {sortedComparisons.length}
           </Badge>
         </div>
 
-        <Frame.Action className="flex flex-wrap items-center gap-1.5">
+        <Frame.Action className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
           {/* Quick symbol / ticket search */}
-          <div className="relative flex items-center">
+          <div className="relative flex items-center flex-1 min-w-[130px] sm:flex-none">
             <Search className="size-3 absolute left-2.5 text-muted-foreground/70 pointer-events-none" />
             <input
               type="text"
@@ -94,7 +94,7 @@ export function ShadowDivergencePanel({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={isVi ? "Mã / #ticket" : "Symbol / #ticket"}
               aria-label={isVi ? "Tìm theo mã hoặc ticket" : "Filter by symbol or ticket"}
-              className="h-7 w-36 sm:w-44 rounded-lg border border-border/70 bg-background pl-7 pr-6 text-[11px] font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-7 w-full sm:w-44 rounded-lg border border-border/70 bg-background pl-7 pr-6 text-[11px] font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
             />
             {searchQuery && (
               <Button
@@ -109,7 +109,10 @@ export function ShadowDivergencePanel({
             )}
           </div>
 
-          <ButtonGroup aria-label={isVi ? "Sắp xếp" : "Sort order"}>
+          <ButtonGroup
+            aria-label={isVi ? "Sắp xếp" : "Sort order"}
+            className="max-w-full overflow-x-auto scrollbar-none shrink-0"
+          >
             {(
               [
                 { id: "recent", label: isVi ? "Mới nhất" : "Newest" },
@@ -124,7 +127,7 @@ export function ShadowDivergencePanel({
                 size="xs"
                 aria-pressed={sortMode === item.id}
                 onClick={() => onSortModeChange(item.id)}
-                className="h-6 px-2 text-micro font-medium"
+                className="h-6 px-2 text-micro font-medium shrink-0"
               >
                 {item.label}
               </Button>
@@ -137,7 +140,7 @@ export function ShadowDivergencePanel({
               variant="outline"
               size="xs"
               onClick={onToggleShowAllRows}
-              className="h-7 px-2.5 text-micro font-mono font-medium"
+              className="h-7 px-2.5 text-micro font-mono font-medium shrink-0"
             >
               {showAllRows
                 ? "Top 10"
@@ -179,11 +182,92 @@ export function ShadowDivergencePanel({
             )}
           </div>
         ) : (
+          <>
+          {/* Mobile compact 2-line cards (zero horizontal clipping) */}
+          <div className="md:hidden divide-y divide-border/40 text-xs">
+            {visibleComparisons.map((row) => {
+              const isDisciplined = !row.ruleViolated;
+              const isViolation =
+                row.ruleViolated !== null && row.ruleViolated !== "ProtectiveExit";
+              const reasonText = isVi ? row.reasonVi : row.reasonEn;
+              const hasDelta = Math.abs(row.deltaPnl) >= 0.05;
+              const deltaSign = row.deltaPnl > 0.005 ? "+" : "";
+              const isSkippedLuckyWin =
+                row.ruleViolated === "Revenge" && row.actualPnl > 0 && row.deltaPnl < 0;
+              const isBeatShadow =
+                row.ruleViolated === "ProtectiveExit" ||
+                (!row.ruleViolated && row.deltaPnl < 0);
+              const isSevere =
+                row.ruleViolated === "Revenge" || row.ruleViolated === "Disposition";
+
+              return (
+                <button
+                  key={row.ticket}
+                  type="button"
+                  onClick={() => onSelectTrade(row.ticket)}
+                  className={cn(
+                    "w-full text-left px-3 py-2.5 space-y-1 transition-colors cursor-pointer",
+                    isViolation
+                      ? isSevere
+                        ? "bg-bear/[0.04] hover:bg-bear/[0.08] shadow-[inset_2px_0_0_var(--bear)]"
+                        : "bg-warn/[0.035] hover:bg-warn/[0.07] shadow-[inset_2px_0_0_var(--warn)]"
+                      : "hover:bg-muted/35",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <DirectionBadge type={row.type} size="sm" />
+                      <span className="font-mono font-semibold text-foreground truncate">
+                        {row.symbol}
+                      </span>
+                      <span className="font-mono text-micro text-muted-foreground/75 shrink-0">
+                        #{row.ticket}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={cn(
+                          "font-mono tabular-nums text-xs",
+                          !hasDelta || isSkippedLuckyWin
+                            ? "text-muted-foreground/55 font-normal"
+                            : isBeatShadow
+                              ? "text-bull font-semibold"
+                              : row.deltaPnl > 0
+                                ? "text-warn font-semibold"
+                                : "text-muted-foreground font-medium",
+                        )}
+                      >
+                        {deltaSign}
+                        {formatCurrency(row.deltaPnl)}
+                      </span>
+                      <RuleBadge rule={row.ruleViolated} isVi={isVi} />
+                      <ChevronRight className="size-3.5 text-muted-foreground/45 shrink-0" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 min-w-0 text-micro font-mono text-muted-foreground/75">
+                    <span className="truncate">{formatTradeTimeWindow(row.openTime, row.closeTime)}</span>
+                    {row.isReplayVerified && (
+                      <span className="text-bull/90 shrink-0">✓ M30</span>
+                    )}
+                  </div>
+                  <p
+                    className={cn(
+                      "text-micro line-clamp-2 leading-snug",
+                      isDisciplined ? "text-muted-foreground/65" : "text-foreground/90 font-medium",
+                    )}
+                  >
+                    {reasonText}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
           <Table
             density="compact"
             framed
             maxHeight="540px"
-            containerClassName="flex-1 min-h-0 lg:max-h-full! scrollbar-thin [&>[data-slot=table]]:text-xs"
+            containerClassName="hidden md:block flex-1 min-h-0 lg:max-h-full! scrollbar-thin [&>[data-slot=table]]:text-xs"
             containerProps={{
               tabIndex: 0,
               role: "region",
@@ -338,6 +422,7 @@ export function ShadowDivergencePanel({
               })}
             </TableBody>
           </Table>
+          </>
         )}
 
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2 border-t border-border/60 text-caption">

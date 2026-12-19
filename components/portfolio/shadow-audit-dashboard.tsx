@@ -528,8 +528,8 @@ export function ShadowAuditDashboard({
   return (
     <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* ── Unified Command Toolbar ── */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-border/70">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-border/70 min-w-0">
+        <div className="order-1 flex items-center gap-1.5 shrink-0">
           <ButtonGroup aria-label={isVi ? "Nguồn dữ liệu" : "Data source"}>
             <Button
               type="button"
@@ -559,15 +559,20 @@ export function ShadowAuditDashboard({
               <span>{isVi ? "Mẫu đối soát" : "Sample"}</span>
             </Button>
           </ButtonGroup>
+        </div>
 
-          <ButtonGroup aria-label={isVi ? "Lọc kỷ luật" : "Discipline filter"}>
+        <div className="order-3 basis-full sm:order-2 sm:basis-auto flex items-center gap-1.5 min-w-0 max-w-full">
+          <ButtonGroup
+            aria-label={isVi ? "Lọc kỷ luật" : "Discipline filter"}
+            className="max-w-full overflow-x-auto scrollbar-none"
+          >
             <Button
               type="button"
               variant="ghost"
               size="xs"
               aria-pressed={violationFilter === "all"}
               onClick={() => setViolationFilter("all")}
-              className="h-7 px-2.5 text-micro font-medium"
+              className="h-7 px-2.5 text-micro font-medium shrink-0"
             >
               {isVi
                 ? `Tất cả (${report.summary.totalTrades})`
@@ -579,7 +584,7 @@ export function ShadowAuditDashboard({
               size="xs"
               aria-pressed={violationFilter === "violations-only"}
               onClick={() => setViolationFilter("violations-only")}
-              className="h-7 px-2.5 text-micro font-medium gap-1.5"
+              className="h-7 px-2.5 text-micro font-medium gap-1.5 shrink-0"
             >
               <span className="size-1.5 rounded-full bg-bear shrink-0" />
               {isVi
@@ -592,7 +597,7 @@ export function ShadowAuditDashboard({
               size="xs"
               aria-pressed={violationFilter === "disciplined-only"}
               onClick={() => setViolationFilter("disciplined-only")}
-              className="h-7 px-2.5 text-micro font-medium gap-1.5"
+              className="h-7 px-2.5 text-micro font-medium gap-1.5 shrink-0"
             >
               <span className="size-1.5 rounded-full bg-bull shrink-0" />
               {isVi ? "Đúng chuẩn" : "Clean"}
@@ -605,7 +610,7 @@ export function ShadowAuditDashboard({
               variant="outline"
               size="xs"
               onClick={() => setViolationFilter("all")}
-              className="h-7 px-2 gap-1 border-primary/40 bg-primary/10 text-primary text-micro font-medium hover:not-disabled:bg-primary/15"
+              className="h-7 px-2 gap-1 border-primary/40 bg-primary/10 text-primary text-micro font-medium hover:not-disabled:bg-primary/15 shrink-0"
             >
               <span>{isVi ? activeFilterMeta.labelVi : activeFilterMeta.labelEn}</span>
               <X className="size-3" />
@@ -613,7 +618,7 @@ export function ShadowAuditDashboard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="order-2 ml-auto sm:order-3 sm:ml-0 flex items-center gap-1.5 shrink-0">
           {(isVerifyingCandles || unverifiedTrades.length > 0) && (
             <Button
               variant="outline"
