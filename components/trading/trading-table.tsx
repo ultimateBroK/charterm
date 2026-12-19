@@ -319,11 +319,11 @@ export function TradingTable<T>({
                 colSpan={columns.length}
                 align="center"
                 className={cn(
-                  "font-sans text-muted-foreground py-8",
+                  "font-sans text-muted-foreground py-8 px-4",
                   isTerminal ? "text-xs py-6" : "text-sm",
                 )}
               >
-                <div className="flex flex-col items-center justify-center gap-2">
+                <div className="sticky left-0 inline-flex flex-col items-center justify-center gap-2 max-w-[calc(100vw-3rem)] text-center whitespace-normal">
                   <span>{emptyText}</span>
                   {emptyAction && <div>{emptyAction}</div>}
                 </div>

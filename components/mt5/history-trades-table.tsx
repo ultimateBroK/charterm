@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, memo } from "react";
+import { useEffect, useState, useMemo, memo } from "react";
 import {
   SearchIcon,
   ClockIcon,
@@ -90,6 +90,11 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
   const [internalOutcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss">("all");
   const outcomeFilter = externalOutcomeFilter ?? internalOutcomeFilter;
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setViewMode("cards");
+    }
+  }, []);
 
   const filteredHistory = useMemo(() => {
     const term = effectiveSearchTerm.trim().toLowerCase();

@@ -52,11 +52,12 @@ const mockPositions: Mt5Position[] = [
 ];
 
 describe("OpenPositionsTable", () => {
-  it("renders empty state", () => {
+  it("renders empty state without clipping inside horizontal scroll table", () => {
     const rawHtml = renderToString(<OpenPositionsTable positions={[]} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
     expect(html).toContain("Không có vị thế nào");
+    expect(html).toContain("sticky left-0");
   });
 
   it("renders Execution Deck by default in terminal variant with SL-TP corridor and TradeChronometer (no emoji)", () => {

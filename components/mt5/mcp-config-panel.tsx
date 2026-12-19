@@ -264,8 +264,8 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 placeholder={
                   serverHasApiKey && !config.apiKey
                     ? isVi
-                      ? "•••••••• (đã lưu trên server — để trống để giữ nguyên)"
-                      : "•••••••• (saved on server — leave blank to keep)"
+                      ? "•••••••• (đã lưu — bỏ trống để giữ)"
+                      : "•••••••• (saved — blank to keep)"
                     : m.mcpApiKeyPlaceholder
                 }
                 value={config.apiKey}
