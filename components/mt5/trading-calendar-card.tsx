@@ -73,8 +73,12 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
   const [inspectedDay, setInspectedDay] = useState<DayTradeData | null>(null);
   const [dayDialogOpen, setDayDialogOpen] = useState(false);
 
-  // Currency symbol (default $)
-  const currencySymbol = account.currency === "USD" ? "$" : account.currency ? `${account.currency} ` : "$";
+  // Currency symbol (default $ for USD/USDC/USDT)
+  const normCurrency = (account.currency || "USD").toUpperCase();
+  const currencySymbol =
+    normCurrency === "USD" || normCurrency === "USDC" || normCurrency === "USDT"
+      ? "$"
+      : `${normCurrency} `;
 
   // Calculate monthly calendar data
   const monthData = useMemo(() => {
@@ -123,6 +127,18 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
 
   const formatMoney = (val: number) => {
     return formatCurrency(val, { showSign: true, currencySymbol });
+  };
+
+  const formatCompactCellPnl = (val: number, percentVal: number) => {
+    if (displayMode === "percent") {
+      const sign = percentVal > 0 ? "+" : percentVal < 0 ? "-" : "";
+      return `${sign}${Math.abs(percentVal).toFixed(1)}%`;
+    }
+    const abs = Math.abs(val);
+    const sign = val > 0.005 ? "+" : val < -0.005 ? "-" : "";
+    if (abs >= 1000) return `${sign}${currencySymbol}${(abs / 1000).toFixed(1)}k`;
+    if (abs >= 100) return `${sign}${currencySymbol}${Math.round(abs)}`;
+    return `${sign}${currencySymbol}${abs.toFixed(abs >= 10 ? 0 : 1)}`;
   };
 
   // Rolling N-week activity strip for PanelUI HeatmapChart
@@ -239,17 +255,17 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
       {/* Top row: 4 Consolidated Bento KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0">
         {/* Card 1: Monthly Range (Best / Worst Month) */}
-        <Card size="sm" className="rounded-xl p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1.5">
+        <Card size="sm" className="rounded-xl p-2 sm:p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1 sm:gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <div className="size-5 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
                 <AwardIcon className="size-3.5" />
               </div>
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 Monthly Range
               </span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="hidden sm:inline text-[11px] font-mono text-muted-foreground shrink-0">
               {globalStats.bestMonth?.dateLabel || "—"}
             </span>
           </div>
@@ -257,7 +273,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
           <div className="flex items-baseline justify-between gap-2">
             <span
               className={cn(
-                "text-base sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight",
+                "text-sm sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight whitespace-nowrap",
                 globalStats.bestMonth
                   ? globalStats.bestMonth.pnl > 0.01
                     ? "text-bull"
@@ -269,20 +285,20 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
             >
               {globalStats.bestMonth ? formatMoney(globalStats.bestMonth.pnl) : `${currencySymbol}0.00`}
             </span>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.bestMonth
                 ? `${globalStats.bestMonth.tradesCount}T · ${globalStats.bestMonth.winRate.toFixed(0)}% W`
                 : "0T · 0% W"}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between gap-1 text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span className="truncate">
               Worst · {globalStats.worstMonth?.dateLabel || "—"}
             </span>
             <span
               className={cn(
-                "font-semibold tabular-nums shrink-0",
+                "font-semibold tabular-nums shrink-0 whitespace-nowrap",
                 globalStats.worstMonth && globalStats.worstMonth.pnl < -0.01 ? "text-bear" : "text-foreground/80",
               )}
             >
@@ -292,17 +308,17 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
         </Card>
 
         {/* Card 2: Weekly Range (Best / Worst Week) */}
-        <Card size="sm" className="rounded-xl p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1.5">
+        <Card size="sm" className="rounded-xl p-2 sm:p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1 sm:gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <div className="size-5 rounded-md bg-bull/15 text-bull flex items-center justify-center shrink-0">
                 <ZapIcon className="size-3.5" />
               </div>
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 Weekly Range
               </span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0 truncate max-w-[100px]" title={globalStats.bestWeek?.dateLabel}>
+            <span className="hidden sm:inline text-[11px] font-mono text-muted-foreground shrink-0 truncate max-w-[100px]" title={globalStats.bestWeek?.dateLabel}>
               {formatShortWeekRange(globalStats.bestWeek?.dateLabel)}
             </span>
           </div>
@@ -310,7 +326,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
           <div className="flex items-baseline justify-between gap-2">
             <span
               className={cn(
-                "text-base sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight",
+                "text-sm sm:text-lg font-black font-mono tracking-tight tabular-nums leading-tight whitespace-nowrap",
                 globalStats.bestWeek
                   ? globalStats.bestWeek.pnl > 0.01
                     ? "text-bull"
@@ -322,20 +338,20 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
             >
               {globalStats.bestWeek ? formatMoney(globalStats.bestWeek.pnl) : `${currencySymbol}0.00`}
             </span>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.bestWeek
                 ? `${globalStats.bestWeek.tradesCount}T · ${globalStats.bestWeek.winRate.toFixed(0)}% W`
                 : "0T · 0% W"}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between gap-1 text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span className="truncate" title={globalStats.worstWeek?.dateLabel}>
               Worst · {formatShortWeekRange(globalStats.worstWeek?.dateLabel)}
             </span>
             <span
               className={cn(
-                "font-semibold tabular-nums shrink-0",
+                "font-semibold tabular-nums shrink-0 whitespace-nowrap",
                 globalStats.worstWeek && globalStats.worstWeek.pnl < -0.01 ? "text-bear" : "text-foreground/80",
               )}
             >
@@ -345,72 +361,72 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
         </Card>
 
         {/* Card 3: Streak Record (Win & Loss Streaks side-by-side) */}
-        <Card size="sm" className="rounded-xl p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1.5">
+        <Card size="sm" className="rounded-xl p-2 sm:p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1 sm:gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <div className="size-5 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
                 <FlameIcon className="size-3.5" />
               </div>
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 Streak Record
               </span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="hidden sm:inline text-[11px] font-mono text-muted-foreground shrink-0">
               Consec. Days
             </span>
           </div>
 
           <div className="grid grid-cols-2 items-center divide-x divide-border/50">
             <div className="pr-2 flex items-baseline justify-between gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Win</span>
-              <span className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-bull leading-tight">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Win</span>
+              <span className="text-sm sm:text-lg font-black font-mono tracking-tight tabular-nums text-bull leading-tight whitespace-nowrap">
                 {globalStats.winStreak}d
               </span>
             </div>
             <div className="pl-2 flex items-baseline justify-between gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Loss</span>
-              <span className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-bear leading-tight">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Loss</span>
+              <span className="text-sm sm:text-lg font-black font-mono tracking-tight tabular-nums text-bear leading-tight whitespace-nowrap">
                 {globalStats.lossStreak}d
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>Max Run</span>
-            <span className="font-semibold text-foreground/80">
+            <span className="font-semibold text-foreground/80 whitespace-nowrap">
               {globalStats.winStreak}W / {globalStats.lossStreak}L
             </span>
           </div>
         </Card>
 
         {/* Card 4: Consistency & Pace (Profitable Days % + Avg Trades/Day) */}
-        <Card size="sm" className="rounded-xl p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1.5">
+        <Card size="sm" className="rounded-xl p-2 sm:p-2.5 transition-colors hover:border-primary/40 justify-between shadow-none gap-1 sm:gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <div className="size-5 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
                 <PercentIcon className="size-3.5" />
               </div>
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
                 Consistency
               </span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="hidden sm:inline text-[11px] font-mono text-muted-foreground shrink-0">
               {globalStats.totalTradingDays}d Active
             </span>
           </div>
 
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-base sm:text-lg font-black font-mono tracking-tight tabular-nums text-foreground leading-tight">
+            <span className="text-sm sm:text-lg font-black font-mono tracking-tight tabular-nums text-foreground leading-tight whitespace-nowrap">
               {globalStats.profitableDaysPercent.toFixed(1)}%
             </span>
-            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.winningDaysCount}/{globalStats.totalTradingDays}d win
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex items-center justify-between text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>Avg Pace</span>
-            <span className="font-semibold text-foreground/80">
+            <span className="font-semibold text-foreground/80 whitespace-nowrap">
               {globalStats.avgTradesPerDay.toFixed(1)} trades/d
             </span>
           </div>
@@ -507,23 +523,23 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
             </div>
           </div>
 
-          {/* Weekly Summary Cards Strip (5 Bento Columns) */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 shrink-0">
+          {/* Weekly Summary Cards Strip (single scrollable row on mobile, 5 bento cols on sm+) */}
+          <div className="flex overflow-x-auto scrollbar-none gap-1.5 sm:grid sm:grid-cols-5 shrink-0">
             {monthData.weeks.slice(0, 5).map((w) => {
               const weekAccent =
                 w.netPnl > 0.01 ? "bg-bull" : w.netPnl < -0.01 ? "bg-bear" : "bg-border/50";
               return (
                 <div
                   key={w.weekIndex}
-                  className="relative overflow-hidden bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 pt-2 transition-colors duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-0.5 group"
+                  className="relative overflow-hidden bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 pt-2 min-w-[104px] shrink-0 sm:min-w-0 transition-colors duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-1 sm:gap-0.5 group"
                 >
                   <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-[2px]", weekAccent)} />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground select-none">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap">
                     {w.label}
                   </span>
                   <div
                     className={cn(
-                      "text-xs sm:text-sm font-black font-mono tracking-tight tabular-nums",
+                      "text-xs sm:text-sm font-black font-mono tracking-tight tabular-nums whitespace-nowrap",
                       w.netPnl > 0.01
                         ? "text-bull"
                         : w.netPnl < -0.01
@@ -531,9 +547,10 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                         : "text-muted-foreground"
                     )}
                   >
-                    {formatPnl(w.netPnl, w.pnlPercent)}
+                    <span className="sm:hidden">{formatCompactCellPnl(w.netPnl, w.pnlPercent)}</span>
+                    <span className="hidden sm:inline">{formatPnl(w.netPnl, w.pnlPercent)}</span>
                   </div>
-                  <span className="text-[10px] font-mono text-muted-foreground/80 select-none">
+                  <span className="text-[11px] font-mono text-muted-foreground/80 select-none whitespace-nowrap">
                     {w.tradesCount}T
                   </span>
                 </div>
@@ -564,7 +581,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                   return (
                     <div
                       key={`empty-${idx}`}
-                      className="min-h-[54px] lg:min-h-0 rounded-xl bg-transparent border border-transparent select-none opacity-20"
+                      className="min-h-[46px] sm:min-h-[54px] lg:min-h-0 rounded-xl bg-transparent border border-transparent select-none opacity-20"
                     />
                   );
                 }
@@ -583,7 +600,7 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                       }
                     }}
                     className={cn(
-                      "min-h-[54px] lg:min-h-0 p-1.5 rounded-xl border transition-[border-color,background-color] duration-150 flex flex-col justify-between relative select-none",
+                      "min-h-[46px] sm:min-h-[54px] lg:min-h-0 p-1 sm:p-1.5 rounded-xl border transition-[border-color,background-color] duration-150 flex flex-col justify-between relative select-none overflow-hidden",
                       hasTrades ? "cursor-pointer" : "cursor-default",
                       day.isToday && "ring-1 ring-primary/60",
                       isLoss
@@ -598,11 +615,11 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                     {/* Top indicator: Day Number or Today Badge */}
                     <div className="flex items-center justify-between">
                       {day.isToday ? (
-                        <span className="size-5 rounded-full bg-primary text-primary-foreground font-black text-[11px] flex items-center justify-center shadow-xs">
+                        <span className="size-4.5 sm:size-5 rounded-full bg-primary text-primary-foreground font-black text-[11px] flex items-center justify-center shadow-xs">
                           {day.dayNumber}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-bold text-muted-foreground/80 font-mono">
+                        <span className="text-[11px] font-bold text-muted-foreground/80 font-mono leading-none">
                           {String(day.dayNumber).padStart(2, "0")}
                         </span>
                       )}
@@ -613,21 +630,25 @@ export function TradingCalendarCard({ account, history, className }: TradingCale
                       <div className="text-center my-auto">
                         <div
                           className={cn(
-                            "text-xs sm:text-sm font-black font-mono tracking-tight tabular-nums leading-tight",
+                            "text-[11px] sm:text-sm font-black font-mono tracking-tight tabular-nums leading-tight whitespace-nowrap",
                             isLoss ? "text-bear" : isWin ? "text-bull" : "text-foreground"
                           )}
                         >
-                          {formatPnl(day.netPnl, day.pnlPercent)}
+                          <span className="sm:hidden">{formatCompactCellPnl(day.netPnl, day.pnlPercent)}</span>
+                          <span className="hidden sm:inline">{formatPnl(day.netPnl, day.pnlPercent)}</span>
                         </div>
                         <div className={cn(
-                          "text-[10px] font-mono font-medium leading-tight",
+                          "text-[11px] font-mono font-medium leading-tight whitespace-nowrap",
                           isLoss ? "text-bear/80" : isWin ? "text-bull/80" : "text-muted-foreground"
                         )}>
-                          {day.tradesCount} {day.tradesCount === 1 ? "Trade" : "Trades"}
+                          <span className="sm:hidden">{day.tradesCount}T</span>
+                          <span className="hidden sm:inline">
+                            {day.tradesCount} {day.tradesCount === 1 ? "Trade" : "Trades"}
+                          </span>
                         </div>
                       </div>
                     ) : (
-                      <div className="h-2" />
+                      <div className="h-1.5" />
                     )}
                   </div>
                 );

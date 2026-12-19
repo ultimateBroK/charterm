@@ -75,4 +75,12 @@ describe("TradingCalendarCard", () => {
     expect(html).toContain("20-week trading cadence");
     expect(html).not.toContain("lucide-shield");
   });
+
+  it("normalizes USDC/USDT account currency to $ and keeps compact mobile cell labels", () => {
+    const usdcAccount = { ...ACCOUNT, currency: "USDC" };
+    const html = renderToString(<TradingCalendarCard account={usdcAccount} history={HISTORY} />);
+    expect(html).not.toContain("USDC ");
+    expect(html).toContain("$");
+    expect(html).toContain("whitespace-nowrap");
+  });
 });
