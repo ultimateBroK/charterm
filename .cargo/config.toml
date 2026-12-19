@@ -1,2 +1,4 @@
-[target.x86_64-unknown-linux-gnu]
-rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+# Default: rustc 1.100+ uses its bundled rust-lld (no external linker required).
+# Uncomment below if `mold` is installed on the host for faster linking:
+# [target.x86_64-unknown-linux-gnu]
+# rustflags = ["-C", "link-arg=-fuse-ld=mold"]
