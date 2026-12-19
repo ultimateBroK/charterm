@@ -135,7 +135,7 @@ export function ArticleSection({
 
   const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
   const displaySectionBadge = sectionBadge || sectionNumber?.badge || extractedBadge;
-  const displayCategoryBadge = badge || sectionNumber?.category;
+  const displayCategoryBadge = badge;
   const cleanTitle = parsedCleanTitle || title;
   const isNumericBadge = displaySectionBadge ? /^\d+(?:\.\d+)*$/.test(displaySectionBadge) : false;
 
@@ -143,7 +143,7 @@ export function ArticleSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-20 space-y-3.5 border-t border-border-subtle/80 pt-6 sm:pt-7 first:border-t-0 first:pt-0",
+        "scroll-mt-20 space-y-5",
         className,
       )}
     >
@@ -152,10 +152,10 @@ export function ArticleSection({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={REVEAL_VIEWPORT}
         transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
-        className="space-y-1.5"
+        className="space-y-3"
       >
         {(displayCategoryBadge || (displaySectionBadge && !isNumericBadge)) && (
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] font-sans font-medium tracking-[0.02em] text-muted-foreground">
             {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
             {displaySectionBadge && !isNumericBadge && (
               <span className={cn("font-semibold", theme.text)}>{displaySectionBadge}</span>
@@ -167,13 +167,13 @@ export function ArticleSection({
           </div>
         )}
 
-        <h2 className="font-serif text-[1.35em] sm:text-[1.52em] font-semibold text-foreground tracking-[-0.02em] leading-[1.22] text-balance">
+        <h2 className="blog-heading font-sans text-[clamp(1.2em,3.04cqi,1.33em)] font-semibold text-foreground tracking-[-0.02em] leading-[1.25]">
           {isNumericBadge && (
-            <span className={cn("mr-2.5 font-mono text-[0.58em] font-medium align-[0.14em] tabular-nums tracking-normal", theme.text)}>
+            <span className={cn("shrink-0 font-mono text-[0.58em] font-medium tabular-nums tracking-normal", theme.text)}>
               {displaySectionBadge}.
             </span>
           )}
-          {cleanTitle}
+          <span>{cleanTitle}</span>
         </h2>
 
         {subtitle && (
@@ -184,7 +184,7 @@ export function ArticleSection({
       </motion.header>
 
       <BlogCurrentSectionContext.Provider value={{ id, badge: displaySectionBadge }}>
-        <div className="space-y-3">{children}</div>
+        <div className="space-y-5">{children}</div>
       </BlogCurrentSectionContext.Provider>
     </section>
   );
@@ -227,22 +227,22 @@ export function ArticleSubheading({
       id={subId}
       data-toc-sub={includeInToc ? cleanTitle : undefined}
       data-toc-badge={includeInToc ? normBadge : undefined}
-      className={cn("scroll-mt-24 space-y-1", level === 4 ? "pt-2" : "pt-3", className)}
+      className={cn("editorial-subheading scroll-mt-24 space-y-1", level === 4 ? "pt-2" : "pt-3", className)}
     >
       <HeadingTag
         className={cn(
-          "font-serif font-semibold text-foreground text-balance",
+          "blog-heading font-sans font-medium text-foreground",
           level === 4
             ? "text-[0.98em] sm:text-[1.05em] tracking-[-0.01em] leading-[1.32]"
             : "text-[1.12em] sm:text-[1.2em] tracking-[-0.014em] leading-[1.28]",
         )}
       >
         {normBadge && (
-          <span className={cn("mr-2 font-mono text-[0.72em] font-medium tabular-nums tracking-normal", theme.text)}>
+          <span className={cn("shrink-0 font-mono text-[0.72em] font-medium tabular-nums tracking-normal", theme.text)}>
             {isNumericBadge ? `${normBadge}.` : normBadge}
           </span>
         )}
-        {cleanTitle}
+        <span>{cleanTitle}</span>
       </HeadingTag>
       {subtitle && (
         <p className="font-sans text-[0.88em] leading-[1.5] text-muted-foreground text-pretty">
@@ -408,7 +408,7 @@ export function ArticleCallout({
     >
       <Alert.Icon>{Icon ? <Icon /> : undefined}</Alert.Icon>
       {title && (
-        <Alert.Title className="text-[0.78em] font-mono font-semibold uppercase tracking-[0.11em] text-foreground/90">
+        <Alert.Title className="text-[0.94em] font-sans font-semibold text-foreground/90">
           {title}
         </Alert.Title>
       )}
@@ -509,9 +509,9 @@ export function ArticleEpigraph({
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
-      className={cn("editorial-epigraph my-1 py-1 ps-3.5 sm:ps-5 space-y-2", className)}
+      className={cn("editorial-epigraph py-1 ps-3.5 sm:ps-5 space-y-2", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-medium uppercase tracking-[0.15em] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-sans font-medium tracking-[0.02em] text-muted-foreground">
         <span className="inline-flex items-center gap-2 min-w-0">
           {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
           <span>{kicker}</span>
@@ -597,7 +597,7 @@ export function ArticleQuote({
         </div>
 
         <figcaption className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.12em] text-muted-foreground">
+          <span className="inline-flex items-center gap-2 text-[13px] font-sans text-muted-foreground">
             <span aria-hidden="true" className="w-4 h-px bg-border-strong" />
             <QuoteIcon className="size-3.5 text-muted-foreground/75 shrink-0" />
             <span>{context || "Trích dẫn"}</span>
@@ -631,7 +631,7 @@ export function ArticleImage({
   priority = false,
   className,
   containerClassName,
-  maxHeight = "max-h-[340px] sm:max-h-[480px]",
+  maxHeight = "max-h-[80svh]",
 }: {
   src: string;
   alt: string;
@@ -648,7 +648,7 @@ export function ArticleImage({
     <div
       data-slot="blog-image-frame"
       className={cn(
-        "rounded-xl border border-border-subtle hover:border-border-strong transition-colors bg-muted/20 p-2 sm:p-3 flex items-center justify-center",
+        "flex items-center justify-center",
         className,
       )}
     >
@@ -657,14 +657,14 @@ export function ArticleImage({
         alt={alt}
         caption={caption}
         radius={8}
-        className="group relative overflow-hidden rounded-lg cursor-zoom-in block max-w-full"
+        className="group relative overflow-hidden rounded-lg cursor-zoom-in block w-full min-w-0"
       >
         <img
           src={src}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
           className={cn(
-            "w-auto max-w-full h-auto object-contain block mx-auto rounded-lg transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.015] dark:brightness-[0.94] dark:contrast-[1.03]",
+            "w-full h-auto object-contain block rounded-lg",
             maxHeight,
           )}
         />
@@ -691,9 +691,9 @@ export function ArticleImage({
       )}
 
       {caption && (
-        <figcaption className="flex items-baseline gap-2.5 text-xs sm:text-[13px] leading-relaxed text-muted-foreground pt-1">
+        <figcaption className="flex items-baseline gap-2.5 font-sans text-[13px] leading-relaxed text-muted-foreground pt-1">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground/75 shrink-0">
-            FIG.
+            Hình
           </span>
           <span className="text-pretty">{caption}</span>
         </figcaption>
@@ -733,7 +733,7 @@ export function ArticleCodeBlock({
       )}
     >
       <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border-subtle bg-muted/40">
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground truncate">
+        <span className="font-sans text-[13px] font-medium text-muted-foreground leading-snug">
           {title || language || "CODE"}
         </span>
         <Button variant="ghost" size="xs" onClick={handleCopy} className="shrink-0">
@@ -750,7 +750,7 @@ export function ArticleCodeBlock({
           )}
         </Button>
       </div>
-      <pre className="overflow-x-auto p-3 sm:p-3.5 text-[12px] sm:text-[12.5px] leading-[1.55] font-mono text-foreground/90">
+      <pre className="overflow-x-auto whitespace-pre-wrap sm:whitespace-pre p-3 sm:p-3.5 text-[13px] sm:text-[15px] leading-[1.65] font-mono text-foreground/90">
         <code>{code}</code>
       </pre>
     </div>
@@ -765,6 +765,7 @@ interface PreparedTocItem {
   id: string;
   badge?: string;
   title: string;
+  parentId?: string;
   rawLabel: string;
   depth: number;
   code?: boolean;
@@ -896,6 +897,10 @@ function MobileTocSheetProgress({
   return <Progress size="xs" color={color} value={pct} aria-label="Tiến độ đọc bài" />;
 }
 
+function normalizeTocText(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+}
+
 export function BlogArticleShell({
   sections: rawSections,
   themeColor = "blue",
@@ -913,7 +918,7 @@ export function BlogArticleShell({
     return generateNumberedSections(rawSections, numberingMode);
   }, [rawSections, autoNumber, numberingMode]);
 
-  const { post, scrollerEl: contextScrollerEl, progressBarRef } = useBlogPostMeta();
+  const { post, railHost, scrollerEl: contextScrollerEl, progressBarRef } = useBlogPostMeta();
   const effectiveThemeColor = post?.themeColor || themeColor || "blue";
   const {
     prefs,
@@ -929,7 +934,6 @@ export function BlogArticleShell({
   const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [scrollerEl, setScrollerEl] = useState<HTMLElement | null>(contextScrollerEl);
   const [discoveredSubs, setDiscoveredSubs] = useState<Record<string, DiscoveredSubItem[]>>({});
 
@@ -950,9 +954,7 @@ export function BlogArticleShell({
     [post?.readTime, readTime],
   );
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const dockHost = scrollerEl?.closest("[data-shell-middle-row]");
 
   useEffect(() => {
     if (contextScrollerEl) {
@@ -985,9 +987,16 @@ export function BlogArticleShell({
     scrollerRef.current = scroller;
     setScrollerEl(scroller);
 
+    const row = scroller.closest("[data-shell-middle-row]");
+    let lastTop = scroller.scrollTop;
     let raf = 0;
     const update = () => {
       raf = 0;
+      const top = scroller.scrollTop;
+      if (top < 90 || Math.abs(top - lastTop) > 16) {
+        row?.toggleAttribute("data-blog-reading", top >= 90 && top > lastTop);
+        lastTop = top;
+      }
       const isScrolled = (scroller.scrollTop || 0) > 200 || (window.scrollY || 0) > 200;
       setShowBackToTop((prev) => (prev === isScrolled ? prev : isScrolled));
 
@@ -1028,6 +1037,7 @@ export function BlogArticleShell({
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      row?.removeAttribute("data-blog-reading");
       cancelAnimationFrame(raf);
       if (scrollIdleTimerRef.current) {
         clearTimeout(scrollIdleTimerRef.current);
@@ -1218,6 +1228,34 @@ export function BlogArticleShell({
     setDiscoveredSubs(grouped);
   }, [sections]);
 
+  // Mark only the tables which need horizontal navigation at this reading width.
+  useEffect(() => {
+    const body = articleBodyRef.current;
+    if (!body || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const box = target.matches("table") ? target.parentElement : target as HTMLElement;
+        if (!box) continue;
+        const wide = box.scrollWidth > box.clientWidth + 1;
+        box.toggleAttribute("data-wide-table", wide);
+        if (wide) {
+          box.tabIndex = 0;
+          box.setAttribute("role", "region");
+          box.setAttribute("aria-label", "Bảng có thể cuộn ngang");
+        } else {
+          box.removeAttribute("tabindex");
+          box.removeAttribute("role");
+          box.removeAttribute("aria-label");
+        }
+      }
+    });
+    body.querySelectorAll('[data-slot="table-container"] > table').forEach((table) => {
+      observer.observe(table);
+      if (table.parentElement) observer.observe(table.parentElement);
+    });
+    return () => observer.disconnect();
+  }, [children]);
+
   // Keep active TOC item comfortably inside the desktop TOC ScrollArea viewport
   useEffect(() => {
     const viewport = tocViewportRef.current;
@@ -1248,7 +1286,7 @@ export function BlogArticleShell({
       if (s.cat) catTotals.set(s.cat, (catTotals.get(s.cat) ?? 0) + 1);
     }
 
-    const q = searchFilter.trim().toLowerCase();
+    const q = normalizeTocText(searchFilter.trim());
     const seenCats = new Set<string>();
     const out: PreparedTocItem[] = [];
 
@@ -1287,6 +1325,7 @@ export function BlogArticleShell({
       const subs = discoveredSubs[s.id] ?? [];
       const subItems: PreparedTocItem[] = subs.map((sub) => ({
         id: sub.id,
+        parentId: s.id,
         badge: sub.badge,
         title: sub.title,
         rawLabel: sub.title,
@@ -1298,9 +1337,9 @@ export function BlogArticleShell({
         out.push(sectionItem, ...subItems);
       } else {
         const sectionMatches =
-          sectionItem.rawLabel.toLowerCase().includes(q) ||
-          (sectionItem.cat && sectionItem.cat.toLowerCase().includes(q));
-        const matchingSubs = subItems.filter((sub) => sub.rawLabel.toLowerCase().includes(q));
+          normalizeTocText(sectionItem.rawLabel).includes(q) ||
+          (sectionItem.cat && normalizeTocText(sectionItem.cat).includes(q));
+        const matchingSubs = subItems.filter((sub) => normalizeTocText(sub.rawLabel).includes(q));
         if (sectionMatches) {
           out.push(sectionItem, ...(matchingSubs.length > 0 ? matchingSubs : subItems));
         } else if (matchingSubs.length > 0) {
@@ -1328,35 +1367,76 @@ export function BlogArticleShell({
     return idx >= 0 ? idx + 1 : 1;
   }, [currentSection?.id, sections]);
 
+  const hasLongToc = sections.length + Object.values(discoveredSubs).flat().length >= 8;
+  const tocSearch = hasLongToc && (
+    <Input.Group size="sm">
+      <Input.Addon>
+        <SearchIcon className="size-3.5" />
+      </Input.Addon>
+      <Input
+        value={searchFilter}
+        onChange={(e) => setSearchFilter(e.target.value)}
+        placeholder="Tìm trong mục lục"
+        aria-label="Lọc mục lục"
+        onKeyDown={(event) => { if (event.key === "Escape") setSearchFilter(""); }}
+      />
+      {searchFilter && (
+        <Input.Addon align="end">
+          <button
+            type="button"
+            onClick={() => setSearchFilter("")}
+            aria-label="Xóa lọc mục lục"
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <XIcon className="size-3" />
+          </button>
+        </Input.Addon>
+      )}
+    </Input.Group>
+  );
+  const emptyToc = preparedTocItems.length === 0 && (
+    <p role="status" className="py-2 text-sm text-muted-foreground">Không tìm thấy mục phù hợp.</p>
+  );
+
   const renderTocItemContent = (item: PreparedTocItem) => {
     if (item.code) {
       return <TableOfContents.Code className="text-xs">{item.title}</TableOfContents.Code>;
     }
-    return <span className="line-clamp-2 leading-[1.42]">{item.title}</span>;
+    return (
+      <span className="flex items-baseline gap-2">
+        {item.badge && /^\d/.test(item.badge) && (
+          <span className="min-w-[2ch] shrink-0 text-right font-mono text-[12px] tabular-nums opacity-75">{item.badge}</span>
+        )}
+        <span className={item.depth ? "text-[13.5px] leading-[1.45]" : "font-medium"}>{item.title}</span>
+      </span>
+    );
   };
 
   const renderDesktopToc = () => (
     <TableOfContents
       key={`contour-${searchFilter}-${preparedTocItems.length}`}
       root={scrollerEl}
-      observe
-      offset={140}
+      observe={!searchFilter.trim()}
+      offset={90}
       variant="contour"
-      defaultValue={sections[0]?.id}
+      defaultValue={activeSection}
       onValueChange={setActiveSection}
       aria-label="Mục lục bài viết"
       className="ps-1 pe-1"
     >
-      <TableOfContents.Title className="mb-2 flex items-center gap-2.5 text-[13px] font-medium normal-case tracking-normal text-muted-foreground">
-        <AlignLeftIcon className="size-4 shrink-0 text-muted-foreground/85" />
-        <span>Trên trang này</span>
-      </TableOfContents.Title>
       <TableOfContents.List className="ms-2">
         {preparedTocItems.map((item) => (
-          <TableOfContents.Item key={item.id} value={item.id} depth={item.depth}>
+          <TableOfContents.Item
+            key={item.id}
+            value={item.id}
+            depth={item.depth}
+            // Keep the links mounted so the scroll observer still tracks collapsed chapters.
+            className={item.parentId && item.parentId !== currentSection?.id && !searchFilter.trim()
+              ? "invisible h-0 overflow-hidden" : undefined}
+          >
             <TableOfContents.Link
               href={`#${item.id}`}
-              className="block py-1.5 font-sans text-[13px] leading-[1.42] min-w-0"
+              className="block py-2 font-sans text-[14px] leading-[1.45] min-w-0 data-active:text-primary [&:not([data-active])>span>span:last-child]:line-clamp-2"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1385,7 +1465,7 @@ export function BlogArticleShell({
                 onDone();
                 scrollToSectionDirect(item.id);
               }}
-              className="block py-2 font-sans text-[13.5px] leading-[1.42] min-w-0"
+              className="block py-3 font-sans text-[15px] leading-[1.42] min-w-0"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1394,6 +1474,53 @@ export function BlogArticleShell({
         ))}
       </TableOfContents.List>
     </TableOfContents>
+  );
+
+  const readerOptions = (
+    <>
+      <Menu.Group>
+        <Menu.GroupLabel>Cỡ chữ</Menu.GroupLabel>
+        <Menu.RadioGroup
+          value={prefs.fontSize}
+          onValueChange={(v) => setFontSize(v as BlogReaderSize)}
+        >
+          <Menu.RadioItem value="sm">Nhỏ</Menu.RadioItem>
+          <Menu.RadioItem value="md">Tiêu chuẩn</Menu.RadioItem>
+          <Menu.RadioItem value="lg">Lớn</Menu.RadioItem>
+        </Menu.RadioGroup>
+      </Menu.Group>
+      <Menu.Separator />
+      <Menu.Group>
+        <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
+        <Menu.RadioGroup
+          value={prefs.fontFamily}
+          onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
+        >
+          <Menu.RadioItem value="serif">Serif · Source Serif 4</Menu.RadioItem>
+          <Menu.RadioItem value="sans">Sans · Inter</Menu.RadioItem>
+        </Menu.RadioGroup>
+      </Menu.Group>
+      <Menu.Separator />
+      <Menu.Group>
+        <Menu.GroupLabel>Bề mặt đọc</Menu.GroupLabel>
+        <Menu.RadioGroup
+          value={prefs.surface}
+          onValueChange={(v) => setSurface(v as BlogReaderSurface)}
+        >
+          <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
+          <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
+          <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
+        </Menu.RadioGroup>
+      </Menu.Group>
+      <Menu.Separator />
+      <Menu.CheckboxItem
+        checked={prefs.paragraphFocus}
+        onCheckedChange={setParagraphFocus}
+      >
+        <span>Tập trung đoạn</span>
+        <Menu.Shortcut>j/k</Menu.Shortcut>
+      </Menu.CheckboxItem>
+    </>
   );
 
   const renderReaderToolbar = (embedded = false) => (
@@ -1408,28 +1535,9 @@ export function BlogArticleShell({
           : "rounded-xl border border-border-subtle bg-card/60 px-1.5 py-1",
       )}
     >
-      <Toolbar.Group
-        value={prefs.fontSize}
-        onValueChange={(v) => setFontSize(v as BlogReaderSize)}
-        aria-label="Cỡ chữ đọc"
-        className="rounded-lg bg-foreground/[0.04] dark:bg-black/65 p-0.5 ring-1 ring-inset ring-border-subtle/70"
-      >
-        <Toolbar.Tool value="sm" label="Cỡ chữ nhỏ">
-          <span className="font-sans text-[11px] font-medium leading-none">S</span>
-        </Toolbar.Tool>
-        <Toolbar.Tool value="md" label="Cỡ chữ tiêu chuẩn">
-          <span className="font-sans text-[12px] font-medium leading-none">M</span>
-        </Toolbar.Tool>
-        <Toolbar.Tool value="lg" label="Cỡ chữ lớn">
-          <span className="font-sans text-[13px] font-semibold leading-none">L</span>
-        </Toolbar.Tool>
-      </Toolbar.Group>
-
-      <Toolbar.Separator />
-
       <Menu>
         <Toolbar.Button render={<Menu.Trigger />} label="Tùy chỉnh hiển thị đọc">
-          <span className="font-serif text-xs font-semibold">Aa</span>
+          <span className="font-serif text-[16px] font-semibold">Aa</span>
         </Toolbar.Button>
         <Menu.Content
           side="bottom"
@@ -1437,36 +1545,7 @@ export function BlogArticleShell({
           sideOffset={8}
           className="rounded-2xl"
         >
-          <Menu.Group>
-            <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
-            <Menu.RadioGroup
-              value={prefs.fontFamily}
-              onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
-            >
-              <Menu.RadioItem value="serif">Serif · Source Serif 4</Menu.RadioItem>
-              <Menu.RadioItem value="sans">Sans · Inter</Menu.RadioItem>
-            </Menu.RadioGroup>
-          </Menu.Group>
-          <Menu.Separator />
-          <Menu.Group>
-            <Menu.GroupLabel>Bề mặt đọc</Menu.GroupLabel>
-            <Menu.RadioGroup
-              value={prefs.surface}
-              onValueChange={(v) => setSurface(v as BlogReaderSurface)}
-            >
-              <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
-              <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
-              <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
-            </Menu.RadioGroup>
-          </Menu.Group>
-          <Menu.Separator />
-          <Menu.CheckboxItem
-            checked={prefs.paragraphFocus}
-            onCheckedChange={setParagraphFocus}
-          >
-            <span>Tập trung đoạn</span>
-            <Menu.Shortcut>j/k</Menu.Shortcut>
-          </Menu.CheckboxItem>
+          {readerOptions}
         </Menu.Content>
       </Menu>
 
@@ -1487,6 +1566,37 @@ export function BlogArticleShell({
     </Toolbar>
   );
 
+  const outline = (
+    <aside
+      ref={railRef}
+      aria-hidden={prefs.focusMode || undefined}
+      className={cn(
+        "blog-calm-rail hidden lg:flex lg:flex-col gap-3 self-start z-0 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        prefs.focusMode
+          ? "opacity-0 -translate-x-5 pointer-events-none invisible select-none"
+          : "opacity-100 translate-x-0 visible delay-75",
+      )}
+    >
+      <div className="shrink-0 space-y-3">
+        <div className="flex items-center justify-between gap-3 text-[14px] font-medium">
+          <span>Mục lục</span>
+          <span className="text-[12px] font-normal tabular-nums text-muted-foreground">
+            {currentSectionIndex} / {sections.length}
+          </span>
+        </div>
+        {tocSearch}
+        {emptyToc}
+      </div>
+      <ScrollArea viewportRef={tocViewportRef}>
+        {renderDesktopToc()}
+      </ScrollArea>
+      <div className="shrink-0 space-y-2 pt-3 border-t border-border-subtle">
+        <ReadingProgressRail store={progressStore} totalReadMins={totalReadMins} />
+        <div>{renderReaderToolbar(false)}</div>
+      </div>
+    </aside>
+  );
+
   return (
     <BlogArticleThemeContext.Provider value={effectiveThemeColor}>
       <BlogSectionNumberContext.Provider value={sectionMap}>
@@ -1499,49 +1609,21 @@ export function BlogArticleShell({
           data-reader-focus-mode={prefs.focusMode ? "true" : "false"}
           className="blog-typography relative space-y-4 pb-8 lg:pb-6"
         >
-          <div
-            className="grid grid-cols-1 items-start gap-8 xl:gap-10 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_288px] overflow-x-clip"
-          >
-            {/* Main Prose Column (Left on Desktop for natural F-pattern reading) */}
-            <div
-              className={cn(
-                "relative z-10 min-w-0 w-full space-y-5 lg:transition-transform lg:duration-300 lg:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                prefs.focusMode
-                  ? "lg:translate-x-[146px] xl:translate-x-[164px]"
-                  : "lg:translate-x-0",
-              )}
+          {railHost ? createPortal(outline, railHost) : outline}
+          <div className="min-w-0 space-y-6">
+            <button
+              type="button"
+              onClick={() => setMobileTocOpen(true)}
+              className="lg:hidden flex w-full items-center justify-between rounded-lg border border-border px-4 py-3 text-[15px] font-medium"
             >
-              <div ref={articleBodyRef} className="blog-prose space-y-6 sm:space-y-7">
-                {children}
-              </div>
-
-              {showFooter && <BlogArticleFooter themeColor={effectiveThemeColor} />}
+              Mục lục bài viết
+              <AlignLeftIcon className="size-4" />
+            </button>
+            {post?.subtitle && <p className="blog-intro">{post.subtitle}</p>}
+            <div ref={articleBodyRef} className="blog-prose space-y-10 sm:space-y-14">
+              {children}
             </div>
-
-            {/* Desktop Sticky Right Reading Rail (Calm Controls + PanelUI TableOfContents contour) */}
-            <aside
-              ref={railRef}
-              aria-hidden={prefs.focusMode || undefined}
-              className={cn(
-                "blog-calm-rail hidden lg:flex lg:flex-col gap-5 sticky top-[76px] self-start z-0 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                prefs.focusMode
-                  ? "opacity-0 translate-x-5 pointer-events-none invisible select-none"
-                  : "opacity-100 translate-x-0 visible delay-75",
-              )}
-            >
-              <div className="space-y-3 pb-4 border-b border-border-subtle">
-                <ReadingProgressRail store={progressStore} totalReadMins={totalReadMins} />
-                <div>{renderReaderToolbar(false)}</div>
-              </div>
-
-              <ScrollArea
-                fade
-                viewportRef={tocViewportRef}
-                className="max-h-[calc(100vh-240px)]"
-              >
-                {renderDesktopToc()}
-              </ScrollArea>
-            </aside>
+            {showFooter && <BlogArticleFooter themeColor={effectiveThemeColor} />}
           </div>
 
           {/* Zero-reflow Floating Focus Mode Dock (Desktop) */}
@@ -1582,11 +1664,10 @@ export function BlogArticleShell({
             </div>
           </div>
 
-          {/* Unified Floating Mobile Reader Dock (TOC Sheet + Aa Preferences + Back to Top) */}
-          {mounted &&
-            typeof document !== "undefined" &&
+          {/* Keep controls outside the scroll viewport so they never cover the article. */}
+          {dockHost &&
             createPortal(
-              <div className="lg:hidden fixed inset-x-3 sm:inset-x-auto sm:right-6 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12 z-40 flex items-center justify-center sm:justify-end pointer-events-none">
+              <div data-slot="blog-dock-row" className="lg:hidden flex shrink-0 items-center justify-center px-3 py-1 border-t border-border-subtle bg-background">
                 <div
                   data-slot="mobile-reader-dock"
                   className={cn(
@@ -1594,7 +1675,10 @@ export function BlogArticleShell({
                     FROSTED_DOCK_SURFACE,
                   )}
                 >
-                  <Sheet side="bottom" open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
+                  <Sheet side="bottom" open={mobileTocOpen} onOpenChange={(open) => {
+                    setMobileTocOpen(open);
+                    if (!open) setSearchFilter("");
+                  }}>
                     <Sheet.Trigger
                       render={
                         <button
@@ -1616,38 +1700,16 @@ export function BlogArticleShell({
                     </Sheet.Trigger>
 
                     <Sheet.Content
-                      size="half"
+                      size="full"
                     >
                       <MobileTocSheetHeader store={progressStore} sectionsCount={sections.length} />
                       <Sheet.Body className="space-y-3">
                         <MobileTocSheetProgress store={progressStore} color={theme.panelColor} />
 
-                        <Input.Group size="sm">
-                          <Input.Addon>
-                            <SearchIcon className="size-3.5" />
-                          </Input.Addon>
-                          <Input
-                            value={searchFilter}
-                            onChange={(e) => setSearchFilter(e.target.value)}
-                            placeholder="Lọc phần..."
-                            aria-label="Lọc mục lục"
-                          />
-                          {searchFilter && (
-                            <Input.Addon align="end">
-                              <button
-                                type="button"
-                                onClick={() => setSearchFilter("")}
-                                aria-label="Xóa lọc mục lục"
-                                className="text-muted-foreground hover:text-foreground cursor-pointer"
-                              >
-                                <XIcon className="size-3" />
-                              </button>
-                            </Input.Addon>
-                          )}
-                        </Input.Group>
-
+                        {tocSearch}
+                        {emptyToc}
                         <div className="pt-1">
-                          {renderMobileToc(() => setMobileTocOpen(false))}
+                          {renderMobileToc(() => { setMobileTocOpen(false); setSearchFilter(""); })}
                         </div>
                       </Sheet.Body>
                     </Sheet.Content>
@@ -1660,7 +1722,7 @@ export function BlogArticleShell({
                       aria-label="Tùy chỉnh hiển thị đọc"
                       className="size-9 rounded-full inline-flex items-center justify-center shrink-0 hover:bg-accent/65 dark:hover:bg-foreground/[0.08] text-foreground/85 hover:text-foreground transition-colors cursor-pointer"
                     >
-                      <span className="font-serif text-[13px] font-semibold leading-none">Aa</span>
+                      <span className="font-serif text-[16px] font-semibold leading-none">Aa</span>
                     </Menu.Trigger>
                     <Menu.Content
                       side="top"
@@ -1668,47 +1730,7 @@ export function BlogArticleShell({
                       sideOffset={10}
                       className="rounded-2xl"
                     >
-                      <Menu.Group>
-                        <Menu.GroupLabel>Cỡ chữ</Menu.GroupLabel>
-                        <Menu.RadioGroup
-                          value={prefs.fontSize}
-                          onValueChange={(v) => setFontSize(v as BlogReaderSize)}
-                        >
-                          <Menu.RadioItem value="sm">Nhỏ</Menu.RadioItem>
-                          <Menu.RadioItem value="md">Tiêu chuẩn</Menu.RadioItem>
-                          <Menu.RadioItem value="lg">Lớn</Menu.RadioItem>
-                        </Menu.RadioGroup>
-                      </Menu.Group>
-                      <Menu.Separator />
-                      <Menu.Group>
-                        <Menu.GroupLabel>Kiểu chữ</Menu.GroupLabel>
-                        <Menu.RadioGroup
-                          value={prefs.fontFamily}
-                          onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
-                        >
-                          <Menu.RadioItem value="serif">Serif · Source Serif 4</Menu.RadioItem>
-                          <Menu.RadioItem value="sans">Sans · Inter</Menu.RadioItem>
-                        </Menu.RadioGroup>
-                      </Menu.Group>
-                      <Menu.Separator />
-                      <Menu.Group>
-                        <Menu.GroupLabel>Bề mặt đọc</Menu.GroupLabel>
-                        <Menu.RadioGroup
-                          value={prefs.surface}
-                          onValueChange={(v) => setSurface(v as BlogReaderSurface)}
-                        >
-                          <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
-                          <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
-                          <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
-                        </Menu.RadioGroup>
-                      </Menu.Group>
-                      <Menu.Separator />
-                      <Menu.CheckboxItem
-                        checked={prefs.paragraphFocus}
-                        onCheckedChange={setParagraphFocus}
-                      >
-                        <span>Tập trung đoạn</span>
-                      </Menu.CheckboxItem>
+                      {readerOptions}
                     </Menu.Content>
                   </Menu>
                 </div>
@@ -1738,7 +1760,7 @@ export function BlogArticleShell({
                   </Button>
                 </div>
               </div>,
-              document.body,
+              dockHost,
             )}
         </div>
       </BlogSectionNumberContext.Provider>

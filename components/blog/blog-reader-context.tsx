@@ -28,7 +28,7 @@ export interface BlogReaderPrefs {
 
 export const DEFAULT_BLOG_READER_PREFS: BlogReaderPrefs = {
   fontSize: "md",
-  fontFamily: "serif",
+  fontFamily: "sans",
   surface: "obsidian",
   paragraphFocus: false,
   tocVariant: "contour",
@@ -75,7 +75,7 @@ export function sanitizeBlogReaderPrefs(raw: unknown): BlogReaderPrefs {
   }
   return {
     fontSize: obj.fontSize === "sm" || obj.fontSize === "lg" ? obj.fontSize : "md",
-    fontFamily: obj.fontFamily === "sans" || obj.fontFamily === "serif" ? obj.fontFamily : "serif",
+    fontFamily: obj.fontFamily === "sans" || obj.fontFamily === "serif" ? obj.fontFamily : DEFAULT_BLOG_READER_PREFS.fontFamily,
     surface,
     paragraphFocus: Boolean(obj.paragraphFocus),
     tocVariant: "contour",
@@ -180,6 +180,7 @@ export function useBlogReaderPrefs() {
 }
 
 export interface BlogPostMetaContextValue {
+  railHost?: HTMLElement | null;
   post: BlogPost | null;
   scrollerEl: HTMLElement | null;
   progressBarRef?: RefObject<HTMLDivElement | null>;

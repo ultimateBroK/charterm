@@ -666,6 +666,21 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     --card: oklch(0.99 0.006 82);
     --md-ink: oklch(0.23 0.012 65);
   }
+  @media (width < 64rem) {
+    [data-shell-middle-row]:has(> [data-slot="blog-dock-row"]) {
+      flex-direction: column;
+    }
+  }
+  .blog-spectrum {
+    background: radial-gradient(ellipse at 12% 42%, #00c9da88, transparent 48%),
+      radial-gradient(ellipse at 76% 34%, #9b45fa88, transparent 58%),
+      radial-gradient(ellipse at right, #ff805699, transparent 45%);
+    mask-image: linear-gradient(transparent, #000 23%, #000 68%, transparent 98%);
+    opacity: 0.52;
+  }
+  .dark .blog-spectrum {
+    opacity: 0.88;
+  }
   .blog-reader-surface {
     background-color: var(--md-surface);
     transition:
@@ -694,7 +709,22 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     font-optical-sizing: auto;
     font-feature-settings: "kern" 1, "liga" 1;
   }
+  .blog-typography[data-reader-size="sm"] {
+    --md-size: clamp(0.94rem, 0.88rem + 0.2vw, 1rem);
+  }
+  .blog-typography[data-reader-size="md"] {
+    --md-size: clamp(1rem, 0.96rem + 0.16vw, 1.06rem);
+  }
+  .blog-typography[data-reader-size="lg"] {
+    --md-size: clamp(1.16rem, 1.07rem + 0.32vw, 1.32rem);
+  }
+  .blog-typography[data-reader-size] {
+    --md-lh: 1.48;
+  }
   .blog-prose {
+    --reading-width: min(100%, 700px);
+    container: article / inline-size;
+    overflow-wrap: anywhere;
     font-family: var(--md-font);
     font-size: var(--md-size);
     line-height: var(--md-lh);
@@ -728,16 +758,103 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     font-weight: 600;
     color: var(--foreground);
   }
-  .blog-prose .editorial-paragraph,
-  .blog-prose .editorial-epigraph,
-  .blog-prose .editorial-callout,
-  .blog-prose > section > header,
-  .blog-prose section > div > :where(p, ul, ol) {
-    max-width: none;
+  /* Column counts follow the available reading width beside the sticky rail. */
+  @container article (width < 960px) {
+    .blog-prose .grid:is([class~="lg:grid-cols-5"], [class~="lg:grid-cols-4"], [class~="md:grid-cols-4"], [class~="sm:grid-cols-4"]) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    }
   }
-  .blog-prose [data-slot="card"] .editorial-paragraph,
-  .blog-prose [data-slot="card"] :where(p, ul, ol) {
-    max-width: none;
+  .blog-chart [data-slot$="-chart-legend"] {
+    position: static;
+    grid-row: 4;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+    line-height: 1.5;
+  }
+  .blog-prose [data-slot="table-container"] {
+    font-family: var(--font-sans);
+    overflow-wrap: normal;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    overscroll-behavior-x: contain;
+    font-variant-numeric: tabular-nums;
+  }
+  .blog-prose [data-wide-table]::before {
+    content: "Cuộn ngang để xem đủ bảng  ↔";
+    position: sticky;
+    left: 0;
+    display: block;
+    padding: 0.45rem 0.875rem;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .blog-prose table :is(th, td):not([class*="min-w-"]) {
+    min-width: 7rem;
+  }
+  .blog-prose table :is(th, td) {
+    line-height: 1.55;
+    vertical-align: top;
+    padding-block: 0.65rem;
+  }
+  .blog-prose table th {
+    white-space: normal;
+    vertical-align: middle;
+    background: var(--muted);
+  }
+  @container article (width < 32rem) {
+    .blog-prose tr:not(:has(> :nth-child(4))) > :is(th, td):not([class*="min-w-"]) {
+      min-width: 6.25rem;
+      padding-inline: 0.625rem;
+      white-space: normal;
+    }
+  }
+  .blog-prose tr:has(> :nth-child(4)) > :is(th, td):not([class*="min-w-"]) {
+    min-width: 8.5rem;
+  }
+  .blog-prose [data-slot="button-group"] {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .blog-prose :is([data-slot="button"], [data-slot="badge"]) {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+    line-height: 1.45;
+    padding-block: 0.25rem;
+  }
+  .blog-prose [data-slot="button"] {
+    min-height: 2rem;
+  }
+  .blog-prose [data-slot="frame-header"]:has([data-slot="button-group"]) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .blog-prose [data-slot="frame-action"] {
+    max-width: 100%;
+  }
+  .blog-prose [data-slot="frame-panel"]:has(> [data-slot="candlestick-chart"]) {
+    overflow-x: auto;
+  }
+  .blog-prose [data-slot="radar-chart-axis"] > span {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.2;
+  }
+  .blog-prose [data-slot="frame-panel"] > [data-slot="candlestick-chart"] {
+    min-width: 39rem;
+  }
+  .blog-prose [data-slot="candlestick-chart"] .ts-chart {
+    touch-action: pan-x pan-y;
+  }
+  .blog-prose table :is(th, td):first-child {
+    padding-inline-start: 0.875rem;
+  }
+  .blog-prose table :is(th, td):last-child {
+    padding-inline-end: 0.875rem;
   }
   .blog-prose :not(pre) > code {
     font-family: var(--font-mono);
@@ -1845,3 +1962,303 @@ main[data-chart-fullscreen="true"],
     0 10px 28px -10px rgb(0 0 0 / 0.85);
 }
 
+
+/* Mermaid measures temporary SVG nodes synchronously. Even a 0.01ms
+   transition can leave their geometry at an intermediate value. */
+@media (prefers-reduced-motion: reduce) {
+  svg[id^="mermaid-"],
+  svg[id^="mermaid-"] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Article chrome yields space on downward scroll, without changing other routes. */
+@media (width < 48rem) {
+  header:has(+ [data-shell-middle-row][data-blog-reading]):not(:focus-within),
+  [data-shell-middle-row][data-blog-reading] ~ [data-shell-chrome]:not(:focus-within) {
+    display: none;
+  }
+  [data-blog-reading] > [data-slot="blog-dock-row"] {
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .blog-prose .editorial-callout [data-slot="alert-icon"],
+  .blog-prose .editorial-callout [data-slot="alert-description"] > .flex > svg:first-child {
+    display: none;
+  }
+  .blog-prose .editorial-callout [data-slot="alert-body"] {
+    display: block;
+    padding: 0.9rem;
+  }
+}
+
+/* Prose, figures and data tables share one balanced reading column edge. */
+.blog-prose :is(.editorial-paragraph, .editorial-list, .editorial-epigraph,
+  .editorial-callout, .editorial-subheading > p, section > header > p, section > div > :is(p,ol,ul),
+  [data-slot="frame"][data-variant="plain"]:has(blockquote)) {
+  max-width: 100%;
+  margin-inline: 0 auto;
+}
+.blog-prose :is(figure:has([data-slot="blog-image-frame"]), .blog-formula, .editorial-code-block) {
+  max-width: 100%;
+  margin-inline: 0 auto;
+}
+.blog-prose :is([data-slot="card"], .editorial-callout) .editorial-paragraph,
+.blog-prose .editorial-callout [data-slot="alert-description"] {
+  font-size: calc(var(--md-size) * 0.92);
+  line-height: 1.62;
+}
+.blog-prose .editorial-callout [data-slot="alert-body"] {
+  font-size: var(--md-size);
+}
+.blog-prose .editorial-callout [data-slot="alert-description"] p {
+  font-size: inherit;
+}
+.blog-reader-surface .blog-prose [data-slot="frame"][data-variant="plain"]:has(blockquote) {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.blog-calm-rail [data-slot="table-of-contents-link"][data-active] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.blog-calm-rail [data-active] > span > span:first-child:not(:only-child) {
+  color: var(--primary);
+  opacity: 1;
+}
+
+/* One translucent shell per illustration. Nested plots keep a quiet contrast layer. */
+.blog-reader-surface .blog-prose {
+  --glass-tint: var(--cover-accent, var(--primary));
+  --glass-edge: color-mix(in oklab, var(--foreground) 15%, transparent);
+  --glass-film: linear-gradient(135deg, rgb(255 255 255 / 0.09), transparent 36%,
+      transparent 72%, rgb(255 255 255 / 0.035)),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--glass-tint) 12%, transparent), transparent 62%);
+}
+.blog-reader-surface .blog-prose :is([data-slot="card"], [data-slot="frame"]:not([data-variant="plain"]),
+  .editorial-code-block, [data-slot="blog-image-frame"], .editorial-callout [data-slot="alert-body"],
+  [data-slot="table-container"]) {
+  border: 1px solid var(--glass-edge);
+  border-radius: 1.1rem;
+  background-color: color-mix(in srgb, var(--card) 78%, transparent);
+  background-image: var(--glass-film);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(255 255 255 / 0.035),
+    0 12px 32px -20px rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.blog-reader-surface .blog-prose [data-slot="blog-image-frame"] {
+  padding: 0.4rem;
+}
+.blog-reader-surface .blog-prose [data-slot="frame"][data-variant] > [data-slot="frame-panel"],
+.blog-reader-surface .blog-prose :is([data-slot="frame"], [data-slot="card"]) :is([data-slot="card"], [data-slot="table-container"]),
+.blog-reader-surface .blog-prose .editorial-code-block > div:first-child {
+  background: color-mix(in srgb, var(--background) 48%, transparent);
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  border-color: var(--border-subtle);
+}
+.blog-reader-surface .blog-prose [data-slot="card"]:has(> [data-slot="table-container"]) {
+  padding: 0;
+}
+.blog-prose .grid > [data-slot="card"] > .text-xs {
+  font: 0.85rem/1.45 var(--font-sans);
+}
+.blog-reader-surface .blog-prose .blog-formula {
+  --glass-tint: var(--info);
+}
+.blog-prose .blog-formula [data-slot="frame-header"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.blog-prose .editorial-code-block pre,
+.blog-prose .blog-formula [data-slot="frame-panel"] > div {
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  tab-size: 2;
+}
+
+/* Center the 820px reading column while pinning the outline flush left & vertically centered. */
+.blog-reader-surface {
+  --reading-col-width: 820px;
+}
+.blog-body-shell {
+  position: relative;
+}
+.blog-reading-column {
+  margin-inline: auto;
+  padding-inline: 16px;
+  max-width: var(--reading-col-width);
+  min-width: 0;
+}
+@media (width >= 40rem) {
+  .blog-reading-column {
+    padding-inline: 24px;
+  }
+}
+.blog-outline-host {
+  display: none;
+}
+@media (width >= 64rem) {
+  .blog-reader-surface {
+    --outline-left: 24px;
+    --outline-width: clamp(204px, 16vw, 248px);
+    --reading-gutter-min: calc(var(--outline-left) + var(--outline-width) + 28px);
+  }
+  /* Start below the full-bleed banner, then stay centered between header (86px) and footer (30px). */
+  .blog-outline-host {
+    display: block;
+    position: sticky;
+    top: 70px;
+    height: 0;
+    z-index: 12;
+    width: var(--outline-width);
+    margin-inline-start: var(--outline-left);
+  }
+  .blog-outline-host .blog-calm-rail {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 20px;
+    transform: none;
+    max-height: calc(100dvh - 154px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .blog-outline-host .blog-calm-rail > [data-slot="scroll-area"] {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .blog-reading-column {
+    padding-inline: 0;
+    max-width: var(--reading-col-width);
+    margin-inline-start: max(var(--reading-gutter-min), calc((100% - var(--reading-col-width)) / 2));
+    margin-inline-end: max(28px, calc((100% - var(--reading-col-width)) / 2));
+  }
+  .blog-reader-surface[data-reader-focus-mode="true"] .blog-reading-column {
+    margin-inline: auto;
+    max-width: var(--reading-col-width);
+  }
+}
+.blog-intro {
+  max-width: 100%;
+}
+.blog-intro {
+  font: var(--md-size)/var(--md-lh) var(--md-font);
+  color: var(--md-ink);
+}
+/* An opening epigraph already serves as the introduction. */
+.blog-intro:has(+ .blog-prose > .editorial-epigraph:first-child) {
+  display: none;
+}
+.blog-prose section > header > h2 + p {
+  margin-top: 0.8rem;
+  font: inherit;
+  color: var(--md-ink);
+}
+.blog-prose :is(.editorial-paragraph, .editorial-list) {
+  letter-spacing: -0.008em;
+}
+.blog-prose section > div > .editorial-paragraph + .editorial-paragraph {
+  margin-top: 1.4em;
+}
+.blog-prose .editorial-epigraph blockquote,
+.blog-prose [data-variant="plain"] blockquote {
+  font: inherit;
+  color: var(--md-ink);
+}
+
+/* Five metrics share a row on desktop and fill the last row on narrow screens. */
+.blog-prose .grid-cols-2[class~="lg:grid-cols-5"]:has(> [data-slot="card"]:nth-child(5):last-child) {
+  display: flex;
+  flex-wrap: wrap;
+  & > [data-slot="card"] {
+    flex: 1 1 max(145px, 30%);
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  @container article (width >= 850px) {
+    & > [data-slot="card"] {
+      flex-basis: 0;
+    }
+    & > [data-slot="card"] > .tabular-nums {
+      font-size: 1.14rem;
+      letter-spacing: -0.04em;
+    }
+  }
+}
+
+/* Full-bleed banner: faded cover bleeds flush right, copy aligns with 1416px header container. */
+.blog-banner {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--md-surface);
+}
+.blog-banner-copy {
+  position: relative;
+  padding-block: clamp(28px, 3.4vw, 48px);
+}
+.blog-banner-image {
+  display: block;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 52%;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.45) 28%, black 55%);
+}
+.blog-banner-copy {
+  max-width: 680px;
+}
+.blog-byline {
+  position: relative;
+}
+@media (width >= 40rem) {
+  .blog-byline > div {
+    padding-inline-end: 9rem;
+    min-height: 44px;
+  }
+  .blog-byline summary {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding-block: 12px;
+  }
+}
+@media (width < 40rem) {
+  .blog-banner-image {
+    position: relative;
+    width: 100%;
+    height: clamp(136px, 44vw, 220px);
+    mask-image: linear-gradient(to top, transparent, black 42%);
+  }
+  .blog-banner-copy {
+    max-width: 100%;
+    padding-block: 8px 24px;
+  }
+  .blog-byline details {
+    margin-top: 0.75rem;
+  }
+}
+
+/* Keep wrapped headings aligned with their title, independent of the counter. */
+.blog-prose .blog-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.38em;
+}
+.blog-prose .blog-heading > span:last-child {
+  min-width: 0;
+  text-align: left;
+  text-wrap: pretty;
+}
+.blog-intro,
+.blog-prose :is(.editorial-paragraph, .editorial-list > li, section > header > p,
+  .editorial-subheading > p, .editorial-epigraph blockquote, section > div > p) {
+  text-align: left;
+  text-wrap: pretty;
+}

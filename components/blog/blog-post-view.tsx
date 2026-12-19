@@ -7,12 +7,11 @@ import {
   ArrowLeftIcon,
   BookOpenIcon,
   CheckIcon,
-  ClockIcon,
   ExternalLinkIcon,
   Minimize2Icon,
   Share2Icon,
 } from "lucide-react";
-import { BLOG_POSTS, getBlogPostBySlug } from "@/lib/blog/posts-data";
+import { getBlogPostBySlug } from "@/lib/blog/posts-data";
 import {
   extractCoverPaletteFromUrl,
   getCachedCoverPalette,
@@ -296,10 +295,7 @@ function FocusModeBarButton() {
 
 export function BlogPostView({ slug }: { slug: string }) {
   const post = getBlogPostBySlug(slug);
-  const postIndex = BLOG_POSTS.findIndex((p) => p.slug === slug);
-  const issueNumber = String(
-    postIndex >= 0 ? BLOG_POSTS.length - postIndex : 1,
-  ).padStart(2, "0");
+  const [railHost, setRailHost] = useState<HTMLDivElement | null>(null);
   const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
@@ -390,7 +386,7 @@ export function BlogPostView({ slug }: { slug: string }) {
 
   return (
     <BlogReaderPrefsProvider>
-      <BlogPostMetaContext.Provider value={{ post, scrollerEl, progressBarRef }}>
+      <BlogPostMetaContext.Provider value={{ post, scrollerEl, progressBarRef, railHost }}>
         <BlogPostSurface rootRef={rootRef} coverVars={coverVars}>
           <ImageViewer
             open={isImageOpen}
@@ -403,22 +399,8 @@ export function BlogPostView({ slug }: { slug: string }) {
               threshold={0.82}
               onCollapsedChange={setHeaderCollapsed}
             >
-              <ScrollHeader.Cover scrim={false} className="border-b border-border-subtle/80">
-                <div aria-hidden="true" className="absolute inset-0 bg-[var(--md-surface,var(--background))]" />
-                <div
-                  aria-hidden="true"
-                  data-cover-palette-source={palette.source}
-                  className="blog-cover-atmosphere absolute inset-0"
-                />
-                <div aria-hidden="true" className="blog-cover-grain absolute inset-0" />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--md-surface,var(--background))]"
-                />
-              </ScrollHeader.Cover>
-
               <ScrollHeader.Bar surface="blur" divider className="px-4 sm:px-6 lg:px-12 xl:px-16">
-                <div className="relative z-10 w-full max-w-[1600px] mx-auto flex items-center gap-2 sm:gap-3 min-w-0">
+                <div className="relative z-10 w-full max-w-[1416px] mx-auto flex items-center gap-2 sm:gap-3 min-w-0">
                   <Button
                     variant="outline"
                     size="icon-xs"
@@ -434,7 +416,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                   <span aria-hidden="true" className="h-4 w-px bg-border/60 shrink-0" />
 
                   <div className="relative flex-1 min-w-0 flex items-center h-8">
-                    <ScrollHeader.Title className="font-serif font-semibold tracking-[-0.015em] pointer-events-none">
+                    <ScrollHeader.Title className="font-sans font-medium tracking-[-0.015em] pointer-events-none">
                       {post.title}
                     </ScrollHeader.Title>
 
@@ -474,22 +456,6 @@ export function BlogPostView({ slug }: { slug: string }) {
                   </div>
 
                   <ScrollHeader.Actions className="gap-2.5">
-                    <div className="hidden md:inline-flex items-center gap-2 font-mono text-micro tabular-nums text-muted-foreground mr-1 shrink-0">
-                      <span>{post.date}</span>
-                      <span aria-hidden="true" className="text-border-strong">
-                        ·
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <ClockIcon className="size-3" />
-                        <span>{post.readTime}</span>
-                      </span>
-                    </div>
-
-                    <span
-                      aria-hidden="true"
-                      className="hidden md:block h-4 w-px bg-border/60 mr-0.5 shrink-0"
-                    />
-
                     <div role="group" aria-label="Tác vụ bài viết" className="inline-flex items-center gap-1.5 shrink-0">
                       {post.sourceUrl && (
                         <Button
@@ -547,241 +513,96 @@ export function BlogPostView({ slug }: { slug: string }) {
                 </div>
               </ScrollHeader.Bar>
 
-              <ScrollHeader.Large className="px-0 pt-3 sm:pt-5 pb-4 sm:pb-6">
-                <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
-                  {/* Edge-Pushed Editorial Split: Title Left Edge <-> Cover Plate Right Edge */}
-                  <div
-                    className={cn(
-                      "flex flex-col gap-4 sm:gap-6 lg:gap-10 xl:gap-14",
-                      post.coverImage
-                        ? "lg:flex-row lg:items-center lg:justify-between"
-                        : "items-start text-left max-w-3xl",
-                    )}
-                  >
-                    <motion.div
-                      key={`hero-text-${slug}`}
-                      initial={reduce ? false : "hidden"}
-                      animate="visible"
-                      variants={{
-                        hidden: {},
-                        visible: {
-                          transition: { staggerChildren: 0.065, delayChildren: 0.04 },
-                        },
-                      }}
-                      className={cn(
-                        "w-full space-y-2.5 sm:space-y-3.5 text-left",
-                        post.coverImage && "lg:max-w-[52%] xl:max-w-[660px]",
-                      )}
+              <ScrollHeader.Large className="px-0 py-0">
+                <div className="blog-banner">
+                  <div aria-hidden="true" className="blog-cover-atmosphere absolute inset-0" />
+                  {post.coverImage && (
+                    <ImageViewer.Trigger
+                      src={post.coverImage}
+                      alt={post.title}
+                      caption={post.title}
+                      aria-label="Xem ảnh bìa"
+                      className="blog-banner-image group cursor-zoom-in"
                     >
-                      <motion.div
-                        variants={{
-                          hidden: { opacity: 0, y: 12 },
-                          visible: {
-                            opacity: 1,
-                            y: 0,
-                            transition: { duration: 0.42, ease: EDITORIAL_EASE },
-                          },
-                        }}
+                      <img
+                        src={post.coverImage}
+                        alt=""
+                        fetchPriority="high"
+                        className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 group-hover:scale-105"
+                      />
+                    </ImageViewer.Trigger>
+                  )}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[var(--md-surface,var(--background))]"
+                  />
+                  <div className="pointer-events-none relative z-10 w-full max-w-[1416px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
+                    <div className="blog-banner-copy pointer-events-auto">
+                      <Link
+                        to="/blog"
+                        search={{ category: post.category } as never}
+                        className="inline-flex items-center gap-2 font-medium text-[13px] text-foreground/80 hover:text-foreground"
                       >
-                        <ScrollHeader.Description
-                          render={<div />}
-                          className="space-y-2.5 text-muted-foreground"
-                        >
-                          {/* Row 1: Archival Monograph Issue Stamp + Category */}
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className="inline-flex items-baseline gap-1 rounded-full border px-2.5 py-0.5 backdrop-blur-sm shrink-0"
-                              style={{
-                                borderColor: "color-mix(in oklab, var(--cover-accent) 32%, var(--border))",
-                                backgroundColor: "color-mix(in oklab, var(--cover-accent) 11%, transparent)",
-                              }}
-                            >
-                              <span
-                                className="font-serif italic text-[12px] font-semibold leading-none"
-                                style={{ color: "var(--cover-accent)" }}
-                              >
-                                No.
-                              </span>
-                              <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] tabular-nums text-foreground">
-                                {issueNumber}
-                              </span>
-                            </span>
-                            <span className="text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-foreground/85 truncate">
-                              {post.categoryName}
-                            </span>
-                          </div>
-
-                          {/* Chromatic Accent Lead Rule */}
-                          <div aria-hidden="true" className="flex items-center">
-                            <span
-                              className="h-[2px] w-9 rounded-full shrink-0"
-                              style={{ backgroundColor: "var(--cover-accent)" }}
-                            />
-                            <span className="h-px flex-1 bg-gradient-to-r from-border-strong/75 via-border/45 to-transparent" />
-                          </div>
-
-                          {/* Row 2 (Mobile): Edge-to-Edge Date & Read-Time Ledger */}
-                          <div className="md:hidden flex items-center justify-between gap-3 font-mono text-[10.5px] uppercase tracking-[0.12em] tabular-nums text-muted-foreground">
-                            <span>{post.date}</span>
-                            <span className="inline-flex items-center gap-1.5 shrink-0 text-foreground/80">
-                              <ClockIcon
-                                className="size-3 shrink-0"
-                                style={{ color: "var(--cover-accent)" }}
-                              />
-                              <span>{post.readTime}</span>
-                            </span>
-                          </div>
-                        </ScrollHeader.Description>
-                      </motion.div>
-
-                      <motion.div
-                        variants={{
-                          hidden: { opacity: 0, y: 18 },
-                          visible: {
-                            opacity: 1,
-                            y: 0,
-                            transition: { duration: 0.54, ease: EDITORIAL_EASE },
-                          },
-                        }}
+                        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[var(--cover-accent)]" />
+                        {post.categoryName}
+                      </Link>
+                      <ScrollHeader.Title
+                        render={<h1 />}
+                        className="mt-4 font-sans font-semibold text-[26px] sm:text-[34px] lg:text-[38px] tracking-[-0.032em] leading-[1.16] text-left text-balance text-foreground"
                       >
-                        <ScrollHeader.Title
-                          render={<h1 />}
-                          className="font-serif font-semibold text-[25px] sm:text-[32px] lg:text-[36px] xl:text-[40px] tracking-[-0.028em] leading-[1.16] sm:leading-[1.14] text-foreground text-balance pb-0.5"
-                        >
-                          {post.title}
-                        </ScrollHeader.Title>
-                      </motion.div>
-
-                      {post.subtitle && (
-                        <motion.p
-                          variants={{
-                            hidden: { opacity: 0, y: 14 },
-                            visible: {
-                              opacity: 1,
-                              y: 0,
-                              transition: { duration: 0.48, ease: EDITORIAL_EASE },
-                            },
-                          }}
-                          className="font-sans text-[14px] sm:text-[15.5px] text-foreground/78 leading-[1.52] sm:leading-[1.55] tracking-[-0.01em] max-w-2xl font-normal text-pretty"
-                        >
-                          {post.subtitle}
-                        </motion.p>
-                      )}
-
-                      <motion.div
-                        variants={{
-                          hidden: { opacity: 0, y: 10 },
-                          visible: {
-                            opacity: 1,
-                            y: 0,
-                            transition: { duration: 0.44, ease: EDITORIAL_EASE },
-                          },
-                        }}
-                        className="pt-1.5 flex flex-wrap items-center gap-3"
-                      >
-                        <Avatar
-                          size="md"
-                          name={post.author.name}
-                        />
-                        <div className="min-w-0 text-left">
-                          <div className="text-sm font-semibold text-foreground truncate">
-                            {post.author.name}
-                          </div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {post.author.role}
-                          </div>
-                        </div>
-                      </motion.div>
-                    </motion.div>
-
-                    {post.coverImage && (
-                      <motion.figure
-                        key={`hero-cover-${slug}`}
-                        initial={reduce ? false : { opacity: 0, x: 26, scale: 0.965 }}
-                        animate={{ opacity: 1, x: 0, scale: 1 }}
-                        transition={{ duration: 0.64, delay: 0.1, ease: EDITORIAL_EASE }}
-                        className="group/plate relative w-full lg:w-[44%] xl:w-[540px] xl:max-w-[44%] lg:ml-auto shrink-0"
-                      >
-                        <div
-                          aria-hidden="true"
-                          className="blog-cover-halo pointer-events-none absolute -inset-6 sm:-inset-10 -z-10 transition-opacity duration-500 opacity-75 dark:opacity-90 group-hover/plate:opacity-100"
-                        />
-                        <motion.div
-                          whileHover={reduce ? undefined : { y: -3 }}
-                          transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                        >
-                          <ImageViewer.Trigger
-                            src={post.coverImage}
-                            alt={post.title}
-                            caption={`${post.title} — ${post.author.name} · ${post.date}`}
-                            radius={16}
-                            className="blog-cover-plate-shadow group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border/70 bg-card/50 dark:bg-black/65 aspect-[16/9] sm:aspect-[16/10] lg:aspect-[4/3] text-left"
-                          >
-                            <img
-                              src={post.coverImage}
-                              alt={post.title}
-                              decoding="async"
-                              className="size-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
-                            />
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-foreground/10"
-                            />
-                          </ImageViewer.Trigger>
-                        </motion.div>
-                      </motion.figure>
-                    )}
+                        {post.title}
+                      </ScrollHeader.Title>
+                      <div className="mt-5 flex flex-wrap items-center gap-x-2 text-[14px] text-muted-foreground">
+                        <span>{post.date}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{post.readTime}</span>
+                      </div>
+                    </div>
                   </div>
-
-                  {/* Integrated Dossier Strip */}
-                  {post.stats && post.stats.length > 0 && (() => {
-                    const stats = post.stats.slice(0, 3);
-                    return (
-                      <motion.div
-                        key={`hero-dossier-${slug}`}
-                        initial={reduce ? false : { opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.48, delay: 0.22, ease: EDITORIAL_EASE }}
-                        className="mt-4 sm:mt-6 pt-3 sm:pt-3.5 border-t border-border/50 grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-0 sm:divide-x sm:divide-border/50"
-                      >
-                        {stats.map((s, idx) => (
-                          <div
-                            key={idx}
-                            className={cn(
-                              "rounded-xl border border-border/60 bg-card/55 dark:bg-[rgb(8_8_8/0.76)] px-3 py-2.5 sm:rounded-none sm:border-0 sm:bg-transparent dark:sm:bg-transparent sm:py-0 sm:px-5 first:sm:pl-0 last:sm:pr-0 text-left",
-                              stats.length === 3 && idx === 2 && "col-span-2 sm:col-span-1",
-                            )}
-                          >
-                            <div className="text-micro font-mono uppercase tracking-[0.12em] sm:tracking-[0.14em] text-muted-foreground">
-                              {s.label}
-                            </div>
-                            <div className="mt-0.5 sm:mt-1 text-[13px] sm:text-[13.5px] font-medium text-foreground tabular-nums leading-snug">
-                              {s.value}
-                            </div>
-                          </div>
-                        ))}
-                      </motion.div>
-                    );
-                  })()}
                 </div>
               </ScrollHeader.Large>
 
-              {/* Body Content */}
-              <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 pt-4 sm:pt-6 pb-24 lg:pb-12">
-                <Suspense fallback={<ArticleSkeleton />}>
-                  {mounted ? (
-                    <motion.div
-                      key={`body-${slug}`}
-                      initial={reduce ? false : { opacity: 0, y: 14 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.46, delay: 0.14, ease: EDITORIAL_EASE }}
-                    >
-                      <ArticleComponent />
-                    </motion.div>
-                  ) : (
-                    <ArticleSkeleton />
-                  )}
-                </Suspense>
+              <div className="blog-body-shell relative">
+                <div ref={setRailHost} className="blog-outline-host" />
+                <div className="blog-reading-column pt-6 sm:pt-8 pb-24 lg:pb-12">
+                  <div className="blog-byline mb-6 border-b border-border-subtle pb-5">
+                    <div className="flex items-center gap-3">
+                      <Avatar size="md" name={post.author.name} />
+                      <div className="min-w-0 text-[15px] leading-[1.5]">
+                        <div className="font-medium">{post.author.name}</div>
+                        <div className="text-muted-foreground text-[14px]">{post.author.role}</div>
+                      </div>
+                    </div>
+                    {post.stats && post.stats.length > 0 && (
+                      <details className="text-[14px] text-muted-foreground">
+                        <summary className="cursor-pointer hover:text-foreground">Số liệu chính</summary>
+                        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+                          {post.stats.map(({ label, value }) => (
+                            <div key={label} className="space-y-1">
+                              <dt>{label}</dt>
+                              <dd className="font-medium text-foreground">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </details>
+                    )}
+                  </div>
+
+                  <Suspense fallback={<ArticleSkeleton />}>
+                    {mounted ? (
+                      <motion.div
+                        key={`body-${slug}`}
+                        initial={reduce ? false : { opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.46, delay: 0.14, ease: EDITORIAL_EASE }}
+                      >
+                        <ArticleComponent />
+                      </motion.div>
+                    ) : (
+                      <ArticleSkeleton />
+                    )}
+                  </Suspense>
+                </div>
               </div>
             </ScrollHeader>
           </ImageViewer>

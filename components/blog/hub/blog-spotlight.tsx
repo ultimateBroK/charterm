@@ -39,14 +39,11 @@ interface BlogSpotlightProps {
   posts: readonly BlogPost[];
 }
 
-const AUTO_ADVANCE_MS = 9000;
 const STAGE_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function BlogSpotlight({ posts }: BlogSpotlightProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isFocusWithin, setIsFocusWithin] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const plateRef = useRef<HTMLDivElement>(null);
 
@@ -126,21 +123,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
     selectIndex(safeIndex + 1, 1);
   }, [safeIndex, selectIndex]);
 
-  const isAutoRunning =
-    posts.length > 1 &&
-    !isHovered &&
-    !isFocusWithin &&
-    !shouldReduceMotion;
-
-  useEffect(() => {
-    if (!isAutoRunning) return;
-    const timer = window.setInterval(() => {
-      setDirection(1);
-      setActiveIndex((prev) => (prev + 1) % posts.length);
-    }, AUTO_ADVANCE_MS);
-    return () => window.clearInterval(timer);
-  }, [isAutoRunning, posts.length, safeIndex]);
-
   const handlePlatePointerMove = (e: MouseEvent<HTMLDivElement>) => {
     if (shouldReduceMotion || !plateRef.current) return;
     const rect = plateRef.current.getBoundingClientRect();
@@ -191,14 +173,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
       aria-label="Tiêu điểm biên tập"
       data-slot="blog-spotlight"
       style={coverVars}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => setIsFocusWithin(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setIsFocusWithin(false);
-        }
-      }}
       onKeyDown={handleSectionKeyDown}
       className="blog-cover-theme relative"
     >
@@ -232,7 +206,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />
 
           {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[460px] xl:h-[488px]">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[440px]">
           {/* Left 6 Cols — Framed Cover Artwork Plate */}
           <div className="lg:col-span-6 p-3.5 sm:p-6 lg:py-7 lg:pl-7 lg:pr-4 flex items-center lg:h-full">
             <div
@@ -306,60 +280,12 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                 </motion.div>
               </AnimatePresence>
 
-              {/* Auto-advance progress hair flush along bottom edge */}
-              {posts.length > 1 && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[2px] bg-border-subtle/50"
-                >
-                  {isAutoRunning ? (
-                    <motion.div
-                      key={`progress-${activePost.slug}-${safeIndex}`}
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{
-                        duration: AUTO_ADVANCE_MS / 1000,
-                        ease: "linear",
-                      }}
-                      className="h-full w-full origin-left"
-                      style={{ backgroundColor: "var(--cover-accent)" }}
-                    />
-                  ) : (
-                    <div
-                      className="h-full w-full origin-left opacity-45"
-                      style={{ backgroundColor: "var(--cover-accent)" }}
-                    />
-                  )}
-                </div>
-              )}
             </div>
           </div>
 
           {/* Right 6 Cols — Editorial Headline, Excerpt, Stats & CTA */}
           <article className="lg:col-span-6 relative px-3.5 pt-1 pb-4 sm:px-7 sm:py-6 lg:py-6 lg:pl-6 lg:pr-8 flex flex-col justify-between gap-3 lg:h-full overflow-hidden">
-            {/* Oversized Ghosted Folio Numeral */}
-            <div
-              aria-hidden="true"
-              className="hidden sm:block pointer-events-none select-none absolute right-6 top-4 z-0 h-[168px] w-[220px]"
-            >
-              <AnimatePresence initial={false}>
-                <motion.span
-                  key={`folio-${activePost.slug}`}
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-                  transition={{ duration: 0.28, ease: STAGE_EASE }}
-                  className="absolute right-0 top-0 block pr-4 pt-1 pb-2 font-serif italic text-[96px] lg:text-[128px] leading-[1.06] tracking-[-0.04em]"
-                  style={{
-                    color: "color-mix(in oklab, var(--cover-accent) 13%, transparent)",
-                  }}
-                >
-                  {folioNumber}
-                </motion.span>
-              </AnimatePresence>
-            </div>
-
-            <div className="relative z-10 flex-1 min-h-0 lg:overflow-hidden">
+            <div className="relative z-10 flex-1">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`copy-${activePost.slug}`}
@@ -367,7 +293,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: STAGE_EASE }}
-                  className="relative lg:absolute lg:inset-0 flex flex-col"
+                  className="relative flex flex-col h-full"
                 >
                   <div className="my-auto space-y-2.5 sm:space-y-3 py-1">
                     <div
@@ -392,7 +318,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                         params={{ slug: activePost.slug }}
                         className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
                       >
-                        <h2 className="font-serif font-medium text-xl sm:text-[25px] lg:text-[28px] xl:text-[31px] tracking-[-0.025em] leading-[1.2] py-0.5 text-foreground group-hover:text-primary transition-colors line-clamp-3 text-balance">
+                        <h2 className="font-serif font-medium text-xl sm:text-[25px] lg:text-[28px] xl:text-[31px] tracking-[-0.025em] leading-[1.2] py-0.5 text-foreground group-hover:text-primary transition-colors text-balance">
                           {activePost.title}
                         </h2>
                       </Link>
@@ -403,19 +329,11 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     </div>
 
                     {activePost.stats && activePost.stats.length > 0 && (
-                      <dl className="flex flex-wrap items-stretch gap-1.5 pt-0.5 font-mono text-[11px] tabular-nums">
-                        {activePost.stats.slice(0, 3).map((stat, idx) => (
-                          <div
-                            key={idx}
-                            className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-background/60 dark:bg-black/68 px-2.5 py-1"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="size-1.5 rounded-full shrink-0"
-                              style={{ backgroundColor: "var(--cover-accent)" }}
-                            />
-                            <dt className="text-muted-foreground shrink-0">{stat.label}:</dt>
-                            <dd className="text-foreground font-medium truncate">{stat.value}</dd>
+                      <dl className="divide-y divide-border-subtle text-xs leading-relaxed tabular-nums">
+                        {activePost.stats.slice(0, 3).map((stat) => (
+                          <div key={stat.label} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+                            <dt className="text-muted-foreground">{stat.label}</dt>
+                            <dd className="font-medium text-foreground">{stat.value}</dd>
                           </div>
                         ))}
                       </dl>
@@ -427,7 +345,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
 
             {/* Bottom Colophon Row */}
             <div className="relative z-10 flex items-center justify-between gap-3 pt-3 border-t border-border-subtle shrink-0">
-            <div className="min-w-0 text-micro font-mono tabular-nums text-muted-foreground truncate">
+            <div className="min-w-0 text-micro font-mono tabular-nums text-muted-foreground text-pretty">
               <span className="font-sans font-medium text-[13px] text-foreground">
                 {activePost.author.name}
               </span>

@@ -61,10 +61,25 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain("Chi tiết kiểm chứng.");
     expect(html).toContain('data-slot="table-of-contents"');
     expect(html).toContain('data-variant="contour"');
-    expect(html).toContain("Trên trang này");
+    expect(html).toContain("Mục lục");
+    expect(html).not.toContain('aria-label="Lọc mục lục"');
+    expect(html).toContain('href="#s1"');
     expect(html).toContain('data-slot="toolbar"');
     expect(html).not.toContain('role="meter"');
     expect(html).not.toContain('data-slot="table-of-contents-code"');
+  });
+
+  it("keeps descriptive chapter titles and offers search in long outlines", () => {
+    const sections = Array.from({ length: 8 }, (_, i) => ({
+      id: `part-${i}`, label: `Kiến trúc FlowCheck ${i}`, cat: `Mục ${i}`, icon: BookOpenIcon,
+    }));
+    const html = renderToString(
+      <BlogArticleShell sections={sections} themeColor="emerald" showFooter={false}>
+        <p>Test</p>
+      </BlogArticleShell>,
+    );
+    expect(html).toContain('aria-label="Lọc mục lục"');
+    expect(html).toContain(">Kiến trúc FlowCheck 3<");
   });
 
   it("renders BlogArticleShell with TanStack BlogArticleFooter under Router SSR", async () => {
@@ -107,7 +122,7 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(shellSrc).toContain("@/components/panelui/toolbar");
     expect(shellSrc).toContain("TableOfContents.Code");
     expect(shellSrc).not.toContain("--chart-5");
-    expect(shellSrc).toContain("bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-[6.25rem] md:bottom-12");
+    expect(shellSrc).toContain('data-slot="blog-dock-row"');
     expect(shellSrc).toContain('data-slot="mobile-reader-dock"');
     expect(shellSrc).not.toContain("pb-4 border-b border-border-subtle lg:hidden");
     expect(shellSrc).toContain('aria-label="Tùy chỉnh hiển thị đọc"');
@@ -160,24 +175,21 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain("font-serif");
     expect(html).toContain("font-[family-name:var(--md-font)]");
     expect(html).toContain("blog-typography");
-    expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_260px]");
-    expect(html).toContain("xl:grid-cols-[minmax(0,1fr)_288px]");
     expect(html).not.toContain("minmax(0,680px)");
     expect(html).not.toContain("max-w-[680px]");
     expect(html).toContain('data-reader-size="md"');
-    expect(html).toContain('data-reader-font="serif"');
+    expect(html).toContain('data-reader-font="sans"');
     expect(html).toContain('data-reader-surface="obsidian"');
     expect(html).toContain('data-reader-focus-paragraphs="false"');
     expect(html).toContain('data-reader-focus-mode="false"');
     expect(html).toContain("blog-calm-rail");
-    expect(html).toContain("lg:transition-transform");
+    expect(html).toContain("Mục lục bài viết");
+    expect(sanitizeBlogReaderPrefs({ fontFamily: "serif" }).fontFamily).toBe("serif");
     expect(html).not.toContain("transition-[max-width]");
     expect(html).toContain('data-slot="focus-mode-dock"');
     expect(html).toContain("Tùy chỉnh hiển thị đọc");
     expect(html).toContain(">Aa<");
-    expect(html).toContain("Cỡ chữ nhỏ");
-    expect(html).toContain("Cỡ chữ tiêu chuẩn");
-    expect(html).toContain("Cỡ chữ lớn");
+    expect(html).not.toContain('aria-label="Cỡ chữ đọc"');
     expect(html).toContain('data-variant="contour"');
     expect(html).toContain('data-slot="table-of-contents-contour"');
     expect(html).toContain('data-depth="0"');
@@ -185,7 +197,9 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain('data-slot="table-of-contents-code"');
     expect(html).toContain('data-toc-sub="Phân tích luồng"');
     expect(html).toContain("line-clamp-2");
-    expect(html).toContain("01.");
+    expect(html.replaceAll("<!-- -->", "")).toContain(
+      "01.</span><span>Mở đầu rất dài cần xuống hai dòng</span></h2>",
+    );
     expect(html).not.toContain("border-l-2");
   });
 
