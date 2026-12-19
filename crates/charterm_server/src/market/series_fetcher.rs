@@ -232,7 +232,7 @@ fn overlay_live_price(bars: &mut Vec<CandleBar>, live_px: f64, tf: &str, symbol:
     }
 }
 
-async fn fetch_gate_klines_resampled(
+pub(crate) async fn fetch_gate_klines_resampled(
     gate: &GateRestClient,
     symbol: &str,
     tf: &str,

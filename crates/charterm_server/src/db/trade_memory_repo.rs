@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static MEMORY_ID_SEQ: AtomicU64 = AtomicU64::new(1);
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TradeMemoryRecord {
     pub id: String,
@@ -40,7 +40,7 @@ pub struct TradeMemoryInsert {
     pub setup_reason: Option<String>,
 }
 
-fn row_to_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TradeMemoryRecord> {
+pub fn row_to_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<TradeMemoryRecord> {
     Ok(TradeMemoryRecord {
         id: row.get(0)?,
         symbol: row.get(1)?,
@@ -68,7 +68,20 @@ pub fn list_trade_memories(
     status: Option<&str>,
     limit: usize,
 ) -> Result<Vec<TradeMemoryRecord>, String> {
-    let lim = limit.clamp(1, 200) as i64;
+    query_memories(db, symbol, status, limit.clamp(1, 200) as i64)
+}
+
+// Take a single snapshot before any asynchronous work changes membership.
+pub fn pending_memories(db: &MainDb) -> Result<Vec<TradeMemoryRecord>, String> {
+    query_memories(db, None, Some("PENDING"), -1)
+}
+
+fn query_memories(
+    db: &MainDb,
+    symbol: Option<&str>,
+    status: Option<&str>,
+    lim: i64,
+) -> Result<Vec<TradeMemoryRecord>, String> {
     let sym_clean = symbol
         .map(|s| s.trim().to_ascii_uppercase())
         .filter(|s| !s.is_empty());
@@ -190,13 +203,16 @@ pub fn update_trade_memory_evaluation(
     evaluated_at: &str,
 ) -> Result<(), String> {
     db.with_conn(|conn| {
-        conn.execute(
+        let changed = conn.execute(
             "UPDATE trade_memories
              SET status = ?1, pnl_pips = ?2, pnl_rr = ?3, outcome_reason = ?4, lesson = ?5, evaluated_at = ?6
-             WHERE id = ?7",
+             WHERE id = ?7 AND status = 'PENDING'",
             params![status, pnl_pips, pnl_rr, outcome_reason, lesson, evaluated_at, id],
         )
         .map_err(|e| e.to_string())?;
+        if changed != 1 {
+            return Err("Trade memory no longer pending".into());
+        }
         Ok(())
     })
 }
@@ -246,5 +262,12 @@ mod tests {
         let updated = list_trade_memories(&db, Some("XAUUSD"), None, 10).unwrap();
         assert_eq!(updated[0].status, "TP_HIT");
         assert_eq!(updated[0].pnl_rr, Some(2.0));
+        assert!(
+            update_trade_memory_evaluation(&db, &saved.id, "EXPIRED", 0., 0., "", "", "").is_err()
+        );
+        for _ in 0..205 {
+            insert_trade_memory(&db, &rec).unwrap();
+        }
+        assert_eq!(pending_memories(&db).unwrap().len(), 205);
     }
 }

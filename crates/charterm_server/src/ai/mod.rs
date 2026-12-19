@@ -2,6 +2,7 @@ pub mod context;
 pub mod julia;
 pub mod loop_runner;
 pub mod memory;
+pub mod memory_replay;
 pub mod prompts;
 pub mod provider;
 pub mod sanitizer;

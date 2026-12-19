@@ -1,10 +1,10 @@
+use super::memory_replay::{pending_outcome, Decision, Replay};
 use crate::db::candle_db::CandleBar;
 use crate::db::trade_memory_repo::{
-    list_trade_memories, update_trade_memory_evaluation, TradeMemoryRecord,
+    list_trade_memories, pending_memories, update_trade_memory_evaluation, TradeMemoryRecord,
 };
 use crate::market::instruments::resolve_symbol;
 use crate::market::pa_config::get_symbol_spec;
-use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::state::AppState;
 use serde::Serialize;
 use std::sync::Arc;
@@ -443,145 +443,106 @@ pub fn get_symbol_memory_brief(state: &AppState, raw_symbol: &str) -> String {
 }
 
 pub fn evaluate_trade_against_bars(trade: &TradeMemoryRecord, bars: &[CandleBar]) -> Option<&'static str> {
-    let is_buy = trade.direction.eq_ignore_ascii_case("BUY");
-    let mut entry_filled = false;
-    for bar in bars {
-        if !entry_filled {
-            if bar.low <= trade.entry_price && bar.high >= trade.entry_price {
-                entry_filled = true;
+    match Replay::new(trade, false)?.advance(bars, chrono::Utc::now().timestamp_millis()) {
+        Decision::Final(status) => Some(status),
+        _ => None,
+    }
+}
+
+pub fn apply_outcome(trade: &mut TradeMemoryRecord, outcome: &str) {
+    let sym = &trade.symbol;
+    let pip = get_symbol_spec(sym).2.max(1e-6);
+    let risk_pips = (trade.entry_price - trade.stop_loss).abs() / pip;
+    let reward_pips = (trade.take_profit - trade.entry_price).abs() / pip;
+    let rr = if risk_pips > 0.0 {
+        ((reward_pips / risk_pips) * 100.0).round() / 100.0
+    } else {
+        1.0
+    };
+    let (pnl_pips, pnl_rr, outcome_reason, lesson) = if outcome == "EXPIRED" {
+        (
+            0.0,
+            0.0,
+            "Hết hạn chờ khớp (72 giờ) mà giá chưa chạm Entry.".to_string(),
+            format!(
+                "Setup {} {} không khớp Entry trong 72h — đã tự động đóng trạng thái EXPIRED.",
+                trade.direction, trade.symbol
+            ),
+        )
+    } else if outcome == "SL_HIT" {
+        (
+            -risk_pips,
+            -1.0,
+            format!(
+                "Dính Stop Loss tại {:.2} (Rủi ro -{:.1} pips).",
+                trade.stop_loss, risk_pips
+            ),
+            if trade.direction.eq_ignore_ascii_case("BUY") {
+                format!("Lệnh Buy {} bị quét SL: Cần chờ tín hiệu ChoCH M5 rõ ràng và kiểm tra cản đối diện H4 trước khi kích hoạt.", trade.symbol)
             } else {
-                continue;
-            }
-        }
-        if is_buy {
-            if bar.low <= trade.stop_loss {
-                return Some("SL_HIT");
-            }
-            if bar.high >= trade.take_profit {
-                return Some("TP_HIT");
-            }
-        } else {
-            if bar.high >= trade.stop_loss {
-                return Some("SL_HIT");
-            }
-            if bar.low <= trade.take_profit {
-                return Some("TP_HIT");
-            }
-        }
-    }
-    if !entry_filled {
-        if let Ok(created) = chrono::DateTime::parse_from_rfc3339(&trade.created_at) {
-            if chrono::Utc::now().timestamp_millis() - created.timestamp_millis() > 72 * 3_600_000 {
-                return Some("EXPIRED");
-            }
-        }
-    }
-    None
+                format!("Lệnh Sell {} bị quét SL: Lưu ý nới SL tối thiểu khi giao dịch vào các khung giờ biến động mạnh phiên Mỹ.", trade.symbol)
+            },
+        )
+    } else {
+        (
+            reward_pips,
+            rr,
+            format!(
+                "Chạm Take Profit tại {:.2} (+{:.1} pips, R:R 1:{:.2}).",
+                trade.take_profit, reward_pips, rr
+            ),
+            if trade.direction.eq_ignore_ascii_case("BUY") {
+                format!("Lệnh Buy {} đạt trọn mục tiêu: Setup thuận sóng H4 và quét thanh khoản phiên diễn biến rất chính xác.", trade.symbol)
+            } else {
+                format!(
+                    "Lệnh Sell {} đạt mục tiêu TP hoàn hảo theo mẫu hình SMC.",
+                    trade.symbol
+                )
+            },
+        )
+    };
+    let evaluated_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+    trade.status = outcome.into();
+    trade.pnl_pips = Some(pnl_pips);
+    trade.pnl_rr = Some(pnl_rr);
+    trade.outcome_reason = Some(outcome_reason);
+    trade.lesson = Some(lesson);
+    trade.evaluated_at = Some(evaluated_at);
 }
 
 pub async fn evaluate_pending_memories(state: &Arc<AppState>) -> Vec<TradeMemoryRecord> {
     let db_st = Arc::clone(state);
-    let pending = tokio::task::spawn_blocking(move || {
-        list_trade_memories(&db_st.main_db, None, Some("PENDING"), 30).unwrap_or_default()
-    })
-    .await
-    .unwrap_or_default();
+    let pending =
+        tokio::task::spawn_blocking(move || pending_memories(&db_st.main_db).unwrap_or_default())
+            .await
+            .unwrap_or_default();
     if pending.is_empty() {
         return Vec::new();
     }
     let mut updated = Vec::new();
     for mut trade in pending {
-        let sym = resolve_symbol(&trade.symbol).unwrap_or_else(|| "XAUUSD".into());
-        let tf = if trade.timeframe.trim().is_empty() {
-            "m15".into()
-        } else {
-            trade.timeframe.clone()
-        };
-        let Ok(series) = fetch_forex_series_for_state(
-            state,
-            FetchSeriesParams {
-                symbol: sym.clone(),
-                timeframe: tf,
-                lookback_days: Some(3),
-                limit: Some(200),
-                before_ts: None,
-                source: None,
-                bypass_cache: false,
-            },
-        )
-        .await
+        let Some(outcome) =
+            pending_outcome(state, &trade, chrono::Utc::now().timestamp_millis()).await
         else {
             continue;
         };
-        let created_ms = chrono::DateTime::parse_from_rfc3339(&trade.created_at)
-            .map(|d| d.timestamp_millis())
-            .unwrap_or(0);
-        let candles: Vec<CandleBar> = series
-            .bars
-            .into_iter()
-            .filter(|b| b.timestamp >= created_ms)
-            .collect();
-        if candles.is_empty() {
-            continue;
-        }
-        let pip = get_symbol_spec(&sym).2.max(1e-6);
-        let risk_pips = (trade.entry_price - trade.stop_loss).abs() / pip;
-        let reward_pips = (trade.take_profit - trade.entry_price).abs() / pip;
-        let rr = if risk_pips > 0.0 {
-            ((reward_pips / risk_pips) * 100.0).round() / 100.0
-        } else {
-            1.0
-        };
-        let Some(outcome) = evaluate_trade_against_bars(&trade, &candles) else {
-            continue;
-        };
-        let (pnl_pips, pnl_rr, outcome_reason, lesson) = if outcome == "EXPIRED" {
-            (
-                0.0,
-                0.0,
-                "Hết hạn chờ khớp (>72 giờ) mà giá chưa chạm Entry.".to_string(),
-                format!("Setup {} {} không khớp Entry trong 72h — đã tự động đóng trạng thái EXPIRED.", trade.direction, trade.symbol),
-            )
-        } else if outcome == "SL_HIT" {
-            (
-                -risk_pips,
-                -1.0,
-                format!("Dính Stop Loss tại {:.2} (Rủi ro -{:.1} pips).", trade.stop_loss, risk_pips),
-                if trade.direction.eq_ignore_ascii_case("BUY") {
-                    format!("Lệnh Buy {} bị quét SL: Cần chờ tín hiệu ChoCH M5 rõ ràng và kiểm tra cản đối diện H4 trước khi kích hoạt.", trade.symbol)
-                } else {
-                    format!("Lệnh Sell {} bị quét SL: Lưu ý nới SL tối thiểu khi giao dịch vào các khung giờ biến động mạnh phiên Mỹ.", trade.symbol)
-                },
-            )
-        } else {
-            (
-                reward_pips,
-                rr,
-                format!("Chạm Take Profit tại {:.2} (+{:.1} pips, R:R 1:{:.2}).", trade.take_profit, reward_pips, rr),
-                if trade.direction.eq_ignore_ascii_case("BUY") {
-                    format!("Lệnh Buy {} đạt trọn mục tiêu: Setup thuận sóng H4 và quét thanh khoản phiên diễn biến rất chính xác.", trade.symbol)
-                } else {
-                    format!("Lệnh Sell {} đạt mục tiêu TP hoàn hảo theo mẫu hình SMC.", trade.symbol)
-                },
-            )
-        };
-        let evaluated_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        apply_outcome(&mut trade, outcome);
         let db_u = Arc::clone(state);
-        let tid = trade.id.clone();
-        let or_c = outcome_reason.clone();
-        let ls_c = lesson.clone();
-        let ea_c = evaluated_at.clone();
         let res = tokio::task::spawn_blocking(move || {
-            update_trade_memory_evaluation(&db_u.main_db, &tid, outcome, pnl_pips, pnl_rr, &or_c, &ls_c, &ea_c)
+            update_trade_memory_evaluation(
+                &db_u.main_db,
+                &trade.id,
+                outcome,
+                trade.pnl_pips.unwrap(),
+                trade.pnl_rr.unwrap(),
+                trade.outcome_reason.as_deref().unwrap(),
+                trade.lesson.as_deref().unwrap(),
+                trade.evaluated_at.as_deref().unwrap(),
+            )?;
+            Ok::<_, String>(trade)
         })
         .await;
-        if matches!(res, Ok(Ok(()))) {
-            trade.status = outcome.into();
-            trade.pnl_pips = Some(pnl_pips);
-            trade.pnl_rr = Some(pnl_rr);
-            trade.outcome_reason = Some(outcome_reason);
-            trade.lesson = Some(lesson);
-            trade.evaluated_at = Some(evaluated_at);
+        if let Ok(Ok(trade)) = res {
             updated.push(trade);
         }
     }
@@ -618,28 +579,63 @@ mod tests {
             setup_reason: None,
             outcome_reason: None,
             lesson: None,
-            created_at: "2026-12-13T00:00:00Z".into(),
+            created_at: "2026-12-14T00:00:00Z".into(),
             evaluated_at: None,
         };
+        let start = chrono::DateTime::parse_from_rfc3339(&trade.created_at)
+            .unwrap()
+            .timestamp_millis();
         let bars = vec![CandleBar {
-            timestamp: 1_797_120_000_000,
+            timestamp: start,
             open: 2650.0,
             high: 2668.0,
             low: 2648.0,
             close: 2665.0,
             volume: 100.0,
         }];
-        assert_eq!(evaluate_trade_against_bars(&trade, &bars), Some("TP_HIT"));
+        let evaluate =
+            |bars: &[CandleBar], now| Replay::new(&trade, false).unwrap().advance(bars, now);
+        let step = 900_000;
+        assert_eq!(evaluate(&bars, start + step), Decision::Final("TP_HIT"));
 
         // Unfilled BUY entry (price never touched 2650) must NOT mark TP_HIT
         let unfilled_bars = vec![CandleBar {
-            timestamp: 1_797_120_900_000,
+            timestamp: start,
             open: 2660.0,
             high: 2670.0,
             low: 2658.0,
             close: 2668.0,
             volume: 50.0,
         }];
-        assert_eq!(evaluate_trade_against_bars(&trade, &unfilled_bars), None);
+        assert_eq!(evaluate(&unfilled_bars, start + step), Decision::Pending);
+        let mut history: Vec<_> = (0..301)
+            .map(|i| CandleBar {
+                timestamp: start + i * step,
+                ..unfilled_bars[0].clone()
+            })
+            .collect();
+        let deadline = start + 288 * step;
+        let now = start + 301 * step;
+        history[300].low = 2648.0;
+        assert_eq!(evaluate(&history, deadline - 1), Decision::Pending);
+        assert_eq!(evaluate(&history, deadline), Decision::Final("EXPIRED"));
+        assert_eq!(evaluate(&history, now), Decision::Final("EXPIRED"));
+        history[0].low = 2648.0;
+        for b in &mut history[..300] {
+            b.high = 2665.0;
+            b.close = 2660.0;
+        }
+        assert_eq!(evaluate(&history[101..], now), Decision::Missing(start));
+        assert_eq!(evaluate(&history, deadline), Decision::Pending);
+        assert_eq!(evaluate(&history, now), Decision::Final("TP_HIT"));
+        let mut replay = Replay::new(&trade, false).unwrap();
+        assert_eq!(
+            replay.advance(&history[..50], now),
+            Decision::Missing(start + 50 * step)
+        );
+        assert_eq!(
+            replay.advance(&history[50..], now),
+            Decision::Final("TP_HIT")
+        );
     }
 }
