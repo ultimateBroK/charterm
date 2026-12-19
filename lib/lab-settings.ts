@@ -370,7 +370,7 @@ export function loadLabSettings(): LabSettings {
         modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-flash";
       }
     } else if (!modelId) {
-      modelId = providerDef.defaultModel || "local-model";
+      modelId = providerDef.defaultModel || "deepseek-flash";
     }
   }
 

@@ -132,12 +132,16 @@ describe("sanitizeMessagesForTextProviders", () => {
     assert.equal(userMsg.parts[2]?.mediaType, "image/webp");
   });
 
-  it("flattens to text-only user/assistant for lmstudio provider (local models without tool support)", async () => {
+  it("preserves tool calls and supported images for google provider while stripping PDFs", async () => {
     const messages = [
       {
         id: "msg-1",
         role: "user",
-        parts: [{ type: "text", text: "Phân tích EURUSD" }],
+        parts: [
+          { type: "text", text: "Phân tích EURUSD" },
+          { type: "file", mediaType: "image/png", filename: "chart.png", url: "data:image/png;base64,abc" },
+          { type: "file", mediaType: "application/pdf", filename: "doc.pdf", url: "data:application/pdf;base64,def" },
+        ],
       },
       {
         id: "msg-2",
@@ -161,17 +165,19 @@ describe("sanitizeMessagesForTextProviders", () => {
 
     const result = await sanitizeMessagesForTextProviders(
       messages,
-      "lmstudio",
-      "qwen2.5-7b",
+      "google",
+      "gemini-4-hydrogen",
     );
 
-    // LM Studio should drop role: "tool" and strip tool-call part from assistant
-    assert.equal(result.length, 2);
+    assert.equal(result.length, 3);
     assert.equal(result[0]?.role, "user");
+    const userMsg = result[0] as unknown as { parts: Array<{ type: string; mediaType?: string }> };
+    assert.equal(userMsg.parts.length, 2);
+    assert.equal(userMsg.parts[1]?.mediaType, "image/png");
     assert.equal(result[1]?.role, "assistant");
-    const assistant = result[1] as unknown as { parts: Array<{ type: string; text?: string }> };
-    assert.equal(assistant.parts.length, 1);
-    assert.equal(assistant.parts[0]?.type, "text");
-    assert.equal(assistant.parts[0]?.text, "Đang gọi tool...");
+    const assistant = result[1] as unknown as { parts: Array<{ type: string }> };
+    assert.equal(assistant.parts.length, 2);
+    assert.equal(assistant.parts[1]?.type, "tool-call");
+    assert.equal(result[2]?.role, "tool");
   });
 });

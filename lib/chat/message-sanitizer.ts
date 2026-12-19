@@ -3,12 +3,10 @@ import { isModelVisionCapable, type ProviderId } from "@/lib/ai/providers";
 
 /**
  * Sanitize messages for providers based on their capabilities:
- * - LM Studio: Local text models without tool calling schemas: drops tool calls/results and flattens
- *   to pure text user/assistant messages.
- * - DeepSeek / other text-only (non-vision) models: Supports OpenAI-compatible tool calling natively.
+ * - DeepSeek & Google AI Studio: Support OpenAI-compatible tool calling natively.
  *   MUST preserve tool calls, tool results, and role: "tool" messages for multi-turn conversations.
- *   For vision-capable models (e.g. deepseek-flash), preserves supported image parts (JPEG/PNG/GIF/WebP)
- *   while stripping unsupported non-image files. For non-vision models, strips all media parts.
+ *   For vision-capable models (e.g. deepseek-flash, gemini-*), preserves supported image parts
+ *   (JPEG/PNG/GIF/WebP) while stripping unsupported non-image files. For non-vision models, strips all media parts.
  */
 const SUPPORTED_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -68,47 +66,7 @@ export async function sanitizeMessagesForTextProviders(
 ): Promise<UIMessage[]> {
   const isVisionModel = isModelVisionCapable(provider, modelId);
 
-  // 1. LM Studio: strictly text-only without tool support
-  if (provider === "lmstudio") {
-    const cleanedMessages: UIMessage[] = [];
-
-    for (const raw of normalizedMessages) {
-      const m = raw as unknown as MessageLike;
-      if (m.role === "user") {
-        const parts = Array.isArray(m.parts) ? m.parts.filter(isTextPart) : [];
-        const textContent =
-          parts.map((p) => p.text).join("\n").trim() ||
-          (typeof m.content === "string" ? m.content : "");
-        if (textContent.trim()) {
-          cleanedMessages.push({
-            id: m.id,
-            role: "user",
-            parts: [{ type: "text", text: textContent }],
-          } as UIMessage);
-        }
-      } else if (m.role === "assistant") {
-        let textContent = typeof m.content === "string" ? m.content : "";
-        if (Array.isArray(m.parts)) {
-          const textParts = m.parts
-            .filter(isTextPart)
-            .map((p) => p.text)
-            .join("\n");
-          if (textParts) textContent = textParts;
-        }
-        if (textContent.trim()) {
-          cleanedMessages.push({
-            id: m.id,
-            role: "assistant",
-            parts: [{ type: "text", text: textContent }],
-          } as UIMessage);
-        }
-      }
-    }
-
-    return cleanedMessages;
-  }
-
-  // 2. Non-vision models: preserve all tool calls and tool results,
+  // 1. Non-vision models: preserve all tool calls and tool results,
   // but strip image/file parts from user messages to prevent API errors.
   if (!isVisionModel) {
     const hasMediaParts = normalizedMessages.some((raw) => {
@@ -137,7 +95,7 @@ export async function sanitizeMessagesForTextProviders(
     });
   }
 
-  // 3. Vision-capable models (e.g. deepseek-flash): keep supported image parts,
+  // 2. Vision-capable models (e.g. deepseek-flash, gemini-*): keep supported image parts,
   // but strip unsupported non-image files (e.g. PDF, DOCX) so the provider doesn't throw.
   const hasUnsupportedMedia = normalizedMessages.some((raw) => {
     const m = raw as unknown as MessageLike;

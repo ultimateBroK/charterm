@@ -1,5 +1,5 @@
 /**
- * Stream un-wrapper for models (e.g. LM Studio local LLMs) that wrap their entire
+ * Stream un-wrapper for models that wrap their entire
  * response inside ```markdown ... ``` code blocks.
  *
  * Intercepts text-delta chunks at the start and end of the stream:

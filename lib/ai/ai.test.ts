@@ -40,20 +40,23 @@ describe("provider registry", () => {
 
   it("looks up a provider by id", () => {
     assert.equal(getProvider("deepseek")?.name, "DeepSeek");
-    assert.equal(getProvider("lmstudio")?.name, "LM Studio");
+    assert.equal(getProvider("google")?.name, "Google AI Studio");
   });
 
   it("returns undefined for an unknown provider id", () => {
     assert.equal(getProvider("mystery"), undefined);
+    assert.equal(getProvider("lmstudio"), undefined);
   });
 
   it("reports vision capability and context window accurately", () => {
     assert.equal(isModelVisionCapable("deepseek", "deepseek-flash"), true);
     assert.equal(isModelVisionCapable("deepseek", "deepseek-chat"), false);
-    assert.equal(isModelVisionCapable("lmstudio", "qwen2.5-vl-7b"), true);
-    assert.equal(isModelVisionCapable("lmstudio", "llama-3-8b"), false);
+    assert.equal(isModelVisionCapable("google", "gemini-helium"), true);
+    assert.equal(isModelVisionCapable("google", "gemini-4-hydrogen"), true);
+    assert.equal(isModelVisionCapable("google", "gemini-3.8-flash"), true);
     assert.equal(getModelContextWindow("deepseek", "deepseek-flash"), 1_000_000);
-    assert.equal(getModelContextWindow("lmstudio", "local-model"), 32_768);
+    assert.equal(getModelContextWindow("google", "gemini-helium"), 1_048_576);
+    assert.equal(getModelContextWindow("google", "gemini-4-hydrogen"), 1_048_576);
   });
 });
 
@@ -68,74 +71,66 @@ describe("fetchProviderModels", () => {
     assert.deepEqual(models, PROVIDERS.deepseek.models);
   });
 
-  it("fetches models without api key for lmstudio local provider", async () => {
-    globalThis.fetch = (async () =>
-      new Response(
-        JSON.stringify({
-          data: [{ id: "loaded-llama-3" }, { id: "text-embedding-3" }],
-        }),
-        { status: 200 },
-      )) as typeof fetch;
-
-    const models = await fetchProviderModels("lmstudio", "");
-    assert.deepEqual(models, [
-      { id: "loaded-llama-3", name: "loaded-llama-3", reasoning: false, tools: true },
-    ]);
+  it("returns curated Google models when api key is empty outside browser", async () => {
+    const models = await fetchProviderModels("google", "");
+    assert.deepEqual(models, PROVIDERS.google.models);
   });
 
-  it("fetches and filters chat models, excluding embeddings/audio", async () => {
+  it("fetches and filters Google chat models, stripping models/ prefix and excluding media generators", async () => {
     globalThis.fetch = (async () =>
       new Response(
         JSON.stringify({
           data: [
-            { id: "my-custom-model" },
-            { id: "text-embedding-3-large" },
-            { id: "whisper-1" },
-            { id: "dall-e-3" },
-            { id: "local-qwen-7b" },
+            { id: "models/gemini-4-hydrogen" },
+            { id: "gemini-3.8-flash" },
+            { id: "models/text-embedding-004" },
+            { id: "imagen-3.0-generate" },
+            { id: "veo-2.0" },
+            { id: "gemini-3.8-live" },
+            { id: "gemini-transcribe-1" },
           ],
         }),
         { status: 200 },
       )) as typeof fetch;
 
-    const models = await fetchProviderModels("lmstudio", "");
+    const models = await fetchProviderModels("google", "AIza-test");
     const ids = models.map((m) => m.id);
-    assert.ok(ids.includes("my-custom-model"));
-    assert.ok(ids.includes("local-qwen-7b"));
-    assert.ok(!ids.some((id) => id.includes("embedding")));
-    assert.ok(!ids.includes("whisper-1"));
+    assert.deepEqual(ids, ["gemini-4-hydrogen", "gemini-3.8-flash"]);
+    assert.equal(models[0]?.reasoning, true);
+    assert.equal(models[0]?.vision, true);
+    assert.equal(models[0]?.tools, true);
   });
 
   it("falls back to curated list when the response is not ok", async () => {
     globalThis.fetch = (async () =>
       new Response("", { status: 500 })) as typeof fetch;
-    const models = await fetchProviderModels("lmstudio", "");
-    assert.deepEqual(models, PROVIDERS.lmstudio.models);
+    const models = await fetchProviderModels("google", "AIza-test");
+    assert.deepEqual(models, PROVIDERS.google.models);
   });
 
   it("falls back to curated list when data.data is not an array", async () => {
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ data: null }), { status: 200 })) as typeof fetch;
-    const models = await fetchProviderModels("lmstudio", "");
-    assert.deepEqual(models, PROVIDERS.lmstudio.models);
+    const models = await fetchProviderModels("google", "AIza-test");
+    assert.deepEqual(models, PROVIDERS.google.models);
   });
 
   it("falls back to curated list when all models are filtered out", async () => {
     globalThis.fetch = (async () =>
       new Response(
-        JSON.stringify({ data: [{ id: "text-embedding-3" }, { id: "whisper-1" }] }),
+        JSON.stringify({ data: [{ id: "text-embedding-004" }, { id: "imagen-3" }] }),
         { status: 200 },
       )) as typeof fetch;
-    const models = await fetchProviderModels("lmstudio", "");
-    assert.deepEqual(models, PROVIDERS.lmstudio.models);
+    const models = await fetchProviderModels("google", "AIza-test");
+    assert.deepEqual(models, PROVIDERS.google.models);
   });
 
   it("falls back to curated list when fetch throws", async () => {
     globalThis.fetch = (async () => {
       throw new Error("network down");
     }) as typeof fetch;
-    const models = await fetchProviderModels("lmstudio", "");
-    assert.deepEqual(models, PROVIDERS.lmstudio.models);
+    const models = await fetchProviderModels("google", "AIza-test");
+    assert.deepEqual(models, PROVIDERS.google.models);
   });
 });
 

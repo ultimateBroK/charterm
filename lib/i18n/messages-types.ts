@@ -701,7 +701,6 @@ export type Messages = {
     sendLabel: string;
     stopLabel: string;
     openSettings: string;
-    localServerOption: string;
   };
   trend: {
     up: string;

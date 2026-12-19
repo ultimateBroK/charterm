@@ -709,7 +709,6 @@ export const en: Messages = {
     sendLabel: "Send message",
     stopLabel: "Stop generating",
     openSettings: "AI Settings",
-    localServerOption: "LM Studio (Local)",
   },
   trend: {
     up: "up",

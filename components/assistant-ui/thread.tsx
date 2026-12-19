@@ -331,21 +331,21 @@ const Composer: FC = () => {
 
   const supportsVision = isModelVisionCapable(settings.provider, settings.modelId);
   const [rejectNotice, setRejectNotice] = useState<string | null>(null);
-  const [lmStudioModels, setLmStudioModels] = useState<ModelInfo[]>([]);
+  const [googleModels, setGoogleModels] = useState<ModelInfo[]>(PROVIDERS.google.models);
 
   useEffect(() => {
-    if (settings.provider !== "lmstudio") return;
+    if (settings.provider !== "google") return;
     let cancelled = false;
-    const apiKey = settings.apiKeys.lmstudio ?? "";
-    void fetchProviderModels("lmstudio", apiKey).then((fetched) => {
+    const apiKey = settings.apiKeys.google ?? "";
+    void fetchProviderModels("google", apiKey).then((fetched) => {
       if (!cancelled && fetched.length > 0) {
-        setLmStudioModels(fetched);
+        setGoogleModels(fetched);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [settings.provider, settings.apiKeys.lmstudio]);
+  }, [settings.provider, settings.apiKeys.google]);
 
   useEffect(() => {
     if (!rejectNotice) return;
@@ -361,36 +361,28 @@ const Composer: FC = () => {
       description: `${t.chat.visionSupported} · ${t.chat.thinking} · 1M`,
     }));
 
-    if (settings.provider === "lmstudio") {
-      const seen = new Set<string>();
-      for (const m of lmStudioModels) {
-        seen.add(m.id);
-        items.push({
-          value: `lmstudio::${m.id}`,
-          label: m.name,
-          icon: <CpuIcon />,
-          description: m.vision ? `LM Studio · ${t.chat.visionSupported}` : "LM Studio · Local",
-        });
-      }
-      if (settings.modelId && !seen.has(settings.modelId)) {
-        items.push({
-          value: `lmstudio::${settings.modelId}`,
-          label: settings.modelId === "local-model" ? t.chat.localServerOption : settings.modelId,
-          icon: <CpuIcon />,
-          description: "LM Studio · localhost:1234",
-        });
-      }
-    } else {
+    const seenGoogle = new Set<string>();
+    const googleList = googleModels.length > 0 ? googleModels : PROVIDERS.google.models;
+    for (const m of googleList) {
+      seenGoogle.add(m.id);
       items.push({
-        value: "lmstudio::local-model",
-        label: t.chat.localServerOption,
+        value: `google::${m.id}`,
+        label: m.name,
         icon: <CpuIcon />,
-        description: "localhost:1234/v1",
+        description: `Google AI · ${t.chat.visionSupported} · 1M`,
+      });
+    }
+    if (settings.provider === "google" && settings.modelId && !seenGoogle.has(settings.modelId)) {
+      items.push({
+        value: `google::${settings.modelId}`,
+        label: settings.modelId,
+        icon: <CpuIcon />,
+        description: `Google AI · ${t.chat.visionSupported}`,
       });
     }
 
     return items;
-  }, [lmStudioModels, settings.provider, settings.modelId, t.chat.localServerOption, t.chat.thinking, t.chat.visionSupported]);
+  }, [googleModels, settings.provider, settings.modelId, t.chat.thinking, t.chat.visionSupported]);
 
   const currentModelValue = `${settings.provider}::${settings.modelId}`;
 
@@ -399,19 +391,8 @@ const Composer: FC = () => {
       const sep = composite.indexOf("::");
       if (sep === -1) return;
       const nextProvider = composite.slice(0, sep) as ProviderId;
-      let nextModelId = composite.slice(sep + 2);
+      const nextModelId = composite.slice(sep + 2);
       if (!PROVIDERS[nextProvider]) return;
-
-      if (nextProvider === "lmstudio" && nextModelId === "local-model") {
-        const fetched = await fetchProviderModels(
-          "lmstudio",
-          settings.apiKeys.lmstudio ?? "",
-        );
-        if (fetched.length > 0) {
-          setLmStudioModels(fetched);
-          nextModelId = fetched[0]!.id;
-        }
-      }
 
       desk?.onSettingsChange({
         ...settings,

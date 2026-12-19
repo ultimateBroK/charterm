@@ -10,7 +10,7 @@
 
 // ── Provider definitions ────────────────────────────────────────
 
-export type ProviderId = "deepseek" | "lmstudio";
+export type ProviderId = "deepseek" | "google";
 
 export type ModelInfo = {
   id: string;
@@ -70,23 +70,72 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     accent: "#4F46E5",
     supportsReasoning: true,
   },
-  lmstudio: {
-    id: "lmstudio",
-    name: "LM Studio",
-    label: "LM Studio",
+  google: {
+    id: "google",
+    name: "Google AI Studio",
+    label: "Google AI Studio",
     baseURL:
       (typeof process !== "undefined"
-        ? process.env?.LMSTUDIO_BASE_URL
-        : undefined) || "http://localhost:1234/v1",
-    envKey: "LMSTUDIO_API_KEY",
-    defaultModel: "local-model",
-    models: [],
-    modelsEndpoint: (typeof process !== "undefined"
-      ? process.env?.LMSTUDIO_BASE_URL
-      : undefined)
-      ? `${(typeof process !== "undefined" ? process.env?.LMSTUDIO_BASE_URL : "")!.replace(/\/v1\/?$/, "")}/v1/models`
-      : "http://localhost:1234/v1/models",
-    accent: "#06B6D4",
+        ? process.env?.GEMINI_BASE_URL
+        : undefined) || "https://generativelanguage.googleapis.com/v1beta/openai",
+    envKey: "GEMINI_API_KEY",
+    // Source: https://aistudio.google.com/docs
+    defaultModel: "gemini-4-hydrogen",
+    models: [
+      {
+        id: "gemini-helium",
+        name: "Gemini Helium",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_048_576,
+      },
+      {
+        id: "gemini-4-hydrogen",
+        name: "Gemini 4 Hydrogen",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_048_576,
+      },
+      {
+        id: "gemini-4-neon",
+        name: "Gemini 4 Neon",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_048_576,
+      },
+      {
+        id: "gemini-4-carbon",
+        name: "Gemini 4 Carbon",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_048_576,
+      },
+      {
+        id: "gemini-3.8-flash",
+        name: "Gemini 3.8 Flash",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_048_576,
+      },
+      {
+        id: "gemini-3.1-flash-lite",
+        name: "Gemini 3.1 Flash-Lite",
+        reasoning: true,
+        tools: true,
+        vision: true,
+        contextWindow: 1_048_576,
+      },
+    ],
+    modelsEndpoint: `${(
+      (typeof process !== "undefined" ? process.env?.GEMINI_BASE_URL : undefined) ||
+      "https://generativelanguage.googleapis.com/v1beta/openai"
+    ).replace(/\/+$/, "")}/models`,
+    accent: "#4285F4",
     supportsReasoning: true,
   },
 };
@@ -110,7 +159,8 @@ export function isModelVisionCapable(
     lower &&
       (lower.includes("vision") ||
         lower.includes("vl") ||
-        lower.includes("multimodal")),
+        lower.includes("multimodal") ||
+        lower.startsWith("gemini")),
   );
 }
 
@@ -122,7 +172,7 @@ export function getModelContextWindow(
   if (curated?.contextWindow) {
     return curated.contextWindow;
   }
-  return providerId === "deepseek" ? 1_000_000 : 32_768;
+  return providerId === "google" ? 1_048_576 : 1_000_000;
 }
 
 // ── Model fetching ──────────────────────────────────────────────
@@ -137,10 +187,9 @@ export async function fetchProviderModels(
 ): Promise<ModelInfo[]> {
   const provider = PROVIDERS[providerId];
   if (!provider?.modelsEndpoint) return provider?.models ?? [];
-  if (!apiKey && providerId !== "lmstudio") return provider?.models ?? [];
 
   try {
-    // In browser, proxy through server route to prevent CORS / preflight issues on local servers
+    // In browser, proxy through server route so server env keys work and CORS is avoided
     if (typeof window !== "undefined") {
       const headers: Record<string, string> = {};
       if (apiKey) {
@@ -152,18 +201,19 @@ export async function fetchProviderModels(
       });
       if (res.ok) {
         const json = (await res.json()) as { models?: ModelInfo[] };
-        if (Array.isArray(json.models)) {
+        if (Array.isArray(json.models) && json.models.length > 0) {
           return json.models;
         }
       }
+      return provider.models;
     }
+
+    if (!apiKey) return provider.models;
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
     };
-    if (apiKey) {
-      headers.Authorization = `Bearer ${apiKey}`;
-    }
 
     const res = await fetch(provider.modelsEndpoint, {
       headers,
@@ -176,36 +226,55 @@ export async function fetchProviderModels(
 
     if (!Array.isArray(data.data)) return provider.models;
 
-    // Filter to chat/language models, exclude embeddings/audio/etc.
+    // Filter to chat/language models, exclude embeddings/audio/image/video generators.
     const chatModels = data.data
-      .filter((m) => {
-        const id = m.id.toLowerCase();
-        return (
-          !id.includes("embedding") &&
-          !id.includes("audio") &&
-          !id.includes("tts") &&
-          !id.includes("whisper") &&
-          !id.includes("dall-e") &&
-          !id.includes("moderation") &&
-          !id.includes("babbage") &&
-          !id.includes("davinci")
-        );
+      .map((m) => m.id.replace(/^models\//, ""))
+      .filter((id) => {
+        const lower = id.toLowerCase();
+        const isExcluded =
+          lower.includes("embedding") ||
+          lower.includes("audio") ||
+          lower.includes("tts") ||
+          lower.includes("whisper") ||
+          lower.includes("dall-e") ||
+          lower.includes("moderation") ||
+          lower.includes("imagen") ||
+          lower.includes("veo") ||
+          lower.includes("aqa") ||
+          lower.includes("lyria") ||
+          lower.includes("robotics") ||
+          lower.includes("live") ||
+          lower.includes("transcribe") ||
+          lower.includes("image");
+        if (isExcluded) return false;
+        if (providerId === "google") {
+          return lower.startsWith("gemini") || lower.startsWith("gemma");
+        }
+        return true;
       })
-      .map((m) => {
-        const lower = m.id.toLowerCase();
+      .map((id) => {
+        const lower = id.toLowerCase();
+        const isReasoning =
+          lower.startsWith("gemini-helium") ||
+          lower.startsWith("gemini-4") ||
+          lower.startsWith("gemini-3") ||
+          lower.startsWith("gemini-2.5") ||
+          lower.includes("thinking");
         const isVision =
+          lower.startsWith("gemini") ||
           lower.includes("vision") ||
           lower.includes("vl") ||
           lower.includes("multimodal");
         return {
-          id: m.id,
-          name: m.id,
-          reasoning: false,
+          id,
+          name: id,
+          reasoning: isReasoning,
           tools: true,
           ...(isVision ? { vision: true } : {}),
+          ...(providerId === "google" ? { contextWindow: 1_048_576 } : {}),
         };
       })
-      .slice(0, 30);
+      .slice(0, 50);
 
     return chatModels.length > 0 ? chatModels : provider.models;
   } catch {

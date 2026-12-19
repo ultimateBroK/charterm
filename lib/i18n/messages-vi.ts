@@ -710,7 +710,6 @@ export const vi: Messages = {
     sendLabel: "Gửi tin nhắn",
     stopLabel: "Dừng phản hồi",
     openSettings: "Cài đặt AI",
-    localServerOption: "LM Studio (Local)",
   },
   trend: {
     up: "tăng",

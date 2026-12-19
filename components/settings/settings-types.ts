@@ -109,9 +109,9 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     sectionId: "ai-provider",
     titleVi: "Nhà cung cấp AI & Model",
     titleEn: "AI Provider & Model",
-    hintVi: "Chọn DeepSeek, LM Studio local hoặc nhập model ID riêng",
-    hintEn: "Select DeepSeek, local LM Studio, or enter custom model ID",
-    keywords: ["ai", "model", "provider", "deepseek", "lmstudio", "lm studio", "local", "openai", "claude", "gemini"],
+    hintVi: "Chọn DeepSeek hoặc Google AI Studio (Gemini)",
+    hintEn: "Select DeepSeek or Google AI Studio (Gemini)",
+    keywords: ["ai", "model", "provider", "deepseek", "google", "aistudio", "gemini"],
   },
   {
     id: "ai-thinking",

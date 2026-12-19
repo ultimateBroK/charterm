@@ -7,7 +7,6 @@ import {
   EyeIcon,
   EyeOffIcon,
   KeyIcon,
-  PencilIcon,
   RefreshCwIcon,
   SaveIcon,
   SearchIcon,
@@ -61,8 +60,6 @@ export function AiCopilotDeck({
   const [fetching, setFetching] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [modelFilter, setModelFilter] = useState("");
-  const [customMode, setCustomMode] = useState(false);
-  const [customId, setCustomId] = useState("");
 
   const currentKeys = typeof window !== "undefined" ? loadApiKeys() : {};
   const apiKey = settings.apiKeys[settings.provider] || currentKeys[settings.provider] || "";
@@ -78,8 +75,6 @@ export function AiCopilotDeck({
   }, [settings.provider, settings.apiKeys]);
 
   useEffect(() => {
-    setCustomMode(false);
-    setCustomId("");
     setModelFilter("");
     setPickerOpen(false);
 
@@ -88,20 +83,13 @@ export function AiCopilotDeck({
     setModels(initialModels);
     setAllModels(initialModels);
 
-    if (settings.provider === "lmstudio") {
+    if (provider?.modelsEndpoint) {
       setFetching(true);
-      fetchProviderModels("lmstudio", apiKey)
+      fetchProviderModels(settings.provider, apiKey)
         .then((fetched) => {
           if (!cancelled && fetched.length > 0) {
             setModels(fetched);
             setAllModels(fetched);
-            if (
-              !settings.modelId ||
-              settings.modelId === "local-model" ||
-              !fetched.some((m) => m.id === settings.modelId)
-            ) {
-              onChange({ ...settings, modelId: fetched[0].id });
-            }
           }
         })
         .finally(() => {
@@ -112,14 +100,14 @@ export function AiCopilotDeck({
     return () => {
       cancelled = true;
     };
-  }, [settings.provider, apiKey]);
+  }, [settings.provider, apiKey, provider?.models, provider?.modelsEndpoint]);
 
   const selectedModel =
     allModels.find((m) => m.id === settings.modelId) ||
     models.find((m) => m.id === settings.modelId);
 
   const handleRefreshModels = useCallback(async () => {
-    if (!apiKey && settings.provider !== "lmstudio") return;
+    if (!provider?.modelsEndpoint) return;
     setFetching(true);
     try {
       const fetched = await fetchProviderModels(settings.provider, apiKey);
@@ -136,16 +124,7 @@ export function AiCopilotDeck({
     } finally {
       setFetching(false);
     }
-  }, [settings.provider, apiKey, provider?.models, settings.modelId, onChange]);
-
-  const applyCustomModel = () => {
-    if (settings.provider !== "lmstudio") return;
-    const id = customId.trim();
-    if (!id) return;
-    onChange({ ...settings, modelId: id });
-    setCustomMode(false);
-    setCustomId("");
-  };
+  }, [settings.provider, apiKey, provider?.models, provider?.modelsEndpoint, settings.modelId, onChange]);
 
   const handleSaveKey = () => {
     const trimmed = inputKey.trim();
@@ -215,7 +194,6 @@ export function AiCopilotDeck({
               const p = PROVIDERS[pid];
               const active = settings.provider === pid;
               const hasKey = Boolean(settings.apiKeys[pid] || currentKeys[pid]);
-              const isLocal = pid === "lmstudio";
               return (
                 <button
                   key={pid}
@@ -224,17 +202,10 @@ export function AiCopilotDeck({
                   aria-checked={active}
                   onClick={() => {
                     let nextModelId = settings.modelId;
-                    if (p) {
-                      if (p.models.length > 0) {
-                        const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
-                        if (!isValidInTarget) {
-                          nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-flash";
-                        }
-                      } else if (pid === "lmstudio") {
-                        nextModelId =
-                          settings.provider === "lmstudio"
-                            ? settings.modelId
-                            : p.defaultModel || "";
+                    if (p && p.models.length > 0) {
+                      const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
+                      if (!isValidInTarget) {
+                        nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-flash";
                       }
                     }
                     const freshKeys = loadApiKeys();
@@ -257,11 +228,7 @@ export function AiCopilotDeck({
                       className="size-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: p.accent }}
                     />
-                    {isLocal ? (
-                      <span className="font-mono text-[9px] uppercase text-muted-foreground">
-                        LOCAL
-                      </span>
-                    ) : hasKey ? (
+                    {hasKey ? (
                       <span className="font-mono text-[9px] uppercase text-bull">KEY</span>
                     ) : null}
                   </div>
@@ -276,65 +243,27 @@ export function AiCopilotDeck({
         <div className="space-y-2 border-t border-border-subtle pt-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Label className="text-xs font-semibold text-foreground">{t.settings.model}</Label>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={fetching || (!apiKey && settings.provider !== "lmstudio")}
-                onClick={handleRefreshModels}
-                className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
-              >
-                <RefreshCwIcon
-                  className={cn("size-3", fetching && "animate-spin")}
-                  aria-hidden="true"
-                />
-                <span>{isVi ? "Quét model" : "Refresh"}</span>
-              </Button>
-              {settings.provider === "lmstudio" && (
+            {provider?.modelsEndpoint && (
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant={customMode ? "default" : "outline"}
+                  variant="outline"
                   size="xs"
-                  onClick={() => {
-                    setCustomMode((v) => !v);
-                    setCustomId("");
-                    setPickerOpen(false);
-                  }}
+                  disabled={fetching}
+                  onClick={handleRefreshModels}
                   className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
                 >
-                  <PencilIcon className="size-3" aria-hidden="true" />
-                  <span>{isVi ? "Nhập ID" : "Custom ID"}</span>
+                  <RefreshCwIcon
+                    className={cn("size-3", fetching && "animate-spin")}
+                    aria-hidden="true"
+                  />
+                  <span>{isVi ? "Quét model" : "Refresh"}</span>
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
-          {customMode && settings.provider === "lmstudio" ? (
-            <div className="flex flex-col @xs:flex-row gap-2">
-              <Input
-                type="text"
-                size="md"
-                value={customId}
-                onChange={(e) => setCustomId(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && applyCustomModel()}
-                placeholder="local-model-id"
-                className="font-mono text-xs flex-1"
-                autoFocus
-                spellCheck={false}
-              />
-              <Button
-                type="button"
-                size="md"
-                onClick={applyCustomModel}
-                disabled={!customId.trim()}
-                className="min-h-[40px] sm:min-h-[36px] px-4 text-xs"
-              >
-                {isVi ? "Áp dụng" : "Apply"}
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-2">
+          <div className="space-y-2">
               <button
                 type="button"
                 onClick={() => setPickerOpen((v) => !v)}
@@ -349,15 +278,11 @@ export function AiCopilotDeck({
                     {(selectedModel?.name ?? settings.modelId) ||
                       (fetching
                         ? isVi
-                          ? "Đang quét model từ LM Studio..."
-                          : "Detecting models from LM Studio..."
-                        : settings.provider === "lmstudio"
-                          ? isVi
-                            ? "Chưa phát hiện model (bấm Quét model)"
-                            : "No model detected (click Refresh)"
-                          : isVi
-                            ? "Chọn model..."
-                            : "Select model...")}
+                          ? "Đang tải danh sách model..."
+                          : "Loading models..."
+                        : isVi
+                          ? "Chọn model..."
+                          : "Select model...")}
                   </p>
                   {settings.modelId && (
                     <p className="font-mono text-[10px] text-muted-foreground truncate mt-0.5">
@@ -435,29 +360,18 @@ export function AiCopilotDeck({
                     {filteredModels.length === 0 && (
                       <div className="px-3 py-4 text-center text-xs text-muted-foreground space-y-1">
                         <p className="font-medium text-foreground">
-                          {settings.provider === "lmstudio"
-                            ? isVi
-                              ? "Chưa phát hiện model từ LM Studio"
-                              : "No models detected from LM Studio"
-                            : isVi
-                              ? "Không tìm thấy model phù hợp"
-                              : "No matching models"}
+                          {isVi ? "Không tìm thấy model phù hợp" : "No matching models"}
                         </p>
                         <p className="text-[11px] leading-relaxed">
-                          {settings.provider === "lmstudio"
-                            ? isVi
-                              ? "Mở LM Studio Local Server (cổng 1234) rồi bấm Quét model, hoặc bấm Nhập ID."
-                              : "Start LM Studio Local Server (port 1234) then click Refresh, or enter a Custom ID."
-                            : isVi
-                              ? "Nhập API key và bấm Quét model."
-                              : "Enter your API key and click Refresh."}
+                          {isVi
+                            ? "Nhập API key và bấm Quét model."
+                            : "Enter your API key and click Refresh."}
                         </p>
                       </div>
                     )}
                   </div>
               </CollapsibleContent>
             </div>
-          )}
         </div>
       </section>
 
@@ -504,11 +418,6 @@ export function AiCopilotDeck({
             <KeyIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
             <Label htmlFor="settings-api-key-input" className="text-xs font-semibold">
               {provider?.label ?? settings.provider} API Key
-              {settings.provider === "lmstudio" && (
-                <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
-                  ({isVi ? "Tùy chọn" : "Optional"})
-                </span>
-              )}
             </Label>
           </div>
           {apiKey && (
@@ -543,8 +452,8 @@ export function AiCopilotDeck({
             }}
             onKeyDown={(e) => e.key === "Enter" && handleSaveKey()}
             placeholder={
-              settings.provider === "lmstudio"
-                ? "lm-studio (Optional for local server)"
+              settings.provider === "google"
+                ? `AIza... (${provider?.envKey ?? "GEMINI_API_KEY"})`
                 : `sk-... (${provider?.envKey ?? "API key"})`
             }
             autoComplete="off"
@@ -578,10 +487,10 @@ export function AiCopilotDeck({
         </Input.Group>
 
         <p className="text-[11px] text-muted-foreground leading-snug">
-          {settings.provider === "lmstudio"
+          {settings.provider === "google"
             ? isVi
-              ? "LM Studio chạy local tại http://localhost:1234/v1. Không bắt buộc nhập API Key."
-              : "LM Studio runs locally at http://localhost:1234/v1. API Key is optional."
+              ? "Lấy API Key từ Google AI Studio (aistudio.google.com/docs). Key chỉ lưu trong trình duyệt, không lưu trên server."
+              : "Get an API Key from Google AI Studio (aistudio.google.com/docs). Stored in your browser only and never saved server-side."
             : isVi
               ? "Key chỉ lưu trong trình duyệt, gửi trực tiếp đến API nhà cung cấp và không lưu trên server."
               : "Stored in your browser only and forwarded directly to the provider API. Never saved server-side."}

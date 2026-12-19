@@ -81,19 +81,19 @@ test("loadLabSettings merges a stored partial payload", () => {
       thinking: false,
       locale: "en",
       dataSource: "gate",
-      provider: "lmstudio",
-      modelId: "my-local-llama",
+      provider: "google",
+      modelId: "gemini-3.8-flash",
     }),
   );
-  ls.setItem("charterm:api-keys", JSON.stringify({ lmstudio: "sk-test" }));
+  ls.setItem("charterm:api-keys", JSON.stringify({ google: "AIza-test" }));
 
   const s = loadLabSettings();
   assert.equal(s.thinking, false);
   assert.equal(s.locale, "en");
   assert.equal(s.dataSource, "gate");
-  assert.equal(s.provider, "lmstudio");
-  assert.equal(s.modelId, "my-local-llama");
-  assert.deepEqual(s.apiKeys, { lmstudio: "sk-test" });
+  assert.equal(s.provider, "google");
+  assert.equal(s.modelId, "gemini-3.8-flash");
+  assert.deepEqual(s.apiKeys, { google: "AIza-test" });
 });
 
 test("loadLabSettings ignores malformed JSON", () => {
@@ -142,19 +142,19 @@ test("loadLabSettings migrates legacy chat-lab keys transparently", () => {
       thinking: false,
       locale: "en",
       dataSource: "mt5",
-      provider: "lmstudio",
-      modelId: "my-legacy-local",
+      provider: "google",
+      modelId: "gemini-4-neon",
     }),
   );
-  ls.setItem("chat-lab:api-keys", JSON.stringify({ lmstudio: "sk-migrated" }));
+  ls.setItem("chat-lab:api-keys", JSON.stringify({ google: "AIza-migrated" }));
 
   const s = loadLabSettings();
   assert.equal(s.thinking, false);
   assert.equal(s.locale, "en");
   assert.equal(s.dataSource, "mt5");
-  assert.equal(s.provider, "lmstudio");
-  assert.equal(s.modelId, "my-legacy-local");
-  assert.deepEqual(s.apiKeys, { lmstudio: "sk-migrated" });
+  assert.equal(s.provider, "google");
+  assert.equal(s.modelId, "gemini-4-neon");
+  assert.deepEqual(s.apiKeys, { google: "AIza-migrated" });
   assert.ok(ls.getItem(LAB_SETTINGS_KEY));
 });
 
@@ -163,9 +163,9 @@ test("save then load round-trips the settings", () => {
     thinking: true,
     locale: "vi",
     dataSource: "gate",
-    provider: "lmstudio",
-    modelId: "my-local-llama",
-    apiKeys: { lmstudio: "local-key" },
+    provider: "google",
+    modelId: "gemini-4-hydrogen",
+    apiKeys: { google: "AIza-roundtrip" },
   };
   saveLabSettings(settings);
   assert.deepEqual(loadLabSettings(), {
