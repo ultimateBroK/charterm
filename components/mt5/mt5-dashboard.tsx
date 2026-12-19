@@ -399,7 +399,7 @@ export function Mt5Dashboard({
       className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
       {/* Unified Command Header: [1] Account & Feed Context | [2] Workspace & Setup Tabs | [3] Prop DD & Sync */}
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border/70 min-w-0 shrink-0 lg:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border/70 dark:border-white/[0.08] min-w-0 shrink-0 lg:flex-nowrap">
         {/* Left: Unified Account Switcher + Feed Status */}
         <div className="order-1 flex items-center gap-2 min-w-0 shrink-0 py-1">
           {shared ? (
@@ -410,7 +410,7 @@ export function Mt5Dashboard({
                     variant="outline"
                     size="xs"
                     className={cn(
-                      "h-7 min-w-0 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 bg-muted/25 dark:bg-white/[0.03] shadow-none backdrop-blur-none hover:not-disabled:bg-muted/50 touch-manipulation",
+                      "h-7 min-w-0 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
                       activeProvider === "propr"
                         ? "border-primary/30 text-foreground"
                         : "text-foreground",
@@ -546,7 +546,7 @@ export function Mt5Dashboard({
               </Menu.Content>
             </Menu>
           ) : (
-            <div className="inline-flex items-center h-7 px-2.5 gap-1.5 rounded-lg border border-border/70 bg-muted/25 dark:bg-white/[0.03] font-mono text-micro">
+            <div className="inline-flex items-center h-7 px-2.5 gap-1.5 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] font-mono text-micro">
               <span
                 className={cn(
                   "size-1.5 rounded-full shrink-0",
@@ -647,7 +647,7 @@ export function Mt5Dashboard({
           >
             <Usage.Trigger
               variant="bar"
-              className="h-7 rounded-lg border border-border/70 bg-muted/25 dark:bg-white/[0.03] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50"
+              className="h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
             >
               <span className="text-muted-foreground font-sans font-medium">
                 {isVi ? "DD" : "Prop DD"}
@@ -691,7 +691,7 @@ export function Mt5Dashboard({
             </Usage.Content>
           </Usage>
 
-          <div className="inline-flex items-center h-7 rounded-lg border border-border/70 bg-muted/25 dark:bg-white/[0.03] overflow-hidden">
+          <div className="inline-flex items-center h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] overflow-hidden">
             <Button
               variant="ghost"
               size="icon-xs"
@@ -864,17 +864,21 @@ export function Mt5Dashboard({
       {/* Tab 2: Analytics — Segmented sub-views (P&L Charts, Calendar, Performance, Radars, Strategy) */}
       {activeTab === "analytics" && (
         <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-          <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 shrink-0 min-w-0 max-w-full">
             <Tabs
               variant="segmented"
               value={analyticsLens}
               onValueChange={(v) => setAnalyticsLens(v as AnalyticsLens)}
+              className="min-w-0 max-w-full"
             >
-              <Tabs.List aria-label={isVi ? "Góc nhìn phân tích" : "Analytics views"}>
+              <Tabs.List
+                aria-label={isVi ? "Góc nhìn phân tích" : "Analytics views"}
+                className="max-w-full overflow-x-auto scrollbar-none"
+              >
                 {analyticsLenses.map((lens) => {
                   const LensIcon = lens.icon;
                   return (
-                    <Tabs.Trigger key={lens.id} value={lens.id} className="h-7 px-2.5 text-xs">
+                    <Tabs.Trigger key={lens.id} value={lens.id} className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
                       <LensIcon className="size-3.5 shrink-0" />
                       <span>{lens.label}</span>
                     </Tabs.Trigger>

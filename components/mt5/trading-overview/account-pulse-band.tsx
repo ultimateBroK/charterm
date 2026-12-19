@@ -165,11 +165,11 @@ export function AccountPulseBand({
         <Kpi.Group
           orientation="horizontal"
           className={cn(
-            "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0",
-            "divide-y sm:divide-y-0 lg:divide-x divide-border/60",
-            "sm:[&>*:nth-child(odd)]:border-r sm:[&>*:nth-child(n+3)]:border-t",
+            "grid grid-cols-2 lg:grid-cols-4 gap-0",
+            "lg:divide-x divide-border/60 dark:divide-white/[0.07]",
+            "[&>*:nth-child(odd)]:border-r [&>*:nth-child(n+3)]:border-t",
             "lg:[&>*:nth-child(odd)]:border-r-0 lg:[&>*:nth-child(n+3)]:border-t-0",
-            "*:px-3.5 *:py-3 *:first:ps-3.5 *:last:pe-3.5",
+            "*:px-2.5 *:py-2 sm:*:px-3.5 sm:*:py-3 *:first:ps-2.5 sm:*:first:ps-3.5 *:last:pe-2.5 sm:*:last:pe-3.5",
           )}
         >
           {/* Cell 1: Equity */}
@@ -194,12 +194,12 @@ export function AccountPulseBand({
             </Kpi.Header>
 
             <Kpi.Content>
-              <Kpi.Value className="text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight">
+              <Kpi.Value className="text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap">
                 <RollingNumber value={equity} format={USD_CURRENCY} duration={420} />
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-1.5">
               <span className="truncate">
                 {isBalanceSameAsEquity
                   ? isVi
@@ -211,11 +211,11 @@ export function AccountPulseBand({
                   : ""}
               </span>
               {margin > 0 && marginLevel > 0 ? (
-                <span className="font-mono shrink-0">
+                <span className="hidden sm:inline font-mono shrink-0">
                   Margin {marginLevel.toFixed(0)}%
                 </span>
               ) : Math.abs(netFees) > 0.05 ? (
-                <span className="font-mono shrink-0">
+                <span className="hidden sm:inline font-mono shrink-0">
                   {isVi ? "Phí" : "Fees"} {fmtUsd(netFees)}
                 </span>
               ) : null}
@@ -255,7 +255,7 @@ export function AccountPulseBand({
             <Kpi.Content>
               <Kpi.Value
                 className={cn(
-                  "text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight",
+                  "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                   hasPositions
                     ? floatingProfit >= 0
                       ? "text-bull"
@@ -277,7 +277,7 @@ export function AccountPulseBand({
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-2">
               {hasPositions ? (
                 <>
                   <span className="truncate">
@@ -293,7 +293,7 @@ export function AccountPulseBand({
                       {fmtUsd(displayRealized, true)}
                     </strong>
                   </span>
-                  <span className="font-mono shrink-0">
+                  <span className="hidden sm:inline font-mono shrink-0">
                     {totalClosedCount} {isVi ? "đã đóng" : "closed"}
                   </span>
                 </>
@@ -316,7 +316,7 @@ export function AccountPulseBand({
                       </>
                     )}
                   </span>
-                  <span className="font-mono shrink-0">
+                  <span className="hidden sm:inline font-mono shrink-0">
                     {totalClosedCount} {isVi ? "lệnh đóng" : "closed"}
                   </span>
                 </>
@@ -349,7 +349,7 @@ export function AccountPulseBand({
               <Kpi.Content className="items-baseline justify-between gap-2">
                 <Kpi.Value
                   className={cn(
-                    "text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight",
+                    "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                     vm.tone === "danger"
                       ? "text-bear"
                       : vm.tone === "warn"
@@ -363,7 +363,7 @@ export function AccountPulseBand({
                     duration={420}
                   />
                 </Kpi.Value>
-                <span className="text-[11px] text-muted-foreground truncate">
+                <span className="hidden sm:inline text-[11px] text-muted-foreground truncate">
                   {propBindingLabel}
                 </span>
               </Kpi.Content>
@@ -384,11 +384,11 @@ export function AccountPulseBand({
               )}
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-2">
               <span className="truncate font-mono">
                 {isVi ? "Sàn" : "Floor"} {fmtUsd(vm.bindingMetric.breachThresholdLevel)}
               </span>
-              <span className="font-mono shrink-0">
+              <span className="hidden sm:inline font-mono shrink-0">
                 Reset {risk.resetInfo.countdownFormatted}
               </span>
             </Kpi.Footer>
@@ -411,7 +411,7 @@ export function AccountPulseBand({
               <Kpi.Content className="items-baseline gap-1">
                 <Kpi.Value
                   className={cn(
-                    "text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight",
+                    "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                     expectancyUsd > 0
                       ? "text-bull"
                       : expectancyUsd < 0
@@ -453,11 +453,11 @@ export function AccountPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-2">
+            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-2">
               <span className="font-mono truncate">
                 {winRate.toFixed(1)}% WR ({wins}W/{losses}L)
               </span>
-              <span className={cn("font-mono shrink-0", hasDrawdown && "text-bear")}>
+              <span className={cn("hidden sm:inline font-mono shrink-0", hasDrawdown && "text-bear")}>
                 DD {hasDrawdown ? `-${Math.abs(maxDdPct).toFixed(1)}%` : "0.0%"}
               </span>
             </Kpi.Footer>

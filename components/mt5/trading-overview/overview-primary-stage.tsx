@@ -641,28 +641,32 @@ export function OverviewPrimaryStage({
       variant="band"
       className={cn("min-w-0 flex flex-col lg:h-full lg:min-h-0", className)}
     >
-      <Frame.Header className="px-3 py-2 flex-wrap gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+      <Frame.Header className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0 max-w-full">
           <Tabs
             variant="segmented"
             value={stageTab}
             onValueChange={(v) => setStageTab(v as PrimaryStageTab)}
+            className="min-w-0 max-w-full"
           >
-            <Tabs.List aria-label={isVi ? "Biểu đồ chính" : "Primary analytics stage"}>
-              <Tabs.Trigger value="equity" className="h-7 px-2.5 text-xs">
+            <Tabs.List
+              aria-label={isVi ? "Biểu đồ chính" : "Primary analytics stage"}
+              className="max-w-full overflow-x-auto scrollbar-none"
+            >
+              <Tabs.Trigger value="equity" className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Đường Vốn & DD" : "Equity & DD"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="distribution" className="h-7 px-2.5 text-xs">
+              <Tabs.Trigger value="distribution" className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Tuần & Giờ" : "Weekly & Hourly"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="activity" className="h-7 px-2.5 text-xs">
+              <Tabs.Trigger value="activity" className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Hoạt động" : "Activity"}
               </Tabs.Trigger>
             </Tabs.List>
           </Tabs>
         </div>
 
-        <Frame.Action className="flex items-center gap-1.5 flex-wrap">
+        <Frame.Action className="flex items-center gap-1.5 flex-wrap shrink-0">
           {stageTab === "equity" && (
             <ButtonGroup aria-label={isVi ? "Chế độ đường vốn" : "Curve mode"}>
               <Button
@@ -861,7 +865,7 @@ export function OverviewPrimaryStage({
             </div>
 
             {/* Quiet 4-item inline telemetry strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-border/50 pt-2.5 text-caption tabular-nums shrink-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-border/50 dark:border-white/[0.07] pt-2.5 text-caption tabular-nums shrink-0">
               <div className="min-w-0">
                 <div className="text-micro text-muted-foreground">
                   {isVi ? "Đỉnh P&L" : "Peak P&L"}
@@ -1099,7 +1103,7 @@ export function OverviewPrimaryStage({
                 <span>{isVi ? "Lỗ" : "Loss"}</span>
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_34%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_58%,var(--border))]" />
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_32%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border border-border/50 bg-muted/25" />
+                <span className="size-3 rounded-[4px] border border-border/50 dark:border-white/[0.07] bg-muted/25 dark:bg-white/[0.025]" />
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_15%,var(--background))] border-[color-mix(in_oklab,var(--success)_32%,var(--border))]" />
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_34%,var(--background))] border-[color-mix(in_oklab,var(--success)_58%,var(--border))]" />
                 <span>{isVi ? "Lãi" : "Profit"}</span>
@@ -1152,12 +1156,12 @@ export function OverviewPrimaryStage({
                           const tileClass = cell.isFuture
                             ? "border-transparent bg-transparent opacity-20 cursor-default"
                             : !cell.hasActivity
-                              ? "border-border/35 bg-muted/15 hover:bg-muted/30 text-muted-foreground/45"
+                              ? "border-border/35 dark:border-white/[0.055] bg-muted/15 dark:bg-white/[0.018] hover:bg-muted/30 dark:hover:bg-white/[0.04] text-muted-foreground/45"
                               : isPos
                                 ? getProfitTileClass(cell.level as 1 | 2 | 3 | 4)
                                 : isNeg
                                   ? getLossTileClass(cell.level as 1 | 2 | 3 | 4)
-                                  : "border-border/60 bg-muted/30";
+                                  : "border-border/60 dark:border-white/[0.08] bg-muted/30 dark:bg-white/[0.03]";
 
                           return (
                             <button
@@ -1354,7 +1358,7 @@ export function OverviewPrimaryStage({
                 <span>{isVi ? "Lỗ" : "Loss"}</span>
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_34%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_58%,var(--border))]" />
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_32%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border border-border/50 bg-muted/25" />
+                <span className="size-3 rounded-[4px] border border-border/50 dark:border-white/[0.07] bg-muted/25 dark:bg-white/[0.025]" />
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_15%,var(--background))] border-[color-mix(in_oklab,var(--success)_32%,var(--border))]" />
                 <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_34%,var(--background))] border-[color-mix(in_oklab,var(--success)_58%,var(--border))]" />
                 <span>{isVi ? "Lãi" : "Profit"}</span>
@@ -1369,12 +1373,12 @@ export function OverviewPrimaryStage({
                 const winPct = m.activeDays > 0 ? Math.round((m.winDays / m.activeDays) * 100) : 0;
                 const tileClass =
                   m.activeDays === 0
-                    ? "border-border/35 bg-muted/15 text-muted-foreground/45 cursor-default"
+                    ? "border-border/35 dark:border-white/[0.055] bg-muted/15 dark:bg-white/[0.018] text-muted-foreground/45 cursor-default"
                     : isPos
                       ? getProfitTileClass(m.level as 1 | 2 | 3 | 4)
                       : isNeg
                         ? getLossTileClass(m.level as 1 | 2 | 3 | 4)
-                        : "border-border/60 bg-muted/30";
+                        : "border-border/60 dark:border-white/[0.08] bg-muted/30 dark:bg-white/[0.03]";
 
                 return (
                   <button

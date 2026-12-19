@@ -229,12 +229,12 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
       className="rounded-2xl justify-between min-w-0"
     >
       {/* Header */}
-      <Frame.Header className="px-3.5 py-2 flex-wrap gap-2">
-        <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+      <Frame.Header className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground min-w-0">
           {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
         </Frame.Title>
 
-        <Frame.Action className="flex items-center gap-1.5 flex-wrap">
+        <Frame.Action className="flex items-center gap-1.5 flex-wrap shrink-0">
           <ButtonGroup aria-label="Timeframe">
             {(["1D", "1W", "1M", "1Y", "All"] as const).map((tf) => (
               <Button
