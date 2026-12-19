@@ -385,44 +385,105 @@ export function ShadowTradeInspectionDialog({
         </Sheet.Title>
 
         {/* ── Institutional Cockpit Banner (Header) ── */}
-        <div className="flex items-center justify-between px-4 py-2 border-b border-border/40 bg-muted/30 shrink-0 gap-3 flex-wrap xl:flex-nowrap">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-lg border shrink-0",
-                deltaTone === "emerald"
-                  ? "bg-bull/10 border-bull/30 text-bull"
-                  : deltaTone === "rose"
-                  ? "bg-bear/10 border-bear/30 text-bear"
-                  : "bg-muted/40 border-border/60 text-muted-foreground"
-              )}
-            >
-              <Scale className="h-4 w-4" />
+        <div className="px-3 sm:px-4 py-2 border-b border-border/40 bg-muted/30 shrink-0 space-y-1.5 xl:space-y-0 xl:flex xl:items-center xl:justify-between xl:gap-3">
+          {/* Row 1: Identity + Close (always pinned top-right on mobile) */}
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className={cn(
+                  "flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border shrink-0",
+                  deltaTone === "emerald"
+                    ? "bg-bull/10 border-bull/30 text-bull"
+                    : deltaTone === "rose"
+                    ? "bg-bear/10 border-bear/30 text-bear"
+                    : "bg-muted/40 border-border/60 text-muted-foreground"
+                )}
+              >
+                <Scale className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span className="text-sm font-bold text-foreground font-mono tracking-tight">{trade.symbol}</span>
+                <DirectionBadge type={trade.type} size="xs" />
+                <VolumeDisplay volume={trade.volume} unit="Lot" size="xs" className="text-muted-foreground font-semibold" />
+                <span className="text-xs font-mono text-muted-foreground">#{trade.ticket}</span>
+                <span className="hidden sm:inline-flex items-center gap-1.5">
+                  <RuleViolatedBadge rule={effectiveRule} isVi={isVi} />
+                  {counterfactual && chartMeta?.barSource !== "synthetic" ? (
+                    <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-bull/15 text-bull border border-bull/30 whitespace-nowrap">
+                      {isVi ? "ĐÃ KIỂM CHỨNG NẾN" : "REPLAY VERIFIED"}
+                    </span>
+                  ) : chartMeta?.barSource === "synthetic" ? (
+                    <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-muted/50 text-muted-foreground border border-border/60 whitespace-nowrap">
+                      {isVi ? "MÔ PHỎNG NẾN" : "SYNTHETIC"}
+                    </span>
+                  ) : (
+                    <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-info/15 text-info border border-info/30 whitespace-nowrap">
+                      {isVi ? "ƯỚC TÍNH KỶ LUẬT" : "HEURISTIC"}
+                    </span>
+                  )}
+                </span>
+              </div>
             </div>
 
+            <Sheet.Close
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-xs"
+                  aria-label={isVi ? "Đóng" : "Close"}
+                  className="text-muted-foreground shrink-0 xl:hidden"
+                />
+              }
+            >
+              <X className="h-3.5 w-3.5" />
+            </Sheet.Close>
+          </div>
+
+          {/* Mobile Row 2: Status badges (left) + Copy (right) */}
+          <div className="flex sm:hidden items-center justify-between gap-2 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-              <span className="text-xs font-mono text-muted-foreground">#{trade.ticket}</span>
-              <span className="text-sm font-bold text-foreground font-mono tracking-tight">{trade.symbol}</span>
-              <DirectionBadge type={trade.type} size="xs" />
-              <VolumeDisplay volume={trade.volume} unit="Lot" size="xs" className="text-muted-foreground font-semibold" />
               <RuleViolatedBadge rule={effectiveRule} isVi={isVi} />
               {counterfactual && chartMeta?.barSource !== "synthetic" ? (
                 <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-bull/15 text-bull border border-bull/30 whitespace-nowrap">
-                  {isVi ? "ĐÃ KIỂM CHỨNG NẾN" : "REPLAY VERIFIED"}
+                  {isVi ? "KHỚP NẾN" : "VERIFIED"}
                 </span>
               ) : chartMeta?.barSource === "synthetic" ? (
                 <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-muted/50 text-muted-foreground border border-border/60 whitespace-nowrap">
-                  {isVi ? "MÔ PHỎNG NẾN" : "SYNTHETIC"}
+                  {isVi ? "MÔ PHỎNG" : "SYNTHETIC"}
                 </span>
               ) : (
                 <span className="px-1.5 py-0.5 rounded text-[11px] uppercase font-bold bg-info/15 text-info border border-info/30 whitespace-nowrap">
-                  {isVi ? "ƯỚC TÍNH KỶ LUẬT" : "HEURISTIC"}
+                  {isVi ? "ƯỚC TÍNH" : "HEURISTIC"}
                 </span>
               )}
             </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={cn(
+                  "px-2 py-0.5 rounded-md border font-mono font-bold text-[11px] tabular-nums whitespace-nowrap",
+                  deltaTone === "emerald"
+                    ? "bg-bull/15 border-bull/40 text-bull"
+                    : deltaTone === "rose"
+                    ? "bg-bear/15 border-bear/40 text-bear"
+                    : "bg-muted/40 border-border/60 text-muted-foreground"
+                )}
+              >
+                Δ {displayDeltaPnlStr}
+              </span>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                onClick={handleCopyAnalysis}
+                aria-label={isVi ? "Sao chép" : "Copy"}
+                className="hover:not-disabled:text-bull hover:not-disabled:border-bull/40"
+              >
+                {copied ? <Check className="size-3 text-bull" /> : <Copy className="size-3" />}
+              </Button>
+            </div>
           </div>
 
-          {/* Center: Execution Timing (Single non-wrapping line) */}
+          {/* Center: Execution Timing (Single non-wrapping line, desktop) */}
           <div className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-md border border-border/50 whitespace-nowrap shrink-0">
             <Clock className="h-3 w-3 text-muted-foreground/70 shrink-0" />
             <span>{formatExecutionWindow(displayOpenTime, displayCloseTime)}</span>
@@ -434,8 +495,8 @@ export function ShadowTradeInspectionDialog({
             </span>
           </div>
 
-          {/* Right: Delta Badge + Actions + Close */}
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          {/* Right: Delta Badge + Actions + Close (desktop/tablet) */}
+          <div className="hidden sm:flex items-center gap-2 shrink-0 ml-auto xl:ml-0">
             {/* High-visibility Delta-PnL Badge */}
             <div
               className={cn(
@@ -470,7 +531,7 @@ export function ShadowTradeInspectionDialog({
                   variant="outline"
                   size="icon-xs"
                   aria-label={isVi ? "Đóng" : "Close"}
-                  className="text-muted-foreground"
+                  className="text-muted-foreground hidden xl:inline-flex"
                 />
               }
             >
@@ -481,7 +542,7 @@ export function ShadowTradeInspectionDialog({
 
         {/* ── 2-Column Institutional Cockpit Body ── */}
         <div className={cn(
-          "grid grid-cols-1 gap-3.5 p-3.5 min-h-0 flex-1 overflow-y-auto",
+          "grid grid-cols-1 gap-2.5 sm:gap-3.5 p-2.5 sm:p-3.5 min-h-0 flex-1 overflow-y-auto",
           isFullscreenChart ? "lg:grid-cols-1" : "lg:grid-cols-12 lg:overflow-hidden"
         )}>
           {/* ══════════════════════════════════════════════════════════════
@@ -517,7 +578,7 @@ export function ShadowTradeInspectionDialog({
                 "w-full shrink-0 lg:shrink transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
                 isFullscreenChart
                   ? "h-[540px] sm:h-[620px] lg:h-auto lg:flex-1 lg:min-h-[520px]"
-                  : "h-[340px] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[290px]",
+                  : "h-[360px] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[290px]",
               )}
             >
               <SvgReplayViewer
@@ -723,11 +784,11 @@ export function ShadowTradeInspectionDialog({
                   </div>
 
                   {/* Row 3: Delta-PnL */}
-                  <div className="px-3.5 py-2 grid grid-cols-[1.15fr_1.45fr] items-center gap-2 hover:bg-muted/30 transition-colors bg-info/[0.03]">
+                  <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 sm:grid sm:grid-cols-[1.15fr_1.45fr] hover:bg-muted/30 transition-colors bg-info/[0.03]">
                     <div className="text-info font-sans font-semibold text-[11px] truncate">
                       {row3Title}
                     </div>
-                    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-right">
+                    <div className="flex items-center gap-2 sm:grid sm:grid-cols-[auto_1fr_auto] text-right ml-auto sm:ml-0">
                       <span
                         className={cn(
                           "font-mono font-bold tabular-nums text-xs",
@@ -739,7 +800,7 @@ export function ShadowTradeInspectionDialog({
                       <span className="font-mono text-info tabular-nums font-semibold text-[11px] truncate">
                         {deltaPips >= 0 ? `+${deltaPips.toFixed(1)}p` : `${deltaPips.toFixed(1)}p`}
                       </span>
-                      <span className="text-[11px] uppercase font-sans text-muted-foreground whitespace-nowrap">
+                      <span className="hidden sm:inline text-[11px] uppercase font-sans text-muted-foreground whitespace-nowrap">
                         {row3StatusLabel}
                       </span>
                     </div>

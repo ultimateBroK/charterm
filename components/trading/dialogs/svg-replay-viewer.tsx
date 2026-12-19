@@ -142,8 +142,8 @@ export function SvgReplayViewer({
       // Measure the header slot specifically (Header renders after plotRef in DOM, so :first-child was plotRef).
       const headerEl = node.querySelector<HTMLElement>('[data-replay-header="true"]');
       const headerH = headerEl ? headerEl.offsetHeight : 64;
-      const h = Math.max(220, Math.floor(node.clientHeight - padY - headerH));
-      const w = Math.max(320, Math.floor(node.clientWidth));
+      const h = Math.max(150, Math.floor(node.clientHeight - padY - headerH));
+      const w = Math.max(280, Math.floor(node.clientWidth));
       setViewportHeight((prev) => (Math.abs(prev - h) < 2 ? prev : h));
       setViewportWidth((prev) => (Math.abs(prev - w) < 24 ? prev : w));
     };
@@ -258,19 +258,20 @@ export function SvgReplayViewer({
       )}
     >
       {/* Viewer Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border/40 bg-muted/40 shrink-0">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border/40 bg-muted/40 shrink-0 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <BarChart3 className="size-4 text-primary shrink-0" />
           <span className="text-xs font-semibold text-foreground uppercase tracking-wide truncate">
-            {resolvedTitle}
+            <span className="sm:hidden">{isVi ? "Nến M30" : "M30 Review"}</span>
+            <span className="hidden sm:inline">{resolvedTitle}</span>
           </span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
+          <span className="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
             M30
           </span>
           {barSource && (
             <span
               className={cn(
-                "text-[9px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider shrink-0",
+                "text-[11px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider shrink-0",
                 barSource === "mt5_native_history"
                   ? "bg-bull/15 text-bull border border-bull/30"
                   : "bg-primary/15 text-primary border border-primary/30",
@@ -281,7 +282,7 @@ export function SvgReplayViewer({
           )}
         </div>
 
-        <ButtonGroup aria-label={isVi ? "Thao tác biểu đồ" : "Chart actions"}>
+        <ButtonGroup aria-label={isVi ? "Thao tác biểu đồ" : "Chart actions"} className="shrink-0">
           {onToggleFullscreen && (
             <Button
               type="button"
@@ -350,7 +351,7 @@ export function SvgReplayViewer({
               title={isVi ? "Tải ảnh PNG" : "Download PNG"}
             >
               <Download className="size-3.5" />
-              <span>{downloading ? "..." : "PNG"}</span>
+              <span className="hidden sm:inline">{downloading ? "..." : "PNG"}</span>
             </Button>
           )}
         </ButtonGroup>
