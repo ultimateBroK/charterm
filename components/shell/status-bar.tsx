@@ -255,7 +255,7 @@ export const StatusBar = memo(function StatusBar({
       <div
         aria-hidden="true"
         data-slot="status-bar-backdrop"
-        className="pointer-events-none absolute inset-0 -z-10 border-t border-border-strong/75 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(5_8_12/0.62)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]"
+        className="pointer-events-none absolute inset-0 -z-10 border-t border-border-strong/75 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]"
       />
       {/* Left Zone: Connection Status · Risk · Spread */}
       <div className="flex items-center min-w-0 overflow-hidden h-full justify-self-start">

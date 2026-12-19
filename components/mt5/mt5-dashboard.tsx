@@ -410,7 +410,7 @@ export function Mt5Dashboard({
                     variant="outline"
                     size="xs"
                     className={cn(
-                      "h-7 min-w-0 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
+                      "h-7 min-w-0 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
                       activeProvider === "propr"
                         ? "border-primary/30 text-foreground"
                         : "text-foreground",
@@ -546,7 +546,7 @@ export function Mt5Dashboard({
               </Menu.Content>
             </Menu>
           ) : (
-            <div className="inline-flex items-center h-7 px-2.5 gap-1.5 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] font-mono text-micro">
+            <div className="inline-flex items-center h-7 px-2.5 gap-1.5 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] font-mono text-micro">
               <span
                 className={cn(
                   "size-1.5 rounded-full shrink-0",
@@ -647,7 +647,7 @@ export function Mt5Dashboard({
           >
             <Usage.Trigger
               variant="bar"
-              className="h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
+              className="h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
             >
               <span className="text-muted-foreground font-sans font-medium">
                 {isVi ? "DD" : "Prop DD"}
@@ -691,7 +691,7 @@ export function Mt5Dashboard({
             </Usage.Content>
           </Usage>
 
-          <div className="inline-flex items-center h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(8_12_18/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] overflow-hidden">
+          <div className="inline-flex items-center h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] overflow-hidden">
             <Button
               variant="ghost"
               size="icon-xs"

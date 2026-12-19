@@ -965,7 +965,7 @@ export function TradeJournalPage() {
         <div className="space-y-2 pb-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           {dayGroups.map((group) => (
             <div key={group.dateKey} className="space-y-1.5">
-              <div className="sticky top-0 z-10 flex items-center justify-between px-3 py-1.5 rounded-lg bg-[rgb(232_239_247/0.96)] dark:bg-[rgb(15_22_33/0.96)] backdrop-blur-md backdrop-saturate-150 border border-border-strong/60 dark:border-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_4px_12px_-6px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_6px_16px_-8px_rgb(0_0_0/0.85)] text-[11px] font-mono">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-3 py-1.5 rounded-lg bg-[rgb(232_239_247/0.96)] dark:bg-[rgb(16_16_16/0.96)] backdrop-blur-md backdrop-saturate-150 border border-border-strong/60 dark:border-white/[0.10] shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_4px_12px_-6px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),0_6px_16px_-8px_rgb(0_0_0/0.85)] text-[11px] font-mono">
                 <span className="font-sans text-muted-foreground">
                   <strong className="font-semibold text-foreground">{formatJournalDayGroupLabel(group.dateKey, isVi)}</strong>
                   {" · "}
@@ -1062,37 +1062,37 @@ export function TradeJournalPage() {
             }}
             className="text-[13px] border-separate border-spacing-0"
           >
-            <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/70 dark:text-slate-300/80 [&_tr]:shadow-none!">
+            <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/70 dark:text-muted-foreground [&_tr]:shadow-none!">
               <TableRow className="border-0 hover:bg-transparent">
                 <TableHead
-                  className="sticky left-0 top-0 z-40! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.97)]! dark:bg-[rgb(10_15_22/0.97)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none"
+                  className="sticky left-0 top-0 z-40! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.97)]! dark:bg-[rgb(10_10_10/0.97)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none"
                   title="UTC+7 (Asia/Ho_Chi_Minh)"
                 >
                   {isVi ? "Giờ (UTC+7)" : "Time (UTC+7)"}
                 </TableHead>
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                   {isVi ? "Chiều · lot" : "Side · lot"}
                 </TableHead>
                 {showSymbolColumn && (
-                  <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                  <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                     Symbol
                   </TableHead>
                 )}
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                   {isVi ? "Vào → Ra" : "Entry → Exit"}
                 </TableHead>
                 {hasAnyTagsInView && (
-                  <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                  <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                     Tag
                   </TableHead>
                 )}
-                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                   Pip
                 </TableHead>
-                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                   P&amp;L
                 </TableHead>
-                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_15_22/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.12)] px-3 whitespace-nowrap leading-none">
+                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                   R
                 </TableHead>
               </TableRow>
@@ -1166,7 +1166,7 @@ function DayGroupRows({
       <TableRow className="border-0 hover:bg-transparent">
         <TableCell
           colSpan={colSpan}
-          className="sticky top-[35px] z-20 bg-[rgb(232_239_247/0.97)] dark:bg-[rgb(15_22_33/0.97)] shadow-[inset_0_1px_0_rgb(255_255_255/0.8),inset_0_-1px_0_rgb(15_23_42/0.12),0_4px_12px_-6px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),inset_0_-1px_0_rgb(255_255_255/0.10),0_6px_14px_-8px_rgb(0_0_0/0.85)] py-1.5 px-3"
+          className="sticky top-[35px] z-20 bg-[rgb(232_239_247/0.97)] dark:bg-[rgb(16_16_16/0.97)] shadow-[inset_0_1px_0_rgb(255_255_255/0.8),inset_0_-1px_0_rgb(15_23_42/0.12),0_4px_12px_-6px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),inset_0_-1px_0_rgb(255_255_255/0.09),0_6px_14px_-8px_rgb(0_0_0/0.85)] py-1.5 px-3"
         >
           <div className="flex items-center justify-between gap-3 text-[11px]">
             <span className="font-sans text-muted-foreground">
@@ -1232,7 +1232,7 @@ function DayGroupRows({
             className="group/row border-0 [&>td]:border-b [&>td]:border-border/45 dark:[&>td]:border-white/[0.055] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.045] cursor-pointer transition-colors"
           >
             <TableCell
-              className="sticky left-0 z-10 bg-[rgb(248_250_252/0.96)] dark:bg-[rgb(7_10_16/0.97)] group-hover/row:bg-[rgb(238_243_249/0.98)] dark:group-hover/row:bg-[rgb(16_22_32/0.98)] py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap transition-colors"
+              className="sticky left-0 z-10 bg-[rgb(248_250_252/0.96)] dark:bg-[rgb(6_6_6/0.97)] group-hover/row:bg-[rgb(238_243_249/0.98)] dark:group-hover/row:bg-[rgb(20_20_20/0.98)] py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap transition-colors"
               title={timeTooltip}
             >
               {timeStr}

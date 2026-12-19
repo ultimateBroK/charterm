@@ -359,15 +359,15 @@ describe("Shared frosted-glass window surface framework", () => {
     );
     expect(statusBarSrc).toContain("backdrop-blur-xl");
     expect(statusBarSrc).toContain("backdrop-saturate-150");
-    expect(statusBarSrc).toContain("dark:bg-[rgb(5_8_12/0.62)]");
+    expect(statusBarSrc).toContain("dark:bg-[rgb(0_0_0/0.84)]");
 
     const commandBarSrc = readFileSync(
       join(process.cwd(), "components/shell/command-bar.tsx"),
       "utf8",
     );
-    expect(commandBarSrc).toContain("dark:bg-[rgb(5_8_12/0.62)]");
-    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_12_18/0.42)]");
-    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_11_16/0.52)]");
+    expect(commandBarSrc).toContain("dark:bg-[rgb(0_0_0/0.84)]");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_8_8/0.78)]");
+    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_8_8/0.78)]");
     expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-black/48");
   });
 });

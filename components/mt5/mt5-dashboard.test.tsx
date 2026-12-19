@@ -80,7 +80,7 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     expect(css).toContain(".dark [data-amoled-cards]");
     expect(css).toContain("[data-config-card]");
     expect(css).toContain("backdrop-filter: blur(20px) saturate(150%);");
-    expect(css).toContain("background-color: rgb(8 12 18 / 0.44);");
+    expect(css).toContain("background-color: rgb(8 8 8 / 0.80);");
     expect(css).toContain('[data-slot="badge"][data-variant="secondary"]');
   });
 });
