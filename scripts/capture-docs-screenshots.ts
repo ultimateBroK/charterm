@@ -204,13 +204,32 @@ async function waitForWsEndpoint(proc: ReturnType<typeof Bun.spawn>): Promise<st
   throw new Error(`Chromium did not emit DevTools WS URL. Output: ${buf.slice(0, 400)}`);
 }
 
+async function resolveFightingProprAccountId(baseUrl: string = BASE_URL): Promise<string | null> {
+  try {
+    const resp = await fetch(`${baseUrl}/api/propr/account`);
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      accounts?: Array<{ accountId?: string; label?: string }>;
+      selectedAccountId?: string;
+    };
+    const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+    const fighting = accounts.find(
+      (a) => typeof a.label === "string" && /fighting/i.test(a.label),
+    );
+    return fighting?.accountId ?? data.selectedAccountId ?? accounts[0]?.accountId ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function createPageTarget(
   cdp: CdpClient,
   colorScheme: "dark" | "light",
-  opts: { mobile?: boolean } = {},
+  opts: { mobile?: boolean; proprAccountId?: string | null } = {},
 ): Promise<{ sessionId: string; targetId: string; contextId: string }> {
   const mobile = opts.mobile ?? false;
   const vp = mobile ? MOBILE_VIEWPORT : VIEWPORT;
+  const proprAccountId = opts.proprAccountId ?? null;
   const { browserContextId } = await cdp.send<{ browserContextId: string }>("Target.createBrowserContext");
   const { targetId } = await cdp.send<{ targetId: string }>("Target.createTarget", {
     url: "about:blank",
@@ -246,9 +265,23 @@ async function createPageTarget(
     },
     sessionId,
   );
+  const seededSettings = JSON.stringify({
+    dataSource: "propr",
+    trackingAccount: {
+      mode: "propr",
+      proprAccountId,
+    },
+  });
   await cdp.send(
     "Page.addScriptToEvaluateOnNewDocument",
-    { source: `localStorage.setItem('charterm-theme', '${colorScheme}');` },
+    {
+      source: `
+        localStorage.setItem('charterm-theme', '${colorScheme}');
+        if (${JSON.stringify(Boolean(proprAccountId))}) {
+          localStorage.setItem('charterm:settings', ${JSON.stringify(seededSettings)});
+        }
+      `,
+    },
     sessionId,
   );
   return { sessionId, targetId, contextId: browserContextId };
@@ -289,11 +322,19 @@ async function capturePage(
   sessionId: string,
   route: string,
   filename: string,
-  opts: { theme?: "dark" | "light"; settleMs?: number; chartOnly?: boolean } = {},
+  opts: {
+    theme?: "dark" | "light";
+    settleMs?: number;
+    chartOnly?: boolean;
+    waitForText?: string;
+    forbidText?: string[];
+  } = {},
 ): Promise<string> {
   const theme = opts.theme ?? "dark";
   const settleMs = opts.settleMs ?? 2400;
   const chartOnly = opts.chartOnly ?? false;
+  const waitForText = opts.waitForText;
+  const forbidText = opts.forbidText ?? [];
   const url = `${BASE_URL}${route}`;
   console.log(`[capture-docs] -> ${filename} (${url}, theme=${theme})`);
 
@@ -332,16 +373,30 @@ async function capturePage(
   const lazyDeadline = Date.now() + 18_000;
   while (Date.now() < lazyDeadline) {
     bodyText = await evaluate<string>(cdp, sessionId, "document.body ? document.body.innerText : ''");
-    if (!bodyText.includes("Loading data...") && !bodyText.includes("Đang tải dữ liệu...")) {
+    const stillLoading =
+      bodyText.includes("Loading data...") ||
+      bodyText.includes("Đang tải dữ liệu...") ||
+      bodyText.includes("Loading chats...");
+    const missingRequired = Boolean(waitForText && !bodyText.includes(waitForText));
+    if (!stillLoading && !missingRequired) {
       break;
     }
     await Bun.sleep(250);
   }
   await Bun.sleep(500);
+  bodyText = await evaluate<string>(cdp, sessionId, "document.body ? document.body.innerText : ''");
 
   for (const marker of ERROR_MARKERS) {
     if (bodyText.includes(marker)) {
       throw new Error(`Captured error shell containing ${JSON.stringify(marker)} at ${url}`);
+    }
+  }
+  if (waitForText && !bodyText.includes(waitForText)) {
+    throw new Error(`Timed out waiting for ${JSON.stringify(waitForText)} at ${url}`);
+  }
+  for (const bad of forbidText) {
+    if (bodyText.includes(bad)) {
+      throw new Error(`Captured forbidden text ${JSON.stringify(bad)} at ${url}`);
     }
   }
 
@@ -400,7 +455,13 @@ async function main(): Promise<void> {
     const wsUrl = await waitForWsEndpoint(proc);
     cdp = await CdpClient.connect(wsUrl);
 
-    const dark = await createPageTarget(cdp, "dark");
+    const fightingAccountId = await resolveFightingProprAccountId(BASE_URL);
+    if (!fightingAccountId) {
+      throw new Error(`Could not resolve Propr "Fighting" account from ${BASE_URL}/api/propr/account`);
+    }
+    console.log(`[capture-docs] Using Propr Fighting account: ${fightingAccountId}`);
+
+    const dark = await createPageTarget(cdp, "dark", { proprAccountId: fightingAccountId });
 
     if (want("terminal-dark") || want("terminal-command-palette")) {
       await capturePage(cdp, dark.sessionId, "/?symbol=XAUUSD&tf=m15", "terminal-dark.png", {
@@ -438,7 +499,7 @@ async function main(): Promise<void> {
     }
 
     if (want("terminal-light")) {
-      const light = await createPageTarget(cdp, "light");
+      const light = await createPageTarget(cdp, "light", { proprAccountId: fightingAccountId });
       await capturePage(cdp, light.sessionId, "/?symbol=XAUUSD&tf=m15", "terminal-light.png", {
         theme: "light",
         settleMs: 3000,
@@ -448,9 +509,21 @@ async function main(): Promise<void> {
     }
 
     if (want("macro")) await capturePage(cdp, dark.sessionId, "/macro", "macro.png", { settleMs: 2200 });
-    if (want("portfolio")) await capturePage(cdp, dark.sessionId, "/portfolio", "portfolio.png", { settleMs: 2200 });
-    if (want("shadow-audit")) await capturePage(cdp, dark.sessionId, "/portfolio?tab=shadow", "shadow-audit.png", { settleMs: 2200 });
-    if (want("copilot")) await capturePage(cdp, dark.sessionId, "/chat", "copilot.png", { settleMs: 2200 });
+    if (want("portfolio")) {
+      await capturePage(cdp, dark.sessionId, "/portfolio", "portfolio.png", {
+        settleMs: 3200,
+        waitForText: "Fighting",
+        forbidText: ["No live MT5 detected", "MT5 · DEMO"],
+      });
+    }
+    if (want("shadow-audit")) {
+      await capturePage(cdp, dark.sessionId, "/portfolio?tab=shadow", "shadow-audit.png", {
+        settleMs: 3600,
+        waitForText: "Live Propr",
+        forbidText: ["Live MT5", "#881004"],
+      });
+    }
+    if (want("copilot")) await capturePage(cdp, dark.sessionId, "/chat", "copilot.png", { settleMs: 2600 });
     if (want("gate-finance")) await capturePage(cdp, dark.sessionId, "/portfolio?tab=gate", "gate-finance.png", { settleMs: 2200 });
 
     const wantAnyMobile =
@@ -459,7 +532,10 @@ async function main(): Promise<void> {
       want("mobile-portfolio") ||
       want("mobile-shadow-audit");
     if (wantAnyMobile) {
-      const mobile = await createPageTarget(cdp, "dark", { mobile: true });
+      const mobile = await createPageTarget(cdp, "dark", {
+        mobile: true,
+        proprAccountId: fightingAccountId,
+      });
       if (want("mobile-terminal")) {
         await capturePage(cdp, mobile.sessionId, "/?symbol=XAUUSD&tf=m15", "mobile-terminal.png", {
           theme: "dark",
@@ -471,10 +547,18 @@ async function main(): Promise<void> {
         await capturePage(cdp, mobile.sessionId, "/macro", "mobile-macro.png", { settleMs: 2400 });
       }
       if (want("mobile-portfolio")) {
-        await capturePage(cdp, mobile.sessionId, "/portfolio", "mobile-portfolio.png", { settleMs: 2400 });
+        await capturePage(cdp, mobile.sessionId, "/portfolio", "mobile-portfolio.png", {
+          settleMs: 3400,
+          waitForText: "Fighting",
+          forbidText: ["No live MT5 detected", "MT5 · DEMO"],
+        });
       }
       if (want("mobile-shadow-audit")) {
-        await capturePage(cdp, mobile.sessionId, "/portfolio?tab=shadow", "mobile-shadow-audit.png", { settleMs: 2400 });
+        await capturePage(cdp, mobile.sessionId, "/portfolio?tab=shadow", "mobile-shadow-audit.png", {
+          settleMs: 3800,
+          waitForText: "Live Propr",
+          forbidText: ["Live MT5", "#881004"],
+        });
       }
       await cdp.send("Target.disposeBrowserContext", { browserContextId: mobile.contextId });
     }

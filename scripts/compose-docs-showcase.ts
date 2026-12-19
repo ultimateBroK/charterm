@@ -139,7 +139,7 @@ async function buildHubsMosaic(): Promise<void> {
 
   const tiles = [
     { file: "macro.png", tag: "02 · /macro", title: "Sessions, ICT Killzones &amp; Correlation", col: 0, row: 0 },
-    { file: "portfolio.png", tag: "03 · /portfolio", title: "MT5 Live, Gate Finance &amp; Shadow Audit", col: 1, row: 0 },
+    { file: "portfolio.png", tag: "03 · /portfolio", title: "Propr Live, Gate Finance &amp; Shadow Audit", col: 1, row: 0 },
     { file: "shadow-audit.png", tag: "04 · Shadow Audit", title: "Behavioral Biases &amp; Counterfactual Equity", col: 0, row: 1 },
     { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · 12 Grounded Server Tools", col: 1, row: 1 },
   ] as const;
