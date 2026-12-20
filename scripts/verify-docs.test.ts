@@ -18,6 +18,7 @@ const MANAGED_DOCS = [
   "docs/2-architecture/tools-api.md",
   "docs/2-architecture/database.md",
   "docs/3-operations/workflows.md",
+  "docs/3-operations/platform-setup.md",
   "docs/3-operations/branding-packaging.md",
 ] as const;
 
@@ -201,6 +202,8 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).not.toContain("bun run db:generate");
     expect(readme).not.toContain("bun run seed:forex");
     expect(readme).not.toContain("price-action-strategy-dock.tsx");
+    expect(readme).not.toContain("Production Bun gzip-cached fallback server");
+    expect(readme).toContain("docs/3-operations/platform-setup.md");
   });
 
   test("managed docs, AGENTS.md, and GATES.md have zero stale counts or removed calendar/runtime claims", () => {
@@ -518,6 +521,30 @@ describe("Charterm docs integrity & live-codebase parity", () => {
       } catch {
         // ignore cleanup
       }
+    }
+  });
+
+  test("platform-setup.md covers Linux, macOS, Windows, artifact extensions, and env overrides", () => {
+    const guide = readRepoFile("docs/3-operations/platform-setup.md");
+    for (const required of [
+      "Linux",
+      "macOS",
+      "Windows",
+      "charterm_server.exe",
+      "charterm_core.dll",
+      "libcharterm_core.dylib",
+      "libcharterm_core.so",
+      "CHARTERM_CURL_LIB",
+      "CHARTERM_ORT_LIB",
+      "CHARTERM_ESPEAK_LIB",
+      "ESPEAK_DATA_PATH",
+      "CHARTERM_TTS_BIN",
+      "CHARTERM_JULIA_BIN",
+      "CURL_CA_BUNDLE",
+      "LOAD_WITH_ALTERED_SEARCH_PATH",
+      "curl.exe",
+    ]) {
+      expect(guide, `Missing "${required}" in platform-setup.md`).toContain(required);
     }
   });
 });
