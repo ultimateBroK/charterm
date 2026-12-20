@@ -9,6 +9,7 @@ import {
   buildDevProxyEnv,
   isRustServerHealthy,
   resolveRustServerCommand,
+  rustServerBinaryName,
 } from "../lib/common/dev-runner";
 
 const ROOT = process.cwd();
@@ -66,8 +67,9 @@ async function main() {
   if (alreadyRunning) {
     console.log(`[dev] Reusing healthy charterm_server at ${RUST_URL}`);
   } else {
-    const releaseBin = path.join(ROOT, "target", "release", "charterm_server");
-    const debugBin = path.join(ROOT, "target", "debug", "charterm_server");
+    const binName = rustServerBinaryName();
+    const releaseBin = path.join(ROOT, "target", "release", binName);
+    const debugBin = path.join(ROOT, "target", "debug", binName);
     const cmd = resolveRustServerCommand({
       releaseExists: existsSync(releaseBin),
       debugExists: existsSync(debugBin),

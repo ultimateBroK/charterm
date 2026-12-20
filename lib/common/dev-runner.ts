@@ -1,11 +1,17 @@
 export interface RustServerResolutionOpts {
   releaseExists: boolean;
   debugExists: boolean;
+  platform?: NodeJS.Platform;
+}
+
+export function rustServerBinaryName(platform: NodeJS.Platform = process.platform): string {
+  return platform === "win32" ? "charterm_server.exe" : "charterm_server";
 }
 
 export function resolveRustServerCommand(opts: RustServerResolutionOpts): string[] {
-  if (opts.releaseExists) return ["./target/release/charterm_server"];
-  if (opts.debugExists) return ["./target/debug/charterm_server"];
+  const bin = rustServerBinaryName(opts.platform);
+  if (opts.releaseExists) return [`./target/release/${bin}`];
+  if (opts.debugExists) return [`./target/debug/${bin}`];
   return ["cargo", "run", "--bin", "charterm_server"];
 }
 

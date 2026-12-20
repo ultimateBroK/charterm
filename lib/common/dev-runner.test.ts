@@ -32,4 +32,22 @@ describe("dev-runner", () => {
     expect(env.PATH).toBe("/usr/bin");
     expect((baseEnv as Record<string, string>).CHARTERM_API_PROXY).toBeUndefined();
   });
+
+  it("resolves .exe binary paths on win32", () => {
+    expect(
+      resolveRustServerCommand({
+        releaseExists: true,
+        debugExists: true,
+        platform: "win32",
+      }),
+    ).toEqual(["./target/release/charterm_server.exe"]);
+
+    expect(
+      resolveRustServerCommand({
+        releaseExists: false,
+        debugExists: true,
+        platform: "win32",
+      }),
+    ).toEqual(["./target/debug/charterm_server.exe"]);
+  });
 });
