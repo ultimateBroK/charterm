@@ -68,7 +68,7 @@ import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
 import { Button } from "@/components/panelui/button";
 import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import { Toolbar } from "@/components/panelui/toolbar";
-import { shouldAlertXauWave } from "@/lib/desk/xau-wave-indicator";
+import { shouldAlertXauSignal } from "@/lib/desk/xau-signal-alert";
 import { appToaster } from "@/lib/ui/toaster";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
@@ -473,6 +473,7 @@ export function TerminalCanvas({
 
   const {
     candles: streamCandles,
+    proprSnapshotCandles,
     chartError,
     chartLoading,
     chartFetching,
@@ -622,6 +623,7 @@ export function TerminalCanvas({
     liquiditySweeps,
     slWarnings,
     xauWave,
+    asianSweep,
     trendSignalsIndicator,
     chartLines,
     chartBoxes,
@@ -632,6 +634,7 @@ export function TerminalCanvas({
     combinedSegments,
   } = useTerminalAnnotations({
     candles,
+    proprSnapshotCandles,
     liveCandle: barReplay.isReplayActive ? null : liveCandle,
     seriesData,
     smcData,
@@ -653,12 +656,27 @@ export function TerminalCanvas({
     isReplayActive: barReplay.isReplayActive,
   });
 
+  const lastAsiaAlert = useRef(0);
+  useEffect(() => {
+    if (isReplayActive || !indicatorParams.asian_sweep.alerts || !liveCandle ||
+        liveCandle.symbol !== symbol || liveCandle.timeframe !== timeframe) return;
+    const signal = asianSweep?.latest;
+    if (!shouldAlertXauSignal(signal, liveCandle.time, liveCandle.isClosed, lastAsiaAlert.current, Date.now() / 1000)) return;
+    lastAsiaAlert.current = signal.confirmedAt;
+    appToaster.add({
+      title: `XAUUSD · ${isVi ? "Quét biên Á" : "Asian sweep"} · ${signal.side} @ ${signal.entry.toFixed(decimals)}`,
+      description: `SL ${signal.stop.toFixed(decimals)} · TP1 ${signal.tp1.toFixed(decimals)} · TP2 ${signal.tp2.toFixed(decimals)} · RVOL ${signal.rvol.toFixed(2)}×`,
+      type: "info",
+      timeout: 12000,
+    });
+  }, [asianSweep, indicatorParams.asian_sweep.alerts, liveCandle, symbol, timeframe, isReplayActive, decimals, isVi]);
+
   const lastWaveAlert = useRef(0);
   useEffect(() => {
     if (isReplayActive || !indicatorParams.xau_wave.alerts || !liveCandle ||
         liveCandle.symbol !== symbol || liveCandle.timeframe !== timeframe) return;
     const signal = xauWave?.latest;
-    if (!shouldAlertXauWave(signal, liveCandle.time, liveCandle.isClosed, lastWaveAlert.current, Date.now() / 1000)) return;
+    if (!shouldAlertXauSignal(signal, liveCandle.time, liveCandle.isClosed, lastWaveAlert.current, Date.now() / 1000)) return;
     lastWaveAlert.current = signal.confirmedAt;
     appToaster.add({
       title: `XAUUSD · ${signal.session === "LON" ? "LON" : "NY"} ${signal.side} @ ${signal.entry.toFixed(decimals)} · ${isVi ? "Thử nghiệm" : "Experimental"}`,
@@ -1333,6 +1351,7 @@ export function TerminalCanvas({
                     />
 
                     <ChartIndicatorLegend
+                      asianSweepSummary={asianSweep?.summary}
                       xauWaveSummary={xauWave?.summary}
                       indicators={indicators}
                       onIndicatorsChange={handleIndicatorsChange}

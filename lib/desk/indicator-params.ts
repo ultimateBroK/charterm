@@ -1,5 +1,6 @@
 import type { IndicatorKey, IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { PivotAnchor, PivotMethod } from "@/lib/forex/indicators/pivot-points";
+import { DEFAULT_SWEEP_RULES, type AsianSweepRules } from "@/lib/forex/indicators/suite/signals/xau-asian-sweep";
 import type { XauWaveMode } from "@/lib/forex/indicators/suite/signals/xau-session-wave";
 import {
   DEFAULT_TREND_SIGNALS_OPTIONS,
@@ -154,6 +155,7 @@ export type IndicatorParams = {
     showSessionBreaks: boolean;
     showLiveHalt: boolean;
   };
+  asian_sweep: AsianSweepRules & { showRange: boolean; showPlan: boolean; showBlocked: boolean; alerts: boolean };
   xau_wave: { showPlan: boolean; alerts: boolean; mode: XauWaveMode };
   trend_signals: {
     engine: TrendSignalEngine;
@@ -278,6 +280,7 @@ export const DEFAULT_INDICATOR_PARAMS: IndicatorParams = {
     showSessionBreaks: true,
     showLiveHalt: true,
   },
+  asian_sweep: { ...DEFAULT_SWEEP_RULES, showRange: true, showPlan: true, showBlocked: true, alerts: true },
   xau_wave: { showPlan: true, alerts: true, mode: "dual" },
   trend_signals: {
     ...DEFAULT_TREND_SIGNALS_OPTIONS,
@@ -311,6 +314,7 @@ function cloneDefaults(): IndicatorParams {
     orb_fvg: { ...DEFAULT_INDICATOR_PARAMS.orb_fvg },
     mtf_dash: { ...DEFAULT_INDICATOR_PARAMS.mtf_dash },
     breaks: { ...DEFAULT_INDICATOR_PARAMS.breaks },
+    asian_sweep: { ...DEFAULT_INDICATOR_PARAMS.asian_sweep },
     xau_wave: { ...DEFAULT_INDICATOR_PARAMS.xau_wave },
     trend_signals: { ...DEFAULT_INDICATOR_PARAMS.trend_signals },
   };
@@ -521,6 +525,16 @@ export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
     if (typeof br.showLiveHalt === "boolean") base.breaks.showLiveHalt = br.showLiveHalt;
   }
 
+  if (obj.asian_sweep && typeof obj.asian_sweep === "object") {
+    const raw = obj.asian_sweep as Record<string, unknown>;
+    const sweep = base.asian_sweep;
+    for (const key of ["strictRange", "strictDepth", "showRange", "showPlan", "showBlocked", "alerts"] as const) {
+      if (typeof raw[key] === "boolean") sweep[key] = raw[key];
+    }
+    if (raw.pipSize === 0.01 || raw.pipSize === 0.1) sweep.pipSize = raw.pipSize;
+    sweep.stopPips = clampFloat(raw.stopPips, 1.5, 2.5, 0.5, sweep.stopPips);
+    sweep.minRvol = Number(clampFloat(raw.minRvol, 1, 3, 0.1, sweep.minRvol).toFixed(1));
+  }
   if (obj.xau_wave && typeof obj.xau_wave === "object") {
     const wave = obj.xau_wave as Record<string, unknown>;
     if (
@@ -772,6 +786,8 @@ export function formatIndicatorParamSummary(
       return "m1–h4";
     case "breaks":
       return params.breaks.showLabels ? (isVi ? "Nhãn" : "Labels") : (isVi ? "Tối giản" : "Minimal");
+    case "asian_sweep":
+      return `London · M5 · RVOL > ${params.asian_sweep.minRvol.toFixed(1)}×`;
     case "xau_wave":
       if (params.xau_wave.mode === "dual") return "LON 02:00 + NY 08:30 ET";
       if (params.xau_wave.mode === "challenge") return "NY AM · Challenge · 3R";

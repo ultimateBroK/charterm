@@ -34,6 +34,7 @@ import {
   DEFAULT_INDICATOR_PARAMS,
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
+import { buildAsianSweepIndicator } from "@/lib/desk/xau-asian-sweep-indicator";
 import { buildXauWaveIndicator } from "@/lib/desk/xau-wave-indicator";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints, resolvePivotAnchor } from "@/lib/forex/indicators/pivot-points";
@@ -62,6 +63,7 @@ import {
 
 export interface UseTerminalAnnotationsOptions {
   candles: Candle[];
+  proprSnapshotCandles?: Candle[];
   liveCandle: LiveCandle | null;
   seriesData?: DeskSeriesResponse | null;
   smcData?: DeskSmcResponse | null;
@@ -101,6 +103,7 @@ export function isIndicatorDatasetChanged(
 
 export function useTerminalAnnotations({
   candles,
+  proprSnapshotCandles,
   liveCandle,
   seriesData,
   smcData,
@@ -646,6 +649,18 @@ export function useTerminalAnnotations({
     toUnixSeconds(liveCandle.time) === toUnixSeconds(candles.at(-1)?.time ?? 0),
   );
   const waveCandles = waveLastClosed ? candles : indicatorCandles;
+  // A mark-price rollover cannot confirm RVOL. Wait for the next Hyperliquid snapshot.
+  const snapshot = isReplayActive ? undefined : proprSnapshotCandles;
+  const sweepCandles = snapshot ?? waveCandles;
+  const sweepLastClosed = !snapshot && waveLastClosed;
+  const asianSweep = useMemo(() => {
+    if (!indicators.asian_sweep) return null;
+    return buildAsianSweepIndicator({
+      candles: sweepCandles, symbol, timeframe, decimals, isDark, isVi: locale === "vi",
+      lastClosed: sweepLastClosed, settings: indicatorParams.asian_sweep,
+    });
+  }, [indicators.asian_sweep, indicatorParams.asian_sweep, sweepCandles, symbol, timeframe,
+    decimals, isDark, locale, sweepLastClosed]);
   const xauWave = useMemo(() => {
     if (!indicators.xau_wave) return null;
     return buildXauWaveIndicator({
@@ -705,8 +720,9 @@ export function useTerminalAnnotations({
     });
     const extraOrb = orbIndicator?.boxes ?? [];
     const extraTs = trendSignalsIndicator?.boxes ?? [];
-    return extraOrb.length > 0 || extraTs.length > 0
-      ? [...clean, ...extraOrb, ...extraTs]
+    const asia = asianSweep?.boxes ?? [];
+    return extraOrb.length > 0 || extraTs.length > 0 || asia.length > 0
+      ? [...clean, ...extraOrb, ...extraTs, ...asia]
       : clean;
   }, [
     effectiveSuite,
@@ -727,6 +743,7 @@ export function useTerminalAnnotations({
     isDark,
     orbIndicator,
     trendSignalsIndicator,
+    asianSweep,
   ]);
 
   const chartLevels: PriceLevel[] = useMemo(() => {
@@ -831,14 +848,14 @@ export function useTerminalAnnotations({
   }, [chartLevels, tradeOverlays.levels]);
 
   const combinedMarkers = useMemo(() => {
-    return [...chartMarkers, ...tradeOverlays.markers, ...(xauWave?.markers ?? [])].sort(
+    return [...chartMarkers, ...tradeOverlays.markers, ...(xauWave?.markers ?? []), ...(asianSweep?.markers ?? [])].sort(
       (a, b) => a.time - b.time,
     );
-  }, [chartMarkers, tradeOverlays.markers, xauWave]);
+  }, [chartMarkers, tradeOverlays.markers, xauWave, asianSweep]);
 
   const combinedSegments = useMemo(() => {
-    return [...chartSegments, ...tradeOverlays.segments, ...(xauWave?.segments ?? [])];
-  }, [chartSegments, tradeOverlays.segments, xauWave]);
+    return [...chartSegments, ...tradeOverlays.segments, ...(xauWave?.segments ?? []), ...(asianSweep?.segments ?? [])];
+  }, [chartSegments, tradeOverlays.segments, xauWave, asianSweep]);
 
   const orbIndicatorStats: OrbIndicatorStats | null = orbIndicator?.stats ?? null;
 
@@ -850,6 +867,7 @@ export function useTerminalAnnotations({
     slWarnings,
     orbIndicatorStats,
     xauWave,
+    asianSweep,
     trendSignalsIndicator,
     chartLines,
     chartBoxes,

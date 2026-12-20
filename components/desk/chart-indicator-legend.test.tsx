@@ -20,6 +20,7 @@ describe("ChartIndicatorLegend", () => {
             ema: true,
             trend_signals: true,
             xau_wave: true,
+            asian_sweep: true,
             vwap: true,
             sr: true,
           }}
@@ -40,6 +41,8 @@ describe("ChartIndicatorLegend", () => {
     expect(html).toContain("Đường EMA 89");
     expect(html).toContain("Trend Signals Pro");
     expect(html).toContain("Sóng phiên XAUUSD");
+    expect(html).toContain("Quét biên Á XAUUSD");
+    expect(html).toContain('data-testid="indicator-settings-btn-asian_sweep"');
     expect(html).not.toContain("Anchored VWAP");
     expect(html).not.toContain("Vùng Hỗ Trợ / Kháng Cự");
     expect(html).toContain('data-testid="indicator-settings-btn-ema"');
