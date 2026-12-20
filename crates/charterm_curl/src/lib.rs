@@ -9,7 +9,6 @@ use std::path::Path;
 use std::ptr::{null, null_mut};
 use std::sync::{Once, OnceLock};
 
-const RTLD_NOW: c_int = 2;
 const CURL_GLOBAL_DEFAULT: c_long = 3;
 const ERROR_BUF_LEN: usize = 256;
 
@@ -45,29 +44,135 @@ pub const CURLINFO_RESPONSE_CODE: c_int = 0x200002;
 pub const CURLE_OK: c_int = 0;
 pub const CURLE_AGAIN: c_int = 81;
 
-#[cfg(target_os = "linux")]
-#[link(name = "dl")]
-extern "C" {}
+#[cfg(unix)]
+mod dynlib {
+    use std::ffi::{CStr, CString};
+    use std::os::raw::{c_char, c_int, c_void};
 
-extern "C" {
-    fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
-    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-    fn dlclose(handle: *mut c_void) -> c_int;
-}
+    const RTLD_NOW: c_int = 2;
 
-unsafe fn load_sym<T>(handle: *mut c_void, name: &str) -> Result<T, String> {
-    let cname = CString::new(name).map_err(|_| "Invalid symbol name".to_string())?;
-    let ptr = dlsym(handle, cname.as_ptr());
-    if ptr.is_null() {
-        return Err(format!("Missing symbol {name} in libcurl"));
+    #[cfg(target_os = "linux")]
+    #[link(name = "dl")]
+    extern "C" {}
+
+    extern "C" {
+        fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        fn dlclose(handle: *mut c_void) -> c_int;
+        fn dlerror() -> *const c_char;
     }
-    Ok(std::mem::transmute_copy(&ptr))
+
+    pub fn open(name: &str) -> Result<*mut c_void, String> {
+        let cname = CString::new(name).map_err(|_| "Invalid library name".to_string())?;
+        let handle = unsafe { dlopen(cname.as_ptr(), RTLD_NOW) };
+        if handle.is_null() {
+            let err = unsafe {
+                let p = dlerror();
+                if p.is_null() {
+                    format!("dlopen({name}) returned null")
+                } else {
+                    CStr::from_ptr(p).to_string_lossy().into_owned()
+                }
+            };
+            return Err(err);
+        }
+        Ok(handle)
+    }
+
+    pub unsafe fn sym<T>(handle: *mut c_void, name: &str) -> Result<T, String> {
+        let cname = CString::new(name).map_err(|_| "Invalid symbol name".to_string())?;
+        let ptr = dlsym(handle, cname.as_ptr());
+        if ptr.is_null() {
+            return Err(format!("Missing symbol {name} in libcurl"));
+        }
+        Ok(std::mem::transmute_copy(&ptr))
+    }
+
+    pub unsafe fn close(handle: *mut c_void) {
+        if !handle.is_null() {
+            dlclose(handle);
+        }
+    }
 }
 
+#[cfg(windows)]
+mod dynlib {
+    use std::ffi::CString;
+    use std::os::raw::{c_char, c_void};
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
+        fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
+        fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
+        fn GetLastError() -> u32;
+    }
+
+    pub fn open(name: &str) -> Result<*mut c_void, String> {
+        if name.contains('\0') {
+            return Err("Invalid library name containing NUL byte".to_string());
+        }
+        let wide: Vec<u16> = std::ffi::OsStr::new(name)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let handle = unsafe { LoadLibraryW(wide.as_ptr()) };
+        if handle.is_null() {
+            let code = unsafe { GetLastError() };
+            return Err(format!("LoadLibraryW({name}) failed (Win32 error {code})"));
+        }
+        Ok(handle)
+    }
+
+    pub unsafe fn sym<T>(handle: *mut c_void, name: &str) -> Result<T, String> {
+        let cname = CString::new(name).map_err(|_| "Invalid symbol name".to_string())?;
+        let ptr = GetProcAddress(handle, cname.as_ptr());
+        if ptr.is_null() {
+            return Err(format!("Missing symbol {name} in libcurl"));
+        }
+        Ok(std::mem::transmute_copy(&ptr))
+    }
+
+    pub unsafe fn close(handle: *mut c_void) {
+        if !handle.is_null() {
+            FreeLibrary(handle);
+        }
+    }
+}
+
+pub(crate) use dynlib::{close as dyn_close, open as dyn_open, sym as dyn_sym};
+
+#[cfg(target_os = "windows")]
+const LIBCURL_CANDIDATES: &[&str] = &["libcurl-x64.dll", "libcurl.dll"];
 #[cfg(target_os = "macos")]
 const LIBCURL_CANDIDATES: &[&str] = &["libcurl.4.dylib", "libcurl.dylib"];
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
 const LIBCURL_CANDIDATES: &[&str] = &["libcurl.so.4", "libcurl.so"];
+
+pub(crate) fn libcurl_candidates() -> Vec<String> {
+    let mut out = Vec::new();
+    if let Ok(explicit) = std::env::var("CHARTERM_CURL_LIB") {
+        let trimmed = explicit.trim();
+        if !trimmed.is_empty() {
+            out.push(trimmed.to_string());
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            for cand in LIBCURL_CANDIDATES {
+                let sibling = dir.join(cand);
+                if sibling.is_file() {
+                    out.push(sibling.to_string_lossy().into_owned());
+                }
+            }
+        }
+    }
+    for cand in LIBCURL_CANDIDATES {
+        out.push((*cand).to_string());
+    }
+    out
+}
 
 static CURL_GLOBAL_INIT_ONCE: Once = Once::new();
 static LIBCURL_HTTP: OnceLock<Result<LibCurlHttp, String>> = OnceLock::new();
@@ -103,15 +208,35 @@ pub fn find_ca_bundle() -> Option<CString> {
             }
         }
     }
-    const CA_PATHS: &[&str] = &[
-        "/etc/ssl/certs/ca-certificates.crt",
-        "/etc/pki/tls/certs/ca-bundle.crt",
-        "/etc/ssl/cert.pem",
-    ];
-    for p in CA_PATHS {
-        if Path::new(p).is_file() {
-            if let Ok(cs) = CString::new(*p) {
-                return Some(cs);
+    #[cfg(unix)]
+    {
+        const CA_PATHS: &[&str] = &[
+            "/etc/ssl/certs/ca-certificates.crt",
+            "/etc/pki/tls/certs/ca-bundle.crt",
+            "/etc/ssl/cert.pem",
+        ];
+        for p in CA_PATHS {
+            if Path::new(p).is_file() {
+                if let Ok(cs) = CString::new(*p) {
+                    return Some(cs);
+                }
+            }
+        }
+    }
+    #[cfg(windows)]
+    {
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                for name in ["curl-ca-bundle.crt", "cacert.pem"] {
+                    let p = dir.join(name);
+                    if p.is_file() {
+                        if let Some(s) = p.to_str() {
+                            if let Ok(cs) = CString::new(s) {
+                                return Some(cs);
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -141,43 +266,49 @@ pub fn build_noproxy_cstr() -> Option<CString> {
 
 impl LibCurlHttp {
     fn load() -> Result<Self, String> {
-        for cand in LIBCURL_CANDIDATES {
-            let Ok(cname) = CString::new(*cand) else {
-                continue;
+        let candidates = libcurl_candidates();
+        let mut last_err = String::new();
+        for cand in &candidates {
+            let handle = match dyn_open(cand) {
+                Ok(h) => h,
+                Err(e) => {
+                    last_err = e;
+                    continue;
+                }
             };
-            let handle = unsafe { dlopen(cname.as_ptr(), RTLD_NOW) };
-            if handle.is_null() {
-                continue;
-            }
             unsafe {
                 let loaded = (|| -> Result<Self, String> {
                     Ok(Self {
                         _handle: handle,
-                        global_init: load_sym(handle, "curl_global_init")?,
-                        easy_init: load_sym(handle, "curl_easy_init")?,
-                        easy_cleanup: load_sym(handle, "curl_easy_cleanup")?,
-                        slist_append: load_sym(handle, "curl_slist_append")?,
-                        slist_free_all: load_sym(handle, "curl_slist_free_all")?,
-                        easy_setopt_ptr: load_sym(handle, "curl_easy_setopt")?,
-                        easy_setopt_long: load_sym(handle, "curl_easy_setopt")?,
-                        easy_setopt_i64: load_sym(handle, "curl_easy_setopt")?,
-                        easy_perform: load_sym(handle, "curl_easy_perform")?,
-                        easy_getinfo_long: load_sym(handle, "curl_easy_getinfo")?,
-                        easy_strerror: load_sym(handle, "curl_easy_strerror")?,
+                        global_init: dyn_sym(handle, "curl_global_init")?,
+                        easy_init: dyn_sym(handle, "curl_easy_init")?,
+                        easy_cleanup: dyn_sym(handle, "curl_easy_cleanup")?,
+                        slist_append: dyn_sym(handle, "curl_slist_append")?,
+                        slist_free_all: dyn_sym(handle, "curl_slist_free_all")?,
+                        easy_setopt_ptr: dyn_sym(handle, "curl_easy_setopt")?,
+                        easy_setopt_long: dyn_sym(handle, "curl_easy_setopt")?,
+                        easy_setopt_i64: dyn_sym(handle, "curl_easy_setopt")?,
+                        easy_perform: dyn_sym(handle, "curl_easy_perform")?,
+                        easy_getinfo_long: dyn_sym(handle, "curl_easy_getinfo")?,
+                        easy_strerror: dyn_sym(handle, "curl_easy_strerror")?,
                         ca_bundle: find_ca_bundle(),
                         no_proxy: build_noproxy_cstr(),
                     })
                 })();
                 match loaded {
                     Ok(lib) => return Ok(lib),
-                    Err(_) => {
-                        dlclose(handle);
+                    Err(e) => {
+                        last_err = e;
+                        dyn_close(handle);
                         continue;
                     }
                 }
             }
         }
-        Err("libcurl shared library not found (tried libcurl.so.4, libcurl.so)".into())
+        Err(format!(
+            "libcurl shared library not found (tried {}; set CHARTERM_CURL_LIB): {last_err}",
+            candidates.join(", ")
+        ))
     }
 
     pub fn get() -> Result<&'static Self, String> {
@@ -507,10 +638,10 @@ pub fn request_text_blocking(
 
 pub mod ws {
     use super::{
-        dlclose, dlopen, load_sym, CURL_GLOBAL_DEFAULT, CURL_GLOBAL_INIT_ONCE, LIBCURL_CANDIDATES,
-        RTLD_NOW,
+        dyn_close, dyn_open, dyn_sym, libcurl_candidates, CURL_GLOBAL_DEFAULT,
+        CURL_GLOBAL_INIT_ONCE,
     };
-    use std::ffi::{CStr, CString};
+    use std::ffi::CStr;
     use std::os::raw::{c_char, c_int, c_long, c_longlong, c_uint, c_void};
     use std::ptr;
 
@@ -624,7 +755,7 @@ pub mod ws {
         fn drop(&mut self) {
             if !self._handle.is_null() {
                 unsafe {
-                    dlclose(self._handle);
+                    dyn_close(self._handle);
                 }
                 self._handle = ptr::null_mut();
             }
@@ -633,30 +764,26 @@ pub mod ws {
 
     impl LibCurl {
         pub fn load() -> Result<Self, String> {
-            for cand in LIBCURL_CANDIDATES {
-                let Ok(cname) = CString::new(*cand) else {
+            for cand in libcurl_candidates() {
+                let Ok(handle) = dyn_open(&cand) else {
                     continue;
                 };
-                let handle = unsafe { dlopen(cname.as_ptr(), RTLD_NOW) };
-                if handle.is_null() {
-                    continue;
-                }
                 unsafe {
                     let loaded = (|| -> Result<(Self, unsafe extern "C" fn(c_long) -> c_int), String> {
-                        let global_init = load_sym(handle, "curl_global_init")?;
-                        let ws_recv = load_sym(handle, "curl_ws_recv")?;
-                        let ws_send = load_sym(handle, "curl_ws_send")?;
+                        let global_init = dyn_sym(handle, "curl_global_init")?;
+                        let ws_recv = dyn_sym(handle, "curl_ws_recv")?;
+                        let ws_send = dyn_sym(handle, "curl_ws_send")?;
                         let lib = Self {
                             _handle: handle,
-                            easy_init: load_sym(handle, "curl_easy_init")?,
-                            easy_cleanup: load_sym(handle, "curl_easy_cleanup")?,
-                            slist_append: load_sym(handle, "curl_slist_append")?,
-                            slist_free_all: load_sym(handle, "curl_slist_free_all")?,
-                            easy_setopt_ptr: load_sym(handle, "curl_easy_setopt")?,
-                            easy_setopt_long: load_sym(handle, "curl_easy_setopt")?,
-                            easy_perform: load_sym(handle, "curl_easy_perform")?,
-                            easy_getinfo_long: load_sym(handle, "curl_easy_getinfo")?,
-                            easy_strerror: load_sym(handle, "curl_easy_strerror")?,
+                            easy_init: dyn_sym(handle, "curl_easy_init")?,
+                            easy_cleanup: dyn_sym(handle, "curl_easy_cleanup")?,
+                            slist_append: dyn_sym(handle, "curl_slist_append")?,
+                            slist_free_all: dyn_sym(handle, "curl_slist_free_all")?,
+                            easy_setopt_ptr: dyn_sym(handle, "curl_easy_setopt")?,
+                            easy_setopt_long: dyn_sym(handle, "curl_easy_setopt")?,
+                            easy_perform: dyn_sym(handle, "curl_easy_perform")?,
+                            easy_getinfo_long: dyn_sym(handle, "curl_easy_getinfo")?,
+                            easy_strerror: dyn_sym(handle, "curl_easy_strerror")?,
                             ws_recv,
                             ws_send,
                         };
@@ -675,13 +802,13 @@ pub mod ws {
                             return Ok(lib);
                         }
                         Err(_) => {
-                            dlclose(handle);
+                            dyn_close(handle);
                             continue;
                         }
                     }
                 }
             }
-            Err("libcurl with WebSocket support (curl_ws_recv) not available".to_string())
+            Err("libcurl with WebSocket support (curl_ws_recv) not available (set CHARTERM_CURL_LIB)".to_string())
         }
 
         /// Returns the human-readable libcurl error string for `code`.
@@ -892,5 +1019,33 @@ mod tests {
             ws::FrameAction::Message("{\"a\":123}".to_string())
         );
         assert_eq!(ws::parse_close_frame(&[0x03, 0xE8, b'o', b'k']), (1000, "ok".to_string()));
+    }
+
+    #[test]
+    fn collects_platform_libcurl_candidates_and_env_override() {
+        let defaults = libcurl_candidates();
+        assert!(!defaults.is_empty());
+        if cfg!(target_os = "windows") {
+            assert!(defaults.iter().any(|c| c == "libcurl.dll"));
+        } else if cfg!(target_os = "macos") {
+            assert!(defaults.iter().any(|c| c == "libcurl.4.dylib"));
+        } else {
+            assert!(defaults.iter().any(|c| c == "libcurl.so.4"));
+        }
+
+        let _prev = std::env::var_os("CHARTERM_CURL_LIB");
+        std::env::set_var("CHARTERM_CURL_LIB", "C:\\custom\\libcurl.dll");
+        let with_env = libcurl_candidates();
+        match _prev {
+            Some(v) => std::env::set_var("CHARTERM_CURL_LIB", v),
+            None => std::env::remove_var("CHARTERM_CURL_LIB"),
+        }
+        assert_eq!(with_env[0], "C:\\custom\\libcurl.dll");
+    }
+
+    #[test]
+    fn dyn_open_reports_error_for_missing_library() {
+        let err = dyn_open("definitely_missing_charterm_lib_12345").unwrap_err();
+        assert!(!err.is_empty());
     }
 }
