@@ -83,13 +83,15 @@ export interface TtsWorkerCommand {
 export function resolveTtsWorkerCommands(
   _env: Record<string, string | undefined> = process.env,
   root: string = process.cwd(),
+  platform: NodeJS.Platform = process.platform,
 ): TtsWorkerCommand[] {
   const out: TtsWorkerCommand[] = [];
-  const rustBin = join(root, "target", "release", "charterm_tts");
+  const binName = platform === "win32" ? "charterm_tts.exe" : "charterm_tts";
+  const rustBin = join(root, "target", "release", binName);
   if (existsSync(rustBin)) {
     out.push({ cmd: rustBin, args: [], engine: "rust" });
   } else {
-    const debugBin = join(root, "target", "debug", "charterm_tts");
+    const debugBin = join(root, "target", "debug", binName);
     if (existsSync(debugBin)) {
       out.push({ cmd: debugBin, args: [], engine: "rust" });
     }
@@ -152,7 +154,9 @@ function ensureWorker(state: TtsServerState): ChildProcessWithoutNullStreams {
   if (!state.exitHookRegistered) {
     state.exitHookRegistered = true;
     process.once("exit", () => shutdownNeuralTtsWorker());
-    process.once("SIGTERM", () => shutdownNeuralTtsWorker());
+    if (process.platform !== "win32") {
+      process.once("SIGTERM", () => shutdownNeuralTtsWorker());
+    }
   }
 
   const cmds = resolveTtsWorkerCommands();

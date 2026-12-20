@@ -357,9 +357,13 @@ export async function evaluateJevSignal(
 export const evaluateDecisionSignal = evaluateJevSignal;
 export const evaluateJuliaSignal = evaluateJevSignal;
 
-export function resolveRustJuliaBinaryPath(): string | null {
-  for (const rel of ["target/release/charterm_julia", "target/debug/charterm_julia"]) {
-    const candidate = path.resolve(process.cwd(), rel);
+export function resolveRustJuliaBinaryPath(
+  root: string = process.cwd(),
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  const binName = platform === "win32" ? "charterm_julia.exe" : "charterm_julia";
+  for (const rel of [path.join("target", "release", binName), path.join("target", "debug", binName)]) {
+    const candidate = path.resolve(root, rel);
     if (fs.existsSync(candidate)) return candidate;
   }
   return null;

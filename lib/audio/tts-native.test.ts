@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   getNeuralTtsStatus,
@@ -11,7 +12,8 @@ import {
 } from "./tts-server";
 
 const ROOT = process.cwd();
-const RUST_BIN = join(ROOT, "target", "release", "charterm_tts");
+const TTS_BIN_NAME = process.platform === "win32" ? "charterm_tts.exe" : "charterm_tts";
+const RUST_BIN = join(ROOT, "target", "release", TTS_BIN_NAME);
 const KOKORO_MODEL = join(ROOT, ".cache", "tts", "kokoro", "kokoro-v1.0.onnx");
 const PIPER_MODEL = join(ROOT, ".cache", "tts", "piper", "vi_VN-vais1000-medium.onnx");
 
@@ -29,6 +31,19 @@ describe("Native Rust TTS worker (charterm_tts)", () => {
 
     const missingCmds = resolveTtsWorkerCommands({}, "/nonexistent/charterm-tts-missing");
     expect(missingCmds).toEqual([]);
+  });
+
+  it("resolves charterm_tts.exe when platform is win32", () => {
+    const tmp = join(tmpdir(), `charterm-tts-win32-${process.pid}`);
+    const relBin = join(tmp, "target", "release", "charterm_tts.exe");
+    mkdirSync(join(tmp, "target", "release"), { recursive: true });
+    writeFileSync(relBin, "");
+    try {
+      const cmds = resolveTtsWorkerCommands({}, tmp, "win32");
+      expect(cmds).toEqual([{ cmd: relBin, args: [], engine: "rust" }]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("responds to NDJSON ping and warm-free status check", async () => {
