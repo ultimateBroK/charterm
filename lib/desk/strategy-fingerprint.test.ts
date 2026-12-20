@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { analyzeAccountStrategyFingerprint } from "@/lib/desk/strategy-fingerprint";

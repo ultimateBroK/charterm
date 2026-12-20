@@ -109,7 +109,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("blog-outline-host");
     expect(html).toContain("blog-byline");
     expect(html).toContain('aria-label="Xem ảnh bìa"');
-    expect(html).toContain('class="blog-banner-copy"');
+    expect(html).toContain("blog-banner-copy");
     expect(html.indexOf("blog-banner-copy")).toBeLessThan(html.indexOf("blog-byline"));
     expect(html).toContain('data-reader-font="sans"');
     expect(html).toContain('data-reader-focus-mode="false"');

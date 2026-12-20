@@ -194,7 +194,7 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     );
 
     expect(html).toContain('data-slot="desk-chart-seamless-header"');
-    expect(html).toContain("right-[var(--aurora-price-scale-width,0px)]");
+    expect(html).toContain("left-0 right-0 top-0");
     expect(html).toContain("--desk-chart-top-inset:44px");
     expect(html).toContain("--chart-surface-bg:#000000");
     expect(html).not.toContain("border-b border-border/65");
