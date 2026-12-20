@@ -85,6 +85,9 @@ Pipeline O — Vela Bar Replay
 
 ## 2. Live Ops Health Checks
 
+> [!NOTE]
+> On **Windows PowerShell 5.1**, `curl` is an alias for `Invoke-WebRequest` — use `curl.exe` instead (or run commands in **Git Bash**). For `test:unit`, `test`, `test:all`, and `test:coverage`, see PowerShell `$env:NO_PROXY` equivalents in [Platform Setup](./platform-setup.md#43-install-run--verify-powershell-vs-git-bash).
+
 ### 2.1 MT5 Native MCP & Live SSE (`22345–22350`)
 
 ```bash
@@ -166,4 +169,4 @@ bun run test:bun                              # Core Bun unit tests (risk, calen
 
 ---
 
-**Next → [Brand, Packaging & Docker](./branding-packaging.md)**
+**Next → [Platform Setup (Linux, macOS & Windows)](./platform-setup.md)**

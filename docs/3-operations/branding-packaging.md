@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Workflows](./workflows.md) · **Brand & Packaging**
+[Home](../../README.md) · [Docs Index](../README.md) · [← Platform Setup](./platform-setup.md) · **Brand & Packaging**
 
 # Operations: Brand Presets, Packaging, Rust Runtime & Docker
 
@@ -61,12 +61,12 @@ Build the extracted frontend chart packages first when changing `packages/`:
 bun run packages:build                # Builds @auroragl/{core,smc,react,ui}
 ```
 
-Zero Python runtime dependencies: all 7 Rust crates compile cleanly via `cargo build --release --workspace --locked` (`charterm_core` provides `rlib`/`cdylib` SMC & ORB math; `charterm_curl` provides shared `libcurl` HTTP/WS FFI):
+Zero Python runtime dependencies: all 7 Rust crates compile cleanly via `cargo build --release --workspace --locked` (`charterm_core` provides `rlib`/`cdylib` SMC & ORB math; `charterm_curl` provides shared `libcurl` HTTP/WS FFI). On Windows, append `.exe` to each binary (`charterm_core.dll` for the `cdylib`); see [Platform Setup](./platform-setup.md) for OS-specific DLL/dylib overrides:
 
 ```bash
-./target/release/charterm_server      # Axum SPA + API server (replaces Bun SSR)
+./target/release/charterm_server      # Axum SPA + API server (Windows: charterm_server.exe)
 ./target/release/charterm_news        # Forex & macro news aggregator (20 sources)
-./target/release/charterm_tts         # Kokoro EN + Piper VI neural TTS worker (dlopen libonnxruntime + libespeak-ng)
+./target/release/charterm_tts         # Kokoro EN + Piper VI neural TTS worker (dlopen / LoadLibraryExW)
 ./target/release/charterm_julia       # Local Julia-1 144M decision meta-filter
 ./target/release/charterm_ws_bridge   # libcurl FFI WebSocket bridge for Propr
 ```

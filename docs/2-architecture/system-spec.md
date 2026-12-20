@@ -17,7 +17,7 @@ flowchart TB
         AUDIO["Client Audio Queue<br/>7 Trading Packs · Sequential Playback"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 45 Routes + /healthz) | Dev: src/routes/api.$.ts"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 45 Routes + /healthz) | Dev: scripts/dev.ts (:3001 + :3000)"]
         CORE["Core & Audio (4)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts"]
         DESK["Desk & ORB (17)<br/>Series · SMC · ORB · Signals · Backtest · SSE Candle Stream"]
         MT5API["MT5 & Quant (9)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint · Chart"]
@@ -55,8 +55,8 @@ flowchart TB
 | **Aurora Chart Host** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Charterm host wiring for `@auroragl/*`, `drawings.ts` (`snapToCandleBuffer`, `applyAngleLock`), floating pill `drawing-toolbar.tsx`, object manager/inspector popovers, marquee multi-select, batch quickbar, corner scale menu, borderless scale insets, viewport-clamped context menu. |
 | **PanelUI Design System** | `components/panelui/*` (**66 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
 | **ORB Engine** | `lib/orb/*`, `crates/charterm_core/src/orb_engine.rs` | NY Opening Range Breakout + FVG telemetry and tracked `orb_fvg_signals` lifecycles. |
-| **Rust Workspace (7 Crates)** | `crates/charterm_core`, `crates/charterm_curl`, `crates/charterm_server`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_ws_bridge`, `crates/charterm_julia` | `charterm_core` links as `rlib` inside `charterm_server` and `cdylib` (`libcharterm_core.so`/`.dylib`) for Bun `dlopen`; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`. |
-| **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`), 7 Trading sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen libonnxruntime.so` + `libespeak-ng`. |
+| **Rust Workspace (7 Crates)** | `crates/charterm_core`, `crates/charterm_curl`, `crates/charterm_server`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_ws_bridge`, `crates/charterm_julia` | `charterm_core` links as `rlib` inside `charterm_server` and `cdylib` (`libcharterm_core.so`/`.dylib`/`charterm_core.dll`) for Bun `dlopen`; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`. |
+| **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`), 7 Trading sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen`/`LoadLibraryExW` for ONNX Runtime + eSpeak NG (see [`platform-setup.md`](../3-operations/platform-setup.md)). |
 | **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `crates/charterm_server/src/market/` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
 | **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `crates/charterm_server/src/market/` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation (NY 17:00 rollover bucketing). |
 | **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **45 REST & SSE endpoints** (+ `/healthz` in Rust) + signal lifecycle + panoramic milestone snapshot engine. |
@@ -128,7 +128,7 @@ flowchart LR
 ```
 
 - **SSE Candle Stream (`/api/desk/candle-stream`)**: Drops closed-market bars via `isSymbolMarketClosed`, emits 15s keepalive pings, and batches updates client-side in `useCandleStream` on `requestAnimationFrame` with automatic gap healing on `visibilitychange`.
-- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` and `charterm_server` invoke `crates/charterm_tts` (Kokoro ONNX for English, Piper VITS for Vietnamese via system `libonnxruntime.so` + `libespeak-ng`), caching generated buffers (`X-TTS-Cache: HIT | MISS`, `Cache-Control: public, max-age=3600`) and queueing chimes + speech sequentially for MT5 live trade events.
+- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` and `charterm_server` invoke `crates/charterm_tts` (Kokoro ONNX for English, Piper VITS for Vietnamese via dynamic `libonnxruntime` / `onnxruntime.dll` + `libespeak-ng`; macOS requires `CHARTERM_ORT_LIB`, `CHARTERM_ESPEAK_LIB`, and `ESPEAK_DATA_PATH`), caching generated buffers (`X-TTS-Cache: HIT | MISS`, `Cache-Control: public, max-age=3600`) and queueing chimes + speech sequentially for MT5 live trade events.
 
 ---
 
@@ -148,7 +148,7 @@ flowchart LR
 | **SMC / ORB Math** | TS (~1 ms) or Bun `dlopen` FFI (`<0.2 ms`) | Linked in-process as `rlib` + `cdylib` (`1.3M`) for Bun FFI | `crates/charterm_core` |
 | **SQLite Engine** | `node:sqlite` + Drizzle ORM (retired) | `rusqlite` bundled WAL + 300s checkpoint (`drizzle/*.sql` DDL) | `charterm_server/src/db/` |
 | **Chart Rasterizer** | `sharp` (libvips native addon) | Pure-Rust SVG/PNG chart rasterizer | `charterm_server/src/charts/` |
-| **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | NDJSON daemon (`dlopen libonnxruntime.so` + `libespeak-ng`) | `crates/charterm_tts` (`623K`) |
+| **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | NDJSON daemon (`dlopen` / `LoadLibraryExW` ONNX Runtime + eSpeak NG) | `crates/charterm_tts` (`623K`) |
 | **News Aggregator** | TS fetch/parse scripts | `libcurl` FFI multi-source scraper (20 feeds) | `crates/charterm_news` (`675K`) |
 | **Propr WebSocket** | JS WebSocket client | `libcurl` FFI WebSocket bridge + `ws_hub.rs` | `crates/charterm_ws_bridge` (`494K`) |
 | **Shared `libcurl` FFI** | Duplicated per-crate HTTP/WS C bindings | Shared hardened `libcurl` FFI crate | `crates/charterm_curl` |
