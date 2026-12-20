@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Database](../2-architecture/database.md) · **Workflows & Checks** · [Next: Brand & Packaging →](./branding-packaging.md)
+[Home](../../README.md) · [Docs Index](../README.md) · [← Database](../2-architecture/database.md) · **Workflows & Checks** · [Next: Platform Setup →](./platform-setup.md)
 
 # Operations: Tool Workflows, Health Checks & Anti-Patterns
 

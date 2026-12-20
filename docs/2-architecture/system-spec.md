@@ -128,7 +128,7 @@ flowchart LR
 ```
 
 - **SSE Candle Stream (`/api/desk/candle-stream`)**: Drops closed-market bars via `isSymbolMarketClosed`, emits 15s keepalive pings, and batches updates client-side in `useCandleStream` on `requestAnimationFrame` with automatic gap healing on `visibilitychange`.
-- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` and `charterm_server` invoke `crates/charterm_tts` (Kokoro ONNX for English, Piper VITS for Vietnamese via dynamic `libonnxruntime` / `onnxruntime.dll` + `libespeak-ng`; macOS requires `CHARTERM_ORT_LIB`, `CHARTERM_ESPEAK_LIB`, and `ESPEAK_DATA_PATH`), caching generated buffers (`X-TTS-Cache: HIT | MISS`, `Cache-Control: public, max-age=3600`) and queueing chimes + speech sequentially for MT5 live trade events.
+- **Audio & Neural TTS (`/api/audio/tts`, `lib/audio/`)**: `lib/audio/tts-server.ts` and `charterm_server` invoke `crates/charterm_tts` (Kokoro ONNX for English, Piper VITS for Vietnamese via dynamic `libonnxruntime` / `onnxruntime.dll` + `libespeak-ng`; macOS requires `CHARTERM_ORT_LIB`, `CHARTERM_ESPEAK_LIB`, and `ESPEAK_DATA_PATH`), caching generated buffers (`X-TTS-Cached: 1 | 0`, `Cache-Control: no-store, no-cache, must-revalidate`) and queueing chimes + speech sequentially for MT5 live trade events.
 
 ---
 

@@ -546,5 +546,11 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     ]) {
       expect(guide, `Missing "${required}" in platform-setup.md`).toContain(required);
     }
+    const workflows = readRepoFile("docs/3-operations/workflows.md");
+    expect(workflows.split("\n")[0]).toContain("[Next: Platform Setup →](./platform-setup.md)");
+    const sysSpec = readRepoFile("docs/2-architecture/system-spec.md");
+    expect(sysSpec).toContain("X-TTS-Cached: 1 | 0");
+    expect(sysSpec).toContain("Cache-Control: no-store, no-cache, must-revalidate");
+    expect(sysSpec).not.toContain("X-TTS-Cache: HIT | MISS");
   });
 });
