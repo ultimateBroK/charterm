@@ -101,9 +101,15 @@ mod dynlib {
     use std::os::raw::{c_char, c_void};
     use std::os::windows::ffi::OsStrExt;
 
+    const LOAD_WITH_ALTERED_SEARCH_PATH: u32 = 0x0000_0008;
+
     #[link(name = "kernel32")]
     extern "system" {
-        fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
+        fn LoadLibraryExW(
+            lp_lib_file_name: *const u16,
+            h_file: *mut c_void,
+            dw_flags: u32,
+        ) -> *mut c_void;
         fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
         fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
         fn GetLastError() -> u32;
@@ -117,10 +123,15 @@ mod dynlib {
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();
-        let handle = unsafe { LoadLibraryW(wide.as_ptr()) };
+        let flags = if name.contains('\\') || name.contains('/') {
+            LOAD_WITH_ALTERED_SEARCH_PATH
+        } else {
+            0
+        };
+        let handle = unsafe { LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), flags) };
         if handle.is_null() {
             let code = unsafe { GetLastError() };
-            return Err(format!("LoadLibraryW({name}) failed (Win32 error {code})"));
+            return Err(format!("LoadLibraryExW({name}) failed (Win32 error {code})"));
         }
         Ok(handle)
     }
@@ -150,10 +161,10 @@ const LIBCURL_CANDIDATES: &[&str] = &["libcurl.4.dylib", "libcurl.dylib"];
 #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
 const LIBCURL_CANDIDATES: &[&str] = &["libcurl.so.4", "libcurl.so"];
 
-pub(crate) fn libcurl_candidates() -> Vec<String> {
+pub(crate) fn libcurl_candidates_with_override(explicit: Option<&str>) -> Vec<String> {
     let mut out = Vec::new();
-    if let Ok(explicit) = std::env::var("CHARTERM_CURL_LIB") {
-        let trimmed = explicit.trim();
+    if let Some(val) = explicit {
+        let trimmed = val.trim();
         if !trimmed.is_empty() {
             out.push(trimmed.to_string());
         }
@@ -172,6 +183,11 @@ pub(crate) fn libcurl_candidates() -> Vec<String> {
         out.push((*cand).to_string());
     }
     out
+}
+
+pub(crate) fn libcurl_candidates() -> Vec<String> {
+    let explicit = std::env::var("CHARTERM_CURL_LIB").ok();
+    libcurl_candidates_with_override(explicit.as_deref())
 }
 
 static CURL_GLOBAL_INIT_ONCE: Once = Once::new();
@@ -230,7 +246,7 @@ pub fn find_ca_bundle() -> Option<CString> {
                 for name in ["curl-ca-bundle.crt", "cacert.pem"] {
                     let p = dir.join(name);
                     if p.is_file() {
-                        if let Some(s) = p.to_str() {
+                        if let Some(s) = p.to_str().filter(|s| s.is_ascii()) {
                             if let Ok(cs) = CString::new(s) {
                                 return Some(cs);
                             }
@@ -639,7 +655,6 @@ pub fn request_text_blocking(
 pub mod ws {
     use super::{
         dyn_close, dyn_open, dyn_sym, libcurl_candidates, CURL_GLOBAL_DEFAULT,
-        CURL_GLOBAL_INIT_ONCE,
     };
     use std::ffi::CStr;
     use std::os::raw::{c_char, c_int, c_long, c_longlong, c_uint, c_void};
@@ -791,10 +806,9 @@ pub mod ws {
                     })();
                     match loaded {
                         Ok((lib, global_init)) => {
-                            let mut init_rc = CURLE_OK;
-                            CURL_GLOBAL_INIT_ONCE.call_once(|| {
-                                init_rc = global_init(CURL_GLOBAL_DEFAULT);
-                            });
+                            // curl_global_init is reference-counted; initialize each loaded library
+                            // handle independently in case WS picked a different DLL than HTTP.
+                            let init_rc = global_init(CURL_GLOBAL_DEFAULT);
                             if init_rc != CURLE_OK {
                                 drop(lib);
                                 return Err(format!("curl_global_init failed with code {init_rc}"));
@@ -1023,7 +1037,7 @@ mod tests {
 
     #[test]
     fn collects_platform_libcurl_candidates_and_env_override() {
-        let defaults = libcurl_candidates();
+        let defaults = libcurl_candidates_with_override(None);
         assert!(!defaults.is_empty());
         if cfg!(target_os = "windows") {
             assert!(defaults.iter().any(|c| c == "libcurl.dll"));
@@ -1033,14 +1047,8 @@ mod tests {
             assert!(defaults.iter().any(|c| c == "libcurl.so.4"));
         }
 
-        let _prev = std::env::var_os("CHARTERM_CURL_LIB");
-        std::env::set_var("CHARTERM_CURL_LIB", "C:\\custom\\libcurl.dll");
-        let with_env = libcurl_candidates();
-        match _prev {
-            Some(v) => std::env::set_var("CHARTERM_CURL_LIB", v),
-            None => std::env::remove_var("CHARTERM_CURL_LIB"),
-        }
-        assert_eq!(with_env[0], "C:\\custom\\libcurl.dll");
+        let with_override = libcurl_candidates_with_override(Some("C:\\custom\\libcurl.dll"));
+        assert_eq!(with_override[0], "C:\\custom\\libcurl.dll");
     }
 
     #[test]

@@ -32,19 +32,25 @@ async function waitForHealth(
 function terminateChild(proc: Bun.Subprocess | null) {
   if (!proc || proc.exitCode !== null) return;
   try {
-    proc.kill("SIGTERM");
+    if (process.platform === "win32") {
+      proc.kill();
+    } else {
+      proc.kill("SIGTERM");
+    }
   } catch {
     // ignore
   }
-  setTimeout(() => {
-    if (proc.exitCode === null) {
-      try {
-        proc.kill("SIGKILL");
-      } catch {
-        // ignore
+  if (process.platform !== "win32") {
+    setTimeout(() => {
+      if (proc.exitCode === null) {
+        try {
+          proc.kill("SIGKILL");
+        } catch {
+          // ignore
+        }
       }
-    }
-  }, 3000).unref();
+    }, 3000).unref();
+  }
 }
 
 async function main() {
@@ -61,7 +67,9 @@ async function main() {
   };
 
   process.on("SIGINT", () => shutdown(0));
-  process.on("SIGTERM", () => shutdown(0));
+  if (process.platform !== "win32") {
+    process.on("SIGTERM", () => shutdown(0));
+  }
 
   const alreadyRunning = await isRustServerHealthy(RUST_URL, 500);
   if (alreadyRunning) {

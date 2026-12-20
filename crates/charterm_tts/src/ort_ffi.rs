@@ -66,9 +66,15 @@ mod dynlib {
     use std::os::raw::{c_char, c_void};
     use std::os::windows::ffi::OsStrExt;
 
+    const LOAD_WITH_ALTERED_SEARCH_PATH: u32 = 0x0000_0008;
+
     #[link(name = "kernel32")]
     extern "system" {
-        fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
+        fn LoadLibraryExW(
+            lp_lib_file_name: *const u16,
+            h_file: *mut c_void,
+            dw_flags: u32,
+        ) -> *mut c_void;
         fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
         fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
         fn GetLastError() -> u32;
@@ -82,10 +88,15 @@ mod dynlib {
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();
-        let h = unsafe { LoadLibraryW(wide.as_ptr()) };
+        let flags = if name.contains('\\') || name.contains('/') {
+            LOAD_WITH_ALTERED_SEARCH_PATH
+        } else {
+            0
+        };
+        let h = unsafe { LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), flags) };
         if h.is_null() {
             let code = unsafe { GetLastError() };
-            return Err(format!("LoadLibraryW({name}) failed (Win32 error {code})"));
+            return Err(format!("LoadLibraryExW({name}) failed (Win32 error {code})"));
         }
         Ok(h)
     }
