@@ -404,8 +404,8 @@ export function MacroPulseBar({
                   : hazardState.kind === "upcoming" && hazardState.event
                     ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
                     : hazardState.kind === "none"
-                      ? t.sessions.noTier1Today
-                      : t.sessions.newsClear}
+                      ? isVi ? "Không tin mạnh" : "No Tier-1"
+                      : isVi ? "Hết tin mạnh" : "Tier-1 done"}
               </span>
             </div>
           ) : (
@@ -428,8 +428,8 @@ export function MacroPulseBar({
                   : hazardState.kind === "upcoming" && hazardState.event
                     ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
                     : hazardState.kind === "none"
-                      ? t.sessions.noTier1Today
-                      : t.sessions.newsClear}
+                      ? isVi ? "Không tin mạnh" : "No Tier-1"
+                      : isVi ? "Hết tin mạnh" : "Tier-1 done"}
               </span>
             </Link>
           )}

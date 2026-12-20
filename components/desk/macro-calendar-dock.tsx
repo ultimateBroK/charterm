@@ -737,8 +737,8 @@ export function MacroCalendarDock({
       </div>
 
       {/* Rounded 7-Day Volatility Rhythm Strip (Locked) */}
-      <div className="border-b border-border/50 dark:border-white/[0.08] bg-transparent px-2 py-1 sm:px-3 sm:py-1.5 shrink-0">
-        <div className="flex items-stretch gap-1.5 overflow-x-auto scrollbar-none md:grid md:grid-cols-7 md:gap-1.5">
+      <div className="relative border-b border-border/50 dark:border-white/[0.08] bg-transparent px-2 py-1 sm:px-3 sm:py-1.5 shrink-0">
+        <div className="flex items-stretch gap-1.5 overflow-x-auto scrollbar-none pr-1 md:pr-0 md:grid md:grid-cols-7 md:gap-1.5">
           {weekStrip.map((d) => {
             const active = selectedDay === d.key;
             const barWidthPct =
@@ -758,7 +758,7 @@ export function MacroCalendarDock({
                   setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
                 }}
                 className={cn(
-                  "flex flex-col justify-between gap-1 rounded-xl border px-2.5 py-1.5 text-left transition-colors min-w-[84px] md:min-w-0",
+                  "flex flex-col justify-between gap-1.5 rounded-xl border px-2 py-1.5 text-left transition-colors shrink-0 min-w-[116px] md:min-w-0 md:shrink",
                   active
                     ? "border-primary/60 bg-primary/12 text-foreground shadow-xs"
                     : d.isToday
@@ -766,11 +766,11 @@ export function MacroCalendarDock({
                       : cn("text-muted-foreground hover:text-foreground", FROSTED_PANEL_SUBCARD),
                 )}
               >
-                <div className="flex items-center justify-between gap-1.5 w-full font-mono text-xs tabular-nums">
-                  <span className="font-semibold">
+                <div className="flex items-center justify-between gap-1.5 w-full font-mono text-[11px] sm:text-xs tabular-nums min-w-0">
+                  <span className="font-semibold whitespace-nowrap shrink-0">
                     {d.short} {d.dayNum}
                   </span>
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 shrink-0">
                     {d.total > 0 ? (
                       <RollingNumber
                         value={d.total}
@@ -783,7 +783,7 @@ export function MacroCalendarDock({
                       <Badge
                         variant="destructive"
                         size="sm"
-                        className="rounded-md px-1 font-mono font-bold"
+                        className="rounded-md px-1 font-mono font-bold leading-none shrink-0"
                       >
                         {d.high}!
                       </Badge>

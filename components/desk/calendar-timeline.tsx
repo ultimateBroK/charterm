@@ -484,7 +484,7 @@ function EventRow({
                   </span>
                   <span
                     className={cn(
-                      "truncate text-[13.5px] sm:text-[14px] tracking-tight leading-snug",
+                      "min-w-0 flex-1 text-[13.5px] sm:text-[14px] tracking-tight leading-snug line-clamp-2 sm:truncate whitespace-normal sm:whitespace-nowrap",
                       isHighUpcoming || e.isNext || e.status === "live"
                         ? "font-semibold text-foreground"
                         : "font-medium text-foreground/90",
@@ -944,7 +944,7 @@ export function CalendarTimeline({
   }
 
   const renderGroupHeading = (g: AgendaDayGroup) => (
-    <div className={cn("flex items-center justify-between gap-2 border-b border-border/70 dark:border-white/[0.08] px-3.5 py-1.5 text-xs", FROSTED_PANEL_CHROME)}>
+    <div className="flex items-center justify-between gap-2 border-b border-border/70 dark:border-white/[0.09] bg-card dark:bg-[rgb(8_8_8)] px-3.5 py-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-2 min-w-0">
         <span className="font-semibold text-primary whitespace-nowrap">
           {g.heading.utc7}
@@ -980,7 +980,7 @@ export function CalendarTimeline({
     const clusters = groupEventsByTimeSlot(g.events);
     return (
       <div key={g.key}>
-        <div className="sticky top-0 z-[1]">{renderGroupHeading(g)}</div>
+        <div className="sticky top-0 z-10">{renderGroupHeading(g)}</div>
         <div>
           {clusters.map((cluster, idx) => {
             const prevCluster = idx > 0 ? clusters[idx - 1] : null;

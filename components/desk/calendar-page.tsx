@@ -40,7 +40,10 @@ export function CalendarPage({
   ];
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
+    <div
+      data-amoled-cards="true"
+      className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5"
+    >
       {showHeader ? (
         <PageHeader
           title={t.calendar.title}
