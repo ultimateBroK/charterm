@@ -18,7 +18,7 @@
 
 | Hub | Route | Sub-Views | What Lives Inside |
 | :--- | :--- | :--- | :--- |
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, 24px OHLC telemetry bar, borderless scale insets, corner scale menu), **7 indicator presets** (`8` curated active keys incl. `trend_signals`, **`Alt+V`** quick hide-all), floating pill dock (**19 drawing tools** across 6 groups + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth transition glide, Positions / History / News), chart vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist sidebar. |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, 24px OHLC telemetry bar, borderless scale insets, corner scale menu), **7 indicator presets** (`9` curated active keys incl. `trend_signals` and `xau_wave`, **`Alt+V`** quick hide-all), floating pill dock (**19 drawing tools** across 6 groups + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth transition glide, Positions / History / News), chart vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist sidebar. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | PanelUI-standardized hub on **local `UTC+7`**: live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, Economic Calendar (**Biquote** default, `fxempire` fallback, stale cache fallback), responsive mobile briefing sheet, and Pearson Log-Returns Correlation observatory (2–6 symbols). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Compact 2×2 sticky mobile `AccountSpine`, MT5 Live + **Propr.xyz** Live & ULID Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`, auto-save settings) + 2×2 `PulseBand` + 20W `HeatmapChart` / `DayGrid` calendar + symmetric signed radar, **Gate.io Finance** (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and modularized **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + mobile card ledger + unclipped M30 inspection). |
 | **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), Solo or Swarm committee mode, DeepSeek (`deepseek-flash`, thinking ON) / Google AI Studio (`gemini-4-hydrogen`), unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and `trade_memory`. |
@@ -58,7 +58,7 @@
 
 ### 2.3 All 7 Indicator Presets & Trend Signals Pro (`lib/desk/indicator-profiles.ts`)
 
-`IndicatorKey` defines **13 keys** stored under `IND_PREF_KEY = "desk:analyze:indicators:v27-curated"`. The Chart Settings & Legend UI exposes **8 curated active keys** (`htf`, `ob`, `kz`, `pp`, `ema`, `mtf_dash`, `breaks`, and **`trend_signals`** — Trend Signals Pro in its own `signal_engine` group), while 5 deprecated keys (`sr`, `structure`, `liq`, `orb_fvg`, `vwap`) are hidden from the UI and forced off on sanitize. Press **`Alt+V`** to quickly toggle hide-all indicators (`breaks` stays independent on `ChartMarketStatusBadge`).
+`IndicatorKey` defines **14 keys** stored under `IND_PREF_KEY = "desk:analyze:indicators:v27-curated"`. The Chart Settings & Legend UI exposes **9 curated active keys** (`htf`, `ob`, `kz`, `pp`, `ema`, `mtf_dash`, `breaks`, **`trend_signals`** and **`xau_wave`**), while 5 deprecated keys (`sr`, `structure`, `liq`, `orb_fvg`, `vwap`) are hidden from the UI and forced off on sanitize. Press **`Alt+V`** to quickly toggle hide-all indicators (`breaks` stays independent on `ChartMarketStatusBadge`).
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
@@ -68,7 +68,30 @@
 | `price_structure` | Chuyên Cấu Trúc Giá / Price Structure | Market structure (`BOS/CHoCH` + `EQ 50%`) + HTF levels (`PDH/PDL`, `PWH/PWL`) + `MtfHud` |
 | `xau_session_edge` | Chuyên Vàng (XAUUSD) / Gold Session & Flip | Research-backed Gold combo: ATR S/R Flip + HTF (`PDH/PDL`) + Liquidity Sweeps + Asia `Q25-/Q75+` Killzones |
 | `orb_fvg` | NY ORB(30m) + FVG Orderflow | Pure NY Opening Range (30m) + Fair Value Gap without S/R clutter |
-| `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all 12 overlays off) |
+| `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all overlays off) |
+
+#### XAUUSD Session Wave (experimental)
+
+Open **Chart Settings → Indicators → Signal Engine → XAUUSD Session Wave** on XAUUSD M1, M5 or M15. The indicator starts off. The first check is at **09:30 New York** in the ICT NY AM killzone (20:30 or 21:30 in Vietnam). No Asian session entries. The three charts share a single decision at the same clock time. Each marks its last fully closed bar.
+
+- Use the high and low since 00:00 UTC, including the bar that just closed. The legend shows the close's position in that range during the preceding hour. Zero is the low and 100% is the high.
+- Skip weekends, incomplete intraday history, a flat final hour or a day range of at most 0.5% of the close. Skip the middle 45–55% band. A higher close gives BUY and a lower close gives SELL.
+- The reference entry is the confirming close. One R is the larger of 25% of the day's range so far and 75% of the trailing 60-minute range. The chart uses a 1R stop. The reference lines do not track fills. The chart only notifies on fresh live signals. Replay is silent and no orders are sent.
+- **Classic** (default) checks once at 09:30 ET, targets 2R and expires at 11:30 ET.
+- **Eval 3R** and **Funded 2R** defer a qualifying close below 10% or above 90% of the range until 09:45 ET. At that time all filters, direction and ranges are recomputed once, including the 08:45–09:45 hour. Each mode allows at most one signal a day. Exit after three hours at 12:30 or 12:45 ET if neither stop nor target has been hit. The **¼** marker scales the nominal risk budget to 25% when the confirming close is below 25% or above 75% of the range. It does not change stop distance.
+- Switch modes manually after passing. The selected mode applies to the entire chart. The indicator has no access to challenge status, position size, equity or payouts. These variants were explored on historical data including 2026 and need forward testing.
+
+**Classic historical check, 1 January through 18 December 2026.** The time and filters were chosen after comparing multiple rules on 2021–2025 quotes. The 2026 simulation used the same settings throughout. The prior indicator had already been examined on parts of 2026. The result is exploratory.
+
+| Source and dates | Signals | Positive | Net R |
+| --- | ---: | ---: | ---: |
+| [Dukascopy M1 Bid/Ask archive](https://github.com/kevingtlin/Market-Data-Lab/blob/main/XAUUSD_DUKASCOPY_M1_BID_ASK_README.md), Jan 1 – Oct 16 | 184 | 88 | +12.80 |
+| Local Gate M5, Oct 19 – Dec 18 | 41 | 22 | +10.07 |
+| Combined | 225 | 110 | +22.87 |
+
+Dukascopy signals used bid candles. Buys entered at the next ask open and exited on bid, with the sides reversed for sells. Gate used a single OHLC stream with an assumed round-trip cost of USD 0.40 per ounce. Stop priority applies when the sequence is ambiguous. No extra commission, latency, position rounding or firm-specific trading restrictions were modelled.
+
+Of 50 full Monday–Friday weeks, 31 had five trades, 13 had four and six had fewer. The first partial week was excluded from weekly averages. The largest peak-to-trough decline on closed trades was 9.13R. Seven losses occurred consecutively. These figures do not measure intraday floating losses or establish compliance with any specific prop firm's limits.
 
 ### 2.4 Floating Pill Drawing Dock, Vela Bar Replay & Bottom Dock
 - **Floating Pill Drawing Dock (`packages/core/src/drawings/`, `components/charts/aurora/drawings.ts`, `drawing-toolbar.tsx`)**: Localized floating pill dock with OHLC magnet snap (`off` → `weak` → `strong` via `snapToCandleBuffer`), `Shift` angle lock (`applyAngleLock`), marquee multi-select, batch drag & quickbar, context menu, object manager/inspector popovers, persisted prefs (`magnet`, `stay-in-mode`, `hide-all`), and **19 drawing tools** across **6 groups**:
