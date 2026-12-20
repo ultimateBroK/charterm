@@ -382,7 +382,10 @@ export function SessionsPage({
       : null;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5">
+    <div
+      data-amoled-cards="true"
+      className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-2 md:gap-2.5"
+    >
       {showHeader ? (
         <PageHeader
           title={t.sessions.title}
@@ -437,7 +440,7 @@ export function SessionsPage({
           <div
             role="tablist"
             aria-label={isVi ? "Chế độ xem phiên" : "Session view mode"}
-            className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 dark:border-white/[0.08] bg-muted/45 dark:bg-black/45 p-1 shrink-0 lg:hidden"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 dark:border-white/[0.085] bg-muted/45 dark:bg-black/72 p-1 shrink-0 lg:hidden"
           >
             <button
               type="button"
@@ -447,7 +450,7 @@ export function SessionsPage({
               className={cn(
                 "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation",
                 mobileView === "dial"
-                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/70"
+                  ? "bg-background dark:bg-[rgb(24_24_24/0.94)] text-foreground shadow-xs ring-1 ring-border/70 dark:ring-white/[0.12]"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -461,7 +464,7 @@ export function SessionsPage({
               className={cn(
                 "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation",
                 mobileView === "map"
-                  ? "bg-background text-foreground shadow-xs ring-1 ring-border/70"
+                  ? "bg-background dark:bg-[rgb(24_24_24/0.94)] text-foreground shadow-xs ring-1 ring-border/70 dark:ring-white/[0.12]"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -746,16 +749,22 @@ export function SessionsPage({
                   </Button>
 
                   <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
-                    <Dialog.Content variant="plain" className="max-w-5xl">
+                    <Dialog.Content
+                      variant="plain"
+                      blur={true}
+                      data-amoled-cards="true"
+                      className="w-[calc(100vw-1rem)] sm:w-[min(96vw,1120px)] max-w-[1120px] min-w-0 overflow-hidden rounded-[24px] dark:bg-[rgb(8_8_8/0.86)] dark:border-white/[0.10] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_28px_72px_-14px_rgb(0_0_0/0.92)]"
+                    >
                       <Dialog.Title className="sr-only">
                         {t.marketSchedule.cardTitle}
                       </Dialog.Title>
-                      <Dialog.Body className="pt-12">
+                      <div className="w-full max-w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain scrollbar-thin">
                         <MarketScheduleChart
+                          embedded
                           initialSymbol={focusSymbol}
                           onSymbolChange={setFocusSymbol}
                         />
-                      </Dialog.Body>
+                      </div>
                     </Dialog.Content>
                   </Dialog>
                 </div>
