@@ -155,7 +155,7 @@ flowchart LR
 | **SQLite Persistence** | `node:sqlite` + Drizzle ORM (`lib/db/sqlite.ts`) | `rusqlite` bundled WAL + 300s periodic WAL checkpoint (`MainDb` / `CandleDb`), migrating via `drizzle/*.sql` |
 | **SMC & ORB Engine** | TS in-memory (`~1 ms`) or Bun FFI `dlopen` (`<0.2 ms`) | `crates/charterm_core` linked directly (`rlib`) in `charterm_server` + `cdylib` (`1.3M`) for Bun FFI |
 | **Telegram PNG Charts** | `grammy` + Node `sharp` SVG→PNG | Pure-Rust SVG/PNG chart rasterizer (`charterm_server/src/charts/`) + `reqwest` |
-| **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | Pure-Rust `crates/charterm_tts` (`623K`) NDJSON daemon (`dlopen libonnxruntime.so` + `libespeak-ng`) |
+| **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | Pure-Rust `crates/charterm_tts` (`623K`) NDJSON daemon (`dlopen` / `LoadLibraryExW` for ONNX Runtime + eSpeak NG) |
 | **News & Propr WS** | TS fetchers & JS WebSocket wrapper | `crates/charterm_news` (`675K`, `libcurl` FFI, 20 sources) + `crates/charterm_ws_bridge` (`494K`) |
 | **Shared `libcurl` FFI** | Duplicated C bindings per crate | `crates/charterm_curl` shared HTTP/WS FFI crate |
 | **Local Decision Model** | Python PyTorch `Julia-1` | Pure-Rust `crates/charterm_julia` (`712K`) safetensors + BLAS inference |
@@ -174,13 +174,16 @@ cp .env.example .env.local
 bun run start:prod   # Builds dist/client + Cargo release workspace, then starts ./target/release/charterm_server
 ```
 
-### 2. Local Development (Rsbuild + TanStack Start)
+### 2. Local Development (Rust Backend + Rsbuild UI)
 
 ```bash
-bun dev              # Hot-reload UI & TS API routes on http://localhost:3000
+bun dev              # Launches charterm_server (:3001) + rsbuild dev (:3000) proxying /api & /healthz
 ```
 
 Open **Trading Terminal** at [http://localhost:3000](http://localhost:3000) or **AI Copilot** at [http://localhost:3000/chat](http://localhost:3000/chat).
+
+> [!TIP]
+> **Per-OS Setup (Linux / macOS / Windows):** See [`docs/3-operations/platform-setup.md`](./docs/3-operations/platform-setup.md) for prerequisites, Homebrew `.dylib` overrides (`CHARTERM_ORT_LIB`, `CHARTERM_ESPEAK_LIB`, `CHARTERM_CURL_LIB`), Windows `.exe`/`.dll` + PowerShell notes, and MT5 connectivity.
 
 ### 3. Docker (Production Single-Container)
 
@@ -209,10 +212,10 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 #### Essential Commands
 
 ```bash
-bun run start:prod                     # Build SPA + Rust workspace & launch charterm_server
-bun run start:rust                     # Launch pre-built ./target/release/charterm_server
-bun dev                                # Dev server (Rsbuild + TS API routes)
-bun run build && bun run start         # Production Bun gzip-cached fallback server
+bun run start:prod                     # Build SPA + Rust workspace & launch charterm_server(.exe)
+bun run start:rust                     # Launch pre-built target/release/charterm_server(.exe)
+bun dev                                # Dev launcher (charterm_server :3001 + rsbuild dev :3000)
+bun run build && bun run start         # Build dist/client & launch Rust server (alias for start:rust)
 bun run packages:build                 # Build @auroragl/{core,smc,react,ui}
 bun run build:rust                     # cargo build --release --workspace --locked
 bun run typecheck                      # tsc --noEmit
@@ -278,7 +281,7 @@ Start with the track that matches what you need right now — or browse the full
 | **MT5, Propr, Gate & TG** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, Propr.xyz, 6 Telegram APIs |
 | **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 12 unified tools, ICT/SMC glossary |
 | **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 66 PanelUI entries, 45 REST APIs, Dual SQLite schema |
-| **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, 6 brand presets, Rust workspace, Docker/PWA, docs screenshot refresh |
+| **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Platform Setup](./docs/3-operations/platform-setup.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, Linux/macOS/Windows setup & DLL/dylib overrides, 6 brand presets, Docker/PWA, docs refresh |
 
 > [!CAUTION]
 > **Research & education only.** Charterm is a personal analytical terminal and does not provide financial advice or automated brokerage execution.

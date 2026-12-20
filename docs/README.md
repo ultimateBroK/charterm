@@ -29,7 +29,7 @@
 | :--- | :--- | :--- |
 | **1. Trader Onboarding** | Learning the 5 hubs, audio cues, MT5 Risk Guard, Gate Finance, Shadow Audit, and AI prompts | [Overview](./1-user-guide/overview.md) → [MT5, Gate & Telegram](./1-user-guide/mt5-telegram.md) → [Discipline & Shadow Audit](./1-user-guide/zen-wellness.md) → [Prompt Library](./1-user-guide/prompts.md) → [Concepts](./1-user-guide/concepts.md) |
 | **2. Engineering Deep Dive** | Extending `AuroraChart`, PanelUI (66 primitives), Rust `charterm_server`, 45 APIs, or Dual SQLite | [System Spec](./2-architecture/system-spec.md) → [12 Tools & 45 APIs](./2-architecture/tools-api.md) → [Dual SQLite Database](./2-architecture/database.md) |
-| **3. Operations & Packaging** | Running tool pipelines, brand presets, Rust runtime, Docker, and refreshing doc screenshots | [Workflows & Checks](./3-operations/workflows.md) → [Brand, Packaging & Docker](./3-operations/branding-packaging.md) |
+| **3. Operations & Packaging** | Running tool pipelines, Linux/macOS/Windows setup, brand presets, Rust runtime, Docker, and refreshing doc screenshots | [Workflows & Checks](./3-operations/workflows.md) → [Platform Setup](./3-operations/platform-setup.md) → [Brand, Packaging & Docker](./3-operations/branding-packaging.md) |
 
 ---
 
@@ -56,6 +56,7 @@ docs/
 │   └── database.md                    # Dual SQLite (rusqlite WAL), 47-col trading_signals, 13-col gate, 31-col orb_fvg_signals
 ├── 3-operations/                      # Ops & release runbooks
 │   ├── workflows.md                   # Pipelines A–O, MT5/Gate/Telegram/TTS checks, test suite, anti-patterns
+│   ├── platform-setup.md              # Linux, macOS & Windows setup, .so/.dylib/.dll overrides, shell & MT5 notes
 │   └── branding-packaging.md          # 6 brand presets, packaging CLI, Rust workspace, Docker/PWA, doc refresh
 └── trading-guide/                     # Deep Vietnamese guides & standalone HTML editions
     ├── price-action-market-structure.md (+ .html)
@@ -82,6 +83,7 @@ docs/
 
 ### 3. Operations
 - **[Workflows, Checks & Anti-Patterns](./3-operations/workflows.md)** — Pipelines `A–O` aligned to the 12 unified tools, MT5/Gate/Propr/Telegram/TTS health checks, Bun + Cargo verification suite, Top-Down format, and runtime limits.
+- **[Platform Setup (Linux, macOS & Windows)](./3-operations/platform-setup.md)** — OS prerequisites, `.exe`/`.dll`/`.dylib`/`.so` discovery, `CHARTERM_*` env overrides, PowerShell vs Git Bash commands, UTF-16 Windows paths, and MT5 Desktop notes.
 - **[Brand, Packaging & Docker](./3-operations/branding-packaging.md)** — 6 brand presets, `package-product.mts`, Logistic Signal Gate training, pure-Rust workspace binaries (`charterm_server`, `charterm_core`, `charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), Docker/PWA (`charterm-v2`), and the automated Docs Visual Refresh workflow.
 
 ### 4. Prop Firm & Trading Guides (Vietnamese · Offline HTML Available)
@@ -99,5 +101,7 @@ bun install
 cp .env.example .env.local
 bun dev
 ```
+
+OS-specific prerequisites & PowerShell commands: [Platform Setup (Linux, macOS & Windows) →](./3-operations/platform-setup.md)
 
 Root README: [README.md](../README.md) · First Guide: [User Guide Overview →](./1-user-guide/overview.md)
