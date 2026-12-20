@@ -144,21 +144,40 @@ pub fn normalize_tts_lang(raw: Option<&str>) -> &'static str {
     }
 }
 
+pub fn resolve_tts_binary(root_dir: &Path) -> PathBuf {
+    if let Some(explicit) = std::env::var_os("CHARTERM_TTS_BIN")
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+    {
+        return explicit;
+    }
+    let bin_name = if cfg!(windows) {
+        "charterm_tts.exe"
+    } else {
+        "charterm_tts"
+    };
+    for cand in [
+        root_dir.join("target").join("release").join(bin_name),
+        root_dir.join("target").join("debug").join(bin_name),
+    ] {
+        if cand.is_file() {
+            return cand;
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let sibling = dir.join(bin_name);
+            if sibling.is_file() {
+                return sibling;
+            }
+        }
+    }
+    PathBuf::from(bin_name)
+}
+
 impl TtsManager {
     pub fn discover(root_dir: &Path) -> Self {
-        let bin_path = std::env::var_os("CHARTERM_TTS_BIN")
-            .map(PathBuf::from)
-            .filter(|p| p.exists())
-            .or_else(|| {
-                let candidate = root_dir.join("target/release/charterm_tts");
-                candidate.exists().then_some(candidate)
-            })
-            .or_else(|| {
-                let candidate = root_dir.join("target/debug/charterm_tts");
-                candidate.exists().then_some(candidate)
-            })
-            .unwrap_or_else(|| PathBuf::from("charterm_tts"));
-
+        let bin_path = resolve_tts_binary(root_dir);
         Self {
             bin_path,
             next_id: AtomicU64::new(1),
@@ -441,5 +460,31 @@ impl TtsManager {
                 resp.error.unwrap_or_else(|| "warm failed".to_string()),
             ))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_tts_binary_uses_platform_exe_name_and_prefers_release() {
+        let bin_name = if cfg!(windows) {
+            "charterm_tts.exe"
+        } else {
+            "charterm_tts"
+        };
+        let tmp = std::env::temp_dir().join(format!("charterm-tts-resolve-{}", std::process::id()));
+        let rel = tmp.join("target").join("release").join(bin_name);
+        let dbg = tmp.join("target").join("debug").join(bin_name);
+        std::fs::create_dir_all(dbg.parent().unwrap()).unwrap();
+        std::fs::write(&dbg, b"").unwrap();
+        assert_eq!(resolve_tts_binary(&tmp), dbg);
+
+        std::fs::create_dir_all(rel.parent().unwrap()).unwrap();
+        std::fs::write(&rel, b"").unwrap();
+        assert_eq!(resolve_tts_binary(&tmp), rel);
+
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
