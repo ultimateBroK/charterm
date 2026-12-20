@@ -156,6 +156,7 @@ export function TerminalCanvas({
   const [dockInnerScrollDisabled, setDockInnerScrollDisabled] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
+  const [isDrawingSideDrawerOpen, setIsDrawingSideDrawerOpen] = useState(false);
   const [chartHeaderInsetPx, setChartHeaderInsetPx] = useState(44);
   const [isCompactMobileChart, setIsCompactMobileChart] = useState(false);
   useEffect(() => {
@@ -1278,6 +1279,7 @@ export function TerminalCanvas({
                       hideFloatingDrawingTriggers={true}
                       drawingToolbarOpen={chartDrawingToolbarOpen}
                       onDrawingToolbarOpenChange={handleChartDrawingToolbarOpenChange}
+                      onDrawingSideDrawerOpenChange={setIsDrawingSideDrawerOpen}
                       activeDrawingTool={chartActiveDrawingTool}
                       onActiveDrawingToolChange={setChartActiveDrawingTool}
                       onDrawingCountChange={setChartDrawingCount}
@@ -1340,6 +1342,7 @@ export function TerminalCanvas({
                       onParamsChange={handleIndicatorParamsChange}
                       collapsed={indicatorLegendCollapsed}
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
+                      obstructed={isDrawingSideDrawerOpen}
                       className={cn(
                         "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                         chartDrawingToolbarOpen && "sm:left-[50px] sm:max-w-[calc(100%-8.5rem)]",

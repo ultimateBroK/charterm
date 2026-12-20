@@ -88,6 +88,8 @@ export interface ChartIndicatorLegendProps {
   onParamsChange: (next: IndicatorParams) => void;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  /** True when a left-rail drawing flyout/object tree/palette occupies the top-left overlay zone on desktop. */
+  obstructed?: boolean;
   onOpenFullSettings?: () => void;
   extraBelowSlot?: React.ReactNode;
   className?: string;
@@ -198,6 +200,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   onParamsChange,
   collapsed,
   onCollapsedChange,
+  obstructed = false,
   onOpenFullSettings,
   extraBelowSlot,
   className,
@@ -483,7 +486,10 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     >
       <div
         data-testid="indicator-legend-stack"
-        className="flex flex-col items-start gap-1 max-w-full"
+        className={cn(
+          "flex flex-col items-start gap-1 max-w-full transition-[opacity,visibility] duration-150 motion-reduce:transition-none",
+          obstructed && !hasElevatedOverlay && "sm:opacity-0 sm:invisible",
+        )}
       >
       {isCompactMobile ? (
         <>

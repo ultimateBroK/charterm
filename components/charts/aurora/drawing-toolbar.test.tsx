@@ -521,6 +521,15 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     );
     expect(canvasSrc).toContain('sm:left-[50px]');
     expect(canvasSrc).not.toContain('sm:left-[284px]');
+    expect(canvasSrc).toContain("onDrawingSideDrawerOpenChange={setIsDrawingSideDrawerOpen}");
+    expect(canvasSrc).toContain("obstructed={isDrawingSideDrawerOpen}");
+
+    const toolbarSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      "utf8",
+    );
+    expect(toolbarSrc).toContain('closest<HTMLElement>(\'[data-slot="terminal-chart-scene"]\')');
+    expect(toolbarSrc).toContain("createPortal(floatingOverlays, portalTarget)");
   });
 
   it("stretches header and mobile bottom rail across full chart width including price scale with crisp frosted shell", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { memo, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlignHorizontalSpaceAroundIcon,
@@ -448,6 +449,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   const [isDesktop, setIsDesktop] = useState(true);
   const [editingLabel, setEditingLabel] = useState(false);
   const [labelDraft, setLabelDraft] = useState("");
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [openFlyoutGroup, setOpenFlyoutGroup] = useState<DrawingToolGroupId | null>(defaultOpenGroup);
   const [flyoutTop, setFlyoutTop] = useState<number>(8);
   const [groupToolSelection, setGroupToolSelection] = useState<
@@ -556,6 +558,12 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [openFlyoutGroup]);
+
+  useEffect(() => {
+    setPortalTarget(
+      dockRef.current?.closest<HTMLElement>('[data-slot="terminal-chart-scene"]') ?? null,
+    );
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -747,6 +755,12 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   useEffect(() => {
     onSideDrawerOpenChange?.(sideDrawerOpen);
   }, [sideDrawerOpen, onSideDrawerOpenChange]);
+
+  useEffect(() => {
+    return () => {
+      onSideDrawerOpenChange?.(false);
+    };
+  }, [onSideDrawerOpenChange]);
 
   const renderToolbarItems = (vertical: boolean) => (
     <>
@@ -1029,178 +1043,8 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     </>
   );
 
-  return (
+  const floatingOverlays = (
     <>
-      {/* Live region outside toolbar for screen reader status updates */}
-      <p role="status" className="sr-only" aria-live="polite">
-        {statusMessage}
-      </p>
-
-      {/* Desktop Floating Left Drawing Rail (overlay so chart canvas never resizes or jitters) */}
-      <aside
-        ref={dockRef}
-        data-slot="aurora-drawing-dock"
-        aria-hidden={!isOpen || undefined}
-        className="pointer-events-none hidden sm:flex sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-[var(--aurora-time-scale-height,26px)] sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
-      >
-        <AnimatePresence initial={false}>
-          {isOpen && (
-            <motion.div
-              key="aurora-drawing-rail-desktop"
-              data-testid="drawing-left-rail"
-              onPointerDown={(e) => e.stopPropagation()}
-              initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
-              transition={slideTransition}
-              className={cn(
-                "pointer-events-auto relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl py-1.5",
-                FROSTED_COCKPIT_ISLAND,
-              )}
-            >
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-              />
-              <Toolbar
-                variant="inline"
-                size="sm"
-                orientation="vertical"
-                aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
-                className="relative z-10 min-h-full items-center gap-0.5 py-0.5 [--toolbar-item:1.75rem] [--toolbar-icon:0.9375rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.1875rem]"
-              >
-                {renderToolbarItems(true)}
-              </Toolbar>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </aside>
-
-      {/* Standalone fallback trigger rail docked cleanly on middle-left edge */}
-      {!hideFloatingTriggers && (
-        <div
-          data-slot="aurora-drawing-triggers"
-          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 z-[12]"
-        >
-          <AnimatePresence initial={false}>
-            {!isOpen && (
-              <motion.div
-                key="aurora-drawing-triggers-inner"
-                initial={prefersReducedMotion ? false : { opacity: 0, x: -16, scale: 0.94 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16, scale: 0.94 }}
-                transition={slideTransition}
-                className="pointer-events-auto"
-              >
-                <Toolbar
-                  variant="floating"
-                  size="sm"
-                  orientation="vertical"
-                  aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
-                  className={cn(
-                    "rounded-2xl [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]",
-                    FROSTED_COCKPIT_ISLAND,
-                  )}
-                >
-                  <Toolbar.Button
-                    label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
-                    onClick={() => onSelectTool(activeTool === "measure" ? "cursor" : "measure")}
-                    aria-pressed={activeTool === "measure"}
-                    className={cn(
-                      activeTool === "measure" && "bg-info/15 text-info",
-                    )}
-                  >
-                    <RulerIcon aria-hidden="true" />
-                    <span className="sr-only">{isVi ? "Đo" : "Measure"}</span>
-                  </Toolbar.Button>
-
-                  <Toolbar.Button
-                    label={isVi ? "Công cụ vẽ biểu đồ (Alt+D)" : "Chart drawing tools (Alt+D)"}
-                    onClick={onToggleOpen}
-                    aria-pressed={isOpen}
-                    className={cn(
-                      "relative",
-                      activeTool !== "cursor" && "bg-primary/15 text-primary",
-                    )}
-                  >
-                    <PenToolIcon aria-hidden="true" />
-                    <span className="sr-only">{isVi ? "Vẽ" : "Draw"}</span>
-                    {drawingCount > 0 && (
-                      <Badge
-                        variant="default"
-                        size="sm"
-                        className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-[9px] font-mono"
-                      >
-                        {drawingCount}
-                      </Badge>
-                    )}
-                  </Toolbar.Button>
-                </Toolbar>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
-      {/* Flush Left-Edge Pull-Tab Handle when hosted toolbar is hidden (desktop sm+; mobile uses header overflow menu) */}
-      {hideFloatingTriggers && (
-        <div
-          data-slot="aurora-drawing-edge-toggle"
-          className="pointer-events-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
-        >
-          <AnimatePresence initial={false}>
-            {!isOpen && (
-              <motion.div
-                key="aurora-drawing-edge-tab"
-                initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
-                transition={slideTransition}
-                className="pointer-events-auto"
-              >
-                <button
-                  type="button"
-                  data-testid="drawing-edge-open-btn"
-                  data-chart-theme={isDark ? "dark" : "light"}
-                  onClick={onToggleOpen}
-                  aria-expanded={isOpen}
-                  aria-label={isVi ? "Hiện thanh công cụ vẽ ở cạnh trái (Alt+D)" : "Show left-edge drawing toolbar (Alt+D)"}
-                  title={isVi ? "Hiện công cụ vẽ (Alt+D)" : "Show drawing tools (Alt+D)"}
-                  className={cn(
-                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-1 rounded-r-2xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-white/[0.08] w-7 hover:w-8 pl-0.5 py-2.5 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
-                    FROSTED_COCKPIT_ISLAND,
-                    activeTool !== "cursor" && "text-primary border-primary/40",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                    style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-                  />
-                  <PenToolIcon
-                    className={cn(
-                      "relative z-10 size-3 shrink-0 transition-transform duration-150 group-hover/edge:scale-110",
-                      activeTool !== "cursor" && "text-primary",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <ChevronRightIcon
-                    className="relative z-10 size-3.5 shrink-0 transition-transform duration-150 group-hover/edge:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                  {drawingCount > 0 && (
-                    <span className="relative z-10 font-mono text-[8.5px] font-semibold leading-none tabular-nums text-foreground/80">
-                      {drawingCount}
-                    </span>
-                  )}
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
       {/* Grouped Drawing Tools Flyout Menu (TradingView-style animated sectioned drawer) */}
       <AnimatePresence initial={false}>
         {isOpen && activeFlyoutGroup && (
@@ -1773,6 +1617,182 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
           onClose={() => setPropertiesOpen(false)}
         />
       )}
+    </>
+  );
+
+  return (
+    <>
+      {/* Live region outside toolbar for screen reader status updates */}
+      <p role="status" className="sr-only" aria-live="polite">
+        {statusMessage}
+      </p>
+
+      {/* Desktop Floating Left Drawing Rail (overlay so chart canvas never resizes or jitters) */}
+      <aside
+        ref={dockRef}
+        data-slot="aurora-drawing-dock"
+        aria-hidden={!isOpen || undefined}
+        className="pointer-events-none hidden sm:flex sm:absolute sm:top-[var(--desk-chart-top-inset,0px)] sm:bottom-[var(--aurora-time-scale-height,26px)] sm:left-0 sm:z-[14] sm:w-[46px] sm:p-1 flex-col"
+      >
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              key="aurora-drawing-rail-desktop"
+              data-testid="drawing-left-rail"
+              onPointerDown={(e) => e.stopPropagation()}
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
+              transition={slideTransition}
+              className={cn(
+                "pointer-events-auto relative z-10 flex h-full w-[38px] flex-col items-center overflow-y-auto overflow-x-hidden scrollbar-none rounded-2xl py-1.5",
+                FROSTED_COCKPIT_ISLAND,
+              )}
+            >
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+              />
+              <Toolbar
+                variant="inline"
+                size="sm"
+                orientation="vertical"
+                aria-label={isVi ? "Thanh công cụ vẽ biểu đồ" : "Chart drawing toolbar"}
+                className="relative z-10 min-h-full items-center gap-0.5 py-0.5 [--toolbar-item:1.75rem] [--toolbar-icon:0.9375rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.1875rem]"
+              >
+                {renderToolbarItems(true)}
+              </Toolbar>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </aside>
+
+      {/* Standalone fallback trigger rail docked cleanly on middle-left edge */}
+      {!hideFloatingTriggers && (
+        <div
+          data-slot="aurora-drawing-triggers"
+          className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 z-[12]"
+        >
+          <AnimatePresence initial={false}>
+            {!isOpen && (
+              <motion.div
+                key="aurora-drawing-triggers-inner"
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -16, scale: 0.94 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16, scale: 0.94 }}
+                transition={slideTransition}
+                className="pointer-events-auto"
+              >
+                <Toolbar
+                  variant="floating"
+                  size="sm"
+                  orientation="vertical"
+                  aria-label={isVi ? "Mở công cụ vẽ" : "Drawing triggers"}
+                  className={cn(
+                    "rounded-2xl [--toolbar-item:1.875rem] [--toolbar-icon:1rem] [--toolbar-radius:0.625rem] [--toolbar-pad:0.25rem]",
+                    FROSTED_COCKPIT_ISLAND,
+                  )}
+                >
+                  <Toolbar.Button
+                    label={isVi ? "Thước đo giá và nến (Shift+Kéo)" : "Measure price & bars (Shift+Drag)"}
+                    onClick={() => onSelectTool(activeTool === "measure" ? "cursor" : "measure")}
+                    aria-pressed={activeTool === "measure"}
+                    className={cn(
+                      activeTool === "measure" && "bg-info/15 text-info",
+                    )}
+                  >
+                    <RulerIcon aria-hidden="true" />
+                    <span className="sr-only">{isVi ? "Đo" : "Measure"}</span>
+                  </Toolbar.Button>
+
+                  <Toolbar.Button
+                    label={isVi ? "Công cụ vẽ biểu đồ (Alt+D)" : "Chart drawing tools (Alt+D)"}
+                    onClick={onToggleOpen}
+                    aria-pressed={isOpen}
+                    className={cn(
+                      "relative",
+                      activeTool !== "cursor" && "bg-primary/15 text-primary",
+                    )}
+                  >
+                    <PenToolIcon aria-hidden="true" />
+                    <span className="sr-only">{isVi ? "Vẽ" : "Draw"}</span>
+                    {drawingCount > 0 && (
+                      <Badge
+                        variant="default"
+                        size="sm"
+                        className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-[9px] font-mono"
+                      >
+                        {drawingCount}
+                      </Badge>
+                    )}
+                  </Toolbar.Button>
+                </Toolbar>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* Flush Left-Edge Pull-Tab Handle when hosted toolbar is hidden (desktop sm+; mobile uses header overflow menu) */}
+      {hideFloatingTriggers && (
+        <div
+          data-slot="aurora-drawing-edge-toggle"
+          className="pointer-events-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
+        >
+          <AnimatePresence initial={false}>
+            {!isOpen && (
+              <motion.div
+                key="aurora-drawing-edge-tab"
+                initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 }}
+                transition={slideTransition}
+                className="pointer-events-auto"
+              >
+                <button
+                  type="button"
+                  data-testid="drawing-edge-open-btn"
+                  data-chart-theme={isDark ? "dark" : "light"}
+                  onClick={onToggleOpen}
+                  aria-expanded={isOpen}
+                  aria-label={isVi ? "Hiện thanh công cụ vẽ ở cạnh trái (Alt+D)" : "Show left-edge drawing toolbar (Alt+D)"}
+                  title={isVi ? "Hiện công cụ vẽ (Alt+D)" : "Show drawing tools (Alt+D)"}
+                  className={cn(
+                    "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-1 rounded-r-2xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-white/[0.08] w-7 hover:w-8 pl-0.5 py-2.5 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
+                    FROSTED_COCKPIT_ISLAND,
+                    activeTool !== "cursor" && "text-primary border-primary/40",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                    style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+                  />
+                  <PenToolIcon
+                    className={cn(
+                      "relative z-10 size-3 shrink-0 transition-transform duration-150 group-hover/edge:scale-110",
+                      activeTool !== "cursor" && "text-primary",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <ChevronRightIcon
+                    className="relative z-10 size-3.5 shrink-0 transition-transform duration-150 group-hover/edge:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                  {drawingCount > 0 && (
+                    <span className="relative z-10 font-mono text-[8.5px] font-semibold leading-none tabular-nums text-foreground/80">
+                      {drawingCount}
+                    </span>
+                  )}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {portalTarget ? createPortal(floatingOverlays, portalTarget) : floatingOverlays}
 
       {/* Mobile Compact Full-Width Scrollable Bottom Rail (stretches across chart & price scale above timeline) */}
       {!isDesktop && (

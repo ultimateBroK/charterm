@@ -162,4 +162,26 @@ describe("ChartIndicatorLegend", () => {
     expect(withSlotHtml).not.toContain('data-testid="indicator-legend-add-btn"');
     expect(withSlotHtml).not.toContain("Indicators");
   });
+
+  it("hides the desktop legend stack while obstructed by an open drawing side drawer", () => {
+    const html = renderToString(
+      <I18nProvider locale="vi">
+        <ChartIndicatorLegend
+          indicators={{ ...DEFAULT_INDICATORS, pp: true }}
+          onIndicatorsChange={() => {}}
+          muted={{}}
+          onMutedChange={() => {}}
+          params={DEFAULT_INDICATOR_PARAMS}
+          onParamsChange={() => {}}
+          collapsed={false}
+          onCollapsedChange={() => {}}
+          obstructed={true}
+        />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain('data-testid="indicator-legend-stack"');
+    expect(html).toContain("sm:opacity-0");
+    expect(html).toContain("sm:invisible");
+  });
 });
