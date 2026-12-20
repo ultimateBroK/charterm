@@ -118,7 +118,7 @@ CREATE INDEX IF NOT EXISTS idx_candles_range
   - `charterm:threads:*` — `@assistant-ui/react` threads scoped per `X-Client-ID`
   - `desk:trade-journal:trades` — Persisted trade journal records
 - **Client UI Preference Keys (`localStorage`)**:
-  - `desk:analyze:indicators:v27-curated` — Curated active indicator visibility (9 UI keys across 14 `IndicatorKey` entries)
+  - `desk:analyze:indicators:v27-curated` — Curated active indicator visibility (10 UI keys across 15 `IndicatorKey` entries)
   - Chart appearance & drawing prefs — `textScale` (`compact | standard | large`), `seriesStyle` (13 styles incl. `heikin_ashi`), `magnet`, `stay-in-mode`, and `hide-all` drawing toggles
 
 ---

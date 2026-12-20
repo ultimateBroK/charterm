@@ -18,7 +18,7 @@
 
 | Hub | Route | Sub-Views | What Lives Inside |
 | :--- | :--- | :--- | :--- |
-| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, 24px OHLC telemetry bar, borderless scale insets, corner scale menu), **7 indicator presets** (`9` curated active keys incl. `trend_signals` and `xau_wave`, **`Alt+V`** quick hide-all), floating pill dock (**19 drawing tools** across 6 groups + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth transition glide, Positions / History / News), chart vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist sidebar. |
+| **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, 24px OHLC telemetry bar, borderless scale insets, corner scale menu), **7 indicator presets** (`10` curated active keys incl. `trend_signals`, `xau_wave` and `asian_sweep`, **`Alt+V`** quick hide-all), floating pill dock (**19 drawing tools** across 6 groups + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth transition glide, Positions / History / News), chart vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist sidebar. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | PanelUI-standardized hub on **local `UTC+7`**: live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, Economic Calendar (**Biquote** default, `fxempire` fallback, stale cache fallback), responsive mobile briefing sheet, and Pearson Log-Returns Correlation observatory (2–6 symbols). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=gate`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | Compact 2×2 sticky mobile `AccountSpine`, MT5 Live + **Propr.xyz** Live & ULID Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`, auto-save settings) + 2×2 `PulseBand` + 20W `HeatmapChart` / `DayGrid` calendar + symmetric signed radar, **Gate.io Finance** (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and modularized **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + mobile card ledger + unclipped M30 inspection). |
 | **AI Copilot** | `/chat` | `/chat`<br>`/chat/$threadId` | Full-screen or drawer (`@assistant-ui/react`), Solo or Swarm committee mode, DeepSeek (`deepseek-flash`, thinking ON) / Google AI Studio (`gemini-4-hydrogen`), unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and `trade_memory`. |
@@ -58,7 +58,7 @@
 
 ### 2.3 All 7 Indicator Presets & Trend Signals Pro (`lib/desk/indicator-profiles.ts`)
 
-`IndicatorKey` defines **14 keys** stored under `IND_PREF_KEY = "desk:analyze:indicators:v27-curated"`. The Chart Settings & Legend UI exposes **9 curated active keys** (`htf`, `ob`, `kz`, `pp`, `ema`, `mtf_dash`, `breaks`, **`trend_signals`** and **`xau_wave`**), while 5 deprecated keys (`sr`, `structure`, `liq`, `orb_fvg`, `vwap`) are hidden from the UI and forced off on sanitize. Press **`Alt+V`** to quickly toggle hide-all indicators (`breaks` stays independent on `ChartMarketStatusBadge`).
+`IndicatorKey` defines **15 keys** stored under `IND_PREF_KEY = "desk:analyze:indicators:v27-curated"`. The Chart Settings & Legend UI exposes **10 curated active keys** (`htf`, `ob`, `kz`, `pp`, `ema`, `mtf_dash`, `breaks`, **`trend_signals`**, **`xau_wave`** and **`asian_sweep`**), while 5 deprecated keys (`sr`, `structure`, `liq`, `orb_fvg`, `vwap`) are hidden from the UI and forced off on sanitize. Press **`Alt+V`** to quickly toggle hide-all indicators (`breaks` stays independent on `ChartMarketStatusBadge`).
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
@@ -69,6 +69,19 @@
 | `xau_session_edge` | Chuyên Vàng (XAUUSD) / Gold Session & Flip | Research-backed Gold combo: ATR S/R Flip + HTF (`PDH/PDL`) + Liquidity Sweeps + Asia `Q25-/Q75+` Killzones |
 | `orb_fvg` | NY ORB(30m) + FVG Orderflow | Pure NY Opening Range (30m) + Fair Value Gap without S/R clutter |
 | `clean` | Nến Trơn / Clean Chart | Raw candlesticks only (all overlays off) |
+
+#### XAUUSD Asian Range Sweep
+
+Enable **Chart Settings → Indicators → Signal Engine → XAUUSD Asian Range Sweep**. It starts off and runs independently of Session Wave. Use XAUUSD M5 or M1. M1 uses complete five-minute groups. M15 lacks the close sequence and volume needed to confirm this setup.
+
+The [BacktestLab Pro London sweep strategy](https://backtestlabpro.com/articles/asian-session-range-breakout-gold) trades failed breaks of the Asian range. The indicator uses fixed UTC times throughout the year.
+
+- Load continuous bars from 00:00 UTC. The shaded box locks at 07:00 UTC. AH and AL mark the highest and lowest wicks, and EQ marks their midpoint.
+- From 07:30 through 09:00 UTC, a wick above AH followed by an M5 close back inside gives a potential SELL. A sweep below AL gives a potential BUY. The first return must occur within three bars counting the sweep itself. The final eligible bar opens at 08:55 UTC.
+- RVOL must exceed 1.4 by default. It divides the confirming volume by the mean of the preceding 20 complete M5 volumes. Missing or zero volume blocks confirmation. Check availability on the selected feed.
+- A gray dot labels the first otherwise valid return each day rejected for missing or low volume. AH marks the upper boundary and AL the lower boundary. This diagnostic never triggers a trade plan or an alert. A later sweep can still qualify. Turn off **Mark sweeps blocked by volume** to hide these dots.
+- The first valid confirmation per weekday gets an arrow and a reference entry at the close. Two-sided sweeps and entries that have already reached EQ are skipped. SL sits two pips beyond the furthest sweep wick. TP1 is EQ and TP2 is the opposite boundary. The two-hour line span is a display setting only.
+- In the legend settings, choose $0.10 (default) or $0.01 per pip and a 1.5–2.5 pip buffer. The $8–18 range and 5–25 pip depth filters are optional and off by default. RVOL threshold, box, plan and live alerts are configurable. Replay is silent. No orders are sent.
 
 #### XAUUSD Session Wave (experimental)
 

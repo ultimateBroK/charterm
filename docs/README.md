@@ -70,7 +70,7 @@ docs/
 ## Complete Guide Index
 
 ### 1. User Guide
-- **[Overview](./1-user-guide/overview.md)** — Tour of the hubs, `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, **19 drawing tools**), **7 indicator presets** (`9` curated active keys incl. `trend_signals` and `xau_wave`, **`Alt+V`**), global `textScale`, Vela Bar Replay, **7 Trading sound packs**, and Kokoro/Piper neural voice callouts (`charterm_tts`).
+- **[Overview](./1-user-guide/overview.md)** — Tour of the hubs, `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, **19 drawing tools**), **7 indicator presets** (`10` curated active keys incl. `trend_signals`, `xau_wave` and `asian_sweep`, **`Alt+V`**), global `textScale`, Vela Bar Replay, **7 Trading sound packs**, and Kokoro/Piper neural voice callouts (`charterm_tts`).
 - **[MT5 Native MCP, Gate Finance & Telegram](./1-user-guide/mt5-telegram.md)** — Multi-port MT5 MCP discovery (`22345–22350`), `/api/mt5/events` live SSE stream, `/api/mt5/strategy-fingerprint`, **Gate.io Finance Dashboard (`/portfolio?tab=gate`)**, **Propr.xyz** live gateway, Prop Firm Reset Guard with 230° `ChallengeMeters`, and **6 Telegram endpoints**.
 - **[Discipline, `MtfHud` & Shadow Audit](./1-user-guide/zen-wellness.md)** — 10-TF `MtfHud`, 9-point A+ criteria (`>= 7/9` Grade A, `>= 8/9` engine gate), Shadow Audit 6 behavioral biases, Counterfactual Equity Delta, and calm desk audio cues.
 - **[Prompt Library (12 AI Tools)](./1-user-guide/prompts.md)** — 4-part prompt formula and scenario-grouped copy-paste prompts covering all 12 unified AI Copilot tools.
