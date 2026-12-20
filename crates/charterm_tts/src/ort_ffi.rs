@@ -7,14 +7,104 @@ use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use std::sync::Arc;
 
-const RTLD_LAZY: c_int = 0x00001;
-const RTLD_LOCAL: c_int = 0x00000;
+#[cfg(unix)]
+mod dynlib {
+    use std::ffi::{CStr, CString};
+    use std::os::raw::{c_char, c_int, c_void};
 
-extern "C" {
-    fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
-    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-    fn dlclose(handle: *mut c_void) -> c_int;
-    fn dlerror() -> *const c_char;
+    const RTLD_LAZY: c_int = 0x00001;
+    const RTLD_LOCAL: c_int = 0x00000;
+
+    #[cfg(target_os = "linux")]
+    #[link(name = "dl")]
+    extern "C" {}
+
+    extern "C" {
+        fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        fn dlclose(handle: *mut c_void) -> c_int;
+        fn dlerror() -> *const c_char;
+    }
+
+    pub fn open(name: &str) -> Result<*mut c_void, String> {
+        let c_path = CString::new(name).map_err(|_| "Invalid library path".to_string())?;
+        let h = unsafe { dlopen(c_path.as_ptr(), RTLD_LAZY | RTLD_LOCAL) };
+        if h.is_null() {
+            let err = unsafe {
+                let p = dlerror();
+                if p.is_null() {
+                    String::new()
+                } else {
+                    CStr::from_ptr(p).to_string_lossy().into_owned()
+                }
+            };
+            return Err(err);
+        }
+        Ok(h)
+    }
+
+    pub unsafe fn sym(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
+        let cname = CString::new(name).map_err(|e| e.to_string())?;
+        let p = dlsym(handle, cname.as_ptr());
+        if p.is_null() {
+            Err(format!("{name} symbol missing"))
+        } else {
+            Ok(p)
+        }
+    }
+
+    pub unsafe fn close(handle: *mut c_void) {
+        if !handle.is_null() {
+            dlclose(handle);
+        }
+    }
+}
+
+#[cfg(windows)]
+mod dynlib {
+    use std::ffi::{CString, OsStr};
+    use std::os::raw::{c_char, c_void};
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
+        fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
+        fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
+        fn GetLastError() -> u32;
+    }
+
+    pub fn open(name: &str) -> Result<*mut c_void, String> {
+        if name.contains('\0') {
+            return Err("Invalid library path containing NUL byte".to_string());
+        }
+        let wide: Vec<u16> = OsStr::new(name)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let h = unsafe { LoadLibraryW(wide.as_ptr()) };
+        if h.is_null() {
+            let code = unsafe { GetLastError() };
+            return Err(format!("LoadLibraryW({name}) failed (Win32 error {code})"));
+        }
+        Ok(h)
+    }
+
+    pub unsafe fn sym(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
+        let cname = CString::new(name).map_err(|e| e.to_string())?;
+        let p = GetProcAddress(handle, cname.as_ptr());
+        if p.is_null() {
+            Err(format!("{name} symbol missing"))
+        } else {
+            Ok(p)
+        }
+    }
+
+    pub unsafe fn close(handle: *mut c_void) {
+        if !handle.is_null() {
+            FreeLibrary(handle);
+        }
+    }
 }
 
 pub enum OrtEnv {}
@@ -76,9 +166,14 @@ const ORT_MEM_TYPE_DEFAULT: c_int = 0;
 type FnGetErrorMessage = unsafe extern "system" fn(status: *const OrtStatus) -> *const c_char;
 type FnCreateEnv =
     unsafe extern "system" fn(level: c_int, logid: *const c_char, out: *mut *mut OrtEnv) -> OrtStatusPtr;
+#[cfg(windows)]
+type OrtChar = u16;
+#[cfg(not(windows))]
+type OrtChar = c_char;
+
 type FnCreateSession = unsafe extern "system" fn(
     env: *const OrtEnv,
-    model_path: *const c_char,
+    model_path: *const OrtChar,
     options: *const OrtSessionOptions,
     out: *mut *mut OrtSession,
 ) -> OrtStatusPtr;
@@ -175,7 +270,7 @@ impl Drop for DlHandle {
     fn drop(&mut self) {
         if !self.0.is_null() {
             unsafe {
-                dlclose(self.0);
+                dynlib::close(self.0);
             }
         }
     }
@@ -255,21 +350,58 @@ fn find_ort_library_candidates(_cwd: &Path) -> Vec<String> {
         }
     }
 
-    for name in [
-        "/usr/local/lib/libonnxruntime.so",
-        "/usr/lib/libonnxruntime.so",
-        "/usr/lib/x86_64-linux-gnu/libonnxruntime.so",
-        "libonnxruntime.so",
-        "libonnxruntime.so.1",
-    ] {
-        out.push(name.to_string());
+    #[cfg(windows)]
+    {
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                let sibling = dir.join("onnxruntime.dll");
+                if sibling.is_file() {
+                    out.push(sibling.to_string_lossy().into_owned());
+                }
+            }
+        }
+        out.push("onnxruntime.dll".to_string());
+        if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+            let py_root = Path::new(&local_app).join("Programs").join("Python");
+            if let Ok(entries) = std::fs::read_dir(py_root) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if name.starts_with("Python") {
+                        let dll = entry
+                            .path()
+                            .join("Lib")
+                            .join("site-packages")
+                            .join("onnxruntime")
+                            .join("capi")
+                            .join("onnxruntime.dll");
+                        if dll.is_file() {
+                            out.push(dll.to_string_lossy().into_owned());
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    collect_ort_in_python_lib(Path::new("/usr/local/lib"), &mut out);
-    collect_ort_in_python_lib(Path::new("/usr/lib"), &mut out);
+    #[cfg(not(windows))]
+    {
+        for name in [
+            "/usr/local/lib/libonnxruntime.so",
+            "/usr/lib/libonnxruntime.so",
+            "/usr/lib/x86_64-linux-gnu/libonnxruntime.so",
+            "libonnxruntime.so",
+            "libonnxruntime.so.1",
+        ] {
+            out.push(name.to_string());
+        }
+
+        collect_ort_in_python_lib(Path::new("/usr/local/lib"), &mut out);
+        collect_ort_in_python_lib(Path::new("/usr/lib"), &mut out);
+    }
     out
 }
 
+#[cfg(not(windows))]
 fn collect_ort_in_python_lib(base: &Path, out: &mut Vec<String>) {
     if let Ok(entries) = std::fs::read_dir(base) {
         for entry in entries.flatten() {
@@ -282,6 +414,7 @@ fn collect_ort_in_python_lib(base: &Path, out: &mut Vec<String>) {
     }
 }
 
+#[cfg(not(windows))]
 fn push_capi_so(capi: &Path, out: &mut Vec<String>) {
     if let Ok(entries) = std::fs::read_dir(capi) {
         let mut matches: Vec<PathBuf> = entries
@@ -306,35 +439,25 @@ impl OrtRuntime {
         let mut handle: *mut c_void = null_mut();
         let mut last_err = String::new();
         for candidate in find_ort_library_candidates(cwd) {
-            let Ok(c_path) = CString::new(candidate.as_str()) else {
-                continue;
-            };
-            unsafe {
-                let h = dlopen(c_path.as_ptr(), RTLD_LAZY | RTLD_LOCAL);
-                if !h.is_null() {
+            match dynlib::open(&candidate) {
+                Ok(h) => {
                     handle = h;
                     break;
                 }
-                let err = dlerror();
-                if !err.is_null() {
-                    last_err = CStr::from_ptr(err).to_string_lossy().into_owned();
-                }
+                Err(e) => last_err = e,
             }
         }
         if handle.is_null() {
             return Err(format!(
-                "libonnxruntime.so not found (set CHARTERM_ORT_LIB): {last_err}"
+                "onnxruntime library not found (set CHARTERM_ORT_LIB): {last_err}"
             ));
         }
 
         let lib_guard = DlHandle(handle);
 
-        let sym_name = CString::new("OrtGetApiBase").map_err(|e| e.to_string())?;
         let get_base: unsafe extern "system" fn() -> *const OrtApiBase = unsafe {
-            let sym = dlsym(lib_guard.0, sym_name.as_ptr());
-            if sym.is_null() {
-                return Err("OrtGetApiBase symbol missing in libonnxruntime.so".to_string());
-            }
+            let sym = dynlib::sym(lib_guard.0, "OrtGetApiBase")
+                .map_err(|_| "OrtGetApiBase symbol missing in onnxruntime library".to_string())?;
             std::mem::transmute(sym)
         };
 
@@ -382,10 +505,22 @@ impl OrtRuntime {
     }
 
     pub fn load_session(&self, model_path: &Path, intra_threads: usize) -> Result<OrtSessionHandle, String> {
-        let path_str = model_path
-            .to_str()
-            .ok_or_else(|| format!("Non-UTF8 model path: {}", model_path.display()))?;
-        let c_model = CString::new(path_str).map_err(|e| e.to_string())?;
+        #[cfg(windows)]
+        let model_buf: Vec<u16> = {
+            use std::os::windows::ffi::OsStrExt;
+            model_path
+                .as_os_str()
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
+        };
+        #[cfg(not(windows))]
+        let model_buf = {
+            let path_str = model_path
+                .to_str()
+                .ok_or_else(|| format!("Non-UTF8 model path: {}", model_path.display()))?;
+            CString::new(path_str).map_err(|e| e.to_string())?
+        };
         let mut opts: *mut OrtSessionOptions = null_mut();
         let mut session: *mut OrtSession = null_mut();
         let api = self.inner.api;
@@ -400,7 +535,7 @@ impl OrtRuntime {
                 let set_inter: FnSetIntOption = api.slot(SLOT_SET_INTER_OP_THREADS);
                 api.check(set_inter(opts, 1))?;
                 let create_sess: FnCreateSession = api.slot(SLOT_CREATE_SESSION);
-                api.check(create_sess(self.inner.env, c_model.as_ptr(), opts, &mut session))?;
+                api.check(create_sess(self.inner.env, model_buf.as_ptr(), opts, &mut session))?;
                 Ok(())
             })();
             let rel_opts: FnReleasePtr<OrtSessionOptions> = api.slot(SLOT_RELEASE_SESSION_OPTIONS);
@@ -543,6 +678,12 @@ mod tests {
     #[test]
     fn collects_ort_candidates_without_panic() {
         let candidates = find_ort_library_candidates(Path::new("."));
-        assert!(candidates.iter().any(|c| c.contains("libonnxruntime.so")));
+        if cfg!(windows) {
+            assert!(candidates.iter().any(|c| c.eq_ignore_ascii_case("onnxruntime.dll")));
+        } else if cfg!(target_os = "macos") {
+            assert!(candidates.iter().any(|c| c.contains("libonnxruntime")));
+        } else {
+            assert!(candidates.iter().any(|c| c.contains("libonnxruntime.so")));
+        }
     }
 }

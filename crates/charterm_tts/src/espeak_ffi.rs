@@ -6,17 +6,108 @@ use std::os::raw::{c_char, c_int, c_void};
 use std::path::Path;
 use std::ptr::{null, null_mut};
 
-const RTLD_LAZY: c_int = 0x00001;
-const RTLD_LOCAL: c_int = 0x00000;
 const AUDIO_OUTPUT_SYNCHRONOUS: c_int = 2;
 const ESPEAK_CHARS_UTF8: c_int = 1;
 const ESPEAK_PHONEMES_IPA: c_int = 2;
 
-extern "C" {
-    fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
-    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-    fn dlclose(handle: *mut c_void) -> c_int;
-    fn dlerror() -> *const c_char;
+#[cfg(unix)]
+mod dynlib {
+    use std::ffi::{CStr, CString};
+    use std::os::raw::{c_char, c_int, c_void};
+
+    const RTLD_LAZY: c_int = 0x00001;
+    const RTLD_LOCAL: c_int = 0x00000;
+
+    #[cfg(target_os = "linux")]
+    #[link(name = "dl")]
+    extern "C" {}
+
+    extern "C" {
+        fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        fn dlclose(handle: *mut c_void) -> c_int;
+        fn dlerror() -> *const c_char;
+    }
+
+    pub fn open(name: &str) -> Result<*mut c_void, String> {
+        let c_path = CString::new(name).map_err(|_| "Invalid library path".to_string())?;
+        let h = unsafe { dlopen(c_path.as_ptr(), RTLD_LAZY | RTLD_LOCAL) };
+        if h.is_null() {
+            let err = unsafe {
+                let p = dlerror();
+                if p.is_null() {
+                    String::new()
+                } else {
+                    CStr::from_ptr(p).to_string_lossy().into_owned()
+                }
+            };
+            return Err(err);
+        }
+        Ok(h)
+    }
+
+    pub unsafe fn sym(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
+        let cname = CString::new(name).map_err(|e| e.to_string())?;
+        let p = dlsym(handle, cname.as_ptr());
+        if p.is_null() {
+            Err(format!("{name} symbol missing"))
+        } else {
+            Ok(p)
+        }
+    }
+
+    pub unsafe fn close(handle: *mut c_void) {
+        if !handle.is_null() {
+            dlclose(handle);
+        }
+    }
+}
+
+#[cfg(windows)]
+mod dynlib {
+    use std::ffi::{CString, OsStr};
+    use std::os::raw::{c_char, c_void};
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
+        fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
+        fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
+        fn GetLastError() -> u32;
+    }
+
+    pub fn open(name: &str) -> Result<*mut c_void, String> {
+        if name.contains('\0') {
+            return Err("Invalid library path containing NUL byte".to_string());
+        }
+        let wide: Vec<u16> = OsStr::new(name)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let h = unsafe { LoadLibraryW(wide.as_ptr()) };
+        if h.is_null() {
+            let code = unsafe { GetLastError() };
+            return Err(format!("LoadLibraryW({name}) failed (Win32 error {code})"));
+        }
+        Ok(h)
+    }
+
+    pub unsafe fn sym(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
+        let cname = CString::new(name).map_err(|e| e.to_string())?;
+        let p = GetProcAddress(handle, cname.as_ptr());
+        if p.is_null() {
+            Err(format!("{name} symbol missing"))
+        } else {
+            Ok(p)
+        }
+    }
+
+    pub unsafe fn close(handle: *mut c_void) {
+        if !handle.is_null() {
+            FreeLibrary(handle);
+        }
+    }
 }
 
 type FnEspeakInitialize =
@@ -51,7 +142,7 @@ impl Drop for EspeakEngine {
         }
         if !self.lib.is_null() {
             unsafe {
-                dlclose(self.lib);
+                dynlib::close(self.lib);
             }
         }
     }
@@ -65,14 +156,23 @@ fn find_espeak_candidates() -> Vec<String> {
             out.push(trimmed.to_string());
         }
     }
-    for cand in [
+    #[cfg(windows)]
+    const CANDIDATES: &[&str] = &[
+        "libespeak-ng.dll",
+        "espeak-ng.dll",
+        r"C:\Program Files\eSpeak NG\libespeak-ng.dll",
+        r"C:\Program Files\eSpeak NG\espeak-ng.dll",
+    ];
+    #[cfg(not(windows))]
+    const CANDIDATES: &[&str] = &[
         "libespeak-ng.so.1",
         "/usr/lib/libespeak-ng.so.1",
         "/usr/lib/x86_64-linux-gnu/libespeak-ng.so.1",
         "/usr/local/lib/libespeak-ng.so.1",
         "libespeak-ng.so",
-    ] {
-        out.push(cand.to_string());
+    ];
+    for cand in CANDIDATES {
+        out.push((*cand).to_string());
     }
     out
 }
@@ -83,15 +183,33 @@ fn find_espeak_data_path(_cwd: &Path) -> Option<String> {
             return Some(explicit);
         }
     }
-    let candidates = [
-        Path::new("/usr/lib/espeak-ng-data"),
-        Path::new("/usr/share/espeak-ng-data"),
-        Path::new("/usr/lib/x86_64-linux-gnu/espeak-ng-data"),
-        Path::new("/usr/local/share/espeak-ng-data"),
-    ];
-    for p in candidates {
-        if p.exists() {
-            return Some(p.to_string_lossy().into_owned());
+    #[cfg(windows)]
+    {
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                let sibling = dir.join("espeak-ng-data");
+                if sibling.exists() {
+                    return Some(sibling.to_string_lossy().into_owned());
+                }
+            }
+        }
+        let default_dir = Path::new(r"C:\Program Files\eSpeak NG\espeak-ng-data");
+        if default_dir.exists() {
+            return Some(default_dir.to_string_lossy().into_owned());
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let candidates = [
+            Path::new("/usr/lib/espeak-ng-data"),
+            Path::new("/usr/share/espeak-ng-data"),
+            Path::new("/usr/lib/x86_64-linux-gnu/espeak-ng-data"),
+            Path::new("/usr/local/share/espeak-ng-data"),
+        ];
+        for p in candidates {
+            if p.exists() {
+                return Some(p.to_string_lossy().into_owned());
+            }
         }
     }
     None
@@ -102,50 +220,34 @@ impl EspeakEngine {
         let mut handle: *mut c_void = null_mut();
         let mut last_err = String::new();
         for cand in find_espeak_candidates() {
-            let Ok(c_path) = CString::new(cand.as_str()) else {
-                continue;
-            };
-            unsafe {
-                let h = dlopen(c_path.as_ptr(), RTLD_LAZY | RTLD_LOCAL);
-                if !h.is_null() {
+            match dynlib::open(&cand) {
+                Ok(h) => {
                     handle = h;
                     break;
                 }
-                let err = dlerror();
-                if !err.is_null() {
-                    last_err = CStr::from_ptr(err).to_string_lossy().into_owned();
-                }
+                Err(e) => last_err = e,
             }
         }
         if handle.is_null() {
             return Err(format!(
-                "libespeak-ng.so.1 not found (install espeak-ng or set CHARTERM_ESPEAK_LIB): {last_err}"
+                "espeak-ng library not found (install espeak-ng or set CHARTERM_ESPEAK_LIB): {last_err}"
             ));
         }
 
         unsafe {
-            let init_sym = CString::new("espeak_Initialize").map_err(|e| e.to_string())?;
-            let voice_sym = CString::new("espeak_SetVoiceByName").map_err(|e| e.to_string())?;
-            let phon_sym = CString::new("espeak_TextToPhonemes").map_err(|e| e.to_string())?;
-            let term_sym = CString::new("espeak_Terminate").map_err(|e| e.to_string())?;
-
-            let p_init = dlsym(handle, init_sym.as_ptr());
-            let p_voice = dlsym(handle, voice_sym.as_ptr());
-            let p_phon = dlsym(handle, phon_sym.as_ptr());
-            let p_term = dlsym(handle, term_sym.as_ptr());
-            if p_init.is_null() || p_voice.is_null() || p_phon.is_null() {
-                dlclose(handle);
-                return Err("Missing required symbols in libespeak-ng.so.1".to_string());
-            }
+            let p_init = dynlib::sym(handle, "espeak_Initialize");
+            let p_voice = dynlib::sym(handle, "espeak_SetVoiceByName");
+            let p_phon = dynlib::sym(handle, "espeak_TextToPhonemes");
+            let p_term = dynlib::sym(handle, "espeak_Terminate").ok();
+            let (Ok(p_init), Ok(p_voice), Ok(p_phon)) = (p_init, p_voice, p_phon) else {
+                dynlib::close(handle);
+                return Err("Missing required symbols in espeak-ng library".to_string());
+            };
 
             let init_fn: FnEspeakInitialize = std::mem::transmute(p_init);
             let set_voice: FnEspeakSetVoiceByName = std::mem::transmute(p_voice);
             let text_to_phonemes: FnEspeakTextToPhonemes = std::mem::transmute(p_phon);
-            let terminate: Option<FnEspeakTerminate> = if p_term.is_null() {
-                None
-            } else {
-                Some(std::mem::transmute(p_term))
-            };
+            let terminate: Option<FnEspeakTerminate> = p_term.map(|p| std::mem::transmute(p));
 
             let data_cstr = find_espeak_data_path(cwd).and_then(|s| CString::new(s).ok());
             let sr = init_fn(
@@ -155,7 +257,7 @@ impl EspeakEngine {
                 0,
             );
             if sr < 0 {
-                dlclose(handle);
+                dynlib::close(handle);
                 return Err(format!("espeak_Initialize failed (code {sr})"));
             }
 
@@ -273,5 +375,15 @@ mod tests {
             detect_clause_terminator("chào; t", false),
             (";".to_string(), false)
         );
+    }
+
+    #[test]
+    fn collects_espeak_candidates_for_current_platform() {
+        let candidates = find_espeak_candidates();
+        if cfg!(windows) {
+            assert!(candidates.iter().any(|c| c.contains("espeak-ng.dll")));
+        } else {
+            assert!(candidates.iter().any(|c| c.contains("libespeak-ng")));
+        }
     }
 }
