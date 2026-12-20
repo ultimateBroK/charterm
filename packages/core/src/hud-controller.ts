@@ -88,6 +88,7 @@ function resolveHoverPillPosition(
 
 export interface HoverData {
   timeStr: string;
+  volume?: number;
   timeSec: number;
   open: string;
   high: string;
@@ -458,6 +459,7 @@ export class HUDController {
     return {
       timeStr,
       timeSec: sec,
+      volume: candleData[offset + 6],
       open: open.toFixed(this.decimals),
       high: high.toFixed(this.decimals),
       low: low.toFixed(this.decimals),

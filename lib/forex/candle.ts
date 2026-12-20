@@ -13,6 +13,7 @@ export type CandleDatum = {
   high: number;
   low: number;
   close: number;
+  volume?: number;
   isUp: boolean;
 };
 
@@ -87,6 +88,7 @@ export function barsToCandleData(
     high: number;
     low: number;
     close: number;
+    volume?: number;
   }>,
   labelFn: (ts: number) => string,
 ): CandleDatum[] {
@@ -105,6 +107,7 @@ export function barsToCandleData(
       high: clean.high,
       low: clean.low,
       close: clean.close,
+      ...(b.volume != null && Number.isFinite(b.volume) && b.volume >= 0 ? { volume: b.volume } : {}),
       isUp: clean.close >= clean.open,
     });
   }

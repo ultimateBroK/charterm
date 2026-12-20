@@ -52,7 +52,7 @@ describe("ScaleRenderer & HUDController", () => {
 
     // 2 candles: [idx, time, open, high, low, close, vol, isUp]
     const candleData = new Float32Array([
-      0, 1700000000, 10.0, 15.0, 9.5, 12.0, 0, 1,
+      0, 1700000000, 10.0, 15.0, 9.5, 12.0, 5.7729, 1,
       1, 1700000060, 12.0, 18.0, 11.5, 16.5, 0, 1,
     ]);
     const times = new Float64Array([1700000000, 1700000060]);
@@ -62,6 +62,7 @@ describe("ScaleRenderer & HUDController", () => {
 
     expect(capturedHover).not.toBeNull();
     expect(capturedHover.open).toBe("10.00");
+    expect(capturedHover.volume).toBeCloseTo(5.7729, 4);
     expect(capturedHover.close).toBe("12.00");
     expect(capturedHover.isUp).toBe(true);
     expect(capturedHover.changeStr).toContain("+2.00");

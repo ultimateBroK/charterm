@@ -527,7 +527,8 @@ impl MarketFeedHub {
         let tick = LiveTick {
             symbol: sym.clone(),
             price,
-            volume: Some(1.0),
+            // A mark or REST quote is not a fill. Only MT5 uses tick counts.
+            volume: Some(if source == CandleSource::Mt5 { 1.0 } else { 0.0 }),
             timestamp: Some(timestamp_ms),
             source: Some(source),
         };
@@ -1050,5 +1051,6 @@ mod tests {
         assert_eq!(updated.high, 26560.0);
         assert_eq!(updated.low, 26320.0);
         assert_eq!(updated.close, 26548.5);
+        assert_eq!(updated.volume, 1200.0);
     }
 }

@@ -189,6 +189,7 @@ export function reconcileLiveStreamCandles(params: {
             high: liveCandle.high,
             low: liveCandle.low,
             close: liveCandle.close,
+            volume: liveCandle.volume,
           },
         ],
         nextSameBarOverlay: null,
@@ -650,13 +651,17 @@ export function useTerminalStreamData({
       liveCandle.high === liveCandle.low &&
       liveCandle.low === liveCandle.close;
 
-    if (liveTime - lastHistoricalTime > tfSec * 1.5 || isUnseededRolloverBar) {
+    // Propr streams mark prices. Fetch the completed candle's traded volume on rollover.
+    const proprRollover = getSourceFamily(liveCandle.source ?? liveSource) === "propr" &&
+      liveTime > lastHistoricalTime;
+    if (proprRollover || liveTime - lastHistoricalTime > tfSec * 1.5 || isUnseededRolloverBar) {
       triggerSeriesRefetch(true);
     }
-  }, [liveCandle, baseCandles, timeframe, triggerSeriesRefetch, isMarketClosed]);
+  }, [liveCandle, liveSource, baseCandles, timeframe, triggerSeriesRefetch, isMarketClosed]);
 
   return {
     candles,
+    proprSnapshotCandles: getSourceFamily(seriesData?.source) === "propr" ? baseCandles : undefined,
     chartError,
     chartLoading,
     chartFetching,

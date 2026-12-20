@@ -80,8 +80,10 @@ export class CandleSyncController {
         const idx = candles.length === prevRawCount ? candles.length - 2 : prevRawCount - 1;
         const rawPrev = candles[idx];
         const bufPrev = buffer.getCandle(buffer.count === prevCount ? buffer.count - 2 : buffer.count - 1);
-        if (rawPrev && bufPrev && !approxEqualF32(bufPrev.close, rawPrev.close)) {
-          return false;
+        if (rawPrev && bufPrev) {
+          // A completed candle's volume can arrive after rollover with an unchanged close.
+          const volume = Number.isFinite(rawPrev.volume) ? Math.fround(rawPrev.volume!) : 0;
+          if (!approxEqualF32(bufPrev.close, rawPrev.close) || bufPrev.volume !== volume) return false;
         }
       }
       return true;

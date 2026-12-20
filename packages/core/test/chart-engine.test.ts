@@ -120,6 +120,17 @@ function createMockDomContainer(): { container: HTMLElement; cleanup: () => void
 }
 
 describe("CandleSyncController (headless)", () => {
+  it("refreshes the previous bar when only its final traded volume changes", () => {
+    const sync = new CandleSyncController();
+    const ctx = { kinematics: null, glPipeline: null, hud: null, effectiveDpr: 1, visibleBars: 30, extraRightBars: 6 };
+    const bars = makeCandles(40);
+    sync.sync(bars, "candles", ctx);
+    const final = bars.map((bar, i) => i === 38 ? { ...bar, volume: 5.7729 } : bar);
+    sync.sync(final, "candles", ctx);
+    expect(sync.buffer.getCandle(38)?.volume).toBeCloseTo(5.7729, 4);
+    expect(sync.sync(final, "candles", ctx).mode).toBe("same_bar");
+  });
+
   it("distinguishes initial load, O(1) same-bar tick, appended bar, and prepended history", () => {
     const sync = new CandleSyncController();
     const initial = makeCandles(40);

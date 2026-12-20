@@ -34,7 +34,7 @@ function jsonResponse(body: unknown, ok = true): Response {
   });
 }
 
-function tradfiKlines(items: Array<{ t: number; o: string; h: string; l: string; c: string }>) {
+function tradfiKlines(items: Array<{ t: number; o: string; h: string; l: string; c: string; v?: string; volume?: number }>) {
   return { label: "", data: { list: items } };
 }
 
@@ -120,6 +120,18 @@ describe("fetchGateKlines", () => {
     assert.equal(bars[1]!.timestamp, 2_000_000);
     assert.equal(bars[0]!.close, 1.1);
     assert.equal(bars[1]!.high, 1.3);
+  });
+
+  it("keeps reported volumes without inventing values for price-only CFD rows", async () => {
+    const price = { o: "100", h: "102", l: "98", c: "101" };
+    stubFetch(() => jsonResponse(tradfiKlines([
+      { ...price, t: 1000, v: "24.2" },
+      { ...price, t: 1300, volume: 9 },
+      { ...price, t: 1600 },
+      { ...price, t: 1900, v: "-1" },
+    ])));
+    const bars = await fetchGateKlines("XAUUSD", "m5");
+    assert.deepEqual(bars.map((b) => b.volume), [24.2, 9, undefined, undefined]);
   });
 
   it("retries when the first HTTP call fails, then succeeds", async () => {
@@ -227,6 +239,7 @@ describe("fetchGateKlines", () => {
       endTimeSec: 1700000000,
     });
     assert.equal(bars.length, 1);
+    assert.equal(bars[0]!.volume, 100);
     assert.match(requestedUrl, /from=1699900000/);
     assert.match(requestedUrl, /to=1700000000/);
   });

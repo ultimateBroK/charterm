@@ -41,6 +41,7 @@ pub struct CandleDatum {
     pub high: f64,
     pub low: f64,
     pub close: f64,
+    pub volume: f64,
     pub is_up: bool,
 }
 
@@ -128,6 +129,7 @@ pub fn build_series_response_with_htf(
             high: b.high,
             low: b.low,
             close: b.close,
+            volume: b.volume,
             is_up: b.close >= b.open,
         })
         .collect();

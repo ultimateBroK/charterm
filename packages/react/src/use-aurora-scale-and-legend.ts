@@ -19,6 +19,8 @@ import { getContrastTextColor } from "@auroragl/core";
 import type { ViewportState } from "@auroragl/core";
 import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
 
+const volumeFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 7 });
+
 export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: AuroraChartRuntime) {
   const { decimals, countdown, countdownTarget, showLatestOhlcLegend } = props;
   const {
@@ -45,6 +47,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
     legendLowRef,
     legendCloseRef,
     legendChangeRef,
+    legendVolumeRef,
     legendOpenCtrlRef,
     legendHighCtrlRef,
     legendLowCtrlRef,
@@ -635,6 +638,7 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
         resolvedHover = {
           timeStr,
           timeSec: last.time,
+          volume: last.volume,
           open: last.open.toFixed(decimals),
           high: last.high.toFixed(decimals),
           low: last.low.toFixed(decimals),
@@ -664,6 +668,12 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
             : bearTextColor;
       }
       if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
+      if (legendVolumeRef.current) {
+        const volume = hover.volume;
+        const value = volume != null && Number.isFinite(volume) && volume > 0
+          ? volumeFormat.format(volume) : "—";
+        legendVolumeRef.current.textContent = `Vol ${value}`;
+      }
       const legendDuration = pointerHover ? 0 : 160;
       const syncLegendRoll = (
         el: HTMLSpanElement | null,

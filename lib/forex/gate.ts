@@ -120,6 +120,8 @@ function toGateSymbol(forexSymbol: string): string | null {
   return route?.type === "tradfi" ? route.gateSymbol : null;
 }
 type GateKlineItem = {
+  v?: string | number;
+  volume?: string | number;
   o: string;
   c: string;
   h: string;
@@ -159,6 +161,12 @@ const AGGREGATED_TF_SPECS: Partial<
   h12: { baseTf: "h4", mult: 3, periodMs: 12 * 3_600_000, baseStepMs: 4 * 3_600_000 },
 };
 
+function gateVolume(raw: string | number | undefined): { volume?: number } {
+  if (raw == null || raw === "") return {};
+  const volume = Number(raw);
+  return Number.isFinite(volume) && volume >= 0 ? { volume } : {};
+}
+
 function parseGateTradFiBars(list: GateKlineItem[]): OhlcBar[] {
   const out: OhlcBar[] = [];
   for (const row of list) {
@@ -171,7 +179,7 @@ function parseGateTradFiBars(list: GateKlineItem[]): OhlcBar[] {
       Number(row.c),
     );
     if (!clean) continue;
-    out.push({ timestamp: ts, ...clean });
+    out.push({ timestamp: ts, ...clean, ...gateVolume(row.v ?? row.volume) });
   }
   return out.sort((a, b) => a.timestamp - b.timestamp);
 }
@@ -435,7 +443,7 @@ function parseGateSpotBars(data: GateSpotCandle[]): OhlcBar[] {
       Number(row[2]),
     );
     if (!clean) continue;
-    out.push({ timestamp: ts, ...clean });
+    out.push({ timestamp: ts, ...clean, ...gateVolume(row[1]) });
   }
   return out;
 }

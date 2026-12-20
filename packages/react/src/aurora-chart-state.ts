@@ -518,6 +518,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   const legendLowRef = useRef<HTMLSpanElement>(null);
   const legendCloseRef = useRef<HTMLSpanElement>(null);
   const legendChangeRef = useRef<HTMLSpanElement>(null);
+  const legendVolumeRef = useRef<HTMLSpanElement>(null);
 
   // Imperative DOM rolling controllers for Y-axis badges & OHLC legend
   const scaleOverlayRef = useRef<HTMLDivElement>(null);
@@ -880,6 +881,7 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     legendLowRef,
     legendCloseRef,
     legendChangeRef,
+    legendVolumeRef,
     scaleOverlayRef,
     livePriceBadgeRef,
     livePriceTextRef,

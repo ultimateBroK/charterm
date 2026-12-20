@@ -80,6 +80,7 @@ export function AuroraChartOverlays({
     legendLowRef,
     legendCloseRef,
     legendChangeRef,
+    legendVolumeRef,
     scaleOverlayRef,
     livePriceBadgeRef,
     livePriceTextRef,
@@ -219,6 +220,11 @@ export function AuroraChartOverlays({
             <span
               ref={legendChangeRef}
               className="inline-flex shrink-0 items-center font-medium leading-none tabular-nums"
+            />
+            <span
+              ref={legendVolumeRef}
+              className="hidden @[720px]/aurora:inline shrink-0 leading-none tabular-nums"
+              style={{ color: theme.textMuted }}
             />
           </div>
         </div>

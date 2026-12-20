@@ -555,6 +555,7 @@ export class MarketFeedHub {
         symbol,
         price,
         timestamp: ts,
+        volume: 0, // Mark updates carry no traded quantity.
         source: "propr-ws",
       });
       const current = this.activeSources.get(symbol);
@@ -678,6 +679,7 @@ export class MarketFeedHub {
           this.handleIncomingTick(symbol, {
             symbol,
             price: res.price,
+            volume: 0,
             timestamp: res.timestamp || Date.now(),
             source: "gate",
           });
