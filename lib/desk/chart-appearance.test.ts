@@ -32,8 +32,6 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   breaks: true,
   pp: true,
   trend_signals: false,
-  xau_wave: false,
-  asian_sweep: false,
 };
 
 describe("chart-appearance templates, theme resolution, and contrast guards", () => {

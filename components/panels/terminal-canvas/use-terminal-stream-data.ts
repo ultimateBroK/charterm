@@ -661,7 +661,6 @@ export function useTerminalStreamData({
 
   return {
     candles,
-    proprSnapshotCandles: getSourceFamily(seriesData?.source) === "propr" ? baseCandles : undefined,
     chartError,
     chartLoading,
     chartFetching,

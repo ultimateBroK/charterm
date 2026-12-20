@@ -22,8 +22,6 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   breaks: true,
   pp: true,
   trend_signals: false,
-  xau_wave: false,
-  asian_sweep: false,
 };
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import type { Candle } from "@/lib/charts/types";
@@ -32,7 +30,6 @@ import type { DeskSeriesResponse } from "@/lib/desk";
 
 function AnnotationsTestConsumer({
   candles,
-  proprSnapshotCandles,
   positions,
   pendingOrders,
   symbol,
@@ -43,7 +40,6 @@ function AnnotationsTestConsumer({
   onCapture,
 }: {
   candles: Candle[];
-  proprSnapshotCandles?: Candle[];
   positions: Mt5Position[];
   pendingOrders?: Mt5PendingOrder[];
   symbol: string;
@@ -55,7 +51,6 @@ function AnnotationsTestConsumer({
 }) {
   const result = useTerminalAnnotations({
     candles,
-    proprSnapshotCandles,
     liveCandle: null,
     isReplayActive,
     seriesData: null,
@@ -77,92 +72,6 @@ function AnnotationsTestConsumer({
 }
 
 describe("useTerminalAnnotations", () => {
-  it("adds the London sweep box and confirms the plan only after the M5 bar closes", () => {
-    const midnight = Date.UTC(2026, 11, 14) / 1000;
-    const candles = Array.from({ length: 91 }, (_, i) => ({
-      time: midnight + i * 300,
-      open: 100,
-      high: 105,
-      low: i === 90 ? 94 : 95,
-      close: i === 90 ? 96 : 100,
-      volume: i === 90 ? 200 : 100,
-    }));
-    for (const replay of [false, true]) {
-      renderToString(
-        <AnnotationsTestConsumer
-          candles={candles}
-          positions={[]}
-          symbol="XAUUSD"
-          timeframe="m5"
-          indicators={{ ...DEFAULT_INDICATORS, asian_sweep: true }}
-          isReplayActive={replay}
-          onCapture={({ combinedMarkers, combinedSegments, chartBoxes }) => {
-            expect(chartBoxes.filter(b => b.id.startsWith("asian-range-"))).toHaveLength(1);
-            expect(combinedMarkers.filter(m => m.text === "LON BUY")).toHaveLength(replay ? 1 : 0);
-            expect(combinedSegments.filter(s => s.id.startsWith("asian-plan-"))).toHaveLength(replay ? 4 : 0);
-          }}
-        />,
-      );
-    }
-  });
-
-  it("waits for Propr volume on rollover and ignores newer snapshots during replay", () => {
-    const midnight = Date.UTC(2026, 11, 14) / 1000;
-    const bars = Array.from({ length: 92 }, (_, i) => ({
-      time: midnight + i * 300, open: 100, high: 105, low: i === 90 ? 94 : 95,
-      close: i === 90 ? 96 : 100, volume: i === 90 ? 2 : 1,
-    }));
-    for (const [snapshotLength, replay, expected] of [
-      [91, false, 0], [92, false, 1], [92, true, 0],
-    ] as const) {
-      renderToString(
-        <AnnotationsTestConsumer
-          candles={replay ? bars.slice(0, 90) : bars}
-          proprSnapshotCandles={bars.slice(0, snapshotLength)}
-          positions={[]}
-          symbol="XAUUSD"
-          timeframe="m5"
-          indicators={{ ...DEFAULT_INDICATORS, asian_sweep: true }}
-          isReplayActive={replay}
-          onCapture={({ combinedMarkers }) => {
-            expect(combinedMarkers.filter(m => m.text === "LON BUY")).toHaveLength(expected);
-          }}
-        />,
-      );
-    }
-  });
-
-  it("shows the XAU wave plan on the confirmed replay bar and leaves an open live bar alone", () => {
-    const midnight = Date.UTC(2025, 0, 6) / 1000;
-    const candles = Array.from({ length: 58 }, (_, i) => ({
-      time: midnight + i * 900,
-      open: 100,
-      high: 102,
-      low: i === 57 ? 95 : 98,
-      close: i === 57 ? 101 : 100,
-    }));
-    for (const replay of [false, true]) {
-      renderToString(
-        <AnnotationsTestConsumer
-          candles={candles}
-          positions={[]}
-          symbol="XAUUSD"
-          timeframe="m15"
-          indicators={{ ...DEFAULT_INDICATORS, xau_wave: true }}
-          indicatorParams={{
-            ...DEFAULT_INDICATOR_PARAMS,
-            xau_wave: { ...DEFAULT_INDICATOR_PARAMS.xau_wave, mode: "classic" },
-          }}
-          isReplayActive={replay}
-          onCapture={({ combinedMarkers, combinedSegments }) => {
-            expect(combinedMarkers.filter(m => m.text === "XAU BUY")).toHaveLength(replay ? 1 : 0);
-            expect(combinedSegments.filter(s => s.id.startsWith("xau-wave-"))).toHaveLength(replay ? 3 : 0);
-          }}
-        />,
-      );
-    }
-  });
-
   it("detects dataset changes immediately across timeframe and symbol switches even with same lastBar time", () => {
     const sharedTopOfHour = 1763308800;
     const h1Candles: Candle[] = [

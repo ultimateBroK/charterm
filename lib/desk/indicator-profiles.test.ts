@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("Indicator presets & constants", () => {
-  it("exposes 10 active indicators with 15 keys and clean HTF default", () => {
+  it("exposes 8 active indicators with 13 keys and clean HTF default", () => {
     for (const k of [
       "sr",
       "structure",
@@ -63,14 +63,12 @@ describe("Indicator presets & constants", () => {
       "pp",
       "breaks",
       "trend_signals",
-      "xau_wave",
-      "asian_sweep",
     ] as const) {
       assert.ok(INDICATOR_KEYS.includes(k));
       assert.equal(INDICATOR_META[k].key, k);
     }
-    assert.equal(INDICATOR_KEYS.length, 15);
-    assert.equal(INDICATOR_META_LIST.length, 15);
+    assert.equal(INDICATOR_KEYS.length, 13);
+    assert.equal(INDICATOR_META_LIST.length, 13);
     assert.deepEqual(ACTIVE_INDICATOR_KEYS, [
       "htf",
       "ob",
@@ -80,10 +78,8 @@ describe("Indicator presets & constants", () => {
       "mtf_dash",
       "breaks",
       "trend_signals",
-      "xau_wave",
-      "asian_sweep",
     ]);
-    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 10);
+    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 8);
     assert.equal(REMOVED_INDICATOR_KEYS.length, 5);
     assert.equal(Object.keys(PRESETS).length, 7);
     assert.equal(Object.keys(INDICATOR_PRESETS_META).length, 7);
@@ -96,8 +92,6 @@ describe("Indicator presets & constants", () => {
     assert.equal(DEFAULT_INDICATORS.pp, false);
     assert.equal(DEFAULT_INDICATORS.breaks, false);
     assert.equal(DEFAULT_INDICATORS.trend_signals, false);
-    assert.equal(DEFAULT_INDICATORS.xau_wave, false);
-    assert.equal(DEFAULT_INDICATORS.asian_sweep, false);
 
     assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v27-curated");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {

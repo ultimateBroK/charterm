@@ -9,7 +9,7 @@
  * 4. price_structure: Chuyên Cấu Trúc Giá (BOS/CHoCH + EQ 50% + HTF PDH/PDL/PWH/PWL + MTF Matrix)
  * 5. xau_session_edge: Chuyên Vàng XAUUSD (S/R Flip + HTF + Liquidity Sweeps + Asia Q25/Q75 KZ)
  * 6. orb_fvg: NY ORB(30m) + FVG Orderflow (pure ORB + FVG without S/R)
- * 7. clean: Nến Trơn (0/15 Naked Candlesticks)
+ * 7. clean: Nến Trơn (0/13 Naked Candlesticks)
  */
 
 export type IndicatorKey =
@@ -25,9 +25,7 @@ export type IndicatorKey =
   | "vwap"
   | "pp"
   | "breaks"
-  | "trend_signals"
-  | "xau_wave"
-  | "asian_sweep";
+  | "trend_signals";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -64,8 +62,6 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "pp",
   "breaks",
   "trend_signals",
-  "xau_wave",
-  "asian_sweep",
 ];
 
 /** Curated indicator keys exposed in the Chart Settings & Legend UI. */
@@ -78,8 +74,6 @@ export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "mtf_dash",
   "breaks",
   "trend_signals",
-  "xau_wave",
-  "asian_sweep",
 ] as const;
 
 /** Deprecated/hidden indicator keys excluded from the UI and forced off on sanitize. */
@@ -142,7 +136,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ...allOff(),
     orb_fvg: true,
   },
-  /** 7. Nến Trơn (0/15 indicators) */
+  /** 7. Nến Trơn (0/13 indicators) */
   clean: allOff(),
 };
 
@@ -229,8 +223,8 @@ export const INDICATOR_PRESETS_META: Record<
     labelEn: "Clean Chart",
     shortLabelVi: "Nến Trơn",
     shortLabelEn: "Clean",
-    descVi: "Biểu đồ nến sạch 0/15 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
-    descEn: "100% naked candlesticks (0/15) for manual structure reading and Set & Forget discipline",
+    descVi: "Biểu đồ nến sạch 0/13 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
+    descEn: "100% naked candlesticks (0/13) for manual structure reading and Set & Forget discipline",
   },
 };
 
@@ -358,24 +352,6 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     descVi: "Hết phiên, sang ngày, cuối tuần & nghỉ lễ",
     descEn: "Session/day breaks, weekends & holidays",
     color: "#F43F5E",
-  },
-  asian_sweep: {
-    key: "asian_sweep",
-    group: "signal_engine",
-    labelVi: "Quét biên Á XAUUSD",
-    labelEn: "XAUUSD Asian Range Sweep",
-    descVi: "M1/M5 · London 14:30–16:00 giờ Việt Nam · Xác nhận bằng RVOL trên M5",
-    descEn: "M1/M5 · London 07:30–09:00 UTC · M5 return close with RVOL confirmation",
-    color: "#0891B2",
-  },
-  xau_wave: {
-    key: "xau_wave",
-    group: "signal_engine",
-    labelVi: "Sóng phiên XAUUSD",
-    labelEn: "XAUUSD Session Wave",
-    descVi: "Thử nghiệm · M1, M5, M15 · 09:30 New York · Tối đa 1 lệnh/ngày",
-    descEn: "Experimental · M1, M5, M15 · 09:30 New York · One signal per day",
-    color: "#D97706",
   },
   trend_signals: {
     key: "trend_signals",

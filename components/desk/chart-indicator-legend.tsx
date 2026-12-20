@@ -79,8 +79,6 @@ import { Tabs } from "@/components/panelui/tabs";
 export type IndicatorConfigTab = "inputs" | "style" | "source";
 
 export interface ChartIndicatorLegendProps {
-  xauWaveSummary?: string;
-  asianSweepSummary?: string;
   indicators: IndicatorVisibility;
   onIndicatorsChange: (next: IndicatorVisibility) => void;
   muted: IndicatorMutedMap;
@@ -178,8 +176,6 @@ function getLegendRowLabel(
   if (key === "mtf_dash") {
     return isVi ? "Bảng Đồng Thuận MTF" : "MTF Matrix";
   }
-  if (key === "asian_sweep") return isVi ? "Quét biên Á XAUUSD" : "XAUUSD Asian Range Sweep";
-  if (key === "xau_wave") return isVi ? "Sóng phiên XAUUSD" : "XAUUSD Session Wave";
   if (key === "trend_signals") {
     return "Trend Signals Pro";
   }
@@ -193,8 +189,6 @@ function getEffectiveAccentColor(key: IndicatorKey, params: IndicatorParams): st
 }
 
 export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
-  xauWaveSummary,
-  asianSweepSummary,
   indicators,
   onIndicatorsChange,
   muted,
@@ -211,11 +205,6 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const prefersReducedMotion = useReducedMotion();
-  const summaryFor = (key: IndicatorKey) => {
-    if (key === "xau_wave" && xauWaveSummary) return xauWaveSummary;
-    if (key === "asian_sweep" && asianSweepSummary) return asianSweepSummary;
-    return formatIndicatorParamSummary(key, params, isVi);
-  };
 
   const [configOpen, setConfigOpen] = useState(false);
   const [configMinimized, setConfigMinimized] = useState(false);
@@ -617,7 +606,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             const isModified = isIndicatorParamModified(params, item.key);
             const accentColor = getEffectiveAccentColor(item.key, params);
             const rowTitle = getLegendRowLabel(item.key, params, isVi);
-            const summary = summaryFor(item.key);
+            const summary = formatIndicatorParamSummary(item.key, params, isVi);
             const isBeingEdited = configOpen && configKey === item.key;
 
             return (
@@ -1150,7 +1139,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 const isMuted = Boolean(muted[item.key]);
                 const accentColor = getEffectiveAccentColor(item.key, params);
                 const rowTitle = getLegendRowLabel(item.key, params, isVi);
-                const summary = summaryFor(item.key);
+                const summary = formatIndicatorParamSummary(item.key, params, isVi);
                 return (
                   <div
                     key={item.key}
@@ -2742,97 +2731,6 @@ function IndicatorParamInputs({
             checked={params.breaks.showLiveHalt}
             onCheckedChange={(showLiveHalt) =>
               onParamsChange({ ...params, breaks: { ...params.breaks, showLiveHalt } })
-            }
-          />
-        </div>
-      );
-
-    case "asian_sweep": {
-      const sweep = params.asian_sweep;
-      const change = (patch: Partial<IndicatorParams["asian_sweep"]>) =>
-        onParamsChange({ ...params, asian_sweep: { ...sweep, ...patch } });
-      return (
-        <div className="space-y-3">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {isVi
-              ? "Biên Á 07:00–14:00 giờ Việt Nam. Từ 14:30 đến 16:00, chờ giá quét biên rồi đóng trở lại trong 1–3 nến M5. RVOL so với 20 nến trước. Chấm xám đánh dấu lần đầu thiếu volume hoặc RVOL thấp trong ngày. Chỉ mũi tên BUY/SELL mới là tín hiệu."
-              : "Asia 00:00–07:00 UTC. From 07:30 to 09:00 UTC, wait for a sweep and a close back inside within 1–3 M5 bars. RVOL uses the previous 20 bars. A gray dot marks the first missing or low volume rejection each day. Only BUY/SELL arrows are signals."}
-          </p>
-          <Slider variant="fill" size="sm" color="neutral" label={isVi ? "Ngưỡng RVOL" : "RVOL threshold"}
-            min={1} max={3} step={0.1} value={sweep.minRvol}
-            onValueChange={(v) => change({ minRvol: Number(v) })} />
-          <ConfigFieldRow label={isVi ? "Giá trị 1 pip (USD)" : "Pip size (USD)"}>
-            <SegmentedTray<0.01 | 0.1> value={sweep.pipSize} cols={2}
-              onChange={(pipSize) => change({ pipSize })}
-              options={[{ id: 0.01, label: "0.01" }, { id: 0.1, label: "0.10" }]} />
-          </ConfigFieldRow>
-          <Slider variant="fill" size="sm" color="neutral" label={isVi ? "Đệm SL ngoài râu nến (pip)" : "Stop buffer (pips)"}
-            min={1.5} max={2.5} step={0.5} value={sweep.stopPips}
-            onValueChange={(v) => change({ stopPips: Number(v) })} />
-          <ToggleRow label={isVi ? "Chỉ lấy biên Á 8–18 USD" : "Require $8–18 range"}
-            checked={sweep.strictRange} onCheckedChange={(strictRange) => change({ strictRange })} />
-          <ToggleRow label={isVi ? "Chỉ lấy cú quét 5–25 pip" : "Require 5–25 pip sweep"}
-            checked={sweep.strictDepth} onCheckedChange={(strictDepth) => change({ strictDepth })} />
-          <ToggleRow label={isVi ? "Hiện hộp phiên Á và đường 50%" : "Show Asia box and midpoint"}
-            checked={sweep.showRange} onCheckedChange={(showRange) => change({ showRange })} />
-          <ToggleRow label={isVi ? "Đánh dấu cú quét bị lọc do volume" : "Mark sweeps blocked by volume"}
-            checked={sweep.showBlocked} onCheckedChange={(showBlocked) => change({ showBlocked })} />
-          <ToggleRow label={isVi ? "Hiện giá vào, SL, TP1 và TP2" : "Show entry, SL, TP1 and TP2"}
-            checked={sweep.showPlan} onCheckedChange={(showPlan) => change({ showPlan })} />
-          <ToggleRow label={isVi ? "Thông báo tín hiệu mới" : "Notify on new signals"}
-            checked={sweep.alerts} onCheckedChange={(alerts) => change({ alerts })} />
-        </div>
-      );
-    }
-
-    case "xau_wave":
-      return (
-        <div className="space-y-3">
-          <SegmentedTray<IndicatorParams["xau_wave"]["mode"]>
-            value={params.xau_wave.mode}
-            cols={2}
-            onChange={(mode) =>
-              onParamsChange({ ...params, xau_wave: { ...params.xau_wave, mode } })
-            }
-            options={[
-              { id: "dual", label: isVi ? "Dual (LON + NY)" : "Dual (LON + NY)" },
-              { id: "classic", label: isVi ? "Gốc 09:30" : "Classic 09:30" },
-              { id: "challenge", label: isVi ? "Thi 3R" : "Eval 3R" },
-              { id: "funded", label: "Funded 2R" },
-            ]}
-          />
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {params.xau_wave.mode === "dual"
-              ? (isVi
-                ? "XAUUSD M1, M5, M15 · Không đánh phiên Á & NY Lunch. Slot A: London 02:00 NY (biên ≥ 0,20×ADR14, ngoài 40–60%, SL 0,50×ADR14, TP 2,5R, thoát 16:00 NY). Slot B: NY AM 08:30 NY (biên ≥ 0,25×ADR14, ngoài 45–55%, TP 2R, giữ 2 giờ)."
-                : "XAUUSD M1, M5, M15 · Excludes Asia & NY Lunch. Slot A: London 02:00 NY (range ≥ 0.20×ADR14, outside 40–60%, SL 0.50×ADR14, TP 2.5R, exit 16:00 NY). Slot B: NY AM 08:30 NY (range ≥ 0.25×ADR14, outside 45–55%, TP 2R, hold 2h).")
-              : (isVi
-                ? "XAUUSD M1, M5, M15 · Kiểm tra lúc 09:30 New York. Bỏ qua khi biên ngày ≤ 0,5% giá đóng hoặc giá nằm trong vùng 45–55% của biên ngày."
-                : "XAUUSD M1, M5 and M15 · Check at 09:30 New York. Skip when the day range is at most 0.5% of the close or the close is in the 45–55% band.")}
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {params.xau_wave.mode === "dual"
-              ? (isVi
-                ? "Định cỡ prop firm: tối đa 0,50% rủi ro/lệnh trên Funded (0,75% khi Eval). Ưu tiên Propr 1-Step Max (phí 0,001%/chiều)."
-                : "Prop sizing: cap risk at 0.50%/trade on Funded (0.75% on Eval). Prefer Propr 1-Step Max (0.001%/fill fee).")
-              : params.xau_wave.mode === "classic"
-                ? (isVi ? "Mục tiêu 2R, tối đa 2 giờ." : "2R target, up to two hours.")
-                : (isVi
-                  ? "Ngoài vùng 10–90%, chờ đến 09:45 rồi tính lại một lần. Ký hiệu ¼ giảm ngân sách rủi ro còn 25% khi giá ngoài vùng 25–75%. Giữ tối đa 3 giờ. Chuyển chế độ thủ công sau khi pass."
-                  : "Outside the 10–90% band, reassess once at 09:45. The ¼ marker means a quarter of the risk budget outside the 25–75% band. Hold up to three hours. Switch modes manually after passing.")}
-          </p>
-          <ToggleRow
-            label={isVi ? "Hiện giá vào, SL và TP" : "Show entry, SL and TP"}
-            checked={params.xau_wave.showPlan}
-            onCheckedChange={(showPlan) =>
-              onParamsChange({ ...params, xau_wave: { ...params.xau_wave, showPlan } })
-            }
-          />
-          <ToggleRow
-            label={isVi ? "Thông báo tín hiệu mới" : "Notify on new signals"}
-            checked={params.xau_wave.alerts}
-            onCheckedChange={(alerts) =>
-              onParamsChange({ ...params, xau_wave: { ...params.xau_wave, alerts } })
             }
           />
         </div>
