@@ -1,32 +1,159 @@
 //! High-speed AVX2+FMA multi-threaded GEMM kernel (zero external dependencies)
 //! with optional `libcblas.so.3` resolution + POSIX mmap helpers.
 
-use std::ffi::CString;
-use std::os::raw::{c_char, c_int, c_void};
+use std::os::raw::{c_int, c_void};
 use std::sync::OnceLock;
-
-const RTLD_LAZY: c_int = 0x1;
-const RTLD_LOCAL: c_int = 0x0;
-const PROT_READ: c_int = 0x1;
-const MAP_PRIVATE: c_int = 0x2;
-const MAP_FAILED: *mut c_void = !0usize as *mut c_void;
 
 const CBLAS_ROW_MAJOR: c_int = 101;
 const CBLAS_NO_TRANS: c_int = 111;
 const CBLAS_TRANS: c_int = 112;
 
-extern "C" {
-    fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
-    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-    fn mmap(
-        addr: *mut c_void,
-        length: usize,
-        prot: c_int,
-        flags: c_int,
-        fd: c_int,
-        offset: i64,
-    ) -> *mut c_void;
-    fn munmap(addr: *mut c_void, length: usize) -> c_int;
+#[cfg(unix)]
+mod platform {
+    use std::ffi::CString;
+    use std::fs::File;
+    use std::os::raw::{c_char, c_int, c_void};
+    use std::os::unix::io::AsRawFd;
+
+    const RTLD_LAZY: c_int = 0x1;
+    const RTLD_LOCAL: c_int = 0x0;
+    const PROT_READ: c_int = 0x1;
+    const MAP_PRIVATE: c_int = 0x2;
+    const MAP_FAILED: *mut c_void = !0usize as *mut c_void;
+
+    #[cfg(target_os = "linux")]
+    #[link(name = "dl")]
+    extern "C" {}
+
+    extern "C" {
+        fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+        fn mmap(
+            addr: *mut c_void,
+            length: usize,
+            prot: c_int,
+            flags: c_int,
+            fd: c_int,
+            offset: i64,
+        ) -> *mut c_void;
+        fn munmap(addr: *mut c_void, length: usize) -> c_int;
+    }
+
+    pub const BLAS_CANDIDATES: &[&str] = if cfg!(target_os = "macos") {
+        &["libopenblas.dylib", "openblas.dylib"]
+    } else {
+        &["libopenblas.so.0", "libopenblas.so"]
+    };
+
+    pub unsafe fn load_sym(lib: &str, sym_name: &str) -> Option<*mut c_void> {
+        let cname = CString::new(lib).ok()?;
+        let handle = dlopen(cname.as_ptr(), RTLD_LAZY | RTLD_LOCAL);
+        if handle.is_null() {
+            return None;
+        }
+        let sname = CString::new(sym_name).ok()?;
+        let ptr = dlsym(handle, sname.as_ptr());
+        if ptr.is_null() { None } else { Some(ptr) }
+    }
+
+    pub fn map_file_readonly(file: &File, len: usize) -> Result<(*mut c_void, usize), String> {
+        let ptr = unsafe {
+            mmap(std::ptr::null_mut(), len, PROT_READ, MAP_PRIVATE, file.as_raw_fd(), 0)
+        };
+        if ptr == MAP_FAILED || ptr.is_null() {
+            return Err("mmap failed on weights file".to_string());
+        }
+        Ok((ptr, len))
+    }
+
+    pub unsafe fn unmap_file(ptr: *mut c_void, len: usize) {
+        if !ptr.is_null() && ptr != MAP_FAILED && len > 0 {
+            munmap(ptr, len);
+        }
+    }
+}
+
+#[cfg(windows)]
+mod platform {
+    use std::ffi::{CString, OsStr};
+    use std::fs::File;
+    use std::os::raw::{c_char, c_void};
+    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::io::AsRawHandle;
+
+    const PAGE_READONLY: u32 = 0x02;
+    const FILE_MAP_READ: u32 = 0x04;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
+        fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const c_char) -> *mut c_void;
+        fn CreateFileMappingW(
+            h_file: *mut c_void,
+            lp_file_mapping_attributes: *const c_void,
+            fl_protect: u32,
+            dw_maximum_size_high: u32,
+            dw_maximum_size_low: u32,
+            lp_name: *const u16,
+        ) -> *mut c_void;
+        fn MapViewOfFile(
+            h_file_mapping_object: *mut c_void,
+            dw_desired_access: u32,
+            dw_file_offset_high: u32,
+            dw_file_offset_low: u32,
+            dw_number_of_bytes_to_map: usize,
+        ) -> *mut c_void;
+        fn UnmapViewOfFile(lp_base_address: *const c_void) -> i32;
+        fn CloseHandle(h_object: *mut c_void) -> i32;
+    }
+
+    pub const BLAS_CANDIDATES: &[&str] = &["libopenblas.dll", "openblas.dll"];
+
+    pub unsafe fn load_sym(lib: &str, sym_name: &str) -> Option<*mut c_void> {
+        if lib.contains('\0') {
+            return None;
+        }
+        let wide: Vec<u16> = OsStr::new(lib)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let handle = LoadLibraryW(wide.as_ptr());
+        if handle.is_null() {
+            return None;
+        }
+        let sname = CString::new(sym_name).ok()?;
+        let ptr = GetProcAddress(handle, sname.as_ptr());
+        if ptr.is_null() { None } else { Some(ptr) }
+    }
+
+    pub fn map_file_readonly(file: &File, len: usize) -> Result<(*mut c_void, usize), String> {
+        unsafe {
+            let mapping = CreateFileMappingW(
+                file.as_raw_handle() as *mut c_void,
+                std::ptr::null(),
+                PAGE_READONLY,
+                0,
+                0,
+                std::ptr::null(),
+            );
+            if mapping.is_null() {
+                return Err("CreateFileMappingW failed on weights file".to_string());
+            }
+            let view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, len);
+            // View retains a kernel reference to the mapping object after CloseHandle.
+            CloseHandle(mapping);
+            if view.is_null() {
+                return Err("MapViewOfFile failed on weights file".to_string());
+            }
+            Ok((view, len))
+        }
+    }
+
+    pub unsafe fn unmap_file(ptr: *mut c_void, len: usize) {
+        if !ptr.is_null() && len > 0 {
+            UnmapViewOfFile(ptr);
+        }
+    }
 }
 
 type SgemmFn = unsafe extern "C" fn(
@@ -58,17 +185,8 @@ static BLAS_HANDLE: OnceLock<Option<BlasApi>> = OnceLock::new();
 fn resolve_cblas() -> Option<&'static BlasApi> {
     BLAS_HANDLE
         .get_or_init(|| unsafe {
-            for lib in ["libopenblas.so.0", "libopenblas.so"] {
-                let Ok(cname) = CString::new(lib) else {
-                    continue;
-                };
-                let handle = dlopen(cname.as_ptr(), RTLD_LAZY | RTLD_LOCAL);
-                if handle.is_null() {
-                    continue;
-                }
-                let sym = CString::new("cblas_sgemm").unwrap();
-                let ptr = dlsym(handle, sym.as_ptr());
-                if !ptr.is_null() {
+            for lib in platform::BLAS_CANDIDATES {
+                if let Some(ptr) = platform::load_sym(lib, "cblas_sgemm") {
                     let sgemm: SgemmFn = std::mem::transmute(ptr);
                     return Some(BlasApi { sgemm });
                 }
@@ -318,7 +436,6 @@ unsafe impl Sync for MmapRegion {}
 
 impl MmapRegion {
     pub fn from_file(file: &std::fs::File) -> Result<Self, String> {
-        use std::os::unix::io::AsRawFd;
         let len = file
             .metadata()
             .map_err(|e| format!("Failed to read file metadata: {e}"))?
@@ -326,10 +443,7 @@ impl MmapRegion {
         if len == 0 {
             return Err("Cannot mmap empty file".to_string());
         }
-        let ptr = unsafe { mmap(std::ptr::null_mut(), len, PROT_READ, MAP_PRIVATE, file.as_raw_fd(), 0) };
-        if ptr == MAP_FAILED || ptr.is_null() {
-            return Err("mmap failed on weights file".to_string());
-        }
+        let (ptr, len) = platform::map_file_readonly(file, len)?;
         Ok(Self { ptr, len })
     }
 
@@ -341,10 +455,51 @@ impl MmapRegion {
 
 impl Drop for MmapRegion {
     fn drop(&mut self) {
-        if !self.ptr.is_null() && self.ptr != MAP_FAILED && self.len > 0 {
-            unsafe {
-                munmap(self.ptr, self.len);
-            }
+        unsafe {
+            platform::unmap_file(self.ptr, self.len);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn mmap_region_reads_bytes_and_rejects_empty_file() {
+        let dir = std::env::temp_dir();
+        let path = dir.join(format!("charterm-julia-mmap-{}.bin", std::process::id()));
+        let payload = b"charterm-safetensors-mmap-test";
+        {
+            let mut f = std::fs::File::create(&path).expect("create temp file");
+            f.write_all(payload).expect("write payload");
+        }
+        let file = std::fs::File::open(&path).expect("open temp file");
+        let region = MmapRegion::from_file(&file).expect("mmap non-empty file");
+        assert_eq!(region.as_bytes(), payload);
+        drop(region);
+        drop(file);
+
+        let empty_path = dir.join(format!("charterm-julia-empty-{}.bin", std::process::id()));
+        std::fs::File::create(&empty_path).expect("create empty file");
+        let empty = std::fs::File::open(&empty_path).expect("open empty file");
+        assert!(MmapRegion::from_file(&empty).is_err());
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&empty_path);
+    }
+
+    #[test]
+    fn sgemm_nt_and_nn_match_expected_values() {
+        let a = [1.0f32, 2.0, 3.0, 4.0]; // 2x2
+        let b = [5.0f32, 6.0, 7.0, 8.0]; // 2x2
+        let mut c_nt = [0.0f32; 4];
+        sgemm_nt(2, 2, 2, &a, &b, &mut c_nt);
+        assert_eq!(c_nt, [17.0, 23.0, 39.0, 53.0]);
+
+        let mut c_nn = [0.0f32; 4];
+        sgemm_nn(2, 2, 2, &a, &b, &mut c_nn);
+        assert_eq!(c_nn, [19.0, 22.0, 43.0, 50.0]);
     }
 }
