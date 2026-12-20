@@ -19,6 +19,7 @@ describe("ChartIndicatorLegend", () => {
             pp: true,
             ema: true,
             trend_signals: true,
+            xau_wave: true,
             vwap: true,
             sr: true,
           }}
@@ -38,6 +39,7 @@ describe("ChartIndicatorLegend", () => {
     expect(html).toContain("Điểm Xoay Pivot");
     expect(html).toContain("Đường EMA 89");
     expect(html).toContain("Trend Signals Pro");
+    expect(html).toContain("Sóng phiên XAUUSD");
     expect(html).not.toContain("Anchored VWAP");
     expect(html).not.toContain("Vùng Hỗ Trợ / Kháng Cự");
     expect(html).toContain('data-testid="indicator-settings-btn-ema"');

@@ -1,6 +1,6 @@
 /**
  * Terminal Indicator Suite Presets for / (localStorage visibility only).
- * All 11 indicators remain preserved (candle-pattern shape overlay removed);
+ * Existing indicators remain preserved (candle-pattern shape overlay removed);
  * templates are cleanly separated by analytical role:
  *
  * 1. pa_sr (Default): Vùng Giá Phản Ứng (ATR S/R Zones)
@@ -9,7 +9,7 @@
  * 4. price_structure: Chuyên Cấu Trúc Giá (BOS/CHoCH + EQ 50% + HTF PDH/PDL/PWH/PWL + MTF Matrix)
  * 5. xau_session_edge: Chuyên Vàng XAUUSD (S/R Flip + HTF + Liquidity Sweeps + Asia Q25/Q75 KZ)
  * 6. orb_fvg: NY ORB(30m) + FVG Orderflow (pure ORB + FVG without S/R)
- * 7. clean: Nến Trơn (0/12 Naked Candlesticks)
+ * 7. clean: Nến Trơn (0/14 Naked Candlesticks)
  */
 
 export type IndicatorKey =
@@ -25,7 +25,8 @@ export type IndicatorKey =
   | "vwap"
   | "pp"
   | "breaks"
-  | "trend_signals";
+  | "trend_signals"
+  | "xau_wave";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -62,6 +63,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "pp",
   "breaks",
   "trend_signals",
+  "xau_wave",
 ];
 
 /** Curated indicator keys exposed in the Chart Settings & Legend UI. */
@@ -74,6 +76,7 @@ export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "mtf_dash",
   "breaks",
   "trend_signals",
+  "xau_wave",
 ] as const;
 
 /** Deprecated/hidden indicator keys excluded from the UI and forced off on sanitize. */
@@ -136,7 +139,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ...allOff(),
     orb_fvg: true,
   },
-  /** 7. Nến Trơn (0/12 indicators) */
+  /** 7. Nến Trơn (0/14 indicators) */
   clean: allOff(),
 };
 
@@ -223,8 +226,8 @@ export const INDICATOR_PRESETS_META: Record<
     labelEn: "Clean Chart",
     shortLabelVi: "Nến Trơn",
     shortLabelEn: "Clean",
-    descVi: "Biểu đồ nến sạch 0/12 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
-    descEn: "100% naked candlesticks (0/12) for manual structure reading and Set & Forget discipline",
+    descVi: "Biểu đồ nến sạch 0/14 chỉ báo để tự đọc cấu trúc và giữ kỷ luật Set & Forget",
+    descEn: "100% naked candlesticks (0/14) for manual structure reading and Set & Forget discipline",
   },
 };
 
@@ -352,6 +355,15 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     descVi: "Hết phiên, sang ngày, cuối tuần & nghỉ lễ",
     descEn: "Session/day breaks, weekends & holidays",
     color: "#F43F5E",
+  },
+  xau_wave: {
+    key: "xau_wave",
+    group: "signal_engine",
+    labelVi: "Sóng phiên XAUUSD",
+    labelEn: "XAUUSD Session Wave",
+    descVi: "Thử nghiệm · M1, M5, M15 · 09:30 New York · Tối đa 1 lệnh/ngày",
+    descEn: "Experimental · M1, M5, M15 · 09:30 New York · One signal per day",
+    color: "#D97706",
   },
   trend_signals: {
     key: "trend_signals",

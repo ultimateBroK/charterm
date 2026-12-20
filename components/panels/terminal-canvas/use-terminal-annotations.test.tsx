@@ -6,6 +6,7 @@ import {
   useTerminalAnnotations,
 } from "./use-terminal-annotations";
 import { DEFAULT_INDICATORS, type IndicatorVisibility } from "@/lib/desk/indicator-profiles";
+import { DEFAULT_INDICATOR_PARAMS, type IndicatorParams } from "@/lib/desk/indicator-params";
 
 const ALL_INDICATORS_ON: IndicatorVisibility = {
   sr: true,
@@ -21,6 +22,7 @@ const ALL_INDICATORS_ON: IndicatorVisibility = {
   breaks: true,
   pp: true,
   trend_signals: false,
+  xau_wave: false,
 };
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import type { Candle } from "@/lib/charts/types";
@@ -34,6 +36,8 @@ function AnnotationsTestConsumer({
   symbol,
   timeframe,
   indicators = DEFAULT_INDICATORS,
+  indicatorParams,
+  isReplayActive = false,
   onCapture,
 }: {
   candles: Candle[];
@@ -42,11 +46,14 @@ function AnnotationsTestConsumer({
   symbol: string;
   timeframe: string;
   indicators?: IndicatorVisibility;
+  indicatorParams?: IndicatorParams;
+  isReplayActive?: boolean;
   onCapture: (res: ReturnType<typeof useTerminalAnnotations>) => void;
 }) {
   const result = useTerminalAnnotations({
     candles,
     liveCandle: null,
+    isReplayActive,
     seriesData: null,
     smcData: null,
     positions,
@@ -55,6 +62,7 @@ function AnnotationsTestConsumer({
     symbol,
     timeframe,
     indicators,
+    indicatorParams,
     tradeOverlayConfig: DEFAULT_TRADE_OVERLAY_CONFIG,
     locale: "vi",
     isDark: true,
@@ -65,6 +73,37 @@ function AnnotationsTestConsumer({
 }
 
 describe("useTerminalAnnotations", () => {
+  it("shows the XAU wave plan on the confirmed replay bar and leaves an open live bar alone", () => {
+    const midnight = Date.UTC(2025, 0, 6) / 1000;
+    const candles = Array.from({ length: 58 }, (_, i) => ({
+      time: midnight + i * 900,
+      open: 100,
+      high: 102,
+      low: i === 57 ? 95 : 98,
+      close: i === 57 ? 101 : 100,
+    }));
+    for (const replay of [false, true]) {
+      renderToString(
+        <AnnotationsTestConsumer
+          candles={candles}
+          positions={[]}
+          symbol="XAUUSD"
+          timeframe="m15"
+          indicators={{ ...DEFAULT_INDICATORS, xau_wave: true }}
+          indicatorParams={{
+            ...DEFAULT_INDICATOR_PARAMS,
+            xau_wave: { ...DEFAULT_INDICATOR_PARAMS.xau_wave, mode: "classic" },
+          }}
+          isReplayActive={replay}
+          onCapture={({ combinedMarkers, combinedSegments }) => {
+            expect(combinedMarkers.filter(m => m.text === "XAU BUY")).toHaveLength(replay ? 1 : 0);
+            expect(combinedSegments.filter(s => s.id.startsWith("xau-wave-"))).toHaveLength(replay ? 3 : 0);
+          }}
+        />,
+      );
+    }
+  });
+
   it("detects dataset changes immediately across timeframe and symbol switches even with same lastBar time", () => {
     const sharedTopOfHour = 1763308800;
     const h1Candles: Candle[] = [

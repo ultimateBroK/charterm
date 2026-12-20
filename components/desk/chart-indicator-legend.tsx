@@ -79,6 +79,7 @@ import { Tabs } from "@/components/panelui/tabs";
 export type IndicatorConfigTab = "inputs" | "style" | "source";
 
 export interface ChartIndicatorLegendProps {
+  xauWaveSummary?: string;
   indicators: IndicatorVisibility;
   onIndicatorsChange: (next: IndicatorVisibility) => void;
   muted: IndicatorMutedMap;
@@ -174,6 +175,7 @@ function getLegendRowLabel(
   if (key === "mtf_dash") {
     return isVi ? "Bảng Đồng Thuận MTF" : "MTF Matrix";
   }
+  if (key === "xau_wave") return isVi ? "Sóng phiên XAUUSD" : "XAUUSD Session Wave";
   if (key === "trend_signals") {
     return "Trend Signals Pro";
   }
@@ -187,6 +189,7 @@ function getEffectiveAccentColor(key: IndicatorKey, params: IndicatorParams): st
 }
 
 export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
+  xauWaveSummary,
   indicators,
   onIndicatorsChange,
   muted,
@@ -600,7 +603,9 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             const isModified = isIndicatorParamModified(params, item.key);
             const accentColor = getEffectiveAccentColor(item.key, params);
             const rowTitle = getLegendRowLabel(item.key, params, isVi);
-            const summary = formatIndicatorParamSummary(item.key, params, isVi);
+            const summary = item.key === "xau_wave" && xauWaveSummary
+              ? xauWaveSummary
+              : formatIndicatorParamSummary(item.key, params, isVi);
             const isBeingEdited = configOpen && configKey === item.key;
 
             return (
@@ -1133,7 +1138,9 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 const isMuted = Boolean(muted[item.key]);
                 const accentColor = getEffectiveAccentColor(item.key, params);
                 const rowTitle = getLegendRowLabel(item.key, params, isVi);
-                const summary = formatIndicatorParamSummary(item.key, params, isVi);
+                const summary = item.key === "xau_wave" && xauWaveSummary
+                  ? xauWaveSummary
+                  : formatIndicatorParamSummary(item.key, params, isVi);
                 return (
                   <div
                     key={item.key}
@@ -2725,6 +2732,59 @@ function IndicatorParamInputs({
             checked={params.breaks.showLiveHalt}
             onCheckedChange={(showLiveHalt) =>
               onParamsChange({ ...params, breaks: { ...params.breaks, showLiveHalt } })
+            }
+          />
+        </div>
+      );
+
+    case "xau_wave":
+      return (
+        <div className="space-y-3">
+          <SegmentedTray<IndicatorParams["xau_wave"]["mode"]>
+            value={params.xau_wave.mode}
+            cols={2}
+            onChange={(mode) =>
+              onParamsChange({ ...params, xau_wave: { ...params.xau_wave, mode } })
+            }
+            options={[
+              { id: "dual", label: isVi ? "Dual (LON + NY)" : "Dual (LON + NY)" },
+              { id: "classic", label: isVi ? "Gốc 09:30" : "Classic 09:30" },
+              { id: "challenge", label: isVi ? "Thi 3R" : "Eval 3R" },
+              { id: "funded", label: "Funded 2R" },
+            ]}
+          />
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {params.xau_wave.mode === "dual"
+              ? (isVi
+                ? "XAUUSD M1, M5, M15 · Không đánh phiên Á & NY Lunch. Slot A: London 02:00 NY (biên ≥ 0,20×ADR14, ngoài 40–60%, SL 0,50×ADR14, TP 2,5R, thoát 16:00 NY). Slot B: NY AM 08:30 NY (biên ≥ 0,25×ADR14, ngoài 45–55%, TP 2R, giữ 2 giờ)."
+                : "XAUUSD M1, M5, M15 · Excludes Asia & NY Lunch. Slot A: London 02:00 NY (range ≥ 0.20×ADR14, outside 40–60%, SL 0.50×ADR14, TP 2.5R, exit 16:00 NY). Slot B: NY AM 08:30 NY (range ≥ 0.25×ADR14, outside 45–55%, TP 2R, hold 2h).")
+              : (isVi
+                ? "XAUUSD M1, M5, M15 · Kiểm tra lúc 09:30 New York. Bỏ qua khi biên ngày ≤ 0,5% giá đóng hoặc giá nằm trong vùng 45–55% của biên ngày."
+                : "XAUUSD M1, M5 and M15 · Check at 09:30 New York. Skip when the day range is at most 0.5% of the close or the close is in the 45–55% band.")}
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {params.xau_wave.mode === "dual"
+              ? (isVi
+                ? "Định cỡ prop firm: tối đa 0,50% rủi ro/lệnh trên Funded (0,75% khi Eval). Ưu tiên Propr 1-Step Max (phí 0,001%/chiều)."
+                : "Prop sizing: cap risk at 0.50%/trade on Funded (0.75% on Eval). Prefer Propr 1-Step Max (0.001%/fill fee).")
+              : params.xau_wave.mode === "classic"
+                ? (isVi ? "Mục tiêu 2R, tối đa 2 giờ." : "2R target, up to two hours.")
+                : (isVi
+                  ? "Ngoài vùng 10–90%, chờ đến 09:45 rồi tính lại một lần. Ký hiệu ¼ giảm ngân sách rủi ro còn 25% khi giá ngoài vùng 25–75%. Giữ tối đa 3 giờ. Chuyển chế độ thủ công sau khi pass."
+                  : "Outside the 10–90% band, reassess once at 09:45. The ¼ marker means a quarter of the risk budget outside the 25–75% band. Hold up to three hours. Switch modes manually after passing.")}
+          </p>
+          <ToggleRow
+            label={isVi ? "Hiện giá vào, SL và TP" : "Show entry, SL and TP"}
+            checked={params.xau_wave.showPlan}
+            onCheckedChange={(showPlan) =>
+              onParamsChange({ ...params, xau_wave: { ...params.xau_wave, showPlan } })
+            }
+          />
+          <ToggleRow
+            label={isVi ? "Thông báo tín hiệu mới" : "Notify on new signals"}
+            checked={params.xau_wave.alerts}
+            onCheckedChange={(alerts) =>
+              onParamsChange({ ...params, xau_wave: { ...params.xau_wave, alerts } })
             }
           />
         </div>

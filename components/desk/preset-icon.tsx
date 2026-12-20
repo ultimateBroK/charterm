@@ -67,6 +67,8 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
       return <CalendarOffIcon className={className} />;
     case "pp":
       return <CrosshairIcon className={className} />;
+    case "xau_wave":
+      return <WavesIcon className={className} />;
     case "trend_signals":
       return <CompassIcon className={className} />;
     default:

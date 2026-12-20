@@ -1,5 +1,6 @@
 import type { IndicatorKey, IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { PivotAnchor, PivotMethod } from "@/lib/forex/indicators/pivot-points";
+import type { XauWaveMode } from "@/lib/forex/indicators/suite/signals/xau-session-wave";
 import {
   DEFAULT_TREND_SIGNALS_OPTIONS,
   type TrendExecMode,
@@ -153,6 +154,7 @@ export type IndicatorParams = {
     showSessionBreaks: boolean;
     showLiveHalt: boolean;
   };
+  xau_wave: { showPlan: boolean; alerts: boolean; mode: XauWaveMode };
   trend_signals: {
     engine: TrendSignalEngine;
     sensitivity: number;
@@ -276,6 +278,7 @@ export const DEFAULT_INDICATOR_PARAMS: IndicatorParams = {
     showSessionBreaks: true,
     showLiveHalt: true,
   },
+  xau_wave: { showPlan: true, alerts: true, mode: "dual" },
   trend_signals: {
     ...DEFAULT_TREND_SIGNALS_OPTIONS,
     showTrailLine: false,
@@ -308,6 +311,7 @@ function cloneDefaults(): IndicatorParams {
     orb_fvg: { ...DEFAULT_INDICATOR_PARAMS.orb_fvg },
     mtf_dash: { ...DEFAULT_INDICATOR_PARAMS.mtf_dash },
     breaks: { ...DEFAULT_INDICATOR_PARAMS.breaks },
+    xau_wave: { ...DEFAULT_INDICATOR_PARAMS.xau_wave },
     trend_signals: { ...DEFAULT_INDICATOR_PARAMS.trend_signals },
   };
 }
@@ -517,6 +521,19 @@ export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
     if (typeof br.showLiveHalt === "boolean") base.breaks.showLiveHalt = br.showLiveHalt;
   }
 
+  if (obj.xau_wave && typeof obj.xau_wave === "object") {
+    const wave = obj.xau_wave as Record<string, unknown>;
+    if (
+      wave.mode === "dual" ||
+      wave.mode === "classic" ||
+      wave.mode === "challenge" ||
+      wave.mode === "funded"
+    ) {
+      base.xau_wave.mode = wave.mode;
+    }
+    if (typeof wave.showPlan === "boolean") base.xau_wave.showPlan = wave.showPlan;
+    if (typeof wave.alerts === "boolean") base.xau_wave.alerts = wave.alerts;
+  }
   if (obj.trend_signals && typeof obj.trend_signals === "object") {
     const ts = obj.trend_signals as Record<string, unknown>;
     if (VALID_TREND_ENGINES.includes(ts.engine as TrendSignalEngine)) {
@@ -755,6 +772,11 @@ export function formatIndicatorParamSummary(
       return "m1–h4";
     case "breaks":
       return params.breaks.showLabels ? (isVi ? "Nhãn" : "Labels") : (isVi ? "Tối giản" : "Minimal");
+    case "xau_wave":
+      if (params.xau_wave.mode === "dual") return "LON 02:00 + NY 08:30 ET";
+      if (params.xau_wave.mode === "challenge") return "NY AM · Challenge · 3R";
+      if (params.xau_wave.mode === "funded") return "NY AM · Funded · 2R";
+      return "NY AM · 09:30 ET · 2R";
     case "trend_signals": {
       const engShort: Record<TrendSignalEngine, string> = {
         twin_trend: "Twin",

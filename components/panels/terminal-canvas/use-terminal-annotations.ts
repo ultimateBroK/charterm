@@ -34,6 +34,7 @@ import {
   DEFAULT_INDICATOR_PARAMS,
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
+import { buildXauWaveIndicator } from "@/lib/desk/xau-wave-indicator";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints, resolvePivotAnchor } from "@/lib/forex/indicators/pivot-points";
 import {
@@ -639,6 +640,23 @@ export function useTerminalAnnotations({
     });
   }, [indicators.orb_fvg, indicatorCandles, symbol, timeframe, decimals, isDark]);
 
+  // Use the actual replay prefix or the latest feed snapshot, including its close event.
+  const waveLastClosed = isReplayActive || Boolean(
+    liveCandle?.isClosed && liveCandle.symbol === symbol && liveCandle.timeframe === timeframe &&
+    toUnixSeconds(liveCandle.time) === toUnixSeconds(candles.at(-1)?.time ?? 0),
+  );
+  const waveCandles = waveLastClosed ? candles : indicatorCandles;
+  const xauWave = useMemo(() => {
+    if (!indicators.xau_wave) return null;
+    return buildXauWaveIndicator({
+      candles: waveCandles, symbol, timeframe, decimals, isDark, isVi: locale === "vi",
+      lastClosed: waveLastClosed,
+      showPlan: indicatorParams.xau_wave.showPlan,
+      mode: indicatorParams.xau_wave.mode,
+    });
+  }, [indicators.xau_wave, indicatorParams.xau_wave.showPlan, indicatorParams.xau_wave.mode, waveCandles, symbol, timeframe,
+    decimals, isDark, locale, waveLastClosed]);
+
   const trendSignalsIndicator: TrendSignalsChartResult | null = useMemo(() => {
     if (!indicators.trend_signals) return null;
     return buildTrendSignalsChartIndicator({
@@ -813,14 +831,14 @@ export function useTerminalAnnotations({
   }, [chartLevels, tradeOverlays.levels]);
 
   const combinedMarkers = useMemo(() => {
-    return [...chartMarkers, ...tradeOverlays.markers].sort(
+    return [...chartMarkers, ...tradeOverlays.markers, ...(xauWave?.markers ?? [])].sort(
       (a, b) => a.time - b.time,
     );
-  }, [chartMarkers, tradeOverlays.markers]);
+  }, [chartMarkers, tradeOverlays.markers, xauWave]);
 
   const combinedSegments = useMemo(() => {
-    return [...chartSegments, ...tradeOverlays.segments];
-  }, [chartSegments, tradeOverlays.segments]);
+    return [...chartSegments, ...tradeOverlays.segments, ...(xauWave?.segments ?? [])];
+  }, [chartSegments, tradeOverlays.segments, xauWave]);
 
   const orbIndicatorStats: OrbIndicatorStats | null = orbIndicator?.stats ?? null;
 
@@ -831,6 +849,7 @@ export function useTerminalAnnotations({
     liquiditySweeps,
     slWarnings,
     orbIndicatorStats,
+    xauWave,
     trendSignalsIndicator,
     chartLines,
     chartBoxes,
