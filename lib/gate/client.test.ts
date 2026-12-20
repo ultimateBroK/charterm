@@ -73,7 +73,7 @@ describe("Gate API v4 signed client & runtime config", () => {
   });
 
   it("masks API keys safely without exposing middle characters", () => {
-    expect(maskApiKey("bb603075b98a6957d69cd9ffbe154dc3")).toBe("bb60••••4dc3");
+    expect(maskApiKey("11223344556677889900aabbccddeeff")).toBe("1122••••eeff");
     expect(maskApiKey("short")).toBe("s•••t");
     expect(maskApiKey("")).toBeNull();
   });
