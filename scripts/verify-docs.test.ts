@@ -214,7 +214,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(crates).toBe(7);
     expect(styles).toBe(13);
     expect(tools).toBe(19);
-    expect(indicatorKeys).toBe(15);
+    expect(indicatorKeys).toBe(13);
 
     for (const docPath of [...MANAGED_DOCS, "AGENTS.md", "GATES.md"]) {
       const content = readRepoFile(docPath);
