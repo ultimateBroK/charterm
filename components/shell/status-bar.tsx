@@ -7,6 +7,7 @@ import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc-types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
+import { Micro } from "@/components/panelui/micro";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { TimeFlow } from "@/components/desk/rolling-time";
 import { notifyChartLayoutGlideEnd } from "@/lib/terminal/layout-glide";
@@ -187,12 +188,6 @@ export const StatusBar = memo(function StatusBar({
   const dailyBufferPct = risk?.daily
     ? Math.max(0, Math.min(100, risk.daily.bufferPercent))
     : null;
-  const dailyBufferFillClass =
-    risk?.daily?.status === "safe"
-      ? "bg-bull"
-      : risk?.daily?.status === "warning"
-        ? "bg-warn"
-        : "bg-bear";
 
   const riskTitle = risk
     ? isVi
@@ -342,19 +337,24 @@ export const StatusBar = memo(function StatusBar({
           </span>
           {risk?.daily ? (
             <span className="hidden lg:inline-flex items-center gap-1.5">
-              <span
+              <Micro.Progress
                 data-slot="risk-buffer-meter"
-                aria-hidden="true"
-                className="w-6 h-1 rounded-full bg-muted/80 overflow-hidden shrink-0"
-              >
-                <span
-                  className={cn("block h-full rounded-full transition-[width] duration-300", dailyBufferFillClass)}
-                  style={{ width: `${dailyBufferPct ?? 0}%` }}
-                />
-              </span>
-              <span
+                value={dailyBufferPct ?? 0}
+                max={100}
+                ticks={5}
+                tone={
+                  risk.daily.status === "safe"
+                    ? "success"
+                    : risk.daily.status === "warning"
+                      ? "warning"
+                      : "destructive"
+                }
+                aria-label={isVi ? "Đệm rủi ro ngày" : "Daily risk buffer"}
+                className="w-7 shrink-0 [&>span>span]:h-1.5"
+              />
+              <Micro.Mono
                 className={cn(
-                  "font-mono tabular-nums font-medium",
+                  "font-medium",
                   risk.daily.status === "safe"
                     ? "text-foreground/90"
                     : risk.daily.status === "warning"
@@ -363,7 +363,7 @@ export const StatusBar = memo(function StatusBar({
                 )}
               >
                 {`${risk.daily.remainingInR.toFixed(1)}R`}
-              </span>
+              </Micro.Mono>
             </span>
           ) : (
             <span className="font-mono tabular-nums text-muted-foreground/75 hidden lg:inline">
@@ -381,9 +381,9 @@ export const StatusBar = memo(function StatusBar({
               className="hidden xl:inline-flex"
             >
               <span className="font-sans text-muted-foreground/80">Spread</span>
-              <span className="font-mono tabular-nums font-medium text-foreground/90">
+              <Micro.Mono className="font-medium text-foreground/90">
                 {`${spreadPip} pip`}
-              </span>
+              </Micro.Mono>
             </StatusSegment>
           </>
         ) : null}
@@ -404,18 +404,18 @@ export const StatusBar = memo(function StatusBar({
               data-slot="status-session-well"
               className="hidden lg:inline-flex"
             >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full shrink-0",
+              <Micro.Pulse
+                live={false}
+                tone={
                   isMarketClosed
-                    ? "bg-muted-foreground/50"
+                    ? "default"
                     : showKillzone
-                      ? "bg-warn"
+                      ? "warning"
                       : showSilverBullet
-                        ? "bg-info"
-                        : "bg-primary",
-                )}
-                aria-hidden="true"
+                        ? "info"
+                        : "success"
+                }
+                className={cn("size-3.5 shrink-0", isMarketClosed && "opacity-45")}
               />
               <span
                 className={cn(
@@ -437,9 +437,9 @@ export const StatusBar = memo(function StatusBar({
                   SB
                 </span>
               ) : isMarketClosed && reopenCountdown ? (
-                <span className="hidden xl:inline font-mono text-micro text-muted-foreground/80">
+                <Micro.Mono className="hidden xl:inline text-micro text-muted-foreground/80">
                   {`· ${reopenCountdown}`}
-                </span>
+                </Micro.Mono>
               ) : null}
             </StatusSegment>
             <StatusDivider className="hidden lg:block" />

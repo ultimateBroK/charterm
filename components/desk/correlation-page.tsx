@@ -15,6 +15,8 @@ import { Badge } from "@/components/panelui/badge";
 import { DeskLoadingState } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Micro } from "@/components/panelui/micro";
+import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
@@ -182,10 +184,11 @@ export function CorrelationPage({
                   onClick={refetch}
                   disabled={loading || picked.length < 2}
                 >
-                  <RefreshCwIcon
-                    className={cn("size-3.5", loading && "animate-spin")}
-                    aria-hidden
-                  />
+                  {loading ? (
+                    <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
+                  ) : (
+                    <RefreshCwIcon className="size-3.5" aria-hidden />
+                  )}
                   <span className="hidden sm:inline">{t.common.refresh}</span>
                 </Button>
                 <Button
@@ -241,23 +244,27 @@ export function CorrelationPage({
 
           {/* Right: Timeframe + Lookback + Pair Picker Popover */}
           <div className="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
-            <ButtonGroup aria-label={t.common.timeframe} className="shrink-0">
-              {TIMEFRAMES.map((tf) => {
-                const active = timeframe === tf;
-                return (
-                  <Button
+            <Micro
+              size="compact"
+              className="h-8 rounded-xl bg-foreground/[0.05] dark:bg-foreground/[0.06] px-0.5 shadow-none ring-1 ring-border/75"
+            >
+              <Micro.Segments
+                aria-label={t.common.timeframe}
+                value={timeframe}
+                onValueChange={(next) => setTimeframe(next)}
+                className="h-7 font-mono [&>span]:rounded-[9px]"
+              >
+                {TIMEFRAMES.map((tf) => (
+                  <Micro.Segment
                     key={tf}
-                    variant="ghost"
-                    size="sm"
-                    aria-pressed={active}
-                    onClick={() => setTimeframe(tf)}
-                    className="px-2 sm:px-2.5 font-mono text-xs font-semibold uppercase touch-manipulation"
+                    value={tf}
+                    className="px-2 sm:px-2.5 text-xs font-semibold uppercase rounded-[9px] touch-manipulation cursor-pointer"
                   >
                     {tf}
-                  </Button>
-                );
-              })}
-            </ButtonGroup>
+                  </Micro.Segment>
+                ))}
+              </Micro.Segments>
+            </Micro>
 
             <div className="flex items-center gap-1.5 shrink-0">
             <select

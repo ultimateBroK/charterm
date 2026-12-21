@@ -6,6 +6,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
+import { Micro } from "@/components/panelui/micro";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
@@ -187,25 +188,25 @@ export function ShadowPulseBand({
             <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="truncate font-mono">
                 {isVi ? "Thực" : "Actual"}{" "}
-                <strong
+                <Micro.Mono
                   className={cn(
                     "font-semibold",
                     summary.actualTotalPnl >= 0 ? "text-bull" : "text-bear",
                   )}
                 >
                   {formatCurrency(summary.actualTotalPnl)}
-                </strong>
+                </Micro.Mono>
               </span>
               <span className="hidden sm:inline font-mono shrink-0">
                 Shadow{" "}
-                <strong
+                <Micro.Mono
                   className={cn(
                     "font-semibold",
                     summary.shadowTotalPnl >= 0 ? "text-bull" : "text-bear",
                   )}
                 >
                   {formatCurrency(summary.shadowTotalPnl)}
-                </strong>
+                </Micro.Mono>
               </span>
             </Kpi.Footer>
           </Kpi>

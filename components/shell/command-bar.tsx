@@ -24,6 +24,7 @@ import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SettingsSheet } from "@/components/layout/settings-sheet";
 import { Badge } from "@/components/panelui/badge";
+import { Micro } from "@/components/panelui/micro";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
 import { FROSTED_GLASS_FILL } from "@/components/panelui/frosted-surface";
@@ -337,12 +338,12 @@ export function CommandBar({
             </span>
           </span>
           <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
-            <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/75 bg-foreground/[0.06] px-1 font-mono text-micro font-medium leading-none text-foreground/75 transition-colors group-hover:border-border-strong group-hover:text-foreground">
+            <Micro.Kbd className="h-4 min-w-4 rounded border border-border/75 bg-foreground/[0.06] px-1 text-micro font-medium leading-none text-foreground/75 ring-0 transition-colors group-hover:border-border-strong group-hover:text-foreground">
               ⌘
-            </kbd>
-            <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-border/75 bg-foreground/[0.06] px-1 font-mono text-micro font-medium leading-none text-foreground/75 transition-colors group-hover:border-border-strong group-hover:text-foreground">
+            </Micro.Kbd>
+            <Micro.Kbd className="h-4 min-w-4 rounded border border-border/75 bg-foreground/[0.06] px-1 text-micro font-medium leading-none text-foreground/75 ring-0 transition-colors group-hover:border-border-strong group-hover:text-foreground">
               K
-            </kbd>
+            </Micro.Kbd>
           </span>
         </Button>
 

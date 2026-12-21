@@ -14,6 +14,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
+import { Micro } from "@/components/panelui/micro";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 
@@ -100,12 +101,6 @@ export function AccountPulseBand({
       : vm.tone === "warn"
         ? "warning"
         : "secondary";
-  const propProgressColor =
-    vm.tone === "danger"
-      ? "destructive"
-      : vm.tone === "warn"
-        ? "warning"
-        : "success";
   const propBindingLabel =
     vm.bindingSource === "daily"
       ? vm.isSoftPauseBinding
@@ -141,22 +136,35 @@ export function AccountPulseBand({
   const fmtUsd = (v: number, showSign = false) =>
     formatCurrency(v, { showSign, currencySymbol: "$" });
 
+  const propProgressTone =
+    vm.tone === "danger"
+      ? "destructive"
+      : vm.tone === "warn"
+        ? "warning"
+        : "success";
+  const propProgressPct = vm.hasTarget ? vm.targetProgressPct : vm.bindingMetric.bufferPercent;
+  const propProgressLabel = vm.hasTarget
+    ? isVi
+      ? `Mục tiêu ${fmtUsd(vm.targetEquityFloor)}`
+      : `Target ${fmtUsd(vm.targetEquityFloor)}`
+    : "Funded";
+
   const propProgressNode = (
-    <Kpi.Progress
-      value={vm.hasTarget ? vm.targetProgressPct : vm.bindingMetric.bufferPercent}
-      maxValue={100}
-      size="xs"
-      color={propProgressColor}
-      label={
-        vm.hasTarget
-          ? isVi
-            ? `Mục tiêu ${fmtUsd(vm.targetEquityFloor)}`
-            : `Target ${fmtUsd(vm.targetEquityFloor)}`
-          : "Funded"
-      }
-      showValueLabel
-      aria-label={isVi ? "Tiến độ quỹ Prop" : "Prop target progress"}
-    />
+    <div className="w-full space-y-1">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-muted-foreground">
+        <span className="truncate">{propProgressLabel}</span>
+        <span className="shrink-0 font-medium text-foreground">
+          {Math.round(Math.min(100, Math.max(0, propProgressPct)))}%
+        </span>
+      </div>
+      <Micro.Progress
+        value={propProgressPct}
+        max={100}
+        ticks={20}
+        tone={propProgressTone}
+        aria-label={isVi ? "Tiến độ quỹ Prop" : "Prop target progress"}
+      />
+    </div>
   );
 
   return (
