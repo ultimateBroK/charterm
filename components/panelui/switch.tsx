@@ -1,6 +1,7 @@
 import { Switch as BaseSwitch } from '@base-ui/react/switch';
 import type { CSSProperties } from 'react';
 import { tv } from '@/lib/utils';
+import { Spinner } from '@/components/panelui/spinner';
 
 export type SwitchSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type SwitchColor = 'primary' | 'success' | 'info' | 'destructive';
@@ -46,7 +47,7 @@ const switchVariants = tv({
       'rtl:group-active/switch:data-checked:not-data-disabled:-translate-x-[calc(var(--switch-w)-var(--switch-h)-(var(--switch-h)-4px)*0.22)]',
       'group-aria-busy/switch:w-[calc(var(--switch-h)-4px)]',
     ],
-    spinner: 'size-[62%] animate-spin text-(--switch-color) group-not-data-checked/switch:text-muted-foreground motion-reduce:animate-none',
+    spinner: 'size-[62%] text-(--switch-color) group-not-data-checked/switch:text-muted-foreground',
   },
   variants: {
     color: {
@@ -93,10 +94,7 @@ function Switch({ size = 'md', color, label, pending = false, className, style, 
     >
       <BaseSwitch.Thumb data-slot="switch-thumb" className={slots.thumb()}>
         {pending ? (
-          <svg viewBox="0 0 24 24" aria-hidden="true" className={slots.spinner()} fill="none">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity={0.2} strokeWidth={3.5} />
-            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" />
-          </svg>
+          <Spinner variant="dither" aria-hidden="true" role={undefined} className={slots.spinner()} />
         ) : null}
       </BaseSwitch.Thumb>
     </BaseSwitch.Root>

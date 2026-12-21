@@ -11,6 +11,7 @@ import {
 import { useMacroCalendar } from "@/components/desk/use-macro-calendar";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Spinner } from "@/components/panelui/spinner";
 import { Sheet } from "@/components/panelui/sheet";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
 import { useI18n } from "@/lib/i18n";
@@ -75,10 +76,11 @@ export function CalendarPage({
                   onClick={cal.refetch}
                   disabled={cal.loading}
                 >
-                  <RefreshCwIcon
-                    className={cn("size-3.5", cal.loading && "animate-spin")}
-                    aria-hidden
-                  />
+                  {cal.loading ? (
+                    <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
+                  ) : (
+                    <RefreshCwIcon className="size-3.5" aria-hidden />
+                  )}
                   <span className="hidden sm:inline">{t.common.refresh}</span>
                 </Button>
                 <Button

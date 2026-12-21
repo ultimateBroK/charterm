@@ -28,6 +28,7 @@ import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
 import { calculatePipDifference } from "@/lib/forex/instruments";
 import { formatCurrency, formatTradePrice } from "@/lib/common/formatting";
 import { useI18n } from "@/lib/i18n";
+import { Spinner } from "@/components/panelui/spinner";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -733,7 +734,11 @@ export function TradeJournalPage() {
             className="text-muted-foreground"
             title={isVi ? "Làm mới" : "Refresh"}
           >
-            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+            {loading ? (
+              <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
+            ) : (
+              <RefreshCwIcon className="size-3.5" />
+            )}
           </Button>
         </div>
 

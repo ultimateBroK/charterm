@@ -1,8 +1,9 @@
 "use client";
 
 import React, { memo, useState } from "react";
-import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { Spinner } from "@/components/panelui/spinner";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
@@ -53,7 +54,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {status === "running" ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+            <Spinner variant="dither" size="md" className="shrink-0 text-primary" />
           ) : status === "error" ? (
             <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
           ) : (

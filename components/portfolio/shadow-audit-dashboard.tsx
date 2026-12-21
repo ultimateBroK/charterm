@@ -28,6 +28,7 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Spinner } from "@/components/panelui/spinner";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import { formatCurrency } from "@/lib/common/formatting";
@@ -699,7 +700,11 @@ export function ShadowAuditDashboard({
               aria-label={isVi ? "Làm mới dữ liệu" : "Refresh audit data"}
               className="size-7"
             >
-              <RefreshCw className={cn("size-3", loading && "animate-spin")} />
+              {loading ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3" />
+              ) : (
+                <RefreshCw className="size-3" />
+              )}
             </Button>
           </ButtonGroup>
         </div>

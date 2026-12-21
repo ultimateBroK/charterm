@@ -245,7 +245,7 @@ export function TerminalChartLoading({
         >
           <Spinner
             size="md"
-            variant="ring"
+            variant="dither"
             label={t.chart.loadingData}
             className="text-foreground/75 shrink-0"
           />
@@ -427,7 +427,7 @@ export function TerminalChartDoorPortal({
         <div className="flex items-center gap-2.5">
           <Spinner
             size="sm"
-            variant="ring"
+            variant="dither"
             label={t.chart.switchingChart}
             className="text-foreground/80 shrink-0"
           />
@@ -483,7 +483,7 @@ export function TerminalChartSyncBadge({
     >
       <Spinner
         size="sm"
-        variant="ring"
+        variant="dither"
         label={t.chart.syncingData}
         className="size-3 text-foreground/75 shrink-0"
       />

@@ -231,7 +231,7 @@ export function AuroraChartOverlays({
         <div className="flex shrink-0 items-center gap-2">
           {isLoadingOlder ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-medium text-warn">
-              <Spinner size="sm" variant="ring" className="size-2.5" />
+              <Spinner size="sm" variant="dither" className="size-2.5" />
               <span>{isVi ? "Đang tải…" : "Loading…"}</span>
             </span>
           ) : null}

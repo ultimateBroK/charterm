@@ -86,6 +86,7 @@ import { tv } from 'tailwind-variants';
 import { Button, type ButtonProps } from '@/components/panelui/button';
 import { Menu, type MenuContentProps, type MenuItemProps } from '@/components/panelui/menu';
 import { Select } from '@/components/panelui/select';
+import { Spinner } from '@/components/panelui/spinner';
 import { Textarea, type TextareaProps } from '@/components/panelui/textarea';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
@@ -170,7 +171,7 @@ const promptVariants = tv({
       'pointer-events-none absolute -inset-[3px] size-[calc(100%+6px)] text-primary transition-opacity duration-200',
     statusText:
       'min-w-0 truncate bg-[linear-gradient(90deg,var(--muted-foreground)_35%,var(--foreground)_50%,var(--muted-foreground)_65%)] bg-[length:250%_100%] bg-clip-text text-transparent',
-    statusSpinner: 'ms-auto size-4 animate-spin text-muted-foreground motion-reduce:animate-none',
+    statusSpinner: 'ms-auto size-4 text-muted-foreground',
     // The strip folds like a band: its tuck under the card moves with it.
     contextFold:
       'mx-4 grid transition-[grid-template-rows,margin,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
@@ -687,17 +688,7 @@ function PromptStatus({ open, mode, icon, spinner = true, children, ...props }: 
         {children}
       </span>
       {spinner ? (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          className={slots.statusSpinner()}
-        >
-          <path d="M21 12a9 9 0 1 1-6.22-8.56" />
-        </svg>
+        <Spinner variant="dither" aria-hidden="true" role={undefined} className={slots.statusSpinner()} />
       ) : null}
     </Band>
   );
@@ -1699,17 +1690,7 @@ function CompactTask({
               {status === 'done' ? (
                 <CheckCircle className={slots.taskDone()} />
               ) : status === 'active' ? (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.75"
-                  strokeLinecap="round"
-                  className="size-3.5 animate-spin text-foreground motion-reduce:animate-none"
-                >
-                  <path d="M21 12a9 9 0 1 1-6.22-8.56" />
-                </svg>
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3.5 text-foreground" />
               ) : status === 'error' ? (
                 <span className={slots.taskError()}>!</span>
               ) : status === 'waiting' ? (
@@ -1777,24 +1758,7 @@ function TaskMark({ status }: { status: PromptTaskStatus }) {
   if (status === 'active')
     return (
       <span className={slots.tlMark()}>
-        <svg aria-hidden="true" viewBox="0 0 18 18" className="size-[18px]">
-          <circle
-            cx="9"
-            cy="9"
-            r="7.75"
-            fill="none"
-            stroke="color-mix(in oklab, var(--foreground) 18%, transparent)"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M9 1.25a7.75 7.75 0 0 1 7.75 7.75"
-            fill="none"
-            stroke="var(--info)"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            className="origin-center animate-spin motion-reduce:animate-none"
-          />
-        </svg>
+        <Spinner variant="dither" aria-hidden="true" role={undefined} className="size-3.5 text-info" />
       </span>
     );
   if (status === 'waiting')

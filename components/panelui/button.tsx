@@ -34,6 +34,7 @@ import { Button as BaseButton } from '@base-ui/react/button';
 import { isValidElement, type ComponentProps, type ReactElement } from 'react';
 import type { VariantProps } from 'tailwind-variants';
 import { tv } from '@/lib/utils';
+import { Spinner as DitherSpinner } from '@/components/panelui/spinner';
 
 export const buttonVariants = tv({
   base: [
@@ -110,20 +111,21 @@ export interface ButtonProps extends ComponentProps<'button'> {
   nativeButton?: boolean;
 }
 
-function Spinner() {
+function Spinner({ size }: { size?: ButtonSize }) {
+  const sizeClass =
+    size === 'xs' || size === 'icon-xs'
+      ? 'size-3.5'
+      : size === 'icon-lg'
+        ? 'size-5'
+        : 'size-4';
   return (
-    <svg
-      aria-hidden="true"
+    <DitherSpinner
+      variant="dither"
       data-slot="button-spinner"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      className="absolute inset-0 m-auto animate-spin motion-reduce:animate-none"
-    >
-      <path d="M21 12a9 9 0 1 1-6.22-8.56" />
-    </svg>
+      aria-hidden="true"
+      role={undefined}
+      className={`absolute inset-0 m-auto ${sizeClass}`}
+    />
   );
 }
 
@@ -157,7 +159,7 @@ function ButtonRoot({
       className={buttonVariants({ variant, size, shape, fullWidth, className })}
       {...(props as Omit<BaseButton.Props, 'className'>)}
     >
-      {loading ? <Spinner /> : null}
+      {loading ? <Spinner size={size} /> : null}
       {/* `contents`, so the label still lays out in the button's own row. */}
       <span className={loading ? 'invisible contents' : 'contents'}>{children}</span>
     </BaseButton>

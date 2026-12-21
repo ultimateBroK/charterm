@@ -14,6 +14,7 @@ import { DurationFlow, TimeFlow } from "@/components/desk/rolling-time";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk/types";
@@ -333,9 +334,11 @@ export function MacroPulseBar({
               disabled={isRefreshing}
               className="h-6.5 gap-1.5 px-2 text-xs font-medium"
             >
-              <RefreshCwIcon
-                className={cn("size-3.5", isRefreshing && "animate-spin")}
-              />
+              {isRefreshing ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
+              ) : (
+                <RefreshCwIcon className="size-3.5" />
+              )}
               <span>{t.common.refresh}</span>
             </Button>
             <Button
@@ -462,9 +465,11 @@ export function MacroPulseBar({
             title={t.common.refresh}
             className="size-7 rounded-lg shrink-0 touch-manipulation"
           >
-            <RefreshCwIcon
-              className={cn("size-3.5", isRefreshing && "animate-spin")}
-            />
+            {isRefreshing ? (
+              <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
+            ) : (
+              <RefreshCwIcon className="size-3.5" />
+            )}
           </Button>
         </div>
       </div>

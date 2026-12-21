@@ -19,6 +19,7 @@ import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsi
 
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Spinner } from "@/components/panelui/spinner";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
 import { Label } from "@/components/panelui/label";
 import { DualClock } from "@/components/desk/dual-clock";
@@ -335,7 +336,11 @@ export function DeskDisplayDeck({
               onClick={() => void refreshAccounts()}
               title={isVi ? "Quét lại tài khoản MT5 & Propr" : "Rescan MT5 & Propr accounts"}
             >
-              <RefreshCwIcon className={cn("size-3", discovered.loading && "animate-spin")} />
+              {discovered.loading ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3" />
+              ) : (
+                <RefreshCwIcon className="size-3" />
+              )}
             </Button>
             <Button
               type="button"

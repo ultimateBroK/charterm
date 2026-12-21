@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatFullDateTimeParts } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
+import { Spinner } from "@/components/panelui/spinner";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import {
   Table,
@@ -212,7 +213,11 @@ export function StrategyFingerprintCard({
             className="h-7 w-7 p-0 shrink-0"
             title={isVi ? "Phân tích lại" : "Re-analyze"}
           >
-            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+            {loading ? (
+              <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
+            ) : (
+              <RefreshCwIcon className="size-3.5" />
+            )}
           </Button>
         </div>
 

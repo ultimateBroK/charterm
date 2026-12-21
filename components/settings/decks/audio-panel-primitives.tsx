@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import {
-  Loader2Icon,
   PlayIcon,
   UploadIcon,
   Volume2Icon,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/panelui/button";
+import { Spinner } from "@/components/panelui/spinner";
 import { Label } from "@/components/panelui/label";
 import { Switch } from "@/components/panelui/switch";
 import {
@@ -197,7 +197,7 @@ export function AudioEventRow({
           )}
         >
           {isPreviewActive && isPreviewLoading ? (
-            <Loader2Icon className="size-3 animate-spin" aria-hidden="true" />
+            <Spinner variant="dither" size="sm" className="size-3" aria-hidden="true" role={undefined} />
           ) : (
             <PlayIcon className="size-3" aria-hidden="true" />
           )}

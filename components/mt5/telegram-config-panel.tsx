@@ -28,6 +28,7 @@ import {
 } from "@/lib/mt5/config-hydration";
 import { useI18n } from "@/lib/i18n";
 import { Badge } from "@/components/panelui/badge";
+import { Spinner } from "@/components/panelui/spinner";
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
@@ -545,7 +546,11 @@ export function TelegramConfigPanel({
           disabled={testLoading || !config.botToken || !hasValidChatId}
           className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
         >
-          <ZapIcon className={cn("size-3.5 text-primary shrink-0", testLoading && "animate-spin")} />
+          {testLoading ? (
+            <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="shrink-0 text-primary" />
+          ) : (
+            <ZapIcon className="size-3.5 shrink-0 text-primary" />
+          )}
           <span className="truncate">{testLoading ? "..." : "Ping"}</span>
         </Button>
 

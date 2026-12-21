@@ -27,6 +27,7 @@ import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import { Spinner } from "@/components/panelui/spinner";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import { LiveAccountOverview } from "@/components/mt5/trading-overview";
 import { StrategyFingerprintCard } from "@/components/mt5/strategy-fingerprint-card";
@@ -701,9 +702,11 @@ export function Mt5Dashboard({
               title={t.common.refresh}
               aria-label={t.common.refresh}
             >
-              <RefreshCwIcon
-                className={cn("size-3.5", loading && "animate-spin text-primary")}
-              />
+              {loading ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
+              ) : (
+                <RefreshCwIcon className="size-3.5" />
+              )}
             </Button>
             {activeProvider !== "propr" && (
               <>

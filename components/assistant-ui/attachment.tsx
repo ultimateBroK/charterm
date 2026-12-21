@@ -5,9 +5,9 @@ import {
   XIcon,
   PlusIcon,
   FileText,
-  Loader2Icon,
   AlertCircleIcon,
 } from "lucide-react";
+import { Spinner } from "@/components/panelui/spinner";
 import {
   AttachmentPrimitive,
   ComposerPrimitive,
@@ -208,7 +208,7 @@ const AttachmentUI: FC = () => {
                   aria-hidden="true"
                   className="aui-attachment-tile-uploading bg-background/60 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
                 >
-                  <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
+                  <Spinner variant="dither" className="size-5 text-muted-foreground" />
                 </div>
               )}
               {isError && (

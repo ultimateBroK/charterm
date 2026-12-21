@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import {
   FolderUpIcon,
-  Loader2Icon,
   PlayIcon,
   SquareIcon,
   Trash2Icon,
+  Volume2Icon,
 } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Label } from "@/components/panelui/label";
 import { Slider } from "@/components/panelui/slider";
+import { Spinner } from "@/components/panelui/spinner";
 import { Switch } from "@/components/panelui/switch";
 import { useI18n } from "@/lib/i18n";
 import { useDeskContext } from "@/components/layout/desk-providers";
@@ -431,10 +432,11 @@ export function TradingSoundSection({
             <div className="flex items-center gap-2">
               {voiceStatus !== "idle" && (
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-mono text-primary">
-                  <Loader2Icon
-                    className={cn("size-3", voiceStatus === "loading" && "animate-spin")}
-                    aria-hidden="true"
-                  />
+                  {voiceStatus === "loading" ? (
+                    <Spinner variant="dither" size="sm" className="size-3" aria-hidden="true" role={undefined} />
+                  ) : (
+                    <Volume2Icon className="size-3" aria-hidden="true" />
+                  )}
                   <span>
                     {voiceStatus === "loading"
                       ? isVi

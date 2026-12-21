@@ -22,6 +22,7 @@ import {
   classifySymbol,
   type AssetClass,
 } from "@/lib/forex/instruments";
+import { Spinner } from "@/components/panelui/spinner";
 import {
   DEFAULT_FOREX_DATA_SOURCE,
   dataSourceLabel,
@@ -419,10 +420,11 @@ export function DeskSymbolPickerPanel({
               title={isVi ? "Quét lại danh sách mã từ nguồn" : "Rescan symbols from provider"}
               className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer disabled:opacity-50"
             >
-              <RefreshCwIcon
-                className={cn("size-3", catalog.isLoading && "animate-spin")}
-                aria-hidden="true"
-              />
+              {catalog.isLoading ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3" />
+              ) : (
+                <RefreshCwIcon className="size-3" aria-hidden="true" />
+              )}
             </button>
           ) : null}
         </div>

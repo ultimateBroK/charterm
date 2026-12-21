@@ -22,6 +22,7 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Menu } from "@/components/panelui/menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Spinner } from "@/components/panelui/spinner";
 import { Tabs } from "@/components/panelui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -300,7 +301,11 @@ export function GateFinanceDashboard() {
             title={isVi ? "Làm mới dữ liệu" : "Refresh data"}
             aria-label={isVi ? "Làm mới dữ liệu" : "Refresh data"}
           >
-            <RefreshCwIcon className={cn("size-3.5", refreshing && "animate-spin text-primary")} />
+            {refreshing ? (
+              <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
+            ) : (
+              <RefreshCwIcon className="size-3.5" />
+            )}
           </Button>
 
           {snapshot && (

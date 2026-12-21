@@ -17,6 +17,7 @@ import { IconMorph } from "@/components/ui/icon-morph";
 
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Spinner } from "@/components/panelui/spinner";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Switch } from "@/components/panelui/switch";
@@ -253,10 +254,11 @@ export function AiCopilotDeck({
                   onClick={handleRefreshModels}
                   className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
                 >
-                  <RefreshCwIcon
-                    className={cn("size-3", fetching && "animate-spin")}
-                    aria-hidden="true"
-                  />
+                  {fetching ? (
+                    <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3" />
+                  ) : (
+                    <RefreshCwIcon className="size-3" aria-hidden="true" />
+                  )}
                   <span>{isVi ? "Quét model" : "Refresh"}</span>
                 </Button>
               </div>

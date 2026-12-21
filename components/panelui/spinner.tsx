@@ -205,7 +205,7 @@ const LOOKS = { ring: Ring, spokes: Spokes, dots: Dots, orbit: Orbit, pulse: Pul
 export type SpinnerVariant = keyof typeof LOOKS;
 
 export interface SpinnerProps extends Omit<ComponentProps<'svg'>, 'children'> {
-  /** Its look: `ring`, `spokes`, `dots`, `orbit`, `pulse` or `dither`. Default `ring`. */
+  /** Its look: `ring`, `spokes`, `dots`, `orbit`, `pulse` or `dither`. Default `dither`. */
   variant?: SpinnerVariant;
   /** `sm` is 14px, `md` 16px and `lg` 24px. A `size-*` class sets any other. Default `md`. */
   size?: 'sm' | 'md' | 'lg';
@@ -215,7 +215,7 @@ export interface SpinnerProps extends Omit<ComponentProps<'svg'>, 'children'> {
 }
 
 /** A spinner in the colour of the text around it. Every attribute of `<svg>` passes through. */
-export function Spinner({ variant = 'ring', size, label = 'Loading', className, ...props }: SpinnerProps) {
+export function Spinner({ variant = 'dither', size, label = 'Loading', className, ...props }: SpinnerProps) {
   const Look = LOOKS[variant];
   return (
     <svg

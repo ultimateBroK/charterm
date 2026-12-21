@@ -17,6 +17,7 @@ import {
 } from "@/components/panelui/candlestick-chart";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Spinner } from "@/components/panelui/spinner";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
@@ -318,7 +319,11 @@ export function SvgReplayViewer({
               className="gap-1 px-2 text-[11px] font-sans"
               title={isVi ? "Tải lại biểu đồ" : "Reload chart"}
             >
-              <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
+              {loading ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
+              ) : (
+                <RefreshCw className="size-3.5" />
+              )}
             </Button>
           )}
           {svgContent && (
@@ -364,7 +369,7 @@ export function SvgReplayViewer({
       >
         {loading ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground p-8">
-            <RefreshCw className="size-6 animate-spin text-primary" />
+            <Spinner variant="dither" size="lg" className="text-primary" />
             <span className="text-xs font-sans">
               {isVi ? "Đang dựng biểu đồ nến M30..." : "Rendering M30 candlestick chart..."}
             </span>
