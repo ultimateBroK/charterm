@@ -1361,7 +1361,7 @@ export function TerminalCanvas({
                             ? ({ "--replay-mobile-bottom": `${mobileHudOffsets.replayBottomPx}px` } as CSSProperties)
                             : undefined
                         }
-                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto max-w-[calc(100%-1rem)]"
+                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto w-[calc(100%-1rem)] sm:w-auto max-w-[calc(100%-1rem)]"
                       >
                         <ReplayToolbar
                           replay={barReplay}
