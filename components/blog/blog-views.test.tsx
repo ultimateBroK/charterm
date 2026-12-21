@@ -12,7 +12,6 @@ import {
 import { BLOG_POSTS } from "@/lib/blog/posts-data";
 import { ARTICLE_LOADERS, BlogPostView } from "./blog-post-view";
 import { BlogHubPage } from "./blog-hub-page";
-import { CodingAgentsSilentFailuresArticle } from "./articles/coding-agents-silent-failures-article";
 import { BaTangMienTruBlhs2026Article } from "./articles/ba-tang-mien-tru-blhs-2026-article";
 import { ProprHyperliquidPropFirmArticle } from "./articles/propr-hyperliquid-prop-firm-article";
 import { Mt5PropJourneyAuditArticle } from "./articles/mt5-prop-journey-audit-article";
@@ -57,7 +56,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).toContain("Charterm Monographs");
-    expect(html).toContain("42 bài");
+    expect(html).toContain("36 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -78,9 +77,11 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("Lưới");
     expect(html).toContain("Danh mục");
     expect(html).toContain("md:sticky md:top-0");
-    expect(html).toContain("lg:min-h-[440px]");
+    expect(html).toContain("lg:min-h-[384px]");
+    expect(html).toContain("blog-spotlight-copy");
+    expect(html).toContain('data-amoled-cards="true"');
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("42 chuyên khảo");
+    expect(html).toContain("36 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -110,6 +111,8 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("blog-byline");
     expect(html).toContain('aria-label="Xem ảnh bìa"');
     expect(html).toContain("blog-banner-copy");
+    expect(html.match(/\bblog-page-width\b/g)).toHaveLength(2);
+    expect(html).toContain('data-amoled-cards="true"');
     expect(html.indexOf("blog-banner-copy")).toBeLessThan(html.indexOf("blog-byline"));
     expect(html).toContain('data-reader-font="sans"');
     expect(html).toContain('data-reader-focus-mode="false"');
@@ -146,16 +149,6 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(deskShellSrc).toContain("mainRef");
     expect(deskShellSrc).toContain("scrollTo");
     expect(deskShellSrc).toContain('isBlog ? "flex-none min-h-full" : undefined');
-  });
-
-  it("renders CodingAgentsSilentFailuresArticle with accurate 14/30 Gemini P3 benchmark", async () => {
-    const html = await renderWithRouter(
-      "/blog/coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them",
-      <CodingAgentsSilentFailuresArticle />,
-    );
-    expect(html).toContain("14 / 30");
-    expect(html).toContain("47% Tỷ lệ phát hiện");
-    expect(html).not.toContain("18 / 30");
   });
 
   it("renders BaTangMienTruBlhs2026Article cleanly under SSR with legal facts and illustrations", async () => {

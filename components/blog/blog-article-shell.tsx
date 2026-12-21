@@ -140,7 +140,7 @@ export function ArticleSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-20 space-y-5",
+        "scroll-mt-20 space-y-[18px]",
         className,
       )}
     >
@@ -224,7 +224,7 @@ export function ArticleSubheading({
       id={subId}
       data-toc-sub={includeInToc ? cleanTitle : undefined}
       data-toc-badge={includeInToc ? normBadge : undefined}
-      className={cn("editorial-subheading scroll-mt-24 space-y-1", level === 4 ? "pt-2" : "pt-3", className)}
+      className={cn("editorial-subheading scroll-mt-24 space-y-1 pt-[6px]", className)}
     >
       <HeadingTag
         className={cn(
@@ -295,7 +295,7 @@ export function ArticleCard({
     <Card
       data-reading-block=""
       className={cn(
-        "relative overflow-hidden rounded-xl p-3.5 sm:p-5 space-y-3 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
+        "relative overflow-hidden rounded-xl p-[12px] sm:p-[16px] gap-[6px] space-y-3 transition-colors text-[0.94em] leading-[var(--md-lh)] text-[var(--md-ink)]",
         styles.surface,
         className,
       )}
@@ -353,7 +353,7 @@ export function ArticleList({
     <Tag
       data-reading-block=""
       className={cn(
-        "editorial-list font-[family-name:var(--md-font)] text-[length:var(--md-size)] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] ps-5 [&_strong]:font-semibold [&_strong]:text-foreground",
+        "editorial-list font-[family-name:var(--md-font)] text-[length:var(--md-size)] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] ps-[1.2em] [&_strong]:font-semibold [&_strong]:text-foreground",
         ordered ? "list-decimal" : "list-disc",
         spacing === "tight" ? "space-y-1.5" : "space-y-2.5",
         className,
@@ -365,7 +365,7 @@ export function ArticleList({
 }
 
 export function ArticleDivider({ className }: { className?: string }) {
-  return <hr data-reading-block="" className={cn("my-5 border-border-subtle", className)} />;
+  return <hr data-reading-block="" className={cn("my-[18px] border-border-subtle", className)} />;
 }
 
 const CALLOUT_TONE_MAP: Record<
@@ -453,9 +453,9 @@ export function ArticlePillarCard({
       data-toc-badge={`T${pillarNumber}`}
       data-toc-kind="pillar"
       data-reading-block=""
-      className={cn("scroll-mt-24 h-full overflow-hidden", className)}
+      className={cn("scroll-mt-24 h-full overflow-hidden py-[16px] gap-[12px]", className)}
     >
-      <Card.Header className="pb-2.5 border-b border-border-subtle">
+      <Card.Header className="px-[12px] sm:px-[16px] pt-0 pb-[10px] border-b border-border-subtle">
         <div className="space-y-1.5">
           <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase tracking-[0.04em]">
             {badgeText}
@@ -465,7 +465,7 @@ export function ArticlePillarCard({
           </Card.Title>
         </div>
       </Card.Header>
-      <Card.Content className="pt-3 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
+      <Card.Content className="px-[12px] sm:px-[16px] py-0 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
         {children}
       </Card.Content>
     </Card>
@@ -507,7 +507,7 @@ export function ArticleEpigraph({
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
-      className={cn("editorial-epigraph py-1 ps-3.5 sm:ps-5 space-y-2", className)}
+      className={cn("editorial-epigraph py-1 ps-[16px] space-y-2", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-sans font-medium tracking-[0.02em] text-muted-foreground">
         <span className="inline-flex items-center gap-2 min-w-0">
@@ -573,7 +573,7 @@ export function ArticleQuote({
     <Frame
       variant="plain"
       data-reading-block=""
-      className={cn("my-4 border-y border-border-subtle py-4 sm:py-4.5", className)}
+      className={cn("my-[14px] border-y border-border-subtle py-[12px]", className)}
     >
       <motion.figure
         initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -748,7 +748,7 @@ export function ArticleCodeBlock({
           )}
         </Button>
       </div>
-      <pre className="overflow-x-auto whitespace-pre-wrap sm:whitespace-pre p-3 sm:p-3.5 text-[13px] sm:text-[15px] leading-[1.65] font-mono text-foreground/90">
+      <pre className="overflow-x-auto whitespace-pre-wrap sm:whitespace-pre p-[12px] text-[13px] sm:text-[15px] leading-[1.65] font-mono text-foreground/90">
         <code>{code}</code>
       </pre>
     </div>
@@ -1537,10 +1537,8 @@ export function BlogArticleShell({
       ref={railRef}
       aria-hidden={prefs.focusMode || undefined}
       className={cn(
-        "blog-calm-rail hidden lg:flex lg:flex-col gap-3 self-start z-0 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        prefs.focusMode
-          ? "opacity-0 -translate-x-5 pointer-events-none invisible select-none"
-          : "opacity-100 translate-x-0 visible delay-75",
+        "blog-calm-rail hidden lg:flex lg:flex-col gap-3 self-start z-0 motion-reduce:transition-none",
+        prefs.focusMode && "select-none",
       )}
     >
       <div className="shrink-0">
@@ -1576,13 +1574,13 @@ export function BlogArticleShell({
             <button
               type="button"
               onClick={() => setMobileTocOpen(true)}
-              className="lg:hidden flex w-full items-center justify-between rounded-lg border border-border px-4 py-3 text-[15px] font-medium"
+              className="blog-toc-trigger lg:hidden flex w-full items-center justify-between rounded-lg border border-border px-4 py-[10px] sm:py-3 text-[15px] font-medium"
             >
               Mục lục bài viết
               <AlignLeftIcon className="size-4" />
             </button>
             {post?.subtitle && <p className="blog-intro">{post.subtitle}</p>}
-            <div ref={articleBodyRef} className="blog-prose space-y-10 sm:space-y-14">
+            <div ref={articleBodyRef} className="blog-prose space-y-[28px] sm:space-y-[36px]">
               {children}
             </div>
             {showFooter && <BlogArticleFooter themeColor={effectiveThemeColor} />}
@@ -1596,11 +1594,8 @@ export function BlogArticleShell({
             <div
               data-slot="focus-mode-dock"
               className={cn(
-                "relative overflow-hidden rounded-full px-3.5 py-1.5 flex items-center gap-3 transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                "relative overflow-hidden rounded-full px-3.5 py-1.5 flex items-center gap-3 motion-reduce:transition-none",
                 FROSTED_DOCK_SURFACE,
-                prefs.focusMode
-                  ? "opacity-100 translate-y-0 visible pointer-events-auto"
-                  : "opacity-0 translate-y-3 invisible pointer-events-none",
               )}
             >
               {renderReaderToolbar(true)}

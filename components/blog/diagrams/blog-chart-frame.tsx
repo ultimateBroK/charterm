@@ -105,7 +105,7 @@ export function BlogChartFrame({
         )}
       </Frame.Header>
 
-      <Frame.Panel className={cn("p-3.5 sm:p-4 space-y-3", panelClassName)}>
+      <Frame.Panel className={cn("p-[10px] sm:p-[12px] space-y-3", panelClassName)}>
         {children}
       </Frame.Panel>
 

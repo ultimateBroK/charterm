@@ -265,12 +265,12 @@ export function BlogHubPage() {
           delay: Math.min((idx % 3) * 0.045, 0.14),
           ease: HUB_EASE,
         }}
-        className="group flex flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-card/70 p-3 sm:p-3.5 transition-colors hover:border-border-strong"
+        className="group flex flex-col justify-between gap-[8px] rounded-2xl border border-border-subtle bg-card/70 p-[12px] transition-colors hover:border-border-strong"
       >
         <Link
           to="/blog/$slug"
           params={{ slug: post.slug }}
-          className="flex flex-col gap-2.5 flex-1"
+          className="flex flex-col gap-[12px] flex-1"
         >
           {post.coverImage && (
             <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border-subtle bg-muted/20 dark:bg-black/65">
@@ -292,7 +292,7 @@ export function BlogHubPage() {
               <span className="shrink-0">{post.readTime}</span>
             </div>
 
-            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] py-0.5 tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] py-0.5 text-pretty lg:min-h-[2.52em] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
               {post.title}
             </h3>
 
@@ -326,7 +326,7 @@ export function BlogHubPage() {
         featuredPost={bannerPosts[0]}
         onSelectCategory={handleSelectCategory}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-2 sm:pt-5 lg:pt-7 pb-4 sm:pb-7">
+        <div className="blog-page-width pt-[4px] sm:pt-[12px] pb-[18px]">
           <BlogSpotlight posts={bannerPosts} />
         </div>
       </BlogMasthead>
@@ -337,11 +337,11 @@ export function BlogHubPage() {
         data-slot="blog-filter-bar"
         className="md:sticky md:top-0 z-20 bg-background/84 backdrop-blur-xl backdrop-saturate-150 border-y border-border-subtle"
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="blog-page-width">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 py-1.5">
             <div
               ref={categoryStripRef}
-              className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-4 overflow-x-auto scrollbar-none"
+              className="max-sm:-mx-(--blog-edge) max-sm:px-(--blog-edge) flex items-center gap-4 overflow-x-auto scrollbar-none"
             >
               {BLOG_CATEGORIES.map((cat) => {
                 const count = categoryCounts[cat.id] ?? 0;
@@ -454,7 +454,7 @@ export function BlogHubPage() {
       </div>
 
       {/* Main Article Archive */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-3.5 space-y-4 pb-10">
+      <div className="blog-page-width pt-3.5 space-y-4 pb-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-micro font-mono tabular-nums text-muted-foreground">

@@ -15,10 +15,10 @@ import {
 import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
 describe("lib/blog/posts-data", () => {
-  it("contains all 42 unique archived posts with valid cover paths", () => {
-    expect(BLOG_POSTS.length).toBe(42);
+  it("contains all 36 unique archived posts with valid cover paths", () => {
+    expect(BLOG_POSTS.length).toBe(36);
     const slugs = new Set(BLOG_POSTS.map((p) => p.slug));
-    expect(slugs.size).toBe(42);
+    expect(slugs.size).toBe(36);
     for (const post of BLOG_POSTS) {
       expect(post.title.trim().length).toBeGreaterThan(0);
       if (post.coverImage) {
@@ -35,7 +35,7 @@ describe("lib/blog/posts-data", () => {
 
     expect(filterBlogPosts(BLOG_POSTS, "prop-firms", "").length).toBe(10);
     expect(filterBlogPosts(BLOG_POSTS, "trading-craft", "").length).toBe(12);
-    expect(filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "").length).toBe(7);
+    expect(filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "").length).toBe(1);
     expect(filterBlogPosts(BLOG_POSTS, "social-political-analysis", "").length).toBe(13);
 
     expect(resolveBlogCategory("prop-firms")).toBe("prop-firms");
@@ -46,18 +46,16 @@ describe("lib/blog/posts-data", () => {
 
   it("filters by category and case-insensitive search query across title/subtitle/tags/author/category/unaccented", () => {
     const tech = filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "");
-    expect(tech.length).toBe(7);
+    expect(tech.length).toBe(1);
+    expect(tech[0]?.slug).toBe("charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026");
 
-    const worldModels = filterBlogPosts(BLOG_POSTS, "all", "yann lecun");
-    expect(worldModels.some((p) => p.slug === "a-beginners-guide-to-world-models")).toBe(true);
-
-    const byAuthorMauro = filterBlogPosts(BLOG_POSTS, "all", "Mauro Di Pietro");
-    expect(byAuthorMauro.length).toBeGreaterThan(0);
-
-    const byAuthorStephanie = filterBlogPosts(BLOG_POSTS, "all", "Stephanie Kirmer");
+    const rustMigration = filterBlogPosts(BLOG_POSTS, "all", "rust");
     expect(
-      byAuthorStephanie.some((p) => p.slug === "understanding-anti-ai-public-opinion"),
+      rustMigration.some((p) => p.slug === "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026"),
     ).toBe(true);
+
+    const byAuthorCharterm = filterBlogPosts(BLOG_POSTS, "all", "Charterm Engineering");
+    expect(byAuthorCharterm.length).toBe(1);
 
     const byCategoryName = filterBlogPosts(BLOG_POSTS, "all", "tâm lý giao dịch");
     expect(byCategoryName.some((p) => p.category === "trading-craft")).toBe(true);

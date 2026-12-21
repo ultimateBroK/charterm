@@ -119,30 +119,6 @@ export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentT
     import("./articles/ba-tang-mien-tru-blhs-2026-article").then((m) => ({
       default: m.BaTangMienTruBlhs2026Article,
     })),
-  "coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them": () =>
-    import("./articles/coding-agents-silent-failures-article").then((m) => ({
-      default: m.CodingAgentsSilentFailuresArticle,
-    })),
-  "the-big-con-of-agentic-ai": () =>
-    import("./articles/the-big-con-of-agentic-ai-article").then((m) => ({
-      default: m.TheBigConOfAgenticAiArticle,
-    })),
-  "understanding-anti-ai-public-opinion": () =>
-    import("./articles/understanding-anti-ai-public-opinion-article").then((m) => ({
-      default: m.UnderstandingAntiAiPublicOpinionArticle,
-    })),
-  "a-beginners-guide-to-world-models": () =>
-    import("./articles/a-beginners-guide-to-world-models-article").then((m) => ({
-      default: m.BeginnersGuideToWorldModelsArticle,
-    })),
-  "a-new-kind-of-model-for-ai-decision-making": () =>
-    import("./articles/a-new-kind-of-model-for-ai-decision-making-article").then((m) => ({
-      default: m.NewKindOfModelArticle,
-    })),
-  "ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job": () =>
-    import("./articles/ai-made-me-5x-faster-article").then((m) => ({
-      default: m.AiMadeMe5xFasterArticle,
-    })),
   "viet-nam-trung-quoc-mini-kiem-duyet": () =>
     import("./articles/viet-nam-trung-quoc-mini-kiem-duyet-article").then((m) => ({
       default: m.VietNamTrungQuocMiniKiemDuyetArticle,
@@ -248,10 +224,7 @@ function BlogPostSurface({
     >
       <div
         aria-hidden="true"
-        className={cn(
-          "blog-focus-vignette pointer-events-none fixed inset-0 z-10 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          prefs.focusMode ? "opacity-100" : "opacity-0",
-        )}
+        className="blog-focus-vignette pointer-events-none fixed inset-0 z-10 motion-reduce:transition-none"
       />
       {children}
     </div>
@@ -399,8 +372,8 @@ export function BlogPostView({ slug }: { slug: string }) {
               threshold={0.82}
               onCollapsedChange={setHeaderCollapsed}
             >
-              <ScrollHeader.Bar surface="blur" divider className="px-4 sm:px-6 lg:px-12 xl:px-16">
-                <div className="relative z-10 w-full max-w-[1416px] mx-auto flex items-center gap-2 sm:gap-3 min-w-0">
+              <ScrollHeader.Bar surface="blur" divider className="px-0">
+                <div className="relative z-10 blog-page-width flex items-center gap-2 sm:gap-3 min-w-0">
                   <Button
                     variant="outline"
                     size="icon-xs"
@@ -536,7 +509,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[var(--md-surface,var(--background))]"
                   />
-                  <div className="pointer-events-none relative z-10 w-full max-w-[1416px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-16">
+                  <div className="pointer-events-none relative z-10 blog-page-width">
                     <div className="blog-banner-copy pointer-events-auto">
                       <Link
                         to="/blog"
@@ -548,11 +521,11 @@ export function BlogPostView({ slug }: { slug: string }) {
                       </Link>
                       <ScrollHeader.Title
                         render={<h1 />}
-                        className="mt-4 font-sans font-semibold text-[26px] sm:text-[34px] lg:text-[38px] tracking-[-0.032em] leading-[1.16] text-left text-balance text-foreground"
+                        className="mt-[8px] sm:mt-[12px] font-sans font-semibold text-[26px] sm:text-[34px] lg:text-[38px] tracking-[-0.032em] leading-[1.16] text-left text-balance text-foreground"
                       >
                         {post.title}
                       </ScrollHeader.Title>
-                      <div className="mt-5 flex flex-wrap items-center gap-x-2 text-[14px] text-muted-foreground">
+                      <div className="mt-[10px] sm:mt-[14px] flex flex-wrap items-center gap-x-2 text-[14px] text-muted-foreground">
                         <span>{post.date}</span>
                         <span aria-hidden="true">·</span>
                         <span>{post.readTime}</span>
@@ -564,8 +537,8 @@ export function BlogPostView({ slug }: { slug: string }) {
 
               <div className="blog-body-shell relative">
                 <div ref={setRailHost} className="blog-outline-host" />
-                <div className="blog-reading-column pt-6 sm:pt-8 pb-24 lg:pb-12">
-                  <div className="blog-byline mb-6 border-b border-border-subtle pb-5">
+                <div className="blog-reading-column pt-[16px] sm:pt-[20px] pb-[96px] sm:pb-24 lg:pb-12">
+                  <div className="blog-byline mb-[14px] sm:mb-[18px] border-b border-border-subtle pb-[12px] sm:pb-[14px]">
                     <div className="flex items-center gap-3">
                       <Avatar size="md" name={post.author.name} />
                       <div className="min-w-0 text-[15px] leading-[1.5]">

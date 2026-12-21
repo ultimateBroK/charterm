@@ -65,12 +65,12 @@ export function BlogMasthead({
         aria-label="Khảo Cứu & Chuyên Đề"
         className="relative z-10 w-full"
       >
-        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 py-3 sm:py-4">
+        <div className="relative z-10 blog-page-width">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 py-[8px] sm:py-4">
           {/* Left: Compact Eyebrow Metadata + Serif Title */}
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
-              <span className="uppercase tracking-[0.16em] font-medium text-foreground/90">
+          <div className="sm:space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-[5px] sm:gap-x-2 sm:gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
+              <span className="max-sm:basis-full uppercase tracking-[0.16em] font-medium text-foreground/90">
                 Charterm Monographs
               </span>
               <span aria-hidden="true" className="text-border-strong">
@@ -102,7 +102,7 @@ export function BlogMasthead({
                 data-blog-pill=""
                 onClick={onOpenCommand}
                 aria-label="Tìm nhanh chuyên đề"
-                className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer shrink-0"
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 max-sm:mb-[16px] py-[10px] sm:py-1.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer shrink-0"
               >
                 <SearchIcon className="size-3.5 text-primary" />
                 <span>Tìm</span>
