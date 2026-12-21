@@ -111,6 +111,8 @@ describe("ChartIndicatorLegend", () => {
     // Specific indicator config header stays locked to the chosen indicator without an indicator switcher Select
     expect(src).toContain('data-testid="indicator-config-title"');
     expect(src).not.toContain("selectItems");
+    expect(src).not.toContain("indicator-config-minimize-btn");
+    expect(src).toContain('data-testid="indicator-config-close-btn"');
     expect(src).toContain('data-testid={`pivot-level-toggle-${k}`}');
     expect(src).toContain("max-h-[calc(100%-var(--desk-chart-top-inset,0px)-2.25rem)]");
     expect(src).toContain("min-h-0 flex-1");

@@ -207,7 +207,6 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const prefersReducedMotion = useReducedMotion();
 
   const [configOpen, setConfigOpen] = useState(false);
-  const [configMinimized, setConfigMinimized] = useState(false);
   const [configKey, setConfigKey] = useState<IndicatorKey>("htf");
   const [configTab, setConfigTab] = useState<IndicatorConfigTab>("inputs");
   const [addMenuOpen, setAddMenuOpen] = useState(false);
@@ -329,7 +328,6 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const openConfigFor = (key: IndicatorKey, tab: IndicatorConfigTab = "inputs") => {
     setConfigKey(key);
     setConfigTab(tab);
-    setConfigMinimized(false);
     setConfigOpen(true);
     setOpenRowMenuKey(null);
     setMobileTrayOpen(false);
@@ -1350,26 +1348,6 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  data-testid="indicator-config-minimize-btn"
-                  aria-expanded={!configMinimized}
-                  onClick={() => setConfigMinimized((v) => !v)}
-                  title={
-                    configMinimized
-                      ? isVi
-                        ? "Mở rộng cửa sổ cấu hình"
-                        : "Expand configuration window"
-                      : isVi
-                        ? "Thu gọn cửa sổ cấu hình"
-                        : "Collapse configuration window"
-                  }
-                  className="size-5.5 rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-0"
-                >
-                  <ToggleChevron open={!configMinimized} direction="down" className="size-3" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
                   data-testid="indicator-config-close-btn"
                   onClick={() => setConfigOpen(false)}
                   aria-label={isVi ? "Đóng cửa sổ thông số" : "Close parameter window"}
@@ -1380,13 +1358,8 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               </div>
             </div>
 
-            {/* Smoothly Collapsible Window Body */}
-            <CollapsibleContent
-              open={!configMinimized}
-              keepMountedAfterOpen={true}
-              className="relative z-10 min-h-0 flex-1 flex flex-col"
-              innerClassName="flex min-h-0 flex-1 flex-col"
-            >
+            {/* Window Body */}
+            <div className="relative z-10 min-h-0 flex-1 flex flex-col">
               <Tabs
                 variant="underline"
                 value={configTab}
@@ -1528,7 +1501,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   {isVi ? "Xong" : "Done"}
                 </Button>
               </div>
-            </CollapsibleContent>
+            </div>
           </motion.section>
         )}
       </AnimatePresence>
