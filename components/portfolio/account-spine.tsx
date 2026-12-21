@@ -1,5 +1,6 @@
 "use client";
 
+import { Micro } from "@/components/panelui/micro";
 import React, { useMemo } from "react";
 import { ActivityIcon, ShieldCheckIcon, WalletIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
@@ -158,6 +159,18 @@ export function AccountSpine({
 
   const hasPositions = positions.length > 0;
   const isProfitable = floatingProfit >= 0;
+  const netChange = Number(overview.netPnLChangePercent.toFixed(1));
+  const netChangeBadge = (
+    <Micro.Delta
+      value={netChange}
+      decimals={1}
+      className={cn(
+        "shrink-0 rounded px-1.5 py-0.5 font-mono text-micro font-semibold",
+        netChange > 0 && "bg-bull/15 text-bull",
+        netChange < 0 && "bg-bear/15 text-bear",
+      )}
+    />
+  );
   const pnlPercent = balance > 0 ? (floatingProfit / balance) * 100 : 0;
   const openLotsTotal = useMemo(
     () => positions.reduce((sum, p) => sum + (Number(p.volume) || 0), 0),
@@ -288,17 +301,7 @@ export function AccountSpine({
               >
                 {source === "disconnected" ? "OFFLINE" : "DEMO"}
               </span>
-            ) : overview.tradingActivity.totalTrades > 0 ? (
-              <span
-                className={cn(
-                  "px-1.5 py-0.5 rounded text-micro leading-none font-mono font-semibold shrink-0",
-                  overview.netPnLChangePercent >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
-                )}
-              >
-                {overview.netPnLChangePercent >= 0 ? "+" : ""}
-                {overview.netPnLChangePercent.toFixed(1)}%
-              </span>
-            ) : null}
+            ) : overview.tradingActivity.totalTrades > 0 ? netChangeBadge : null}
           </div>
 
           {/* 2. Floating P/L or Realized P&L */}
@@ -409,17 +412,7 @@ export function AccountSpine({
       >
         {source === "disconnected" ? "OFFLINE" : "DEMO"}
       </span>
-    ) : overview.tradingActivity.totalTrades > 0 ? (
-      <span
-        className={cn(
-          "px-1.5 py-0.5 rounded text-micro font-mono font-semibold tabular-nums",
-          overview.netPnLChangePercent >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
-        )}
-      >
-        {overview.netPnLChangePercent >= 0 ? "+" : ""}
-        {overview.netPnLChangePercent.toFixed(1)}%
-      </span>
-    ) : (
+    ) : overview.tradingActivity.totalTrades > 0 ? netChangeBadge : (
       <span className="rounded bg-secondary px-1.5 py-0.5 font-sans text-micro font-medium text-muted-foreground">
         {getFirmDisplayName(risk.brandTheme, isVi ? "vi" : "en")}
       </span>

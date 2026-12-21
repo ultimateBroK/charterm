@@ -1,5 +1,6 @@
 "use client";
 
+import { Micro } from "@/components/panelui/micro";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ClockIcon, ShieldCheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -430,8 +431,8 @@ export const OverviewDistributionMatrix: React.FC<
           </div>
           <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono">
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-bull/10 border border-bull/25 text-bull text-micro font-semibold">
-              <span className="size-1.5 rounded-full bg-bull animate-pulse" />
-              {liveSessionName === "Outside" && isVi ? "Ngoài phiên" : liveSessionName} LIVE
+              <Micro.Pulse tone="success" className="size-3.5" />
+              <Micro.Label className="text-bull">{liveSessionName === "Outside" && isVi ? "Ngoài phiên" : liveSessionName} LIVE</Micro.Label>
             </span>
             {sessionSummary.bestSessionName && (
               <Badge variant="secondary" size="sm" className="font-mono">
@@ -599,7 +600,7 @@ export const OverviewDistributionMatrix: React.FC<
                           className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-bull/15 text-bull text-micro font-mono font-bold leading-none uppercase shrink-0"
                           title={isVi ? "Phiên đang hoạt động" : "Live session"}
                         >
-                          <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                          <Micro.Pulse tone="success" className="size-3.5" />
                           LIVE
                         </span>
                       ) : isLead ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Micro } from "@/components/panelui/micro";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -55,10 +56,10 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
-import { RangeMeter, type RangeMeterColor } from "@/components/panelui/range-meter";
+import { RangeMeter } from "@/components/panelui/range-meter";
 import { Frame } from "@/components/panelui/frame";
 
-function riskStatusToMeterColor(status: RiskStatusLevel): RangeMeterColor {
+function riskStatusToMeterColor(status: RiskStatusLevel): "success" | "warning" | "destructive" {
   if (status === "safe") return "success";
   if (status === "warning") return "warning";
   return "destructive";
@@ -1552,12 +1553,7 @@ export function RiskGuardCard({
               label: isVi ? "Đệm R trong ngày" : "Daily R Runway",
               valueText: `${risk.daily.remainingInR.toFixed(1)}R`,
               pct: risk.daily.bufferPercent,
-              barCls:
-                risk.daily.status === "safe"
-                  ? "bg-bull"
-                  : risk.daily.status === "warning"
-                    ? "bg-warn"
-                    : "bg-bear",
+              tone: riskStatusToMeterColor(risk.daily.status),
               toneCls:
                 risk.daily.status === "safe"
                   ? "text-bull"
@@ -1570,12 +1566,7 @@ export function RiskGuardCard({
               label: isVi ? "Đệm R toàn tài khoản" : "Max DD R Runway",
               valueText: `${risk.maxDrawdown.remainingInR.toFixed(1)}R`,
               pct: risk.maxDrawdown.bufferPercent,
-              barCls:
-                risk.maxDrawdown.status === "safe"
-                  ? "bg-bull"
-                  : risk.maxDrawdown.status === "warning"
-                    ? "bg-warn"
-                    : "bg-bear",
+              tone: riskStatusToMeterColor(risk.maxDrawdown.status),
               toneCls:
                 risk.maxDrawdown.status === "safe"
                   ? "text-bull"
@@ -1597,7 +1588,7 @@ export function RiskGuardCard({
                     ? "Không áp Target"
                     : "Funded",
               pct: risk.profitTarget.progressPercent,
-              barCls: "bg-info",
+              tone: "info" as const,
               toneCls: risk.profitTarget.isAchieved ? "text-bull" : "text-info",
             },
           ];
@@ -1613,13 +1604,14 @@ export function RiskGuardCard({
                   {isVi ? "Hành lang sinh tồn & Ngân sách R" : "Survival Corridor & Risk Budget"}
                 </Frame.Title>
                 <Frame.Action>
-                  <Badge
-                    variant={statusBadge.variant}
-                    size="sm"
-                    className="font-mono tabular-nums font-bold"
-                  >
-                    {isVi ? "An toàn" : "Safety"} {risk.safetyScore}/100
-                  </Badge>
+                  <Micro size="compact" className="h-8 font-mono tabular-nums">
+                    <Micro.Ring
+                      value={risk.safetyScore}
+                      tone={riskStatusToMeterColor(risk.overallStatus)}
+                      label={isVi ? "Điểm an toàn" : "Safety score"}
+                    />
+                    <Micro.Text value={`${isVi ? "An toàn" : "Safety"} ${risk.safetyScore}/100`} />
+                  </Micro>
                 </Frame.Action>
               </Frame.Header>
 
@@ -1702,7 +1694,6 @@ export function RiskGuardCard({
                   <div className="space-y-2.5">
                     {runwayRows.map((row) => {
                       const clampedPct = Math.min(100, Math.max(0, row.pct));
-                      const litCount = Math.round((clampedPct / 100) * 20);
                       return (
                         <div key={row.id} className="space-y-1">
                           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
@@ -1711,20 +1702,14 @@ export function RiskGuardCard({
                               {row.valueText} ({clampedPct.toFixed(0)}%)
                             </span>
                           </div>
-                          <div
-                            aria-hidden="true"
-                            className="flex h-2 w-full items-stretch gap-[2px]"
-                          >
-                            {Array.from({ length: 20 }, (_, idx) => (
-                              <span
-                                key={idx}
-                                className={cn(
-                                  "flex-1 rounded-[1.5px] transition-colors",
-                                  idx < litCount ? row.barCls : "bg-muted-foreground/20",
-                                )}
-                              />
-                            ))}
-                          </div>
+                          <Micro.Progress
+                            value={clampedPct}
+                            max={100}
+                            ticks={20}
+                            tone={row.tone}
+                            aria-label={row.label}
+                            aria-valuetext={`${row.valueText} (${clampedPct.toFixed(0)}%)`}
+                          />
                         </div>
                       );
                     })}

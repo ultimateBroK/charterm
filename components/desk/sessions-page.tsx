@@ -15,6 +15,7 @@ import { Badge } from "@/components/panelui/badge";
 import { DeskLoadingState } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
+import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
@@ -22,7 +23,7 @@ import {
   FROSTED_PANEL_CHROME,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
-import { Progress } from "@/components/panelui/progress";
+import { Micro } from "@/components/panelui/micro";
 import { Dialog } from "@/components/panelui/dialog";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk";
@@ -398,9 +399,11 @@ export function SessionsPage({
                 onClick={refetch}
                 disabled={loading}
               >
-                <RefreshCwIcon
-                  className={cn("size-3.5", loading && "animate-spin")}
-                />
+                {loading ? (
+                  <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
+                ) : (
+                  <RefreshCwIcon className="size-3.5" />
+                )}
                 {t.common.refresh}
               </Button>
               <Button
@@ -583,49 +586,29 @@ export function SessionsPage({
                     {killzoneCue}
                   </p>
 
-                  <div className="space-y-1.5 pt-0.5">
-                    <div className="flex items-center justify-between gap-2 font-mono text-[11.5px] tabular-nums">
-                      <span
-                        className={cn(
-                          "inline-flex items-baseline gap-1 font-semibold",
-                          overlapStatus.isActive
-                            ? "text-primary"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {overlapStatus.mins != null ? (
-                          overlapStatus.isActive ? (
-                            <>
-                              <span>Overlap ·</span>
-                              <DurationFlow
-                                totalMinutes={overlapStatus.mins}
-                                locale={isVi ? "vi" : "en"}
-                                className="font-mono"
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <span>{isVi ? "LDN–NY sau" : "LDN–NY in"}</span>
-                              <DurationFlow
-                                totalMinutes={overlapStatus.mins}
-                                locale={isVi ? "vi" : "en"}
-                                className="font-mono"
-                              />
-                            </>
-                          )
-                        ) : (
-                          overlapStatus.label
-                        )}
-                      </span>
-                      <span className="text-muted-foreground">
-                        <span className="text-primary font-semibold">20:00–23:00</span>
-                      </span>
-                    </div>
-                    <Progress
-                      value={overlapStatus.pct}
-                      size="sm"
-                      color={overlapStatus.isActive ? "primary" : "muted"}
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <Micro size="compact" className="h-8 text-[11.5px]">
+                      {overlapStatus.mins != null ? (
+                        <>
+                          <Micro.Ring
+                            value={overlapStatus.pct}
+                            tone={overlapStatus.isActive ? "success" : "info"}
+                            label={overlapStatus.label}
+                          />
+                          <Micro.Label>
+                            {overlapStatus.isActive ? "Overlap ·" : isVi ? "LDN–NY sau" : "LDN–NY in"}
+                          </Micro.Label>
+                          <Micro.Mono className={overlapStatus.isActive ? "text-primary" : undefined}>
+                            <DurationFlow totalMinutes={overlapStatus.mins} locale={isVi ? "vi" : "en"} />
+                          </Micro.Mono>
+                        </>
+                      ) : (
+                        <Micro.Label>{overlapStatus.label}</Micro.Label>
+                      )}
+                    </Micro>
+                    <span className="font-mono text-[11.5px] font-semibold tabular-nums text-primary">
+                      20:00–23:00
+                    </span>
                   </div>
                 </div>
 

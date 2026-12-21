@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { BarChart } from "@/components/panelui/bar-chart";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
+import { Micro } from "@/components/panelui/micro";
 import { Frame } from "@/components/panelui/frame";
 import { LineChart } from "@/components/panelui/line-chart";
 import { Progress } from "@/components/panelui/progress";
@@ -666,107 +666,61 @@ export function OverviewPrimaryStage({
           </Tabs>
         </div>
 
-        <Frame.Action className="flex items-center gap-1.5 flex-wrap shrink-0">
+        <Frame.Action className="flex max-w-full items-center gap-1.5 flex-wrap">
           {stageTab === "equity" && (
-            <ButtonGroup aria-label={isVi ? "Chế độ đường vốn" : "Curve mode"}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                aria-pressed={curveMode === "equity"}
-                onClick={() => setCurveMode("equity")}
-                className="h-6 px-2 text-micro font-medium"
+            <Micro size="compact">
+              <Micro.Segments
+                aria-label={isVi ? "Chế độ đường vốn" : "Curve mode"}
+                value={curveMode}
+                onValueChange={(value) => setCurveMode(value as CurveMode)}
               >
-                Equity
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                aria-pressed={curveMode === "drawdown"}
-                onClick={() => setCurveMode("drawdown")}
-                className="h-6 px-2 text-micro font-medium"
-              >
-                Drawdown
-              </Button>
-            </ButtonGroup>
+                <Micro.Segment value="equity">Equity</Micro.Segment>
+                <Micro.Segment value="drawdown">Drawdown</Micro.Segment>
+              </Micro.Segments>
+            </Micro>
           )}
 
           {stageTab === "distribution" && (
             <>
-              <ButtonGroup aria-label={isVi ? "Phạm vi phân bổ" : "Distribution scope"}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={distScope === "weekly"}
-                  onClick={() => setDistScope("weekly")}
-                  className="h-6 px-2 text-micro font-medium"
+              <Micro size="compact">
+                <Micro.Segments
+                  aria-label={isVi ? "Phạm vi phân bổ" : "Distribution scope"}
+                  value={distScope}
+                  onValueChange={(value) => setDistScope(value as DistScope)}
                 >
-                  {isVi ? "Theo ngày" : "Weekly"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={distScope === "hourly"}
-                  onClick={() => setDistScope("hourly")}
-                  className="h-6 px-2 text-micro font-medium"
-                >
-                  24h (UTC+7)
-                </Button>
-              </ButtonGroup>
+                  <Micro.Segment value="weekly">{isVi ? "Theo ngày" : "Weekly"}</Micro.Segment>
+                  <Micro.Segment value="hourly">24h (UTC+7)</Micro.Segment>
+                </Micro.Segments>
+              </Micro>
 
               {distScope === "weekly" && (
-                <ButtonGroup aria-label={isVi ? "Chỉ số theo ngày" : "Weekly metric"}>
-                  {(
-                    [
-                      { id: "count", label: isVi ? "Số lệnh" : "Count" },
-                      { id: "pnl", label: "Net $" },
-                      { id: "expectancy", label: "Exp." },
-                    ] as const
-                  ).map((item) => (
-                    <Button
-                      key={item.id}
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      aria-pressed={weeklyMetric === item.id}
-                      onClick={() => setWeeklyMetric(item.id)}
-                      className="h-6 px-2 text-micro font-medium"
-                    >
-                      {item.label}
-                    </Button>
-                  ))}
-                </ButtonGroup>
+                <Micro size="compact">
+                  <Micro.Segments
+                    aria-label={isVi ? "Chỉ số theo ngày" : "Weekly metric"}
+                    value={weeklyMetric}
+                    onValueChange={(value) => setWeeklyMetric(value as WeeklyMetric)}
+                  >
+                    <Micro.Segment value="count">{isVi ? "Số lệnh" : "Count"}</Micro.Segment>
+                    <Micro.Segment value="pnl">Net $</Micro.Segment>
+                    <Micro.Segment value="expectancy">Exp.</Micro.Segment>
+                  </Micro.Segments>
+                </Micro>
               )}
             </>
           )}
 
           {stageTab === "activity" && (
             <>
-              <ButtonGroup aria-label={isVi ? "Khung thời gian lịch" : "Activity scale"}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={activityScale === "weeks"}
-                  onClick={() => setActivityScale("weeks")}
-                  className="h-6 px-2 text-micro font-medium"
+              <Micro size="compact">
+                <Micro.Segments
+                  aria-label={isVi ? "Khung thời gian lịch" : "Activity scale"}
+                  value={activityScale}
+                  onValueChange={(value) => setActivityScale(value as ActivityScale)}
                 >
-                  {isVi ? "8 tuần" : "8W"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={activityScale === "year"}
-                  onClick={() => setActivityScale("year")}
-                  className="h-6 px-2 text-micro font-medium"
-                >
-                  {isVi ? "Năm" : "Year"}
-                </Button>
-              </ButtonGroup>
+                  <Micro.Segment value="weeks">{isVi ? "8 tuần" : "8W"}</Micro.Segment>
+                  <Micro.Segment value="year">{isVi ? "Năm" : "Year"}</Micro.Segment>
+                </Micro.Segments>
+              </Micro>
 
               {onOpenAnalytics && (
                 <Button

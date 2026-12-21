@@ -191,6 +191,8 @@ describe("RiskGuardCard Component", () => {
 
     expect(html).toContain('role="meter"');
     expect(html).toContain('data-slot="risk-survival-meters"');
+    expect(html).toContain('aria-label="Safety score"');
+    expect(html.match(/data-slot="micro-progress"/g)).toHaveLength(3);
     expect(html).toContain("Equity Corridor &amp; Survival Meter");
     expect(html).toContain("R-Multiple Runway &amp; Risk Budget");
     expect(html).toContain("Daily R Runway");
