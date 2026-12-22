@@ -157,11 +157,18 @@ pub async fn post_link_signal_execution(
     let result = tokio::task::spawn_blocking(move || {
         let signal = link_execution_to_signal_in_db(&st.main_db, &id_c, &input)?;
         let expected_reason = format!("execution_linked:{norm_src}:{norm_order_id}");
-        let events = list_signal_state_events(&st.main_db, &id_c)?;
-        let event = events
-            .into_iter()
-            .rev()
-            .find(|e| e.reason.as_deref() == Some(expected_reason.as_str()));
+        let event = match list_signal_state_events(&st.main_db, &id_c) {
+            Ok(events) => events
+                .into_iter()
+                .rev()
+                .find(|e| e.reason.as_deref() == Some(expected_reason.as_str())),
+            Err(err) => {
+                eprintln!(
+                    "[desk_signals] post-commit event lookup failed for {id_c}: {err}"
+                );
+                None
+            }
+        };
         Ok::<_, String>((signal, event))
     })
     .await;
@@ -181,8 +188,14 @@ pub async fn post_link_signal_execution(
                 StatusCode::CONFLICT
             } else if err.contains("Signal not found") {
                 StatusCode::NOT_FOUND
-            } else {
+            } else if err.starts_with("Invalid execution_source")
+                || err.starts_with("actual_fill_price")
+                || err.starts_with("execution_venue_order_id")
+                || err.starts_with("source_divergence_bps")
+            {
                 StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::INTERNAL_SERVER_ERROR
             };
             (status, Json(json!({ "success": false, "error": err }))).into_response()
         }

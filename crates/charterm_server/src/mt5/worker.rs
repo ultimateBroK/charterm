@@ -111,11 +111,14 @@ impl Mt5BackgroundWorker {
             return;
         }
         let eval_res = tokio::task::spawn_blocking(move || {
+            let symbols: Vec<String> = price_map.keys().cloned().collect();
             let listed = list_tracked_signals(
                 &main_db,
                 &ListTrackedSignalsFilter {
+                    symbols,
                     source: Some("live".to_string()),
                     status_group: Some("open".to_string()),
+                    limit: Some(500),
                     ..Default::default()
                 },
             )?;
