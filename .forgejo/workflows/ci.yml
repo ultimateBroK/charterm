@@ -9,6 +9,8 @@ jobs:
   ci:
     name: Build, Test & Verify
     runs-on: ubuntu-latest
+    container:
+      image: node:22-trixie
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,7 +20,7 @@ jobs:
           if command -v sudo >/dev/null 2>&1; then SUDO="sudo"; else SUDO=""; fi
           $SUDO apt-get update
           $SUDO apt-get install -y --no-install-recommends \
-            pkg-config libssl-dev libcurl4-openssl-dev curl ca-certificates build-essential unzip
+            pkg-config libssl-dev libcurl4-openssl-dev curl ca-certificates build-essential unzip git
 
       - name: Ensure Bun is available
         run: |
