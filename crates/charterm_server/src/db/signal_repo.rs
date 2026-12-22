@@ -17,7 +17,7 @@ use crate::market::signal_snapshot::{
 };
 use crate::routes::desk_price_action::PriceActionSignalOut;
 use chrono::DateTime;
-use rusqlite::{params, types::Value as SqlValue, OptionalExtension, Row};
+use rusqlite::{params, types::Value as SqlValue, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -258,11 +258,10 @@ pub fn get_latest_signal_for_pair(
     })
 }
 
-fn resolve_signal_candle_source(rec: &TrackedSignalRecord) -> HistoricalCandleSource {
+fn resolve_signal_candle_source(rec: &TrackedSignalRecord) -> Option<HistoricalCandleSource> {
     rec.signal_source
         .as_deref()
         .and_then(HistoricalCandleSource::parse_strict)
-        .unwrap_or(HistoricalCandleSource::Gate)
 }
 
 fn apply_simulated_fill_separation(rec: &mut TrackedSignalRecord) {
@@ -308,28 +307,30 @@ fn build_state_event(
     }
 }
 
-pub fn record_signal_state_event(main_db: &MainDb, evt: &SignalStateEvent) -> Result<(), String> {
-    main_db.with_conn(|conn| {
-        let mut stmt = conn
-            .prepare_cached(
-                "INSERT INTO signal_state_events (
-                   id, signal_id, from_status, to_status, reason, bar_time_ms, source, created_at_ms
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            )
-            .map_err(|e| e.to_string())?;
-        stmt.execute(params![
-            evt.id,
-            evt.signal_id,
-            evt.from_status,
-            evt.to_status,
-            evt.reason,
-            evt.bar_time_ms,
-            evt.source,
-            evt.created_at_ms,
-        ])
+fn insert_state_event_on_conn(conn: &Connection, evt: &SignalStateEvent) -> Result<(), String> {
+    let mut stmt = conn
+        .prepare_cached(
+            "INSERT INTO signal_state_events (
+               id, signal_id, from_status, to_status, reason, bar_time_ms, source, created_at_ms
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        )
         .map_err(|e| e.to_string())?;
-        Ok(())
-    })
+    stmt.execute(params![
+        evt.id,
+        evt.signal_id,
+        evt.from_status,
+        evt.to_status,
+        evt.reason,
+        evt.bar_time_ms,
+        evt.source,
+        evt.created_at_ms,
+    ])
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub fn record_signal_state_event(main_db: &MainDb, evt: &SignalStateEvent) -> Result<(), String> {
+    main_db.with_conn(|conn| insert_state_event_on_conn(conn, evt))
 }
 
 pub fn list_signal_state_events(
@@ -363,57 +364,78 @@ pub fn list_signal_state_events(
     })
 }
 
-pub fn persist_signal_update(main_db: &MainDb, rec: &TrackedSignalRecord) -> Result<(), String> {
-    main_db.with_conn(|conn| {
-        let mut stmt = conn
-            .prepare_cached(
-                "UPDATE trading_signals
-                 SET status = ?1,
-                     active_stop_loss = ?2,
-                     entry_filled_at = ?3,
-                     entry_filled_price = ?4,
-                     tp1_hit_at = ?5,
-                     invalidation_reason = ?6,
-                     bars_elapsed = ?7,
-                     current_price = ?8,
-                     hit_price = ?9,
-                     hit_time = ?10,
-                     pnl_pips = ?11,
-                     realized_rr = ?12,
-                     max_favorable_pips = ?13,
-                     max_adverse_pips = ?14,
-                     snapshot_json = ?15,
-                     evaluated_at = ?16,
-                     simulated_fill_price = COALESCE(?17, simulated_fill_price),
-                     execution_source = CASE
-                         WHEN execution_source IN ('mt5', 'propr') THEN execution_source
-                         ELSE COALESCE(?18, execution_source)
-                     END
-                 WHERE id = ?19",
-            )
-            .map_err(|e| e.to_string())?;
-        stmt.execute(params![
-            rec.status,
-            rec.active_stop_loss,
-            rec.entry_filled_at,
-            rec.entry_filled_price,
-            rec.tp1_hit_at,
-            rec.invalidation_reason,
-            rec.bars_elapsed,
-            rec.current_price,
-            rec.hit_price,
-            rec.hit_time,
-            rec.pnl_pips,
-            rec.realized_rr,
-            rec.max_favorable_pips,
-            rec.max_adverse_pips,
-            rec.snapshot_json,
-            rec.evaluated_at,
-            rec.simulated_fill_price,
-            rec.execution_source,
-            rec.id,
-        ])
+fn persist_signal_update_on_conn(
+    conn: &Connection,
+    rec: &TrackedSignalRecord,
+) -> Result<(), String> {
+    let mut stmt = conn
+        .prepare_cached(
+            "UPDATE trading_signals
+             SET status = ?1,
+                 active_stop_loss = ?2,
+                 entry_filled_at = ?3,
+                 entry_filled_price = ?4,
+                 tp1_hit_at = ?5,
+                 invalidation_reason = ?6,
+                 bars_elapsed = ?7,
+                 current_price = ?8,
+                 hit_price = ?9,
+                 hit_time = ?10,
+                 pnl_pips = ?11,
+                 realized_rr = ?12,
+                 max_favorable_pips = ?13,
+                 max_adverse_pips = ?14,
+                 snapshot_json = ?15,
+                 evaluated_at = ?16,
+                 simulated_fill_price = COALESCE(?17, simulated_fill_price),
+                 execution_source = CASE
+                     WHEN execution_source IN ('mt5', 'propr') THEN execution_source
+                     ELSE COALESCE(?18, execution_source)
+                 END
+             WHERE id = ?19",
+        )
         .map_err(|e| e.to_string())?;
+    stmt.execute(params![
+        rec.status,
+        rec.active_stop_loss,
+        rec.entry_filled_at,
+        rec.entry_filled_price,
+        rec.tp1_hit_at,
+        rec.invalidation_reason,
+        rec.bars_elapsed,
+        rec.current_price,
+        rec.hit_price,
+        rec.hit_time,
+        rec.pnl_pips,
+        rec.realized_rr,
+        rec.max_favorable_pips,
+        rec.max_adverse_pips,
+        rec.snapshot_json,
+        rec.evaluated_at,
+        rec.simulated_fill_price,
+        rec.execution_source,
+        rec.id,
+    ])
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub fn persist_signal_update(main_db: &MainDb, rec: &TrackedSignalRecord) -> Result<(), String> {
+    main_db.with_conn(|conn| persist_signal_update_on_conn(conn, rec))
+}
+
+fn persist_signal_update_with_event(
+    main_db: &MainDb,
+    rec: &TrackedSignalRecord,
+    evt: Option<&SignalStateEvent>,
+) -> Result<(), String> {
+    main_db.with_conn(|conn| {
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        persist_signal_update_on_conn(&tx, rec)?;
+        if let Some(event) = evt {
+            insert_state_event_on_conn(&tx, event)?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
         Ok(())
     })
 }
@@ -433,7 +455,10 @@ pub fn update_signal_snapshot_in_db(
     })
 }
 
-fn insert_signal_if_absent(main_db: &MainDb, rec: &TrackedSignalRecord) -> Result<bool, String> {
+fn insert_signal_if_absent_on_conn(
+    conn: &Connection,
+    rec: &TrackedSignalRecord,
+) -> Result<bool, String> {
     let notes_json = serde_json::to_string(&rec.notes_vi).unwrap_or_else(|_| "[]".to_string());
     let disp_tg = i64::from(rec.dispatched_to_telegram);
     let disp_mt5 = i64::from(rec.dispatched_to_mt5);
@@ -442,99 +467,119 @@ fn insert_signal_if_absent(main_db: &MainDb, rec: &TrackedSignalRecord) -> Resul
     } else {
         "live"
     };
+    let mut stmt = conn
+        .prepare_cached(
+            "INSERT OR IGNORE INTO trading_signals (
+              id, symbol, timeframe, htf_timeframe, stance, setup,
+              setup_name_vi, setup_name_en, execution_model, confirmed_bar_time,
+              entry_price, entry_min, entry_max, stop_loss, active_stop_loss,
+              take_profit_1, take_profit_2, rr_ratio, lot_size, risk_usd,
+              risk_percent, account_balance, score_total, score_grade, scorecard_json,
+              status, entry_filled_at, entry_filled_price, tp1_hit_at,
+              invalidation_reason, bars_elapsed, max_pending_bars,
+              current_price, hit_price, hit_time, pnl_pips, realized_rr,
+              max_favorable_pips, max_adverse_pips,
+              dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
+              notes_vi, snapshot_json, created_at, evaluated_at, source,
+              signal_source, execution_source, execution_venue_order_id,
+              simulated_fill_price, actual_fill_price, slippage_points, source_divergence_bps
+            ) VALUES (
+              ?1, ?2, ?3, ?4, ?5, ?6,
+              ?7, ?8, ?9, ?10,
+              ?11, ?12, ?13, ?14, ?15,
+              ?16, ?17, ?18, ?19, ?20,
+              ?21, ?22, ?23, ?24, ?25,
+              ?26, ?27, ?28, ?29,
+              ?30, ?31, ?32,
+              ?33, ?34, ?35, ?36, ?37,
+              ?38, ?39,
+              ?40, ?41, ?42,
+              ?43, ?44, ?45, ?46, ?47,
+              ?48, ?49, ?50,
+              ?51, ?52, ?53, ?54
+            )",
+        )
+        .map_err(|e| e.to_string())?;
+    let changes = stmt
+        .execute(params![
+            rec.id,
+            rec.symbol,
+            rec.timeframe,
+            rec.htf_timeframe,
+            rec.stance,
+            rec.setup,
+            rec.setup_name_vi,
+            rec.setup_name_en,
+            rec.execution_model,
+            rec.confirmed_bar_time,
+            rec.entry_price,
+            rec.entry_min,
+            rec.entry_max,
+            rec.stop_loss,
+            rec.active_stop_loss,
+            rec.take_profit1,
+            rec.take_profit2,
+            rec.rr_ratio,
+            rec.lot_size,
+            rec.risk_usd,
+            rec.risk_percent,
+            rec.account_balance,
+            rec.score_total,
+            rec.score_grade,
+            rec.scorecard_json,
+            rec.status,
+            rec.entry_filled_at,
+            rec.entry_filled_price,
+            rec.tp1_hit_at,
+            rec.invalidation_reason,
+            rec.bars_elapsed,
+            rec.max_pending_bars,
+            rec.current_price,
+            rec.hit_price,
+            rec.hit_time,
+            rec.pnl_pips,
+            rec.realized_rr,
+            rec.max_favorable_pips,
+            rec.max_adverse_pips,
+            disp_tg,
+            disp_mt5,
+            rec.mt5_ticket,
+            notes_json,
+            rec.snapshot_json,
+            rec.created_at,
+            rec.evaluated_at,
+            source,
+            rec.signal_source,
+            rec.execution_source,
+            rec.execution_venue_order_id,
+            rec.simulated_fill_price,
+            rec.actual_fill_price,
+            rec.slippage_points,
+            rec.source_divergence_bps,
+        ])
+        .map_err(|e| e.to_string())?;
+    Ok(changes > 0)
+}
+
+fn insert_and_advance_signal_with_events(
+    main_db: &MainDb,
+    candidate: &TrackedSignalRecord,
+    create_evt: &SignalStateEvent,
+    advanced: &TrackedSignalRecord,
+    transition_evt: Option<&SignalStateEvent>,
+) -> Result<bool, String> {
     main_db.with_conn(|conn| {
-        let mut stmt = conn
-            .prepare_cached(
-                "INSERT OR IGNORE INTO trading_signals (
-                  id, symbol, timeframe, htf_timeframe, stance, setup,
-                  setup_name_vi, setup_name_en, execution_model, confirmed_bar_time,
-                  entry_price, entry_min, entry_max, stop_loss, active_stop_loss,
-                  take_profit_1, take_profit_2, rr_ratio, lot_size, risk_usd,
-                  risk_percent, account_balance, score_total, score_grade, scorecard_json,
-                  status, entry_filled_at, entry_filled_price, tp1_hit_at,
-                  invalidation_reason, bars_elapsed, max_pending_bars,
-                  current_price, hit_price, hit_time, pnl_pips, realized_rr,
-                  max_favorable_pips, max_adverse_pips,
-                  dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
-                  notes_vi, snapshot_json, created_at, evaluated_at, source,
-                  signal_source, execution_source, execution_venue_order_id,
-                  simulated_fill_price, actual_fill_price, slippage_points, source_divergence_bps
-                ) VALUES (
-                  ?1, ?2, ?3, ?4, ?5, ?6,
-                  ?7, ?8, ?9, ?10,
-                  ?11, ?12, ?13, ?14, ?15,
-                  ?16, ?17, ?18, ?19, ?20,
-                  ?21, ?22, ?23, ?24, ?25,
-                  ?26, ?27, ?28, ?29,
-                  ?30, ?31, ?32,
-                  ?33, ?34, ?35, ?36, ?37,
-                  ?38, ?39,
-                  ?40, ?41, ?42,
-                  ?43, ?44, ?45, ?46, ?47,
-                  ?48, ?49, ?50,
-                  ?51, ?52, ?53, ?54
-                )",
-            )
-            .map_err(|e| e.to_string())?;
-        let changes = stmt
-            .execute(params![
-                rec.id,
-                rec.symbol,
-                rec.timeframe,
-                rec.htf_timeframe,
-                rec.stance,
-                rec.setup,
-                rec.setup_name_vi,
-                rec.setup_name_en,
-                rec.execution_model,
-                rec.confirmed_bar_time,
-                rec.entry_price,
-                rec.entry_min,
-                rec.entry_max,
-                rec.stop_loss,
-                rec.active_stop_loss,
-                rec.take_profit1,
-                rec.take_profit2,
-                rec.rr_ratio,
-                rec.lot_size,
-                rec.risk_usd,
-                rec.risk_percent,
-                rec.account_balance,
-                rec.score_total,
-                rec.score_grade,
-                rec.scorecard_json,
-                rec.status,
-                rec.entry_filled_at,
-                rec.entry_filled_price,
-                rec.tp1_hit_at,
-                rec.invalidation_reason,
-                rec.bars_elapsed,
-                rec.max_pending_bars,
-                rec.current_price,
-                rec.hit_price,
-                rec.hit_time,
-                rec.pnl_pips,
-                rec.realized_rr,
-                rec.max_favorable_pips,
-                rec.max_adverse_pips,
-                disp_tg,
-                disp_mt5,
-                rec.mt5_ticket,
-                notes_json,
-                rec.snapshot_json,
-                rec.created_at,
-                rec.evaluated_at,
-                source,
-                rec.signal_source,
-                rec.execution_source,
-                rec.execution_venue_order_id,
-                rec.simulated_fill_price,
-                rec.actual_fill_price,
-                rec.slippage_points,
-                rec.source_divergence_bps,
-            ])
-            .map_err(|e| e.to_string())?;
-        Ok(changes > 0)
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        let inserted = insert_signal_if_absent_on_conn(&tx, candidate)?;
+        if inserted {
+            insert_state_event_on_conn(&tx, create_evt)?;
+            persist_signal_update_on_conn(&tx, advanced)?;
+            if let Some(evt) = transition_evt {
+                insert_state_event_on_conn(&tx, evt)?;
+            }
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(inserted)
     })
 }
 
@@ -712,7 +757,7 @@ pub fn resolve_candles_for_signal_snapshot(
     reference_entry_price: Option<f64>,
     ltf_bars: &[CandleBar],
     live_bar: Option<&LiveBarLike>,
-    source: HistoricalCandleSource,
+    source: Option<HistoricalCandleSource>,
 ) -> Vec<TradingCandle> {
     let sym = symbol.to_uppercase();
     let base_tf = normalize_timeframe(base_timeframe);
@@ -724,7 +769,7 @@ pub fn resolve_candles_for_signal_snapshot(
 
     let mut historical_base = Vec::new();
     let mut historical_target = Vec::new();
-    if let Some(cdb) = candle_db {
+    if let (Some(cdb), Some(src)) = (candle_db, source) {
         if let Ok(res) = cdb.query_candles_strict_source(
             &QueryCandlesFilter {
                 symbol: &sym,
@@ -735,7 +780,7 @@ pub fn resolve_candles_for_signal_snapshot(
                 limit: None,
                 now_ms,
             },
-            source,
+            src,
             1,
         ) {
             historical_base = res.bars;
@@ -751,7 +796,7 @@ pub fn resolve_candles_for_signal_snapshot(
                     limit: None,
                     now_ms,
                 },
-                source,
+                src,
                 1,
             ) {
                 historical_target = res.bars;
@@ -917,9 +962,8 @@ fn sync_shadow_signals(
         let mut advanced =
             advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
         apply_simulated_fill_separation(&mut advanced);
-        persist_signal_update(input.main_db, &advanced)?;
-        if open.status != advanced.status {
-            let evt = build_state_event(
+        let transition_evt = (open.status != advanced.status).then(|| {
+            build_state_event(
                 &advanced.id,
                 Some(&open.status),
                 &advanced.status,
@@ -927,9 +971,9 @@ fn sync_shadow_signals(
                 event_bar_time_ms(&advanced),
                 advanced.signal_source.clone(),
                 input.now_ms,
-            );
-            record_signal_state_event(input.main_db, &evt)?;
-        }
+            )
+        });
+        persist_signal_update_with_event(input.main_db, &advanced, transition_evt.as_ref())?;
         if is_open_status(&advanced.status) {
             open_setups.insert(advanced.setup);
         }
@@ -952,37 +996,40 @@ fn sync_shadow_signals(
                 "shadow",
                 input.candle_source,
             );
-            if insert_signal_if_absent(input.main_db, &rec)? {
-                let create_evt = build_state_event(
-                    &rec.id,
-                    None,
-                    &rec.status,
-                    None,
-                    Some(rec.confirmed_bar_time),
-                    rec.signal_source.clone(),
+            let create_evt = build_state_event(
+                &rec.id,
+                None,
+                &rec.status,
+                None,
+                Some(rec.confirmed_bar_time),
+                rec.signal_source.clone(),
+                input.now_ms,
+            );
+            let mut advanced = advance_signal_lifecycle(
+                &rec,
+                input.ltf_bars,
+                input.live_bar,
+                Some(input.now_ms),
+            );
+            apply_simulated_fill_separation(&mut advanced);
+            let transition_evt = (rec.status != advanced.status).then(|| {
+                build_state_event(
+                    &advanced.id,
+                    Some(&rec.status),
+                    &advanced.status,
+                    advanced.invalidation_reason.clone(),
+                    event_bar_time_ms(&advanced),
+                    advanced.signal_source.clone(),
                     input.now_ms,
-                );
-                record_signal_state_event(input.main_db, &create_evt)?;
-                let mut advanced = advance_signal_lifecycle(
-                    &rec,
-                    input.ltf_bars,
-                    input.live_bar,
-                    Some(input.now_ms),
-                );
-                apply_simulated_fill_separation(&mut advanced);
-                persist_signal_update(input.main_db, &advanced)?;
-                if rec.status != advanced.status {
-                    let evt = build_state_event(
-                        &advanced.id,
-                        Some(&rec.status),
-                        &advanced.status,
-                        advanced.invalidation_reason.clone(),
-                        event_bar_time_ms(&advanced),
-                        advanced.signal_source.clone(),
-                        input.now_ms,
-                    );
-                    record_signal_state_event(input.main_db, &evt)?;
-                }
+                )
+            });
+            if insert_and_advance_signal_with_events(
+                input.main_db,
+                &rec,
+                &create_evt,
+                &advanced,
+                transition_evt.as_ref(),
+            )? {
                 open_setups.insert(rec.setup);
             }
         }
@@ -1058,9 +1105,8 @@ pub fn sync_playbook_signal_lifecycle(
             input.candle_db,
         );
         apply_simulated_fill_separation(&mut advanced);
-        persist_signal_update(input.main_db, &advanced)?;
-        if open.status != advanced.status {
-            let evt = build_state_event(
+        let transition_evt = (open.status != advanced.status).then(|| {
+            build_state_event(
                 &advanced.id,
                 Some(&open.status),
                 &advanced.status,
@@ -1068,9 +1114,9 @@ pub fn sync_playbook_signal_lifecycle(
                 event_bar_time_ms(&advanced),
                 advanced.signal_source.clone(),
                 input.now_ms,
-            );
-            record_signal_state_event(input.main_db, &evt)?;
-        }
+            )
+        });
+        persist_signal_update_with_event(input.main_db, &advanced, transition_evt.as_ref())?;
         if is_open_status(&advanced.status) {
             open_signal = Some(advanced);
         }
@@ -1127,46 +1173,49 @@ pub fn sync_playbook_signal_lifecycle(
                 "live",
                 input.candle_source,
             );
-            if insert_signal_if_absent(input.main_db, &candidate)? {
+            let create_evt = build_state_event(
+                &candidate.id,
+                None,
+                &candidate.status,
+                None,
+                Some(candidate.confirmed_bar_time),
+                candidate.signal_source.clone(),
+                input.now_ms,
+            );
+            let advanced_raw = advance_signal_lifecycle(
+                &candidate,
+                input.ltf_bars,
+                input.live_bar,
+                Some(input.now_ms),
+            );
+            let mut advanced = capture_milestone_snapshots_if_needed(
+                Some(&candidate),
+                advanced_raw,
+                input.ltf_bars,
+                input.live_bar,
+                input.now_ms,
+                input.candle_db,
+            );
+            apply_simulated_fill_separation(&mut advanced);
+            let transition_evt = (candidate.status != advanced.status).then(|| {
+                build_state_event(
+                    &advanced.id,
+                    Some(&candidate.status),
+                    &advanced.status,
+                    advanced.invalidation_reason.clone(),
+                    event_bar_time_ms(&advanced),
+                    advanced.signal_source.clone(),
+                    input.now_ms,
+                )
+            });
+            if insert_and_advance_signal_with_events(
+                input.main_db,
+                &candidate,
+                &create_evt,
+                &advanced,
+                transition_evt.as_ref(),
+            )? {
                 created = true;
-                let create_evt = build_state_event(
-                    &candidate.id,
-                    None,
-                    &candidate.status,
-                    None,
-                    Some(candidate.confirmed_bar_time),
-                    candidate.signal_source.clone(),
-                    input.now_ms,
-                );
-                record_signal_state_event(input.main_db, &create_evt)?;
-                let advanced_raw = advance_signal_lifecycle(
-                    &candidate,
-                    input.ltf_bars,
-                    input.live_bar,
-                    Some(input.now_ms),
-                );
-                let mut advanced = capture_milestone_snapshots_if_needed(
-                    Some(&candidate),
-                    advanced_raw,
-                    input.ltf_bars,
-                    input.live_bar,
-                    input.now_ms,
-                    input.candle_db,
-                );
-                apply_simulated_fill_separation(&mut advanced);
-                persist_signal_update(input.main_db, &advanced)?;
-                if candidate.status != advanced.status {
-                    let evt = build_state_event(
-                        &advanced.id,
-                        Some(&candidate.status),
-                        &advanced.status,
-                        advanced.invalidation_reason.clone(),
-                        event_bar_time_ms(&advanced),
-                        advanced.signal_source.clone(),
-                        input.now_ms,
-                    );
-                    record_signal_state_event(input.main_db, &evt)?;
-                }
                 if is_open_status(&advanced.status) {
                     open_signal = Some(advanced);
                 }
@@ -1287,8 +1336,7 @@ pub fn evaluate_live_signal_in_db(
     } else {
         0.025
     };
-    let signal_source = resolve_signal_candle_source(&existing);
-    if let Some(cdb) = candle_db {
+    if let (Some(cdb), Some(signal_source)) = (candle_db, resolve_signal_candle_source(&existing)) {
         if let Ok(res) = cdb.query_candles_strict_source(
             &QueryCandlesFilter {
                 symbol: &existing.symbol,
@@ -1328,9 +1376,8 @@ pub fn evaluate_live_signal_in_db(
         candle_db,
     );
     apply_simulated_fill_separation(&mut advanced);
-    persist_signal_update(main_db, &advanced)?;
-    if existing.status != advanced.status {
-        let evt = build_state_event(
+    let transition_evt = (existing.status != advanced.status).then(|| {
+        build_state_event(
             &advanced.id,
             Some(&existing.status),
             &advanced.status,
@@ -1338,9 +1385,9 @@ pub fn evaluate_live_signal_in_db(
             Some(live_ts),
             existing.signal_source.clone(),
             now_ms,
-        );
-        record_signal_state_event(main_db, &evt)?;
-    }
+        )
+    });
+    persist_signal_update_with_event(main_db, &advanced, transition_evt.as_ref())?;
     let term = is_terminal_status(&advanced.status);
     Ok(Some(strip_raw_snapshot_for_view(decorate_tracked_signal(
         &advanced,
@@ -1370,7 +1417,6 @@ pub fn cancel_pending_signal_in_db(
     existing.invalidation_reason =
         Some("Hủy thủ công bởi trader trước khi khớp Entry".to_string());
     existing.evaluated_at = Some(iso);
-    persist_signal_update(main_db, &existing)?;
     let evt = build_state_event(
         &existing.id,
         Some("PENDING"),
@@ -1380,7 +1426,7 @@ pub fn cancel_pending_signal_in_db(
         existing.signal_source.clone(),
         now_ms,
     );
-    record_signal_state_event(main_db, &evt)?;
+    persist_signal_update_with_event(main_db, &existing, Some(&evt))?;
     Ok(strip_raw_snapshot_for_view(decorate_tracked_signal(
         &existing,
         Some(true),
@@ -1432,9 +1478,18 @@ pub fn link_execution_to_signal_in_db(
                     "CONFLICT: signal already linked to execution_venue_order_id '{prev_order_id}'"
                 ));
             }
-            // Idempotent re-link of the same signal and same venue order ID.
-            tx.commit().map_err(|e| e.to_string())?;
-            return Ok(existing);
+            let venue_matches = existing.execution_source.as_deref() == Some(exec_source.as_str());
+            let fill_matches = existing
+                .actual_fill_price
+                .is_some_and(|p| (p - input.actual_fill_price).abs() <= 1e-9);
+            if venue_matches && fill_matches {
+                // Idempotent re-link of the same signal, venue, order ID, and fill price.
+                tx.commit().map_err(|e| e.to_string())?;
+                return Ok(existing);
+            }
+            return Err(format!(
+                "CONFLICT: signal already linked to execution_venue_order_id '{prev_order_id}' with different venue or fill price"
+            ));
         }
         if existing.actual_fill_price.is_some() {
             return Err(
@@ -1505,22 +1560,7 @@ pub fn link_execution_to_signal_in_db(
             Some(exec_source.clone()),
             input.now_ms,
         );
-        tx.execute(
-            "INSERT INTO signal_state_events (
-               id, signal_id, from_status, to_status, reason, bar_time_ms, source, created_at_ms
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            params![
-                evt.id,
-                evt.signal_id,
-                evt.from_status,
-                evt.to_status,
-                evt.reason,
-                evt.bar_time_ms,
-                evt.source,
-                evt.created_at_ms,
-            ],
-        )
-        .map_err(|e| e.to_string())?;
+        insert_state_event_on_conn(&tx, &evt)?;
 
         let refreshed = tx
             .query_row(
@@ -2339,5 +2379,207 @@ mod tests {
         .unwrap();
         assert_eq!(shadow_filtered.signals.len(), 1);
         assert_eq!(shadow_filtered.signals[0].record.id, sig2_id);
+    }
+
+    #[test]
+    fn evaluate_live_skips_gate_when_signal_source_missing_or_unknown_and_uses_propr_strictly() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let candle_db = CandleDb::open_in_memory().unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let step = 300_000_i64;
+
+        // Seed a Gate bar at t0 + step with a wild close (2800.0) that triggers divergence if queried.
+        let gate_bar = vec![CandleBar {
+            timestamp: t0 + step,
+            open: 2795.0,
+            high: 2805.0,
+            low: 2790.0,
+            close: 2800.0,
+            volume: 10.0,
+        }];
+        candle_db
+            .save_candles_batch_for_source("XAUUSD", "m5", "gate", &gate_bar, t0 + step * 5)
+            .unwrap();
+
+        let fill_live_bar = LiveBarLike {
+            timestamp: Some(t0 + step),
+            time: None,
+            open: 2652.0,
+            high: 2653.0,
+            low: 2649.5,
+            close: 2651.5,
+        };
+
+        // Helper to insert a PENDING signal directly with an explicit signal_source value.
+        let seed_signal = |id: &str, cbt: i64, signal_source: Option<&str>| {
+            let sig = mk_grade_a_signal(cbt, 2650.0, None);
+            let mut rec = build_record_from_signal(&sig, 2652.0, cbt, "live", None);
+            rec.id = id.to_string();
+            rec.signal_source = signal_source.map(str::to_string);
+            main_db
+                .with_conn(|conn| insert_signal_if_absent_on_conn(conn, &rec))
+                .unwrap();
+        };
+
+        // 1. signal_source = None -> must skip Gate lookup and fill PENDING -> ACTIVE.
+        seed_signal("sig_src_none", t0, None);
+        let res_none = evaluate_live_signal_in_db(
+            &main_db,
+            Some(&candle_db),
+            Some("sig_src_none"),
+            Some("XAUUSD"),
+            Some("m5"),
+            &fill_live_bar,
+            t0 + step,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(res_none.record.status, "ACTIVE");
+
+        // 2. signal_source = "unknown" -> must skip Gate lookup and fill PENDING -> ACTIVE.
+        seed_signal("sig_src_unknown", t0 + 1_000, Some("unknown"));
+        let res_unk = evaluate_live_signal_in_db(
+            &main_db,
+            Some(&candle_db),
+            Some("sig_src_unknown"),
+            Some("XAUUSD"),
+            Some("m5"),
+            &fill_live_bar,
+            t0 + step,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(res_unk.record.status, "ACTIVE");
+
+        // 3. signal_source = "propr" with only Gate bar divergent -> skips Gate, fills PENDING -> ACTIVE.
+        seed_signal("sig_src_propr_ok", t0 + 2_000, Some("propr"));
+        let res_propr_ok = evaluate_live_signal_in_db(
+            &main_db,
+            Some(&candle_db),
+            Some("sig_src_propr_ok"),
+            Some("XAUUSD"),
+            Some("m5"),
+            &fill_live_bar,
+            t0 + step,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(res_propr_ok.record.status, "ACTIVE");
+
+        // 4. signal_source = "propr" with divergent Propr bar -> detects divergence, stays PENDING.
+        candle_db
+            .save_candles_batch_for_source("XAUUSD", "m5", "propr", &gate_bar, t0 + step * 5)
+            .unwrap();
+        seed_signal("sig_src_propr_div", t0 + 3_000, Some("propr"));
+        let res_propr_div = evaluate_live_signal_in_db(
+            &main_db,
+            Some(&candle_db),
+            Some("sig_src_propr_div"),
+            Some("XAUUSD"),
+            Some("m5"),
+            &fill_live_bar,
+            t0 + step,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(res_propr_div.record.status, "PENDING");
+    }
+
+    #[test]
+    fn link_execution_idempotent_only_on_matching_venue_and_fill() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let bars = vec![CandleBar {
+            timestamp: t0,
+            open: 2652.0,
+            high: 2655.0,
+            low: 2651.0,
+            close: 2654.0,
+            volume: 10.0,
+        }];
+        let sig = mk_grade_a_signal(t0, 2650.0, None);
+        let sig_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &sig,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+
+        let initial = link_execution_to_signal_in_db(
+            &main_db,
+            &sig_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-5511".to_string(),
+                actual_fill_price: 2650.40,
+                mt5_ticket: Some(5511),
+                source_divergence_bps: None,
+                now_ms: t0 + 1_000,
+            },
+        )
+        .unwrap();
+        assert_eq!(initial.record.actual_fill_price, Some(2650.40));
+        let event_count_after_link = list_signal_state_events(&main_db, &sig_id).unwrap().len();
+
+        // Exact replay succeeds idempotently with 0 extra events.
+        let replay = link_execution_to_signal_in_db(
+            &main_db,
+            &sig_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-5511".to_string(),
+                actual_fill_price: 2650.40,
+                mt5_ticket: Some(5511),
+                source_divergence_bps: None,
+                now_ms: t0 + 2_000,
+            },
+        )
+        .unwrap();
+        assert_eq!(replay.record.actual_fill_price, Some(2650.40));
+        assert_eq!(
+            list_signal_state_events(&main_db, &sig_id).unwrap().len(),
+            event_count_after_link
+        );
+
+        // Same order ID with different fill price -> CONFLICT.
+        let diff_fill_err = link_execution_to_signal_in_db(
+            &main_db,
+            &sig_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-5511".to_string(),
+                actual_fill_price: 2650.90,
+                mt5_ticket: Some(5511),
+                source_divergence_bps: None,
+                now_ms: t0 + 3_000,
+            },
+        )
+        .unwrap_err();
+        assert!(diff_fill_err.starts_with("CONFLICT:"), "got: {diff_fill_err}");
+
+        // Same order ID with different venue -> CONFLICT.
+        let diff_venue_err = link_execution_to_signal_in_db(
+            &main_db,
+            &sig_id,
+            &LinkExecutionInput {
+                execution_source: "propr".to_string(),
+                execution_venue_order_id: "mt5-5511".to_string(),
+                actual_fill_price: 2650.40,
+                mt5_ticket: None,
+                source_divergence_bps: None,
+                now_ms: t0 + 4_000,
+            },
+        )
+        .unwrap_err();
+        assert!(diff_venue_err.starts_with("CONFLICT:"), "got: {diff_venue_err}");
     }
 }
