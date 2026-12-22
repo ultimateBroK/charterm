@@ -85,9 +85,10 @@ pub struct SignalVsExecutionSummary {
 /// Joins linked live executions (`execution_source IN ('mt5','propr') AND actual_fill_price IS NOT NULL`)
 /// against unlinked shadow signals (`actual_fill_price IS NULL AND (execution_source = 'shadow' OR simulated_fill_price IS NOT NULL)`).
 ///
-/// When `trades` is non-empty, linked live rows are filtered to those whose `mt5_ticket` matches a
-/// non-zero ticket in `trades`. When `trades` is empty, all linked live signals in `trading_signals`
-/// are included. Shadow-only rows are always counted across `trading_signals` without requiring a ticket match.
+/// When `trades` is non-empty, linked `mt5` rows are filtered to those whose `mt5_ticket` matches a
+/// non-zero ticket in `trades`; linked `propr` rows (which have no MT5 ticket) are always retained.
+/// When `trades` is empty, all linked `mt5` and `propr` signals in `trading_signals` are included.
+/// Shadow-only rows are always counted across `trading_signals` without requiring a ticket match.
 pub fn build_signal_vs_execution_summary(
     main_db: &MainDb,
     trades: &[Mt5HistoryTrade],
@@ -154,6 +155,7 @@ pub fn build_signal_vs_execution_summary(
 
         if is_live_linked {
             let matches_trades = trade_tickets.is_empty()
+                || row.execution_source.as_deref() != Some("mt5")
                 || row
                     .mt5_ticket
                     .is_some_and(|ticket| trade_tickets.contains(&ticket));
@@ -1279,5 +1281,160 @@ mod tests {
         assert_eq!(json_val["liveAvgR"], 1.8);
         assert_eq!(json_val["shadowAvgR"], 2.4);
         assert_eq!(json_val["rDeltaLiveMinusShadow"], -0.6);
+    }
+
+    #[test]
+    fn build_signal_vs_execution_summary_retains_propr_and_sell_slippage() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let bars = vec![CandleBar {
+            timestamp: t0,
+            open: 2651.0,
+            high: 2652.0,
+            low: 2649.5,
+            close: 2651.5,
+            volume: 100.0,
+        }];
+
+        // Matching MT5 BUY signal (ticket 9001, slippage 0.5, R 1.8)
+        let sig_mt5 = mk_test_signal(t0, 2650.0);
+        let mt5_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_mt5,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        link_execution_to_signal_in_db(
+            &main_db,
+            &mt5_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-9001".to_string(),
+                actual_fill_price: 2650.5,
+                mt5_ticket: Some(9001),
+                source_divergence_bps: None,
+                now_ms: t0 + 1_000,
+            },
+        )
+        .unwrap();
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals SET status = 'TP2_HIT', realized_rr = 1.8 WHERE id = ?1",
+                    rusqlite::params![mt5_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        // Non-matching MT5 signal (ticket 9999 — should be filtered out when trades has only 9001)
+        let sig_mt5_other = mk_test_signal(t0 + 900_000, 2652.0);
+        let mt5_other_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_mt5_other,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + 900_000,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        link_execution_to_signal_in_db(
+            &main_db,
+            &mt5_other_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-9999".to_string(),
+                actual_fill_price: 2654.0,
+                mt5_ticket: Some(9999),
+                source_divergence_bps: None,
+                now_ms: t0 + 901_000,
+            },
+        )
+        .unwrap();
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals SET status = 'SL_HIT', realized_rr = -1.0 WHERE id = ?1",
+                    rusqlite::params![mt5_other_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        // Propr linked SELL fill (mt5_ticket = NULL, slippage_points = NULL -> fallback entry - fill = 2660.0 - 2659.7 = 0.3)
+        let mut sig_propr = mk_test_signal(t0 + 1_800_000, 2660.0);
+        sig_propr.stance = "sell".to_string();
+        let propr_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_propr,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + 1_800_000,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals
+                     SET execution_source = 'propr',
+                         execution_venue_order_id = 'propr-ulid-1',
+                         mt5_ticket = NULL,
+                         actual_fill_price = 2659.7,
+                         slippage_points = NULL,
+                         status = 'TP2_HIT',
+                         realized_rr = 2.0
+                     WHERE id = ?1",
+                    rusqlite::params![propr_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        let trades = vec![Mt5HistoryTrade {
+            ticket: 9001,
+            symbol: "XAUUSD".to_string(),
+            side: "BUY".to_string(),
+            volume: 0.1,
+            open_price: 2650.5,
+            close_price: 2659.5,
+            sl: Some(2645.0),
+            tp: Some(2660.0),
+            profit: 90.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: Some("2025-01-01 00:00:00".to_string()),
+            close_time: "2025-01-01 01:00:00".to_string(),
+            comment: None,
+        }];
+
+        let summary = build_signal_vs_execution_summary(&main_db, &trades).unwrap();
+        assert_eq!(summary.linked_live_count, 2);
+        assert_eq!(summary.skipped_shadow_count, 0);
+        assert_eq!(summary.avg_slippage_points, Some(0.4));
+        assert_eq!(summary.live_avg_r, Some(1.9));
+        assert_eq!(summary.shadow_avg_r, None);
+        assert_eq!(summary.r_delta_live_minus_shadow, None);
     }
 }
