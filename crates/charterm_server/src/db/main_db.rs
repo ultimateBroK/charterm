@@ -277,6 +277,29 @@ impl MainDb {
         }
     }
 
+    pub fn ping(&self) -> Result<(), String> {
+        let conn = self.conn.lock();
+        let one: i64 = conn
+            .query_row("SELECT 1", [], |r| r.get(0))
+            .map_err(|e| e.to_string())?;
+        if one == 1 {
+            Ok(())
+        } else {
+            Err(format!("Unexpected ping value: {one}"))
+        }
+    }
+
+    pub fn checkpoint_truncate(&self) -> Result<(), String> {
+        let conn = self.conn.lock();
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn backup_into(&self, dest: &Path) -> Result<crate::db::backup::BackupReport, String> {
+        let conn = self.conn.lock();
+        crate::db::backup::backup_connection_atomic(&conn, dest)
+    }
+
     pub(crate) fn with_conn<F, R>(&self, f: F) -> Result<R, String>
     where
         F: FnOnce(&mut Connection) -> Result<R, String>,
@@ -357,5 +380,14 @@ mod tests {
         assert_eq!(db.kv_get("default:legacy").unwrap().as_deref(), Some("42"));
         assert!(dir.join("charterm.sqlite").exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_main_db_ping_and_checkpoint_truncate() {
+        let db = MainDb::open_in_memory(&workspace_drizzle_dir()).expect("open in-memory main db");
+        db.ping().expect("ping ok");
+        db.kv_set("k", "v", "2026-12-22T00:00:00Z").unwrap();
+        db.checkpoint_truncate().expect("checkpoint truncate ok");
+        assert_eq!(db.kv_get("k").unwrap().as_deref(), Some("v"));
     }
 }
