@@ -2,6 +2,7 @@ use crate::db::candle_db::CandleBar;
 use crate::market::aggregator::{
     get_bucket_times_for_source, CandleSource, LiveCandle, LiveCandleAggregator, LiveTick, M1Bar,
 };
+use crate::market::freshness::{compute_feed_freshness, FeedFreshness, FeedFreshnessInput};
 use crate::market::instruments::{canonicalize_gate_symbol, resolve_symbol, GateMarketType};
 use crate::market::schedule::{
     is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, sanitize_ohlc_values,
@@ -136,6 +137,9 @@ struct SymbolRegistry {
     idle_timers: HashMap<String, JoinHandle<()>>,
     last_family: HashMap<String, SourceFamily>,
     last_tick_meta: HashMap<String, (f64, i64)>,
+    /// `(vendor_ts_ms, server_rx_ms, is_fallback)` per canonical symbol.
+    /// `vendor_ts_ms` stays `None` whenever the upstream feed omits an exchange timestamp.
+    last_freshness: HashMap<String, (Option<i64>, i64, bool)>,
 }
 
 pub struct SubscriptionGuard {
@@ -274,6 +278,29 @@ impl MarketFeedHub {
         let sym = canonical_feed_symbol(symbol);
         let c = self.aggregator.lock().get_candle(&sym, tf)?;
         (c.timestamp > 0 && c.close > 0.0).then_some((c.timestamp, c.close))
+    }
+
+    pub fn get_feed_freshness(&self, symbol: &str, now_ms: i64) -> FeedFreshness {
+        let sym = canonical_feed_symbol(symbol);
+        let (vendor_ts_ms, server_rx_ms, is_fallback, has_propr) = {
+            let reg = self.reg.lock();
+            let entry = reg.last_freshness.get(&sym).copied();
+            let is_propr = reg.last_family.get(&sym) == Some(&SourceFamily::Propr);
+            match entry {
+                Some((vt, rt, fb)) => (vt, Some(rt), fb, is_propr),
+                None => (None, None, false, is_propr),
+            }
+        };
+        let is_market_closed = !has_propr && is_symbol_hard_closed(&sym, now_ms);
+        compute_feed_freshness(FeedFreshnessInput {
+            now_ms,
+            vendor_ts_ms,
+            server_rx_ms,
+            is_market_closed,
+            is_fallback,
+            is_connected: server_rx_ms.is_some(),
+            is_replay: false,
+        })
     }
 
     /// Seeds the live aggregator with an authoritative historical/forming bar for the active bucket
@@ -504,9 +531,22 @@ impl MarketFeedHub {
     }
 
     pub fn ingest_tick(&self, symbol: &str, price: f64, timestamp_ms: i64, source: CandleSource) {
+        self.ingest_tick_with_meta(symbol, price, timestamp_ms, None, false, source);
+    }
+
+    pub fn ingest_tick_with_meta(
+        &self,
+        symbol: &str,
+        price: f64,
+        server_rx_ms: i64,
+        vendor_ts_ms: Option<i64>,
+        is_fallback: bool,
+        source: CandleSource,
+    ) {
         if !price.is_finite() || price <= 0.0 {
             return;
         }
+        let timestamp_ms = vendor_ts_ms.unwrap_or(server_rx_ms);
         let sym = canonical_feed_symbol(symbol);
         if source != CandleSource::ProprWs && is_symbol_hard_closed(&sym, timestamp_ms) {
             return;
@@ -521,6 +561,8 @@ impl MarketFeedHub {
                 }
             }
             reg.last_tick_meta.insert(sym.clone(), (price, timestamp_ms));
+            reg.last_freshness
+                .insert(sym.clone(), (vendor_ts_ms, server_rx_ms, is_fallback));
         }
 
         let tfs = self.active_timeframes(&sym);
@@ -555,6 +597,11 @@ impl MarketFeedHub {
             return;
         }
         self.switch_family_if_needed(&sym, source);
+        let server_rx_ms = chrono::Utc::now().timestamp_millis();
+        self.reg
+            .lock()
+            .last_freshness
+            .insert(sym.clone(), (None, server_rx_ms, false));
         let meta = self.reg.lock().last_tick_meta.get(&sym).copied();
         let (prev_close, elapsed_sec) = match meta {
             Some((px, prev_ms)) => (Some(px), (ts_ms - prev_ms).div_euclid(1000).max(0)),
@@ -811,7 +858,14 @@ impl MarketFeedHub {
         let Ok(resp) = self.http.get(&url).send().await else { return };
         let Ok(v) = resp.json::<serde_json::Value>().await else { return };
         if let Some(px) = extract_gate_rest_price(&v, crypto) {
-            self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::Gate);
+            self.ingest_tick_with_meta(
+                symbol,
+                px,
+                chrono::Utc::now().timestamp_millis(),
+                None,
+                true,
+                CandleSource::Gate,
+            );
         }
     }
 
