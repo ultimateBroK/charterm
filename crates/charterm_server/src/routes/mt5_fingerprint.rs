@@ -1,4 +1,4 @@
-use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
+use crate::db::candle_db::{CandleBar, CandleQueryStatus, HistoricalCandleSource, QueryCandlesFilter};
 use crate::http::guard::{api_error, forbidden_response, verify_lan_access_req, OptionalPeerIp};
 use crate::mt5::counterfactual::{default_eet_offset_hours, normalize_mt5_symbol, parse_trade_date_ms};
 use crate::state::AppState;
@@ -19,6 +19,7 @@ use std::sync::Arc;
 #[derive(Debug, Deserialize)]
 pub struct FingerprintQuery {
     pub symbol: Option<String>,
+    pub source: Option<String>,
 }
 
 fn to_ict_bars(bars: &[CandleBar]) -> Vec<IctBar> {
@@ -45,6 +46,19 @@ pub async fn get_mt5_strategy_fingerprint(
             "Truy cập bị từ chối: Cần localhost hoặc LAN PIN để xem strategy fingerprint MT5.",
         ));
     }
+    let candle_source = match q.source.as_deref() {
+        Some(raw) if !raw.trim().is_empty() => match HistoricalCandleSource::parse_strict(raw) {
+            Some(src) => src,
+            None => {
+                return api_error(
+                    StatusCode::BAD_REQUEST,
+                    "INVALID_SOURCE",
+                    "Invalid candle source; expected gate, propr, or mt5",
+                );
+            }
+        },
+        _ => HistoricalCandleSource::Gate,
+    };
     let snap = state.mt5_worker.latest_snapshot();
     let history = snap.history;
     let positions = snap.positions;
@@ -153,10 +167,11 @@ pub async fn get_mt5_strategy_fingerprint(
     };
 
     let st = Arc::clone(&state);
-    let report = match tokio::task::spawn_blocking(move || {
-        let load_tf = |tf: &str, lim: usize| -> Vec<IctBar> {
-            st.candle_db
-                .query_historical_candles(&QueryCandlesFilter {
+    let (report, data_status) = match tokio::task::spawn_blocking(move || {
+        let mut any_ok = false;
+        let mut load_tf = |tf: &str, lim: usize| -> Vec<IctBar> {
+            match st.candle_db.query_candles_strict_source(
+                &QueryCandlesFilter {
                     symbol: &target_symbol,
                     timeframe: tf,
                     from_ts: None,
@@ -164,9 +179,18 @@ pub async fn get_mt5_strategy_fingerprint(
                     before_ts: None,
                     limit: Some(lim),
                     now_ms,
-                })
-                .map(|b| to_ict_bars(&b))
-                .unwrap_or_default()
+                },
+                candle_source,
+                1,
+            ) {
+                Ok(res) => {
+                    if res.status == CandleQueryStatus::Ok {
+                        any_ok = true;
+                    }
+                    to_ict_bars(&res.bars)
+                }
+                Err(_) => Vec::new(),
+            }
         };
         let m1 = load_tf("m1", 35_000);
         let m5 = load_tf("m5", 15_000);
@@ -174,7 +198,15 @@ pub async fn get_mt5_strategy_fingerprint(
         let h1 = load_tf("h1", 5_000);
         let h4 = load_tf("h4", 2_500);
         let d1 = load_tf("d1", 400);
-        analyze_strategy_fingerprint(&payload, &m1, &m5, &m15, &h1, &h4, &d1)
+        let status = if any_ok {
+            CandleQueryStatus::Ok
+        } else {
+            CandleQueryStatus::InsufficientData
+        };
+        (
+            analyze_strategy_fingerprint(&payload, &m1, &m5, &m15, &h1, &h4, &d1),
+            status,
+        )
     })
     .await
     {
@@ -201,6 +233,8 @@ pub async fn get_mt5_strategy_fingerprint(
     Json(json!({
         "success": true,
         "source": source,
+        "dataSource": candle_source.as_str(),
+        "dataStatus": data_status,
         "account": snap.account,
         "report": report,
     }))
