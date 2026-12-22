@@ -2,7 +2,7 @@ use crate::charts::{
     ensure_position_candle_coverage, parse_mt5_open_time_for_chart, render_position_chart_png,
     build_position_chart_svg, PositionChartLevels, PositionChartSvgOptions,
 };
-use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
+use crate::db::candle_db::{CandleBar, HistoricalCandleSource, QueryCandlesFilter};
 use crate::market::instruments::resolve_symbol;
 use crate::market::series_fetcher::{fetch_forex_series_for_state, FetchSeriesParams};
 use crate::mt5::counterfactual::{evaluate_market_counterfactual, record_counterfactual_to_cache};
@@ -269,28 +269,41 @@ pub async fn get_or_post_mt5_trade_chart(
 
     let st_db = Arc::clone(&state);
     let sym_db = canon_sym.clone();
-    let mut real_bars: Vec<CandleBar> = tokio::task::spawn_blocking(move || {
+    let db_res = tokio::task::spawn_blocking(move || {
         st_db
             .candle_db
-            .query_historical_candles(&QueryCandlesFilter {
-                symbol: &sym_db,
-                timeframe: "m30",
-                from_ts: Some(span_from),
-                to_ts: Some(span_to),
-                before_ts: None,
-                limit: Some(500),
-                now_ms,
-            })
-            .unwrap_or_default()
+            .query_candles_with_fallback(
+                &QueryCandlesFilter {
+                    symbol: &sym_db,
+                    timeframe: "m30",
+                    from_ts: Some(span_from),
+                    to_ts: Some(span_to),
+                    before_ts: None,
+                    limit: Some(500),
+                    now_ms,
+                },
+                HistoricalCandleSource::Mt5,
+                &[HistoricalCandleSource::Gate],
+                15,
+            )
+            .ok()
     })
     .await
-    .unwrap_or_default();
+    .ok()
+    .flatten();
 
-    let mut bar_source_type = if real_bars.len() >= 15 {
-        "gate".to_string()
-    } else {
-        "synthetic".to_string()
-    };
+    let (mut real_bars, mut bar_source_type, mut fallback_used, mut fallback_reason) =
+        match db_res {
+            Some(res) => (
+                res.bars,
+                res.resolved_source
+                    .map(|s| s.as_str().to_string())
+                    .unwrap_or_else(|| "synthetic".to_string()),
+                res.fallback_used,
+                res.fallback_reason,
+            ),
+            None => (Vec::new(), "synthetic".to_string(), false, None),
+        };
 
     if real_bars.len() < 15 {
         if let Ok(hist_bars) = state
@@ -305,13 +318,18 @@ pub async fn get_or_post_mt5_trade_chart(
                 let _ = tokio::task::spawn_blocking(move || {
                     st_save
                         .candle_db
-                        .save_candles_batch(&sym_save, "m30", &save_bars, now_ms)
+                        .save_candles_batch_for_source(&sym_save, "m30", "gate", &save_bars, now_ms)
                 })
                 .await;
             }
             if hist_bars.len() >= 15 {
                 real_bars = hist_bars;
-                bar_source_type = "gate".to_string();
+                bar_source_type = HistoricalCandleSource::Gate.as_str().to_string();
+                fallback_used = true;
+                fallback_reason = Some(
+                    "local sqlite had insufficient mt5/gate bars (< 15); fetched from gate REST"
+                        .to_string(),
+                );
             }
         }
     }
@@ -333,11 +351,21 @@ pub async fn get_or_post_mt5_trade_chart(
         {
             if fetched.bars.len() >= 15 {
                 real_bars = fetched.bars;
-                bar_source_type = if fetched.source.to_ascii_lowercase().contains("mt") {
-                    "mt".to_string()
-                } else {
-                    "gate".to_string()
-                };
+                let parsed = HistoricalCandleSource::parse_strict(&fetched.source)
+                    .or_else(|| {
+                        fetched
+                            .source
+                            .to_ascii_lowercase()
+                            .contains("mt")
+                            .then_some(HistoricalCandleSource::Mt5)
+                    })
+                    .unwrap_or(HistoricalCandleSource::Gate);
+                bar_source_type = parsed.as_str().to_string();
+                fallback_used = true;
+                fallback_reason = Some(format!(
+                    "local sqlite had insufficient bars (< 15); fetched via series fallback '{}'",
+                    fetched.source
+                ));
             }
         }
     }
@@ -546,7 +574,9 @@ pub async fn get_or_post_mt5_trade_chart(
     };
 
     let counterfactual = if bar_source_type != "synthetic" {
-        let outcome = evaluate_market_counterfactual(&evaluated_trade, &bars, close_ts, Some(open_ts));
+        let mut outcome = evaluate_market_counterfactual(&evaluated_trade, &bars, close_ts, Some(open_ts));
+        outcome.data_source = Some(bar_source_type.clone());
+        outcome.fallback_used = Some(fallback_used);
         if ticket.unwrap_or(0) != 0 {
             record_counterfactual_to_cache(Arc::clone(&state), evaluated_trade, outcome.clone(), close_ts).await;
         }
@@ -564,6 +594,8 @@ pub async fn get_or_post_mt5_trade_chart(
         "levels": levels,
         "svg": svg,
         "barSource": bar_source_type,
+        "fallbackUsed": fallback_used,
+        "fallbackReason": fallback_reason,
         "resolvedOpenTimeUtc": open_iso,
         "resolvedCloseTimeUtc": close_iso,
         "counterfactual": counterfactual,

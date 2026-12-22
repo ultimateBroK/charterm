@@ -1,4 +1,4 @@
-use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
+use crate::db::candle_db::{CandleBar, HistoricalCandleSource, QueryCandlesFilter};
 use crate::market::instruments::{resolve_symbol, round_dec};
 use crate::market::pa_config::get_symbol_spec;
 use crate::mt5::types::Mt5HistoryTrade;
@@ -35,6 +35,10 @@ pub struct MarketCounterfactualOutcome {
     pub max_favorable_price: f64,
     pub max_adverse_price: f64,
     pub pips_difference: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback_used: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -216,6 +220,8 @@ fn build_disciplined(
         max_favorable_price: close_price,
         max_adverse_price: close_price,
         pips_difference: 0.0,
+        data_source: None,
+        fallback_used: None,
     }
 }
 
@@ -482,6 +488,8 @@ pub fn evaluate_market_counterfactual(
         max_favorable_price: max_fav,
         max_adverse_price: max_adv,
         pips_difference,
+        data_source: None,
+        fallback_used: None,
     }
 }
 
@@ -674,41 +682,65 @@ pub async fn evaluate_batch_counterfactuals(
     }
 
     let st_read = Arc::clone(&state);
-    let (mut m30_by_sym, m15_by_sym): (
+    let (mut m30_by_sym, m15_by_sym, mut m30_meta_by_sym, m15_meta_by_sym): (
         HashMap<String, Vec<CandleBar>>,
         HashMap<String, Vec<CandleBar>>,
+        HashMap<String, (Option<HistoricalCandleSource>, bool)>,
+        HashMap<String, (Option<HistoricalCandleSource>, bool)>,
     ) = tokio::task::spawn_blocking(move || {
         let mut m30 = HashMap::new();
         let mut m15 = HashMap::new();
+        let mut m30_meta = HashMap::new();
+        let mut m15_meta = HashMap::new();
         for (sym, (f, t)) in bounds_by_sym {
-            let b30 = st_read
+            let r30 = st_read
                 .candle_db
-                .query_historical_candles(&QueryCandlesFilter {
-                    symbol: &sym,
-                    timeframe: "m30",
-                    from_ts: Some(f),
-                    to_ts: Some(t),
-                    before_ts: None,
-                    limit: Some(5000),
-                    now_ms,
-                })
-                .unwrap_or_default();
-            let b15 = st_read
+                .query_candles_with_fallback(
+                    &QueryCandlesFilter {
+                        symbol: &sym,
+                        timeframe: "m30",
+                        from_ts: Some(f),
+                        to_ts: Some(t),
+                        before_ts: None,
+                        limit: Some(5000),
+                        now_ms,
+                    },
+                    HistoricalCandleSource::Mt5,
+                    &[HistoricalCandleSource::Gate],
+                    1,
+                )
+                .ok();
+            let (b30, meta30) = match r30 {
+                Some(res) => (res.bars, (res.resolved_source, res.fallback_used)),
+                None => (Vec::new(), (None, false)),
+            };
+            let r15 = st_read
                 .candle_db
-                .query_historical_candles(&QueryCandlesFilter {
-                    symbol: &sym,
-                    timeframe: "m15",
-                    from_ts: Some(f),
-                    to_ts: Some(t),
-                    before_ts: None,
-                    limit: Some(5000),
-                    now_ms,
-                })
-                .unwrap_or_default();
+                .query_candles_with_fallback(
+                    &QueryCandlesFilter {
+                        symbol: &sym,
+                        timeframe: "m15",
+                        from_ts: Some(f),
+                        to_ts: Some(t),
+                        before_ts: None,
+                        limit: Some(5000),
+                        now_ms,
+                    },
+                    HistoricalCandleSource::Mt5,
+                    &[HistoricalCandleSource::Gate],
+                    1,
+                )
+                .ok();
+            let (b15, meta15) = match r15 {
+                Some(res) => (res.bars, (res.resolved_source, res.fallback_used)),
+                None => (Vec::new(), (None, false)),
+            };
             m30.insert(sym.clone(), b30);
-            m15.insert(sym, b15);
+            m15.insert(sym.clone(), b15);
+            m30_meta.insert(sym.clone(), meta30);
+            m15_meta.insert(sym, meta15);
         }
-        (m30, m15)
+        (m30, m15, m30_meta, m15_meta)
     })
     .await
     .unwrap_or_default();
@@ -755,10 +787,17 @@ pub async fn evaluate_batch_counterfactuals(
                     let _ = tokio::task::spawn_blocking(move || {
                         let _ = st_save
                             .candle_db
-                            .save_candles_batch(&sym_save, "m30", &remote_save, now_ms);
+                            .save_candles_batch_for_source(&sym_save, "m30", "gate", &remote_save, now_ms);
                     })
                     .await;
-                    merge_sorted_bars(m30_by_sym.entry(sym.clone()).or_default(), remote);
+                    let can_merge = matches!(
+                        m30_meta_by_sym.get(&sym).and_then(|(s, _)| *s),
+                        None | Some(HistoricalCandleSource::Gate)
+                    );
+                    if can_merge {
+                        merge_sorted_bars(m30_by_sym.entry(sym.clone()).or_default(), remote);
+                        m30_meta_by_sym.insert(sym.clone(), (Some(HistoricalCandleSource::Gate), true));
+                    }
                 }
             }
         }
@@ -767,14 +806,15 @@ pub async fn evaluate_batch_counterfactuals(
     for item in pending {
         let b30 = m30_by_sym.get(&item.canon_sym).map(Vec::as_slice).unwrap_or(&[]);
         let b15 = m15_by_sym.get(&item.canon_sym).map(Vec::as_slice).unwrap_or(&[]);
-        let chosen: Option<&[CandleBar]> = if has_trade_coverage(b30, item.open_ts, item.close_ts, now_ms) {
-            Some(b30)
-        } else if has_trade_coverage(b15, item.open_ts, item.close_ts, now_ms) {
-            Some(b15)
-        } else {
-            None
-        };
-        let Some(sym_bars) = chosen else {
+        let chosen: Option<(&[CandleBar], Option<(Option<HistoricalCandleSource>, bool)>)> =
+            if has_trade_coverage(b30, item.open_ts, item.close_ts, now_ms) {
+                Some((b30, m30_meta_by_sym.get(&item.canon_sym).copied()))
+            } else if has_trade_coverage(b15, item.open_ts, item.close_ts, now_ms) {
+                Some((b15, m15_meta_by_sym.get(&item.canon_sym).copied()))
+            } else {
+                None
+            };
+        let Some((sym_bars, meta_opt)) = chosen else {
             unverifiable.push(item.trade.ticket);
             continue;
         };
@@ -783,12 +823,16 @@ pub async fn evaluate_batch_counterfactuals(
             item.open_ts - PRE_OPEN_WINDOW_MS,
             item.close_ts + POST_EXIT_WINDOW_MS,
         );
-        let outcome = evaluate_market_counterfactual(
+        let mut outcome = evaluate_market_counterfactual(
             item.trade,
             window,
             Some(item.close_ts),
             Some(item.open_ts),
         );
+        if let Some((resolved, fb_used)) = meta_opt {
+            outcome.data_source = resolved.map(|s| s.as_str().to_string());
+            outcome.fallback_used = Some(fb_used);
+        }
         let finalized =
             outcome.outcome != "NEITHER_HIT" || (now_ms - item.close_ts >= POST_EXIT_WINDOW_MS);
         cache.insert(

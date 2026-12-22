@@ -1,4 +1,4 @@
-use crate::db::candle_db::{CandleBar, CandleDb, QueryCandlesFilter};
+use crate::db::candle_db::{CandleBar, CandleDb, HistoricalCandleSource, QueryCandlesFilter};
 use crate::db::main_db::MainDb;
 use crate::market::pa_config::setup_metadata;
 use crate::market::schedule::{is_crypto_symbol, normalize_timeframe, timeframe_ms, to_unix_millis};
@@ -527,6 +527,7 @@ pub fn resolve_candles_for_signal_snapshot(
     reference_entry_price: Option<f64>,
     ltf_bars: &[CandleBar],
     live_bar: Option<&LiveBarLike>,
+    source: HistoricalCandleSource,
 ) -> Vec<TradingCandle> {
     let sym = symbol.to_uppercase();
     let base_tf = normalize_timeframe(base_timeframe);
@@ -539,28 +540,36 @@ pub fn resolve_candles_for_signal_snapshot(
     let mut historical_base = Vec::new();
     let mut historical_target = Vec::new();
     if let Some(cdb) = candle_db {
-        if let Ok(bars) = cdb.query_historical_candles(&QueryCandlesFilter {
-            symbol: &sym,
-            timeframe: &base_tf,
-            from_ts: Some(from_ts),
-            to_ts: Some(to_ts),
-            before_ts: None,
-            limit: None,
-            now_ms,
-        }) {
-            historical_base = bars;
-        }
-        if target_tf != base_tf {
-            if let Ok(bars) = cdb.query_historical_candles(&QueryCandlesFilter {
+        if let Ok(res) = cdb.query_candles_strict_source(
+            &QueryCandlesFilter {
                 symbol: &sym,
-                timeframe: &target_tf,
+                timeframe: &base_tf,
                 from_ts: Some(from_ts),
                 to_ts: Some(to_ts),
                 before_ts: None,
                 limit: None,
                 now_ms,
-            }) {
-                historical_target = bars;
+            },
+            source,
+            1,
+        ) {
+            historical_base = res.bars;
+        }
+        if target_tf != base_tf {
+            if let Ok(res) = cdb.query_candles_strict_source(
+                &QueryCandlesFilter {
+                    symbol: &sym,
+                    timeframe: &target_tf,
+                    from_ts: Some(from_ts),
+                    to_ts: Some(to_ts),
+                    before_ts: None,
+                    limit: None,
+                    now_ms,
+                },
+                source,
+                1,
+            ) {
+                historical_target = res.bars;
             }
         }
     }
@@ -646,6 +655,8 @@ fn capture_milestone_snapshots_if_needed(
         });
     }
 
+    let snapshot_source =
+        HistoricalCandleSource::parse_strict(&next.source).unwrap_or(HistoricalCandleSource::Gate);
     for target in targets {
         let pan = select_panoramic_timeframe(&next.timeframe, next.confirmed_bar_time, target.captured_at);
         let candles = resolve_candles_for_signal_snapshot(
@@ -658,6 +669,7 @@ fn capture_milestone_snapshots_if_needed(
             Some(ref_entry),
             ltf_bars,
             live_bar,
+            snapshot_source,
         );
         if candles.is_empty() {
             continue;
@@ -1002,17 +1014,23 @@ pub fn evaluate_live_signal_in_db(
     } else {
         0.025
     };
+    let signal_source =
+        HistoricalCandleSource::parse_strict(&existing.source).unwrap_or(HistoricalCandleSource::Gate);
     if let Some(cdb) = candle_db {
-        if let Ok(recent) = cdb.query_historical_candles(&QueryCandlesFilter {
-            symbol: &existing.symbol,
-            timeframe: &existing.timeframe,
-            from_ts: Some((live_ts - tf_ms * 3).max(0)),
-            to_ts: Some(live_ts + tf_ms),
-            before_ts: None,
-            limit: Some(2),
-            now_ms: now_ms.max(live_ts + tf_ms),
-        }) {
-            if let Some(ref_bar) = recent.last() {
+        if let Ok(res) = cdb.query_candles_strict_source(
+            &QueryCandlesFilter {
+                symbol: &existing.symbol,
+                timeframe: &existing.timeframe,
+                from_ts: Some((live_ts - tf_ms * 3).max(0)),
+                to_ts: Some(live_ts + tf_ms),
+                before_ts: None,
+                limit: Some(2),
+                now_ms: now_ms.max(live_ts + tf_ms),
+            },
+            signal_source,
+            1,
+        ) {
+            if let Some(ref_bar) = res.bars.last() {
                 if ref_bar.close > 0.0 && (live_ts - ref_bar.timestamp).abs() <= tf_ms * 3 {
                     let diverges = [live_bar.open, live_bar.high, live_bar.low, live_bar.close]
                         .into_iter()

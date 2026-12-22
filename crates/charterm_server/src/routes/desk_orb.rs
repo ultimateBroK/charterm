@@ -1,4 +1,4 @@
-use crate::db::candle_db::{CandleBar, QueryCandlesFilter};
+use crate::db::candle_db::{CandleBar, CandleQueryStatus, HistoricalCandleSource, QueryCandlesFilter};
 use crate::db::orb_repo::{
     cancel_orb_pending_signal_in_db, get_orb_portfolio_snapshot, sync_orb_signals_for_symbol,
     OrbPortfolioStats,
@@ -396,10 +396,9 @@ async fn load_orb_bars_for_symbol(
     let now_ms = chrono::Utc::now().timestamp_millis();
 
     let st_read = Arc::clone(state);
-    let local_bars = tokio::task::spawn_blocking(move || {
-        st_read
-            .candle_db
-            .query_historical_candles(&QueryCandlesFilter {
+    let local_res = tokio::task::spawn_blocking(move || {
+        st_read.candle_db.query_candles_strict_source(
+            &QueryCandlesFilter {
                 symbol: canon,
                 timeframe: tf,
                 from_ts: None,
@@ -407,20 +406,33 @@ async fn load_orb_bars_for_symbol(
                 before_ts: None,
                 limit: Some(15_000),
                 now_ms,
-            })
-            .unwrap_or_default()
+            },
+            HistoricalCandleSource::Gate,
+            1500,
+        )
     })
     .await
-    .unwrap_or_default();
+    .ok()
+    .and_then(Result::ok);
 
-    let need_backfill = full_backfill || local_bars.len() < 1500;
+    let (local_bars, local_status, local_source) = match local_res {
+        Some(res) => (
+            res.bars,
+            res.status,
+            res.resolved_source
+                .map(|s| s.as_str().to_string())
+                .unwrap_or_else(|| "insufficient_data".to_string()),
+        ),
+        None => (
+            Vec::new(),
+            CandleQueryStatus::InsufficientData,
+            "insufficient_data".to_string(),
+        ),
+    };
+
+    let need_backfill = full_backfill || local_status == CandleQueryStatus::InsufficientData;
     let mut gate_bars = Vec::new();
-    let mut source = if local_bars.is_empty() {
-        "gate_tradfi"
-    } else {
-        "sqlite"
-    }
-    .to_string();
+    let mut source = local_source;
 
     if need_backfill {
         let from_ms = now_ms - ORB_BACKFILL_DAYS * 86_400_000;
@@ -510,7 +522,7 @@ async fn build_orb_telemetry(
 
     let mut active_bars = Vec::new();
     let mut active_live_price = None;
-    let mut active_source = "sqlite".to_string();
+    let mut active_source = "insufficient_data".to_string();
 
     if should_scan_all {
         for sym in ORB_SYMBOLS {

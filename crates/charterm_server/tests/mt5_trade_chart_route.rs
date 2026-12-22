@@ -128,7 +128,11 @@ async fn mt5_trade_chart_supports_json_svg_png_and_skips_counterfactual_on_synth
         .unwrap();
     assert_eq!(real_res["success"], true);
     assert_eq!(real_res["barSource"], "gate");
+    assert_eq!(real_res["fallbackUsed"], true);
+    assert!(!real_res["fallbackReason"].is_null());
     assert!(!real_res["counterfactual"].is_null());
+    assert_eq!(real_res["counterfactual"]["dataSource"], "gate");
+    assert_eq!(real_res["counterfactual"]["fallbackUsed"], true);
     let cached = state.main_db.kv_get("shadow:counterfactuals:v2").unwrap();
     assert!(cached.unwrap_or_default().contains("9911"));
 
@@ -198,4 +202,83 @@ async fn mt5_trade_chart_supports_json_svg_png_and_skips_counterfactual_on_synth
         .await
         .unwrap();
     assert_eq!(hist_res["barSource"], "gate", "historical >35d trade must resolve via historical Gate klines instead of synthetic");
+    assert_eq!(hist_res["fallbackUsed"], true);
+}
+
+#[tokio::test]
+async fn mt5_trade_chart_prefers_mt5_over_higher_volume_propr_or_gate() {
+    let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let main_db = MainDb::open_in_memory(&drizzle_dir).expect("main_db");
+    let candle_db = CandleDb::open_in_memory().expect("candle_db");
+
+    let t0 = 1_796_990_400_000_i64; // Fri 2026-12-11T12:00:00Z
+    let make_bars = |base: f64, vol: f64| -> Vec<CandleBar> {
+        (0..30)
+            .map(|i| {
+                let px = base + (i as f64) * 0.5;
+                CandleBar {
+                    timestamp: t0 + (i as i64) * 1_800_000,
+                    open: px,
+                    high: px + 2.0,
+                    low: px - 1.5,
+                    close: px + 0.25,
+                    volume: vol,
+                }
+            })
+            .collect()
+    };
+    let write_now = t0 + 40 * 1_800_000;
+    candle_db
+        .save_candles_batch_for_source("XAUUSD", "m30", "mt5", &make_bars(2650.0, 50.0), write_now)
+        .unwrap();
+    candle_db
+        .save_candles_batch_for_source("XAUUSD", "m30", "propr", &make_bars(2900.0, 9999.0), write_now)
+        .unwrap();
+    candle_db
+        .save_candles_batch_for_source("XAUUSD", "m30", "gate", &make_bars(2750.0, 5000.0), write_now)
+        .unwrap();
+
+    let tmp = std::env::temp_dir();
+    let state = Arc::new(AppState::for_test(main_db, candle_db, tmp.clone(), tmp.clone(), tmp));
+    let app = build_router(state);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    let open_iso = chrono::DateTime::from_timestamp_millis(t0 + 10 * 1_800_000)
+        .unwrap()
+        .to_rfc3339();
+    let close_iso = chrono::DateTime::from_timestamp_millis(t0 + 14 * 1_800_000)
+        .unwrap()
+        .to_rfc3339();
+    let res: serde_json::Value = client
+        .post(format!("http://{addr}/api/mt5/trade-chart"))
+        .json(&json!({
+            "symbol": "XAUUSD",
+            "ticket": 7771,
+            "type": "BUY",
+            "volume": 0.1,
+            "openPrice": 2655.0,
+            "closePrice": 2658.0,
+            "sl": 2648.0,
+            "tp": 2665.0,
+            "openTime": open_iso,
+            "closeTime": close_iso
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+
+    assert_eq!(res["barSource"], "mt5");
+    assert_eq!(res["fallbackUsed"], false);
+    assert!(res["fallbackReason"].is_null());
+    let first_close = res["bars"][0]["close"].as_f64().unwrap();
+    assert!(
+        (first_close - 2650.25).abs() < 1e-6,
+        "expected mt5 close 2650.25, got {first_close}"
+    );
 }

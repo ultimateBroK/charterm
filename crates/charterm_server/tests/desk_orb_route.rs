@@ -247,16 +247,21 @@ async fn desk_orb_backfills_beyond_900_bars_and_uses_gate_ticker_fallback() {
     );
     let stored = st_arc
         .candle_db
-        .query_historical_candles(&charterm_server::db::candle_db::QueryCandlesFilter {
-            symbol: "XAUUSD",
-            timeframe: "m5",
-            from_ts: None,
-            to_ts: None,
-            before_ts: None,
-            limit: Some(20_000),
-            now_ms: chrono::Utc::now().timestamp_millis(),
-        })
-        .unwrap();
+        .query_candles_strict_source(
+            &charterm_server::db::candle_db::QueryCandlesFilter {
+                symbol: "XAUUSD",
+                timeframe: "m5",
+                from_ts: None,
+                to_ts: None,
+                before_ts: None,
+                limit: Some(20_000),
+                now_ms: chrono::Utc::now().timestamp_millis(),
+            },
+            charterm_server::db::candle_db::HistoricalCandleSource::Gate,
+            1,
+        )
+        .unwrap()
+        .bars;
     assert!(
         stored.len() > 2000,
         "Expected > 2000 backfilled m5 bars in SQLite (previously capped at 900), got {}",

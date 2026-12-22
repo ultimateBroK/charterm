@@ -48,6 +48,53 @@ pub struct CandleSeriesStat {
     pub latest_ts: i64,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum HistoricalCandleSource {
+    Gate,
+    Propr,
+    Mt5,
+}
+
+impl HistoricalCandleSource {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            HistoricalCandleSource::Gate => "gate",
+            HistoricalCandleSource::Propr => "propr",
+            HistoricalCandleSource::Mt5 => "mt5",
+        }
+    }
+
+    pub fn parse_strict(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "gate" | "gate_tradfi" | "gate-spot" | "gate_spot" | "gate_ws" | "gate_tradfi_ws" => {
+                Some(HistoricalCandleSource::Gate)
+            }
+            "propr" | "propr-ws" | "propr_ws" | "hyperliquid" => Some(HistoricalCandleSource::Propr),
+            "mt5" | "mt" => Some(HistoricalCandleSource::Mt5),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum CandleQueryStatus {
+    Ok,
+    InsufficientData,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SourcedCandlesResult {
+    pub bars: Vec<CandleBar>,
+    pub requested_source: HistoricalCandleSource,
+    pub resolved_source: Option<HistoricalCandleSource>,
+    pub fallback_used: bool,
+    pub fallback_reason: Option<String>,
+    pub status: CandleQueryStatus,
+}
+
 pub fn normalize_candle_source(source: &str) -> &'static str {
     let s = source.trim().to_ascii_lowercase();
     if s == "mt5" {
@@ -486,11 +533,71 @@ impl CandleDb {
         }
     }
 
+    #[deprecated(
+        note = "Use query_candles_strict_source or query_candles_with_fallback to prevent cross-feed mixing"
+    )]
     pub fn query_historical_candles(
         &self,
         filter: &QueryCandlesFilter<'_>,
     ) -> Result<Vec<CandleBar>, String> {
         self.query_historical_candles_for_source(filter, None)
+    }
+
+    pub fn query_candles_strict_source(
+        &self,
+        filter: &QueryCandlesFilter<'_>,
+        source: HistoricalCandleSource,
+        min_bars: usize,
+    ) -> Result<SourcedCandlesResult, String> {
+        let bars = self.query_historical_candles_for_source(filter, Some(source.as_str()))?;
+        let has_enough = bars.len() >= min_bars;
+        Ok(SourcedCandlesResult {
+            bars,
+            requested_source: source,
+            resolved_source: has_enough.then_some(source),
+            fallback_used: false,
+            fallback_reason: None,
+            status: if has_enough {
+                CandleQueryStatus::Ok
+            } else {
+                CandleQueryStatus::InsufficientData
+            },
+        })
+    }
+
+    pub fn query_candles_with_fallback(
+        &self,
+        filter: &QueryCandlesFilter<'_>,
+        preferred: HistoricalCandleSource,
+        fallbacks: &[HistoricalCandleSource],
+        min_bars: usize,
+    ) -> Result<SourcedCandlesResult, String> {
+        let preferred_res = self.query_candles_strict_source(filter, preferred, min_bars)?;
+        if preferred_res.status == CandleQueryStatus::Ok {
+            return Ok(preferred_res);
+        }
+        for &fb in fallbacks {
+            if fb == preferred {
+                continue;
+            }
+            let fb_res = self.query_candles_strict_source(filter, fb, min_bars)?;
+            if fb_res.status == CandleQueryStatus::Ok {
+                return Ok(SourcedCandlesResult {
+                    bars: fb_res.bars,
+                    requested_source: preferred,
+                    resolved_source: Some(fb),
+                    fallback_used: true,
+                    fallback_reason: Some(format!(
+                        "preferred source '{}' had insufficient bars ({} < {min_bars}); fell back to '{}'",
+                        preferred.as_str(),
+                        preferred_res.bars.len(),
+                        fb.as_str()
+                    )),
+                    status: CandleQueryStatus::Ok,
+                });
+            }
+        }
+        Ok(preferred_res)
     }
 
     pub fn query_historical_candles_for_source(
@@ -700,16 +807,21 @@ mod tests {
         assert_eq!(saved, 2);
 
         let queried = db
-            .query_historical_candles(&QueryCandlesFilter {
-                symbol: "XAUUSD",
-                timeframe: "4h",
-                from_ts: None,
-                to_ts: None,
-                before_ts: None,
-                limit: Some(10),
-                now_ms: weekend_ms + 3_600_000,
-            })
-            .unwrap();
+            .query_candles_strict_source(
+                &QueryCandlesFilter {
+                    symbol: "XAUUSD",
+                    timeframe: "4h",
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: None,
+                    limit: Some(10),
+                    now_ms: weekend_ms + 3_600_000,
+                },
+                HistoricalCandleSource::Gate,
+                1,
+            )
+            .unwrap()
+            .bars;
         assert_eq!(queried.len(), 2);
         assert_eq!(queried[0].timestamp, 1_781_154_000_000);
         assert_eq!(queried[1].timestamp, 1_781_168_400_000);
@@ -792,16 +904,21 @@ mod tests {
         }
         let reopened = CandleDb::open(&dir).unwrap();
         let remaining = reopened
-            .query_historical_candles(&QueryCandlesFilter {
-                symbol: "XAUUSD",
-                timeframe: "h1",
-                from_ts: None,
-                to_ts: None,
-                before_ts: None,
-                limit: None,
-                now_ms: weekend_ms + 3_600_000,
-            })
-            .unwrap();
+            .query_candles_strict_source(
+                &QueryCandlesFilter {
+                    symbol: "XAUUSD",
+                    timeframe: "h1",
+                    from_ts: None,
+                    to_ts: None,
+                    before_ts: None,
+                    limit: None,
+                    now_ms: weekend_ms + 3_600_000,
+                },
+                HistoricalCandleSource::Gate,
+                0,
+            )
+            .unwrap()
+            .bars;
         assert_eq!(remaining.len(), 0, "Startup migration v2 must purge closed Saturday intraday bar");
         let _ = fs::remove_dir_all(&dir);
     }
@@ -938,5 +1055,148 @@ mod tests {
         assert!(should_replace_overlapping_bar(1_797_256_800_000, 9.0, 1_797_249_600_000, 1.0, "h4", "XYZ100", true));
         // Non-Propr sources keep the session-canonical preference.
         assert!(should_replace_overlapping_bar(1_797_249_600_000, 1.0, 1_797_256_800_000, 1.0, "h4", "XYZ100", false));
+    }
+
+    #[test]
+    fn strict_source_never_mixes_gate_and_propr_ohlc_or_volume() {
+        let db = CandleDb::open_in_memory().unwrap();
+        let ts = 1_797_249_600_000_i64; // Monday 2026-12-14 12:00Z (TradFi open)
+        let gate_bar = CandleBar {
+            timestamp: ts,
+            open: 3420.0,
+            high: 3422.5,
+            low: 3419.5,
+            close: 3421.85,
+            volume: 100.0,
+        };
+        let propr_bar = CandleBar {
+            timestamp: ts,
+            open: 3424.0,
+            high: 3426.0,
+            low: 3423.0,
+            close: 3425.0,
+            volume: 900.0,
+        };
+        assert_eq!(
+            db.save_candles_batch_for_source("XAUUSD", "m5", "gate", &[gate_bar.clone()], ts + 60_000)
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.save_candles_batch_for_source("XAUUSD", "m5", "propr", &[propr_bar.clone()], ts + 60_000)
+                .unwrap(),
+            1
+        );
+
+        let filter = QueryCandlesFilter {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            from_ts: Some(ts),
+            to_ts: Some(ts),
+            before_ts: None,
+            limit: Some(10),
+            now_ms: ts + 60_000,
+        };
+
+        let gate_res = db
+            .query_candles_strict_source(&filter, HistoricalCandleSource::Gate, 1)
+            .unwrap();
+        assert_eq!(gate_res.status, CandleQueryStatus::Ok);
+        assert_eq!(gate_res.resolved_source, Some(HistoricalCandleSource::Gate));
+        assert!(!gate_res.fallback_used);
+        assert_eq!(gate_res.bars, vec![gate_bar]);
+
+        let propr_res = db
+            .query_candles_strict_source(&filter, HistoricalCandleSource::Propr, 1)
+            .unwrap();
+        assert_eq!(propr_res.status, CandleQueryStatus::Ok);
+        assert_eq!(propr_res.resolved_source, Some(HistoricalCandleSource::Propr));
+        assert_eq!(propr_res.bars, vec![propr_bar]);
+
+        let mt5_res = db
+            .query_candles_strict_source(&filter, HistoricalCandleSource::Mt5, 1)
+            .unwrap();
+        assert_eq!(mt5_res.status, CandleQueryStatus::InsufficientData);
+        assert!(mt5_res.bars.is_empty());
+        assert_eq!(mt5_res.resolved_source, None);
+
+        let fb_res = db
+            .query_candles_with_fallback(
+                &filter,
+                HistoricalCandleSource::Mt5,
+                &[HistoricalCandleSource::Gate],
+                1,
+            )
+            .unwrap();
+        assert_eq!(fb_res.status, CandleQueryStatus::Ok);
+        assert!(fb_res.fallback_used);
+        assert_eq!(fb_res.requested_source, HistoricalCandleSource::Mt5);
+        assert_eq!(fb_res.resolved_source, Some(HistoricalCandleSource::Gate));
+        assert!(fb_res.fallback_reason.is_some());
+        assert_eq!(fb_res.bars.len(), 1);
+        assert!((fb_res.bars[0].close - 3421.85).abs() < 1e-6);
+        assert!((fb_res.bars[0].volume - 100.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn strict_source_never_splices_partial_overlap_windows() {
+        let db = CandleDb::open_in_memory().unwrap();
+        let base_ts = 1_797_249_600_000_i64; // Monday 2026-12-14 12:00Z
+        let gate_bars: Vec<CandleBar> = (0..3)
+            .map(|i| CandleBar {
+                timestamp: base_ts + i * 300_000,
+                open: 3420.0,
+                high: 3422.0,
+                low: 3419.0,
+                close: 3421.0 + i as f64,
+                volume: 50.0,
+            })
+            .collect();
+        let propr_bars: Vec<CandleBar> = (0..10)
+            .map(|i| CandleBar {
+                timestamp: base_ts + i * 300_000,
+                open: 3425.0,
+                high: 3427.0,
+                low: 3424.0,
+                close: 3426.0 + i as f64,
+                volume: 500.0,
+            })
+            .collect();
+        let now = base_ts + 20 * 300_000;
+        db.save_candles_batch_for_source("XAUUSD", "m5", "gate", &gate_bars, now)
+            .unwrap();
+        db.save_candles_batch_for_source("XAUUSD", "m5", "propr", &propr_bars, now)
+            .unwrap();
+
+        let filter = QueryCandlesFilter {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            from_ts: Some(base_ts),
+            to_ts: Some(now),
+            before_ts: None,
+            limit: Some(50),
+            now_ms: now,
+        };
+        let gate_res = db
+            .query_candles_strict_source(&filter, HistoricalCandleSource::Gate, 5)
+            .unwrap();
+        assert_eq!(gate_res.status, CandleQueryStatus::InsufficientData);
+        assert_eq!(gate_res.bars.len(), 3);
+        assert_eq!(gate_res.resolved_source, None);
+        assert!(gate_res.bars.iter().all(|b| (b.volume - 50.0).abs() < 1e-6));
+
+        assert_eq!(
+            HistoricalCandleSource::parse_strict("gate_tradfi"),
+            Some(HistoricalCandleSource::Gate)
+        );
+        assert_eq!(
+            HistoricalCandleSource::parse_strict("propr-ws"),
+            Some(HistoricalCandleSource::Propr)
+        );
+        assert_eq!(
+            HistoricalCandleSource::parse_strict("mt5"),
+            Some(HistoricalCandleSource::Mt5)
+        );
+        assert_eq!(HistoricalCandleSource::parse_strict("unknown"), None);
     }
 }
