@@ -3,13 +3,15 @@ use crate::http::guard::{
     verify_webhook_secret_req,
 };
 use crate::state::AppState;
+use axum::body::Body;
 use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
+use futures_util::StreamExt;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 const DEFAULT_MAX_CONCURRENT_COMPUTE: usize = 4;
 const DEFAULT_MAX_CONCURRENT_READ: usize = 6;
@@ -166,6 +168,27 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
     }
 }
 
+fn attach_permit_to_response(resp: Response, permit: OwnedSemaphorePermit) -> Response {
+    let (parts, body) = resp.into_parts();
+    let stream = futures_util::stream::unfold(
+        (body.into_data_stream(), Some(permit)),
+        |(mut inner, mut permit)| async move {
+            match inner.next().await {
+                Some(Ok(chunk)) => Some((Ok(chunk), (inner, permit))),
+                Some(Err(err)) => {
+                    permit.take();
+                    Some((Err(err), (inner, permit)))
+                }
+                None => {
+                    permit.take();
+                    None
+                }
+            }
+        },
+    );
+    Response::from_parts(parts, Body::from_stream(stream))
+}
+
 pub async fn enforce_route_policy(
     State(state): State<Arc<AppState>>,
     req: Request,
@@ -191,7 +214,7 @@ pub async fn enforce_route_policy(
             if !auth.authorized {
                 return forbidden_response(auth.reason.as_deref());
             }
-            let _permit = match state.policy.expensive_sem.clone().try_acquire_owned() {
+            let permit = match state.policy.expensive_sem.clone().try_acquire_owned() {
                 Ok(permit) => permit,
                 Err(_) => {
                     return api_error(
@@ -201,7 +224,8 @@ pub async fn enforce_route_policy(
                     );
                 }
             };
-            next.run(req).await
+            let resp = next.run(req).await;
+            attach_permit_to_response(resp, permit)
         }
         RouteTier::AccountRead | RouteTier::OrderWrite => {
             let auth = verify_lan_access_req(req.headers(), peer_ip);
@@ -545,5 +569,100 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn test_expensive_compute_permit_held_for_streaming_body_until_eof_and_disconnect() {
+        use axum::routing::post;
+        use tokio::sync::mpsc;
+        use tokio_stream::wrappers::ReceiverStream;
+
+        let state = test_state();
+        let tx_slot = Arc::new(tokio::sync::Mutex::new(
+            None::<mpsc::Sender<Result<axum::body::Bytes, std::convert::Infallible>>>,
+        ));
+        let tx_slot_handler = tx_slot.clone();
+
+        let router = Router::new()
+            .route(
+                "/api/chat",
+                post(move || {
+                    let tx_slot = tx_slot_handler.clone();
+                    async move {
+                        let (tx, rx) = mpsc::channel(4);
+                        tx.send(Ok(axum::body::Bytes::from_static(b"data: first\n\n")))
+                            .await
+                            .unwrap();
+                        *tx_slot.lock().await = Some(tx);
+                        Response::builder()
+                            .status(StatusCode::OK)
+                            .header(header::CONTENT_TYPE, "text/event-stream")
+                            .body(Body::from_stream(ReceiverStream::new(rx)))
+                            .unwrap()
+                    }
+                }),
+            )
+            .layer(axum::middleware::from_fn_with_state(
+                state.clone(),
+                enforce_route_policy,
+            ))
+            .with_state(state.clone());
+
+        let base = spawn_router(router).await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+        // Case 1: permit stays held after headers & first chunk arrive, then releases on EOF.
+        let mut resp1 = client
+            .post(format!("{base}/api/chat"))
+            .header(header::HOST, "localhost:3000")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp1.status(), StatusCode::OK);
+        let first = resp1.chunk().await.unwrap().unwrap();
+        assert_eq!(&first[..], b"data: first\n\n");
+        assert_eq!(
+            state.policy.expensive_sem.available_permits(),
+            3,
+            "permit must stay held while streaming body is still open"
+        );
+
+        let tx1 = tx_slot.lock().await.take().unwrap();
+        tx1.send(Ok(axum::body::Bytes::from_static(b"data: [DONE]\n\n")))
+            .await
+            .unwrap();
+        drop(tx1);
+        let second = resp1.chunk().await.unwrap().unwrap();
+        assert_eq!(&second[..], b"data: [DONE]\n\n");
+        assert!(resp1.chunk().await.unwrap().is_none());
+        drop(resp1);
+        tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            while state.policy.expensive_sem.available_permits() != 4 {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("permit must be released once streaming body reaches EOF");
+
+        // Case 2: permit stays held while open, then releases when client drops mid-stream.
+        let mut resp2 = client
+            .post(format!("{base}/api/chat"))
+            .header(header::HOST, "localhost:3000")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp2.status(), StatusCode::OK);
+        let _ = resp2.chunk().await.unwrap().unwrap();
+        assert_eq!(state.policy.expensive_sem.available_permits(), 3);
+
+        let _tx2_kept_open = tx_slot.lock().await.take().unwrap();
+        drop(resp2);
+        tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            while state.policy.expensive_sem.available_permits() != 4 {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("permit must be released when client disconnects mid-stream");
     }
 }
