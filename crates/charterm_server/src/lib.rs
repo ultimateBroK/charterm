@@ -78,6 +78,18 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .post(routes::desk_price_action::post_price_action_signal),
         )
         .route(
+            "/api/desk/signals",
+            get(routes::desk_signals::get_desk_signals),
+        )
+        .route(
+            "/api/desk/signals/{id}",
+            get(routes::desk_signals::get_desk_signal_by_id),
+        )
+        .route(
+            "/api/desk/signals/{id}/link-execution",
+            post(routes::desk_signals::post_link_signal_execution),
+        )
+        .route(
             "/api/desk/price-action-backtest",
             get(routes::desk_price_action::get_price_action_backtest)
                 .post(routes::desk_price_action::post_price_action_backtest),

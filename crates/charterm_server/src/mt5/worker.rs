@@ -1,8 +1,16 @@
+use crate::db::candle_db::CandleDb;
+use crate::db::main_db::MainDb;
+use crate::db::signal_repo::{
+    evaluate_live_signal_in_db, list_tracked_signals, ListTrackedSignalsFilter,
+};
+use crate::market::instruments::resolve_symbol;
+use crate::market::signal_lifecycle::LiveBarLike;
 use crate::mt5::config::Mt5RuntimeConfigStore;
 use crate::mt5::events::{detect_mt5_trade_events, Mt5TradeEventBus, TradeDiffState};
 use crate::mt5::mcp::Mt5McpClient;
 use crate::mt5::types::{McpEndpointStatus, Mt5AccountSummary, Mt5HistoryTrade, Mt5Position};
-use parking_lot::RwLock;
+use parking_lot::{Mutex, RwLock};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -61,6 +69,7 @@ pub struct Mt5BackgroundWorker {
     loop_state: AsyncMutex<WorkerLoopState>,
     started: AtomicBool,
     startup_resolved: AtomicBool,
+    signal_db_hook: Mutex<Option<(Arc<MainDb>, Arc<CandleDb>)>>,
 }
 
 impl Mt5BackgroundWorker {
@@ -73,6 +82,81 @@ impl Mt5BackgroundWorker {
             loop_state: AsyncMutex::new(WorkerLoopState::default()),
             started: AtomicBool::new(false),
             startup_resolved: AtomicBool::new(false),
+            signal_db_hook: Mutex::new(None),
+        }
+    }
+
+    pub fn set_signal_db_hook(&self, main_db: Arc<MainDb>, candle_db: Arc<CandleDb>) {
+        *self.signal_db_hook.lock() = Some((main_db, candle_db));
+    }
+
+    async fn evaluate_open_signals_from_mt5(&self, positions: &[Mt5Position], now_ms: i64) {
+        let Some((main_db, candle_db)) = self.signal_db_hook.lock().clone() else {
+            return;
+        };
+        let mut price_map: HashMap<String, f64> = HashMap::new();
+        for pos in positions {
+            if !pos.current_price.is_finite() || pos.current_price <= 0.0 {
+                continue;
+            }
+            let up = pos.symbol.trim().to_uppercase();
+            if !up.is_empty() {
+                price_map.insert(up, pos.current_price);
+            }
+            if let Some(canon) = resolve_symbol(&pos.symbol) {
+                price_map.insert(canon, pos.current_price);
+            }
+        }
+        if price_map.is_empty() {
+            return;
+        }
+        let eval_res = tokio::task::spawn_blocking(move || {
+            let listed = list_tracked_signals(
+                &main_db,
+                &ListTrackedSignalsFilter {
+                    source: Some("live".to_string()),
+                    status_group: Some("open".to_string()),
+                    ..Default::default()
+                },
+            )?;
+            for view in listed.signals {
+                let rec = view.record;
+                if rec.signal_source.as_deref() != Some("mt5") {
+                    continue;
+                }
+                let Some(&price) = price_map.get(&rec.symbol.to_uppercase()) else {
+                    continue;
+                };
+                let live_bar = LiveBarLike {
+                    timestamp: Some(now_ms),
+                    time: Some(now_ms),
+                    open: price,
+                    high: price,
+                    low: price,
+                    close: price,
+                };
+                if let Err(err) = evaluate_live_signal_in_db(
+                    &main_db,
+                    Some(&candle_db),
+                    Some(&rec.id),
+                    Some(&rec.symbol),
+                    Some(&rec.timeframe),
+                    &live_bar,
+                    now_ms,
+                ) {
+                    eprintln!(
+                        "[mt5_worker] signal evaluation skipped for {}: {err}",
+                        rec.id
+                    );
+                }
+            }
+            Ok::<_, String>(())
+        })
+        .await;
+        if let Ok(Err(err)) = eval_res {
+            eprintln!("[mt5_worker] open signal query failed: {err}");
+        } else if let Err(err) = eval_res {
+            eprintln!("[mt5_worker] signal evaluation task failed: {err}");
         }
     }
 
@@ -239,14 +323,20 @@ impl Mt5BackgroundWorker {
             self.event_bus.publish(events);
         }
 
-        let mut snap = self.snapshot.write();
-        snap.connected = true;
-        snap.endpoint = ep;
-        snap.account = fetch.account;
-        snap.positions = fetch.positions;
-        snap.history = fetch.history;
-        snap.last_checked = now_iso;
-        snap.last_error = None;
+        let eval_positions = fetch.positions.clone();
+        {
+            let mut snap = self.snapshot.write();
+            snap.connected = true;
+            snap.endpoint = ep;
+            snap.account = fetch.account;
+            snap.positions = fetch.positions;
+            snap.history = fetch.history;
+            snap.last_checked = now_iso;
+            snap.last_error = None;
+        }
+        drop(inner);
+        self.evaluate_open_signals_from_mt5(&eval_positions, now_ms)
+            .await;
         true
     }
 
@@ -372,5 +462,109 @@ mod tests {
             .await
             .expect("worker stopped within 2s")
             .expect("worker joined cleanly");
+    }
+
+    #[tokio::test]
+    async fn signal_db_hook_advances_matching_mt5_open_signal() {
+        use crate::db::signal_repo::{
+            get_tracked_signal_by_id, sync_playbook_signal_lifecycle, SyncPlaybookSignalInput,
+        };
+        use crate::db::candle_db::HistoricalCandleSource;
+        use crate::routes::desk_price_action::{
+            PriceActionScorecard, PriceActionSignalOut, ScorecardItem,
+        };
+
+        let drizzle = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let main_db = Arc::new(MainDb::open_in_memory(&drizzle).unwrap());
+        let candle_db = Arc::new(CandleDb::open_in_memory().unwrap());
+        let now_ms = 1_735_689_900_000_i64;
+        let sig = PriceActionSignalOut {
+            symbol: "XAUUSD".to_string(),
+            timeframe: "m5".to_string(),
+            htf_timeframe: "h1".to_string(),
+            stance: "buy".to_string(),
+            setup: "trend_pullback".to_string(),
+            setup_name_vi: "Hồi quy",
+            setup_name_en: "Trend Pullback",
+            execution_model: "confirmation",
+            execution_status: "in_zone",
+            confirmed_bar_time: now_ms - 300_000,
+            entry_price: 2650.0,
+            entry_min: 2649.0,
+            entry_max: 2651.0,
+            stop_loss: 2640.0,
+            take_profit1: 2670.0,
+            take_profit2: 2680.0,
+            rr_ratio: 2.0,
+            invalidation: "SL".to_string(),
+            invalidation_vi: "SL".to_string(),
+            lot_size: 0.1,
+            risk_usd: 100.0,
+            risk_percent: 1.0,
+            account_balance: 10_000.0,
+            scorecard: PriceActionScorecard {
+                total_score: 8,
+                max_possible_score: 9,
+                grade: "A",
+                direction: "buy".to_string(),
+                htf_bias: "bullish".to_string(),
+                executable: true,
+                suggested_risk_pct: 1.0,
+                action_vi: "Vào lệnh",
+                action_en: "Execute",
+                items: vec![ScorecardItem {
+                    id: "htf",
+                    name: "HTF",
+                    name_vi: "HTF",
+                    max_score: 2,
+                    score: 2,
+                    reason: "ok".to_string(),
+                    reason_vi: "ok".to_string(),
+                }],
+            },
+            executable: true,
+            notes_vi: vec![],
+            notes_en: vec![],
+            timestamp: now_ms - 300_000,
+            outcome: None,
+            alternatives: None,
+        };
+        let sync = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &sig,
+            ltf_bars: &[],
+            live_bar: None,
+            now_ms: now_ms - 300_000,
+            main_db: &main_db,
+            candle_db: Some(&candle_db),
+            candle_source: Some(HistoricalCandleSource::Mt5),
+        })
+        .unwrap();
+        let sig_id = sync.open_signal.unwrap().id;
+
+        let root = std::env::temp_dir().join(format!("charterm_mt5_sig_{}", std::process::id()));
+        let worker = Mt5BackgroundWorker::new(root, reqwest::Client::new());
+        worker.set_signal_db_hook(Arc::clone(&main_db), Arc::clone(&candle_db));
+
+        let pos = Mt5Position {
+            ticket: 42,
+            symbol: "XAUUSD".to_string(),
+            side: "buy".to_string(),
+            volume: 0.1,
+            open_price: 2650.0,
+            current_price: 2681.0,
+            sl: 2640.0,
+            tp: 2680.0,
+            profit: 310.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: "2025-01-01T00:00:00Z".to_string(),
+            comment: None,
+        };
+        worker.evaluate_open_signals_from_mt5(&[pos], now_ms).await;
+
+        let updated = get_tracked_signal_by_id(&main_db, &sig_id).unwrap().unwrap();
+        assert_eq!(updated.status, "TP2_HIT");
     }
 }

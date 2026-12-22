@@ -72,8 +72,8 @@ pub fn gzip_bytes(raw: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 pub struct AppState {
-    pub main_db: MainDb,
-    pub candle_db: CandleDb,
+    pub main_db: Arc<MainDb>,
+    pub candle_db: Arc<CandleDb>,
     pub client_dir: PathBuf,
     pub public_dir: PathBuf,
     pub gzip_cache: Mutex<GzipLruCache>,
@@ -139,6 +139,8 @@ impl AppState {
         let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
+        let main_db = Arc::new(main_db);
+        let candle_db = Arc::new(candle_db);
         let policy = Arc::new(crate::http::policy::RoutePolicy::from_env());
         Self {
             main_db,

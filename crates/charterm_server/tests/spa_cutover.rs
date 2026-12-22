@@ -2,7 +2,7 @@ use serde_json::json;
 use std::sync::Arc;
 
 #[tokio::test]
-async fn charterm_server_serves_static_spa_routes_and_all_46_api_endpoints_without_bun() {
+async fn charterm_server_serves_static_spa_routes_and_all_49_api_endpoints_without_bun() {
     let tmp = std::env::temp_dir().join(format!("charterm-spa-{}", std::process::id()));
     let client_dir = tmp.join("dist/client");
     let assets_dir = client_dir.join("assets");
@@ -63,7 +63,7 @@ async fn charterm_server_serves_static_spa_routes_and_all_46_api_endpoints_witho
     let lib_src =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs")).unwrap();
     assert!(lib_src.contains("\"/api/chat\""));
-    assert_eq!(lib_src.matches("\"/api/").count(), 46);
+    assert_eq!(lib_src.matches("\"/api/").count(), 49);
 
     // Sanity check POST /api/chat route responds cleanly over HTTP
     let chat_probe = client
