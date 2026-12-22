@@ -108,13 +108,15 @@ pub fn build_signal_vs_execution_summary(
         actual_fill_price: Option<f64>,
         slippage_points: Option<f64>,
         realized_rr: Option<f64>,
+        status: String,
     }
 
     let rows: Vec<RowData> = main_db.with_conn(|conn| {
         let mut stmt = conn
             .prepare_cached(
                 "SELECT stance, entry_price, mt5_ticket, execution_source,
-                        simulated_fill_price, actual_fill_price, slippage_points, realized_rr
+                        simulated_fill_price, actual_fill_price, slippage_points, realized_rr,
+                        status
                  FROM trading_signals",
             )
             .map_err(|e| e.to_string())?;
@@ -129,6 +131,7 @@ pub fn build_signal_vs_execution_summary(
                     actual_fill_price: row.get(5)?,
                     slippage_points: row.get(6)?,
                     realized_rr: row.get(7)?,
+                    status: row.get(8)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -184,15 +187,19 @@ pub fn build_signal_vs_execution_summary(
                 slip_cnt += 1;
             }
 
-            if let Some(r) = row.realized_rr.filter(|v| v.is_finite()) {
-                live_r_sum += r;
-                live_r_cnt += 1;
+            if crate::market::signal_lifecycle::is_closed_trade_status(&row.status) {
+                if let Some(r) = row.realized_rr.filter(|v| v.is_finite()) {
+                    live_r_sum += r;
+                    live_r_cnt += 1;
+                }
             }
         } else if is_shadow_only {
             skipped_shadow_count += 1;
-            if let Some(r) = row.realized_rr.filter(|v| v.is_finite()) {
-                shadow_r_sum += r;
-                shadow_r_cnt += 1;
+            if crate::market::signal_lifecycle::is_closed_trade_status(&row.status) {
+                if let Some(r) = row.realized_rr.filter(|v| v.is_finite()) {
+                    shadow_r_sum += r;
+                    shadow_r_cnt += 1;
+                }
             }
         }
     }
@@ -1436,5 +1443,174 @@ mod tests {
         assert_eq!(summary.live_avg_r, Some(1.9));
         assert_eq!(summary.shadow_avg_r, None);
         assert_eq!(summary.r_delta_live_minus_shadow, None);
+    }
+
+    #[test]
+    fn build_signal_vs_execution_summary_excludes_non_closed_from_avg_r() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let bars = vec![CandleBar {
+            timestamp: t0,
+            open: 2651.0,
+            high: 2652.0,
+            low: 2649.5,
+            close: 2651.5,
+            volume: 100.0,
+        }];
+
+        // Closed linked live signal (1.8R)
+        let sig_live = mk_test_signal(t0, 2650.0);
+        let live_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_live,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        link_execution_to_signal_in_db(
+            &main_db,
+            &live_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-9101".to_string(),
+                actual_fill_price: 2650.5,
+                mt5_ticket: Some(9101),
+                source_divergence_bps: None,
+                now_ms: t0 + 1_000,
+            },
+        )
+        .unwrap();
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals SET status = 'TP2_HIT', realized_rr = 1.8 WHERE id = ?1",
+                    rusqlite::params![live_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        // Closed shadow signal (2.4R)
+        let sig_shadow_closed = mk_test_signal(t0 + 900_000, 2640.0);
+        let shadow_closed_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_shadow_closed,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + 900_000,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals
+                     SET source = 'shadow',
+                         execution_source = 'shadow',
+                         simulated_fill_price = 2640.0,
+                         actual_fill_price = NULL,
+                         status = 'TP2_HIT',
+                         realized_rr = 2.4
+                     WHERE id = ?1",
+                    rusqlite::params![shadow_closed_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        // Open PENDING shadow signal with realized_rr = 0.0 (must NOT drag shadowAvgR down to 1.2)
+        let sig_shadow_open = mk_test_signal(t0 + 1_800_000, 2645.0);
+        let shadow_open_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_shadow_open,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + 1_800_000,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals
+                     SET source = 'shadow',
+                         execution_source = 'shadow',
+                         simulated_fill_price = NULL,
+                         actual_fill_price = NULL,
+                         status = 'PENDING',
+                         realized_rr = 0.0
+                     WHERE id = ?1",
+                    rusqlite::params![shadow_open_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        // Open ACTIVE linked live signal with realized_rr = 0.0 (must NOT drag liveAvgR down to 0.9)
+        let sig_live_open = mk_test_signal(t0 + 2_700_000, 2648.0);
+        let live_open_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            signal: &sig_live_open,
+            ltf_bars: &bars,
+            live_bar: None,
+            now_ms: t0 + 2_700_000,
+            main_db: &main_db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Gate),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap()
+        .id;
+        link_execution_to_signal_in_db(
+            &main_db,
+            &live_open_id,
+            &LinkExecutionInput {
+                execution_source: "propr".to_string(),
+                execution_venue_order_id: "propr-open-1".to_string(),
+                actual_fill_price: 2648.2,
+                mt5_ticket: None,
+                source_divergence_bps: None,
+                now_ms: t0 + 2_701_000,
+            },
+        )
+        .unwrap();
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals SET status = 'ACTIVE', realized_rr = 0.0 WHERE id = ?1",
+                    rusqlite::params![live_open_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        let summary = build_signal_vs_execution_summary(&main_db, &[]).unwrap();
+        assert_eq!(summary.linked_live_count, 2);
+        assert_eq!(summary.skipped_shadow_count, 2);
+        assert_eq!(summary.live_avg_r, Some(1.8));
+        assert_eq!(summary.shadow_avg_r, Some(2.4));
+        assert_eq!(summary.r_delta_live_minus_shadow, Some(-0.6));
     }
 }

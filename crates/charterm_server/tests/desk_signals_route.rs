@@ -437,3 +437,125 @@ async fn desk_signals_rejects_remote_connect_info_without_pin() {
         );
     }
 }
+
+#[tokio::test]
+async fn desk_signals_default_source_includes_shadow_signals() {
+    let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+    let candle_db = CandleDb::open_in_memory().unwrap();
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let m5_bars = seed_gate_bars(&candle_db, now_ms);
+
+    let tmp = std::env::temp_dir();
+    let state = Arc::new(AppState::for_test(
+        main_db,
+        candle_db,
+        tmp.clone(),
+        tmp.clone(),
+        tmp,
+    ));
+    let base = spawn_app(build_router(state.clone())).await;
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    // Seed a source='live' signal (execution_source='shadow') AND a source='shadow' alternative signal
+    // through the real sync_playbook_signal_lifecycle path.
+    let confirmed_live = m5_bars[m5_bars.len() - 4].timestamp;
+    let mut sig_shadow =
+        mk_grade_a_signal("XAUUSD", "m5", "confirmation", confirmed_live + 300_000, 2656.0);
+    sig_shadow.setup = "breakout_retest".to_string();
+    let mut sig_live = mk_grade_a_signal("XAUUSD", "m5", "confirmation", confirmed_live, 2655.0);
+    sig_live.alternatives = Some(vec![sig_shadow]);
+
+    let live_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        signal: &sig_live,
+        ltf_bars: &[],
+        live_bar: None,
+        now_ms: confirmed_live + 1_000,
+        main_db: &state.main_db,
+        candle_db: Some(&state.candle_db),
+        candle_source: Some(HistoricalCandleSource::Gate),
+    })
+    .unwrap()
+    .open_signal
+    .unwrap()
+    .id;
+
+    let all_rows = list_tracked_signals(
+        &state.main_db,
+        &ListTrackedSignalsFilter {
+            source: Some("shadow".to_string()),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .signals;
+    assert_eq!(all_rows.len(), 1, "expected 1 seeded shadow-source signal");
+    let shadow_id = all_rows[0].record.id.clone();
+
+    // Default GET /api/desk/signals?executionSource=shadow returns BOTH live-source and shadow-source shadow signals,
+    // matching executionSplit.shadowOnlyCount.
+    let default_json: serde_json::Value = client
+        .get(format!("{base}/api/desk/signals?executionSource=shadow"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(default_json["success"], true);
+    assert_eq!(default_json["executionSplit"]["shadowOnlyCount"], 2);
+    let default_signals = default_json["signals"].as_array().unwrap();
+    assert_eq!(default_signals.len(), 2);
+    let default_ids: Vec<&str> = default_signals
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+    assert!(default_ids.contains(&live_id.as_str()));
+    assert!(default_ids.contains(&shadow_id.as_str()));
+    assert_eq!(default_json["stats"]["totalSignals"], 2);
+
+    // Explicit ?source=live excludes source='shadow'.
+    let live_only_json: serde_json::Value = client
+        .get(format!(
+            "{base}/api/desk/signals?executionSource=shadow&source=live"
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(live_only_json["success"], true);
+    let live_only_signals = live_only_json["signals"].as_array().unwrap();
+    assert_eq!(live_only_signals.len(), 1);
+    assert_eq!(live_only_signals[0]["id"], live_id);
+
+    // Blank ?source= also defaults to 'all'.
+    let blank_src_json: serde_json::Value = client
+        .get(format!(
+            "{base}/api/desk/signals?executionSource=shadow&source="
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(blank_src_json["signals"].as_array().unwrap().len(), 2);
+
+    // Explicit ?source=shadow returns only source='shadow'.
+    let shadow_only_json: serde_json::Value = client
+        .get(format!(
+            "{base}/api/desk/signals?executionSource=shadow&source=shadow"
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let shadow_only_signals = shadow_only_json["signals"].as_array().unwrap();
+    assert_eq!(shadow_only_signals.len(), 1);
+    assert_eq!(shadow_only_signals[0]["id"], shadow_id);
+}

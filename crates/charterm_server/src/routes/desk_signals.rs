@@ -45,12 +45,17 @@ pub async fn get_desk_signals(
     State(state): State<Arc<AppState>>,
     Query(q): Query<ListSignalsQuery>,
 ) -> Response {
+    let source = q
+        .source
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| Some("all".to_string()));
     let filter = ListTrackedSignalsFilter {
         symbol: q.symbol,
         timeframe: q.timeframe,
         setup: q.setup,
         execution_model: q.execution_model,
-        source: q.source,
+        source,
         execution_source: q.execution_source,
         status_group: q.status_group,
         status: q.status,
