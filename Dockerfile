@@ -10,13 +10,17 @@
 FROM oven/bun:1 AS ui-builder
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY packages/core/package.json ./packages/core/
+COPY packages/react/package.json ./packages/react/
+COPY packages/smc/package.json ./packages/smc/
+COPY packages/ui/package.json ./packages/ui/
 RUN bun install --frozen-lockfile
 COPY . .
 ARG NEXT_PUBLIC_BRAND_ID=charterm
 ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-flash
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
-RUN bun run build
+RUN bun run packages:build && bun run typecheck && bun run build
 
 FROM rust:1-slim-bookworm AS rust-builder
 WORKDIR /app

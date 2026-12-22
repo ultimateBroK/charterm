@@ -181,7 +181,8 @@ async fn chat_route_handles_auth_slash_fallback_multistep_tools_and_frontend_too
     let (base, _st) = spawn_charterm(mock_url, Some("sk-server-valid".into()));
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
 
-    // 1. Remote non-LAN request without client key -> 401 API_KEY_REQUIRED even with server key present
+    // 1. Remote non-LAN request without LAN PIN -> 403 FORBIDDEN from centralized route policy
+    //    (blocks unauthenticated callers from receiving injected server/account context)
     let r1 = client
         .post(format!("{base}/api/chat"))
         .header("x-forwarded-for", "8.8.8.8")
@@ -192,9 +193,9 @@ async fn chat_route_handles_auth_slash_fallback_multistep_tools_and_frontend_too
         .send()
         .await
         .unwrap();
-    assert_eq!(r1.status(), reqwest::StatusCode::UNAUTHORIZED);
+    assert_eq!(r1.status(), reqwest::StatusCode::FORBIDDEN);
     let j1: Value = r1.json().await.unwrap();
-    assert_eq!(j1["code"], "API_KEY_REQUIRED");
+    assert_eq!(j1["code"], "FORBIDDEN");
 
     // 2. /help on localhost -> 200 instant slash, x-slash-instant: 1, 0 upstream calls
     let r2 = client
