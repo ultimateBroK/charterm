@@ -45,7 +45,6 @@
         "@tailwindcss/postcss": "^4.3.4",
         "@types/bun": "^1.4.4",
         "@types/d3-shape": "^3.2.0",
-        "@types/katex": "^0.16.8",
         "@types/node": "^26.6.6",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -53,6 +52,40 @@
         "tailwindcss": "^4.3.4",
         "tw-animate-css": "^1.4.0",
         "typescript": "^5.9.3",
+      },
+    },
+    "packages/core": {
+      "name": "@auroragl/core",
+      "version": "0.1.0",
+    },
+    "packages/react": {
+      "name": "@auroragl/react",
+      "version": "0.1.0",
+      "dependencies": {
+        "@auroragl/core": "workspace:*",
+      },
+      "peerDependencies": {
+        "react": ">=18.0.0",
+        "react-dom": ">=18.0.0",
+      },
+    },
+    "packages/smc": {
+      "name": "@auroragl/smc",
+      "version": "0.1.0",
+      "dependencies": {
+        "@auroragl/core": "workspace:*",
+      },
+    },
+    "packages/ui": {
+      "name": "@auroragl/ui",
+      "version": "0.1.0",
+      "dependencies": {
+        "@auroragl/core": "workspace:*",
+        "@auroragl/react": "workspace:*",
+      },
+      "peerDependencies": {
+        "react": ">=18.0.0",
+        "react-dom": ">=18.0.0",
       },
     },
   },
@@ -86,6 +119,14 @@
     "@assistant-ui/store": ["@assistant-ui/store@0.3.22", "", { "peerDependencies": { "@assistant-ui/tap": "^0.9.24", "@types/react": "*", "react": "^18 || ^19" }, "optionalPeers": ["@types/react", "react"] }, "sha512-aXp4m42mmtZOQUE0lzxJ8Z9EZKknOWBk+DDg1Pj2gNhhBGYXmfrScYD1N1e/9/8wTKSwL0g4z2fSZqr+5fWbxg=="],
 
     "@assistant-ui/tap": ["@assistant-ui/tap@0.9.24", "", { "peerDependencies": { "@types/react": "*", "react": "^18 || ^19" }, "optionalPeers": ["@types/react", "react"] }, "sha512-6O0hf2HkKbrylIwNlFUimHf2V/6Gq5UXF0y0r2Fbw5wSvvO8ZDmv0AEkMwwygSfJgbpnQgiC8Xs+2VFaeO0RBw=="],
+
+    "@auroragl/core": ["@auroragl/core@workspace:packages/core"],
+
+    "@auroragl/react": ["@auroragl/react@workspace:packages/react"],
+
+    "@auroragl/smc": ["@auroragl/smc@workspace:packages/smc"],
+
+    "@auroragl/ui": ["@auroragl/ui@workspace:packages/ui"],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 
@@ -566,8 +607,6 @@
     "@types/hast": ["@types/hast@3.0.5", "", { "dependencies": { "@types/unist": "*" } }, "sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g=="],
 
     "@types/json-schema": ["@types/json-schema@7.0.15", "", {}, "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA=="],
-
-    "@types/katex": ["@types/katex@0.16.8", "", {}, "sha512-trgaNyfU+Xh2Tc+ABIb44a5AYUpicB3uwirOioeOkNPPbmgRNtcWyDeeFRzjPZENO9Vq8gvVqfhaaXWLlevVwg=="],
 
     "@types/mdast": ["@types/mdast@4.0.4", "", { "dependencies": { "@types/unist": "*" } }, "sha512-kGaNbPh1k7AFzgpud/gMdvIm5xuECykRR+JnWKQno9TAXVa6WIVCGTPvYGekIDL4uwCZQSYbUxNBSb1aUo79oA=="],
 
