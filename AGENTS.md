@@ -3,7 +3,7 @@
 ## 1. Architecture & Stack
 - **Frontend & Dev**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun); builds static SPA into `dist/client`.
 - **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **45 `/api/*` endpoints**, `/healthz`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
-- **UI**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000`, hairline borders), `motion/react`, `PanelUI` (`components/panelui/*` — 66 entries).
+- **UI**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000`, hairline borders), `motion/react`, `PanelUI` (`components/panelui/*` — 67 entries).
 - **Charts & `@auroragl/*` Packages (`packages/{core,smc,react,ui}`)**:
   - WebGL2 `AuroraChart` (`@auroragl/{core,smc,react,ui}` + host `components/charts/aurora/`): GPU instanced SDF rendering, frustum culling, `Float64Array` timestamps, **13 series styles** (incl. `heikin_ashi`), single-pass `label-layer.ts`, `primitives-renderer.ts`, Canvas 2D fallback, **7 indicator presets** (`8` curated active keys across `13` keys incl. `trend_signals`), `Alt+V` quick hide-all, global `textScale`.
   - SVG `CandlestickChart` (`components/charts/candlestick-chart.tsx`) for AI tool cards; `PanelUI` & Recharts (`components/evilcharts/`) for telemetry.

@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **45 `/api/*` endpoints** (+ `/healthz`), **66 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **45 `/api/*` endpoints** (+ `/healthz`), **67 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -11,7 +11,7 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 66 Entries)"]
+    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 67 Entries)"]
         HUBS["5 Hubs: / · /macro · /portfolio · /chat · /blog"]
         CHART["@auroragl/{core,smc,react,ui}<br/>13 Series Styles · 19 Drawing Tools · 7 Presets · MtfHud"]
         AUDIO["Client Audio Queue<br/>7 Trading Packs · Sequential Playback"]
@@ -53,7 +53,7 @@ flowchart TB
 | **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` host wrapper, 24px OHLC telemetry bar, Vela Bar Replay, floating pill drawing dock, `TerminalBottomDock` (dock height lock & smooth transition glide, Positions/History/News), chart vault door loader & stream retry, `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, Trend Signals Pro HUD, avionics `ContextRail`, 230° `ChallengeMeters`, mobile chart HUD & compact legend tray. |
 | **`@auroragl/*` Chart Packages** | `packages/core`, `packages/smc`, `packages/react`, `packages/ui` | `@auroragl/core`: zero-dep WebGL2 + Canvas2D engine, `series-styles.ts` (13 styles incl. `heikin_ashi`), `drawings/` (19 tools, geometry, hit-test, renderer, store), `scale-renderer.ts`, `hud-controller.ts`, `label-layer.ts`, `kinematics.ts`; `@auroragl/smc`: `smc-layer-plugin.ts` & `primitives-killzone-boxes.ts`; `@auroragl/react`: host component & 6 hooks; `@auroragl/ui`: `aurora-toolbar.tsx` & `aurora-ui.css`. |
 | **Aurora Chart Host** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Charterm host wiring for `@auroragl/*`, `drawings.ts` (`snapToCandleBuffer`, `applyAngleLock`), floating pill `drawing-toolbar.tsx`, object manager/inspector popovers, marquee multi-select, batch quickbar, corner scale menu, borderless scale insets, viewport-clamped context menu. |
-| **PanelUI Design System** | `components/panelui/*` (**66 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
+| **PanelUI Design System** | `components/panelui/*` (**67 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
 | **ORB Engine** | `lib/orb/*`, `crates/charterm_core/src/orb_engine.rs` | NY Opening Range Breakout + FVG telemetry and tracked `orb_fvg_signals` lifecycles. |
 | **Rust Workspace (7 Crates)** | `crates/charterm_core`, `crates/charterm_curl`, `crates/charterm_server`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_ws_bridge`, `crates/charterm_julia` | `charterm_core` links as `rlib` inside `charterm_server` and `cdylib` (`libcharterm_core.so`/`.dylib`/`charterm_core.dll`) for Bun `dlopen`; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`. |
 | **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`), 7 Trading sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen`/`LoadLibraryExW` for ONNX Runtime + eSpeak NG (see [`platform-setup.md`](../3-operations/platform-setup.md)). |
@@ -69,9 +69,9 @@ flowchart TB
 
 ---
 
-## 3. PanelUI Web Design Language (`components/panelui/` — 66 Primitives)
+## 3. PanelUI Web Design Language (`components/panelui/` — 67 Primitives)
 
-Charterm's interface is standardized on **66 PanelUI Web entries** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
+Charterm's interface is standardized on **67 PanelUI Web entries** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
 1. **Color Is a Role, Never a Value**: UI chrome uses semantic roles (`primary`, `info`, `success`, `warning`, `destructive`) rather than raw Tailwind palette overrides or hardcoded hex fills.
 2. **Concentric Tray & Panel Geometry**: `Frame` nests rounded inner panels concentrically inside outer trays (`default`, `band`, `inset`, `plain`), preventing double borders.
@@ -83,9 +83,9 @@ Charterm's interface is standardized on **66 PanelUI Web entries** built over `@
 8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
 <details>
-<summary><b>All 66 PanelUI entries in <code>components/panelui/</code></b></summary>
+<summary><b>All 67 PanelUI entries in <code>components/panelui/</code></b></summary>
 
-`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `canvas` · `card` · `checkbox` · `chip` · `choice-cards` · `collapsible` · `collapsible-motion` · `combobox` · `command` · `day-grid` · `dialog` · `dot-matrix` · `field` · `frame` · `frosted-surface` · `funnel-chart` · `heatmap-chart` · `image-viewer` · `input` · `inspector` · `kpi` · `label` · `line-chart` · `menu` · `message` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `popover` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `scroll-header` · `select` · `sheet` · `slider` · `spinner` · `stat` · `stat-band-card` · `switch` · `table` · `table-of-contents` · `tabs` · `textarea` · `tilt-card` · `toast` · `toolbar` · `tooltip` · `usage`
+`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `canvas` · `card` · `checkbox` · `chip` · `choice-cards` · `collapsible` · `collapsible-motion` · `combobox` · `command` · `day-grid` · `dialog` · `dot-matrix` · `field` · `frame` · `frosted-surface` · `funnel-chart` · `heatmap-chart` · `image-viewer` · `input` · `inspector` · `kpi` · `label` · `line-chart` · `menu` · `message` · `micro` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `popover` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `scroll-header` · `select` · `sheet` · `slider` · `spinner` · `stat` · `stat-band-card` · `switch` · `table` · `table-of-contents` · `tabs` · `textarea` · `tilt-card` · `toast` · `toolbar` · `tooltip` · `usage`
 
 </details>
 
