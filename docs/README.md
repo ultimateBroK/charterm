@@ -28,7 +28,7 @@
 | Track | Best For | Sequence |
 | :--- | :--- | :--- |
 | **1. Trader Onboarding** | Learning the 5 hubs, audio cues, MT5 Risk Guard, Gate Finance, Shadow Audit, and AI prompts | [Overview](./1-user-guide/overview.md) → [MT5, Gate & Telegram](./1-user-guide/mt5-telegram.md) → [Discipline & Shadow Audit](./1-user-guide/zen-wellness.md) → [Prompt Library](./1-user-guide/prompts.md) → [Concepts](./1-user-guide/concepts.md) |
-| **2. Engineering Deep Dive** | Extending `AuroraChart`, PanelUI (66 primitives), Rust `charterm_server`, 45 APIs, or Dual SQLite | [System Spec](./2-architecture/system-spec.md) → [12 Tools & 45 APIs](./2-architecture/tools-api.md) → [Dual SQLite Database](./2-architecture/database.md) |
+| **2. Engineering Deep Dive** | Extending `AuroraChart`, PanelUI (67 primitives), Rust `charterm_server`, 45 APIs, or Dual SQLite | [System Spec](./2-architecture/system-spec.md) → [12 Tools & 45 APIs](./2-architecture/tools-api.md) → [Dual SQLite Database](./2-architecture/database.md) |
 | **3. Operations & Packaging** | Running tool pipelines, Linux/macOS/Windows setup, brand presets, Rust runtime, Docker, and refreshing doc screenshots | [Workflows & Checks](./3-operations/workflows.md) → [Platform Setup](./3-operations/platform-setup.md) → [Brand, Packaging & Docker](./3-operations/branding-packaging.md) |
 
 ---
@@ -51,7 +51,7 @@ docs/
 │   ├── prompts.md                     # 4-part formula & scenario prompts for all 12 AI tools
 │   └── concepts.md                    # ICT/SMC, Market Schedule, Gate 6, 6 setups, 3 execution models
 ├── 2-architecture/                    # Engineering specifications
-│   ├── system-spec.md                 # Pure-Rust charterm_server (7 crates), @auroragl/*, 66 PanelUI entries
+│   ├── system-spec.md                 # Pure-Rust charterm_server (7 crates), @auroragl/*, 67 PanelUI entries
 │   ├── tools-api.md                   # 12 AI tools, MAX_TOOL_STEPS = 8, 45 REST & SSE APIs
 │   └── database.md                    # Dual SQLite (rusqlite WAL), 47-col trading_signals, 13-col gate, 31-col orb_fvg_signals
 ├── 3-operations/                      # Ops & release runbooks
@@ -77,7 +77,7 @@ docs/
 - **[Forex, ICT & Pure Price Action Concepts](./1-user-guide/concepts.md)** — Fibonacci Pivots, ICT/SMC arrays, Market Schedule & 3-mode weekend breaks, Gate 6 invariant, 6 setups, 3 execution models, and 5-column no-repaint anchoring.
 
 ### 2. Architecture
-- **[System Spec](./2-architecture/system-spec.md)** — Unified Rust runtime (7 crates incl. `charterm_curl`, Before/After Rust comparison), **`@auroragl/{core,smc,react,ui}`** monorepo packages, **PanelUI Web design language (66 primitives)**, [`DESIGN.md`](../DESIGN.md), Audio/Neural TTS engine, `MarketFeedHub`, and SPA hydration rules.
+- **[System Spec](./2-architecture/system-spec.md)** — Unified Rust runtime (7 crates incl. `charterm_curl`, Before/After Rust comparison), **`@auroragl/{core,smc,react,ui}`** monorepo packages, **PanelUI Web design language (67 primitives)**, [`DESIGN.md`](../DESIGN.md), Audio/Neural TTS engine, `MarketFeedHub`, and SPA hydration rules.
 - **[12 AI Tools & 45 REST APIs](./2-architecture/tools-api.md)** — Verified tool input schemas, all **45 REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs`, `MAX_TOOL_STEPS = 8`, KV-cache prefix stabilization, and LAN guard.
 - **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` + `data/market-history.sqlite` (WAL, `rusqlite` in `charterm_server` with `drizzle/*.sql` DDL), **47-column `trading_signals`** with milestone `snapshot_json` and 5-column unique index, **13-column `gate_equity_snapshots`**, **31-column `orb_fvg_signals`**, `historical_candles`, and prepared-statement caching.
 

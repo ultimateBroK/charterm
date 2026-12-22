@@ -103,6 +103,7 @@ pub struct AppState {
     pub ai_key_auth_cache: Mutex<HashMap<String, (bool, i64)>>,
     pub ai_base_url_override: Option<String>,
     pub ai_server_key_override: Option<String>,
+    pub policy: Arc<crate::http::policy::RoutePolicy>,
 }
 
 impl AppState {
@@ -132,6 +133,7 @@ impl AppState {
         let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
+        let policy = Arc::new(crate::http::policy::RoutePolicy::from_env());
         Self {
             main_db,
             candle_db,
@@ -166,6 +168,7 @@ impl AppState {
             ai_key_auth_cache: Mutex::new(HashMap::new()),
             ai_base_url_override: None,
             ai_server_key_override: None,
+            policy,
         }
     }
 

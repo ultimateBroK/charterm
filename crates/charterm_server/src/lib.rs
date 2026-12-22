@@ -157,5 +157,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/propr/stream", get(routes::propr::get_propr_stream))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            http::policy::enforce_route_policy,
+        ))
         .with_state(state)
 }
