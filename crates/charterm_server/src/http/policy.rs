@@ -84,7 +84,13 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
     };
     let is_read = matches!(*method, Method::GET | Method::HEAD);
 
-    if p == "/healthz" || p.starts_with("/assets/") || !p.starts_with("/api/") {
+    if p == "/healthz" || p == "/readyz" {
+        return RouteTier::PublicStatic;
+    }
+    if p == "/metrics" || p == "/api/system/health" {
+        return RouteTier::AccountRead;
+    }
+    if p.starts_with("/assets/") || !p.starts_with("/api/") {
         return RouteTier::PublicStatic;
     }
 
@@ -352,6 +358,18 @@ mod tests {
         assert_eq!(
             classify_route(&Method::GET, "/api/models"),
             RouteTier::MarketData
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/readyz"),
+            RouteTier::PublicStatic
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/metrics"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/system/health"),
+            RouteTier::AccountRead
         );
 
         assert_eq!(

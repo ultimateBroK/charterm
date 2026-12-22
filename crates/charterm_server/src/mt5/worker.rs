@@ -121,16 +121,41 @@ impl Mt5BackgroundWorker {
     }
 
     pub fn ensure_started(self: &Arc<Self>) {
+        let (_tx, rx) = tokio::sync::watch::channel(false);
+        let _ = self.ensure_started_with_shutdown(rx);
+    }
+
+    pub fn ensure_started_with_shutdown(
+        self: &Arc<Self>,
+        mut shutdown_rx: tokio::sync::watch::Receiver<bool>,
+    ) -> Option<tokio::task::JoinHandle<()>> {
         if self.started.swap(true, Ordering::SeqCst) {
-            return;
+            return None;
         }
         let worker = Arc::clone(self);
-        tokio::spawn(async move {
+        Some(tokio::spawn(async move {
             loop {
-                worker.poll_once().await;
-                tokio::time::sleep(Duration::from_millis(OPEN_POLL_INTERVAL_MS)).await;
+                if *shutdown_rx.borrow() {
+                    break;
+                }
+                tokio::select! {
+                    _ = shutdown_rx.changed() => {
+                        if *shutdown_rx.borrow() {
+                            break;
+                        }
+                    }
+                    _ = worker.poll_once() => {}
+                }
+                tokio::select! {
+                    _ = shutdown_rx.changed() => {
+                        if *shutdown_rx.borrow() {
+                            break;
+                        }
+                    }
+                    _ = tokio::time::sleep(Duration::from_millis(OPEN_POLL_INTERVAL_MS)) => {}
+                }
             }
-        });
+        }))
     }
 
     pub async fn poll_once(&self) -> bool {
@@ -327,5 +352,25 @@ impl Mt5BackgroundWorker {
             sl_tp_modified_notified: 0,
             margin_call_notified: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn worker_exits_promptly_when_shutdown_signaled() {
+        let root = std::env::temp_dir().join(format!("charterm_mt5_sd_{}", std::process::id()));
+        let worker = Arc::new(Mt5BackgroundWorker::new(root, reqwest::Client::new()));
+        let (tx, rx) = tokio::sync::watch::channel(false);
+        let handle = worker
+            .ensure_started_with_shutdown(rx)
+            .expect("handle spawned");
+        tx.send(true).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), handle)
+            .await
+            .expect("worker stopped within 2s")
+            .expect("worker joined cleanly");
     }
 }

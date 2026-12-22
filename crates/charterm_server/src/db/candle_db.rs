@@ -782,6 +782,29 @@ impl CandleDb {
             let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
         }
     }
+
+    pub fn ping(&self) -> Result<(), String> {
+        let conn = self.conn.lock();
+        let one: i64 = conn
+            .query_row("SELECT 1", [], |r| r.get(0))
+            .map_err(|e| e.to_string())?;
+        if one == 1 {
+            Ok(())
+        } else {
+            Err(format!("Unexpected ping value: {one}"))
+        }
+    }
+
+    pub fn checkpoint_truncate(&self) -> Result<(), String> {
+        let conn = self.conn.lock();
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn backup_into(&self, dest: &Path) -> Result<crate::db::backup::BackupReport, String> {
+        let conn = self.conn.lock();
+        crate::db::backup::backup_connection_atomic(&conn, dest)
+    }
 }
 
 #[cfg(test)]

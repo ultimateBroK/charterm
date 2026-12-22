@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 12 Unified AI Tools & 45 REST APIs
+# Architecture: 12 Unified AI Tools & 46 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **45 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **46 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -62,11 +62,11 @@ sequenceDiagram
 
 ---
 
-## 3. All 45 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 46 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **45 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **46 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
-### 3.1 Core & Audio APIs (4 Endpoints)
+### 3.1 Core, System & Audio APIs (5 Endpoints)
 
 | Endpoint | Methods | Purpose |
 | :--- | :---: | :--- |
@@ -74,6 +74,7 @@ sequenceDiagram
 | `/api/models` | `GET` | Lists available models for `deepseek` and `google` |
 | `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`charterm_tts`: Kokoro EN / Piper VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
+| `/api/system/health` | `GET` | LAN-guarded system health snapshot (DB pings, WAL sizes, MT5 worker, SSE count, latency percentiles) |
 
 ### 3.2 Desk & ORB APIs (17 Endpoints)
 
