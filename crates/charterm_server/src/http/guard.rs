@@ -71,6 +71,18 @@ pub fn is_localhost(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> bool {
     is_loopback_ip_or_host(&clean_host)
 }
 
+/// Length-hiding constant-time byte slice comparison for API keys, PINs, and webhook secrets.
+pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    let max_len = a.len().max(b.len());
+    for i in 0..max_len {
+        let ba = if i < a.len() { a[i] } else { 0 };
+        let bb = if i < b.len() { b[i] } else { 0 };
+        diff |= (ba ^ bb) as usize;
+    }
+    diff == 0
+}
+
 pub fn verify_lan_access_with_peer(
     headers: &HeaderMap,
     peer_ip: Option<IpAddr>,
@@ -99,7 +111,7 @@ pub fn verify_lan_access_with_peer(
     let provided = header_pin.or(bearer_pin);
 
     if let Some(expected_pin) = trimmed_env {
-        if provided == Some(expected_pin) {
+        if provided.is_some_and(|p| constant_time_eq(p.as_bytes(), expected_pin.as_bytes())) {
             return AuthResult {
                 authorized: true,
                 is_local: false,
@@ -172,7 +184,9 @@ pub fn verify_webhook_secret_with_pin(
         .map(str::trim)
         .and_then(|s| s.strip_prefix("Bearer ").map(str::trim))
         .filter(|s| !s.is_empty());
-    header_secret.or(bearer_secret) == Some(secret)
+    header_secret
+        .or(bearer_secret)
+        .is_some_and(|p| constant_time_eq(p.as_bytes(), secret.as_bytes()))
 }
 
 pub fn verify_webhook_secret_req(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> bool {
@@ -270,5 +284,14 @@ mod tests {
         let peer_with_pin = verify_lan_access_with_peer(&spoof_host, Some(remote_peer), Some("secret123"));
         assert!(peer_with_pin.authorized);
         assert!(!peer_with_pin.is_local);
+    }
+
+    #[test]
+    fn test_constant_time_eq_handles_equal_mismatch_and_lengths() {
+        assert!(constant_time_eq(b"secret123", b"secret123"));
+        assert!(!constant_time_eq(b"secret123", b"secret124"));
+        assert!(!constant_time_eq(b"secret12", b"secret123"));
+        assert!(!constant_time_eq(b"", b"a"));
+        assert!(constant_time_eq(b"", b""));
     }
 }
