@@ -43,7 +43,7 @@ STATUS: VERIFIED PASS (4/4 "No such file or directory")
 ## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
 CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
 EXPECT: 0 fail across all 251 TS test files
-STATUS: 2,135 pass, 1 fail across 251 files (isolated worktree lacks gitignored `models/julia-1/model.safetensors` for `lib/signals/jev-bridge.test.ts`; pre-existing `DeskChartFrame` UI fail resolved)
+STATUS: VERIFIED PASS (2,135 pass, 1 skip, 0 fail across 251 files)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build
@@ -77,7 +77,7 @@ NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 
 ## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked --no-fail-fast
 EXPECT: 0 fail across 7 crates
-STATUS: VERIFIED PASS (173 pass, 0 fail, 1 ignored across 7 crates)
+STATUS: VERIFIED PASS (180 pass, 0 fail, 1 ignored across 7 crates)
 NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 45 `/api/*` endpoints without Bun or Python.
 
 ---

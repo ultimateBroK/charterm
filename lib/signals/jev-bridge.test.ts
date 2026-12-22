@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
+import { test } from "bun:test";
 import { evaluateJevSignal, evaluateJuliaSignal, queryJevApi } from "./jev-bridge";
+
+const juliaModelPath = path.join(process.cwd(), "models", "julia-1", "model.safetensors");
+const juliaBinName = process.platform === "win32" ? "charterm_julia.exe" : "charterm_julia";
+const hasLocalJuliaArtifacts =
+  existsSync(juliaModelPath) &&
+  (existsSync(path.join(process.cwd(), "target", "release", juliaBinName)) ||
+    existsSync(path.join(process.cwd(), "target", "debug", juliaBinName)));
 
 describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
   it("gracefully falls back when TYPESAFE_API_KEY is not set for Jev provider", async () => {
@@ -83,7 +93,10 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
     }
   });
 
-  it("executes local Julia 1 decision model successfully without any API key when enabled", { timeout: 30000 }, async () => {
+  test.skipIf(!hasLocalJuliaArtifacts)(
+    "executes local Julia 1 decision model successfully without any API key when enabled",
+    { timeout: 30000 },
+    async () => {
     const originalProvider = process.env.DECISION_PROVIDER;
     const originalEnable = process.env.ENABLE_LOCAL_JULIA_INFERENCE;
     process.env.DECISION_PROVIDER = "julia";

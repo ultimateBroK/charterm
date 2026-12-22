@@ -22,7 +22,7 @@
   <code>7 Rust Crates</code> ·
   <code>67 PanelUI Primitives</code> ·
   <code>Dual SQLite WAL</code> ·
-  <code>2,121 Bun + 160 Rust Tests</code>
+  <code>2,135 Bun + 180 Rust Tests</code>
 </p>
 
 <br />
