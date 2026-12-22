@@ -17,8 +17,10 @@ jobs:
         run: |
           if ! command -v bun >/dev/null 2>&1; then
             curl -fsSL https://bun.sh/install | bash
+            export PATH="$HOME/.bun/bin:$PATH"
             echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
           fi
+          bun --version
 
       - name: Install dependencies (frozen)
         run: bun install --frozen-lockfile
@@ -53,6 +55,7 @@ jobs:
         run: |
           if ! command -v cargo >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           fi
           rustc --version
