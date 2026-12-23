@@ -47,11 +47,16 @@ pub struct DiagnosticSignalLink {
 }
 
 pub struct DiagnosticInputs<'a> {
+    pub provider: &'a str,
     pub trades: &'a [Mt5HistoryTrade],
     pub linked_signals: &'a [DiagnosticSignalLink],
     pub state_events: &'a [SignalStateEvent],
     pub nearby_high_impact_events: &'a [String],
     pub shadow_bias_summary: Option<&'a str>,
+}
+
+fn is_mt5_provider(provider: &str) -> bool {
+    provider.trim().eq_ignore_ascii_case("mt5")
 }
 
 fn format_compact_decimal(value: f64) -> String {
@@ -70,13 +75,13 @@ fn format_compact_decimal(value: f64) -> String {
 fn find_linked_signal<'a>(
     trade: &Mt5HistoryTrade,
     signals: &'a [DiagnosticSignalLink],
+    provider: &str,
 ) -> Option<&'a DiagnosticSignalLink> {
     let comment_order_id = trade
         .comment
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty());
-    let mt5_order_id = (trade.ticket > 0).then(|| format!("mt5-{}", trade.ticket));
 
     if let Some(order_id) = comment_order_id {
         if let Some(hit) = signals.iter().find(|s| {
@@ -89,6 +94,11 @@ fn find_linked_signal<'a>(
         }
     }
 
+    if !is_mt5_provider(provider) {
+        return None;
+    }
+
+    let mt5_order_id = (trade.ticket > 0).then(|| format!("mt5-{}", trade.ticket));
     if let Some(mt5_id) = mt5_order_id.as_deref() {
         if let Some(hit) = signals.iter().find(|s| {
             s.execution_source.as_deref() != Some("propr")
@@ -149,7 +159,7 @@ pub fn summarize_diagnostic_inputs(inputs: DiagnosticInputs<'_>) -> DiagnosticEv
             trade.ticket, trade.symbol, trade.side, trade.volume, net, close_label
         ));
 
-        if let Some(sig) = find_linked_signal(trade, inputs.linked_signals) {
+        if let Some(sig) = find_linked_signal(trade, inputs.linked_signals, inputs.provider) {
             matched_signal_count += 1;
             facts.push(format!(
                 "#{} {} khớp signal `{}` ({}) · Scorecard {}/9 ({}) · trạng thái {}",
@@ -332,18 +342,24 @@ fn is_non_empty_json_blob(raw: Option<&str>) -> bool {
 fn load_linked_signals(
     state: &AppState,
     trades: &[Mt5HistoryTrade],
+    provider: &str,
 ) -> Result<Vec<DiagnosticSignalLink>, String> {
-    let tickets: HashSet<i64> = trades
-        .iter()
-        .map(|t| t.ticket)
-        .filter(|t| *t > 0)
-        .collect();
+    let is_mt5 = is_mt5_provider(provider);
+    let tickets: HashSet<i64> = if is_mt5 {
+        trades
+            .iter()
+            .map(|t| t.ticket)
+            .filter(|t| *t > 0)
+            .collect()
+    } else {
+        HashSet::new()
+    };
     let mut order_ids: HashSet<String> = HashSet::new();
     for t in trades {
         if let Some(c) = t.comment.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             order_ids.insert(c.to_string());
         }
-        if t.ticket > 0 {
+        if is_mt5 && t.ticket > 0 {
             order_ids.insert(format!("mt5-{}", t.ticket));
         }
     }
@@ -373,8 +389,7 @@ fn load_linked_signals(
     let sql = format!(
         "SELECT id, symbol, setup, score_total, score_grade, scorecard_json,
                 mt5_ticket, execution_source, execution_venue_order_id,
-                slippage_points, source_divergence_bps, status,
-                CASE WHEN snapshot_json IS NOT NULL AND TRIM(snapshot_json) != '' THEN 1 ELSE 0 END AS has_snapshot
+                slippage_points, source_divergence_bps, status, snapshot_json
          FROM trading_signals
          WHERE {}",
         clauses.join(" OR ")
@@ -387,7 +402,7 @@ fn load_linked_signals(
         let rows = stmt
             .query_map(params_refs.as_slice(), |row| {
                 let scorecard_json: Option<String> = row.get(5)?;
-                let has_snapshot_int: i64 = row.get(12)?;
+                let snapshot_json: Option<String> = row.get(12)?;
                 Ok(DiagnosticSignalLink {
                     signal_id: row.get(0)?,
                     symbol: row.get(1)?,
@@ -401,7 +416,7 @@ fn load_linked_signals(
                     source_divergence_bps: row.get(10)?,
                     status: row.get(11)?,
                     has_scorecard: is_non_empty_json_blob(scorecard_json.as_deref()),
-                    has_snapshot: has_snapshot_int != 0,
+                    has_snapshot: is_non_empty_json_blob(snapshot_json.as_deref()),
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -516,7 +531,11 @@ fn load_nearby_high_impact_events(
 fn load_shadow_bias_summary(
     state: &AppState,
     trades: &[Mt5HistoryTrade],
+    provider: &str,
 ) -> Option<String> {
+    if !is_mt5_provider(provider) {
+        return None;
+    }
     let raw = state.main_db.kv_get(SHADOW_CACHE_KEY).ok()??;
     let parsed: HashMap<String, serde_json::Value> = serde_json::from_str(&raw).ok()?;
     let mut counts: BTreeMap<String, (usize, f64)> = BTreeMap::new();
@@ -553,6 +572,7 @@ pub fn build_trade_diagnostic_evidence(
     trades: &[&Mt5HistoryTrade],
     symbol_filter: Option<&str>,
     cutoff_ms: i64,
+    provider: &str,
 ) -> DiagnosticEvidence {
     let filter_upper = symbol_filter
         .map(str::trim)
@@ -597,7 +617,7 @@ pub fn build_trade_diagnostic_evidence(
         .filter(|t| t.profit + t.swap + t.commission < 0.0)
         .count();
 
-    let (linked_signals, signal_query_err) = match load_linked_signals(state, &focus_trades) {
+    let (linked_signals, signal_query_err) = match load_linked_signals(state, &focus_trades, provider) {
         Ok(list) => (list, None),
         Err(err) => (Vec::new(), Some(err)),
     };
@@ -611,9 +631,10 @@ pub fn build_trade_diagnostic_evidence(
 
     let (nearby_high_impact_events, calendar_cache_available) =
         load_nearby_high_impact_events(state, &focus_trades);
-    let shadow_bias_summary = load_shadow_bias_summary(state, &focus_trades);
+    let shadow_bias_summary = load_shadow_bias_summary(state, &focus_trades, provider);
 
     let mut ev = summarize_diagnostic_inputs(DiagnosticInputs {
+        provider,
         trades: &focus_trades,
         linked_signals: &linked_signals,
         state_events: &state_events,
@@ -749,6 +770,7 @@ mod tests {
     fn separates_facts_from_insufficient_evidence_when_snapshots_or_tickets_missing() {
         let trades = vec![sample_losing_trade(1001, "XAUUSD", -42.5)];
         let ev = summarize_diagnostic_inputs(DiagnosticInputs {
+            provider: "mt5",
             trades: &trades,
             linked_signals: &[],
             state_events: &[],
@@ -779,6 +801,7 @@ mod tests {
         let signals = vec![sample_linked_signal(1002, "XAUUSD", 7, Some(3.2), true)];
         let events = vec!["US CPI YoY (High Impact) @ 12:30 UTC".to_string()];
         let ev = summarize_diagnostic_inputs(DiagnosticInputs {
+            provider: "mt5",
             trades: &trades,
             linked_signals: &signals,
             state_events: &[],
@@ -884,7 +907,7 @@ mod tests {
             .unwrap();
 
         let trade = sample_losing_trade(2001, "XAUUSD", -50.0);
-        let ev = build_trade_diagnostic_evidence(&state, &[&trade], None, 0);
+        let ev = build_trade_diagnostic_evidence(&state, &[&trade], None, 0, "mt5");
 
         assert_eq!(ev.matched_signal_count, 1);
         assert_eq!(ev.missing_snapshot_count, 1);
@@ -934,6 +957,7 @@ mod tests {
             status: "SL_HIT".to_string(),
         };
         let ev = summarize_diagnostic_inputs(DiagnosticInputs {
+            provider: "propr",
             trades: &[propr_trade],
             linked_signals: &[mt5_sig, propr_sig],
             state_events: &[],
@@ -943,6 +967,147 @@ mod tests {
         assert_eq!(ev.matched_signal_count, 1);
         assert!(ev.facts.iter().any(|f| f.contains("sig_propr_99")));
         assert!(!ev.facts.iter().any(|f| f.contains("sig_mt5_1")));
+    }
+
+    #[test]
+    fn propr_provider_skips_mt5_ticket_and_shadow_lookups_in_db() {
+        let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let tmp = std::env::temp_dir();
+        let state = AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
+            tmp.clone(),
+            tmp.clone(),
+            tmp,
+        );
+
+        state
+            .main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "INSERT INTO trading_signals (
+                        id, symbol, timeframe, htf_timeframe, stance, setup, setup_name_vi, setup_name_en,
+                        execution_model, confirmed_bar_time, entry_price, entry_min, entry_max,
+                        stop_loss, active_stop_loss, take_profit_1, take_profit_2, rr_ratio,
+                        lot_size, risk_usd, risk_percent, account_balance,
+                        score_total, score_grade, scorecard_json, status,
+                        dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
+                        execution_source, execution_venue_order_id, slippage_points, source_divergence_bps,
+                        snapshot_json, created_at, source
+                    ) VALUES (
+                        'sig_mt5_collision', 'XAUUSD', 'm15', 'h1', 'BUY', 'trend_pullback', 'Hồi xu hướng', 'Trend Pullback',
+                        'confirmation', 1766491200000, 2650.0, 2649.0, 2651.0,
+                        2645.0, 2645.0, 2660.0, 2670.0, 2.0,
+                        0.1, 50.0, 0.5, 10000.0,
+                        6, 'B', '{\"items\":[1]}', 'SL_HIT',
+                        0, 1, 1,
+                        'mt5', 'mt5-1', 4.0, 7.0,
+                        '{\"version\":1}', '2026-12-23T12:00:00Z', 'live'
+                    )",
+                    [],
+                )
+                .map_err(|e| e.to_string())?;
+                Ok(())
+            })
+            .unwrap();
+
+        let shadow_payload = json!({
+            "1": {
+                "version": 2,
+                "outcome": {
+                    "verdict": "EarlyExit",
+                    "deltaPnl": -99.0
+                }
+            }
+        });
+        state
+            .main_db
+            .kv_set(SHADOW_CACHE_KEY, &shadow_payload.to_string(), "2026-12-23T13:00:00Z")
+            .unwrap();
+
+        // Synthetic Propr trade ticket=1 with no matching Propr venue order id.
+        let mut propr_trade = sample_losing_trade(1, "BTCUSD", -40.0);
+        propr_trade.comment = None;
+        let ev = build_trade_diagnostic_evidence(&state, &[&propr_trade], None, 0, "propr");
+        assert_eq!(ev.matched_signal_count, 0);
+        assert!(!ev.facts.iter().any(|f| f.contains("sig_mt5_collision")));
+        assert!(!ev.facts.iter().any(|f| f.contains("EarlyExit")));
+        assert!(!ev.facts.iter().any(|f| f.contains("Shadow Audit:")));
+        assert!(ev.inferences.is_empty());
+        assert!(ev.insufficient_evidence.iter().any(|m| m.contains("Shadow Audit")));
+    }
+
+    #[test]
+    fn empty_json_snapshot_blobs_count_as_missing_snapshot() {
+        let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let tmp = std::env::temp_dir();
+        let state = AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
+            tmp.clone(),
+            tmp.clone(),
+            tmp,
+        );
+
+        state
+            .main_db
+            .with_conn(|conn| {
+                for (idx, (ticket, snap)) in [
+                    (5001i64, "{}"),
+                    (5002i64, "[]"),
+                    (5003i64, "null"),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    conn.execute(
+                        "INSERT INTO trading_signals (
+                            id, symbol, timeframe, htf_timeframe, stance, setup, setup_name_vi, setup_name_en,
+                            execution_model, confirmed_bar_time, entry_price, entry_min, entry_max,
+                            stop_loss, active_stop_loss, take_profit_1, take_profit_2, rr_ratio,
+                            lot_size, risk_usd, risk_percent, account_balance,
+                            score_total, score_grade, scorecard_json, status,
+                            dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
+                            execution_source, execution_venue_order_id, slippage_points, source_divergence_bps,
+                            snapshot_json, created_at, source
+                        ) VALUES (
+                            ?1, 'XAUUSD', 'm15', 'h1', 'BUY', 'trend_pullback', 'Hồi xu hướng', 'Trend Pullback',
+                            'confirmation', ?2, 2650.0, 2649.0, 2651.0,
+                            2645.0, 2645.0, 2660.0, 2670.0, 2.0,
+                            0.1, 50.0, 0.5, 10000.0,
+                            8, 'A+', '{\"items\":[1]}', 'SL_HIT',
+                            0, 1, ?3,
+                            'mt5', ?4, 0.5, NULL,
+                            ?5, '2026-12-23T12:00:00Z', 'live'
+                        )",
+                        rusqlite::params![
+                            format!("sig_empty_{ticket}"),
+                            1766491200000i64 + idx as i64 * 60_000,
+                            ticket,
+                            format!("mt5-{ticket}"),
+                            snap,
+                        ],
+                    )
+                    .map_err(|e| e.to_string())?;
+                }
+                Ok(())
+            })
+            .unwrap();
+
+        let t1 = sample_losing_trade(5001, "XAUUSD", -20.0);
+        let t2 = sample_losing_trade(5002, "XAUUSD", -20.0);
+        let t3 = sample_losing_trade(5003, "XAUUSD", -20.0);
+        let ev = build_trade_diagnostic_evidence(&state, &[&t1, &t2, &t3], None, 0, "mt5");
+        assert_eq!(ev.matched_signal_count, 3);
+        assert_eq!(ev.missing_snapshot_count, 3);
+        for tk in [5001, 5002, 5003] {
+            assert!(
+                ev.insufficient_evidence
+                    .iter()
+                    .any(|m| m.contains(&format!("#{tk}")) && m.contains("snapshot_json")),
+                "expected missing snapshot_json for #{tk}"
+            );
+        }
     }
 
     #[test]
@@ -957,7 +1122,7 @@ mod tests {
             tmp,
         );
         let trade = sample_losing_trade(3001, "XAUUSD", -30.0);
-        let ev = build_trade_diagnostic_evidence(&state, &[&trade], None, 0);
+        let ev = build_trade_diagnostic_evidence(&state, &[&trade], None, 0, "mt5");
         assert!(ev
             .insufficient_evidence
             .iter()
@@ -1083,7 +1248,7 @@ mod tests {
             comment: None,
         };
 
-        let ev = build_trade_diagnostic_evidence(&state, &[&win_trade, &loss_trade], None, 0);
+        let ev = build_trade_diagnostic_evidence(&state, &[&win_trade, &loss_trade], None, 0, "mt5");
 
         assert!(ev.facts.iter().any(|f| f.contains("2 lệnh") && f.contains("1 lệnh thua")));
         assert!(ev.facts.iter().any(|f| f.contains("#4002") && f.contains("-55.00")));
@@ -1114,7 +1279,7 @@ mod tests {
             ..loss_trade.clone()
         });
         let refs: Vec<&Mt5HistoryTrade> = many_losses.iter().collect();
-        let ev_many = build_trade_diagnostic_evidence(&state, &refs, None, 0);
+        let ev_many = build_trade_diagnostic_evidence(&state, &refs, None, 0, "mt5");
         assert!(ev_many.facts.iter().any(|f| f.contains("11 lệnh") && f.contains("11 lệnh thua") && f.contains("1 lệnh ngoài giới hạn")));
         assert!(!ev_many.facts.iter().any(|f| f.contains("US NFP")));
         assert!(!ev_many.facts.iter().any(|f| f.contains("Revenge")));

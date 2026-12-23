@@ -1,7 +1,7 @@
 use crate::db::main_db::MainDb;
 use crate::http::guard::constant_time_eq;
 use crate::market::freshness::FeedStatus;
-use crate::propr::order_builder::generate_ulid;
+use crate::propr::order_builder::{generate_ulid, ProprConditionalLegInput};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -307,9 +307,36 @@ pub fn canonical_order_request_hash(
     side: &str,
     quantity: f64,
     limit_price: Option<f64>,
+    time_in_force: Option<&str>,
     reduce_only: bool,
     close_position: bool,
+    position_side: Option<&str>,
+    position_id: Option<&str>,
+    conditional_legs: &[ProprConditionalLegInput],
 ) -> String {
+    let mut legs_canon: Vec<(String, String, Option<String>, String)> = conditional_legs
+        .iter()
+        .map(|leg| {
+            (
+                leg.kind.trim().to_ascii_lowercase(),
+                norm_f64_for_hash(leg.trigger_price),
+                leg.limit_price.map(norm_f64_for_hash),
+                norm_f64_for_hash(leg.quantity),
+            )
+        })
+        .collect();
+    legs_canon.sort();
+    let legs_json: Vec<Value> = legs_canon
+        .into_iter()
+        .map(|(kind, trigger_price, limit_price, quantity)| {
+            json!({
+                "kind": kind,
+                "triggerPrice": trigger_price,
+                "limitPrice": limit_price,
+                "quantity": quantity,
+            })
+        })
+        .collect();
     let canonical = json!({
         "accountId": account_id.trim(),
         "symbol": symbol.trim().to_ascii_uppercase(),
@@ -317,8 +344,20 @@ pub fn canonical_order_request_hash(
         "side": side.trim().to_ascii_lowercase(),
         "quantity": norm_f64_for_hash(quantity),
         "limitPrice": limit_price.map(norm_f64_for_hash),
+        "timeInForce": time_in_force
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_ascii_lowercase()),
         "reduceOnly": reduce_only,
         "closePosition": close_position,
+        "positionSide": position_side
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_ascii_lowercase()),
+        "positionId": position_id
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
+        "conditionalLegs": legs_json,
     });
     sha256_hex(canonical.to_string().as_bytes())
 }
@@ -1234,9 +1273,15 @@ mod tests {
     fn idempotency_replays_identical_payload_and_conflicts_on_mismatch() {
         let db = test_db();
         let now = 1_798_000_000_000i64;
-        let h1 = canonical_order_request_hash("acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0), false, false);
-        let h1_same = canonical_order_request_hash(" acc-1 ", "xauusd", "LIMIT", "BUY", 0.1, Some(2650.0), false, false);
-        let h2 = canonical_order_request_hash("acc-1", "XAUUSD", "limit", "buy", 0.2, Some(2650.0), false, false);
+        let h1 = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0), None, false, false, None, None, &[],
+        );
+        let h1_same = canonical_order_request_hash(
+            " acc-1 ", "xauusd", "LIMIT", "BUY", 0.1, Some(2650.0), Some(""), false, false, Some(" "), None, &[],
+        );
+        let h2 = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.2, Some(2650.0), None, false, false, None, None, &[],
+        );
         assert_eq!(h1, h1_same);
         assert_ne!(h1, h2);
 
@@ -1384,8 +1429,12 @@ mod tests {
     fn idempotency_reservation_prevents_race_and_refuses_hash_overwrite() {
         let db = test_db();
         let now = 1_798_000_000_000i64;
-        let h1 = canonical_order_request_hash("acc-1", "XAUUSD", "market", "buy", 0.1, None, false, false);
-        let h2 = canonical_order_request_hash("acc-1", "XAUUSD", "market", "buy", 0.2, None, false, false);
+        let h1 = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "market", "buy", 0.1, None, None, false, false, None, None, &[],
+        );
+        let h2 = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "market", "buy", 0.2, None, None, false, false, None, None, &[],
+        );
 
         assert_eq!(
             reserve_idempotency_key(&db, "res-1", &h1, now, IDEMPOTENCY_TTL_MS).unwrap(),
@@ -1488,5 +1537,58 @@ mod tests {
         );
         assert!(res.is_err());
         assert!(res.unwrap_err().contains("reduceOnly"));
+    }
+
+    #[test]
+    fn canonical_hash_covers_conditional_legs_tif_position_side_and_id() {
+        let tp = ProprConditionalLegInput {
+            kind: "tp".to_string(),
+            trigger_price: 2700.0,
+            limit_price: None,
+            quantity: 0.1,
+        };
+        let sl = ProprConditionalLegInput {
+            kind: "sl".to_string(),
+            trigger_price: 2620.0,
+            limit_price: Some(2619.0),
+            quantity: 0.1,
+        };
+        let sl_moved = ProprConditionalLegInput {
+            trigger_price: 2610.0,
+            ..sl.clone()
+        };
+        let base = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("gtc"), false, false, Some("long"), Some("pos-1"), &[tp.clone(), sl.clone()],
+        );
+        let reordered = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("GTC"), false, false, Some("LONG"), Some("pos-1"), &[sl.clone(), tp.clone()],
+        );
+        assert_eq!(base, reordered);
+
+        let moved_sl = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("gtc"), false, false, Some("long"), Some("pos-1"), &[tp.clone(), sl_moved],
+        );
+        let dropped_legs = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("gtc"), false, false, Some("long"), Some("pos-1"), &[],
+        );
+        let diff_tif = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("ioc"), false, false, Some("long"), Some("pos-1"), &[tp.clone(), sl.clone()],
+        );
+        let diff_pos_side = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("gtc"), false, false, Some("short"), Some("pos-1"), &[tp.clone(), sl.clone()],
+        );
+        let diff_pos_id = canonical_order_request_hash(
+            "acc-1", "XAUUSD", "limit", "buy", 0.1, Some(2650.0),
+            Some("gtc"), false, false, Some("long"), Some("pos-2"), &[tp, sl],
+        );
+        for variant in [moved_sl, dropped_legs, diff_tif, diff_pos_side, diff_pos_id] {
+            assert_ne!(base, variant);
+        }
     }
 }

@@ -167,7 +167,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).toContain("docs/assets/mobile-showcase.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
     expect(readme).toContain("67 PanelUI Primitives");
-    expect(readme).toContain("49 APIs");
+    expect(readme).toContain("50 APIs");
     expect(readme).toContain("12 Grounded AI Tools");
     expect(readme).toContain("7 Rust Crates");
     expect(readme).toContain("charterm_curl");

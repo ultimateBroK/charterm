@@ -803,6 +803,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
             &trades,
             sym_filter.as_deref(),
             cutoff_ms,
+            data.provider,
         ))
     } else {
         None

@@ -256,6 +256,60 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .unwrap();
     assert_eq!(conflict_resp.status(), StatusCode::CONFLICT);
 
+    // Volatile markPrice change still replays identically
+    let mark_retry: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "route-test-idem-1")
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2651.25,
+            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(mark_retry["replayed"], true);
+
+    // Mutating deterministic order-intent fields with same Idempotency-Key must return 409
+    for mismatched in [
+        json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2695.0, "quantity": 0.05 }]
+        }),
+        json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0
+        }),
+        json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0, "timeInForce": "ioc",
+            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+        }),
+        json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0, "positionSide": "short",
+            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+        }),
+        json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0, "positionId": "pos-99",
+            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+        }),
+    ] {
+        let resp = client
+            .post(format!("http://{addr}/api/propr/orders"))
+            .header("Idempotency-Key", "route-test-idem-1")
+            .json(&mismatched)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CONFLICT, "expected 409 for {mismatched}");
+    }
+
     // Enable kill switch via PUT /api/propr/safety -> blocks opening order (423), allows reduceOnly (200)
     let bad_safety = client
         .put(format!("http://{addr}/api/propr/safety"))

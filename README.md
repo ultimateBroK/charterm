@@ -10,7 +10,7 @@
   <a href="./docs/README.md"><b>Docs Portal</b></a> ·
   <a href="./docs/1-user-guide/overview.md"><b>User Guide</b></a> ·
   <a href="./docs/2-architecture/system-spec.md"><b>Architecture</b></a> ·
-  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 49 APIs</b></a> ·
+  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 50 APIs</b></a> ·
   <a href="./docs/3-operations/branding-packaging.md"><b>Brand &amp; Packaging</b></a> ·
   <a href="./DESIGN.md"><b>Design System</b></a>
 </p>

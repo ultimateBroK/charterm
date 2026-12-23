@@ -453,8 +453,12 @@ pub async fn post_propr_orders(
         &body.side,
         body.quantity,
         body.limit_price,
+        body.time_in_force.as_deref(),
         reduce_only,
         close_position,
+        body.position_side.as_deref(),
+        body.position_id.as_deref(),
+        body.conditional_legs.as_deref().unwrap_or(&[]),
     );
     let requested_price = body.limit_price.or(body.mark_price);
 
