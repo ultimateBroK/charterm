@@ -202,13 +202,23 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
       });
     }
     if (p === "/api/desk/session") {
+      const now = new Date();
       return route.fulfill({
         contentType: "application/json",
         body: JSON.stringify({
           ok: true,
-          sessions: [],
-          activeSessions: [],
+          nowUtc: now.toISOString(),
+          minuteOfDay: now.getUTCHours() * 60 + now.getUTCMinutes(),
+          isClosed: false,
+          marketStatus: "open",
+          closedReason: null,
+          sessions: [
+            { id: "london", label: "London", kind: "session", startMin: 480, endMin: 1020 },
+          ],
+          activeSessions: ["london"],
           killzones: [],
+          silverBullets: [],
+          fetchedAt: now.toISOString(),
         }),
       });
     }
@@ -262,18 +272,29 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
       });
     }
     if (p === "/api/desk/calendar" || p === "/api/forex/calendar") {
+      const nowMs = Date.now();
+      const eventIso = new Date(nowMs + 3_600_000).toISOString();
+      const scope = url.searchParams.get("scope") ?? "week";
       return route.fulfill({
         contentType: "application/json",
         body: JSON.stringify({
           stale: Boolean(opts.calendarStale),
+          cached: Boolean(opts.calendarStale),
           source: "biquote",
+          scope,
+          scopeLabel: scope,
+          from: new Date(nowMs - 86_400_000).toISOString(),
+          to: new Date(nowMs + 6 * 86_400_000).toISOString(),
+          highImpactCount: 1,
+          fetchedAt: new Date(nowMs).toISOString(),
           events: [
             {
               id: "evt-1",
               title: "US CPI YoY",
               currency: "USD",
+              at: eventIso,
               impact: "high",
-              timestampMs: 1_760_100_000_000,
+              timestampMs: nowMs + 3_600_000,
               forecast: "2.6%",
               previous: "2.5%",
             },
@@ -314,11 +335,42 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
         body: JSON.stringify({ ok: true, configured: false, accounts: [] }),
       });
     }
+    if (p === "/api/mt5/risk-guard") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, config: null }),
+      });
+    }
+    if (p === "/api/storage") {
+      const method = route.request().method();
+      if (method === "GET") {
+        return route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({ value: null }),
+        });
+      }
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true }),
+      });
+    }
     if (p === "/api/chat") {
+      const chunks = [
+        { type: "start", messageId: "msg-fixture-1" },
+        { type: "start-step" },
+        { type: "text-start", id: "txt-fixture-1" },
+        { type: "text-delta", id: "txt-fixture-1", delta: "Fixture reply." },
+        { type: "text-end", id: "txt-fixture-1" },
+        { type: "finish-step" },
+        { type: "finish", finishReason: "stop" },
+      ];
       return route.fulfill({
         status: 200,
+        headers: {
+          "x-vercel-ai-ui-message-stream": "v1",
+        },
         contentType: "text/event-stream",
-        body: `data: ${JSON.stringify({ type: "text-delta", textDelta: "Fixture reply." })}\n\ndata: [DONE]\n\n`,
+        body: `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
       });
     }
     if (p.startsWith("/api/")) {
