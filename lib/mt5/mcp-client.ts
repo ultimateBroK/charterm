@@ -37,7 +37,7 @@ export const DEFAULT_MT5_MCP_CONFIG: Mt5McpConfig = {
   enabled: true,
 };
 
-type JsonRpcResponse<T = any> = {
+type JsonRpcResponse<T = unknown> = {
   jsonrpc: string;
   id: number;
   result?: {
@@ -49,6 +49,20 @@ type JsonRpcResponse<T = any> = {
     message: string;
   };
 };
+
+type RawRecord = Record<string, unknown>;
+
+function asRecord(val: unknown): RawRecord | null {
+  return val !== null && typeof val === "object" && !Array.isArray(val)
+    ? (val as RawRecord)
+    : null;
+}
+
+function asRecordArray(val: unknown): RawRecord[] {
+  return Array.isArray(val)
+    ? val.filter((item): item is RawRecord => asRecord(item) !== null)
+    : [];
+}
 
 
 async function sendMcpToolCalls(
@@ -152,7 +166,7 @@ export async function fetchMt5FromMcp(
           delete headers["Mcp-Session-Id"];
           accountRes = null;
         }
-      } catch (e: any) {
+      } catch {
         // If aborted/network error during cached session, invalidate and will retry via handshake
         mcpSessionCache.delete(cleanEndpoint);
         delete headers["Mcp-Session-Id"];
@@ -221,16 +235,19 @@ export async function fetchMt5FromMcp(
       try {
         const posData: JsonRpcResponse = await posRes.json();
         if (posData.result?.content?.[0]?.text) {
-          const posObj = JSON.parse(posData.result.content[0].text);
-          const rawPositions = Array.isArray(posObj)
-            ? posObj
-            : posObj.positions || posObj.open_positions || posObj.trades || [];
-          positions = rawPositions.map((p: any, idx: number) => {
+          const posObj: unknown = JSON.parse(posData.result.content[0].text);
+          const posRec = asRecord(posObj);
+          const rawPositions = asRecordArray(
+            Array.isArray(posObj)
+              ? posObj
+              : posRec?.positions || posRec?.open_positions || posRec?.trades || [],
+          );
+          positions = rawPositions.map((p, idx) => {
             const rawType = String(p.action || p.type || p.order_type || p.position_type || "BUY").toUpperCase();
             const isBuy = rawType.includes("BUY") || rawType === "0";
             return {
               ticket: parseInt(String(p.position_id ?? p.ticket ?? p.position_ticket ?? p.id ?? (idx + 1)), 10) || (idx + 1),
-              symbol: p.symbol || "",
+              symbol: String(p.symbol || ""),
               type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
               volume: parseFloat(String(p.volume || p.open_volume || p.lots || 0)) || 0,
               openPrice: parseFloat(String(p.price_open || p.open_price || 0)) || 0,
@@ -240,8 +257,8 @@ export async function fetchMt5FromMcp(
               profit: parseFloat(String(p.profit || 0)) || 0,
               swap: parseFloat(String(p.swap ?? p.storage ?? p.swap_rollover ?? p.swaps ?? p.position_swap ?? 0)) || 0,
               commission: parseFloat(String(p.commission ?? p.fee ?? p.commissions ?? 0)) || 0,
-              openTime: p.create_time || p.open_time || p.time || new Date().toISOString(),
-              comment: p.comment || "",
+              openTime: String(p.create_time || p.open_time || p.time || new Date().toISOString()),
+              comment: String(p.comment || ""),
             };
           });
         }
@@ -256,24 +273,32 @@ export async function fetchMt5FromMcp(
       try {
         const historyData: JsonRpcResponse = await historyRes.json();
         if (historyData.result?.content?.[0]?.text) {
-          const historyObj = JSON.parse(historyData.result.content[0].text);
-          const rawHistory = Array.isArray(historyObj)
-            ? historyObj
-            : historyObj.positions || historyObj.deals || historyObj.history || historyObj.trades || historyObj.orders || [];
+          const historyObj: unknown = JSON.parse(historyData.result.content[0].text);
+          const historyRec = asRecord(historyObj);
+          const rawHistory = asRecordArray(
+            Array.isArray(historyObj)
+              ? historyObj
+              : historyRec?.positions ||
+                  historyRec?.deals ||
+                  historyRec?.history ||
+                  historyRec?.trades ||
+                  historyRec?.orders ||
+                  [],
+          );
           history = rawHistory
-            .map((h: any, idx: number) => {
+            .map((h, idx): Mt5HistoryTrade & { _genuinelyClosed: boolean } => {
               const rawType = String(h.action || h.type || h.order_type || h.position_type || "BUY").toUpperCase();
               const isBuy = rawType.includes("BUY") || rawType === "0";
-              const openTime: string = h.open_time || h.create_time || "";
-              const rawCloseTime: string = h.close_time || "";
+              const openTime = String(h.open_time || h.create_time || "");
+              const rawCloseTime = String(h.close_time || "");
               const isGenuinelyClosed =
                 (rawCloseTime.length > 0 && rawCloseTime !== openTime) ||
                 (Boolean(h.close_time) && Boolean(h.close_price));
-              const closePrice: number = parseFloat(String(h.close_price || 0)) || 0;
+              const closePrice = parseFloat(String(h.close_price || 0)) || 0;
 
               return {
                 ticket: parseInt(String(h.position_id ?? h.ticket ?? h.position_ticket ?? h.id ?? (idx + 1)), 10) || (idx + 1),
-                symbol: h.symbol || "",
+                symbol: String(h.symbol || ""),
                 type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
                 volume: parseFloat(String(h.close_volume || h.open_volume || h.volume || 0)) || 0,
                 openPrice: parseFloat(String(h.open_price || 0)) || 0,
@@ -284,13 +309,13 @@ export async function fetchMt5FromMcp(
                 swap: parseFloat(String(h.swap ?? h.storage ?? h.swap_rollover ?? h.swaps ?? h.deal_swap ?? 0)) || 0,
                 commission: parseFloat(String(h.commission ?? h.fee ?? h.commissions ?? h.deal_commission ?? 0)) || 0,
                 openTime,
-                closeTime: rawCloseTime || h.time || "",
-                comment: h.comment || "",
+                closeTime: rawCloseTime || String(h.time || ""),
+                comment: String(h.comment || ""),
                 _genuinelyClosed: isGenuinelyClosed && closePrice > 0,
               };
             })
-            .filter((h: any) => h._genuinelyClosed)
-            .map(({ _genuinelyClosed, ...rest }: any) => rest);
+            .filter((h) => h._genuinelyClosed)
+            .map(({ _genuinelyClosed: _closed, ...rest }) => rest);
         }
       } catch (e) {
         console.error("Failed to parse MT5 history positions JSON", e);
@@ -313,11 +338,24 @@ export async function fetchMt5FromMcp(
       history,
       historyFetched: includeHistory && Boolean(historyRes && historyRes.ok),
     };
-  } catch (err: any) {
-    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError" || String(err?.message || "").toLowerCase().includes("abort");
+  } catch (err: unknown) {
+    const errRec = asRecord(err);
+    const errName = typeof errRec?.name === "string" ? errRec.name : err instanceof Error ? err.name : "";
+    const errMessage =
+      err instanceof Error
+        ? err.message
+        : typeof errRec?.message === "string"
+          ? errRec.message
+          : "";
+    const isTimeout =
+      errName === "TimeoutError" ||
+      errName === "AbortError" ||
+      errMessage.toLowerCase().includes("abort");
     return {
       success: false,
-      error: isTimeout ? `MT5 MCP request timed out (${timeoutMs}ms)` : (err?.message || "Failed to communicate with MT5 MCP Server"),
+      error: isTimeout
+        ? `MT5 MCP request timed out (${timeoutMs}ms)`
+        : errMessage || "Failed to communicate with MT5 MCP Server",
     };
   }
 }

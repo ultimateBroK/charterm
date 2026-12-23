@@ -46,8 +46,12 @@ describe("single-order dock default height parity", () => {
       resolve(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
       "utf8",
     );
+    const ordersTabSrc = readFileSync(
+      resolve(process.cwd(), "components/panels/terminal-canvas/bottom-dock/orders-tab.tsx"),
+      "utf8",
+    );
     expect(dockSrc).toContain('activeTab !== "positions" || positions.length === 0');
-    expect(dockSrc).toContain("overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto");
+    expect(ordersTabSrc).toContain("overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto");
     expect(dockSrc).toContain("lastDeckHeightByCountRef");
     expect(dockSrc).toContain("resolveDefaultSingleOrderDockPx(isPhone)");
     expect(dockSrc).toContain("Math.max(tableTotalH, cachedDeckH)");

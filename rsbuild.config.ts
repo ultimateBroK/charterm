@@ -49,36 +49,66 @@ export default defineConfig({
         overrideBrowserslist: MODERN_BROWSERSLIST,
       },
       splitChunks: {
+        chunks: "async",
+        // Ensure modules shared across lazy routes are always extracted instead of
+        // staying inside one route chunk; otherwise TanStack Start's static import
+        // closure walks shared chunk groups and hoists lazy route libs into /_desk.
+        minSize: 0,
         cacheGroups: {
           libCharts: {
             name: "lib-charts",
             test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+)[\\/]/,
             priority: 20,
-            chunks: "all",
+            chunks: "async",
+            enforce: true,
           },
           libFlow: {
             name: "lib-flow",
             test: /[\\/]node_modules[\\/](@xyflow\/react|@dagrejs\/dagre)[\\/]/,
             priority: 20,
-            chunks: "all",
+            chunks: "async",
+            enforce: true,
           },
           libAssistant: {
             name: "lib-assistant",
             test: /[\\/]node_modules[\\/](@assistant-ui|@ai-sdk|streamdown|sugar-high)[\\/]/,
             priority: 20,
-            chunks: "all",
+            chunks: "async",
+            enforce: true,
           },
           libReactCore: {
             name: "lib-react-core",
-            test: /[\\/]node_modules[\\/](react|react-dom|@tanstack)[\\/]/,
-            priority: 20,
+            test: /[\\/]node_modules[\\/](react|react-dom|@tanstack[\\/](?:react-router|router-core|react-query|query-core|react-store|store|react-router-ssr-query|react-start|start-[^\\/]+))[\\/]/,
+            priority: 30,
             chunks: "all",
+            enforce: true,
+          },
+          libUi: {
+            name: "lib-ui",
+            test: /[\\/]node_modules[\\/](@base-ui|lucide-react|tailwind-variants|motion)[\\/]/,
+            priority: 25,
+            chunks: "async",
+            enforce: true,
           },
           libBlogDiagrams: {
             name: "lib-blog-diagrams",
             test: /[\\/]node_modules[\\/](mermaid|katex|cytoscape|khroma)[\\/]/,
             priority: 20,
             chunks: "async",
+            enforce: true,
+          },
+          defaultVendors: {
+            test: /[\\/]node_modules[\\/]/,
+            minChunks: 2,
+            minSize: 0,
+            priority: -10,
+            reuseExistingChunk: true,
+          },
+          default: {
+            minChunks: 2,
+            minSize: 0,
+            priority: -20,
+            reuseExistingChunk: true,
           },
         },
       },

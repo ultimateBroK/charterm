@@ -110,10 +110,34 @@ export function resolveMt5EndpointConfig(overrideEndpoint?: string, overrideApiK
   };
 }
 
+function asRecord(val: unknown): Record<string, unknown> | null {
+  return val !== null && typeof val === "object" && !Array.isArray(val)
+    ? (val as Record<string, unknown>)
+    : null;
+}
+
+function extractSymbolName(item: unknown): string {
+  if (typeof item === "string") return item;
+  const rec = asRecord(item);
+  if (!rec) return "";
+  if (typeof rec.symbol === "string" && rec.symbol) return rec.symbol;
+  if (typeof rec.name === "string" && rec.name) return rec.name;
+  return "";
+}
+
+function extractHistoryBars(raw: unknown): Mt5ChartHistoryBar[] {
+  if (Array.isArray(raw)) return raw as Mt5ChartHistoryBar[];
+  const rec = asRecord(raw);
+  if (!rec) return [];
+  if (Array.isArray(rec.bars)) return rec.bars as Mt5ChartHistoryBar[];
+  if (Array.isArray(rec.history)) return rec.history as Mt5ChartHistoryBar[];
+  return [];
+}
+
 /**
  * Low-level JSON-RPC MCP tool caller with session reuse and auto-rehandshake.
  */
-export async function callMt5Tool<T = any>(
+export async function callMt5Tool<T = unknown>(
   toolName: string,
   args: Record<string, unknown> = {},
   options?: { endpoint?: string; apiKey?: string; timeoutMs?: number }
@@ -130,7 +154,7 @@ export async function callMt5Tool<T = any>(
     });
     consecutiveFailures = 0;
     return result;
-  } catch (err: any) {
+  } catch (err: unknown) {
     consecutiveFailures++;
     lastFailureTime = Date.now();
     throw err;
@@ -146,18 +170,19 @@ export async function getMt5MarketWatchSymbols(options?: {
   timeoutMs?: number;
 }): Promise<string[]> {
   try {
-    const raw = await callMt5Tool<any>("get_marketwatch_symbols", {}, options);
+    const raw = await callMt5Tool<unknown>("get_marketwatch_symbols", {}, options);
     if (Array.isArray(raw)) {
-      return raw.map((item) => (typeof item === "string" ? item : item.symbol || item.name || "")).filter(Boolean);
+      return raw.map(extractSymbolName).filter(Boolean);
     }
-    if (raw && typeof raw === "object") {
-      const list = raw.symbols || raw.items || raw.marketwatch || [];
+    const rec = asRecord(raw);
+    if (rec) {
+      const list = rec.symbols || rec.items || rec.marketwatch || [];
       if (Array.isArray(list)) {
-        return list.map((item) => (typeof item === "string" ? item : item.symbol || item.name || "")).filter(Boolean);
+        return list.map(extractSymbolName).filter(Boolean);
       }
     }
     return [];
-  } catch (err) {
+  } catch {
     return [];
   }
 }
@@ -170,8 +195,8 @@ export async function addMt5MarketWatchSymbol(
   options?: { endpoint?: string; apiKey?: string; timeoutMs?: number }
 ): Promise<boolean> {
   try {
-    const res = await callMt5Tool<any>("add_marketwatch_symbol", { symbol }, options);
-    return res?.success !== false;
+    const res = await callMt5Tool<unknown>("add_marketwatch_symbol", { symbol }, options);
+    return asRecord(res)?.success !== false;
   } catch {
     return false;
   }
@@ -287,7 +312,7 @@ export async function getMt5TradeServerOffsetSec(options?: {
   }
 
   try {
-    const t = await callMt5Tool<any>("get_time_information", {}, options);
+    const t = asRecord(await callMt5Tool<unknown>("get_time_information", {}, options));
     const rawServerTime = t?.server_time || t?.trade_server_time || t?.trade_server_last_known_time;
     if (rawServerTime && t?.utc_time) {
       const serverMs = parseNaiveOrIsoUtcMs(String(rawServerTime));
@@ -452,7 +477,7 @@ export async function fetchMt5Klines(
   const toIso = new Date(brokerEndMs).toISOString();
 
   try {
-    const raw = await callMt5Tool<any>(
+    const raw = await callMt5Tool<unknown>(
       "get_chart_history",
       {
         symbol: brokerSymbol,
@@ -464,9 +489,7 @@ export async function fetchMt5Klines(
       options
     );
 
-    const bars: Mt5ChartHistoryBar[] = Array.isArray(raw)
-      ? raw
-      : raw?.bars || raw?.history || [];
+    const bars = extractHistoryBars(raw);
     if (!bars.length) return [];
 
     const out: OhlcBar[] = [];
@@ -528,27 +551,30 @@ export async function fetchMt5LiveCandle(
     // 1. Fetch real-time live tick from Market Watch (< 1ms latency)
     let livePrice: number | null = null;
     try {
-      const mwRaw = await callMt5Tool<any>(
+      const mwRaw = await callMt5Tool<unknown>(
         "get_marketwatch_symbols",
         { symbol: brokerSymbol },
         options ? { ...options, timeoutMs: options.timeoutMs ?? 1500 } : { timeoutMs: 1500 }
       );
-      const symbolsList = Array.isArray(mwRaw) ? mwRaw : mwRaw?.symbols || [];
+      const mwRec = asRecord(mwRaw);
+      const symbolsList: unknown[] = Array.isArray(mwRaw)
+        ? mwRaw
+        : Array.isArray(mwRec?.symbols)
+          ? mwRec.symbols
+          : [];
+      const matchedItem = symbolsList.find((entry) => {
+        const rec = asRecord(entry);
+        if (!rec) return false;
+        const sym = typeof rec.symbol === "string" ? rec.symbol : "";
+        return (
+          sym === brokerSymbol ||
+          sym.toUpperCase() === brokerSymbol.toUpperCase() ||
+          sym.toUpperCase() === cleanSymbol
+        );
+      });
+      const firstRec = symbolsList.length === 1 ? asRecord(symbolsList[0]) : null;
       const symInfo =
-        symbolsList.find(
-          (s: any) =>
-            s &&
-            typeof s === "object" &&
-            (s.symbol === brokerSymbol ||
-              s.symbol?.toUpperCase() === brokerSymbol.toUpperCase() ||
-              s.symbol?.toUpperCase() === cleanSymbol)
-        ) ??
-        (symbolsList.length === 1 &&
-        symbolsList[0] &&
-        typeof symbolsList[0] === "object" &&
-        !symbolsList[0].symbol
-          ? symbolsList[0]
-          : undefined);
+        asRecord(matchedItem) ?? (firstRec && !firstRec.symbol ? firstRec : undefined);
 
       if (symInfo) {
         const bid = Number(symInfo.bid);
@@ -584,7 +610,7 @@ export async function fetchMt5LiveCandle(
         const lookbackMs = Math.max(tfSec * 4 * 1000, 10 * 60_000);
         const fromIso = new Date(brokerNowMs - lookbackMs).toISOString();
         const toIso = new Date(brokerNowMs + tfSec * 2 * 1000).toISOString();
-        const histRaw = await callMt5Tool<any>(
+        const histRaw = await callMt5Tool<unknown>(
           "get_chart_history",
           {
             symbol: brokerSymbol,
@@ -596,9 +622,7 @@ export async function fetchMt5LiveCandle(
           options
         );
 
-        const bars: Mt5ChartHistoryBar[] = Array.isArray(histRaw)
-          ? histRaw
-          : histRaw?.bars || histRaw?.history || [];
+        const bars = extractHistoryBars(histRaw);
         if (bars.length > 0) {
           const toBaseInfo = (b: Mt5ChartHistoryBar): BaseBarInfo => ({
             time: parseMt5BarTime(b.time, offsetSec),

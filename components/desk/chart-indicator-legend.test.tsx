@@ -96,6 +96,13 @@ describe("ChartIndicatorLegend", () => {
       join(process.cwd(), "components/desk/chart-indicator-legend.tsx"),
       "utf8",
     );
+    const combinedSrc = [
+      src,
+      readFileSync(join(process.cwd(), "components/desk/indicator-legend/constants.ts"), "utf8"),
+      readFileSync(join(process.cwd(), "components/desk/indicator-legend/primitives.tsx"), "utf8"),
+      readFileSync(join(process.cwd(), "components/desk/indicator-legend/param-inputs.tsx"), "utf8"),
+      readFileSync(join(process.cwd(), "components/desk/indicator-legend/style-tab.tsx"), "utf8"),
+    ].join("\n");
 
     expect(src).toContain('from "motion/react"');
     expect(src).toContain("CollapsibleContent");
@@ -106,20 +113,20 @@ describe("ChartIndicatorLegend", () => {
     expect(src).toContain("hud-glass-sheen");
     expect(src).toContain("FROSTED_POPOVER_SURFACE");
     expect(src).toContain("sm:w-[368px]");
-    expect(src).toContain("ConfigSection");
-    expect(src).toContain("SegmentedTray");
+    expect(combinedSrc).toContain("ConfigSection");
+    expect(combinedSrc).toContain("SegmentedTray");
     // Specific indicator config header stays locked to the chosen indicator without an indicator switcher Select
     expect(src).toContain('data-testid="indicator-config-title"');
-    expect(src).not.toContain("selectItems");
-    expect(src).not.toContain("indicator-config-minimize-btn");
+    expect(combinedSrc).not.toContain("selectItems");
+    expect(combinedSrc).not.toContain("indicator-config-minimize-btn");
     expect(src).toContain('data-testid="indicator-config-close-btn"');
-    expect(src).toContain('data-testid={`pivot-level-toggle-${k}`}');
+    expect(combinedSrc).toContain('data-testid={`pivot-level-toggle-${k}`}');
     expect(src).toContain("max-h-[calc(100%-var(--desk-chart-top-inset,0px)-2.25rem)]");
     expect(src).toContain("min-h-0 flex-1");
 
     const paletteRe =
       /\b(bg|text|border|ring)-(emerald|amber|rose|red|green|blue|sky|cyan|indigo|violet|purple|zinc|slate)-[0-9]+/;
-    expect(paletteRe.test(src)).toBe(false);
+    expect(paletteRe.test(combinedSrc)).toBe(false);
   });
 
   it("hides collapse chevron and + Indicators pill when no indicators are active", () => {

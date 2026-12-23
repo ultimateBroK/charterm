@@ -25,7 +25,7 @@ export interface McpCallOptions {
   clientVersion?: string;
 }
 
-export interface JsonRpcResponse<T = any> {
+export interface JsonRpcResponse<T = unknown> {
   jsonrpc: string;
   id: number;
   result?: {
@@ -92,10 +92,23 @@ export async function performMcpHandshake(
   return sessionId;
 }
 
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof err.message === "string"
+  ) {
+    return err.message;
+  }
+  return String(err);
+}
+
 /**
  * Call a single MT5 MCP tool with session reuse and automatic re-handshake on session expiration.
  */
-export async function callMcpTool<T = any>(
+export async function callMcpTool<T = unknown>(
   toolName: string,
   args: Record<string, unknown> = {},
   options: McpCallOptions = {},
@@ -158,12 +171,13 @@ export async function callMcpTool<T = any>(
       await performMcpHandshake(endpoint, headers, timeoutMs, clientName);
     }
     return await executeCall(headers);
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const errMessage = extractErrorMessage(err);
     const isSessionErr =
-      err?.message?.includes("404") ||
-      err?.message?.includes("400") ||
-      err?.message?.includes("Session") ||
-      err?.message?.includes("session");
+      errMessage.includes("404") ||
+      errMessage.includes("400") ||
+      errMessage.includes("Session") ||
+      errMessage.includes("session");
 
     if (isSessionErr) {
       mcpSessionCache.delete(endpoint);
@@ -171,9 +185,10 @@ export async function callMcpTool<T = any>(
       try {
         await performMcpHandshake(endpoint, headers, timeoutMs, clientName);
         return await executeCall(headers);
-      } catch (retryErr: any) {
+      } catch (retryErr: unknown) {
+        const retryMessage = extractErrorMessage(retryErr);
         throw new Error(
-          `MCP tool ${toolName} call failed after handshake retry: ${retryErr.message}`
+          `MCP tool ${toolName} call failed after handshake retry: ${retryMessage}`
         );
       }
     }
