@@ -372,6 +372,25 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     setSignalsRefreshTick((n) => n + 1);
   }, []);
 
+  const handleSignalExecutionLinked = useCallback(
+    (linked: TrackedSignalView, event: SignalStateEvent | null) => {
+      setSelectedSignal((prev) =>
+        prev && prev.id === linked.id
+          ? {
+              ...linked,
+              comparableStats: linked.comparableStats ?? prev.comparableStats,
+              snapshotCandles: linked.snapshotCandles ?? prev.snapshotCandles,
+            }
+          : linked,
+      );
+      if (event) {
+        setSignalEvents((prev) => (prev.some((e) => e.id === event.id) ? prev : [...prev, event]));
+      }
+      setSignalsRefreshTick((n) => n + 1);
+    },
+    [],
+  );
+
   const filteredPositions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return positions;
@@ -1864,6 +1883,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         error={signalDetailError}
         isVi={isVi}
         onSelectSymbol={onSelectSymbol}
+        onExecutionLinked={handleSignalExecutionLinked}
       />
     </div>
   );

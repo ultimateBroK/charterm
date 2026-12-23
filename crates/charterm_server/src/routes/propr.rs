@@ -1,3 +1,4 @@
+use crate::db::signal_repo::{link_execution_to_signal_in_db, LinkExecutionInput};
 use crate::http::guard::{
     api_error, encode_uri_component, forbidden_response, verify_lan_access_req, OptionalPeerIp,
 };
@@ -84,6 +85,51 @@ pub struct ProprCreateOrdersBody {
     pub position_id: Option<String>,
     pub conditional_legs: Option<Vec<ProprConditionalLegInput>>,
     pub idempotency_key: Option<String>,
+    #[serde(alias = "signal_id")]
+    pub signal_id: Option<String>,
+}
+
+fn extract_filled_venue_order_id(venue_response: &Value, fallback_group_id: Option<&str>) -> Option<String> {
+    let orders_slice: Vec<&Value> = if let Some(arr) = venue_response.get("data").and_then(|v| v.as_array()) {
+        arr.iter().collect()
+    } else if let Some(arr) = venue_response.as_array() {
+        arr.iter().collect()
+    } else if venue_response.is_object() {
+        vec![venue_response]
+    } else {
+        Vec::new()
+    };
+    let read_id = |ord: &Value| -> Option<String> {
+        ["orderId", "id", "intentId"].iter().find_map(|k| {
+            ord.get(*k)
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+    };
+    let is_filled = |ord: &Value| -> bool {
+        let st = ord.get("status").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
+        let qty = ord
+            .get("filledQuantity")
+            .or_else(|| ord.get("filledQty"))
+            .or_else(|| ord.get("executedQty"))
+            .or_else(|| ord.get("filled"))
+            .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())))
+            .unwrap_or(0.0);
+        matches!(st.as_str(), "filled" | "partially_filled") || qty > 0.0
+    };
+    orders_slice
+        .iter()
+        .find(|o| is_filled(o))
+        .and_then(|o| read_id(o))
+        .or_else(|| orders_slice.iter().find_map(|o| read_id(o)))
+        .or_else(|| {
+            fallback_group_id
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
 }
 
 #[derive(Debug, Deserialize)]
@@ -684,7 +730,83 @@ pub async fn post_propr_orders(
             *state.propr_cache.lock() = None;
             let recon = reconcile_order_fill(body.quantity, &res);
             let done_ms = chrono::Utc::now().timestamp_millis();
-            let resp_body = json!({
+            let mut signal_link_json: Option<Value> = None;
+            let mut signal_link_error: Option<String> = None;
+            if let Some(sig_id) = body
+                .signal_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if let Some(fill_px) = recon.filled_price {
+                    if let Some(venue_order_id) =
+                        extract_filled_venue_order_id(&res, batch.order_group_id.as_deref())
+                    {
+                        let source_divergence_bps = reference_price
+                            .filter(|p| p.is_finite() && *p > 0.0)
+                            .map(|ref_px| ((fill_px - ref_px) / ref_px) * 10_000.0);
+                        let link_input = LinkExecutionInput {
+                            execution_source: "propr".to_string(),
+                            execution_venue_order_id: venue_order_id.clone(),
+                            actual_fill_price: fill_px,
+                            mt5_ticket: None,
+                            source_divergence_bps,
+                            verified_by_broker: true,
+                            now_ms: done_ms,
+                        };
+                        let db_clone = Arc::clone(&state.main_db);
+                        let sig_id_owned = sig_id.to_string();
+                        match tokio::task::spawn_blocking(move || {
+                            link_execution_to_signal_in_db(&db_clone, &sig_id_owned, &link_input)
+                        })
+                        .await
+                        {
+                            Ok(Ok(linked)) => {
+                                signal_link_json = Some(json!({
+                                    "linked": true,
+                                    "signalId": linked.record.id,
+                                    "executionVenueOrderId": venue_order_id,
+                                    "actualFillPrice": fill_px,
+                                    "sourceDivergenceBps": source_divergence_bps,
+                                    "verifiedByBroker": linked.verified_by_broker,
+                                }));
+                            }
+                            Ok(Err(err)) => {
+                                signal_link_error = Some(err.clone());
+                                signal_link_json = Some(json!({
+                                    "linked": false,
+                                    "signalId": sig_id,
+                                    "error": err,
+                                }));
+                            }
+                            Err(err) => {
+                                let msg = format!("Signal link task failed: {err}");
+                                signal_link_error = Some(msg.clone());
+                                signal_link_json = Some(json!({
+                                    "linked": false,
+                                    "signalId": sig_id,
+                                    "error": msg,
+                                }));
+                            }
+                        }
+                    } else {
+                        let msg = "Propr fill response lacked an orderId or orderGroupId".to_string();
+                        signal_link_error = Some(msg.clone());
+                        signal_link_json = Some(json!({
+                            "linked": false,
+                            "signalId": sig_id,
+                            "error": msg,
+                        }));
+                    }
+                } else {
+                    signal_link_json = Some(json!({
+                        "linked": false,
+                        "signalId": sig_id,
+                        "reason": "order_not_filled",
+                    }));
+                }
+            }
+            let mut resp_body = json!({
                 "ok": true,
                 "orders": res.get("data").cloned().unwrap_or_else(|| json!([])),
                 "orderGroupId": batch.order_group_id,
@@ -694,6 +816,15 @@ pub async fn post_propr_orders(
                 "remainingQty": recon.remaining_qty,
                 "discrepancy": recon.discrepancy,
             });
+            if let (Some(obj), Some(link_val)) = (resp_body.as_object_mut(), signal_link_json) {
+                obj.insert("signalLink".into(), link_val);
+            }
+            let audit_note = match (&recon.discrepancy, &signal_link_error) {
+                (Some(d), Some(e)) => Some(format!("{d}; signal_link_error: {e}")),
+                (Some(d), None) => Some(d.clone()),
+                (None, Some(e)) => Some(format!("signal_link_error: {e}")),
+                (None, None) => None,
+            };
             if let Err(e) = append_audit_log(
                 &state.main_db,
                 &AuditLogEntry {
@@ -708,7 +839,7 @@ pub async fn post_propr_orders(
                     filled_price: recon.filled_price,
                     filled_qty: Some(recon.filled_qty),
                     status: &recon.fill_status,
-                    rail_blocked_reason: recon.discrepancy.as_deref(),
+                    rail_blocked_reason: audit_note.as_deref(),
                     response_json: Some(&resp_body),
                     created_at_ms: done_ms,
                 },

@@ -57,7 +57,36 @@ pub struct LinkExecutionInput {
     pub actual_fill_price: f64,
     pub mt5_ticket: Option<i64>,
     pub source_divergence_bps: Option<f64>,
+    #[serde(default)]
+    pub verified_by_broker: bool,
     pub now_ms: i64,
+}
+
+pub const EXECUTION_LINKED_VERIFIED_PREFIX: &str = "execution_linked_verified:";
+
+pub fn is_signal_execution_verified_in_events(events: &[SignalStateEvent]) -> bool {
+    events.iter().any(|e| {
+        e.reason
+            .as_deref()
+            .is_some_and(|r| r.starts_with(EXECUTION_LINKED_VERIFIED_PREFIX))
+    })
+}
+
+pub fn list_broker_verified_signal_ids(main_db: &MainDb) -> Result<HashSet<String>, String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT DISTINCT signal_id
+                 FROM signal_state_events
+                 WHERE reason LIKE 'execution_linked_verified:%'",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<HashSet<_>, _>>()
+            .map_err(|e| e.to_string())
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1458,7 +1487,7 @@ pub fn link_execution_to_signal_in_db(
         }
     }
 
-    let updated = main_db.with_conn(|conn| {
+    let (updated, verified_by_broker) = main_db.with_conn(|conn| {
         let tx = conn.transaction().map_err(|e| e.to_string())?;
         let existing: Option<TrackedSignalRecord> = tx
             .query_row(
@@ -1484,8 +1513,18 @@ pub fn link_execution_to_signal_in_db(
                 .is_some_and(|p| (p - input.actual_fill_price).abs() <= 1e-9);
             if venue_matches && fill_matches {
                 // Idempotent re-link of the same signal, venue, order ID, and fill price.
+                let was_verified: i64 = tx
+                    .query_row(
+                        "SELECT EXISTS(
+                            SELECT 1 FROM signal_state_events
+                            WHERE signal_id = ?1 AND reason LIKE 'execution_linked_verified:%'
+                        )",
+                        params![signal_id],
+                        |row| row.get(0),
+                    )
+                    .unwrap_or(0);
                 tx.commit().map_err(|e| e.to_string())?;
-                return Ok(existing);
+                return Ok((existing, was_verified != 0));
             }
             return Err(format!(
                 "CONFLICT: signal already linked to execution_venue_order_id '{prev_order_id}' with different venue or fill price"
@@ -1499,7 +1538,9 @@ pub fn link_execution_to_signal_in_db(
 
         let dup_signal_id: Option<String> = tx
             .query_row(
-                "SELECT id FROM trading_signals WHERE execution_venue_order_id = ?1 AND id != ?2 LIMIT 1",
+                "SELECT id FROM trading_signals
+                 WHERE execution_venue_order_id = ?1 AND id != ?2
+                 LIMIT 1",
                 params![venue_order_id, signal_id],
                 |row| row.get(0),
             )
@@ -1551,11 +1592,16 @@ pub fn link_execution_to_signal_in_db(
             }
         })?;
 
+        let event_reason = if input.verified_by_broker {
+            format!("{EXECUTION_LINKED_VERIFIED_PREFIX}{exec_source}:{venue_order_id}")
+        } else {
+            format!("execution_linked:{exec_source}:{venue_order_id}")
+        };
         let evt = build_state_event(
             signal_id,
             Some(&existing.status),
             &existing.status,
-            Some(format!("execution_linked:{exec_source}:{venue_order_id}")),
+            Some(event_reason),
             Some(input.now_ms),
             Some(exec_source.clone()),
             input.now_ms,
@@ -1570,14 +1616,13 @@ pub fn link_execution_to_signal_in_db(
             )
             .map_err(|e| e.to_string())?;
         tx.commit().map_err(|e| e.to_string())?;
-        Ok(refreshed)
+        Ok((refreshed, input.verified_by_broker))
     })?;
 
     let term = is_terminal_status(&updated.status);
-    Ok(strip_raw_snapshot_for_view(decorate_tracked_signal(
-        &updated,
-        Some(term),
-    )))
+    let mut view = strip_raw_snapshot_for_view(decorate_tracked_signal(&updated, Some(term)));
+    view.verified_by_broker = verified_by_broker;
+    Ok(view)
 }
 
 pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplitStats, String> {
@@ -2226,6 +2271,7 @@ mod tests {
                     actual_fill_price: bad_px,
                     mt5_ticket: Some(5511),
                     source_divergence_bps: None,
+                    verified_by_broker: false,
                     now_ms: t0 + 1_000,
                 },
             );
@@ -2240,6 +2286,7 @@ mod tests {
                 actual_fill_price: 2650.40,
                 mt5_ticket: None,
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 1_000,
             },
         )
@@ -2255,6 +2302,7 @@ mod tests {
                 actual_fill_price: 2650.40,
                 mt5_ticket: Some(5511),
                 source_divergence_bps: Some(1.5),
+                verified_by_broker: false,
                 now_ms: t0 + 2_000,
             },
         )
@@ -2285,6 +2333,7 @@ mod tests {
                 actual_fill_price: 2651.00,
                 mt5_ticket: Some(9999),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 3_000,
             },
         )
@@ -2345,6 +2394,7 @@ mod tests {
                 actual_fill_price: 1.0852,
                 mt5_ticket: Some(5511),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + step * 3 + 1_000,
             },
         )
@@ -2523,6 +2573,7 @@ mod tests {
                 actual_fill_price: 2650.40,
                 mt5_ticket: Some(5511),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 1_000,
             },
         )
@@ -2540,6 +2591,7 @@ mod tests {
                 actual_fill_price: 2650.40,
                 mt5_ticket: Some(5511),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 2_000,
             },
         )
@@ -2560,6 +2612,7 @@ mod tests {
                 actual_fill_price: 2650.90,
                 mt5_ticket: Some(5511),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 3_000,
             },
         )
@@ -2576,6 +2629,7 @@ mod tests {
                 actual_fill_price: 2650.40,
                 mt5_ticket: None,
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 4_000,
             },
         )

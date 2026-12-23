@@ -1,16 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
   ClockIcon,
+  Link2Icon,
   RefreshCwIcon,
   XCircleIcon,
 } from "lucide-react";
 import { CandlestickChart, type ChartLevel } from "@/components/charts/candlestick-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Input } from "@/components/panelui/input";
 import { Micro } from "@/components/panelui/micro";
 import { Sheet } from "@/components/panelui/sheet";
 import {
@@ -18,6 +20,7 @@ import {
   formatSignalPrice,
   formatWinRatePct,
   isLiveLinkedSignal,
+  linkSignalExecution,
   type SignalStateEvent,
   type TrackedSignalView,
 } from "@/lib/desk/signals-client";
@@ -33,6 +36,7 @@ export interface SignalDetailDrawerProps {
   /** Force inline rendering (used in SSR tests); defaults to SSR auto-detect. */
   inline?: boolean;
   onSelectSymbol?: (symbol: string) => void;
+  onExecutionLinked?: (signal: TrackedSignalView, event: SignalStateEvent | null) => void;
 }
 
 function formatEventTime(ms: number): string {
@@ -57,11 +61,72 @@ export function SignalDetailDrawer({
   isVi,
   inline,
   onSelectSymbol,
+  onExecutionLinked,
 }: SignalDetailDrawerProps) {
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkSource, setLinkSource] = useState<"propr" | "mt5">("propr");
+  const [linkOrderId, setLinkOrderId] = useState("");
+  const [linkFillPrice, setLinkFillPrice] = useState("");
+  const [linkTicket, setLinkTicket] = useState("");
+  const [linkSubmitting, setLinkSubmitting] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  const signalId = signal?.id ?? null;
+  useEffect(() => {
+    setLinkOpen(false);
+    setLinkOrderId("");
+    setLinkFillPrice("");
+    setLinkTicket("");
+    setLinkError(null);
+    setLinkSubmitting(false);
+  }, [signalId, open]);
+
   const orderedEvents = useMemo(
     () => [...events].sort((a, b) => a.createdAtMs - b.createdAtMs),
     [events],
   );
+
+  const handleLinkSubmit = async () => {
+    if (!signal || linkSubmitting) return;
+    const orderId = linkOrderId.trim();
+    const fillPrice = Number(linkFillPrice);
+    if (!orderId) {
+      setLinkError(isVi ? "Nhập mã lệnh broker." : "Enter a broker order ID.");
+      return;
+    }
+    if (!Number.isFinite(fillPrice) || fillPrice <= 0) {
+      setLinkError(isVi ? "Giá khớp phải > 0." : "Fill price must be positive.");
+      return;
+    }
+    const parsedTicket =
+      linkSource === "mt5" && linkTicket.trim().length > 0 ? Number(linkTicket.trim()) : undefined;
+    if (parsedTicket !== undefined && (!Number.isInteger(parsedTicket) || parsedTicket <= 0)) {
+      setLinkError(isVi ? "MT5 ticket không hợp lệ." : "Enter a valid positive MT5 ticket.");
+      return;
+    }
+    setLinkSubmitting(true);
+    setLinkError(null);
+    try {
+      const res = await linkSignalExecution(signal.id, {
+        executionSource: linkSource,
+        executionVenueOrderId: orderId,
+        actualFillPrice: fillPrice,
+        mt5Ticket: parsedTicket,
+        verifyBroker: true,
+      });
+      if (res.signal) {
+        onExecutionLinked?.(res.signal, res.event);
+      }
+      setLinkOpen(false);
+      setLinkOrderId("");
+      setLinkFillPrice("");
+      setLinkTicket("");
+    } catch (err: unknown) {
+      setLinkError(err instanceof Error ? err.message : "Failed to link execution");
+    } finally {
+      setLinkSubmitting(false);
+    }
+  };
 
   const chartLevels = useMemo<ChartLevel[]>(() => {
     if (!signal) return [];
@@ -206,15 +271,40 @@ export function SignalDetailDrawer({
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     {isVi ? "Tách biệt khớp lệnh" : "Fill Separation"}
                   </h3>
-                  <Badge variant={isLive ? "success" : "warning"} size="sm" className="text-[10px]">
-                    {isLive
-                      ? isVi
-                        ? "Live Linked"
-                        : "Live Linked"
-                      : isVi
-                        ? "Shadow / Simulated"
-                        : "Shadow / Simulated"}
-                  </Badge>
+                  <div className="flex items-center gap-1.5">
+                    {isLive && signal.verifiedByBroker ? (
+                      <Badge variant="success" size="sm" className="text-[10px]">
+                        {isVi ? "Verified" : "Verified"}
+                      </Badge>
+                    ) : isLive ? (
+                      <Badge variant="info" size="sm" className="text-[10px]">
+                        {isVi ? "Linked · Unverified" : "Linked · Unverified"}
+                      </Badge>
+                    ) : (
+                      <Badge variant="warning" size="sm" className="text-[10px]">
+                        {isVi ? "Simulated" : "Simulated"}
+                      </Badge>
+                    )}
+                    {!isLive && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        data-slot="signal-link-toggle"
+                        onClick={() => {
+                          setLinkError(null);
+                          setLinkFillPrice((prev) =>
+                            prev || (Number.isFinite(signal.entryPrice) && signal.entryPrice > 0 ? String(signal.entryPrice) : ""),
+                          );
+                          setLinkOpen((v) => !v);
+                        }}
+                        className="h-5 px-1.5 text-[10px] gap-1"
+                      >
+                        <Link2Icon className="size-2.5" />
+                        <span>{isVi ? "Liên kết" : "Link Execution"}</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-warn/30 bg-warn/5 px-2.5 py-2 space-y-0.5">
@@ -235,18 +325,110 @@ export function SignalDetailDrawer({
                     <div className="font-mono tabular-nums text-xs font-semibold text-foreground">
                       {formatSignalPrice(signal.actualFillPrice, signal.symbol)}
                     </div>
-                    <div className="text-[10px] font-mono text-muted-foreground">
-                      {signal.mt5Ticket !== null
-                        ? `MT5 #${signal.mt5Ticket}`
-                        : signal.executionVenueOrderId
-                          ? `#${signal.executionVenueOrderId}`
+                    <div className="text-[10px] font-mono text-muted-foreground break-all">
+                      {signal.executionVenueOrderId
+                        ? signal.mt5Ticket !== null
+                          ? `${signal.executionVenueOrderId} · MT5 #${signal.mt5Ticket}`
+                          : signal.executionVenueOrderId
+                        : signal.mt5Ticket !== null
+                          ? `MT5 #${signal.mt5Ticket}`
                           : isVi
                             ? "Chưa liên kết lệnh thật"
                             : "Unlinked"}
                       {signal.slippagePoints != null ? ` · slip ${signal.slippagePoints.toFixed(2)}` : ""}
+                      {signal.sourceDivergenceBps != null ? ` · div ${signal.sourceDivergenceBps.toFixed(1)}bps` : ""}
                     </div>
                   </div>
                 </div>
+                {!isLive && linkOpen && (
+                  <div
+                    data-slot="signal-link-form"
+                    className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/60 p-2.5 space-y-2"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {(["propr", "mt5"] as const).map((venue) => (
+                        <button
+                          key={venue}
+                          type="button"
+                          aria-pressed={linkSource === venue}
+                          onClick={() => setLinkSource(venue)}
+                          className={`rounded-md border px-2 py-0.5 font-mono text-[10px] uppercase transition-colors ${
+                            linkSource === venue
+                              ? "border-primary/60 bg-primary/15 text-foreground"
+                              : "border-border/60 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {venue}
+                        </button>
+                      ))}
+                      <span className="ml-auto text-[10px] text-muted-foreground">
+                        {isVi ? "Xác minh qua broker" : "Broker-verified"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <Input
+                        value={linkOrderId}
+                        onChange={(e) => setLinkOrderId(e.target.value)}
+                        placeholder={linkSource === "mt5" ? "MT5-123456" : "ord_..."}
+                        aria-label={isVi ? "Mã lệnh broker" : "Broker order ID"}
+                        className="h-7 px-2 font-mono text-[11px]"
+                      />
+                      <Input
+                        type="number"
+                        step="any"
+                        value={linkFillPrice}
+                        onChange={(e) => setLinkFillPrice(e.target.value)}
+                        placeholder={isVi ? "Giá khớp" : "Fill price"}
+                        aria-label={isVi ? "Giá khớp thực tế" : "Actual fill price"}
+                        className="h-7 px-2 font-mono text-[11px]"
+                      />
+                    </div>
+                    {linkSource === "mt5" && (
+                      <Input
+                        type="number"
+                        step="1"
+                        value={linkTicket}
+                        onChange={(e) => setLinkTicket(e.target.value)}
+                        placeholder={isVi ? "MT5 ticket (tùy chọn)" : "MT5 ticket (optional)"}
+                        aria-label="MT5 ticket"
+                        className="h-7 px-2 font-mono text-[11px]"
+                      />
+                    )}
+                    {linkError && (
+                      <p role="alert" className="text-[10.5px] text-bear font-mono break-words">
+                        {linkError}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={linkSubmitting}
+                        onClick={() => {
+                          setLinkOpen(false);
+                          setLinkError(null);
+                        }}
+                      >
+                        {isVi ? "Hủy" : "Cancel"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        disabled={linkSubmitting}
+                        onClick={() => void handleLinkSubmit()}
+                      >
+                        {linkSubmitting
+                          ? isVi
+                            ? "Đang xác minh..."
+                            : "Verifying..."
+                          : isVi
+                            ? "Xác minh & Liên kết"
+                            : "Verify & Link"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </section>
 
               {/* Scorecard Criteria + Missing Conditions */}

@@ -50,6 +50,7 @@ export interface TrackedSignalView {
   executionVenueOrderId?: string | null;
   slippagePoints?: number | null;
   sourceDivergenceBps?: number | null;
+  verifiedByBroker?: boolean;
   scoreGrade?: string | null;
   notesVi?: string[];
   snapshotCandles?: CandleDatum[];
@@ -408,6 +409,7 @@ export function normalizeTrackedSignal(
     executionVenueOrderId: asNullableString(raw.executionVenueOrderId),
     slippagePoints: asNullableNumber(raw.slippagePoints),
     sourceDivergenceBps: asNullableNumber(raw.sourceDivergenceBps),
+    verifiedByBroker: Boolean(raw.verifiedByBroker),
     scoreGrade: asNullableString(raw.scoreGrade),
     notesVi,
     snapshotCandles: snapshotCandles.length > 0 ? snapshotCandles : undefined,
@@ -525,6 +527,56 @@ export async function fetchDeskSignals(
     throw new Error(errMsg ?? `Failed to load signals (HTTP ${res.status})`);
   }
   return parseDeskSignalsPayload(payload);
+}
+
+export interface LinkSignalExecutionRequest {
+  executionSource: "mt5" | "propr";
+  executionVenueOrderId: string;
+  actualFillPrice: number;
+  mt5Ticket?: number;
+  sourceDivergenceBps?: number;
+  verifyBroker?: boolean;
+}
+
+export interface LinkSignalExecutionResponse {
+  success: boolean;
+  signal: TrackedSignalView | null;
+  event: SignalStateEvent | null;
+  verifiedByBroker: boolean;
+  error?: string;
+  code?: string;
+}
+
+export async function linkSignalExecution(
+  id: string,
+  body: LinkSignalExecutionRequest,
+  signal?: AbortSignal,
+): Promise<LinkSignalExecutionResponse> {
+  const res = await fetch(`/api/desk/signals/${encodeURIComponent(id)}/link-execution`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+  const payload: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const errMsg = isRecord(payload) ? asNullableString(payload.error) : null;
+    const code = isRecord(payload) ? asNullableString(payload.code) : null;
+    const detail = code ? `${code}: ${errMsg ?? `HTTP ${res.status}`}` : (errMsg ?? `Failed to link execution (HTTP ${res.status})`);
+    throw new Error(detail);
+  }
+  const rec = isRecord(payload) ? payload : {};
+  return {
+    success: rec.success !== false,
+    signal: normalizeTrackedSignal(rec.signal),
+    event: normalizeSignalEvent(rec.event),
+    verifiedByBroker: Boolean(rec.verifiedByBroker),
+    error: asNullableString(rec.error) ?? undefined,
+    code: asNullableString(rec.code) ?? undefined,
+  };
 }
 
 export async function fetchDeskSignalDetail(

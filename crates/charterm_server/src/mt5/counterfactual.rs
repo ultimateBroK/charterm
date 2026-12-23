@@ -1206,6 +1206,7 @@ mod tests {
                 actual_fill_price: 2650.5,
                 mt5_ticket: Some(9001),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 1_000,
             },
         )
@@ -1329,6 +1330,7 @@ mod tests {
                 actual_fill_price: 2650.5,
                 mt5_ticket: Some(9001),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 1_000,
             },
         )
@@ -1369,6 +1371,7 @@ mod tests {
                 actual_fill_price: 2654.0,
                 mt5_ticket: Some(9999),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 901_000,
             },
         )
@@ -1484,6 +1487,7 @@ mod tests {
                 actual_fill_price: 2650.5,
                 mt5_ticket: Some(9101),
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 1_000,
             },
         )
@@ -1592,6 +1596,7 @@ mod tests {
                 actual_fill_price: 2648.2,
                 mt5_ticket: None,
                 source_divergence_bps: None,
+                verified_by_broker: false,
                 now_ms: t0 + 2_701_000,
             },
         )

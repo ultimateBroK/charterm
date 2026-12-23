@@ -719,3 +719,248 @@ async fn propr_orders_enforce_ws_spread_and_sl_order_risk_cap_and_preserve_reduc
     drop(ws_cmd_tx);
     let _ = std::fs::remove_file(&cfg_path);
 }
+
+#[tokio::test]
+async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_link_error() {
+    use charterm_server::db::candle_db::HistoricalCandleSource;
+    use charterm_server::db::signal_repo::{
+        get_tracked_signal_by_id, list_signal_state_events, sync_playbook_signal_lifecycle,
+        SyncPlaybookSignalInput,
+    };
+    use charterm_server::routes::desk_price_action::{
+        PriceActionScorecard, PriceActionSignalOut, ScorecardItem,
+    };
+
+    let mock_propr = Router::new().route(
+        "/accounts/{id}/orders",
+        post(|Json(body): Json<Value>| async move {
+            let orders: Vec<Value> = body["orders"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .enumerate()
+                .map(|(idx, mut o)| {
+                    if let Some(obj) = o.as_object_mut() {
+                        let oid = format!("propr-fill-{}", obj["intentId"].as_str().unwrap_or(&idx.to_string()));
+                        obj.insert("orderId".into(), json!(oid));
+                        obj.insert("status".into(), json!("filled"));
+                        obj.insert("filledQuantity".into(), obj["quantity"].clone());
+                        obj.insert("avgFillPrice".into(), json!("2651.325"));
+                    }
+                    o
+                })
+                .collect();
+            Json(json!({ "data": orders }))
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(up_listener, mock_propr).await.unwrap() });
+
+    let cfg_path = std::env::temp_dir().join(format!(
+        "propr-autolink-test-cfg-{}.json",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&cfg_path);
+
+    let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let tmp = std::env::temp_dir();
+    let mut st = AppState::for_test(
+        MainDb::open_in_memory(&drizzle_dir).unwrap(),
+        CandleDb::open_in_memory().unwrap(),
+        tmp.clone(),
+        tmp.clone(),
+        tmp,
+    );
+    st.propr_config_path = cfg_path.clone();
+    st.propr_api_base_override = Some(format!("http://{up_addr}"));
+    let state = Arc::new(st);
+
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    state.feed_hub.ingest_tick(
+        "XAUUSD",
+        2650.0,
+        now_ms,
+        charterm_server::market::aggregator::CandleSource::ProprWs,
+    );
+    let confirmed_ms = now_ms - 300_000;
+    let sig = PriceActionSignalOut {
+        symbol: "XAUUSD".to_string(),
+        timeframe: "m5".to_string(),
+        htf_timeframe: "h1".to_string(),
+        stance: "buy".to_string(),
+        setup: "trend_pullback".to_string(),
+        setup_name_vi: "Hồi quy",
+        setup_name_en: "Trend Pullback",
+        execution_model: "confirmation",
+        execution_status: "in_zone",
+        confirmed_bar_time: confirmed_ms,
+        entry_price: 2650.0,
+        entry_min: 2649.0,
+        entry_max: 2651.0,
+        stop_loss: 2640.0,
+        take_profit1: 2670.0,
+        take_profit2: 2680.0,
+        rr_ratio: 2.0,
+        invalidation: "SL".to_string(),
+        invalidation_vi: "SL".to_string(),
+        lot_size: 0.1,
+        risk_usd: 100.0,
+        risk_percent: 1.0,
+        account_balance: 10_000.0,
+        scorecard: PriceActionScorecard {
+            total_score: 8,
+            max_possible_score: 9,
+            grade: "A",
+            direction: "buy".to_string(),
+            htf_bias: "bullish".to_string(),
+            executable: true,
+            suggested_risk_pct: 1.0,
+            action_vi: "Vào lệnh",
+            action_en: "Execute",
+            items: vec![ScorecardItem {
+                id: "htf",
+                name: "HTF",
+                name_vi: "HTF",
+                max_score: 2,
+                score: 2,
+                reason: "ok".to_string(),
+                reason_vi: "ok".to_string(),
+            }],
+        },
+        executable: true,
+        notes_vi: vec![],
+        notes_en: vec![],
+        timestamp: confirmed_ms,
+        outcome: None,
+        alternatives: None,
+    };
+    let sig_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        signal: &sig,
+        ltf_bars: &[],
+        live_bar: None,
+        now_ms: confirmed_ms + 1_000,
+        main_db: &state.main_db,
+        candle_db: Some(&state.candle_db),
+        candle_source: Some(HistoricalCandleSource::Gate),
+    })
+    .unwrap()
+    .open_signal
+    .unwrap()
+    .id;
+
+    let app = build_router(Arc::clone(&state));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    let save_cfg = client
+        .post(format!("http://{addr}/api/propr/config"))
+        .json(&json!({ "apiKey": "pk_live_autolink123456", "testConnection": false }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(save_cfg.status(), StatusCode::OK);
+
+    // 1. Filled order with valid signalId auto-links execution and records source_divergence_bps
+    let ok_resp = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "autolink-idem-1")
+        .json(&json!({
+            "accountId": "acc-auto",
+            "symbol": "XAUUSD",
+            "orderKind": "market",
+            "side": "buy",
+            "quantity": 0.1,
+            "markPrice": 2650.0,
+            "signalId": sig_id,
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ok_resp.status(), StatusCode::OK);
+    let ok_json: Value = ok_resp.json().await.unwrap();
+    assert_eq!(ok_json["ok"], true);
+    assert_eq!(ok_json["filledPrice"], 2651.325);
+    assert_eq!(ok_json["signalLink"]["linked"], true);
+    assert_eq!(ok_json["signalLink"]["verifiedByBroker"], true);
+
+    let linked_rec = get_tracked_signal_by_id(&state.main_db, &sig_id).unwrap().unwrap();
+    assert_eq!(linked_rec.execution_source.as_deref(), Some("propr"));
+    assert_eq!(linked_rec.actual_fill_price, Some(2651.325));
+    let expected_order_id = ok_json["signalLink"]["executionVenueOrderId"].as_str().unwrap();
+    assert_eq!(
+        linked_rec.execution_venue_order_id.as_deref(),
+        Some(expected_order_id)
+    );
+    let div_bps = linked_rec.source_divergence_bps.unwrap();
+    assert!((div_bps - 5.0).abs() < 1e-6, "expected +5.0 bps divergence, got {div_bps}");
+    let events = list_signal_state_events(&state.main_db, &sig_id).unwrap();
+    assert!(events
+        .iter()
+        .any(|e| e.reason.as_deref().is_some_and(|r| r.starts_with("execution_linked_verified:propr:"))));
+
+    // 2. Retry with same Idempotency-Key WITHOUT signalId replays cleanly (hash compatibility preserved).
+    let replay_json: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "autolink-idem-1")
+        .json(&json!({
+            "accountId": "acc-auto",
+            "symbol": "XAUUSD",
+            "orderKind": "market",
+            "side": "buy",
+            "quantity": 0.1,
+            "markPrice": 2650.0
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(replay_json["ok"], true);
+    assert_eq!(replay_json["replayed"], true);
+
+    // 3. Filled order with missing signalId still returns HTTP 200 ok=true and logs link error in audit log.
+    let err_link_resp = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-auto",
+            "symbol": "XAUUSD",
+            "orderKind": "market",
+            "side": "buy",
+            "quantity": 0.1,
+            "markPrice": 2650.0,
+            "signalId": "sig_does_not_exist"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(err_link_resp.status(), StatusCode::OK);
+    let err_link_json: Value = err_link_resp.json().await.unwrap();
+    assert_eq!(err_link_json["ok"], true);
+    assert_eq!(err_link_json["signalLink"]["linked"], false);
+
+    let safety_get: Value = client
+        .get(format!("http://{addr}/api/propr/safety"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let logs = safety_get["auditLog"].as_array().unwrap();
+    assert!(
+        logs.iter().any(|l| l["railBlockedReason"]
+            .as_str()
+            .is_some_and(|r| r.contains("signal_link_error:") && r.contains("Signal not found"))),
+        "expected audit log to capture signal_link_error, got: {logs:?}"
+    );
+
+    let _ = std::fs::remove_file(&cfg_path);
+}

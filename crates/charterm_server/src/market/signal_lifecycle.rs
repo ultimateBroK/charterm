@@ -138,6 +138,8 @@ pub struct TrackedSignalView {
     pub status_label_en: String,
     pub validity_summary_vi: String,
     pub validity_summary_en: String,
+    #[serde(default)]
+    pub verified_by_broker: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -1099,6 +1101,7 @@ pub fn decorate_tracked_signal(
         status_label_en,
         validity_summary_vi,
         validity_summary_en,
+        verified_by_broker: false,
     }
 }
 
