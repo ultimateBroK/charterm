@@ -2,6 +2,7 @@ use super::backtest::run_pa_backtest;
 use super::indicators::round_dec;
 use super::types::{ExecModel, PaBacktestConfig, PaBacktestTradeOut, PaBar};
 use serde::Serialize;
+use std::collections::HashSet;
 
 pub const ALL_PA_SETUPS: [&str; 6] = [
     "trend_pullback",
@@ -478,6 +479,7 @@ pub fn run_strategy_validation(
     let htf_tf_ms = cfg.backtest.htf_tf_ms;
     let mut window_reports = Vec::with_capacity(windows.len());
     let mut all_oos_trades: Vec<PaBacktestTradeOut> = Vec::new();
+    let mut seen_oos_trades: HashSet<(usize, &'static str, &'static str)> = HashSet::new();
 
     for w in &windows {
         let train_slice = &ltf_bars[w.train_start..w.train_end];
@@ -509,7 +511,7 @@ pub fn run_strategy_validation(
         test_cfg.max_trades = 0;
         let test_res = run_pa_backtest(combined_slice, htf_combined, &test_cfg, news_ms);
 
-        let mut oos_trades: Vec<PaBacktestTradeOut> = test_res
+        let oos_trades: Vec<PaBacktestTradeOut> = test_res
             .trades
             .into_iter()
             .filter(|t| {
@@ -552,7 +554,11 @@ pub fn run_strategy_validation(
             train_expectancy_r_net: train_agg.expectancy_r_net,
         });
 
-        all_oos_trades.append(&mut oos_trades);
+        for t in oos_trades {
+            if seen_oos_trades.insert((t.entry_index, t.setup, t.direction)) {
+                all_oos_trades.push(t);
+            }
+        }
     }
 
     all_oos_trades.sort_by(|a, b| {
@@ -800,5 +806,75 @@ mod tests {
         }
         let after = run_strategy_validation(&bars, &[], &cfg, &[]);
         assert_eq!(before.windows[0], after.windows[0]);
+    }
+
+    #[test]
+    fn overlapping_test_windows_deduplicate_global_oos_trades() {
+        let mut bars = Vec::with_capacity(500);
+        let mut px = 2650.0;
+        for i in 0..500 {
+            let trend = (i as f64) * 0.08;
+            let wave = (i as f64 * 0.35).sin() * 6.0 + (i as f64 * 0.11).cos() * 4.0;
+            let next = 2650.0 + trend + wave;
+            let open = px;
+            let wick = if i % 7 == 0 { 5.5 } else { 1.8 };
+            bars.push(PaBar {
+                ts_ms: 1_788_246_000_000.0 + (i as f64) * 300_000.0,
+                open,
+                high: open.max(next) + wick,
+                low: open.min(next) - wick,
+                close: next,
+                volume: 1200.0,
+            });
+            px = next;
+        }
+
+        let mut cfg = ValidationConfig::default_for_source("gate", "XAUUSD", "m5");
+        cfg.train_bars = 200;
+        cfg.test_bars = 100;
+        cfg.step_bars = 50;
+        cfg.min_bars = 300;
+        cfg.backtest.require_killzone = false;
+
+        let report = run_strategy_validation(&bars, &[], &cfg, &[]);
+        assert_eq!(report.status, "OK");
+        assert!(report.windows.len() >= 4);
+        assert!(report.windows[0].test_end > report.windows[1].test_start);
+
+        let sum_window_trades: usize = report.windows.iter().map(|w| w.trades).sum();
+        let sum_setup_trades: usize = report.setup_metrics.iter().map(|s| s.trades).sum();
+        let sum_session_trades: usize = report.session_breakdown.iter().map(|s| s.trades).sum();
+
+        assert_eq!(sum_setup_trades, report.total_trades);
+        assert_eq!(sum_session_trades, report.total_trades);
+        assert!(
+            report.total_trades <= sum_window_trades,
+            "deduplicated total ({}) must never exceed sum of window trades ({})",
+            report.total_trades,
+            sum_window_trades
+        );
+
+        // Also assert exact dedup behavior against duplicate global trade entries.
+        let mut deduped = Vec::new();
+        let mut seen: HashSet<(usize, &'static str, &'static str)> = HashSet::new();
+        let t_a = sample_trade(1.5, 100.0, 1.0, 5); // entry_index=210, trend_pullback, buy
+        let t_a_dup = sample_trade(1.5, 100.0, 1.0, 5); // identical global entry
+        let mut t_b = sample_trade(2.0, 100.0, 1.0, 8);
+        t_b.entry_index = 260;
+        for t in [t_a, t_a_dup, t_b] {
+            if seen.insert((t.entry_index, t.setup, t.direction)) {
+                deduped.push(t);
+            }
+        }
+        assert_eq!(deduped.len(), 2);
+        // Ensure we actually had overlapping trades in the end-to-end synthetic run.
+        if sum_window_trades > 0 {
+            assert!(
+                report.total_trades < sum_window_trades,
+                "expected overlapping step=50/test=100 windows to deduplicate at least one trade (total={}, sum_windows={})",
+                report.total_trades,
+                sum_window_trades
+            );
+        }
     }
 }
