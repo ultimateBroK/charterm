@@ -127,9 +127,9 @@ curl -X POST http://localhost:3000/api/gate/telegram-report
 bun run packages:build                        # Build @auroragl/{core,smc,react,ui}
 bun run start:prod                            # Build SPA + Rust workspace and boot charterm_server
 curl -fsS http://localhost:3000/healthz       # Pure-Rust server health check
-cargo test --workspace --locked               # Rust workspace suite (7 crates: 160 passed, 1 failed*, 1 ignored)
+cargo test --workspace --locked               # Rust workspace suite (7 crates / 40 binaries: 259 pass, 0 fail, 1 ignored)
 bun run typecheck                             # tsc --noEmit (0 errors)
-bun test                                      # Full Bun suite (2,121 passed, 1 failed* across 250 files)
+bun test                                      # Full Bun suite (2,168 pass, 0 fail across 257 files)
 bun run test:unit                             # Pure domain/hook unit tests (lib/, hooks/)
 bun run test:ui                               # React SSR, AuroraChart & UI guardrail tests
 bun run test:docs                             # Docs parity, links, and <=650 KB asset checks
@@ -137,7 +137,7 @@ bun run test:all                              # Combined Bun + Cargo workspace s
 bun run test:forex                            # Forex domain integration gate (alias: test:gate)
 bun run test:bun                              # Core Bun unit tests (risk, calendar, interpret, bridge)
 ```
-*\*Measured 2026-12-19: see `GATES.md` for the two pre-existing test failures.*
+*Measured 2026-12-23: see `GATES.md` (`0 fail` across Cargo and Bun suites).*
 
 ### 2.6 Phase 6 Runtime Benchmarks (2026-12-23, `b9574d2c`)
 

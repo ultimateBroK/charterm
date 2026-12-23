@@ -1,8 +1,6 @@
 use crate::db::candle_db::{CandleBar, CandleDb, HistoricalCandleSource, QueryCandlesFilter};
 use crate::db::main_db::MainDb;
-use crate::db::signal_repo::{
-    evaluate_live_signal_in_db, list_tracked_signals, ListTrackedSignalsFilter,
-};
+use crate::db::signal_repo::{evaluate_live_signal_in_db, list_open_signals_for_eval};
 use crate::market::schedule::{normalize_timeframe, timeframe_ms, to_unix_millis};
 use crate::market::signal_lifecycle::{LiveBarLike, TrackedSignalRecord};
 use crate::state::AppState;
@@ -48,24 +46,16 @@ fn evaluate_open_signals_closed_bars_inner(
     now_ms: i64,
     mut last_eval_map: Option<&mut HashMap<String, i64>>,
 ) -> Result<SignalEvalSummary, String> {
-    let listed = list_tracked_signals(
-        main_db,
-        &ListTrackedSignalsFilter {
-            status_group: Some("open".to_string()),
-            limit: Some(1000),
-            ..Default::default()
-        },
-    )?;
+    let open_records = list_open_signals_for_eval(main_db)?;
 
     let mut summary = SignalEvalSummary::default();
     let mut open_ids: Option<HashSet<String>> =
-        last_eval_map.as_ref().map(|_| HashSet::with_capacity(listed.signals.len()));
+        last_eval_map.as_ref().map(|_| HashSet::with_capacity(open_records.len()));
     let mut groups: BTreeMap<(&'static str, String, String), (HistoricalCandleSource, Vec<TrackedSignalRecord>)> =
         BTreeMap::new();
 
-    for view in listed.signals {
+    for rec in open_records {
         summary.inspected += 1;
-        let rec = view.record;
         if let Some(ids) = open_ids.as_mut() {
             ids.insert(rec.id.clone());
         }
@@ -610,6 +600,144 @@ mod tests {
         .unwrap();
         assert_eq!(s4.inspected, 0);
         assert!(last_eval_map.is_empty());
+    }
+
+    #[test]
+    fn test_open_signals_evaluated_past_500_newer_closed_rows_and_shadow_source() {
+        let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let candle_db = CandleDb::open_in_memory().unwrap();
+        let t0 = 1_735_689_600_000_i64;
+        let tf_ms = 300_000_i64;
+
+        let propr_id = seed_open_signal(
+            &main_db,
+            &candle_db,
+            "XAUUSD",
+            "m5",
+            t0,
+            Some(HistoricalCandleSource::Propr),
+        );
+        let shadow_id = seed_open_signal(
+            &main_db,
+            &candle_db,
+            "EURUSD",
+            "m5",
+            t0,
+            Some(HistoricalCandleSource::Gate),
+        );
+        main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "UPDATE trading_signals SET source = 'shadow' WHERE id = ?1",
+                    rusqlite::params![shadow_id],
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        // Seed 520+ newer closed/expired rows (plus template) beyond the old LIMIT 500 window.
+        let template_id = seed_open_signal(
+            &main_db,
+            &candle_db,
+            "GBPUSD",
+            "m5",
+            t0 + tf_ms,
+            Some(HistoricalCandleSource::Gate),
+        );
+        main_db
+            .with_conn(|conn| {
+                let mut pragma = conn
+                    .prepare("PRAGMA table_info(trading_signals)")
+                    .map_err(|e| e.to_string())?;
+                let cols: Vec<String> = pragma
+                    .query_map([], |row| row.get::<_, String>(1))
+                    .map_err(|e| e.to_string())?
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|e| e.to_string())?;
+                drop(pragma);
+
+                let insert_cols = cols
+                    .iter()
+                    .map(|c| format!("\"{c}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let select_exprs = cols
+                    .iter()
+                    .map(|c| match c.as_str() {
+                        "id" => "?1".to_string(),
+                        "confirmed_bar_time" => "?2".to_string(),
+                        "status" => "?3".to_string(),
+                        _ => format!("\"{c}\""),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let sql = format!(
+                    "INSERT INTO trading_signals ({insert_cols}) \
+                     SELECT {select_exprs} FROM trading_signals WHERE id = ?4"
+                );
+                let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+                {
+                    let mut stmt = tx.prepare(&sql).map_err(|e| e.to_string())?;
+                    for i in 0..520_i64 {
+                        let status = if i % 2 == 0 { "TP2_HIT" } else { "EXPIRED" };
+                        stmt.execute(rusqlite::params![
+                            format!("closed_newer_{i}"),
+                            t0 + (i + 2) * tf_ms,
+                            status,
+                            template_id,
+                        ])
+                        .map_err(|e| e.to_string())?;
+                    }
+                }
+                tx.execute(
+                    "UPDATE trading_signals SET status = 'EXPIRED' WHERE id = ?1",
+                    rusqlite::params![template_id],
+                )
+                .map_err(|e| e.to_string())?;
+                tx.commit().map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        candle_db
+            .save_candles_batch_for_source(
+                "XAUUSD",
+                "m5",
+                "propr",
+                &[tp2_bar(t0 + tf_ms)],
+                t0 + tf_ms * 2,
+            )
+            .unwrap();
+        candle_db
+            .save_candles_batch_for_source(
+                "EURUSD",
+                "m5",
+                "gate",
+                &[tp2_bar(t0 + tf_ms)],
+                t0 + tf_ms * 2,
+            )
+            .unwrap();
+
+        let open_before = list_open_signals_for_eval(&main_db).unwrap();
+        assert_eq!(open_before.len(), 2);
+
+        let summary =
+            evaluate_open_signals_closed_bars(&main_db, &candle_db, t0 + tf_ms * 2).unwrap();
+        assert_eq!(summary.inspected, 2);
+        assert_eq!(summary.evaluated, 2);
+        assert_eq!(summary.skipped_missing_source, 0);
+        assert_eq!(summary.skipped_no_new_bar, 0);
+        assert_eq!(summary.errors, 0);
+
+        let propr_after = get_tracked_signal_by_id(&main_db, &propr_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(propr_after.status, "TP2_HIT");
+        let shadow_after = get_tracked_signal_by_id(&main_db, &shadow_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(shadow_after.source, "shadow");
+        assert_eq!(shadow_after.status, "TP2_HIT");
+        assert!(list_open_signals_for_eval(&main_db).unwrap().is_empty());
     }
 
     #[tokio::test]

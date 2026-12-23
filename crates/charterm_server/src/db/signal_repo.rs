@@ -1893,6 +1893,20 @@ pub fn list_tracked_signals(
     Ok(ListTrackedSignalsResult { signals, stats })
 }
 
+pub fn list_open_signals_for_eval(main_db: &MainDb) -> Result<Vec<TrackedSignalRecord>, String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT * FROM trading_signals \
+                 WHERE UPPER(status) IN ('PENDING', 'ACTIVE', 'TP1_HIT') \
+                 ORDER BY confirmed_bar_time ASC",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt.query_map([], map_row).map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
