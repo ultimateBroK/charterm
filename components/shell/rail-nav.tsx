@@ -23,14 +23,24 @@ import {
   FROSTED_GLASS_FILL,
 } from "@/components/panelui/frosted-surface";
 import { NavAnchor } from "./nav-anchor";
-import { notifyChartLayoutGlide } from "@/lib/terminal/layout-glide";
 
 export const NAV_DOCK_PINNED_KEY = "charterm:nav-dock-pinned";
 export const NAV_DOCK_PINNED_EVENT = "charterm:nav-dock-pinned-changed";
 
-const PIN_TRANSITION_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const PIN_FLIP_DURATION_MS = 280;
-const UNPIN_MORPH_DURATION_MS = 220;
+const DOCK_TRANSITION_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+const DOCK_TRANSITION_DURATION_MS = 300;
+const DOCK_PIN_GHOST_FADE_MS = 180;
+const DOCK_UNPIN_GHOST_FADE_MS = 170;
+const DOCK_HANDLE_REVEAL_MS = 220;
+const DOCK_HANDLE_REVEAL_DELAY_MS = 55;
+const PIN_TRANSLATE_FALLBACK_PX = 40;
+
+type PinPhase = "idle" | "pinning" | "unpinning";
+
+type PinAction = {
+  kind: "pin" | "unpin";
+  fromRect: DOMRect | null;
+};
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -61,17 +71,17 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
   const [focusWithin, setFocusWithin] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
-  const [isUnpinning, setIsUnpinning] = useState(false);
+  const [pinPhase, setPinPhase] = useState<PinPhase>("idle");
   const prefersReducedMotion = useReducedMotion();
   const dockZoneRef = useRef<HTMLDivElement>(null);
   const handleButtonRef = useRef<HTMLButtonElement>(null);
   const pinGlideLayerRef = useRef<HTMLDivElement>(null);
+  const pinGhostRef = useRef<HTMLDivElement>(null);
   const pinFlipAnimRef = useRef<Animation | null>(null);
+  const pinGhostAnimRef = useRef<Animation | null>(null);
   const handleRevealAnimRef = useRef<Animation | null>(null);
-  const pinActionRef = useRef<{
-    kind: "pin" | "unpin";
-    fromRect: DOMRect | null;
-  } | null>(null);
+  const pinSettleTimerRef = useRef<number | null>(null);
+  const pinActionRef = useRef<PinAction | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const submenuCloseTimerRef = useRef<number | null>(null);
   const pinnedRef = useRef(false);
@@ -81,6 +91,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
   const isRevealedRef = useRef(false);
   const suppressOpenUntilRef = useRef(0);
   const lastRouteKeyRef = useRef(`${pathname}${searchStr}`);
+  const isUnpinning = pinPhase === "unpinning";
+  const isPinning = pinPhase === "pinning";
 
   useEffect(() => {
     try {
@@ -108,23 +120,49 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
     }
   }, []);
 
+  const clearPinTransition = useCallback(() => {
+    if (typeof window !== "undefined" && pinSettleTimerRef.current !== null) {
+      window.clearTimeout(pinSettleTimerRef.current);
+      pinSettleTimerRef.current = null;
+    }
+    pinFlipAnimRef.current?.cancel();
+    pinFlipAnimRef.current = null;
+    pinGhostAnimRef.current?.cancel();
+    pinGhostAnimRef.current = null;
+    handleRevealAnimRef.current?.cancel();
+    handleRevealAnimRef.current = null;
+    if (pinGlideLayerRef.current) {
+      pinGlideLayerRef.current.style.willChange = "";
+    }
+    if (pinGhostRef.current) {
+      pinGhostRef.current.style.willChange = "";
+    }
+    if (handleButtonRef.current) {
+      handleButtonRef.current.style.willChange = "";
+    }
+  }, []);
+
   useEffect(() => {
-    if (!isUnpinning || typeof window === "undefined") return;
+    if (pinPhase === "idle" || typeof window === "undefined") return;
     const timer = window.setTimeout(() => {
-      setIsUnpinning(false);
-    }, UNPIN_MORPH_DURATION_MS);
+      pinSettleTimerRef.current = null;
+      setPinPhase("idle");
+    }, DOCK_TRANSITION_DURATION_MS + 20);
+    pinSettleTimerRef.current = timer;
     return () => {
       window.clearTimeout(timer);
+      if (pinSettleTimerRef.current === timer) {
+        pinSettleTimerRef.current = null;
+      }
     };
-  }, [isUnpinning]);
+  }, [pinPhase]);
 
   useEffect(() => {
     return () => {
       clearCloseTimer();
-      pinFlipAnimRef.current?.cancel();
-      handleRevealAnimRef.current?.cancel();
+      clearPinTransition();
     };
-  }, [clearCloseTimer]);
+  }, [clearCloseTimer, clearPinTransition]);
 
   const isRevealed =
     pinned || hovered || focusWithin || manualOpen || openSubmenu !== null;
@@ -156,7 +194,6 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
   const handlePointerEnter = useCallback(() => {
     if (Date.now() < suppressOpenUntilRef.current) return;
     clearCloseTimer();
-    setIsUnpinning(false);
     setHovered(true);
   }, [clearCloseTimer]);
 
@@ -264,8 +301,12 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
   const togglePinned = useCallback(() => {
     const next = !pinnedRef.current;
     clearCloseTimer();
+    clearPinTransition();
     const fromRect = pinGlideLayerRef.current?.getBoundingClientRect() ?? null;
-    pinActionRef.current = { kind: next ? "pin" : "unpin", fromRect };
+    const shouldAnimate = !prefersReducedMotion && embedded && typeof window !== "undefined";
+    pinActionRef.current = shouldAnimate
+      ? { kind: next ? "pin" : "unpin", fromRect }
+      : null;
     setOpenSubmenu(null);
     setPinned(next);
     try {
@@ -274,111 +315,178 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
       /* ignore */
     }
     if (typeof window !== "undefined") {
-      if (!prefersReducedMotion && embedded) {
-        notifyChartLayoutGlide({
-          axis: "y",
-          deltaPx: next ? -12 : 12,
-          durationMs: 300,
-          mode: "live-resize",
-        });
-      }
       window.dispatchEvent(
         new CustomEvent(NAV_DOCK_PINNED_EVENT, { detail: next }),
       );
     }
     if (!next) {
-      suppressOpenUntilRef.current = Date.now() + 360;
+      // Collapse back into the compact 5-dot Workspace Compass handle and briefly
+      // suppress pointer hover so the cursor on the unpin button does not immediately re-open it.
+      suppressOpenUntilRef.current = Date.now() + 420;
       setManualOpen(false);
       setHovered(false);
       setFocusWithin(false);
       blurDockFocus();
-      if (!prefersReducedMotion && embedded && typeof window !== "undefined") {
-        setIsUnpinning(true);
-      } else {
-        setIsUnpinning(false);
-      }
+      setPinPhase(shouldAnimate ? "unpinning" : "idle");
     } else {
       suppressOpenUntilRef.current = 0;
-      setIsUnpinning(false);
+      setManualOpen(false);
+      setPinPhase(shouldAnimate ? "pinning" : "idle");
     }
-  }, [blurDockFocus, clearCloseTimer, embedded, prefersReducedMotion]);
+  }, [blurDockFocus, clearCloseTimer, clearPinTransition, embedded, prefersReducedMotion]);
 
   const ActiveIcon = activeHubMeta.hub.icon;
   const isInlinePinned = embedded && pinned;
-  const isDockedVisual = isInlinePinned || isUnpinning;
+  const isDockedVisual = isInlinePinned;
 
   useIsomorphicLayoutEffect(() => {
     const pending = pinActionRef.current;
     if (!pending) return;
     pinActionRef.current = null;
 
-    if (prefersReducedMotion) {
-      pinFlipAnimRef.current?.cancel();
-      pinFlipAnimRef.current = null;
-      handleRevealAnimRef.current?.cancel();
-      handleRevealAnimRef.current = null;
+    if (prefersReducedMotion || !embedded) {
+      clearPinTransition();
       return;
     }
 
     const layerEl = pinGlideLayerRef.current;
+    const ghostEl = pinGhostRef.current;
+    const handleEl = handleButtonRef.current;
+
     if (pending.kind === "pin") {
-      pinFlipAnimRef.current?.cancel();
-      pinFlipAnimRef.current = null;
-      if (layerEl && pending.fromRect && typeof layerEl.animate === "function") {
+      if (layerEl && typeof layerEl.animate === "function") {
         const toRect = layerEl.getBoundingClientRect();
-        const dx =
-          pending.fromRect.left +
-          pending.fromRect.width / 2 -
-          (toRect.left + toRect.width / 2);
-        const dy =
-          pending.fromRect.top +
-          pending.fromRect.height / 2 -
-          (toRect.top + toRect.height / 2);
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-          const fromScale =
-            pending.fromRect.height > 0 && toRect.height > 0
-              ? Math.min(Math.max(pending.fromRect.height / toRect.height, 1.06), 1.38)
-              : 1.18;
-          layerEl.style.willChange = "transform";
-          pinFlipAnimRef.current = layerEl.animate(
+        const rawDy = pending.fromRect
+          ? pending.fromRect.top +
+            pending.fromRect.height / 2 -
+            (toRect.top + toRect.height / 2)
+          : -PIN_TRANSLATE_FALLBACK_PX;
+        const dy = Math.abs(rawDy) > 1 ? rawDy : -PIN_TRANSLATE_FALLBACK_PX;
+
+        layerEl.style.willChange = "transform, opacity";
+        pinFlipAnimRef.current = layerEl.animate(
+          [
+            {
+              opacity: 0,
+              transform: `translate3d(0px, ${dy.toFixed(2)}px, 0) scale(0.92)`,
+            },
+            {
+              opacity: 0.78,
+              offset: 0.3,
+            },
+            {
+              opacity: 1,
+              offset: 0.6,
+            },
+            {
+              opacity: 1,
+              transform: "translate3d(0px, 0px, 0) scale(1)",
+            },
+          ],
+          {
+            duration: DOCK_TRANSITION_DURATION_MS,
+            easing: DOCK_TRANSITION_EASE,
+          },
+        );
+        pinFlipAnimRef.current.onfinish = () => {
+          pinFlipAnimRef.current = null;
+          layerEl.style.willChange = "";
+        };
+        pinFlipAnimRef.current.oncancel = () => {
+          layerEl.style.willChange = "";
+        };
+
+        if (ghostEl && typeof ghostEl.animate === "function") {
+          const ghostEndY = Math.min(Math.max(-dy * 0.65, 16), 34);
+          ghostEl.style.willChange = "transform, opacity";
+          pinGhostAnimRef.current = ghostEl.animate(
             [
-              {
-                opacity: 0.92,
-                transform: `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${fromScale.toFixed(3)})`,
-              },
-              {
-                opacity: 1,
-                transform: "translate3d(0px, 1px, 0) scale(0.99)",
-                offset: 0.78,
-              },
               {
                 opacity: 1,
                 transform: "translate3d(0px, 0px, 0) scale(1)",
               },
+              {
+                opacity: 0,
+                transform: `translate3d(0px, ${ghostEndY.toFixed(2)}px, 0) scale(0.88)`,
+              },
             ],
             {
-              duration: PIN_FLIP_DURATION_MS,
-              easing: PIN_TRANSITION_EASING,
+              duration: DOCK_PIN_GHOST_FADE_MS,
+              easing: DOCK_TRANSITION_EASE,
+              fill: "forwards",
             },
           );
-          pinFlipAnimRef.current.onfinish = () => {
-            pinFlipAnimRef.current = null;
-            layerEl.style.willChange = "";
+          pinGhostAnimRef.current.onfinish = () => {
+            pinGhostAnimRef.current = null;
+            ghostEl.style.willChange = "";
           };
-          pinFlipAnimRef.current.oncancel = () => {
-            layerEl.style.willChange = "";
+          pinGhostAnimRef.current.oncancel = () => {
+            ghostEl.style.willChange = "";
           };
         }
       }
       return;
     }
 
-    pinFlipAnimRef.current?.cancel();
-    pinFlipAnimRef.current = null;
-    if (layerEl) layerEl.style.willChange = "";
-    handleRevealAnimRef.current?.cancel();
-    handleRevealAnimRef.current = null;
-  }, [pinned, prefersReducedMotion]);
+    // Unpin: smoothly condense the outgoing inline pill into the centered 5-dot handle
+    // inside StatusBar with zero floating dock flash and zero vertical counter-motion.
+    if (ghostEl && typeof ghostEl.animate === "function") {
+      ghostEl.style.willChange = "transform, opacity";
+      pinGhostAnimRef.current = ghostEl.animate(
+        [
+          {
+            opacity: 1,
+            transform: "translate3d(0px, 0px, 0) scale(1)",
+          },
+          {
+            opacity: 0,
+            transform: "translate3d(0px, 0px, 0) scale(0.76)",
+          },
+        ],
+        {
+          duration: DOCK_UNPIN_GHOST_FADE_MS,
+          easing: DOCK_TRANSITION_EASE,
+          fill: "forwards",
+        },
+      );
+      pinGhostAnimRef.current.onfinish = () => {
+        pinGhostAnimRef.current = null;
+        ghostEl.style.willChange = "";
+      };
+      pinGhostAnimRef.current.oncancel = () => {
+        ghostEl.style.willChange = "";
+      };
+    }
+
+    if (handleEl && typeof handleEl.animate === "function") {
+      handleEl.style.willChange = "transform, opacity";
+      handleRevealAnimRef.current = handleEl.animate(
+        [
+          {
+            opacity: 0,
+            transform: "translate3d(0px, 0px, 0) scale(0.82)",
+          },
+          {
+            opacity: 0.96,
+            transform: "translate3d(0px, 0px, 0) scale(1)",
+          },
+        ],
+        {
+          duration: DOCK_HANDLE_REVEAL_MS,
+          delay: DOCK_HANDLE_REVEAL_DELAY_MS,
+          easing: DOCK_TRANSITION_EASE,
+          fill: "backwards",
+        },
+      );
+      handleRevealAnimRef.current.onfinish = () => {
+        handleRevealAnimRef.current = null;
+        handleEl.style.willChange = "";
+      };
+      handleRevealAnimRef.current.oncancel = () => {
+        handleEl.style.willChange = "";
+      };
+    }
+  }, [clearPinTransition, embedded, pinPhase, pinned, prefersReducedMotion]);
 
   return (
     <div
@@ -410,7 +518,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
           onClick={() => {
             suppressOpenUntilRef.current = 0;
             clearCloseTimer();
-            setIsUnpinning(false);
+            clearPinTransition();
+            setPinPhase("idle");
             setManualOpen(true);
           }}
           animate={
@@ -420,23 +529,17 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                   y: embedded ? 4 : 8,
                   scale: 0.92,
                 }
-              : isUnpinning
-                ? {
-                    opacity: 0.96,
-                    y: 0,
-                    scale: 1,
-                  }
-                : {
-                    opacity: 0.96,
-                    y: 0,
-                    scale: 1,
-                  }
+              : {
+                  opacity: 0.96,
+                  y: 0,
+                  scale: 1,
+                }
           }
           transition={
             prefersReducedMotion
               ? { duration: 0 }
               : isUnpinning
-                ? { duration: 0.18, delay: 0.05, ease: [0.22, 1, 0.36, 1] }
+                ? { duration: 0 }
                 : { type: "spring", stiffness: 480, damping: 32, mass: 0.7 }
           }
           className={cn(
@@ -487,57 +590,133 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
         </motion.button>
       )}
 
+      {/* Outgoing crossfade ghost during pin/unpin glide (zero scale-ballooning) */}
+      {embedded && pinPhase !== "idle" && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none z-30 flex justify-center",
+            isPinning
+              ? "absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2"
+              : "absolute inset-0 flex items-center justify-center origin-center",
+          )}
+        >
+          <div
+            ref={pinGhostRef}
+            className={cn(
+              "flex items-center select-none whitespace-nowrap",
+              isPinning
+                ? cn(
+                    "h-[52px] gap-1 rounded-[24px] p-1.5",
+                    FROSTED_DOCK_SURFACE,
+                    "bg-card/72 dark:bg-[rgb(4_4_4/0.80)] backdrop-blur-lg backdrop-saturate-150 ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_8px_24px_-6px_rgb(15_23_42/0.14),0_2px_6px_-1px_rgb(15_23_42/0.07)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_14px_36px_-10px_rgb(0_0_0/0.86)]",
+                  )
+                : "h-[30px] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]",
+            )}
+          >
+            <div className="flex items-center gap-0.5">
+              {SHELL_HUBS.map((hub) => {
+                const Icon = hub.icon;
+                const label = isVi ? hub.labelVi : hub.labelEn;
+                const isHubMatch =
+                  hub.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(hub.href);
+                return (
+                  <span
+                    key={hub.key}
+                    className={cn(
+                      "inline-flex items-center justify-center",
+                      isPinning
+                        ? cn(
+                            "h-[40px] min-w-[44px] rounded-[16px] px-3 [&_svg]:size-[18px]",
+                            isHubMatch
+                              ? "bg-primary/14 text-primary ring-1 ring-primary/35"
+                              : "text-muted-foreground",
+                          )
+                        : cn(
+                            "h-[26px] rounded-full px-2.5 gap-1.5 text-[11.5px] leading-none tracking-[-0.01em] [&_svg]:size-3.5",
+                            isHubMatch
+                              ? "bg-card dark:bg-white/[0.11] text-foreground font-semibold ring-1 ring-border/80 dark:ring-white/[0.14] [&_svg]:text-primary"
+                              : "px-2 lg:px-2.5 text-muted-foreground",
+                          ),
+                    )}
+                  >
+                    <Icon aria-hidden="true" />
+                    {isUnpinning && (
+                      <span className={cn(!isHubMatch && "hidden lg:inline")}>
+                        {label}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+            <span
+              className={cn(
+                "ml-0.5 border-l flex items-center pl-1",
+                isPinning ? "border-border-subtle" : "border-border/70",
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-flex items-center justify-center text-muted-foreground",
+                  isPinning
+                    ? "size-8 rounded-[14px]"
+                    : "size-[26px] rounded-full opacity-80",
+                )}
+              >
+                {isPinning ? (
+                  <PinOffIcon className="size-3.5 opacity-75" aria-hidden="true" />
+                ) : (
+                  <PinIcon className="size-3" aria-hidden="true" />
+                )}
+              </span>
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Auto-Hide Floating Dock Bar or Inline Bottom-Bar Pinned Dock */}
       <motion.div
         initial={false}
         inert={!isRevealed}
-        data-pin-transition={isUnpinning ? "unpinning" : isInlinePinned ? "pinned" : "floating"}
+        data-pin-transition={isUnpinning ? "unpinning" : isPinning ? "pinning" : isInlinePinned ? "pinned" : "floating"}
         animate={
-          isUnpinning
+          isRevealed
             ? {
-                opacity: 0,
+                opacity: 1,
                 y: 0,
-                scale: 0.74,
+                scale: 1,
               }
-            : isRevealed
-              ? {
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                }
-              : {
-                  opacity: 0,
-                  y: embedded ? 6 : 8,
-                  scale: 1,
-                }
+            : {
+                opacity: 0,
+                y: embedded ? 6 : 8,
+                scale: 1,
+              }
         }
         transition={
-          prefersReducedMotion
+          prefersReducedMotion || pinPhase !== "idle"
             ? { duration: 0 }
-            : isUnpinning
-              ? { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
-              : isRevealed
-                ? {
-                    opacity: { duration: 0 },
-                    y: { type: "spring", visualDuration: 0.2, bounce: 0.06 },
-                  }
-                : {
-                    opacity: { duration: 0.14, ease: "easeOut" },
-                    y: { type: "spring", visualDuration: 0.2, bounce: 0 },
-                  }
+            : isRevealed
+              ? {
+                  opacity: { duration: 0 },
+                  y: { type: "spring", visualDuration: 0.2, bounce: 0.06 },
+                }
+              : {
+                  opacity: { duration: 0.14, ease: "easeOut" },
+                  y: { type: "spring", visualDuration: 0.2, bounce: 0 },
+                }
         }
           className={cn(
             isInlinePinned
-              ? "relative flex items-center justify-center"
-              : isUnpinning
-                ? "absolute inset-0 flex items-center justify-center origin-center"
-                : "absolute flex justify-center origin-bottom",
+              ? "relative z-40 flex items-center justify-center"
+              : "absolute z-40 flex justify-center origin-bottom",
             !isInlinePinned &&
-              !isUnpinning &&
               (embedded
                 ? "bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 before:content-[''] before:absolute before:-bottom-3 before:inset-x-0 before:h-3"
                 : "bottom-1.5"),
-            isRevealed && !isUnpinning ? "pointer-events-auto" : "pointer-events-none",
+            isRevealed ? "pointer-events-auto" : "pointer-events-none",
           )}
         >
           <div ref={pinGlideLayerRef}>
@@ -626,6 +805,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
                       "data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:after:hidden",
                       "dark:[&_[data-slot=navigation-menu-label]]:bg-[rgb(6_6_6/0.88)] dark:[&_[data-slot=navigation-menu-label]]:text-foreground dark:[&_[data-slot=navigation-menu-label]]:backdrop-blur-lg dark:[&_[data-slot=navigation-menu-label]]:backdrop-saturate-150 dark:[&_[data-slot=navigation-menu-label]]:ring-1 dark:[&_[data-slot=navigation-menu-label]]:ring-white/[0.12] dark:[&_[data-slot=navigation-menu-label]]:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_8px_24px_-6px_rgb(0_0_0/0.82)]",
+                      pinPhase !== "idle" &&
+                        "[&_[data-slot=navigation-menu-label]]:transition-none! [&_[data-slot=navigation-menu-label]]:opacity-0! [&_[data-slot=navigation-menu-label]]:invisible!",
                     );
 
                 const itemText = isDockedVisual ? label : `${label} · ${shortcutHint}`;

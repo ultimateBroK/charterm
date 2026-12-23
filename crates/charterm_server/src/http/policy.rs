@@ -98,13 +98,11 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
         // Webhook endpoint (secret-authenticated, concurrency-capped)
         "/api/mt5/webhook" => RouteTier::Webhook,
 
-        // Expensive compute endpoints (AI, TTS, backtest, live PA signal, quant scan, interpret)
+        // Expensive compute endpoints (AI, TTS, quant scan, interpret)
         "/api/chat"
         | "/api/audio/tts"
         | "/api/desk/interpret"
-        | "/api/desk/smc-quant"
-        | "/api/desk/price-action-signal"
-        | "/api/desk/price-action-backtest" => RouteTier::ExpensiveCompute,
+        | "/api/desk/smc-quant" => RouteTier::ExpensiveCompute,
 
         // Market data & public-on-LAN-flag read endpoints
         "/api/desk/series"
@@ -396,14 +394,6 @@ mod tests {
             classify_route(&Method::POST, "/api/desk/smc-quant"),
             RouteTier::ExpensiveCompute
         );
-        assert_eq!(
-            classify_route(&Method::GET, "/api/desk/price-action-signal"),
-            RouteTier::ExpensiveCompute
-        );
-        assert_eq!(
-            classify_route(&Method::POST, "/api/desk/price-action-backtest"),
-            RouteTier::ExpensiveCompute
-        );
 
         assert_eq!(
             classify_route(&Method::GET, "/api/mt5/account"),
@@ -498,8 +488,6 @@ mod tests {
             (Method::POST, "/api/audio/tts"),
             (Method::POST, "/api/desk/interpret"),
             (Method::POST, "/api/desk/smc-quant"),
-            (Method::GET, "/api/desk/price-action-signal"),
-            (Method::POST, "/api/desk/price-action-backtest"),
             (Method::GET, "/api/mt5/account"),
             (Method::GET, "/api/mt5/trade-chart"),
             (Method::GET, "/api/gate/history"),
@@ -557,7 +545,7 @@ mod tests {
         let base = spawn_router(build_router(state)).await;
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
         let resp = client
-            .get(format!("{base}/api/desk/price-action-signal"))
+            .get(format!("{base}/api/desk/smc-quant"))
             .header(header::HOST, "localhost:3000")
             .send()
             .await

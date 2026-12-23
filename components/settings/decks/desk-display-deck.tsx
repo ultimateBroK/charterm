@@ -22,6 +22,14 @@ import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
 import { Label } from "@/components/panelui/label";
+import { Switch } from "@/components/panelui/switch";
+import {
+  formatBrokerDelta,
+  formatFeedAge,
+  formatFeedBasisLabel,
+  formatShortFeedLabel,
+  useDataQualitySnapshot,
+} from "@/lib/desk/data-quality-store";
 import { DualClock } from "@/components/desk/dual-clock";
 import { InstallAppSection } from "@/components/install-prompt";
 import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
@@ -86,6 +94,7 @@ export function DeskDisplayDeck({
   const [mounted, setMounted] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [savingSource, setSavingSource] = useState(false);
+  const dataQuality = useDataQualitySnapshot();
   const [proprConfigOpen, setProprConfigOpen] = useState(false);
   const [discovered, setDiscovered] = useState<DiscoveredAccountsState>({
     loading: true,
@@ -300,6 +309,129 @@ export function DeskDisplayDeck({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* Live Feed Status & Diagnostics (moved off StatusBar & chart canvas) */}
+        <div className={cn("rounded-xl p-2.5 sm:p-3 space-y-2.5", FROSTED_PANEL_SUBCARD)}>
+          {dataQuality ? (() => {
+            const isFeedLive = dataQuality.status === "LIVE";
+            const isFeedWarn =
+              dataQuality.status === "DELAYED" || dataQuality.status === "FALLBACK";
+            const isFeedBad =
+              dataQuality.status === "STALE" || dataQuality.status === "DISCONNECTED";
+            const deltaText = formatBrokerDelta(
+              dataQuality.chartPrice,
+              dataQuality.brokerPrice,
+              dataQuality.decimals,
+            );
+            const ageText = formatFeedAge(dataQuality.ageMs);
+            const basisText = formatFeedBasisLabel(dataQuality.ageBasis);
+            const shortSource = formatShortFeedLabel(dataQuality.feedSource);
+            const isComplete = dataQuality.barCount >= dataQuality.expectedMinBars;
+            return (
+              <div className="space-y-2.5">
+                <div
+                  data-slot="settings-data-quality-status"
+                  data-symbol={dataQuality.symbol}
+                  data-status={dataQuality.status}
+                  className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/50"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Badge
+                      variant={
+                        isFeedLive
+                          ? "success"
+                          : isFeedWarn
+                            ? "warning"
+                            : isFeedBad
+                              ? "destructive"
+                              : "default"
+                      }
+                      size="sm"
+                      dot
+                      className="font-mono text-[10px] font-semibold tracking-wide shrink-0"
+                    >
+                      {dataQuality.status}
+                    </Badge>
+                    <span className="font-mono text-[11px] font-medium text-foreground truncate">
+                      {shortSource} · {dataQuality.symbol}
+                    </span>
+                  </div>
+                  <span className="font-mono tabular-nums text-[11px] text-muted-foreground shrink-0">
+                    {dataQuality.ageMs !== null ? ageText : "—"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 @md:grid-cols-4 gap-2 text-[11px] font-mono tabular-nums">
+                <div>
+                  <div className="font-sans text-[10px] text-muted-foreground">
+                    {isVi ? "Chênh broker (Δ)" : "Broker Δ (vs MT5)"}
+                  </div>
+                  <div className="font-semibold text-foreground">
+                    {deltaText ?? "—"}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-sans text-[10px] text-muted-foreground">
+                    {isVi ? "Độ trễ tick" : "Tick age"}
+                  </div>
+                  <div className="text-foreground">
+                    {ageText}{" "}
+                    <span className="font-sans text-[10px] text-muted-foreground">
+                      ({basisText})
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <div className="font-sans text-[10px] text-muted-foreground">
+                    {isVi ? "Trễ UI" : "UI lag"}
+                  </div>
+                  <div className="text-foreground">
+                    {dataQuality.uiRxLagMs !== null && Number.isFinite(dataQuality.uiRxLagMs)
+                      ? `${Math.max(0, Math.round(dataQuality.uiRxLagMs))}ms`
+                      : "—"}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-sans text-[10px] text-muted-foreground">
+                    {isVi ? "Lịch sử nến" : "Candles"}
+                  </div>
+                  <div className={isComplete ? "text-foreground" : "text-warn"}>
+                    {isComplete ? (isVi ? "Đủ" : "Complete") : isVi ? "Thiếu" : "Partial"}{" "}
+                    {dataQuality.barCount}
+                  </div>
+                </div>
+                </div>
+              </div>
+            );
+          })() : (
+            <p className="text-[11px] text-muted-foreground">
+              {isVi
+                ? "Mở trang Terminal để xem độ chênh giá (Δ) và độ trễ feed trực tiếp."
+                : "Open Terminal to inspect live broker price delta (Δ) and feed latency."}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
+            <div className="min-w-0">
+              <Label htmlFor="toggle-chart-dq-hud" className="text-[11px] font-medium text-foreground">
+                {isVi
+                  ? "Hiện thanh chất lượng dữ liệu trên chart"
+                  : "Show Data Quality HUD on chart"}
+              </Label>
+              <p className="text-[10px] text-muted-foreground">
+                {isVi
+                  ? "Mặc định ẩn khi LIVE; cảnh báo vẫn tự hiện khi đứt feed hoặc thiếu nến."
+                  : "Hidden by default when LIVE; abnormal states still show automatically."}
+              </p>
+            </div>
+            <Switch
+              id="toggle-chart-dq-hud"
+              size="sm"
+              checked={Boolean(settings.showDataQualityHud)}
+              onCheckedChange={(checked) =>
+                onChange({ ...settings, showDataQualityHud: Boolean(checked) })
+              }
+            />
           </div>
         </div>
       </section>

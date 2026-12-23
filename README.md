@@ -10,7 +10,7 @@
   <a href="./docs/README.md"><b>Docs Portal</b></a> ·
   <a href="./docs/1-user-guide/overview.md"><b>User Guide</b></a> ·
   <a href="./docs/2-architecture/system-spec.md"><b>Architecture</b></a> ·
-  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 50 APIs</b></a> ·
+  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 48 APIs</b></a> ·
   <a href="./docs/3-operations/branding-packaging.md"><b>Brand &amp; Packaging</b></a> ·
   <a href="./DESIGN.md"><b>Design System</b></a>
 </p>
@@ -22,7 +22,7 @@
   <code>7 Rust Crates</code> ·
   <code>67 PanelUI Primitives</code> ·
   <code>Dual SQLite WAL</code> ·
-  <code>2,172 Bun + 278 Rust + 10 E2E Tests</code>
+  <code>2,170 Bun + 278 Rust + 8 E2E Tests</code>
 </p>
 
 <br />
@@ -40,7 +40,7 @@
 ## Why Charterm?
 
 - **Extracted `@auroragl/*` WebGL2 Chart (`@auroragl/core`, `smc`, `react`, `ui`)** — GPU-instanced SDF rendering, **13 series styles** (incl. `heikin_ashi`), `Float64Array` timestamps (no 32-bit float jitter), floating pill dock with **19 drawing tools** (6 groups, OHLC magnet snap, marquee multi-select & batch quickbar), **Trend Signals Pro** (`trend_signals`), `Alt+V` quick hide-all, and no-lookahead **Vela Bar Replay** (`0.5x`–`5x`).
-- **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **50 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
+- **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **48 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
 - **Pure Price Action Discipline (Gate 6)** — Lagging-indicator clutter is banned on price charts by automated gates. Execute across **7 indicator presets** (`8` curated active keys across `13` `IndicatorKey` entries incl. `trend_signals`), **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
 - **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **67 PanelUI entries** (`@base-ui/react` + `tailwind-variants`), frosted AMOLED obsidian & sharpened light-mode tokens ([`DESIGN.md`](./DESIGN.md)), global `textScale` (`compact | standard | large`), 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**7 Trading sound packs**), and pure-Rust **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts` via `charterm_tts`).
 - **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or Google AI Studio (`gemini-4-hydrogen`) orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
@@ -56,7 +56,6 @@
 | Route | Hub | Built For |
 | :--- | :--- | :--- |
 | `/` | **Trading Terminal** | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, borderless scale insets, corner scale menu), **7 indicator presets** (`8` active keys incl. `trend_signals`, `Alt+V` hide-all), floating pill dock (**19 drawing tools** + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth glide), vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
-| `/playbook` | **Playbook** | Read-only, source-specific price action, chart levels, 200-bar simulation and signal history. Broker win rate requires a verified close. |
 | `/macro` | **Macro & Intelligence** | PanelUI-standardized hub on **local `UTC+7`**: live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, Economic Calendar (**Biquote** default, `fxempire` fallback, `?tab=calendar`), responsive mobile briefing sheet, and Pearson Log-Returns Correlation observatory (`?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | Compact 2×2 sticky mobile `AccountSpine`, MT5 Live + Propr.xyz Live/Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`, auto-save settings) + 2×2 `PulseBand` + 20W `HeatmapChart` / `DayGrid` calendar + symmetric signed radar (`/portfolio`), **Gate.io Finance** (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and modularized **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + mobile card ledger + unclipped M30 inspection). |
 | `/chat` | **AI Copilot** | Solo or Swarm committee modes (`@assistant-ui/react`, AI SDK v7), DeepSeek / Google AI Studio, 12 unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and persistent `trade_memory`. |
@@ -108,14 +107,14 @@ Switch instantaneously between **AMOLED Obsidian** (`#000000` frosted canvas wit
 
 ```mermaid
 flowchart LR
-    subgraph Client["Browser · 6 Hubs · PanelUI (67 Entries) · @auroragl/*"]
+    subgraph Client["Browser · 5 Hubs · PanelUI (67 Entries) · @auroragl/*"]
         T["/ Terminal<br/>@auroragl WebGL2 · 13 Styles · 19 Tools · Replay"]
-        M["/playbook · /macro (UTC+7) · /portfolio · /blog"]
+        M["/macro (UTC+7) · /portfolio · /blog"]
         C["/chat AI Copilot<br/>Solo & Swarm"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 50 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
-        API["50 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (20) · MT5 (9) · TG (6) · Gate (4) · Propr (6)"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 48 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
+        API["48 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (18) · MT5 (9) · TG (6) · Gate (4) · Propr (6)"]
         WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / Google AI Studio"]
         AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
     end
@@ -152,7 +151,7 @@ flowchart LR
 | Subsystem | Before (Bun / Node / Python Workers) | After (Pure-Rust `charterm_server` Workspace) |
 | :--- | :--- | :--- |
 | **Production Runtime** | `Bun.serve` + `dist/server/index.js` SSR bundle (retired) | `./target/release/charterm_server` (Axum `0.8` + Tokio, static `dist/client` SPA, `/healthz`) |
-| **API Layer** | `src/routes/api.$.ts` lazy TS modules (`app/api/*`) | All **50 `/api/*` endpoints** compiled natively in `crates/charterm_server` (`bun run dev` proxies `/api` to Rust `:3001`) |
+| **API Layer** | `src/routes/api.$.ts` lazy TS modules (`app/api/*`) | All **48 `/api/*` endpoints** compiled natively in `crates/charterm_server` (`bun run dev` proxies `/api` to Rust `:3001`) |
 | **SQLite Persistence** | `node:sqlite` + Drizzle ORM (`lib/db/sqlite.ts`) | `rusqlite` bundled WAL + 300s periodic WAL checkpoint (`MainDb` / `CandleDb`), migrating via `drizzle/*.sql` |
 | **SMC & ORB Engine** | TS in-memory (`~1 ms`) or Bun FFI `dlopen` (`<0.2 ms`) | `crates/charterm_core` linked directly (`rlib`) in `charterm_server` + `cdylib` (`1.3M`) for Bun FFI |
 | **Telegram PNG Charts** | `grammy` + Node `sharp` SVG→PNG | Pure-Rust SVG/PNG chart rasterizer (`charterm_server/src/charts/`) + `reqwest` |
@@ -225,7 +224,7 @@ bun run test:unit                      # Pure domain/hook unit tests (lib/, hook
 bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests
 bun run test:docs                      # Automated docs parity, link & asset checks
 cargo test --workspace --locked        # Rust workspace suite (278 passed, 0 failed, 1 ignored across 38 test binaries)
-bun test                               # Bun suite (2,172 passed, 1 skipped, 0 failed across 259 files)
+bun test                               # Bun suite (2,170 tests across 258 files; 2,168 pass, 2 pre-existing WIP fail)
 bun run test:forex                     # Forex domain integration gate (alias: test:gate)
 bun run test:bun                       # Core Bun unit tests (risk, calendar, interpret, bridge)
 bun run db:clean                       # Reset SQLite & default watchlist
@@ -235,7 +234,7 @@ bun run package:dist                   # Production dist + dist-meta/product.jso
 bun run scripts/train-gate.ts          # Train optional logistic signal gate
 ./target/release/charterm_news         # Scrape 20 forex news sources (pure Rust)
 ```
-*Linux verification on 2026-12-23 passed 2,172 Bun tests, 278 Rust tests and 10 Playwright tests. The local Julia model test and the live Propr trial were skipped. See `GATES.md`.*
+*Linux verification on 2026-12-24: 278 Rust tests (0 fail, 1 ignored live Propr trial), 8 Playwright E2E tests (0 fail), and 2,168/2,170 Bun tests passed (2 fail from unrelated local WIP in `lib/lab-settings.ts` and `components/shell/status-bar.tsx`). See `GATES.md`.*
 
 </details>
 
@@ -281,7 +280,7 @@ Start with the track that matches what you need right now — or browse the full
 | **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | Core hubs, 7 presets, Vela Replay, drawings, 7 Trading sound packs & Rust neural TTS |
 | **MT5, Propr, Gate & TG** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, Propr.xyz, 6 Telegram APIs |
 | **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 12 unified tools, ICT/SMC glossary |
-| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 67 PanelUI entries, 50 REST APIs, Dual SQLite schema |
+| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 67 PanelUI entries, 48 REST APIs, Dual SQLite schema |
 | **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Platform Setup](./docs/3-operations/platform-setup.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, Linux/macOS/Windows setup & DLL/dylib overrides, 6 brand presets, Docker/PWA, docs refresh |
 
 > [!CAUTION]

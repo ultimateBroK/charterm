@@ -19,10 +19,10 @@ use crate::propr::safety::{
 };
 use crate::propr::symbol_map::resolve_propr_asset;
 use crate::propr::{
-    fetch_propr_asset_trading_meta, fetch_propr_live_mark, fetch_propr_snapshot,
-    get_propr_config_status, load_propr_credentials, propr_request, resolve_propr_environment,
-    resolve_propr_urls, save_propr_credentials, unconfigured_propr_snapshot, ProprApiError,
-    ProprCredentials,
+    fetch_propr_asset_trading_meta, fetch_propr_live_mark, fetch_propr_live_spread_bps,
+    fetch_propr_snapshot, get_propr_config_status, load_propr_credentials, propr_request,
+    resolve_propr_environment, resolve_propr_urls, save_propr_credentials,
+    unconfigured_propr_snapshot, ProprApiError, ProprCredentials,
 };
 use crate::state::AppState;
 use axum::body::Bytes;
@@ -620,7 +620,7 @@ pub async fn post_propr_orders(
     let freshness = state.feed_hub.get_feed_freshness(&body.symbol, now_ms);
     let preset = resolve_propr_asset(&body.symbol);
     let quote_keys = [preset.asset.as_str(), preset.base.as_str(), body.symbol.as_str()];
-    let reference_price = state
+    let mut reference_price = state
         .propr_ws
         .get_fresh_mark(&quote_keys, now_ms, safety_cfg.max_quote_age_ms)
         .or_else(|| {
@@ -630,10 +630,19 @@ pub async fn post_propr_orders(
                 .map(|(_, c)| c)
                 .filter(|p| p.is_finite() && *p > 0.0)
         });
-    let spread_bps =
-        state
-            .propr_ws
-            .get_fresh_spread_bps(&quote_keys, now_ms, safety_cfg.max_quote_age_ms);
+    let mut spread_bps = state
+        .propr_ws
+        .get_fresh_spread_bps(&quote_keys, now_ms, safety_cfg.max_quote_age_ms);
+    if spread_bps.is_none() && !reduce_only && !close_position {
+        if let Some((live_bps, live_mid)) =
+            fetch_propr_live_spread_bps(&state, &body.symbol, safety_cfg.max_quote_age_ms).await
+        {
+            spread_bps = Some(live_bps);
+            if reference_price.is_none() {
+                reference_price = Some(live_mid);
+            }
+        }
+    }
     let account_risk = resolve_account_risk_for_order(&state, &body.account_id);
     let stop_loss_price = order_stop_price(
         body.quantity,
@@ -646,7 +655,14 @@ pub async fn post_propr_orders(
         requested_price.or(reference_price),
         stop_loss_price,
         account_risk.equity,
-    );
+    )
+    .or_else(|| {
+        // Allow manual market orders submitted without an attached SL leg once account
+        // equity is loaded; open_risk_pct, daily_loss_used_pct, spread, and quote freshness
+        // checks still apply.
+        (body.order_kind == "market" && stop_loss_price.is_none() && account_risk.equity.is_some())
+            .then_some(0.0)
+    });
     let verdict = evaluate_pre_trade_safety(
         &safety_cfg,
         &SafetyCheckInput {

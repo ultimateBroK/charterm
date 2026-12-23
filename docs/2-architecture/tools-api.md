@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 12 Unified AI Tools & 50 REST APIs
+# Architecture: 12 Unified AI Tools & 48 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **50 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **48 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -62,9 +62,9 @@ sequenceDiagram
 
 ---
 
-## 3. All 50 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 48 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **50 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **48 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
 ### 3.1 Core, System & Audio APIs (5 Endpoints)
 
@@ -76,7 +76,7 @@ sequenceDiagram
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`charterm_tts`: Kokoro EN / Piper VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
 | `/api/system/health` | `GET` | LAN-guarded system health snapshot (DB pings, WAL sizes, MT5 worker, SSE count, latency percentiles) |
 
-### 3.2 Desk & ORB APIs (20 Endpoints)
+### 3.2 Desk & ORB APIs (18 Endpoints)
 
 | Endpoint | Methods | Key Params / Body | Purpose |
 | :--- | :---: | :--- | :--- |
@@ -85,11 +85,9 @@ sequenceDiagram
 | `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Market profile, open/closed status, weekly schedule, holidays |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, Premium/Discount |
 | `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?` | Rust `charterm_core` SMC scan or backtest |
-| `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
 | `/api/desk/signals` | `GET` | `symbol?`, `timeframe?`, `setup?`, `executionModel?`, `source?`, `executionSource?`, `statusGroup?`, `status?`, `limit?` | List tracked `trading_signals` with lifecycle stats & `executionSplit` breakdown |
 | `/api/desk/signals/{id}` | `GET` | `id` (path) | Fetch single tracked signal record + chronological `signal_state_events` audit log |
 | `/api/desk/signals/{id}/link-execution` | `POST` | `{ executionSource, executionVenueOrderId, actualFillPrice, mt5Ticket?, sourceDivergenceBps? }` | Idempotently link a live MT5/Propr fill to a signal, compute slippage, and emit audit event |
-| `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
 | `/api/desk/orb` | `GET` | `symbol`, `timeframe?`, `lookbackDays?` | Live NY Opening Range Breakout (30m) + FVG detector |
 | `/api/desk/orb/signals` | `GET`, `POST` | `GET`: `symbol?`, `status?`<br>`POST`: `action` (`scan` \| `evaluate` \| `cancel`) | Tracked `orb_fvg_signals` SQLite lifecycle CRUD & bar evaluation |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?`, `minImpact?`, `bypassCache?` | Economic calendar (`biquote` default, `fxempire` fallback, stale cache fallback) |
