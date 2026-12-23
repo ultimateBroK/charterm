@@ -158,6 +158,7 @@ pub struct FillReconciliation {
 pub struct AccountRiskSnapshot {
     pub daily_loss_used_pct: Option<f64>,
     pub open_risk_pct: Option<f64>,
+    pub equity: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -932,62 +933,83 @@ pub fn list_recent_audit_logs(db: &MainDb, limit: usize) -> Result<Vec<Value>, S
     })
 }
 
+pub fn compute_order_risk_pct(
+    quantity: f64,
+    entry_price: Option<f64>,
+    stop_loss_price: Option<f64>,
+    equity: Option<f64>,
+) -> Option<f64> {
+    let eq = equity.filter(|v| v.is_finite() && *v > 0.0)?;
+    if !quantity.is_finite() || quantity <= 0.0 {
+        return None;
+    }
+    let entry = entry_price.filter(|v| v.is_finite() && *v > 0.0)?;
+    let sl = stop_loss_price.filter(|v| v.is_finite() && *v > 0.0)?;
+    let risk_usd = (entry - sl).abs() * quantity;
+    let pct = (risk_usd / eq) * 100.0;
+    pct.is_finite().then_some(pct.max(0.0))
+}
+
 pub fn extract_account_risk_from_cache(
     cache: Option<&Value>,
     account_id: &str,
-) -> (Option<f64>, Option<f64>) {
+) -> AccountRiskSnapshot {
     let Some(snap) = cache else {
-        return (None, None);
+        return AccountRiskSnapshot::default();
     };
     if snap["selectedAccountId"].as_str() != Some(account_id.trim()) {
-        return (None, None);
+        return AccountRiskSnapshot::default();
     }
     let risk = &snap["derivedRisk"];
     if risk.is_null() {
-        return (None, None);
+        return AccountRiskSnapshot::default();
     }
-    let daily_loss = parse_opt_f64(&risk["dailyLossUsedPct"]).filter(|v| *v >= 0.0);
-    let open_risk = parse_opt_f64(&risk["equity"])
-        .filter(|eq| *eq > 0.0)
-        .and_then(|eq| {
-            let margin_used_sum = snap["derivedPositions"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|p| parse_opt_f64(&p["marginUsed"]).filter(|m| *m >= 0.0))
-                        .sum::<f64>()
-                })
-                .unwrap_or(0.0);
-            let pct = (margin_used_sum / eq) * 100.0;
-            pct.is_finite().then_some(pct.max(0.0))
-        });
-    (daily_loss, open_risk)
+    let daily_loss_used_pct = parse_opt_f64(&risk["dailyLossUsedPct"]).filter(|v| *v >= 0.0);
+    let equity = parse_opt_f64(&risk["equity"]).filter(|eq| *eq > 0.0);
+    let open_risk_pct = equity.and_then(|eq| {
+        let margin_used_sum = snap["derivedPositions"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|p| parse_opt_f64(&p["marginUsed"]).filter(|m| *m >= 0.0))
+                    .sum::<f64>()
+            })
+            .unwrap_or(0.0);
+        let pct = (margin_used_sum / eq) * 100.0;
+        pct.is_finite().then_some(pct.max(0.0))
+    });
+    AccountRiskSnapshot {
+        daily_loss_used_pct,
+        open_risk_pct,
+        equity,
+    }
 }
 
 pub fn resolve_account_risk_for_order(
     state: &crate::state::AppState,
     account_id: &str,
-) -> (Option<f64>, Option<f64>) {
+) -> AccountRiskSnapshot {
     let aid = account_id.trim();
     let from_cache = {
         let guard = state.propr_cache.lock();
         extract_account_risk_from_cache(guard.as_ref(), aid)
     };
-    if from_cache.0.is_some() || from_cache.1.is_some() {
-        state.propr_risk_cache.lock().insert(
-            aid.to_string(),
-            AccountRiskSnapshot {
-                daily_loss_used_pct: from_cache.0,
-                open_risk_pct: from_cache.1,
-            },
-        );
+    if from_cache.daily_loss_used_pct.is_some()
+        || from_cache.open_risk_pct.is_some()
+        || from_cache.equity.is_some()
+    {
+        state
+            .propr_risk_cache
+            .lock()
+            .insert(aid.to_string(), from_cache);
         return from_cache;
     }
-    let retained = state.propr_risk_cache.lock().get(aid).copied();
-    match retained {
-        Some(snap) => (snap.daily_loss_used_pct, snap.open_risk_pct),
-        None => (None, None),
-    }
+    state
+        .propr_risk_cache
+        .lock()
+        .get(aid)
+        .copied()
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -1505,17 +1527,22 @@ mod tests {
         }));
 
         let first = resolve_account_risk_for_order(&state, "acc-risk-1");
-        assert_eq!(first.0, Some(2.4));
-        assert!((first.1.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(first.daily_loss_used_pct, Some(2.4));
+        assert!((first.open_risk_pct.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(first.equity, Some(10000.0));
 
         // Simulate post-fill cache clear
         *state.propr_cache.lock() = None;
         let after_clear = resolve_account_risk_for_order(&state, "acc-risk-1");
-        assert_eq!(after_clear.0, Some(2.4));
-        assert!((after_clear.1.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(after_clear.daily_loss_used_pct, Some(2.4));
+        assert!((after_clear.open_risk_pct.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(after_clear.equity, Some(10000.0));
 
         // Different account does not inherit another account's risk
-        assert_eq!(resolve_account_risk_for_order(&state, "other-acc"), (None, None));
+        assert_eq!(
+            resolve_account_risk_for_order(&state, "other-acc"),
+            AccountRiskSnapshot::default()
+        );
     }
 
     #[test]
@@ -1590,5 +1617,57 @@ mod tests {
         for variant in [moved_sl, dropped_legs, diff_tif, diff_pos_side, diff_pos_id] {
             assert_ne!(base, variant);
         }
+    }
+
+    #[test]
+    fn test_compute_order_risk_pct_uses_sl_distance_over_equity() {
+        let pct = compute_order_risk_pct(1.0, Some(100.0), Some(95.0), Some(1000.0));
+        assert_eq!(pct, Some(0.5));
+        // Short order SL above entry also computes positive risk distance
+        let short_pct = compute_order_risk_pct(2.0, Some(100.0), Some(102.5), Some(1000.0));
+        assert_eq!(short_pct, Some(0.5));
+    }
+
+    #[test]
+    fn test_compute_order_risk_pct_guards_zero_equity_and_non_finite() {
+        for (qty, entry, sl, eq) in [
+            (1.0, Some(100.0), Some(95.0), Some(0.0)),
+            (1.0, Some(100.0), Some(95.0), Some(-500.0)),
+            (1.0, Some(100.0), Some(95.0), Some(f64::NAN)),
+            (1.0, Some(100.0), Some(95.0), Some(f64::INFINITY)),
+            (1.0, Some(100.0), Some(95.0), None),
+            (0.0, Some(100.0), Some(95.0), Some(1000.0)),
+            (-1.0, Some(100.0), Some(95.0), Some(1000.0)),
+            (f64::NAN, Some(100.0), Some(95.0), Some(1000.0)),
+            (1.0, None, Some(95.0), Some(1000.0)),
+            (1.0, Some(f64::NAN), Some(95.0), Some(1000.0)),
+            (1.0, Some(100.0), None, Some(1000.0)),
+            (1.0, Some(100.0), Some(0.0), Some(1000.0)),
+            (1.0, Some(100.0), Some(f64::INFINITY), Some(1000.0)),
+        ] {
+            assert_eq!(
+                compute_order_risk_pct(qty, entry, sl, eq),
+                None,
+                "expected None for qty={qty:?} entry={entry:?} sl={sl:?} eq={eq:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_abnormal_spread_blocks_when_wired() {
+        let cfg = SafetyConfig {
+            max_spread_bps: 80.0,
+            ..SafetyConfig::default()
+        };
+        let mut input = healthy_input();
+        input.spread_bps = Some(120.0);
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &input),
+            SafetyVerdict::Block {
+                code: "ABNORMAL_SPREAD",
+                status: 422,
+                ..
+            }
+        ));
     }
 }

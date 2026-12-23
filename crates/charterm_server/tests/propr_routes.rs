@@ -509,3 +509,213 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
 
     let _ = std::fs::remove_file(&cfg_path);
 }
+
+#[tokio::test]
+async fn propr_orders_enforce_ws_spread_and_sl_order_risk_cap_and_preserve_reduce_only() {
+    let mock_propr = Router::new()
+        .route(
+            "/accounts/{id}/orders",
+            post(|Json(body): Json<Value>| async move { Json(json!({ "data": body["orders"] })) }),
+        );
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(up_listener, mock_propr).await.unwrap() });
+
+    let (ws_cmd_tx, mut ws_cmd_rx) = tokio::sync::mpsc::channel::<String>(4);
+    let ws_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ws_addr = ws_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        if let Ok((stream, _)) = ws_listener.accept().await {
+            if let Ok(mut ws) = tokio_tungstenite::accept_async(stream).await {
+                while let Some(msg) = ws_cmd_rx.recv().await {
+                    if ws.send(WsMessage::Text(msg.into())).await.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+    });
+
+    let cfg_path = std::env::temp_dir().join(format!(
+        "propr-safety-test-cfg-{}.json",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&cfg_path);
+
+    let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let tmp = std::env::temp_dir();
+    let mut st = AppState::for_test(
+        MainDb::open_in_memory(&drizzle_dir).unwrap(),
+        CandleDb::open_in_memory().unwrap(),
+        tmp.clone(),
+        tmp.clone(),
+        tmp,
+    );
+    st.propr_config_path = cfg_path.clone();
+    st.propr_api_base_override = Some(format!("http://{up_addr}"));
+    st.propr_ws_url_override = Some(format!("ws://{ws_addr}"));
+    let state = Arc::new(st);
+    let app = build_router(Arc::clone(&state));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    // Save config without /users/me check
+    let save_cfg = client
+        .post(format!("http://{addr}/api/propr/config"))
+        .json(&json!({ "apiKey": "pk_live_safetytest123456", "testConnection": false }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(save_cfg.status(), StatusCode::OK);
+
+    // Seed fresh tick so STALE_QUOTE does not trigger
+    state.feed_hub.ingest_tick(
+        "XAUUSD",
+        2650.0,
+        chrono::Utc::now().timestamp_millis(),
+        charterm_server::market::aggregator::CandleSource::ProprWs,
+    );
+
+    // Connect Propr WS via SSE stream and push a wide quote (~152.6 bps > default 80 bps)
+    let mut sse_resp = client
+        .get(format!("http://{addr}/api/propr/stream"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sse_resp.status(), StatusCode::OK);
+    ws_cmd_tx
+        .send(
+            json!({
+                "type": "quote.updated",
+                "data": { "quotes": { "hyperliquid": { "xyz:GOLD": { "bid": "2600.0", "ask": "2640.0" } } } },
+                "timestamp": chrono::Utc::now().timestamp_millis()
+            })
+            .to_string(),
+        )
+        .await
+        .unwrap();
+
+    async fn wait_for_sse(sse_resp: &mut reqwest::Response, needle: &str) -> bool {
+        let mut buf = String::new();
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+        while tokio::time::Instant::now() < deadline {
+            match tokio::time::timeout(std::time::Duration::from_millis(500), sse_resp.chunk()).await {
+                Ok(Ok(Some(chunk))) => {
+                    buf.push_str(&String::from_utf8_lossy(&chunk));
+                    if buf.contains(needle) {
+                        return true;
+                    }
+                }
+                _ => break,
+            }
+        }
+        false
+    }
+    assert!(wait_for_sse(&mut sse_resp, "\"2640.0\"").await, "expected wide quote on SSE");
+
+    // 1. Opening order blocked with 422 ABNORMAL_SPREAD
+    let wide_resp = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-risk", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
+            "quantity": 0.1, "markPrice": 2650.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(wide_resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let wide_json: Value = wide_resp.json().await.unwrap();
+    assert_eq!(wide_json["code"], "ABNORMAL_SPREAD");
+
+    // 2. reduceOnly bypasses ABNORMAL_SPREAD
+    let reduce_wide = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-risk", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 0.1, "reduceOnly": true, "positionSide": "long"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(reduce_wide.status(), StatusCode::OK);
+
+    // 3. Push tight quote (~3.77 bps) and seed equity + open risk at 4.8% (cap 5.0%)
+    ws_cmd_tx
+        .send(
+            json!({
+                "type": "quote.updated",
+                "data": { "quotes": { "hyperliquid": { "xyz:GOLD": { "bid": "2649.5", "ask": "2650.5" } } } },
+                "timestamp": chrono::Utc::now().timestamp_millis()
+            })
+            .to_string(),
+        )
+        .await
+        .unwrap();
+    assert!(wait_for_sse(&mut sse_resp, "\"2650.5\"").await, "expected tight quote on SSE");
+
+    *state.propr_cache.lock() = Some(json!({
+        "selectedAccountId": "acc-risk",
+        "derivedRisk": { "dailyLossUsedPct": 0.5, "equity": 10000.0 },
+        "derivedPositions": [{ "marginUsed": 480.0 }]
+    }));
+
+    // Order risk: |2650 - 2620| * 1.0 / 10000 * 100 = 0.3% => projected 5.1% > 5.0%
+    let over_risk = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-risk", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
+            "quantity": 1.0, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2620.0, "quantity": 1.0 }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(over_risk.status(), StatusCode::FORBIDDEN);
+    let over_risk_json: Value = over_risk.json().await.unwrap();
+    assert_eq!(over_risk_json["code"], "OPEN_RISK_CAP");
+
+    // Post-invalidation: retained propr_risk_cache preserves equity & open_risk_pct
+    *state.propr_cache.lock() = None;
+    let over_risk_after_clear = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-risk", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
+            "quantity": 1.0, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2620.0, "quantity": 1.0 }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(over_risk_after_clear.status(), StatusCode::FORBIDDEN);
+
+    // Order risk within cap: |2650 - 2640| * 1.0 / 10000 * 100 = 0.1% => projected 4.9% <= 5.0%
+    let ok_risk = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-risk", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
+            "quantity": 1.0, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2640.0, "quantity": 1.0 }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ok_risk.status(), StatusCode::OK);
+
+    // reduceOnly bypasses OPEN_RISK_CAP even with large SL distance
+    let reduce_ok = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-risk", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 1.0, "reduceOnly": true, "positionSide": "long"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(reduce_ok.status(), StatusCode::OK);
+
+    drop(sse_resp);
+    drop(ws_cmd_tx);
+    let _ = std::fs::remove_file(&cfg_path);
+}

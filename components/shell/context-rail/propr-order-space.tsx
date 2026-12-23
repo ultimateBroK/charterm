@@ -29,6 +29,11 @@ import { TooltipProvider } from "@/components/panelui/tooltip";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { loadLabSettings, saveLabSettings } from "@/lib/lab-settings";
+import {
+  buildOrderIntentSignature,
+  resolveOrderIntentKey,
+  type PendingOrderIntent,
+} from "@/lib/propr/idempotency";
 import { emitProprOrdersChanged } from "@/lib/propr/optimistic-sync";
 import { subscribeProprStream } from "@/lib/propr/stream-client";
 import { unlockTradingAudio } from "@/lib/audio/trading-sound";
@@ -716,6 +721,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<OrderFeedback>(null);
+  const pendingIntentRef = useRef<PendingOrderIntent | null>(null);
 
   const parsedLimitPrice = Number(limitPriceInput);
   const refPrice =
@@ -930,13 +936,32 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         sizing.quantityBase >= currentSymbolPosition.quantity - 1e-8,
     );
 
+    const intentSig = buildOrderIntentSignature({
+      accountId: activeAccountId,
+      symbol,
+      orderKind,
+      side,
+      quantity: sizing.quantityBase,
+      limitPrice: orderKind === "limit" ? parsedLimitPrice : null,
+      reduceOnly,
+      closePosition: shouldClosePosition,
+      timeInForce,
+      positionId: currentSymbolPosition?.positionId ?? null,
+      conditionalLegs: activeConditionalLegs,
+    });
+    const intent = resolveOrderIntentKey(pendingIntentRef.current, intentSig);
+    pendingIntentRef.current = intent;
+
     setSubmitting(true);
     setFeedback(null);
     unlockTradingAudio();
     try {
       const res = await fetch("/api/propr/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": intent.key,
+        },
         body: JSON.stringify({
           accountId: activeAccountId,
           symbol,
@@ -950,12 +975,14 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           closePosition: shouldClosePosition,
           positionId: currentSymbolPosition?.positionId ?? null,
           conditionalLegs: activeConditionalLegs,
+          idempotencyKey: intent.key,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || `HTTP ${res.status}`);
       }
+      pendingIntentRef.current = null;
       setFeedback(null);
       setAmountInput("");
       emitProprOrdersChanged({

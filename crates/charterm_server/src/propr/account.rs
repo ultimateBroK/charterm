@@ -782,16 +782,12 @@ pub async fn fetch_propr_snapshot(
         "error": null
     });
     if let Some(ref aid) = selected_id {
-        let (daily_loss_used_pct, open_risk_pct) =
-            super::safety::extract_account_risk_from_cache(Some(&snapshot), aid);
-        if daily_loss_used_pct.is_some() || open_risk_pct.is_some() {
-            state.propr_risk_cache.lock().insert(
-                aid.clone(),
-                super::safety::AccountRiskSnapshot {
-                    daily_loss_used_pct,
-                    open_risk_pct,
-                },
-            );
+        let snap_risk = super::safety::extract_account_risk_from_cache(Some(&snapshot), aid);
+        if snap_risk.daily_loss_used_pct.is_some()
+            || snap_risk.open_risk_pct.is_some()
+            || snap_risk.equity.is_some()
+        {
+            state.propr_risk_cache.lock().insert(aid.clone(), snap_risk);
         }
     }
     *state.propr_cache.lock() = Some(snapshot.clone());

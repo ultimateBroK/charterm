@@ -5,12 +5,12 @@ use crate::propr::order_builder::{
     build_propr_order_batch, build_propr_position_tp_sl_batch, ProprConditionalLegInput,
 };
 use crate::propr::safety::{
-    append_audit_log, canonical_order_request_hash, evaluate_pre_trade_safety,
-    list_recent_audit_logs, load_safety_config, normalize_idempotency_key,
-    reconcile_order_fill, release_idempotency_key, reserve_idempotency_key,
-    resolve_account_risk_for_order, save_safety_config, store_idempotency_key,
-    validate_safety_config, AuditLogEntry, IdempotencyReservation, SafetyCheckInput,
-    SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
+    append_audit_log, canonical_order_request_hash, compute_order_risk_pct,
+    evaluate_pre_trade_safety, list_recent_audit_logs, load_safety_config,
+    normalize_idempotency_key, reconcile_order_fill, release_idempotency_key,
+    reserve_idempotency_key, resolve_account_risk_for_order, save_safety_config,
+    store_idempotency_key, validate_safety_config, AuditLogEntry, IdempotencyReservation,
+    SafetyCheckInput, SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
 };
 use crate::propr::symbol_map::resolve_propr_asset;
 use crate::propr::{
@@ -543,13 +543,10 @@ pub async fn post_propr_orders(
     let (safety_cfg, _env_override) = load_safety_config(&state.main_db);
     let freshness = state.feed_hub.get_feed_freshness(&body.symbol, now_ms);
     let preset = resolve_propr_asset(&body.symbol);
+    let quote_keys = [preset.asset.as_str(), preset.base.as_str(), body.symbol.as_str()];
     let reference_price = state
         .propr_ws
-        .get_fresh_mark(
-            &[&preset.asset, &preset.base, &body.symbol],
-            now_ms,
-            safety_cfg.max_quote_age_ms,
-        )
+        .get_fresh_mark(&quote_keys, now_ms, safety_cfg.max_quote_age_ms)
         .or_else(|| {
             state
                 .feed_hub
@@ -557,8 +554,25 @@ pub async fn post_propr_orders(
                 .map(|(_, c)| c)
                 .filter(|p| p.is_finite() && *p > 0.0)
         });
-    let (daily_loss_used_pct, open_risk_pct) =
-        resolve_account_risk_for_order(&state, &body.account_id);
+    let spread_bps =
+        state
+            .propr_ws
+            .get_fresh_spread_bps(&quote_keys, now_ms, safety_cfg.max_quote_age_ms);
+    let account_risk = resolve_account_risk_for_order(&state, &body.account_id);
+    let stop_loss_price = body.conditional_legs.as_deref().and_then(|legs| {
+        legs.iter().find_map(|leg| {
+            let kind = leg.kind.trim().to_ascii_lowercase();
+            (kind == "sl" || kind == "stop_loss")
+                .then_some(leg.trigger_price)
+                .filter(|p| p.is_finite() && *p > 0.0)
+        })
+    });
+    let order_risk_pct = compute_order_risk_pct(
+        body.quantity,
+        requested_price.or(reference_price),
+        stop_loss_price,
+        account_risk.equity,
+    );
     let verdict = evaluate_pre_trade_safety(
         &safety_cfg,
         &SafetyCheckInput {
@@ -568,10 +582,10 @@ pub async fn post_propr_orders(
             quote_age_ms: freshness.age_ms,
             reference_price,
             requested_price,
-            spread_bps: None,
-            open_risk_pct,
-            daily_loss_used_pct,
-            order_risk_pct: None,
+            spread_bps,
+            open_risk_pct: account_risk.open_risk_pct,
+            daily_loss_used_pct: account_risk.daily_loss_used_pct,
+            order_risk_pct,
         },
     );
     if let SafetyVerdict::Block {
