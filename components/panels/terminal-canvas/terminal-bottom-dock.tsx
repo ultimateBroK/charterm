@@ -330,6 +330,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
   // Fetch immutable signal detail + events when drawer opens for a row
   const selectedSignalId = selectedSignal?.id ?? null;
+  const selectedSignalIdRef = useRef<string | null>(selectedSignalId);
+  selectedSignalIdRef.current = selectedSignalId;
   useEffect(() => {
     if (!signalDetailOpen || !selectedSignalId) return;
     const ac = new AbortController();
@@ -381,9 +383,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               comparableStats: linked.comparableStats ?? prev.comparableStats,
               snapshotCandles: linked.snapshotCandles ?? prev.snapshotCandles,
             }
-          : linked,
+          : prev,
       );
-      if (event) {
+      if (event && selectedSignalIdRef.current === linked.id) {
         setSignalEvents((prev) => (prev.some((e) => e.id === event.id) ? prev : [...prev, event]));
       }
       setSignalsRefreshTick((n) => n + 1);

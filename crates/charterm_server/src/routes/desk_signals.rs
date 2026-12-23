@@ -57,26 +57,45 @@ fn parse_json_f64(val: &Value) -> Option<f64> {
         .filter(|x| x.is_finite())
 }
 
+pub(crate) fn normalize_trade_side(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "buy" | "long" => Some("buy"),
+        "sell" | "short" => Some("sell"),
+        _ => None,
+    }
+}
+
 fn parse_mt5_ticket(explicit: Option<i64>, venue_order_id: &str) -> Option<i64> {
-    explicit.filter(|t| *t > 0).or_else(|| {
+    let from_id = {
         let stripped = venue_order_id
             .strip_prefix("MT5-")
             .or_else(|| venue_order_id.strip_prefix("mt5-"))
             .unwrap_or(venue_order_id)
             .trim();
         stripped.parse::<i64>().ok().filter(|t| *t > 0)
-    })
+    };
+    match (explicit.filter(|t| *t > 0), from_id) {
+        (Some(exp), Some(id_num)) if exp != id_num => None,
+        (Some(exp), _) => Some(exp),
+        (None, id_num) => id_num,
+    }
 }
 
 fn verify_mt5_fill(
     state: &AppState,
     signal_symbol: &str,
+    signal_stance: &str,
     venue_order_id: &str,
     mt5_ticket: Option<i64>,
 ) -> Result<(f64, i64), String> {
+    let Some(target_side) = normalize_trade_side(signal_stance) else {
+        return Err(format!(
+            "Cannot verify MT5 fill with unknown signal side '{signal_stance}'"
+        ));
+    };
     let Some(ticket) = parse_mt5_ticket(mt5_ticket, venue_order_id) else {
         return Err(format!(
-            "Cannot verify MT5 fill without a valid numeric ticket (orderId='{venue_order_id}')"
+            "Cannot verify MT5 fill without a matching numeric ticket (orderId='{venue_order_id}')"
         ));
     };
     let target_sym = normalize_mt5_symbol(signal_symbol);
@@ -84,6 +103,7 @@ fn verify_mt5_fill(
     if let Some(deal) = snap.history.iter().find(|h| {
         h.ticket == ticket
             && normalize_mt5_symbol(&h.symbol) == target_sym
+            && normalize_trade_side(&h.side) == Some(target_side)
             && h.open_price.is_finite()
             && h.open_price > 0.0
     }) {
@@ -92,13 +112,14 @@ fn verify_mt5_fill(
     if let Some(pos) = snap.positions.iter().find(|p| {
         p.ticket == ticket
             && normalize_mt5_symbol(&p.symbol) == target_sym
+            && normalize_trade_side(&p.side) == Some(target_side)
             && p.open_price.is_finite()
             && p.open_price > 0.0
     }) {
         return Ok((pos.open_price, ticket));
     }
     Err(format!(
-        "MT5 ticket #{ticket} for {target_sym} not found in MT5 history or open positions"
+        "MT5 ticket #{ticket} ({target_side} {target_sym}) not found in MT5 history or open positions"
     ))
 }
 
@@ -111,7 +132,7 @@ fn propr_order_matches_symbol(ord: &Value, signal_symbol: &str) -> bool {
         .map(str::trim)
         .filter(|s| !s.is_empty());
     let Some(raw) = ord_asset else {
-        return true;
+        return false;
     };
     let preset = resolve_propr_asset(signal_symbol);
     let ord_up = raw.to_ascii_uppercase();
@@ -119,6 +140,16 @@ fn propr_order_matches_symbol(ord: &Value, signal_symbol: &str) -> bool {
         || ord_up == preset.base.to_ascii_uppercase()
         || ord_up == preset.charterm_symbol.to_ascii_uppercase()
         || normalize_mt5_symbol(raw) == normalize_mt5_symbol(signal_symbol)
+}
+
+fn propr_order_matches_side(ord: &Value, signal_stance: &str) -> bool {
+    let Some(target_side) = normalize_trade_side(signal_stance) else {
+        return false;
+    };
+    ord.get("side")
+        .and_then(|v| v.as_str())
+        .and_then(normalize_trade_side)
+        == Some(target_side)
 }
 
 fn extract_propr_verified_fill_price(ord: &Value) -> Option<f64> {
@@ -150,6 +181,7 @@ fn extract_propr_verified_fill_price(ord: &Value) -> Option<f64> {
 async fn verify_propr_fill(
     state: &Arc<AppState>,
     signal_symbol: &str,
+    signal_stance: &str,
     venue_order_id: &str,
 ) -> Result<f64, String> {
     let (creds_opt, _) = load_propr_credentials(state);
@@ -230,7 +262,12 @@ async fn verify_propr_fill(
             }
             if !propr_order_matches_symbol(&ord, signal_symbol) {
                 return Err(format!(
-                    "Propr order '{venue_order_id}' symbol does not match signal symbol {signal_symbol}"
+                    "Propr order '{venue_order_id}' symbol is missing or does not match signal symbol {signal_symbol}"
+                ));
+            }
+            if !propr_order_matches_side(&ord, signal_stance) {
+                return Err(format!(
+                    "Propr order '{venue_order_id}' side is missing or does not match signal side {signal_stance}"
                 ));
             }
             if let Some(px) = extract_propr_verified_fill_price(&ord) {
@@ -431,17 +468,28 @@ pub async fn post_link_signal_execution(
         };
 
     let should_verify = body.verify_broker.unwrap_or(true);
-    let (actual_fill_price, mt5_ticket, verified_by_broker) = if should_verify {
+    let (actual_fill_price, mt5_ticket, canonical_order_id, verified_by_broker) = if should_verify {
         let verify_res = if norm_src == "mt5" {
-            verify_mt5_fill(&state, &target_signal.symbol, &norm_order_id, body.mt5_ticket)
-                .map(|(px, ticket)| (px, Some(ticket)))
+            verify_mt5_fill(
+                &state,
+                &target_signal.symbol,
+                &target_signal.stance,
+                &norm_order_id,
+                body.mt5_ticket,
+            )
+            .map(|(px, ticket)| (px, Some(ticket), format!("MT5-{ticket}")))
         } else {
-            verify_propr_fill(&state, &target_signal.symbol, &norm_order_id)
-                .await
-                .map(|px| (px, None))
+            verify_propr_fill(
+                &state,
+                &target_signal.symbol,
+                &target_signal.stance,
+                &norm_order_id,
+            )
+            .await
+            .map(|px| (px, None, norm_order_id.clone()))
         };
         match verify_res {
-            Ok((px, ticket)) => (px, ticket, true),
+            Ok((px, ticket, canon_id)) => (px, ticket, canon_id, true),
             Err(reason) => {
                 return (
                     StatusCode::UNPROCESSABLE_ENTITY,
@@ -455,12 +503,17 @@ pub async fn post_link_signal_execution(
             }
         }
     } else {
-        (body.actual_fill_price, body.mt5_ticket, false)
+        (
+            body.actual_fill_price,
+            body.mt5_ticket,
+            norm_order_id.clone(),
+            false,
+        )
     };
 
     let input = LinkExecutionInput {
         execution_source: body.execution_source,
-        execution_venue_order_id: body.execution_venue_order_id,
+        execution_venue_order_id: canonical_order_id.clone(),
         actual_fill_price,
         mt5_ticket,
         source_divergence_bps: body.source_divergence_bps,
@@ -473,8 +526,8 @@ pub async fn post_link_signal_execution(
     let result = tokio::task::spawn_blocking(move || {
         let signal = link_execution_to_signal_in_db(&st.main_db, &id_c, &input)?;
         let expected_verified =
-            format!("{EXECUTION_LINKED_VERIFIED_PREFIX}{norm_src}:{norm_order_id}");
-        let expected_plain = format!("execution_linked:{norm_src}:{norm_order_id}");
+            format!("{EXECUTION_LINKED_VERIFIED_PREFIX}{norm_src}:{canonical_order_id}");
+        let expected_plain = format!("execution_linked:{norm_src}:{canonical_order_id}");
         let event = match list_signal_state_events(&st.main_db, &id_c) {
             Ok(events) => events.into_iter().rev().find(|e| {
                 let r = e.reason.as_deref();

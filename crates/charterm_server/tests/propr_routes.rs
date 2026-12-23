@@ -962,5 +962,166 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         "expected audit log to capture signal_link_error, got: {logs:?}"
     );
 
+    // 4. Auto-link rejects mismatched symbol, mismatched side, and reduceOnly exit while keeping HTTP 200 ok=true.
+    let sig_2_ms = confirmed_ms + 300_000;
+    let mut sig_2 = sig.clone();
+    sig_2.symbol = "XAUUSD".to_string();
+    sig_2.timeframe = "m15".to_string();
+    sig_2.confirmed_bar_time = sig_2_ms;
+    sig_2.timestamp = sig_2_ms;
+    let sig_2_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m15",
+        signal: &sig_2,
+        ltf_bars: &[],
+        live_bar: None,
+        now_ms: sig_2_ms + 1_000,
+        main_db: &state.main_db,
+        candle_db: Some(&state.candle_db),
+        candle_source: Some(HistoricalCandleSource::Gate),
+    })
+    .unwrap()
+    .open_signal
+    .unwrap()
+    .id;
+
+    state.feed_hub.ingest_tick(
+        "EURUSD",
+        1.0850,
+        now_ms,
+        charterm_server::market::aggregator::CandleSource::ProprWs,
+    );
+    let sym_mismatch: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-auto", "symbol": "EURUSD", "orderKind": "market", "side": "buy",
+            "quantity": 0.1, "markPrice": 1.0850, "signalId": sig_2_id
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(sym_mismatch["ok"], true);
+    assert_eq!(sym_mismatch["signalLink"]["linked"], false);
+
+    let side_mismatch: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-auto", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 0.1, "markPrice": 2650.0, "signalId": sig_2_id
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(side_mismatch["ok"], true);
+    assert_eq!(side_mismatch["signalLink"]["linked"], false);
+
+    let reduce_only_resp: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-auto", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
+            "quantity": 0.1, "reduceOnly": true, "positionSide": "short", "signalId": sig_2_id
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(reduce_only_resp["ok"], true);
+    assert_eq!(reduce_only_resp["signalLink"]["linked"], false);
+
+    assert!(get_tracked_signal_by_id(&state.main_db, &sig_2_id)
+        .unwrap()
+        .unwrap()
+        .actual_fill_price
+        .is_none());
+
+    // 5. Missing filled entry orderId (even when an unfilled SL leg has an orderId) fails link cleanly without 500.
+    let mock_no_entry_id = Router::new().route(
+        "/accounts/{id}/orders",
+        post(|| async {
+            Json(json!({
+                "data": [
+                    { "status": "filled", "filledQuantity": "0.1", "avgFillPrice": "2650.5", "reduceOnly": false },
+                    { "orderId": "leg-sl-99", "status": "open", "reduceOnly": true }
+                ]
+            }))
+        }),
+    );
+    let no_id_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let no_id_addr = no_id_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(no_id_listener, mock_no_entry_id).await.unwrap() });
+    let mut st_no_id = AppState::for_test(
+        MainDb::open_in_memory(&drizzle_dir).unwrap(),
+        CandleDb::open_in_memory().unwrap(),
+        std::env::temp_dir(),
+        std::env::temp_dir(),
+        std::env::temp_dir(),
+    );
+    let no_id_cfg = std::env::temp_dir().join(format!(
+        "propr-autolink-noid-cfg-{}.json",
+        std::process::id()
+    ));
+    st_no_id.propr_config_path = no_id_cfg.clone();
+    st_no_id.propr_api_base_override = Some(format!("http://{no_id_addr}"));
+    let state_no_id = Arc::new(st_no_id);
+    state_no_id.feed_hub.ingest_tick(
+        "XAUUSD",
+        2650.0,
+        now_ms,
+        charterm_server::market::aggregator::CandleSource::ProprWs,
+    );
+    let sig_no_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        signal: &sig,
+        ltf_bars: &[],
+        live_bar: None,
+        now_ms: confirmed_ms + 1_000,
+        main_db: &state_no_id.main_db,
+        candle_db: Some(&state_no_id.candle_db),
+        candle_source: Some(HistoricalCandleSource::Gate),
+    })
+    .unwrap()
+    .open_signal
+    .unwrap()
+    .id;
+    let app_no_id = build_router(Arc::clone(&state_no_id));
+    let l_no_id = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr_no_id = l_no_id.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l_no_id, app_no_id).await.unwrap() });
+    let _ = client
+        .post(format!("http://{addr_no_id}/api/propr/config"))
+        .json(&json!({ "apiKey": "pk_live_noidtest123456", "testConnection": false }))
+        .send()
+        .await
+        .unwrap();
+    let no_id_resp: Value = client
+        .post(format!("http://{addr_no_id}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-auto", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
+            "quantity": 0.1, "markPrice": 2650.0, "signalId": sig_no_id
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(no_id_resp["ok"], true);
+    assert_eq!(no_id_resp["signalLink"]["linked"], false);
+    assert!(get_tracked_signal_by_id(&state_no_id.main_db, &sig_no_id)
+        .unwrap()
+        .unwrap()
+        .actual_fill_price
+        .is_none());
+
+    let _ = std::fs::remove_file(&no_id_cfg);
     let _ = std::fs::remove_file(&cfg_path);
 }

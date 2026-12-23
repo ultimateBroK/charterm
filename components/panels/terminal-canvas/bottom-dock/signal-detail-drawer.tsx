@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -72,7 +72,9 @@ export function SignalDetailDrawer({
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const signalId = signal?.id ?? null;
+  const activeSignalIdRef = useRef<string | null>(open ? signalId : null);
   useEffect(() => {
+    activeSignalIdRef.current = open ? signalId : null;
     setLinkOpen(false);
     setLinkOrderId("");
     setLinkFillPrice("");
@@ -88,6 +90,7 @@ export function SignalDetailDrawer({
 
   const handleLinkSubmit = async () => {
     if (!signal || linkSubmitting) return;
+    const submittedSignalId = signal.id;
     const orderId = linkOrderId.trim();
     const fillPrice = Number(linkFillPrice);
     if (!orderId) {
@@ -107,7 +110,7 @@ export function SignalDetailDrawer({
     setLinkSubmitting(true);
     setLinkError(null);
     try {
-      const res = await linkSignalExecution(signal.id, {
+      const res = await linkSignalExecution(submittedSignalId, {
         executionSource: linkSource,
         executionVenueOrderId: orderId,
         actualFillPrice: fillPrice,
@@ -117,14 +120,18 @@ export function SignalDetailDrawer({
       if (res.signal) {
         onExecutionLinked?.(res.signal, res.event);
       }
+      if (activeSignalIdRef.current !== submittedSignalId) return;
       setLinkOpen(false);
       setLinkOrderId("");
       setLinkFillPrice("");
       setLinkTicket("");
     } catch (err: unknown) {
+      if (activeSignalIdRef.current !== submittedSignalId) return;
       setLinkError(err instanceof Error ? err.message : "Failed to link execution");
     } finally {
-      setLinkSubmitting(false);
+      if (activeSignalIdRef.current === submittedSignalId) {
+        setLinkSubmitting(false);
+      }
     }
   };
 

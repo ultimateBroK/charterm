@@ -1,7 +1,11 @@
-use crate::db::signal_repo::{link_execution_to_signal_in_db, LinkExecutionInput};
+use crate::db::signal_repo::{
+    get_tracked_signal_by_id, link_execution_to_signal_in_db, LinkExecutionInput,
+};
 use crate::http::guard::{
     api_error, encode_uri_component, forbidden_response, verify_lan_access_req, OptionalPeerIp,
 };
+use crate::market::signal_lifecycle::TrackedSignalView;
+use crate::routes::desk_signals::normalize_trade_side;
 use crate::propr::order_builder::{
     build_propr_order_batch, build_propr_position_tp_sl_batch, ProprConditionalLegInput,
 };
@@ -89,7 +93,7 @@ pub struct ProprCreateOrdersBody {
     pub signal_id: Option<String>,
 }
 
-fn extract_filled_venue_order_id(venue_response: &Value, fallback_group_id: Option<&str>) -> Option<String> {
+fn extract_filled_venue_order_id(venue_response: &Value) -> Option<String> {
     let orders_slice: Vec<&Value> = if let Some(arr) = venue_response.get("data").and_then(|v| v.as_array()) {
         arr.iter().collect()
     } else if let Some(arr) = venue_response.as_array() {
@@ -108,7 +112,10 @@ fn extract_filled_venue_order_id(venue_response: &Value, fallback_group_id: Opti
                 .map(str::to_string)
         })
     };
-    let is_filled = |ord: &Value| -> bool {
+    let is_filled_entry = |ord: &Value| -> bool {
+        if ord.get("reduceOnly").and_then(|v| v.as_bool()) == Some(true) {
+            return false;
+        }
         let st = ord.get("status").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
         let qty = ord
             .get("filledQuantity")
@@ -121,15 +128,37 @@ fn extract_filled_venue_order_id(venue_response: &Value, fallback_group_id: Opti
     };
     orders_slice
         .iter()
-        .find(|o| is_filled(o))
+        .find(|o| is_filled_entry(o))
         .and_then(|o| read_id(o))
-        .or_else(|| orders_slice.iter().find_map(|o| read_id(o)))
-        .or_else(|| {
-            fallback_group_id
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-        })
+}
+
+fn validate_and_link_propr_fill(
+    main_db: &crate::db::main_db::MainDb,
+    signal_id: &str,
+    order_symbol: &str,
+    order_side: &str,
+    input: &LinkExecutionInput,
+) -> Result<TrackedSignalView, String> {
+    let Some(target) = get_tracked_signal_by_id(main_db, signal_id)? else {
+        return Err("Signal not found".to_string());
+    };
+    let sig_asset = resolve_propr_asset(&target.symbol).asset;
+    let ord_asset = resolve_propr_asset(order_symbol).asset;
+    if !sig_asset.eq_ignore_ascii_case(&ord_asset) {
+        return Err(format!(
+            "Order symbol '{order_symbol}' ({ord_asset}) does not match signal symbol '{}' ({sig_asset})",
+            target.symbol
+        ));
+    }
+    let sig_side = normalize_trade_side(&target.stance);
+    let ord_side = normalize_trade_side(order_side);
+    if sig_side.is_none() || sig_side != ord_side {
+        return Err(format!(
+            "Order side '{order_side}' does not match signal stance '{}'",
+            target.stance
+        ));
+    }
+    link_execution_to_signal_in_db(main_db, signal_id, input)
 }
 
 #[derive(Debug, Deserialize)]
@@ -738,10 +767,16 @@ pub async fn post_propr_orders(
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
             {
-                if let Some(fill_px) = recon.filled_price {
-                    if let Some(venue_order_id) =
-                        extract_filled_venue_order_id(&res, batch.order_group_id.as_deref())
-                    {
+                if reduce_only || close_position {
+                    let msg = "Exit/reduce-only order cannot be auto-linked as a signal entry".to_string();
+                    signal_link_error = Some(msg.clone());
+                    signal_link_json = Some(json!({
+                        "linked": false,
+                        "signalId": sig_id,
+                        "error": msg,
+                    }));
+                } else if let Some(fill_px) = recon.filled_price {
+                    if let Some(venue_order_id) = extract_filled_venue_order_id(&res) {
                         let source_divergence_bps = reference_price
                             .filter(|p| p.is_finite() && *p > 0.0)
                             .map(|ref_px| ((fill_px - ref_px) / ref_px) * 10_000.0);
@@ -756,8 +791,16 @@ pub async fn post_propr_orders(
                         };
                         let db_clone = Arc::clone(&state.main_db);
                         let sig_id_owned = sig_id.to_string();
+                        let ord_symbol = body.symbol.clone();
+                        let ord_side = body.side.clone();
                         match tokio::task::spawn_blocking(move || {
-                            link_execution_to_signal_in_db(&db_clone, &sig_id_owned, &link_input)
+                            validate_and_link_propr_fill(
+                                &db_clone,
+                                &sig_id_owned,
+                                &ord_symbol,
+                                &ord_side,
+                                &link_input,
+                            )
                         })
                         .await
                         {
@@ -790,7 +833,7 @@ pub async fn post_propr_orders(
                             }
                         }
                     } else {
-                        let msg = "Propr fill response lacked an orderId or orderGroupId".to_string();
+                        let msg = "Propr fill response lacked a filled entry orderId".to_string();
                         signal_link_error = Some(msg.clone());
                         signal_link_json = Some(json!({
                             "linked": false,

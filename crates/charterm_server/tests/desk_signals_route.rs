@@ -785,6 +785,7 @@ async fn link_execution_verifies_propr_and_mt5_fills_when_broker_confirms() {
                     "data": [{
                         "orderId": "propr-ord-verified-1",
                         "asset": "xyz:GOLD",
+                        "side": "buy",
                         "status": "filled",
                         "filledQuantity": "0.1",
                         "avgFillPrice": "2655.40"
@@ -963,6 +964,261 @@ async fn link_execution_verifies_propr_and_mt5_fills_when_broker_confirms() {
     let list_arr = list_json["signals"].as_array().unwrap();
     assert!(list_arr.iter().any(|s| s["id"] == sig_1_id && s["verifiedByBroker"] == true));
     assert!(list_arr.iter().any(|s| s["id"] == sig_2_id && s["verifiedByBroker"] == true));
+
+    // 4. MT5 alias collision: linking a different signal with "778899" or "mt5-778899" returns 409 Conflict.
+    let confirmed_3 = confirmed_1 + 600_000;
+    let sig_3 = mk_grade_a_signal("EURUSD", "m15", "confirmation", confirmed_3, 1.08500);
+    let sig_3_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "EURUSD",
+        timeframe: "m15",
+        signal: &sig_3,
+        ltf_bars: &[],
+        live_bar: None,
+        now_ms: confirmed_3 + 1_000,
+        main_db: &state.main_db,
+        candle_db: Some(&state.candle_db),
+        candle_source: Some(HistoricalCandleSource::Gate),
+    })
+    .unwrap()
+    .open_signal
+    .unwrap()
+    .id;
+    assert_eq!(mt5_json["signal"]["executionVenueOrderId"], "MT5-778899");
+    for alias in ["778899", "mt5-778899"] {
+        let alias_resp = client
+            .post(format!("{base}/api/desk/signals/{sig_3_id}/link-execution"))
+            .json(&json!({
+                "executionSource": "mt5",
+                "executionVenueOrderId": alias,
+                "actualFillPrice": 1.08525
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            alias_resp.status(),
+            reqwest::StatusCode::CONFLICT,
+            "expected 409 for MT5 alias '{alias}'"
+        );
+    }
+
+    // Also reject unverified alias with explicit mt5Ticket matching existing signal's ticket.
+    let ticket_dup = client
+        .post(format!("{base}/api/desk/signals/{sig_3_id}/link-execution"))
+        .json(&json!({
+            "executionSource": "mt5",
+            "executionVenueOrderId": "manual-alias-778899",
+            "mt5Ticket": 778899,
+            "actualFillPrice": 1.08525,
+            "verifyBroker": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ticket_dup.status(), reqwest::StatusCode::CONFLICT);
+
+    let _ = std::fs::remove_file(&cfg_path);
+}
+
+#[tokio::test]
+async fn link_execution_rejects_mismatched_symbol_side_and_missing_propr_fields() {
+    use axum::{routing::get, Json, Router};
+    use charterm_server::mt5::types::{Mt5AccountSummary, Mt5HistoryTrade};
+
+    let mock_propr = Router::new()
+        .route(
+            "/book-account-issuances",
+            get(|| async {
+                Json(json!({
+                    "data": [{ "accountId": "acc-check", "type": "a_book", "status": "active", "account": { "accountId": "acc-check", "balance": "10000" } }]
+                }))
+            }),
+        )
+        .route("/challenge-attempts", get(|| async { Json(json!({ "data": [] })) }))
+        .route(
+            "/accounts/{id}/orders",
+            get(|| async {
+                Json(json!({
+                    "data": [
+                        { "orderId": "ord-wrong-sym", "asset": "xyz:EUR", "side": "buy", "status": "filled", "filledQuantity": "0.1", "avgFillPrice": "1.0850" },
+                        { "orderId": "ord-wrong-side", "asset": "xyz:GOLD", "side": "sell", "status": "filled", "filledQuantity": "0.1", "avgFillPrice": "2655.0" },
+                        { "orderId": "ord-no-sym", "side": "buy", "status": "filled", "filledQuantity": "0.1", "avgFillPrice": "2655.0" },
+                        { "orderId": "ord-no-side", "asset": "xyz:GOLD", "status": "filled", "filledQuantity": "0.1", "avgFillPrice": "2655.0" }
+                    ]
+                }))
+            }),
+        );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(up_listener, mock_propr).await.unwrap() });
+
+    let cfg_path = std::env::temp_dir().join(format!(
+        "charterm-sig-verify-mismatch-{}.json",
+        std::process::id()
+    ));
+    std::fs::write(
+        &cfg_path,
+        json!({ "apiKey": "pk_live_testkey123456", "env": "live" }).to_string(),
+    )
+    .unwrap();
+
+    let main_db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+    let candle_db = CandleDb::open_in_memory().unwrap();
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let m5_bars = seed_gate_bars(&candle_db, now_ms);
+
+    let tmp = std::env::temp_dir();
+    let mut st = AppState::for_test(main_db, candle_db, tmp.clone(), tmp.clone(), tmp);
+    st.propr_config_path = cfg_path.clone();
+    st.propr_api_base_override = Some(format!("http://{up_addr}"));
+    st.mt5_worker
+        .apply_webhook_payload(
+            Mt5AccountSummary {
+                login: 55555,
+                name: Some("Test".to_string()),
+                broker: "MockBroker".to_string(),
+                server: "Mock-Server".to_string(),
+                currency: "USD".to_string(),
+                balance: 10_000.0,
+                equity: 10_000.0,
+                margin: 0.0,
+                free_margin: 10_000.0,
+                margin_level: 0.0,
+                floating_profit: 0.0,
+                leverage: 100,
+                is_live: false,
+                initial_balance: Some(10_000.0),
+                total_realized_profit: Some(0.0),
+                last_updated: "2026-01-01T00:00:00Z".to_string(),
+            },
+            vec![],
+            vec![
+                Mt5HistoryTrade {
+                    ticket: 1001,
+                    symbol: "EURUSD".to_string(),
+                    side: "buy".to_string(),
+                    volume: 0.1,
+                    open_price: 1.0850,
+                    close_price: 1.0900,
+                    sl: None,
+                    tp: None,
+                    profit: 50.0,
+                    swap: 0.0,
+                    commission: 0.0,
+                    open_time: None,
+                    close_time: "2026-01-01T01:00:00Z".to_string(),
+                    comment: None,
+                },
+                Mt5HistoryTrade {
+                    ticket: 1002,
+                    symbol: "XAUUSD".to_string(),
+                    side: "sell".to_string(),
+                    volume: 0.1,
+                    open_price: 2655.0,
+                    close_price: 2645.0,
+                    sl: None,
+                    tp: None,
+                    profit: 100.0,
+                    swap: 0.0,
+                    commission: 0.0,
+                    open_time: None,
+                    close_time: "2026-01-01T01:00:00Z".to_string(),
+                    comment: None,
+                },
+                Mt5HistoryTrade {
+                    ticket: 1003,
+                    symbol: "XAUUSD".to_string(),
+                    side: "".to_string(),
+                    volume: 0.1,
+                    open_price: 2655.0,
+                    close_price: 2660.0,
+                    sl: None,
+                    tp: None,
+                    profit: 50.0,
+                    swap: 0.0,
+                    commission: 0.0,
+                    open_time: None,
+                    close_time: "2026-01-01T01:00:00Z".to_string(),
+                    comment: None,
+                },
+            ],
+            None,
+        )
+        .await;
+
+    let state = Arc::new(st);
+    let base = spawn_app(build_router(state.clone())).await;
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    let confirmed_1 = m5_bars[m5_bars.len() - 4].timestamp;
+    let sig_1 = mk_grade_a_signal("XAUUSD", "m5", "limit_ce", confirmed_1, 2655.0);
+    let sig_1_id = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        signal: &sig_1,
+        ltf_bars: &[],
+        live_bar: None,
+        now_ms: confirmed_1 + 1_000,
+        main_db: &state.main_db,
+        candle_db: Some(&state.candle_db),
+        candle_source: Some(HistoricalCandleSource::Gate),
+    })
+    .unwrap()
+    .open_signal
+    .unwrap()
+    .id;
+
+    for oid in ["ord-wrong-sym", "ord-wrong-side", "ord-no-sym", "ord-no-side"] {
+        let resp = client
+            .post(format!("{base}/api/desk/signals/{sig_1_id}/link-execution"))
+            .json(&json!({
+                "executionSource": "propr",
+                "executionVenueOrderId": oid,
+                "actualFillPrice": 2655.0
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+            "expected 422 for Propr order '{oid}'"
+        );
+        let body: serde_json::Value = resp.json().await.unwrap();
+        assert_eq!(body["code"], "BROKER_FILL_NOT_FOUND");
+    }
+
+    for ticket in [1001_i64, 1002_i64, 1003_i64] {
+        let resp = client
+            .post(format!("{base}/api/desk/signals/{sig_1_id}/link-execution"))
+            .json(&json!({
+                "executionSource": "mt5",
+                "executionVenueOrderId": format!("MT5-{ticket}"),
+                "mt5Ticket": ticket,
+                "actualFillPrice": 2655.0
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+            "expected 422 for MT5 ticket {ticket}"
+        );
+        let body: serde_json::Value = resp.json().await.unwrap();
+        assert_eq!(body["code"], "BROKER_FILL_NOT_FOUND");
+    }
+
+    let detail_json: serde_json::Value = client
+        .get(format!("{base}/api/desk/signals/{sig_1_id}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(detail_json["signal"]["actualFillPrice"].is_null());
 
     let _ = std::fs::remove_file(&cfg_path);
 }

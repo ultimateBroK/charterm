@@ -322,4 +322,27 @@ describe("SignalsTab", () => {
     expect(html).toContain('data-slot="signal-link-toggle"');
     expect(html).toContain("Link Execution");
   });
+
+  test("renders Linked · Unverified badge for linked signal not verified by broker", () => {
+    const unverifiedLinked: TrackedSignalView = {
+      ...sampleSignal,
+      executionSource: "propr",
+      executionVenueOrderId: "propr-ord-unv-1",
+      actualFillPrice: 3420.2,
+      verifiedByBroker: false,
+    };
+    const html = renderToStaticMarkup(
+      <SignalDetailDrawer
+        open={true}
+        onOpenChange={() => {}}
+        signal={unverifiedLinked}
+        events={sampleEvents}
+        loading={false}
+        isVi={false}
+      />,
+    );
+    expect(html).toContain("Linked · Unverified");
+    expect(html).toContain("propr-ord-unv-1");
+    expect(html).not.toContain('data-slot="signal-link-toggle"');
+  });
 });

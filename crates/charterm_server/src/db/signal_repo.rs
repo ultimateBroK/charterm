@@ -1522,7 +1522,23 @@ pub fn link_execution_to_signal_in_db(
                         params![signal_id],
                         |row| row.get(0),
                     )
-                    .unwrap_or(0);
+                    .map_err(|e| e.to_string())?;
+                if input.verified_by_broker && was_verified == 0 {
+                    let evt = build_state_event(
+                        signal_id,
+                        Some(&existing.status),
+                        &existing.status,
+                        Some(format!(
+                            "{EXECUTION_LINKED_VERIFIED_PREFIX}{exec_source}:{venue_order_id}"
+                        )),
+                        Some(input.now_ms),
+                        Some(exec_source.clone()),
+                        input.now_ms,
+                    );
+                    insert_state_event_on_conn(&tx, &evt)?;
+                    tx.commit().map_err(|e| e.to_string())?;
+                    return Ok((existing, true));
+                }
                 tx.commit().map_err(|e| e.to_string())?;
                 return Ok((existing, was_verified != 0));
             }
@@ -1550,6 +1566,26 @@ pub fn link_execution_to_signal_in_db(
             return Err(
                 "CONFLICT: execution_venue_order_id already linked to another signal".to_string(),
             );
+        }
+
+        if exec_source == "mt5" {
+            if let Some(ticket) = input.mt5_ticket.filter(|t| *t > 0) {
+                let dup_ticket_id: Option<String> = tx
+                    .query_row(
+                        "SELECT id FROM trading_signals
+                         WHERE execution_source = 'mt5' AND mt5_ticket = ?1 AND id != ?2
+                         LIMIT 1",
+                        params![ticket, signal_id],
+                        |row| row.get(0),
+                    )
+                    .optional()
+                    .map_err(|e| e.to_string())?;
+                if dup_ticket_id.is_some() {
+                    return Err(
+                        "CONFLICT: mt5_ticket already linked to another signal".to_string(),
+                    );
+                }
+            }
         }
 
         let slippage_points = if existing.stance == "buy" {
@@ -2597,10 +2633,35 @@ mod tests {
         )
         .unwrap();
         assert_eq!(replay.record.actual_fill_price, Some(2650.40));
+        assert!(!replay.verified_by_broker);
         assert_eq!(
             list_signal_state_events(&main_db, &sig_id).unwrap().len(),
             event_count_after_link
         );
+
+        // Idempotent re-link with verified_by_broker=true upgrades verification status and appends event.
+        let upgraded = link_execution_to_signal_in_db(
+            &main_db,
+            &sig_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-5511".to_string(),
+                actual_fill_price: 2650.40,
+                mt5_ticket: Some(5511),
+                source_divergence_bps: None,
+                verified_by_broker: true,
+                now_ms: t0 + 2_500,
+            },
+        )
+        .unwrap();
+        assert!(upgraded.verified_by_broker);
+        assert_eq!(
+            list_signal_state_events(&main_db, &sig_id).unwrap().len(),
+            event_count_after_link + 1
+        );
+        assert!(is_signal_execution_verified_in_events(
+            &list_signal_state_events(&main_db, &sig_id).unwrap()
+        ));
 
         // Same order ID with different fill price -> CONFLICT.
         let diff_fill_err = link_execution_to_signal_in_db(
