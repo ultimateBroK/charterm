@@ -28,6 +28,8 @@ jobs:
         run: bun run build
       - name: Check bundle preload budget
         run: bun run check:bundle
+      - name: Check explicit any budget
+        run: bun run check:any
       - name: Run Bun test suite
         run: bun test
 

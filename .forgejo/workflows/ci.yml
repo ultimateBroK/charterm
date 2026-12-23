@@ -56,6 +56,9 @@ jobs:
       - name: Check bundle preload budget
         run: bun run check:bundle
 
+      - name: Check explicit any budget
+        run: bun run check:any
+
       - name: Build native Rust binaries & cdylib for FFI tests
         run: cargo build --release -p charterm_core -p charterm_news -p charterm_ws_bridge -p charterm_server --locked
 
