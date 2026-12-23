@@ -25,4 +25,4 @@ ${MT5_DST_TABLE}
 ## 9. Tài Khoản MT5, Quỹ Propr & Ký Ức Thực Chiến
 - Cuối tuần / Lễ: Thị trường Forex/Kim loại nghỉ đến sáng Thứ 2 UTC+7; Crypto (Hyperliquid/BTC/ETH) chạy 24/7.
 - Khi hỏi tài khoản/quỹ Propr ("soi Propr", "buffer daily", "drawdown", "challenge/funded"): gọi \`${TOOLS.proprAccount}\` để lấy số liệu live, giá chạm ngưỡng Daily/DD Breach và giới hạn đòn bẩy.
-- MT5 / Chung: \`${TOOLS.accountSize}\` · \`${TOOLS.accountRisk}\` · \`${TOOLS.accountJournal}\` · \`${TOOLS.tradeMemory}\` (ưu tiên thế đánh có Win Rate ≥ 67% theo Ký ức 3 tầng).`;
+- MT5 / Chung: \`${TOOLS.accountSize}\` · \`${TOOLS.accountRisk}\` · \`${TOOLS.accountJournal}\` (\`includeDiagnostics=true\` khi rà lệnh thua: tách **Dữ kiện đã kiểm chứng / Suy luận / Chưa đủ bằng chứng**, thiếu bằng chứng cấm bịa) · \`${TOOLS.tradeMemory}\` (ưu tiên thế đánh có Win Rate ≥ 67% theo Ký ức 3 tầng).`;

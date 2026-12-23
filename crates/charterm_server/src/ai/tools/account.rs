@@ -1,3 +1,4 @@
+use crate::ai::diagnostics::{build_trade_diagnostic_evidence, format_diagnostic_evidence_md};
 use crate::ai::memory::{
     evaluate_pending_memories, get_asset_profile, get_pattern_analytics,
 };
@@ -559,6 +560,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
     let source = args["source"].as_str().unwrap_or("auto");
     let account_id = args["accountId"].as_str();
     let include_journal = args["includeJournal"].as_bool().unwrap_or(false);
+    let include_diagnostics = args["includeDiagnostics"].as_bool().unwrap_or(false);
     let sym_filter = args["symbolFilter"]
         .as_str()
         .map(str::trim)
@@ -790,10 +792,34 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
         journal_md = format!("\n\n{}", rows.join("\n"));
     }
 
+    let has_losing_trade = trades
+        .iter()
+        .any(|t| (t.profit + t.swap + t.commission) < 0.0);
+    let diagnostics_ev = if include_diagnostics
+        || (has_losing_trade && matches!(period, "today" | "this_week"))
+    {
+        Some(build_trade_diagnostic_evidence(
+            state,
+            &trades,
+            sym_filter.as_deref(),
+            cutoff_ms,
+        ))
+    } else {
+        None
+    };
+
     let summary = format!(
         "Journal ({period} · {}): {total} lệnh | Thắng {wins} ({win_rate:.1}%) | PF={pf:.2} | Net={net_pnl:+.2} USD{journal_md}",
         data.source,
     );
+    let model_text = match &diagnostics_ev {
+        Some(ev) => format!("{summary}\n\n{}", format_diagnostic_evidence_md(ev)),
+        None => summary.clone(),
+    };
+    let diagnostics_json = match &diagnostics_ev {
+        Some(ev) => json!(ev),
+        None => Value::Null,
+    };
 
     ToolExecutionOutput {
         ui_output: json!({
@@ -811,6 +837,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
             "totalPnl": net_pnl,
             "includeJournal": include_journal,
             "journalMarkdown": if journal_md.is_empty() { Value::Null } else { json!(journal_md.trim()) },
+            "diagnostics": diagnostics_json,
             "stats": {
                 "totalTrades": total,
                 "winTrades": wins,
@@ -832,7 +859,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
             "recentTrades": recent_trades,
             "summaryVi": summary,
         }),
-        model_text: summary,
+        model_text,
         is_error: false,
     }
 }

@@ -115,7 +115,7 @@ fn normalize_impact_num(n: Option<i64>) -> String {
     }
 }
 
-fn parse_event_timestamp_ms(raw: &str) -> Option<i64> {
+pub fn parse_event_timestamp_ms(raw: &str) -> Option<i64> {
     let trimmed = raw.trim();
     if let Ok(dt) = DateTime::parse_from_rfc3339(trimmed) {
         return Some(dt.timestamp_millis());
