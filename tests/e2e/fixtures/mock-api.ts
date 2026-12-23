@@ -1,3 +1,5 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import type { Page } from "@playwright/test";
 
 export interface CandleFixture {
@@ -40,11 +42,70 @@ export function makeCandles(
   return out;
 }
 
+function startLocalSseServer(candles: CandleFixture[], source: "gate" | "propr" | "mt5") {
+  const openResponses = new Set<http.ServerResponse>();
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+      "Access-Control-Allow-Origin": "*",
+    });
+    res.flushHeaders();
+    openResponses.add(res);
+    req.on("close", () => {
+      openResponses.delete(res);
+    });
+
+    if (url.pathname === "/api/desk/candle-stream") {
+      const last = candles[candles.length - 1]!;
+      const payload = {
+        symbol: url.searchParams.get("symbol") ?? "XAUUSD",
+        timeframe: url.searchParams.get("timeframe") ?? "h1",
+        time: last.time,
+        open: last.open,
+        high: Number((last.high + 0.5).toFixed(2)),
+        low: last.low,
+        close: Number((last.close + 0.5).toFixed(2)),
+        volume: last.volume + 1,
+        isClosed: false,
+        timestamp: Date.now(),
+        source,
+      };
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    } else {
+      res.write(": keepalive\n\n");
+    }
+  });
+  server.unref();
+
+  const ready = new Promise<string>((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address() as AddressInfo;
+      resolve(`http://127.0.0.1:${port}`);
+    });
+  });
+
+  const close = () => {
+    for (const res of openResponses) {
+      res.end();
+    }
+    openResponses.clear();
+    server.close();
+  };
+
+  return { ready, close };
+}
+
 export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
   const requests: string[] = [];
   const unmocked: string[] = [];
   const candles = makeCandles(120, 1_760_000_000, 3600);
   const source = opts.source ?? "gate";
+  const sseServer = startLocalSseServer(candles, source);
+  const sseOrigin = await sseServer.ready;
+  page.once("close", sseServer.close);
 
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url());
@@ -118,25 +179,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
       if (opts.failStream) {
         return route.abort("connectionreset");
       }
-      const last = candles[candles.length - 1]!;
-      const payload = {
-        symbol: url.searchParams.get("symbol") ?? "XAUUSD",
-        timeframe: url.searchParams.get("timeframe") ?? "h1",
-        time: last.time,
-        open: last.open,
-        high: Number((last.high + 0.5).toFixed(2)),
-        low: last.low,
-        close: Number((last.close + 0.5).toFixed(2)),
-        volume: last.volume + 1,
-        isClosed: false,
-        timestamp: Date.now(),
-        source,
-      };
-      return route.fulfill({
-        status: 200,
-        contentType: "text/event-stream",
-        body: `data: ${JSON.stringify(payload)}\n\n`,
-      });
+      return route.continue({ url: `${sseOrigin}${p}${url.search}` });
     }
     if (p === "/api/desk/signals") {
       return route.fulfill({
@@ -250,11 +293,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
       });
     }
     if (p === "/api/mt5/events") {
-      return route.fulfill({
-        status: 200,
-        contentType: "text/event-stream",
-        body: ": keepalive\n\n",
-      });
+      return route.continue({ url: `${sseOrigin}${p}${url.search}` });
     }
     if (p === "/api/mt5/account" || p === "/api/propr/account" || p === "/api/system/health") {
       return route.fulfill({
@@ -289,5 +328,5 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
     return route.continue();
   });
 
-  return { requests, unmocked, candles };
+  return { requests, unmocked, candles, close: sseServer.close };
 }

@@ -8,11 +8,16 @@ test("terminal handles SSE drop gracefully and recovers on reload", async ({ pag
   const failedApi = await installMockApi(page, { failStream: true });
   await page.goto("/");
   await expect(page.locator("canvas").first()).toBeVisible();
+  // Verify stream abort triggers reconnect backoff cleanly without crashing the terminal
   await expect
-    .poll(() => failedApi.requests.some((r) => r.includes("/api/desk/candle-stream")))
-    .toBe(true);
+    .poll(
+      () => failedApi.requests.filter((r) => r.includes("/api/desk/candle-stream")).length,
+      { timeout: 6_000 },
+    )
+    .toBeGreaterThanOrEqual(2);
   await expect(page.locator("body")).not.toContainText("Something went wrong");
   expect(failedApi.unmocked).toEqual([]);
+  expect(pageErrors).toEqual([]);
 
   await page.unroute("**/api/**");
   const recoveredApi = await installMockApi(page, { failStream: false });
@@ -25,6 +30,14 @@ test("terminal handles SSE drop gracefully and recovers on reload", async ({ pag
   expect(streamResponse.headers()["content-type"]).toContain("text/event-stream");
   await expect(page.locator("canvas").first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Something went wrong");
+
+  // Wait past EventSource's 3s reconnect timer to confirm the SSE stream stays open without error loops
+  await page.waitForTimeout(3_500);
+  expect(
+    recoveredApi.requests.filter((r) => r.includes("/api/desk/candle-stream")),
+  ).toHaveLength(1);
   expect(recoveredApi.unmocked).toEqual([]);
   expect(pageErrors).toEqual([]);
+  recoveredApi.close();
+  failedApi.close();
 });
