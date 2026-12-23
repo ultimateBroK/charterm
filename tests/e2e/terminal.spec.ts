@@ -15,10 +15,16 @@ test("terminal renders candles, switches timeframe, and emits zero console error
   const renderMs = Date.now() - t0;
   test.info().annotations.push({ type: "timeToFirstCanvasMs", description: String(renderMs) });
 
-  const initialSeriesReq = api.requests.find((r) => r.includes("/api/desk/series"));
-  expect(initialSeriesReq).toBeTruthy();
-  expect(initialSeriesReq).toContain("symbol=XAUUSD");
-  expect(initialSeriesReq).toContain("source=");
+  await expect
+    .poll(() =>
+      api.requests.some(
+        (r) =>
+          r.includes("/api/desk/series") &&
+          r.includes("symbol=XAUUSD") &&
+          r.includes("source="),
+      ),
+    )
+    .toBe(true);
   expect(api.requests.some((r) => r.includes("/api/desk/signals"))).toBe(false);
 
   // Switch to Signals tab lazily, verify row, and open detail drawer

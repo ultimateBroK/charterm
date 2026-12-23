@@ -31,6 +31,9 @@ jobs:
       - name: Check explicit any budget
         run: bun run check:any
       - name: Run Bun test suite
+        env:
+          NO_PROXY: 127.0.0.1,localhost
+          no_proxy: 127.0.0.1,localhost
         run: bun test
 
   rust:
@@ -64,6 +67,15 @@ jobs:
       - run: bun run build
       - run: bun x playwright install --with-deps chromium
       - run: bun run test:e2e
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
 
   cross-platform-check:
     name: Cross-Platform Check (${{ matrix.os }})

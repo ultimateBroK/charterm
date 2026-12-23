@@ -1190,7 +1190,7 @@ export function TerminalCanvas({
                 subHeaderSlot={
                   <>
                     <div className="flex flex-col @[860px]/toolbar:flex-row @[860px]/toolbar:items-center @[860px]/toolbar:justify-between gap-1.5 px-2 pb-1">
-                      <div className="@[860px]/toolbar:hidden w-full min-w-0 overflow-x-auto scrollbar-none">
+                      <div className="@[860px]/toolbar:hidden w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
