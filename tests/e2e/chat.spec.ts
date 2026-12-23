@@ -6,15 +6,9 @@ test("chat hub renders composer, accepts prompt input, and submits without page 
   page.on("pageerror", (e) => errors.push(e.message));
 
   const api = await installMockApi(page);
-  const threadsLoaded = page.waitForResponse(
-    (res) =>
-      res.url().includes("/api/storage") &&
-      res.url().includes("charterm%3Athreads"),
-  );
   await page.goto("/chat");
-  await threadsLoaded;
-  // Wait for assistant-ui's remote thread list runtime to finish mounting the active thread
-  await page.waitForTimeout(100);
+  // Wait for assistant-ui's remote thread list runtime to finish loading threads (s.threads.isLoading === false)
+  await expect(page.locator('[data-slot="aui_thread-list-empty-yet"]')).toBeVisible();
 
   const composer = page.locator("textarea, [contenteditable='true']").first();
   await expect(composer).toBeVisible();
