@@ -345,4 +345,18 @@ describe("SignalsTab", () => {
     expect(html).toContain("propr-ord-unv-1");
     expect(html).not.toContain('data-slot="signal-link-toggle"');
   });
+
+  test("reads milestone snapshot timeframe only when baseTimeframe matches signal timeframe", () => {
+    const payload = {
+      signal: { id: "s", symbol: "XAUUSD", timeframe: "m5", snapshotJson: null },
+      snapshot: { baseTimeframe: "m5", timeframe: "m15", bars: [[1736164800, 100, 102, 99, 101]] },
+    };
+    const matching = parseDeskSignalDetailPayload(payload);
+    expect(matching.signal?.snapshotTimeframe).toBe("m15");
+    expect(matching.signal?.snapshotCandles?.[0]?.close).toBe(101);
+
+    payload.snapshot.baseTimeframe = "h1";
+    const mismatched = parseDeskSignalDetailPayload(payload);
+    expect(mismatched.signal?.snapshotCandles ?? []).toHaveLength(0);
+  });
 });
