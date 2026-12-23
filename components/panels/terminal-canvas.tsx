@@ -41,6 +41,7 @@ import {
   useTerminalStreamData,
   useTerminalAnnotations,
   useMobileChartHudLayout,
+  resolveEffectiveFreshness,
 } from "./terminal-canvas/index";
 import { useBarReplay } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
@@ -99,6 +100,7 @@ import { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timelin
 import { useTerminalIndicatorPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
 import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-position-hud";
 import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
+import { DataQualityHud } from "./terminal-canvas/data-quality-hud";
 import {
   TerminalChartDoorPortal,
   TerminalChartEmptyState,
@@ -483,6 +485,8 @@ export function TerminalCanvas({
     isMarketClosed,
     isHolidayLiveOverride,
     isLiveFeedActive,
+    freshness,
+    uiRxLagMs,
     handleLoadOlderCandles,
     isLoadingOlder,
   } = useTerminalStreamData({ symbol, timeframe, dataSource, locale: isVi ? "vi" : "en" });
@@ -534,6 +538,14 @@ export function TerminalCanvas({
   );
   const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
   const decimals = seriesData?.snapshot?.decimals ?? 2;
+  const hudFreshness = barReplay.isReplayActive
+    ? resolveEffectiveFreshness({
+        rawFreshness: freshness,
+        isLiveConnected,
+        isMarketClosed,
+        isReplayActive: true,
+      })
+    : freshness;
 
   const { data: smcData } = useDeskFetch<DeskSmcResponse>(
     `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`,
@@ -1177,13 +1189,28 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div className="@[860px]/toolbar:hidden flex items-center gap-2 px-2 pb-1">
-                      <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none pr-1">
+                    <div className="flex flex-col @[860px]/toolbar:flex-row @[860px]/toolbar:items-center @[860px]/toolbar:justify-between gap-1.5 px-2 pb-1">
+                      <div className="@[860px]/toolbar:hidden w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
                         />
                       </div>
+                      <DataQualityHud
+                        symbol={symbol}
+                        feedSource={effectiveMarketSource}
+                        status={hudFreshness.status}
+                        ageMs={hudFreshness.ageMs}
+                        ageBasis={hudFreshness.ageBasis}
+                        chartPrice={chartLastPrice ?? 0}
+                        brokerPrice={barReplay.isReplayActive ? null : mt5LivePrice}
+                        decimals={decimals}
+                        barCount={candles.length}
+                        expectedMinBars={200}
+                        uiRxLagMs={barReplay.isReplayActive ? null : uiRxLagMs}
+                        locale={isVi ? "vi" : "en"}
+                        className="self-start @[860px]/toolbar:self-auto @[860px]/toolbar:ml-auto shrink-0"
+                      />
                     </div>
 
                     {hasChartAlertBanner && (

@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 12 Unified AI Tools & 49 REST APIs
+# Architecture: 12 Unified AI Tools & 50 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **49 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **50 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -62,9 +62,9 @@ sequenceDiagram
 
 ---
 
-## 3. All 49 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 50 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **49 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **50 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
 ### 3.1 Core, System & Audio APIs (5 Endpoints)
 
@@ -135,14 +135,15 @@ sequenceDiagram
 | `/api/gate/history` | `GET` | `range? ('24h'\|'7d'\|'30d'\|'all')`, `uid?` | Chronological `gate_equity_snapshots` equity history |
 | `/api/gate/telegram-report` | `POST` | `{ config?, targetChatId? }` | Formats and sends Gate.io financial digest via configured Telegram channels |
 
-### 3.6 Propr.xyz Live & Execution Gateway APIs (5 Endpoints)
+### 3.6 Propr.xyz Live & Execution Gateway APIs (6 Endpoints)
 
 | Endpoint | Methods | Key Params / Body | Purpose |
 | :--- | :---: | :--- | :--- |
 | `/api/propr/config` | `GET`, `POST` | `POST`: `{ apiKey, builderCode?, env?, testConnection? }` | Masked server credential status and LAN-guarded live API key verification/save (`data/propr/propr-server-config.json`, mode `0600`) |
 | `/api/propr/account` | `GET` | `accountId?`, `force? ('0'\|'1')` | Propr Live snapshot (Funded + Challenge accounts, daily metrics, positions, open orders, trade history, leverage limits, derived risk buffers) |
-| `/api/propr/orders` | `POST`, `PUT`, `DELETE` | `{ accountId, symbol, side, size, type, price?, sl?, tp? }` | LAN-guarded ULID order placement, modification, and cancellation via Propr REST |
+| `/api/propr/orders` | `POST`, `PUT`, `DELETE` | `{ accountId, symbol, side, size, type, price?, sl?, tp?, idempotencyKey? }` + `Idempotency-Key` | LAN-guarded ULID order placement (pre-trade safety rails, SHA-256 idempotency, fill reconciliation, append-only audit log), modification, and cancellation via Propr REST |
 | `/api/propr/margin-config` | `GET`, `PUT` | `{ accountId, symbol, leverage }` | Inspect or update per-symbol Propr leverage & margin mode |
+| `/api/propr/safety` | `GET`, `PUT` | `PUT`: `{ killSwitch, maxQuoteAgeMs, maxDeviationBps, maxSpreadBps, maxOpenRiskPct, maxDailyLossPct }` | Inspect active execution safety rails (`CHARTERM_KILL_SWITCH` override flag + latest 50 `execution_audit_log` rows) or update thresholds |
 | `/api/propr/stream` | `GET` | — | Live SSE bridge (`text/event-stream`, 15s keepalive) fanning out `charterm_ws_bridge` events (`mark.updated`, `account.updated`, `position.*`, `trade.created`) without exposing secrets |
 
 ---

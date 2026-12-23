@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import {
+  ActivityIcon,
   HistoryIcon,
   LayersIcon,
   ListOrderedIcon,
@@ -63,10 +64,20 @@ import { PositionsTab } from "./bottom-dock/positions-tab";
 import { OrdersTab } from "./bottom-dock/orders-tab";
 import { HistoryTab } from "./bottom-dock/history-tab";
 import { NewsTab } from "./bottom-dock/news-tab";
+import { SignalsTab } from "./bottom-dock/signals-tab";
+import { SignalDetailDrawer } from "./bottom-dock/signal-detail-drawer";
+import {
+  EMPTY_EXECUTION_SPLIT,
+  fetchDeskSignalDetail,
+  fetchDeskSignals,
+  type ExecutionSplitStats,
+  type SignalStateEvent,
+  type TrackedSignalView,
+} from "@/lib/desk/signals-client";
 
 const VIEW_MODE_STORAGE_KEY = "charterm:dock-positions-view";
 
-export type BottomDockTab = "positions" | "orders" | "history" | "news";
+export type BottomDockTab = "positions" | "orders" | "history" | "news" | "signals";
 
 export interface TerminalBottomDockProps {
   activeTab: BottomDockTab;
@@ -145,6 +156,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   const [newsNowMs, setNewsNowMs] = useState<number>(0);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [orderCancelError, setOrderCancelError] = useState<string | null>(null);
+  const [signals, setSignals] = useState<TrackedSignalView[]>([]);
+  const [executionSplit, setExecutionSplit] = useState<ExecutionSplitStats>(EMPTY_EXECUTION_SPLIT);
+  const [signalsLoading, setSignalsLoading] = useState(false);
+  const [signalsError, setSignalsError] = useState<string | null>(null);
+  const [signalsRefreshTick, setSignalsRefreshTick] = useState(0);
+  const [selectedSignal, setSelectedSignal] = useState<TrackedSignalView | null>(null);
+  const [signalDetailOpen, setSignalDetailOpen] = useState(false);
+  const [signalEvents, setSignalEvents] = useState<SignalStateEvent[]>([]);
+  const [signalDetailLoading, setSignalDetailLoading] = useState(false);
+  const [signalDetailError, setSignalDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     setPositionsViewMode(loadSavedViewMode());
@@ -284,6 +305,72 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     }, 30_000);
     return () => clearInterval(id);
   }, [activeTab, isChartMaximized]);
+
+  // Lazily fetch tracked signals only when the Signals tab is active and dock is open
+  useEffect(() => {
+    if (activeTab !== "signals" || isChartMaximized) return;
+    const ac = new AbortController();
+    setSignalsLoading(true);
+    setSignalsError(null);
+    void fetchDeskSignals({ limit: 100 }, ac.signal)
+      .then((res) => {
+        if (ac.signal.aborted) return;
+        setSignals(res.signals);
+        setExecutionSplit(res.executionSplit);
+      })
+      .catch((err: unknown) => {
+        if (ac.signal.aborted) return;
+        setSignalsError(err instanceof Error ? err.message : "Failed to load signals");
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setSignalsLoading(false);
+      });
+    return () => ac.abort();
+  }, [activeTab, isChartMaximized, signalsRefreshTick]);
+
+  // Fetch immutable signal detail + events when drawer opens for a row
+  const selectedSignalId = selectedSignal?.id ?? null;
+  useEffect(() => {
+    if (!signalDetailOpen || !selectedSignalId) return;
+    const ac = new AbortController();
+    setSignalDetailLoading(true);
+    setSignalDetailError(null);
+    setSignalEvents([]);
+    void fetchDeskSignalDetail(selectedSignalId, ac.signal)
+      .then((res) => {
+        if (ac.signal.aborted) return;
+        if (res.signal) {
+          const detail = res.signal;
+          setSelectedSignal((prev) =>
+            prev && prev.id === detail.id
+              ? {
+                  ...detail,
+                  comparableStats: detail.comparableStats ?? prev.comparableStats,
+                  snapshotCandles: detail.snapshotCandles ?? prev.snapshotCandles,
+                }
+              : detail,
+          );
+        }
+        setSignalEvents(res.events);
+      })
+      .catch((err: unknown) => {
+        if (ac.signal.aborted) return;
+        setSignalDetailError(err instanceof Error ? err.message : "Failed to load signal detail");
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setSignalDetailLoading(false);
+      });
+    return () => ac.abort();
+  }, [signalDetailOpen, selectedSignalId]);
+
+  const handleOpenSignalDetail = useCallback((sig: TrackedSignalView) => {
+    setSelectedSignal(sig);
+    setSignalDetailOpen(true);
+  }, []);
+
+  const handleRefreshSignals = useCallback(() => {
+    setSignalsRefreshTick((n) => n + 1);
+  }, []);
 
   const filteredPositions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -472,8 +559,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           labelShort: isVi ? "Tin Tức" : "News",
           count: filteredNewsEvents.length,
         },
+        {
+          id: "signals" as const,
+          Icon: ActivityIcon,
+          labelFull: isVi ? "Tín Hiệu" : "Signals",
+          labelShort: isVi ? "Tín Hiệu" : "Signals",
+          count: signals.length,
+        },
       ] as const,
-    [isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length],
+    [isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length, signals.length],
   );
 
   return (
@@ -855,7 +949,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
           {/* Right: Expandable Search (open only), Quick View Toggle, Display/Filters Popover & Collapse/Expand */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            {!isChartMaximized && activeTab !== "news" && (
+            {!isChartMaximized && activeTab !== "news" && activeTab !== "signals" && (
               <Button
                 data-slot="dock-view-mode-toggle"
                 type="button"
@@ -1290,7 +1384,29 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             FROSTED_PANEL_CHROME,
           )}
         >
-            {activeTab === "news" ? (
+            {activeTab === "signals" ? (
+              <>
+                <div className="flex items-center gap-1.5 min-w-0 flex-1 font-mono text-[10.5px] tabular-nums">
+                  <span className="text-bull">Live: {executionSplit.liveLinkedCount}</span>
+                  <span className="text-border/60 shrink-0">·</span>
+                  <span className="text-warn">Shadow: {executionSplit.shadowOnlyCount}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-pressed={showMobileSearch}
+                  aria-label={isVi ? "Lọc tín hiệu" : "Filter signals"}
+                  onClick={() => setMobileSearchOpen((prev) => !prev)}
+                  className={cn(
+                    "size-7 rounded-md shrink-0 text-muted-foreground",
+                    showMobileSearch && "bg-primary/10 text-primary",
+                  )}
+                >
+                  <SearchIcon className="size-3.5" />
+                </Button>
+              </>
+            ) : activeTab === "news" ? (
               <>
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <span
@@ -1721,9 +1837,34 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               onTradeOverlayConfigChange={onTradeOverlayConfigChange}
             />
           )}
+
+          {activeTab === "signals" && (
+            <SignalsTab
+              isVi={isVi}
+              symbol={symbol}
+              signals={signals}
+              executionSplit={executionSplit}
+              loading={signalsLoading}
+              error={signalsError}
+              searchTerm={searchTerm}
+              onRefresh={handleRefreshSignals}
+              onSelectSignal={handleOpenSignalDetail}
+              onSelectSymbol={onSelectSymbol}
+            />
+          )}
           </div>
         )}
       </div>
+      <SignalDetailDrawer
+        open={signalDetailOpen}
+        onOpenChange={setSignalDetailOpen}
+        signal={selectedSignal}
+        events={signalEvents}
+        loading={signalDetailLoading}
+        error={signalDetailError}
+        isVi={isVi}
+        onSelectSymbol={onSelectSymbol}
+      />
     </div>
   );
 });

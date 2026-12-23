@@ -7,6 +7,7 @@ import {
   mergePrependedCandles,
   normalizeBaseCandles,
   reconcileLiveStreamCandles,
+  resolveEffectiveFreshness,
   type BufferedLiveCandle,
   type SameBarOverlayState,
 } from "./use-terminal-stream-data";
@@ -271,5 +272,74 @@ describe("use-terminal-stream-data candle continuity", () => {
     expect(res.candles.length).toBe(2);
     expect(res.candles[1]!.time).toBe(satSec);
     expect(res.candles[1]!.close).toBe(26387);
+  });
+
+  it("resolveEffectiveFreshness downgrades stale LIVE state to DISCONNECTED when SSE disconnects", () => {
+    const live = {
+      status: "LIVE" as const,
+      vendorTsMs: 1_797_249_599_760,
+      serverRxMs: 1_797_249_599_800,
+      ageMs: 240,
+      ageBasis: "vendor_ts" as const,
+    };
+
+    const disconnected = resolveEffectiveFreshness({
+      rawFreshness: live,
+      isLiveConnected: false,
+      isMarketClosed: false,
+    });
+    expect(disconnected).toEqual({
+      status: "DISCONNECTED",
+      vendorTsMs: null,
+      serverRxMs: null,
+      ageMs: null,
+      ageBasis: "none",
+    });
+
+    const connected = resolveEffectiveFreshness({
+      rawFreshness: live,
+      isLiveConnected: true,
+      isMarketClosed: false,
+    });
+    expect(connected).toEqual(live);
+  });
+
+  it("resolveEffectiveFreshness preserves MARKET_CLOSED freshness and strips live metrics in REPLAY", () => {
+    const closedFreshness = {
+      status: "MARKET_CLOSED" as const,
+      vendorTsMs: null,
+      serverRxMs: 1_797_249_500_000,
+      ageMs: 100_000,
+      ageBasis: "server_rx" as const,
+    };
+
+    expect(
+      resolveEffectiveFreshness({
+        rawFreshness: closedFreshness,
+        isLiveConnected: false,
+        isMarketClosed: true,
+      }),
+    ).toEqual(closedFreshness);
+
+    expect(
+      resolveEffectiveFreshness({
+        rawFreshness: {
+          status: "LIVE",
+          vendorTsMs: 1_797_249_599_760,
+          serverRxMs: 1_797_249_599_800,
+          ageMs: 240,
+          ageBasis: "vendor_ts",
+        },
+        isLiveConnected: true,
+        isMarketClosed: false,
+        isReplayActive: true,
+      }),
+    ).toEqual({
+      status: "REPLAY",
+      vendorTsMs: null,
+      serverRxMs: null,
+      ageMs: null,
+      ageBasis: "none",
+    });
   });
 });

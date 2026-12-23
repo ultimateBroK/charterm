@@ -16,8 +16,12 @@ COPY packages/smc/package.json ./packages/smc/
 COPY packages/ui/package.json ./packages/ui/
 RUN bun install --frozen-lockfile
 COPY . .
+ARG PUBLIC_BRAND_ID=
+ARG PUBLIC_DEEPSEEK_MODEL=
 ARG NEXT_PUBLIC_BRAND_ID=charterm
 ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-flash
+ENV PUBLIC_BRAND_ID=$PUBLIC_BRAND_ID
+ENV PUBLIC_DEEPSEEK_MODEL=$PUBLIC_DEEPSEEK_MODEL
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
 RUN bun run packages:build && bun run typecheck && bun run build

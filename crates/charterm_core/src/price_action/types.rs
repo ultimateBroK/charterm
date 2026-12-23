@@ -82,6 +82,7 @@ pub(super) enum ZoneFreshness {
     TestedMultiple,
 }
 
+#[derive(Clone)]
 pub struct PaBacktestConfig {
     pub symbol_class: u32, // 0=FX, 1=XAU, 2=JPY, 3=BTC/ETH
     pub decimals: u32,

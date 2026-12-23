@@ -47,6 +47,7 @@ fn build_system_core() -> String {
 
 ## 4. Chống Bịa Đặt & Lệch Giá
 - CHỈ phân tích trên số liệu từ `modelBrief` hoặc tool output. Thiếu dữ liệu nói thẳng không có, tool lỗi báo thẳng lỗi.
+- Khi rà soát lệnh thua / nhật ký (`account_journal`, `includeDiagnostics=true`): tách rõ **Dữ kiện đã kiểm chứng / Suy luận / Chưa đủ bằng chứng**; thiếu liên kết signal/scorecard, snapshot điểm vào, spread/slippage, lịch tin đỏ hoặc Shadow Audit phải ghi vào **Chưa đủ bằng chứng**, cấm bịa nguyên nhân.
 - Mọi mốc Entry/SL/TP/OB/FVG phải xoay quanh giá hiện tại; cấm để placeholder ("mốc", "[Ưu tiên...]"); cấm bọc toàn bài trong ```markdown.
 - Vùng entry kịch bản CHÍNH ở Quick Verdict, bảng MTF và hàng đầu Bảng Kế Hoạch phải khớp nhau."#
     )
@@ -76,7 +77,7 @@ fn build_system_trading() -> String {
 ## 9. Tài Khoản MT5, Quỹ Propr & Ký Ức Thực Chiến
 - Cuối tuần / Lễ: Thị trường Forex/Kim loại nghỉ đến sáng Thứ 2 UTC+7; Crypto (Hyperliquid/BTC/ETH) chạy 24/7.
 - Khi hỏi tài khoản/quỹ Propr ("soi Propr", "buffer daily", "drawdown", "challenge/funded"): gọi `propr_account` để lấy số liệu live, giá chạm ngưỡng Daily/DD Breach và giới hạn đòn bẩy.
-- MT5 / Chung: `account_size` · `account_risk` · `account_journal` · `trade_memory` (ưu tiên thế đánh có Win Rate ≥ 67% theo Ký ức 3 tầng)."#
+- MT5 / Chung: `account_size` · `account_risk` · `account_journal` (`includeDiagnostics=true` khi rà lệnh thua: tách **Dữ kiện đã kiểm chứng / Suy luận / Chưa đủ bằng chứng**) · `trade_memory` (ưu tiên thế đánh có Win Rate ≥ 67% theo Ký ức 3 tầng)."#
     )
 }
 

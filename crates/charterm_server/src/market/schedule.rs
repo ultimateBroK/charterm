@@ -381,6 +381,22 @@ mod tests {
 
     #[test]
     fn dst_boundaries_never_panic_across_decade_and_leap_years() {
+        let nth_sunday = |year: i32, month: u32, n: usize| -> chrono::NaiveDate {
+            (1..=31)
+                .filter_map(|d| chrono::NaiveDate::from_ymd_opt(year, month, d))
+                .filter(|dt| dt.weekday() == Weekday::Sun)
+                .nth(n - 1)
+                .unwrap()
+        };
+        let last_sunday = |year: i32, month: u32| -> chrono::NaiveDate {
+            (1..=31)
+                .filter_map(|d| chrono::NaiveDate::from_ymd_opt(year, month, d))
+                .filter(|dt| dt.weekday() == Weekday::Sun)
+                .next_back()
+                .unwrap()
+        };
+        let one_sec = chrono::Duration::seconds(1);
+
         for year in 2020..=2035 {
             let jan = chrono::NaiveDate::from_ymd_opt(year, 1, 15)
                 .unwrap()
@@ -398,6 +414,20 @@ mod tests {
             assert!(is_eu_dst(jul), "Jul should be CEST in {year}");
             assert!((25..=31).contains(&last_sunday_day(year, 3)));
             assert!((25..=31).contains(&last_sunday_day(year, 10)));
+
+            let us_dst_start = nth_sunday(year, 3, 2).and_hms_opt(7, 0, 0).unwrap().and_utc();
+            let us_dst_end = nth_sunday(year, 11, 1).and_hms_opt(6, 0, 0).unwrap().and_utc();
+            assert!(!is_us_edt(us_dst_start - one_sec), "US DST should start at {us_dst_start}");
+            assert!(is_us_edt(us_dst_start), "US DST should be active at {us_dst_start}");
+            assert!(is_us_edt(us_dst_end - one_sec), "US DST should still be active before {us_dst_end}");
+            assert!(!is_us_edt(us_dst_end), "US DST should end at {us_dst_end}");
+
+            let eu_dst_start = last_sunday(year, 3).and_hms_opt(1, 0, 0).unwrap().and_utc();
+            let eu_dst_end = last_sunday(year, 10).and_hms_opt(1, 0, 0).unwrap().and_utc();
+            assert!(!is_eu_dst(eu_dst_start - one_sec), "EU DST should start at {eu_dst_start}");
+            assert!(is_eu_dst(eu_dst_start), "EU DST should be active at {eu_dst_start}");
+            assert!(is_eu_dst(eu_dst_end - one_sec), "EU DST should still be active before {eu_dst_end}");
+            assert!(!is_eu_dst(eu_dst_end), "EU DST should end at {eu_dst_end}");
         }
     }
 }

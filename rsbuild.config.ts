@@ -13,8 +13,12 @@ import { buildDevProxyConfig } from "./lib/common/dev-proxy";
 // Install shared, idempotent warning suppression & benign client-abort filters once.
 installBenignNetworkPatches({ http, net, label: "rsbuild" });
 
-const { parsed: envFile } = loadEnv({ prefixes: ["NEXT_PUBLIC_"] });
+const { parsed: envFile } = loadEnv({ prefixes: ["PUBLIC_", "NEXT_PUBLIC_"] });
 const env = { ...process.env, ...envFile };
+const deskAurora = env?.PUBLIC_DESK_AURORA || env?.NEXT_PUBLIC_DESK_AURORA || "";
+const deepseekModel =
+  env?.PUBLIC_DEEPSEEK_MODEL || env?.NEXT_PUBLIC_DEEPSEEK_MODEL || "deepseek-flash";
+const brandId = env?.PUBLIC_BRAND_ID || env?.NEXT_PUBLIC_BRAND_ID || "charterm";
 const isLowMem = process.env.RSBUILD_LOW_MEM === "1";
 
 // Modern baseline matching Tailwind CSS v4 native support (eliminates 900+ redundant @supports CSS fallbacks)
@@ -38,6 +42,9 @@ export default defineConfig({
   source: {
     define: {
       "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV || "development"),
+      "process.env.PUBLIC_DESK_AURORA": JSON.stringify(deskAurora),
+      "process.env.PUBLIC_DEEPSEEK_MODEL": JSON.stringify(deepseekModel),
+      "process.env.PUBLIC_BRAND_ID": JSON.stringify(brandId),
       "process.env.NEXT_PUBLIC_DESK_AURORA": JSON.stringify(env?.NEXT_PUBLIC_DESK_AURORA ?? ""),
       "process.env.NEXT_PUBLIC_DEEPSEEK_MODEL": JSON.stringify(env?.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-flash"),
       "process.env.NEXT_PUBLIC_BRAND_ID": JSON.stringify(env?.NEXT_PUBLIC_BRAND_ID ?? "charterm"),

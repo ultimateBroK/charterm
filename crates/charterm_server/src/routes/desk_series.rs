@@ -1,4 +1,5 @@
 use crate::db::candle_db::CandleBar;
+use crate::market::freshness::FeedFreshness;
 use crate::market::indicators::{build_desk_series_indicators_with_htf, DeskSeriesIndicators};
 use crate::market::schedule::normalize_timeframe;
 use crate::market::series_fetcher::{
@@ -87,6 +88,8 @@ pub struct DeskSeriesResponse {
     pub candle: CandleChartPayload,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub indicators: Option<DeskSeriesIndicators>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub freshness: Option<FeedFreshness>,
     pub fetched_at: String,
 }
 
@@ -172,6 +175,7 @@ pub fn build_series_response_with_htf(
             data,
         },
         indicators,
+        freshness: None,
         fetched_at: chrono::Utc::now().to_rfc3339(),
     }
 }
@@ -246,10 +250,15 @@ pub async fn get_desk_series(
     match series_res {
         Ok(series) => {
             let htf_bars = htf_res.and_then(Result::ok);
-            let body = build_series_response_with_htf(
+            let mut body = build_series_response_with_htf(
                 series,
                 htf_bars.as_ref().map(|h| h.bars.as_slice()),
                 candles_only,
+            );
+            body.freshness = Some(
+                state
+                    .feed_hub
+                    .get_feed_freshness(&body.symbol, chrono::Utc::now().timestamp_millis()),
             );
             let mut resp = (StatusCode::OK, Json(body)).into_response();
             resp.headers_mut().insert(
@@ -270,5 +279,47 @@ pub async fn get_desk_series(
             };
             (status, Json(json!({ "error": err }))).into_response()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::market::series_fetcher::SeriesAnalysis;
+
+    #[test]
+    fn desk_series_response_serializes_freshness_without_spoofing_vendor_ts() {
+        use crate::market::freshness::{FeedFreshness, FeedStatus};
+        let series = ForexSeriesData {
+            symbol: "XAUUSD".into(),
+            label: "Gold".into(),
+            timeframe: "m5".into(),
+            from: "2026-12-23T00:00:00Z".into(),
+            to: "2026-12-23T01:00:00Z".into(),
+            source: "gate".into(),
+            decimals: 2,
+            cached: false,
+            bars: vec![],
+            analysis: SeriesAnalysis {
+                bars: 0,
+                last: 0.0,
+                change_pct: 0.0,
+                range_pct: 0.0,
+                volatility_pct: 0.0,
+                trend: "sideways".into(),
+            },
+        };
+        let mut resp = build_series_response(series);
+        resp.freshness = Some(FeedFreshness {
+            status: FeedStatus::Delayed,
+            vendor_ts_ms: None,
+            server_rx_ms: Some(1_797_249_596_000),
+            age_ms: Some(4_000),
+            age_basis: "server_rx",
+        });
+        let val = serde_json::to_value(&resp).unwrap();
+        assert_eq!(val["freshness"]["status"], "DELAYED");
+        assert_eq!(val["freshness"]["ageBasis"], "server_rx");
+        assert!(val["freshness"]["vendorTsMs"].is_null());
     }
 }

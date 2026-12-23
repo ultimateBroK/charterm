@@ -230,6 +230,25 @@ export type DeskSeriesIndicators = {
   suite?: DeskIndicatorSuite;
 };
 
+export type FeedStatus =
+  | "LIVE"
+  | "DELAYED"
+  | "STALE"
+  | "FALLBACK"
+  | "DISCONNECTED"
+  | "MARKET_CLOSED"
+  | "REPLAY";
+
+export type FeedAgeBasis = "vendor_ts" | "server_rx" | "none";
+
+export type FeedFreshness = {
+  status: FeedStatus;
+  vendorTsMs: number | null;
+  serverRxMs: number | null;
+  ageMs: number | null;
+  ageBasis: FeedAgeBasis;
+};
+
 export type DeskSeriesResponse = {
   symbol: string;
   label: string;
@@ -256,5 +275,6 @@ export type DeskSeriesResponse = {
   };
   candle: CandleChartPayload;
   indicators: DeskSeriesIndicators;
+  freshness?: FeedFreshness;
   fetchedAt: string;
 };

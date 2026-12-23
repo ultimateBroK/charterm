@@ -181,10 +181,127 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
       }
       return route.continue({ url: `${sseOrigin}${p}${url.search}` });
     }
-    if (p === "/api/desk/signals") {
+    if (p === "/api/desk/signals" || p.startsWith("/api/desk/signals/")) {
+      const sampleScorecard = JSON.stringify({
+        totalScore: 9,
+        maxPossibleScore: 9,
+        grade: "A",
+        direction: "buy",
+        htfBias: "bullish",
+        executable: true,
+        suggestedRiskPct: 0.5,
+        actionEn: "Execute",
+        actionVi: "Vào lệnh",
+        items: [
+          {
+            id: "htf_bias",
+            name: "HTF Bias",
+            nameVi: "Xu hướng HTF",
+            maxScore: 2,
+            score: 2,
+            reason: "Bullish H4",
+            reasonVi: "H4 tăng",
+          },
+          {
+            id: "killzone",
+            name: "Killzone",
+            nameVi: "Killzone",
+            maxScore: 1,
+            score: 0,
+            reason: "Outside NY AM",
+            reasonVi: "Ngoài NY AM",
+          },
+        ],
+      });
+      const sampleSignal = {
+        id: "sig_e2e_1",
+        source: "shadow",
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        htfTimeframe: "h1",
+        stance: "buy",
+        setup: "liquidity_sweep_reversal",
+        setupNameVi: "Đảo chiều quét thanh khoản",
+        setupNameEn: "Liquidity Sweep Reversal",
+        executionModel: "confirmation",
+        confirmedBarTime: 1_797_249_300_000,
+        entryPrice: 3420.0,
+        entryMin: 3419.5,
+        entryMax: 3420.5,
+        stopLoss: 3415.0,
+        activeStopLoss: 3415.0,
+        takeProfit1: 3434.0,
+        takeProfit2: 3440.0,
+        rrRatio: 2.8,
+        scoreTotal: 9,
+        scoreGrade: "A",
+        scorecardJson: sampleScorecard,
+        status: "confirmed",
+        invalidationReason: "Break below 3414.5",
+        signalSource: "gate",
+        executionSource: "shadow",
+        simulatedFillPrice: 3420.1,
+        actualFillPrice: null,
+        mt5Ticket: null,
+        snapshotJson: null,
+        notesVi: [],
+        createdAt: "2026-12-23T09:00:00.000Z",
+        evaluatedAt: null,
+      };
+
+      if (p.startsWith("/api/desk/signals/")) {
+        const reqId = decodeURIComponent(p.slice("/api/desk/signals/".length));
+        if (reqId !== sampleSignal.id) {
+          return route.fulfill({
+            status: 404,
+            contentType: "application/json",
+            body: JSON.stringify({ success: false, error: "Signal not found" }),
+          });
+        }
+        return route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            signal: sampleSignal,
+            events: [
+              {
+                id: "ev_e2e_1",
+                signalId: sampleSignal.id,
+                fromStatus: "watching",
+                toStatus: "confirmed",
+                reason: "displacement_close",
+                barTimeMs: 1_797_249_300_000,
+                source: "gate",
+                createdAtMs: 1_797_249_305_000,
+              },
+            ],
+          }),
+        });
+      }
+
       return route.fulfill({
         contentType: "application/json",
-        body: JSON.stringify({ signals: [], total: 0 }),
+        body: JSON.stringify({
+          success: true,
+          signals: [sampleSignal],
+          stats: {
+            setupBreakdown: [
+              {
+                setup: "liquidity_sweep_reversal",
+                closedCount: 12,
+                winRatePct: 58.0,
+                expectancyR: 1.15,
+              },
+            ],
+          },
+          executionSplit: {
+            liveLinkedCount: 0,
+            shadowOnlyCount: 1,
+            avgLiveSlippagePoints: null,
+            liveWinRate: null,
+            shadowWinRate: 58.0,
+          },
+        }),
       });
     }
     if (p === "/api/desk/smc") {

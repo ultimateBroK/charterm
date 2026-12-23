@@ -216,6 +216,9 @@ pub fn build_propr_order_batch(
             return Err("Conditional leg quantity must be greater than zero.".into());
         }
     }
+    if close_position && !reduce_only {
+        return Err("closePosition requires reduceOnly=true.".into());
+    }
     if reduce_only && !conditional_legs.is_empty() && position_id.map(str::trim).unwrap_or("").is_empty() {
         return Err("Cannot attach TP/SL legs to a Reduce Only order without a positionId.".into());
     }
@@ -240,7 +243,7 @@ pub fn build_propr_order_batch(
         price: entry_price,
         trigger_price: None,
         reduce_only,
-        close_position: close_position && reduce_only,
+        close_position,
     };
 
     let exit_side = if side == "buy" { "sell" } else { "buy" };
