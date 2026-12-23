@@ -1203,8 +1203,11 @@ pub async fn get_propr_stream(
             }
         }
     });
-    let sse = Sse::new(initial.chain(updates))
-        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
+    let sse = Sse::new(crate::http::sse::until_shutdown(
+        Box::pin(initial.chain(updates)),
+        state.subscribe_shutdown(),
+    ))
+    .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
 
     let mut resp = sse.into_response();
     let h = resp.headers_mut();

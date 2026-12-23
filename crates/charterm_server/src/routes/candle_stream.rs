@@ -153,9 +153,12 @@ impl Drop for SseConnectionGuard {
             evt
         }));
 
-    let mut res = Sse::new(combined)
-        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("ping"))
-        .into_response();
+    let mut res = Sse::new(crate::http::sse::until_shutdown(
+        combined,
+        state.subscribe_shutdown(),
+    ))
+    .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("ping"))
+    .into_response();
     let h = res.headers_mut();
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache, no-transform"));
     h.insert("X-Accel-Buffering", HeaderValue::from_static("no"));

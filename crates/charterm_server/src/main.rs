@@ -2,7 +2,6 @@ use charterm_server::db::candle_db::CandleDb;
 use charterm_server::db::main_db::MainDb;
 use charterm_server::state::AppState;
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
@@ -66,7 +65,7 @@ async fn async_main(cwd: PathBuf) {
         .mt5_worker
         .set_signal_db_hook(Arc::clone(&state.main_db), Arc::clone(&state.candle_db));
 
-    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let shutdown_rx = state.subscribe_shutdown();
     let worker_handle = state
         .mt5_worker
         .ensure_started_with_shutdown(shutdown_rx.clone());
@@ -101,20 +100,45 @@ async fn async_main(cwd: PathBuf) {
         .unwrap_or_else(|e| panic!("Bind {} failed: {}", bind_addr, e));
     println!("[charterm_server] listening on http://{}", bind_addr);
 
+    let (signal_tx, signal_rx) = tokio::sync::oneshot::channel::<()>();
     let serve_state = state.clone();
-    let sd_flag = state.shutting_down.clone();
-    axum::serve(
-        listener,
-        charterm_server::build_router(serve_state)
-            .into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .with_graceful_shutdown(async move {
-        wait_for_shutdown_signal().await;
-        sd_flag.store(true, Ordering::SeqCst);
-        let _ = shutdown_tx.send(true);
-    })
-    .await
-    .expect("axum serve failed");
+    let mut serve_handle = tokio::spawn(async move {
+        axum::serve(
+            listener,
+            charterm_server::build_router(serve_state)
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .with_graceful_shutdown(async move {
+            let _ = signal_rx.await;
+        })
+        .await
+    });
+
+    tokio::select! {
+        res = &mut serve_handle => {
+            match res {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => panic!("axum serve failed: {e}"),
+                Err(e) => panic!("axum serve task panicked: {e}"),
+            }
+        }
+        _ = wait_for_shutdown_signal() => {
+            state.trigger_shutdown();
+            let _ = signal_tx.send(());
+            match tokio::time::timeout(Duration::from_secs(5), &mut serve_handle).await {
+                Ok(Ok(Ok(()))) => {}
+                Ok(Ok(Err(e))) => panic!("axum serve failed: {e}"),
+                Ok(Err(e)) => panic!("axum serve task panicked: {e}"),
+                Err(_) => {
+                    eprintln!(
+                        "[charterm_server] axum serve did not drain within 5s deadline; forcing final checkpoint"
+                    );
+                    serve_handle.abort();
+                    let _ = serve_handle.await;
+                }
+            }
+        }
+    }
 
     if let Some(h) = worker_handle {
         if tokio::time::timeout(Duration::from_secs(5), h).await.is_err() {

@@ -109,6 +109,8 @@ pub struct AppState {
     pub policy: Arc<crate::http::policy::RoutePolicy>,
     pub started_at: Instant,
     pub shutting_down: Arc<AtomicBool>,
+    shutdown_tx: tokio::sync::watch::Sender<bool>,
+    pub shutdown_rx: tokio::sync::watch::Receiver<bool>,
     pub metrics: Arc<crate::http::metrics::ServerMetrics>,
     pub root_dir: PathBuf,
 }
@@ -143,6 +145,7 @@ impl AppState {
         let main_db = Arc::new(main_db);
         let candle_db = Arc::new(candle_db);
         let policy = Arc::new(crate::http::policy::RoutePolicy::from_env());
+        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
         Self {
             main_db,
             candle_db,
@@ -181,6 +184,8 @@ impl AppState {
             policy,
             started_at: Instant::now(),
             shutting_down: Arc::new(AtomicBool::new(false)),
+            shutdown_tx,
+            shutdown_rx,
             metrics: Arc::new(crate::http::metrics::ServerMetrics::new()),
             root_dir,
         }
@@ -188,6 +193,16 @@ impl AppState {
 
     pub fn data_dir(&self) -> PathBuf {
         self.root_dir.join("data")
+    }
+
+    pub fn subscribe_shutdown(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.shutdown_rx.clone()
+    }
+
+    pub fn trigger_shutdown(&self) {
+        self.shutting_down
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = self.shutdown_tx.send(true);
     }
 
     pub fn for_test(
