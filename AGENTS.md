@@ -2,7 +2,7 @@
 
 ## 1. Architecture & Stack
 - **Frontend & Dev**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun); builds static SPA into `dist/client`.
-- **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **46 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
+- **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **49 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
 - **UI**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000`, hairline borders), `motion/react`, `PanelUI` (`components/panelui/*` — 67 entries).
 - **Charts & `@auroragl/*` Packages (`packages/{core,smc,react,ui}`)**:
   - WebGL2 `AuroraChart` (`@auroragl/{core,smc,react,ui}` + host `components/charts/aurora/`): GPU instanced SDF rendering, frustum culling, `Float64Array` timestamps, **13 series styles** (incl. `heikin_ashi`), single-pass `label-layer.ts`, `primitives-renderer.ts`, Canvas 2D fallback, **7 indicator presets** (`8` curated active keys across `13` keys incl. `trend_signals`), `Alt+V` quick hide-all, global `textScale`.
@@ -12,7 +12,7 @@
 - **Rust Workspace Crates (`Cargo.toml` — 7 crates)**:
   - `crates/charterm_core`: SMC/ORB/backtest engine (`rlib` linked into `charterm_server`, plus `cdylib` loaded via Bun FFI `dlopen` `<0.2ms` -> TS `~1ms`).
   - `crates/charterm_curl`: Shared hardened `libcurl` HTTP & WebSocket FFI crate used by `server`, `news`, and `ws_bridge`.
-  - `crates/charterm_server`: Axum HTTP/SSE server, 46 `/api/*` routes, `rusqlite`, AI streaming, Telegram SVG/PNG chart rasterizer, MT5/Gate/Propr workers.
+  - `crates/charterm_server`: Axum HTTP/SSE server, 49 `/api/*` routes, `rusqlite`, AI streaming, Telegram SVG/PNG chart rasterizer, MT5/Gate/Propr workers.
   - `crates/charterm_ws_bridge`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_julia`: Native companion binaries for Propr WS, 20-source news scraping, Kokoro/Piper neural TTS, and local Julia-1 inference.
 - **Market Data**:
   - `MarketFeedHub`: MT5 Local MCP -> Gate Spot/TradFi WebSocket -> Gate REST (2 req/s token bucket).
@@ -34,7 +34,7 @@
 - **No-Repaint Anchor (`confirmed_bar_time`)**: Signals anchor to closed bar timestamps (`UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`).
 
 ## 4. Dual SQLite (`crates/charterm_server/src/db/`, `drizzle/*.sql`)
-- **Main DB (`data/charterm.sqlite`)**: `kv`, `trade_memories`, `trading_signals` (47 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
+- **Main DB (`data/charterm.sqlite`)**: 6 tables — `kv`, `trade_memories`, `trading_signals` (54 cols), `signal_state_events` (8 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
 - **Candle DB (`data/market-history.sqlite`)**: `historical_candles` (WAL mode, PK `(symbol, timeframe, timestamp)`, index `idx_candles_range`, auto `:memory:` in Rust tests).
 
 ## 5. 12 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)

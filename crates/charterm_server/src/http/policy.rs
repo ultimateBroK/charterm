@@ -127,6 +127,13 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
                 RouteTier::OrderWrite
             }
         }
+        p if p == "/api/desk/signals" || p.starts_with("/api/desk/signals/") => {
+            if is_read {
+                RouteTier::AccountRead
+            } else {
+                RouteTier::OrderWrite
+            }
+        }
         "/api/storage"
         | "/api/desk/cache"
         | "/api/mt5/config"
@@ -452,6 +459,18 @@ mod tests {
         assert_eq!(
             classify_route(&Method::GET, "/api/mt5/account/"),
             RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/desk/signals"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/desk/signals/sig_123"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::POST, "/api/desk/signals/sig_123/link-execution"),
+            RouteTier::OrderWrite
         );
     }
 

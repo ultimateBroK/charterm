@@ -62,6 +62,10 @@ async fn async_main(cwd: PathBuf) {
             .expect("reqwest client"),
     ));
 
+    state
+        .mt5_worker
+        .set_signal_db_hook(Arc::clone(&state.main_db), Arc::clone(&state.candle_db));
+
     let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
     let worker_handle = state
         .mt5_worker

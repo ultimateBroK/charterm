@@ -1,3 +1,5 @@
+use crate::db::candle_db::HistoricalCandleSource;
+use crate::db::signal_repo::{sync_playbook_signal_lifecycle, SyncPlaybookSignalInput};
 use crate::market::calendar::{build_desk_calendar, CalendarFilterParams};
 use crate::market::instruments::{pair_info, resolve_symbol, round_dec};
 use crate::market::pa_config::{
@@ -9,6 +11,7 @@ use crate::market::series_fetcher::{
     fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
 };
 use crate::market::session::build_desk_session;
+use crate::market::signal_lifecycle::LiveBarLike;
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
@@ -45,6 +48,7 @@ pub struct PriceActionQuery {
     pub source: Option<String>,
     pub refresh: Option<String>,
     pub bypass_cache: Option<String>,
+    pub persist: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -66,6 +70,7 @@ pub struct PriceActionPostBody {
     pub bars_count: Option<usize>,
     pub source: Option<String>,
     pub bypass_cache: Option<bool>,
+    pub persist: Option<bool>,
 }
 
 struct PaExecArgs {
@@ -80,6 +85,7 @@ struct PaExecArgs {
     source: Option<String>,
     bypass: bool,
     fetch_calendar: bool,
+    persist: bool,
 }
 
 impl From<PriceActionQuery> for PaExecArgs {
@@ -103,6 +109,10 @@ impl From<PriceActionQuery> for PaExecArgs {
             bypass: matches!(q.refresh.as_deref(), Some("1") | Some("true"))
                 || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true")),
             fetch_calendar: true,
+            persist: matches!(
+                q.persist.as_deref().map(str::trim),
+                Some("1") | Some("true") | Some("TRUE") | Some("True")
+            ),
         }
     }
 }
@@ -127,6 +137,7 @@ impl From<PriceActionPostBody> for PaExecArgs {
             source: b.source,
             bypass: b.bypass_cache.unwrap_or(false),
             fetch_calendar: false,
+            persist: b.persist.unwrap_or(true),
         }
     }
 }
@@ -704,7 +715,7 @@ pub(crate) async fn fetch_ltf_and_htf(
     Ok((ltf, htf_res.ok()))
 }
 
-async fn execute_signal(state: &AppState, args: PaExecArgs) -> Response {
+async fn execute_signal(state: Arc<AppState>, args: PaExecArgs) -> Response {
     let Some(canon_sym) = resolve_symbol(&args.symbol) else {
         return (
             StatusCode::BAD_REQUEST,
@@ -713,7 +724,7 @@ async fn execute_signal(state: &AppState, args: PaExecArgs) -> Response {
             .into_response();
     };
     let (ltf_series, htf_opt) = match fetch_ltf_and_htf(
-        state,
+        &state,
         &canon_sym,
         &args.tf,
         &args.htf,
@@ -746,7 +757,7 @@ async fn execute_signal(state: &AppState, args: PaExecArgs) -> Response {
     let sess = build_desk_session(Some(&canon_sym), chrono::Utc::now());
     let in_kz = !sess.killzones.is_empty();
     let news_ms = if args.fetch_calendar {
-        load_high_impact_news_ms(state, &canon_sym, args.bypass).await
+        load_high_impact_news_ms(&state, &canon_sym, args.bypass).await
     } else {
         Vec::new()
     };
@@ -808,7 +819,78 @@ async fn execute_signal(state: &AppState, args: PaExecArgs) -> Response {
         }
     };
 
-    let mut resp = (StatusCode::OK, Json(json!({ "success": true, "data": signal_out }))).into_response();
+    let (persisted, tracked_signal_id) = if args.persist && raw_count >= 11 {
+        let candle_source = HistoricalCandleSource::parse_strict(&ltf_series.source);
+        let sym = canon_sym.clone();
+        let tf = args.tf.clone();
+        let sig_clone = signal_out.clone();
+        let closed_bars = if is_unclosed && ltf_series.bars.len() >= 11 {
+            ltf_series.bars[..ltf_series.bars.len() - 1].to_vec()
+        } else {
+            ltf_series.bars.clone()
+        };
+        let live_bar_opt = if is_unclosed && ltf_series.bars.len() >= 11 {
+            ltf_series.bars.last().map(|b| LiveBarLike {
+                timestamp: Some(b.timestamp),
+                time: Some(b.timestamp),
+                open: b.open,
+                high: b.high,
+                low: b.low,
+                close: b.close,
+            })
+        } else {
+            None
+        };
+        let st = Arc::clone(&state);
+        match tokio::task::spawn_blocking(move || {
+            sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+                symbol: &sym,
+                timeframe: &tf,
+                signal: &sig_clone,
+                ltf_bars: &closed_bars,
+                live_bar: live_bar_opt.as_ref(),
+                now_ms,
+                main_db: &st.main_db,
+                candle_db: Some(&st.candle_db),
+                candle_source,
+            })
+        })
+        .await
+        {
+            Ok(Ok(res)) => {
+                let id = res
+                    .open_signal
+                    .as_ref()
+                    .map(|r| r.id.clone())
+                    .or_else(|| res.display_signal.as_ref().map(|v| v.record.id.clone()));
+                (res.created || res.open_signal.is_some(), id)
+            }
+            Ok(Err(err)) => {
+                eprintln!(
+                    "[desk_price_action] signal sync failed for {canon_sym} {}: {err}",
+                    args.tf
+                );
+                (false, None)
+            }
+            Err(err) => {
+                eprintln!("[desk_price_action] signal sync join failed: {err}");
+                (false, None)
+            }
+        }
+    } else {
+        (false, None)
+    };
+
+    let mut resp = (
+        StatusCode::OK,
+        Json(json!({
+            "success": true,
+            "data": signal_out,
+            "persisted": persisted,
+            "trackedSignalId": tracked_signal_id,
+        })),
+    )
+        .into_response();
     resp.headers_mut().insert(
         axum::http::header::CACHE_CONTROL,
         HeaderValue::from_static(if args.bypass {
@@ -851,7 +933,7 @@ async fn execute_backtest(state: &AppState, args: PaExecArgs) -> Response {
     let ltf_bars = all_ltf[start_idx..].to_vec();
     let htf_bars = htf_opt.as_ref().map(to_pa_bars).unwrap_or_default();
     let news_ms = if args.fetch_calendar {
-        load_high_impact_news_ms(state, &canon_sym, args.bypass).await
+        load_high_impact_news_ms(&state, &canon_sym, args.bypass).await
     } else {
         Vec::new()
     };
@@ -911,14 +993,14 @@ pub async fn get_price_action_signal(
     State(state): State<Arc<AppState>>,
     Query(q): Query<PriceActionQuery>,
 ) -> Response {
-    execute_signal(&state, q.into()).await
+    execute_signal(state, q.into()).await
 }
 
 pub async fn post_price_action_signal(
     State(state): State<Arc<AppState>>,
     Json(body): Json<PriceActionPostBody>,
 ) -> Response {
-    execute_signal(&state, body.into()).await
+    execute_signal(state, body.into()).await
 }
 
 pub async fn get_price_action_backtest(
