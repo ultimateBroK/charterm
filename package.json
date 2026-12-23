@@ -34,6 +34,7 @@
     "test:unit": "NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost bun test lib/ hooks/",
     "test:ui": "bun test components/ src/ toolkit/",
     "test:docs": "bun test scripts/verify-docs.test.ts",
+    "test:e2e": "playwright test",
     "ci:local": "bun run scripts/ci-local.mts",
     "test": "NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost bun test",
     "test:bun": "bun test lib/mt5/risk-calc.test.ts lib/mt5/calendar-calc.test.ts lib/desk/interpret-confluence.test.ts lib/forex/smc/native-smc-bridge.test.ts",
@@ -75,6 +76,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "@rsbuild/core": "^2.3.1",
     "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-tailwindcss": "^2.0.3",

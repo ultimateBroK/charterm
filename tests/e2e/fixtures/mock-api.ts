@@ -1,0 +1,293 @@
+import type { Page } from "@playwright/test";
+
+export interface CandleFixture {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface MockApiOptions {
+  failStream?: boolean;
+  calendarStale?: boolean;
+  source?: "gate" | "propr" | "mt5";
+}
+
+export function makeCandles(
+  count: number,
+  startSec: number,
+  stepSec: number,
+  basePrice = 3400,
+): CandleFixture[] {
+  const out: CandleFixture[] = [];
+  let price = basePrice;
+  for (let i = 0; i < count; i++) {
+    const open = price;
+    const delta = ((i % 5) - 2) * 1.4;
+    const close = Number((open + delta).toFixed(2));
+    out.push({
+      time: startSec + i * stepSec,
+      open,
+      high: Number((Math.max(open, close) + 1.8).toFixed(2)),
+      low: Number((Math.min(open, close) - 1.5).toFixed(2)),
+      close,
+      volume: 100 + i * 3,
+    });
+    price = close;
+  }
+  return out;
+}
+
+export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
+  const requests: string[] = [];
+  const unmocked: string[] = [];
+  const candles = makeCandles(120, 1_760_000_000, 3600);
+  const source = opts.source ?? "gate";
+
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url());
+    requests.push(`${route.request().method()} ${url.pathname}${url.search}`);
+    const p = url.pathname;
+
+    if (p === "/api/desk/series") {
+      const symbol = url.searchParams.get("symbol") ?? "XAUUSD";
+      const timeframe = url.searchParams.get("timeframe") ?? url.searchParams.get("tf") ?? "h1";
+      const first = candles[0]!;
+      const last = candles[candles.length - 1]!;
+      const fromIso = new Date(first.time * 1000).toISOString();
+      const toIso = new Date(last.time * 1000).toISOString();
+      const decimals = symbol === "EURUSD" ? 5 : 2;
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          symbol,
+          label: symbol,
+          timeframe,
+          from: fromIso,
+          to: toIso,
+          source,
+          candles,
+          snapshot: {
+            kind: "forex_snapshot",
+            symbol,
+            label: symbol,
+            timeframe,
+            from: fromIso,
+            to: toIso,
+            bars: candles.length,
+            last: last.close,
+            changePct: Number((((last.close - first.open) / first.open) * 100).toFixed(2)),
+            rangePct: 1.2,
+            volatilityPct: 0.4,
+            trend: last.close >= first.open ? "up" : "down",
+            decimals,
+            cached: false,
+          },
+          candle: {
+            kind: "candle",
+            id: `${symbol}-${timeframe}`,
+            title: `${symbol} ${timeframe.toUpperCase()}`,
+            description: "Fixture candle series",
+            data: candles.map((c) => ({
+              ...c,
+              label: new Date(c.time * 1000).toISOString(),
+            })),
+          },
+          indicators: {
+            pivot: null,
+            sr: {
+              supports: [],
+              resistances: [],
+              method: "swing",
+              swingLength: 5,
+              levels: [],
+            },
+          },
+          fetchedAt: new Date().toISOString(),
+          freshness: {
+            status: opts.failStream ? "FALLBACK" : "LIVE",
+            vendorTsMs: Date.now() - 250,
+            serverRxMs: Date.now() - 100,
+          },
+        }),
+      });
+    }
+    if (p === "/api/desk/candle-stream") {
+      if (opts.failStream) {
+        return route.abort("connectionreset");
+      }
+      const last = candles[candles.length - 1]!;
+      const payload = {
+        symbol: url.searchParams.get("symbol") ?? "XAUUSD",
+        timeframe: url.searchParams.get("timeframe") ?? "h1",
+        time: last.time,
+        open: last.open,
+        high: Number((last.high + 0.5).toFixed(2)),
+        low: last.low,
+        close: Number((last.close + 0.5).toFixed(2)),
+        volume: last.volume + 1,
+        isClosed: false,
+        timestamp: Date.now(),
+        source,
+      };
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `data: ${JSON.stringify(payload)}\n\n`,
+      });
+    }
+    if (p === "/api/desk/signals") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ signals: [], total: 0 }),
+      });
+    }
+    if (p === "/api/desk/smc") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          symbol: url.searchParams.get("symbol") ?? "XAUUSD",
+          timeframe: url.searchParams.get("timeframe") ?? "h1",
+          source,
+          ok: true,
+          zones: [],
+          levels: [],
+          events: [],
+        }),
+      });
+    }
+    if (p === "/api/desk/session") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          sessions: [],
+          activeSessions: [],
+          killzones: [],
+        }),
+      });
+    }
+    if (p === "/api/desk/symbols") {
+      const reqSource = url.searchParams.get("source") ?? source;
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          source: reqSource,
+          total: 2,
+          countsByClass: {
+            metal: 1,
+            forex: 1,
+            index: 0,
+            commodity: 0,
+            equity: 0,
+            crypto: 0,
+          },
+          symbols: [
+            {
+              symbol: "XAUUSD",
+              providerSymbol: "XAUUSD",
+              label: "Gold / USD",
+              assetClass: "metal",
+              decimals: 2,
+              source: reqSource,
+              marketType: "tradfi",
+              hasLiveWs: true,
+            },
+            {
+              symbol: "EURUSD",
+              providerSymbol: "EURUSD",
+              label: "EUR / USD",
+              assetClass: "forex",
+              decimals: 5,
+              source: reqSource,
+              marketType: "tradfi",
+              hasLiveWs: true,
+            },
+          ],
+          scannedAt: new Date().toISOString(),
+          cached: true,
+          fallback: false,
+        }),
+      });
+    }
+    if (p === "/api/desk/prefs") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, dataSource: source }),
+      });
+    }
+    if (p === "/api/desk/calendar" || p === "/api/forex/calendar") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          stale: Boolean(opts.calendarStale),
+          source: "biquote",
+          events: [
+            {
+              id: "evt-1",
+              title: "US CPI YoY",
+              currency: "USD",
+              impact: "high",
+              timestampMs: 1_760_100_000_000,
+              forecast: "2.6%",
+              previous: "2.5%",
+            },
+          ],
+        }),
+      });
+    }
+    if (
+      p === "/api/desk/news" ||
+      p === "/api/mt5/positions" ||
+      p === "/api/mt5/history" ||
+      p === "/api/mt5/orders"
+    ) {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], positions: [], orders: [], trades: [] }),
+      });
+    }
+    if (p === "/api/mt5/events") {
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: ": keepalive\n\n",
+      });
+    }
+    if (p === "/api/mt5/account" || p === "/api/propr/account" || p === "/api/system/health") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          connected: false,
+          configured: false,
+          equity: 10000,
+          balance: 10000,
+          dailyLossPct: 0,
+        }),
+      });
+    }
+    if (p === "/api/propr/config") {
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, configured: false, accounts: [] }),
+      });
+    }
+    if (p === "/api/chat") {
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `data: ${JSON.stringify({ type: "text-delta", textDelta: "Fixture reply." })}\n\ndata: [DONE]\n\n`,
+      });
+    }
+    if (p.startsWith("/api/")) {
+      unmocked.push(`${route.request().method()} ${p}`);
+      return route.abort("blockedbyclient");
+    }
+    return route.continue();
+  });
+
+  return { requests, unmocked, candles };
+}
