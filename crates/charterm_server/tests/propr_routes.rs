@@ -46,7 +46,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
             get(|AxumQuery(q): AxumQuery<HashMap<String, String>>| async move {
                 let mut orders = vec![
                     json!({ "orderId": "ord-stale", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "take_profit_market" }),
-                    json!({ "orderId": "ord-sl", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "stop_market" })
+                    json!({ "orderId": "ord-sl", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "side": "sell", "type": "stop_market", "triggerPrice": 2600.0 })
                 ];
                 if q.get("status").map(String::as_str) == Some("open") {
                     orders.push(json!({ "orderId": "ord-open-1", "status": "open", "reduceOnly": false, "asset": "xyz:GOLD", "type": "limit" }));
@@ -116,6 +116,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         charterm_server::propr::safety::AccountRiskSnapshot {
             daily_loss_used_pct: Some(0.2),
             open_risk_pct: Some(0.5),
+            open_margin_pct: None,
             equity: Some(10_000.0),
         },
     );
@@ -713,8 +714,22 @@ async fn propr_orders_enforce_ws_spread_and_sl_order_risk_cap_and_preserve_reduc
     *state.propr_cache.lock() = Some(json!({
         "selectedAccountId": "acc-risk",
         "derivedRisk": { "dailyLossUsedPct": 0.5, "equity": 10000.0 },
-        "derivedPositions": [{ "marginUsed": 480.0 }]
+        "derivedPositions": [{
+            "asset": "xyz:GOLD",
+            "positionSide": "long",
+            "quantity": 10.0,
+            "entryPrice": 2650.0,
+            "marginUsed": 999.0
+        }],
+        "openOrders": [{
+            "asset": "xyz:GOLD",
+            "side": "sell",
+            "orderKind": "stop_market",
+            "reduceOnly": true,
+            "triggerPrice": 2602.0
+        }]
     }));
+    // Open SL risk: |2650 - 2602| * 10 / 10000 * 100 = 4.8% (ignores marginUsed=999.0)
 
     // Order risk: |2650 - 2620| * 1.0 / 10000 * 100 = 0.3% => projected 5.1% > 5.0%
     let over_risk = client
@@ -851,6 +866,7 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         charterm_server::propr::safety::AccountRiskSnapshot {
             daily_loss_used_pct: Some(0.2),
             open_risk_pct: Some(0.5),
+            open_margin_pct: None,
             equity: Some(10_000.0),
         },
     );
@@ -1209,6 +1225,7 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         charterm_server::propr::safety::AccountRiskSnapshot {
             daily_loss_used_pct: Some(0.2),
             open_risk_pct: Some(0.5),
+            open_margin_pct: None,
             equity: Some(10_000.0),
         },
     );

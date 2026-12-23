@@ -1,7 +1,9 @@
 use crate::db::candle_db::{CandleBar, CandleDb, HistoricalCandleSource, QueryCandlesFilter};
 use crate::db::main_db::MainDb;
 use crate::db::signal_repo::{evaluate_live_signal_in_db, list_open_signals_for_eval};
-use crate::market::schedule::{normalize_timeframe, timeframe_ms, to_unix_millis};
+use crate::market::schedule::{
+    is_candle_interval_hard_closed, normalize_timeframe, timeframe_ms, to_unix_millis,
+};
 use crate::market::signal_lifecycle::{is_open_status, LiveBarLike, TrackedSignalRecord};
 use crate::state::AppState;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -17,7 +19,35 @@ pub struct SignalEvalSummary {
     pub evaluated: usize,
     pub skipped_missing_source: usize,
     pub skipped_no_new_bar: usize,
+    pub skipped_gap: usize,
     pub errors: usize,
+}
+
+const MAX_GAP_PROBE_BARS: i64 = 5_000;
+
+fn has_missing_open_session_bar(
+    symbol: &str,
+    prev_bar_open_ms: i64,
+    next_bar_open_ms: i64,
+    tf_ms: i64,
+) -> bool {
+    if tf_ms <= 0 || next_bar_open_ms <= prev_bar_open_ms.saturating_add(tf_ms) {
+        return false;
+    }
+    let last_expected = next_bar_open_ms.saturating_sub(tf_ms);
+    let mut probe = prev_bar_open_ms.saturating_add(tf_ms);
+    let mut checked = 0_i64;
+    while probe <= last_expected {
+        if !is_candle_interval_hard_closed(symbol, probe, tf_ms) {
+            return true;
+        }
+        probe = probe.saturating_add(tf_ms);
+        checked += 1;
+        if checked >= MAX_GAP_PROBE_BARS {
+            return true;
+        }
+    }
+    false
 }
 
 fn parse_canonical_signal_source(raw: Option<&str>) -> Option<HistoricalCandleSource> {
@@ -103,7 +133,7 @@ fn evaluate_open_signals_closed_bars_inner(
                 limit: Some(CLOSED_BAR_PAGE_LIMIT),
                 now_ms,
             };
-            let queried = match candle_db.query_candles_strict_source(&filter, source, 1) {
+            let queried = match candle_db.query_candles_strict_source_asc(&filter, source, 1) {
                 Ok(res) => res,
                 Err(err) => {
                     eprintln!(
@@ -149,11 +179,27 @@ fn evaluate_open_signals_closed_bars_inner(
 
         for rec in records {
             let sig_floor_ms = floor_for(&rec, &last_eval_map);
+            let mut prev_evaluated_ms = sig_floor_ms;
             let mut evaluated_any = false;
+            let mut hit_gap = false;
             let mut had_error = false;
             for (bar_open_ms, bar) in &closed_bars {
                 if *bar_open_ms <= sig_floor_ms {
                     continue;
+                }
+                if has_missing_open_session_bar(&symbol, prev_evaluated_ms, *bar_open_ms, tf_ms) {
+                    eprintln!(
+                        "[signal_evaluator] holding {} ({} {} {}) at {} due to missing intermediate session bar before {}",
+                        rec.id,
+                        source.as_str(),
+                        symbol,
+                        timeframe,
+                        prev_evaluated_ms,
+                        bar_open_ms
+                    );
+                    summary.skipped_gap += 1;
+                    hit_gap = true;
+                    break;
                 }
                 let live_bar = candle_to_live_bar(bar, *bar_open_ms);
                 match evaluate_live_signal_in_db(
@@ -167,6 +213,7 @@ fn evaluate_open_signals_closed_bars_inner(
                 ) {
                     Ok(Some(view)) => {
                         evaluated_any = true;
+                        prev_evaluated_ms = *bar_open_ms;
                         summary.evaluated += 1;
                         if let Some(map) = last_eval_map.as_mut() {
                             map.insert(rec.id.clone(), *bar_open_ms);
@@ -190,7 +237,7 @@ fn evaluate_open_signals_closed_bars_inner(
                     }
                 }
             }
-            if !evaluated_any && !had_error {
+            if !evaluated_any && !hit_gap && !had_error {
                 summary.skipped_no_new_bar += 1;
             }
         }

@@ -785,6 +785,7 @@ pub async fn fetch_propr_snapshot(
         let snap_risk = super::safety::extract_account_risk_from_cache(Some(&snapshot), aid);
         if snap_risk.daily_loss_used_pct.is_some()
             || snap_risk.open_risk_pct.is_some()
+            || snap_risk.open_margin_pct.is_some()
             || snap_risk.equity.is_some()
         {
             state.propr_risk_cache.lock().insert(aid.clone(), snap_risk);

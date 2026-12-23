@@ -26,6 +26,10 @@ import {
 } from "@/components/desk/calendar-timeline";
 import { ChallengeMeters } from "./challenge-meters";
 import {
+  PREPARE_SIGNAL_ORDER_EVENT,
+  type PrepareSignalOrderDetail,
+} from "@/lib/desk/signals-client";
+import {
   AccountCockpitCard,
   SessionCockpitCard,
   NewsRadarCard,
@@ -199,6 +203,7 @@ function ContextRailImpl({
   const [hasOpenedPropr, setHasOpenedPropr] = useState<boolean>(isProprSpace);
   const [proprLayerReady, setProprLayerReady] = useState<boolean>(isProprSpace);
   const [isSpaceTransitioning, setIsSpaceTransitioning] = useState<boolean>(false);
+  const [attachedSignal, setAttachedSignal] = useState<{ id: string; symbol: string } | null>(null);
   const spaceSettleTimerRef = useRef<number | null>(null);
   const cockpitTabRef = useRef<HTMLButtonElement>(null);
   const proprTabRef = useRef<HTMLButtonElement>(null);
@@ -251,6 +256,30 @@ function ContextRailImpl({
     },
     [handleSpaceChange],
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPrepareSignal = (e: Event) => {
+      const detail = (e as CustomEvent<PrepareSignalOrderDetail>).detail;
+      if (!detail?.signalId) return;
+      setAttachedSignal({ id: detail.signalId, symbol: detail.symbol.toUpperCase() });
+      if (isProprAccount) {
+        setHasOpenedPropr(true);
+        handleSpaceChange("propr");
+      }
+    };
+    window.addEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepareSignal);
+    return () => window.removeEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepareSignal);
+  }, [isProprAccount, handleSpaceChange]);
+
+  const activeAttachedSignalId =
+    attachedSignal && (!symbol || attachedSignal.symbol === symbol.toUpperCase())
+      ? attachedSignal.id
+      : null;
+
+  const handleSignalConsumed = useCallback((consumedId: string) => {
+    setAttachedSignal((prev) => (prev?.id === consumedId ? null : prev));
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -587,6 +616,8 @@ function ContextRailImpl({
               proprSnapshot={proprSnapshot}
               onRefreshPropr={onRefreshPropr}
               active={active && isProprSpace}
+              attachedSignalId={activeAttachedSignalId}
+              onSignalConsumed={handleSignalConsumed}
             />
           </div>
         )}

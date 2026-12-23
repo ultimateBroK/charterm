@@ -63,6 +63,7 @@ pub struct LinkExecutionInput {
 }
 
 pub const EXECUTION_LINKED_VERIFIED_PREFIX: &str = "execution_linked_verified:";
+pub const EXECUTION_CLOSED_VERIFIED_PREFIX: &str = "execution_closed_verified:";
 
 pub fn is_signal_execution_verified_in_events(events: &[SignalStateEvent]) -> bool {
     events.iter().any(|e| {
@@ -89,6 +90,23 @@ pub fn list_broker_verified_signal_ids(main_db: &MainDb) -> Result<HashSet<Strin
     })
 }
 
+pub fn list_broker_closed_verified_signal_ids(main_db: &MainDb) -> Result<HashSet<String>, String> {
+    main_db.with_conn(|conn| {
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT DISTINCT signal_id
+                 FROM signal_state_events
+                 WHERE reason LIKE 'execution_closed_verified:%'",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<HashSet<_>, _>>()
+            .map_err(|e| e.to_string())
+    })
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutionSplitStats {
@@ -98,6 +116,8 @@ pub struct ExecutionSplitStats {
     pub shadow_only_count: usize,
     pub avg_live_slippage_points: Option<f64>,
     pub live_win_rate: Option<f64>,
+    #[serde(default)]
+    pub signal_win_rate: Option<f64>,
     pub shadow_win_rate: Option<f64>,
 }
 
@@ -132,6 +152,7 @@ pub struct SyncPlaybookSignalResult {
     pub display_signal: Option<TrackedSignalView>,
     pub open_signal: Option<TrackedSignalRecord>,
     pub created: bool,
+    pub source_conflict: bool,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -1150,10 +1171,11 @@ pub fn sync_playbook_signal_lifecycle(
         .unwrap_or(input.signal.entry_price);
 
     let mut open_signal = get_open_signal_for_pair(input.main_db, &symbol, &timeframe)?;
+    let mut source_conflict = false;
     if let Some(open) = open_signal.take() {
         if !signal_sources_match(open.signal_source.as_deref(), input.candle_source) {
-            // Never advance an open signal with candles from a different or unspecified source.
-            open_signal = Some(open);
+            // Never advance or leak an open signal from a different or unspecified source.
+            source_conflict = true;
         } else {
             let advanced_raw =
                 advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
@@ -1211,7 +1233,7 @@ pub fn sync_playbook_signal_lifecycle(
         && sig.entry_price > 0.0
         && sig.stop_loss > 0.0;
 
-    if open_signal.is_none() && is_grade_a_exec {
+    if open_signal.is_none() && !source_conflict && is_grade_a_exec {
         let confirmed_ms = to_unix_millis(if sig.confirmed_bar_time > 0 {
             sig.confirmed_bar_time
         } else {
@@ -1285,7 +1307,9 @@ pub fn sync_playbook_signal_lifecycle(
         }
     }
 
-    sync_shadow_signals(&input, &symbol, &timeframe, latest_price)?;
+    if !source_conflict {
+        sync_shadow_signals(&input, &symbol, &timeframe, latest_price)?;
+    }
 
     if let Some(ref open) = open_signal {
         return Ok(SyncPlaybookSignalResult {
@@ -1295,11 +1319,23 @@ pub fn sync_playbook_signal_lifecycle(
             ))),
             open_signal,
             created,
+            source_conflict,
+        });
+    }
+
+    if source_conflict {
+        return Ok(SyncPlaybookSignalResult {
+            display_signal: None,
+            open_signal: None,
+            created: false,
+            source_conflict: true,
         });
     }
 
     if let Some(mut latest) = get_latest_signal_for_pair(input.main_db, &symbol, &timeframe)? {
-        if is_terminal_status(&latest.status) {
+        if signal_sources_match(latest.signal_source.as_deref(), input.candle_source)
+            && is_terminal_status(&latest.status)
+        {
             let ref_ms = latest
                 .hit_time
                 .as_deref()
@@ -1322,6 +1358,7 @@ pub fn sync_playbook_signal_lifecycle(
                     ))),
                     open_signal: None,
                     created,
+                    source_conflict: false,
                 });
             }
         }
@@ -1331,6 +1368,7 @@ pub fn sync_playbook_signal_lifecycle(
         display_signal: None,
         open_signal: None,
         created,
+        source_conflict: false,
     })
 }
 
@@ -1704,6 +1742,7 @@ pub fn link_execution_to_signal_in_db(
 
 pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplitStats, String> {
     let verified_ids = list_broker_verified_signal_ids(main_db)?;
+    let closed_verified_ids = list_broker_closed_verified_signal_ids(main_db)?;
     let rows: Vec<(
         String,
         Option<String>,
@@ -1743,6 +1782,8 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
     let mut slippage_count = 0usize;
     let mut live_closed = 0usize;
     let mut live_wins = 0usize;
+    let mut signal_closed = 0usize;
+    let mut signal_wins = 0usize;
     let mut shadow_closed = 0usize;
     let mut shadow_wins = 0usize;
 
@@ -1750,6 +1791,7 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
         let is_linked_venue = actual_fill.is_some()
             && matches!(exec_src.as_deref(), Some("mt5" | "propr"));
         let is_broker_verified = is_linked_venue && verified_ids.contains(&id);
+        let is_broker_closed = is_broker_verified && closed_verified_ids.contains(&id);
         let is_unverified_linked = is_linked_venue && !is_broker_verified;
         let is_shadow_only = !is_linked_venue
             && (exec_src.as_deref() == Some("shadow") || sim_fill.is_some());
@@ -1764,6 +1806,12 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
                 slippage_count += 1;
             }
             if is_closed {
+                signal_closed += 1;
+                if is_win {
+                    signal_wins += 1;
+                }
+            }
+            if is_broker_closed && is_closed {
                 live_closed += 1;
                 if is_win {
                     live_wins += 1;
@@ -1793,6 +1841,14 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
         },
         live_win_rate: if live_closed > 0 {
             Some(round_dec((live_wins as f64 / live_closed as f64) * 100.0, 2))
+        } else {
+            None
+        },
+        signal_win_rate: if signal_closed > 0 {
+            Some(round_dec(
+                (signal_wins as f64 / signal_closed as f64) * 100.0,
+                2,
+            ))
         } else {
             None
         },
@@ -1871,7 +1927,13 @@ pub fn list_tracked_signals(
             match low.as_str() {
                 "live" => {
                     clauses.push(
-                        "(execution_source IN ('mt5', 'propr') AND actual_fill_price IS NOT NULL)"
+                        "(execution_source IN ('mt5', 'propr') AND actual_fill_price IS NOT NULL AND EXISTS (SELECT 1 FROM signal_state_events e WHERE e.signal_id = trading_signals.id AND e.reason LIKE 'execution_linked_verified:%'))"
+                            .to_string(),
+                    );
+                }
+                "unverified" => {
+                    clauses.push(
+                        "(execution_source IN ('mt5', 'propr') AND actual_fill_price IS NOT NULL AND NOT EXISTS (SELECT 1 FROM signal_state_events e WHERE e.signal_id = trading_signals.id AND e.reason LIKE 'execution_linked_verified:%'))"
                             .to_string(),
                     );
                 }

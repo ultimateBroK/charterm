@@ -157,7 +157,10 @@ pub struct FillReconciliation {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct AccountRiskSnapshot {
     pub daily_loss_used_pct: Option<f64>,
+    /// True stop-loss risk % across all open positions relative to equity (never margin utilization).
     pub open_risk_pct: Option<f64>,
+    /// Margin utilization % across open positions relative to equity (kept separate from SL risk).
+    pub open_margin_pct: Option<f64>,
     pub equity: Option<f64>,
 }
 
@@ -972,6 +975,83 @@ pub fn compute_order_risk_pct(
     pct.is_finite().then_some(pct.max(0.0))
 }
 
+fn resolve_position_stop_loss(position: &Value, open_orders: &[Value]) -> Option<f64> {
+    if let Some(sl) = parse_opt_f64(&position["stopLoss"])
+        .or_else(|| parse_opt_f64(&position["stopLossPrice"]))
+        .filter(|v| *v > 0.0)
+    {
+        return Some(sl);
+    }
+    let pos_asset = position["asset"]
+        .as_str()
+        .or_else(|| position["symbol"].as_str())
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| !s.is_empty())?;
+    let pos_side = position["positionSide"]
+        .as_str()
+        .or_else(|| position["side"].as_str())
+        .map(|s| s.trim().to_ascii_lowercase());
+    let expected_sl_side = match pos_side.as_deref() {
+        Some("long" | "buy") => Some("sell"),
+        Some("short" | "sell") => Some("buy"),
+        _ => None,
+    };
+
+    let mut candidate_sls: Vec<f64> = Vec::new();
+    for ord in open_orders {
+        let ord_asset = ord["asset"]
+            .as_str()
+            .or_else(|| ord["symbol"].as_str())
+            .map(|s| s.trim().to_ascii_uppercase());
+        if ord_asset.as_deref() != Some(pos_asset.as_str()) {
+            continue;
+        }
+        let reduce_only = ord["reduceOnly"].as_bool().unwrap_or(false)
+            || ord["isReduceOnly"].as_bool().unwrap_or(false);
+        if !reduce_only {
+            continue;
+        }
+        if let Some(exp_side) = expected_sl_side {
+            let ord_side = ord["side"].as_str().map(|s| s.trim().to_ascii_lowercase());
+            if let Some(s) = ord_side.as_deref() {
+                if s != exp_side {
+                    continue;
+                }
+            }
+        }
+        let kind = ord["orderKind"]
+            .as_str()
+            .or_else(|| ord["orderType"].as_str())
+            .or_else(|| ord["type"].as_str())
+            .or_else(|| ord["kind"].as_str())
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let is_sl_kind = kind == "sl"
+            || kind == "stop_loss"
+            || kind == "stop"
+            || kind == "stop_market"
+            || kind == "stop_limit"
+            || kind.contains("stop");
+        if !is_sl_kind {
+            continue;
+        }
+        if let Some(trig) = parse_opt_f64(&ord["triggerPrice"])
+            .or_else(|| parse_opt_f64(&ord["stopPrice"]))
+            .filter(|v| *v > 0.0)
+        {
+            candidate_sls.push(trig);
+        }
+    }
+    match expected_sl_side {
+        // Long position worst-case SL is the lowest protective stop below entry.
+        Some("sell") => candidate_sls.into_iter().reduce(f64::min),
+        // Short position worst-case SL is the highest protective stop above entry.
+        Some("buy") => candidate_sls.into_iter().reduce(f64::max),
+        _ => candidate_sls.into_iter().next(),
+    }
+}
+
 pub fn extract_account_risk_from_cache(
     cache: Option<&Value>,
     account_id: &str,
@@ -988,9 +1068,14 @@ pub fn extract_account_risk_from_cache(
     }
     let daily_loss_used_pct = parse_opt_f64(&risk["dailyLossUsedPct"]).filter(|v| *v >= 0.0);
     let equity = parse_opt_f64(&risk["equity"]).filter(|eq| *eq > 0.0);
-    let open_risk_pct = equity.and_then(|eq| {
-        let margin_used_sum = snap["derivedPositions"]
-            .as_array()
+    let open_orders = snap["openOrders"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let positions = snap["derivedPositions"].as_array();
+
+    let open_margin_pct = equity.and_then(|eq| {
+        let margin_used_sum = positions
             .map(|arr| {
                 arr.iter()
                     .filter_map(|p| parse_opt_f64(&p["marginUsed"]).filter(|m| *m >= 0.0))
@@ -1000,9 +1085,38 @@ pub fn extract_account_risk_from_cache(
         let pct = (margin_used_sum / eq) * 100.0;
         pct.is_finite().then_some(pct.max(0.0))
     });
+
+    let open_risk_pct = equity.and_then(|eq| {
+        let Some(arr) = positions else {
+            return Some(0.0);
+        };
+        if arr.is_empty() {
+            return Some(0.0);
+        }
+        let mut total_risk_usd = 0.0_f64;
+        for pos in arr {
+            let qty = parse_opt_f64(&pos["quantity"]).map(f64::abs).filter(|q| *q > 0.0)?;
+            let entry = parse_opt_f64(&pos["entryPrice"]).filter(|e| *e > 0.0)?;
+            let sl = resolve_position_stop_loss(pos, open_orders)?;
+            let side = pos["positionSide"]
+                .as_str()
+                .or_else(|| pos["side"].as_str())
+                .map(|s| s.trim().to_ascii_lowercase());
+            let dist = match side.as_deref() {
+                Some("long" | "buy") => (entry - sl).max(0.0),
+                Some("short" | "sell") => (sl - entry).max(0.0),
+                _ => (entry - sl).abs(),
+            };
+            total_risk_usd += dist * qty;
+        }
+        let pct = (total_risk_usd / eq) * 100.0;
+        pct.is_finite().then_some(pct.max(0.0))
+    });
+
     AccountRiskSnapshot {
         daily_loss_used_pct,
         open_risk_pct,
+        open_margin_pct,
         equity,
     }
 }
@@ -1018,6 +1132,7 @@ pub fn resolve_account_risk_for_order(
     };
     if from_cache.daily_loss_used_pct.is_some()
         || from_cache.open_risk_pct.is_some()
+        || from_cache.open_margin_pct.is_some()
         || from_cache.equity.is_some()
     {
         state
@@ -1545,20 +1660,53 @@ mod tests {
         *state.propr_cache.lock() = Some(json!({
             "selectedAccountId": "acc-risk-1",
             "derivedRisk": { "dailyLossUsedPct": 2.4, "equity": 10000.0 },
-            "derivedPositions": [{ "marginUsed": 350.0 }]
+            "derivedPositions": [{
+                "asset": "xyz:GOLD",
+                "positionSide": "long",
+                "quantity": 10.0,
+                "entryPrice": 2650.0,
+                "marginUsed": 350.0
+            }],
+            "openOrders": [{
+                "asset": "xyz:GOLD",
+                "side": "sell",
+                "orderKind": "stop_market",
+                "reduceOnly": true,
+                "triggerPrice": 2630.0
+            }]
         }));
 
         let first = resolve_account_risk_for_order(&state, "acc-risk-1");
         assert_eq!(first.daily_loss_used_pct, Some(2.4));
-        assert!((first.open_risk_pct.unwrap() - 3.5).abs() < 1e-9);
+        // SL risk: |2650 - 2630| * 10 / 10000 * 100 = 2.0%; margin utilization: 350 / 10000 * 100 = 3.5%
+        assert!((first.open_risk_pct.unwrap() - 2.0).abs() < 1e-9);
+        assert!((first.open_margin_pct.unwrap() - 3.5).abs() < 1e-9);
         assert_eq!(first.equity, Some(10000.0));
 
         // Simulate post-fill cache clear
         *state.propr_cache.lock() = None;
         let after_clear = resolve_account_risk_for_order(&state, "acc-risk-1");
         assert_eq!(after_clear.daily_loss_used_pct, Some(2.4));
-        assert!((after_clear.open_risk_pct.unwrap() - 3.5).abs() < 1e-9);
+        assert!((after_clear.open_risk_pct.unwrap() - 2.0).abs() < 1e-9);
+        assert!((after_clear.open_margin_pct.unwrap() - 3.5).abs() < 1e-9);
         assert_eq!(after_clear.equity, Some(10000.0));
+
+        // Open position without SL must NOT fall back to marginUsed for open_risk_pct.
+        *state.propr_cache.lock() = Some(json!({
+            "selectedAccountId": "acc-no-sl",
+            "derivedRisk": { "dailyLossUsedPct": 0.5, "equity": 10000.0 },
+            "derivedPositions": [{
+                "asset": "xyz:GOLD",
+                "positionSide": "long",
+                "quantity": 1.0,
+                "entryPrice": 2650.0,
+                "marginUsed": 500.0
+            }],
+            "openOrders": []
+        }));
+        let no_sl = resolve_account_risk_for_order(&state, "acc-no-sl");
+        assert_eq!(no_sl.open_risk_pct, None);
+        assert!((no_sl.open_margin_pct.unwrap() - 5.0).abs() < 1e-9);
 
         // Different account does not inherit another account's risk
         assert_eq!(

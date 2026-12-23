@@ -72,8 +72,10 @@ export interface ExecutionSplitStats {
   unverifiedLinkedCount?: number;
   shadowOnlyCount: number;
   avgLiveSlippagePoints: number | null;
-  /** Fraction in [0, 1] for broker-verified live closed trades only; never includes shadow or unverified fills. */
+  /** Fraction in [0, 1] for broker-verified closed live trades only (broker entry + exit confirmation). */
   liveWinRate: number | null;
+  /** Fraction in [0, 1] for candle-evaluated outcomes on broker-verified live entries (not broker exit P&L). */
+  signalWinRate?: number | null;
   /** Fraction in [0, 1] for shadow-only simulated closed trades only. */
   shadowWinRate: number | null;
 }
@@ -110,6 +112,7 @@ export const EMPTY_EXECUTION_SPLIT: ExecutionSplitStats = {
   shadowOnlyCount: 0,
   avgLiveSlippagePoints: null,
   liveWinRate: null,
+  signalWinRate: null,
   shadowWinRate: null,
 };
 
@@ -291,6 +294,7 @@ export function normalizeExecutionSplit(raw: unknown): ExecutionSplitStats {
     shadowOnlyCount: Math.max(0, Math.trunc(asFiniteNumber(raw.shadowOnlyCount, 0))),
     avgLiveSlippagePoints: asNullableNumber(raw.avgLiveSlippagePoints),
     liveWinRate: pctToFraction(raw.liveWinRate),
+    signalWinRate: pctToFraction(raw.signalWinRate),
     shadowWinRate: pctToFraction(raw.shadowWinRate),
   };
 }
@@ -419,9 +423,24 @@ export function normalizeTrackedSignal(
   };
 }
 
-export function isLiveLinkedSignal(sig: TrackedSignalView): boolean {
+export const PREPARE_SIGNAL_ORDER_EVENT = "charterm:prepare-signal-order";
+
+export interface PrepareSignalOrderDetail {
+  signalId: string;
+  symbol: string;
+  direction: "BUY" | "SELL";
+  entryPrice: number;
+  stopLoss: number;
+  takeProfit1: number;
+}
+
+export function hasLinkedVenueExecution(sig: TrackedSignalView): boolean {
   const exec = sig.executionSource.toLowerCase();
   return sig.actualFillPrice !== null && (exec === "mt5" || exec === "propr");
+}
+
+export function isLiveLinkedSignal(sig: TrackedSignalView): boolean {
+  return Boolean(sig.verifiedByBroker) && hasLinkedVenueExecution(sig);
 }
 
 export function isConfirmedSignalStatus(status: string): boolean {

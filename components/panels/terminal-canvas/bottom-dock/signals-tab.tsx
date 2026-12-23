@@ -92,6 +92,7 @@ export function SignalsTab({
   ];
 
   const liveWrLabel = formatWinRatePct(executionSplit.liveWinRate);
+  const signalWrLabel = formatWinRatePct(executionSplit.signalWinRate ?? null);
   const shadowWrLabel = formatWinRatePct(executionSplit.shadowWinRate);
 
   return (
@@ -116,7 +117,15 @@ export function SignalsTab({
               <>
                 <Micro.Separator className="h-3" />
                 <Micro.Mono className="text-[10.5px] text-foreground/85">
-                  WR {liveWrLabel}
+                  {isVi ? "Thực" : "Real"} WR {liveWrLabel}
+                </Micro.Mono>
+              </>
+            )}
+            {executionSplit.signalWinRate != null && (
+              <>
+                <Micro.Separator className="h-3" />
+                <Micro.Mono className="text-[10.5px] text-muted-foreground">
+                  {isVi ? "Tín hiệu" : "Sig"} WR {signalWrLabel}
                 </Micro.Mono>
               </>
             )}

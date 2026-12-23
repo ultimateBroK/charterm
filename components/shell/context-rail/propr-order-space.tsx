@@ -1043,6 +1043,26 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
       >
         {/* Top/Middle: Flexible Order Entry Area (fits without scroll even with TP/SL open on standard screens) */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-1.5 flex flex-col gap-1.5 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 [&::-webkit-scrollbar-thumb]:rounded-full">
+          {attachedSignalId && !reduceOnly && (
+            <div
+              data-slot="propr-attached-signal"
+              className="flex items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[10.5px] shrink-0"
+            >
+              <span className="font-mono text-foreground truncate">
+                {isVi ? "Gắn tín hiệu:" : "Signal:"} {attachedSignalId}
+              </span>
+              {onSignalConsumed && (
+                <button
+                  type="button"
+                  onClick={() => onSignalConsumed(attachedSignalId)}
+                  aria-label={isVi ? "Bỏ gắn tín hiệu" : "Detach signal"}
+                  className="text-muted-foreground hover:text-foreground shrink-0 px-1"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          )}
           {/* Optional compact Propr Account Selector when multiple Propr accounts exist */}
           {proprSnapshot && proprSnapshot.accounts.length > 1 && (
             <div className="flex items-center justify-between gap-2 text-[11px] shrink-0">

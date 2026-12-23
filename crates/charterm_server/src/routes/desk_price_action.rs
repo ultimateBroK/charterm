@@ -819,7 +819,7 @@ async fn execute_signal(state: Arc<AppState>, args: PaExecArgs) -> Response {
         }
     };
 
-    let (persisted, tracked_signal_id) = if args.persist && raw_count >= 11 {
+    let (persisted, tracked_signal_id, source_conflict) = if args.persist && raw_count >= 11 {
         let candle_source = HistoricalCandleSource::parse_strict(&ltf_series.source);
         let sym = canon_sym.clone();
         let tf = args.tf.clone();
@@ -863,22 +863,22 @@ async fn execute_signal(state: Arc<AppState>, args: PaExecArgs) -> Response {
                     .as_ref()
                     .map(|r| r.id.clone())
                     .or_else(|| res.display_signal.as_ref().map(|v| v.record.id.clone()));
-                (res.created || res.open_signal.is_some(), id)
+                (res.created || res.open_signal.is_some(), id, res.source_conflict)
             }
             Ok(Err(err)) => {
                 eprintln!(
                     "[desk_price_action] signal sync failed for {canon_sym} {}: {err}",
                     args.tf
                 );
-                (false, None)
+                (false, None, false)
             }
             Err(err) => {
                 eprintln!("[desk_price_action] signal sync join failed: {err}");
-                (false, None)
+                (false, None, false)
             }
         }
     } else {
-        (false, None)
+        (false, None, false)
     };
 
     let mut resp = (
@@ -888,6 +888,7 @@ async fn execute_signal(state: Arc<AppState>, args: PaExecArgs) -> Response {
             "data": signal_out,
             "persisted": persisted,
             "trackedSignalId": tracked_signal_id,
+            "sourceConflict": source_conflict,
         })),
     )
         .into_response();

@@ -19,8 +19,10 @@ import {
   formatSetupLabel,
   formatSignalPrice,
   formatWinRatePct,
-  isLiveLinkedSignal,
+  hasLinkedVenueExecution,
   linkSignalExecution,
+  PREPARE_SIGNAL_ORDER_EVENT,
+  type PrepareSignalOrderDetail,
   type SignalStateEvent,
   type TrackedSignalView,
 } from "@/lib/desk/signals-client";
@@ -148,7 +150,7 @@ export function SignalDetailDrawer({
   if (!open) return null;
 
   const useInline = inline ?? typeof document === "undefined";
-  const isLive = signal ? isLiveLinkedSignal(signal) : false;
+  const hasVenueLink = signal ? hasLinkedVenueExecution(signal) : false;
   const setupLabel = signal
     ? isVi
       ? (signal.setupNameVi ?? formatSetupLabel(signal.setup))
@@ -279,11 +281,11 @@ export function SignalDetailDrawer({
                     {isVi ? "Tách biệt khớp lệnh" : "Fill Separation"}
                   </h3>
                   <div className="flex items-center gap-1.5">
-                    {isLive && signal.verifiedByBroker ? (
+                    {hasVenueLink && signal.verifiedByBroker ? (
                       <Badge variant="success" size="sm" className="text-[10px]">
                         {isVi ? "Verified" : "Verified"}
                       </Badge>
-                    ) : isLive ? (
+                    ) : hasVenueLink ? (
                       <Badge variant="info" size="sm" className="text-[10px]">
                         {isVi ? "Linked · Unverified" : "Linked · Unverified"}
                       </Badge>
@@ -292,7 +294,35 @@ export function SignalDetailDrawer({
                         {isVi ? "Simulated" : "Simulated"}
                       </Badge>
                     )}
-                    {!isLive && (
+                    {!hasVenueLink && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        data-slot="signal-prepare-order"
+                        onClick={() => {
+                          const detail: PrepareSignalOrderDetail = {
+                            signalId: signal.id,
+                            symbol: signal.symbol,
+                            direction: signal.direction,
+                            entryPrice: signal.entryPrice,
+                            stopLoss: signal.stopLoss,
+                            takeProfit1: signal.takeProfit1,
+                          };
+                          onSelectSymbol?.(signal.symbol);
+                          if (typeof window !== "undefined") {
+                            window.dispatchEvent(
+                              new CustomEvent<PrepareSignalOrderDetail>(PREPARE_SIGNAL_ORDER_EVENT, { detail }),
+                            );
+                          }
+                          onOpenChange(false);
+                        }}
+                        className="h-5 px-1.5 text-[10px] gap-1"
+                      >
+                        <span>{isVi ? "Chuẩn bị lệnh" : "Prepare Order"}</span>
+                      </Button>
+                    )}
+                    {!hasVenueLink && (
                       <Button
                         type="button"
                         variant="outline"
@@ -347,7 +377,7 @@ export function SignalDetailDrawer({
                     </div>
                   </div>
                 </div>
-                {!isLive && linkOpen && (
+                {!hasVenueLink && linkOpen && (
                   <div
                     data-slot="signal-link-form"
                     className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/60 p-2.5 space-y-2"
