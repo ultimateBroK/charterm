@@ -111,6 +111,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     st.propr_config_path = cfg_path.clone();
     st.propr_api_base_override = Some(format!("http://{up_addr}"));
     st.propr_ws_url_override = Some(format!("ws://{ws_addr}"));
+    let feed_hub = st.feed_hub.clone();
     let app = build_router(Arc::new(st));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -123,10 +124,14 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         ("GET", "/api/propr/config"),
         ("GET", "/api/propr/margin-config?accountId=a&symbol=XAUUSD"),
         ("POST", "/api/propr/orders"),
+        ("GET", "/api/propr/safety"),
+        ("PUT", "/api/propr/safety"),
         ("GET", "/api/propr/stream"),
     ] {
         let req = if method == "POST" {
             client.post(format!("http://{addr}{path}")).json(&json!({}))
+        } else if method == "PUT" {
+            client.put(format!("http://{addr}{path}")).json(&json!({}))
         } else {
             client.get(format!("http://{addr}{path}"))
         };
@@ -198,9 +203,16 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     assert_eq!(put_mc["ok"], true);
     assert_eq!(put_mc["config"]["marginMode"], "isolated");
 
-    // 5. POST /api/propr/orders, DELETE ?all=1 loop cancel, & PUT TP/SL validation (negative price & unknown kind without markPrice)
+    // 5. POST /api/propr/orders (with fresh quote), idempotency replay/conflict, safety kill switch, DELETE ?all=1, & PUT TP/SL validation
+    feed_hub.ingest_tick(
+        "XAUUSD",
+        2650.0,
+        chrono::Utc::now().timestamp_millis(),
+        charterm_server::market::aggregator::CandleSource::ProprWs,
+    );
     let post_ord: Value = client
         .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "route-test-idem-1")
         .json(&json!({
             "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
             "quantity": 0.05, "markPrice": 2650.0,
@@ -214,6 +226,103 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .unwrap();
     assert_eq!(post_ord["ok"], true);
     assert_eq!(post_ord["orders"].as_array().unwrap().len(), 2);
+
+    let replayed: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "route-test-idem-1")
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(replayed["ok"], true);
+    assert_eq!(replayed["replayed"], true);
+
+    let conflict_resp = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "route-test-idem-1")
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.10, "markPrice": 2650.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(conflict_resp.status(), StatusCode::CONFLICT);
+
+    // Enable kill switch via PUT /api/propr/safety -> blocks opening order (423), allows reduceOnly (200)
+    let bad_safety = client
+        .put(format!("http://{addr}/api/propr/safety"))
+        .json(&json!({
+            "killSwitch": false,
+            "maxQuoteAgeMs": -1,
+            "maxDeviationBps": 150.0,
+            "maxSpreadBps": 80.0,
+            "maxOpenRiskPct": 5.0,
+            "maxDailyLossPct": 3.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad_safety.status(), StatusCode::BAD_REQUEST);
+
+    let put_safety: Value = client
+        .put(format!("http://{addr}/api/propr/safety"))
+        .json(&json!({
+            "killSwitch": true,
+            "maxQuoteAgeMs": 10000,
+            "maxDeviationBps": 150.0,
+            "maxSpreadBps": 80.0,
+            "maxOpenRiskPct": 5.0,
+            "maxDailyLossPct": 3.0
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(put_safety["ok"], true);
+    assert_eq!(put_safety["config"]["killSwitch"], true);
+
+    let blocked_open = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
+            "quantity": 0.05, "markPrice": 2650.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(blocked_open.status(), StatusCode::LOCKED);
+
+    let allowed_reduce = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 0.05, "reduceOnly": true, "positionSide": "long"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(allowed_reduce.status(), StatusCode::OK);
+
+    let safety_get: Value = client
+        .get(format!("http://{addr}/api/propr/safety"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(safety_get["ok"], true);
+    assert!(safety_get["auditLog"].as_array().unwrap().len() >= 4);
 
     let del_all: Value = client
         .delete(format!("http://{addr}/api/propr/orders?accountId=acc-1&all=1"))

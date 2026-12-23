@@ -11,13 +11,15 @@
 
 ```mermaid
 flowchart LR
-    subgraph MainDB["1. Main App DB — data/charterm.sqlite (WAL · 6 Tables)"]
+    subgraph MainDB["1. Main App DB — data/charterm.sqlite (WAL · 8 Tables)"]
         KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
         MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
         SIG["trading_signals (54 cols)<br/>5-Col No-Repaint Unique Index · Execution Link · Milestone Snapshots"]
         EVT["signal_state_events (8 cols)<br/>Append-Only Lifecycle & Execution Audit Log"]
         GATE["gate_equity_snapshots (13 cols)<br/>5-Min Buckets · Multi-Wallet NAV"]
         ORB["orb_fvg_signals (31 cols)<br/>NY ORB(30m) + FVG Lifecycle"]
+        AUD["execution_audit_log (15 cols)<br/>Append-Only Order & Safety Rail Audit Log"]
+        IDEM["execution_idempotency_keys (6 cols)<br/>24h SHA-256 Order Replay Guard"]
     end
 
     subgraph CandleDB["2. Dedicated Candle DB — data/market-history.sqlite (WAL)"]
@@ -80,6 +82,14 @@ stateDiagram-v2
 - **Indexes**:
   - `UNIQUE(symbol, timeframe, confirmed_bar_time)` (`idx_orb_signals_unique_bar`) — prevents duplicate ORB+FVG signals on the same confirmed bar.
   - `INDEX(status, session_date)` (`idx_orb_signals_status`).
+
+### 2.7 `execution_audit_log` (15 Columns — Append-Only Order & Safety Audit Log)
+- **Columns**: `id` (`TEXT PRIMARY KEY`), `idempotency_key`, `venue`, `account_id`, `symbol`, `side`, `order_kind`, `quantity`, `requested_price`, `filled_price`, `filled_qty`, `status`, `rail_blocked_reason`, `response_json`, `created_at_ms` (`INTEGER NOT NULL`).
+- **Immutability**: Enforced via SQLite `BEFORE UPDATE` (`execution_audit_log_no_update`) and `BEFORE DELETE` (`execution_audit_log_no_delete`) triggers raising `ABORT`.
+- **Index**: `INDEX(created_at_ms DESC)` (`execution_audit_log_created_idx`).
+
+### 2.8 `execution_idempotency_keys` (6 Columns — 24h Order Replay Guard)
+- **Columns**: `key` (`TEXT PRIMARY KEY`), `request_hash` (`TEXT NOT NULL`, SHA-256 hex of canonical order payload), `status_code` (`INTEGER NOT NULL`), `response_json` (`TEXT NOT NULL`), `created_at_ms` (`INTEGER NOT NULL`), `expires_at_ms` (`INTEGER NOT NULL`).
 
 ---
 

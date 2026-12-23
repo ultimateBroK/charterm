@@ -241,9 +241,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("tools-api.md and charterm_server document all 49 live REST API routes and zero removed endpoints", () => {
+  test("tools-api.md and charterm_server document all 50 live REST API routes and zero removed endpoints", () => {
     const liveRoutes = extractApiRoutesFromCode();
-    expect(liveRoutes.length).toBe(49);
+    expect(liveRoutes.length).toBe(50);
 
     const rustLib = readRepoFile("crates/charterm_server/src/lib.rs");
     for (const route of liveRoutes) {
@@ -304,7 +304,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (67), 49 APIs, Rust comparison, and Mermaid diagrams", () => {
+  test("system-spec.md matches live PanelUI primitive count (67), 50 APIs, Rust comparison, and Mermaid diagrams", () => {
     const primitiveCount = countPanelUiPrimitives();
     expect(primitiveCount).toBe(67);
 
@@ -316,14 +316,14 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(spec).toMatch(/Before\s+vs\s+After\s+Rust/i);
     expect(spec).toContain("```mermaid");
     expect(spec).toContain("/api/audio/tts");
-    expect(spec).toContain("49 REST");
+    expect(spec).toContain("50 REST");
     expect(spec).not.toContain("38 REST");
     expect(spec).not.toContain("38 Routes");
     expect(spec).not.toContain("34 REST");
     expect(spec).not.toContain("34 Routes");
     expect(spec).not.toContain("54 primitives");
     expect(spec).not.toContain("38 primitives");
-    expect(docsIndex).toContain("49 REST");
+    expect(docsIndex).toContain("50 REST");
     expect(docsIndex).toContain("67 primitives");
     expect(docsIndex).not.toContain("38 REST");
     expect(docsIndex).not.toContain("38 APIs");
