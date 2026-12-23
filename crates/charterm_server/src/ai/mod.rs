@@ -1,4 +1,5 @@
 pub mod context;
+pub mod diagnostics;
 pub mod julia;
 pub mod loop_runner;
 pub mod memory;

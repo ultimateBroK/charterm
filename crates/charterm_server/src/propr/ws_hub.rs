@@ -64,6 +64,7 @@ pub fn resolve_ws_bridge_command(root_dir: Option<&Path>) -> Option<WsBridgeComm
 
 pub struct ProprWsHub {
     latest_marks: Mutex<HashMap<String, f64>>,
+    latest_mark_timestamps: Mutex<HashMap<String, i64>>,
     connected: Mutex<bool>,
     last_connected_at: Mutex<Option<i64>>,
     last_message_at: Mutex<i64>,
@@ -101,6 +102,7 @@ impl ProprWsHub {
         let (tx, _) = broadcast::channel(256);
         Self {
             latest_marks: Mutex::new(HashMap::new()),
+            latest_mark_timestamps: Mutex::new(HashMap::new()),
             connected: Mutex::new(false),
             last_connected_at: Mutex::new(None),
             last_message_at: Mutex::new(0),
@@ -128,6 +130,23 @@ impl ProprWsHub {
         self.latest_marks.lock().clone()
     }
 
+    pub fn get_fresh_mark(&self, keys: &[&str], now_ms: i64, max_age_ms: i64) -> Option<f64> {
+        if !*self.connected.lock() {
+            return None;
+        }
+        let marks = self.latest_marks.lock();
+        let ts_map = self.latest_mark_timestamps.lock();
+        for key in keys {
+            if let (Some(&px), Some(&ts)) = (marks.get(*key), ts_map.get(*key)) {
+                let age = now_ms - ts;
+                if px.is_finite() && px > 0.0 && age >= 0 && age <= max_age_ms {
+                    return Some(px);
+                }
+            }
+        }
+        None
+    }
+
     pub fn reset_connection(&self) {
         if let Some(handle) = self.idle_task.lock().take() {
             handle.abort();
@@ -139,6 +158,7 @@ impl ProprWsHub {
         *self.bridge_preferred_until.lock() = 0;
         *self.last_error.lock() = None;
         self.latest_marks.lock().clear();
+        self.latest_mark_timestamps.lock().clear();
     }
 
     fn emit(&self, event: Value) {
@@ -174,6 +194,8 @@ impl ProprWsHub {
             *lock = false;
             prev
         };
+        self.latest_marks.lock().clear();
+        self.latest_mark_timestamps.lock().clear();
         if was_connected {
             let err = self.last_error.lock().clone();
             self.emit(json!({
@@ -208,6 +230,7 @@ impl ProprWsHub {
 
         if let Some(mids) = hl_marks {
             let mut lock = self.latest_marks.lock();
+            let mut ts_lock = self.latest_mark_timestamps.lock();
             for (k, v) in mids {
                 if let Some(px) = v
                     .as_f64()
@@ -215,6 +238,7 @@ impl ProprWsHub {
                     .filter(|p| p.is_finite() && *p > 0.0)
                 {
                     lock.insert(k.clone(), px);
+                    ts_lock.insert(k.clone(), now);
                 }
             }
         }
@@ -260,6 +284,8 @@ impl ProprWsHub {
                     w.abort();
                 }
                 *hub.connected.lock() = false;
+                hub.latest_marks.lock().clear();
+                hub.latest_mark_timestamps.lock().clear();
             }
         });
         *self.idle_task.lock() = Some(handle);
@@ -662,5 +688,26 @@ mod tests {
         let e2 = rx.try_recv().unwrap();
         assert_eq!(e2["type"], "order.filled");
         assert_eq!(e2["data"]["orderId"], "o1");
+    }
+
+    #[test]
+    fn get_fresh_mark_rejects_disconnected_and_stale_marks_and_clears_on_disconnect() {
+        let hub = ProprWsHub::new();
+        hub.ingest_raw_message(
+            r#"{"type":"mark.updated","data":{"marks":{"hyperliquid":{"xyz:GOLD":"2660.5"}}}}"#,
+        );
+        let now = chrono::Utc::now().timestamp_millis();
+        // Disconnected hub must never return a mark
+        assert_eq!(hub.get_fresh_mark(&["xyz:GOLD"], now, 10_000), None);
+
+        // Connected with fresh mark returns price
+        hub.handle_open();
+        assert_eq!(hub.get_fresh_mark(&["xyz:GOLD"], now + 100, 10_000), Some(2660.5));
+        // Stale mark beyond max_age_ms returns None
+        assert_eq!(hub.get_fresh_mark(&["xyz:GOLD"], now + 20_000, 10_000), None);
+        // Disconnect clears marks and timestamps
+        hub.handle_disconnected(Some("closed".into()));
+        assert!(hub.get_latest_marks().is_empty());
+        assert_eq!(hub.get_fresh_mark(&["xyz:GOLD"], now + 100, 10_000), None);
     }
 }

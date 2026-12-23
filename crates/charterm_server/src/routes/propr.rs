@@ -4,6 +4,14 @@ use crate::http::guard::{
 use crate::propr::order_builder::{
     build_propr_order_batch, build_propr_position_tp_sl_batch, ProprConditionalLegInput,
 };
+use crate::propr::safety::{
+    append_audit_log, canonical_order_request_hash, evaluate_pre_trade_safety,
+    list_recent_audit_logs, load_safety_config, normalize_idempotency_key,
+    reconcile_order_fill, release_idempotency_key, reserve_idempotency_key,
+    resolve_account_risk_for_order, save_safety_config, store_idempotency_key,
+    validate_safety_config, AuditLogEntry, IdempotencyReservation, SafetyCheckInput,
+    SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
+};
 use crate::propr::symbol_map::resolve_propr_asset;
 use crate::propr::{
     fetch_propr_asset_trading_meta, fetch_propr_live_mark, fetch_propr_snapshot,
@@ -75,6 +83,7 @@ pub struct ProprCreateOrdersBody {
     pub position_side: Option<String>,
     pub position_id: Option<String>,
     pub conditional_legs: Option<Vec<ProprConditionalLegInput>>,
+    pub idempotency_key: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -417,8 +426,202 @@ pub async fn post_propr_orders(
             "Invalid order parameters",
         );
     }
+
+    let header_idem = headers
+        .get("idempotency-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let idem_key = match normalize_idempotency_key(header_idem.or(body.idempotency_key.as_deref())) {
+        Ok(k) => k,
+        Err(msg) => return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", &msg),
+    };
+    let reduce_only = body.reduce_only.unwrap_or(false);
+    let close_position = body.close_position.unwrap_or(false);
+    if close_position && !reduce_only {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "VALIDATION_ERROR",
+            "closePosition requires reduceOnly=true",
+        );
+    }
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let request_hash = canonical_order_request_hash(
+        &body.account_id,
+        &body.symbol,
+        &body.order_kind,
+        &body.side,
+        body.quantity,
+        body.limit_price,
+        body.time_in_force.as_deref(),
+        reduce_only,
+        close_position,
+        body.position_side.as_deref(),
+        body.position_id.as_deref(),
+        body.conditional_legs.as_deref().unwrap_or(&[]),
+    );
+    let requested_price = body.limit_price.or(body.mark_price);
+
+    let mut reserved_idem = false;
+    if let Some(ref key) = idem_key {
+        match reserve_idempotency_key(&state.main_db, key, &request_hash, now_ms, IDEMPOTENCY_TTL_MS)
+        {
+            Ok(IdempotencyReservation::Reserved) => {
+                reserved_idem = true;
+            }
+            Ok(IdempotencyReservation::Replay {
+                status_code,
+                mut response_json,
+            }) => {
+                if let Some(obj) = response_json.as_object_mut() {
+                    obj.insert("replayed".into(), json!(true));
+                }
+                let code = StatusCode::from_u16(status_code).unwrap_or(StatusCode::OK);
+                return (code, Json(response_json)).into_response();
+            }
+            Ok(IdempotencyReservation::InProgress) => {
+                let reason = "Order with this idempotency key is already in progress";
+                if let Err(e) = append_audit_log(
+                    &state.main_db,
+                    &AuditLogEntry {
+                        idempotency_key: Some(key),
+                        venue: "propr",
+                        account_id: body.account_id.trim(),
+                        symbol: body.symbol.trim(),
+                        side: &body.side,
+                        order_kind: &body.order_kind,
+                        quantity: body.quantity,
+                        requested_price,
+                        filled_price: None,
+                        filled_qty: Some(0.0),
+                        status: "idempotency_in_progress",
+                        rail_blocked_reason: Some(reason),
+                        response_json: None,
+                        created_at_ms: now_ms,
+                    },
+                ) {
+                    eprintln!("[propr::safety] append_audit_log failed (in_progress): {e}");
+                }
+                return api_error(StatusCode::CONFLICT, "IDEMPOTENCY_IN_PROGRESS", reason);
+            }
+            Ok(IdempotencyReservation::Conflict { .. }) => {
+                let reason = "Idempotency key reused with a different order payload";
+                if let Err(e) = append_audit_log(
+                    &state.main_db,
+                    &AuditLogEntry {
+                        idempotency_key: Some(key),
+                        venue: "propr",
+                        account_id: body.account_id.trim(),
+                        symbol: body.symbol.trim(),
+                        side: &body.side,
+                        order_kind: &body.order_kind,
+                        quantity: body.quantity,
+                        requested_price,
+                        filled_price: None,
+                        filled_qty: Some(0.0),
+                        status: "idempotency_conflict",
+                        rail_blocked_reason: Some(reason),
+                        response_json: None,
+                        created_at_ms: now_ms,
+                    },
+                ) {
+                    eprintln!("[propr::safety] append_audit_log failed (conflict): {e}");
+                }
+                return api_error(StatusCode::CONFLICT, "IDEMPOTENCY_CONFLICT", reason);
+            }
+            Err(err) => {
+                eprintln!("[propr::safety] reserve_idempotency_key failed closed: {err}");
+                return api_error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "IDEMPOTENCY_STORE_ERROR",
+                    &err,
+                );
+            }
+        }
+    }
+
+    let (safety_cfg, _env_override) = load_safety_config(&state.main_db);
+    let freshness = state.feed_hub.get_feed_freshness(&body.symbol, now_ms);
+    let preset = resolve_propr_asset(&body.symbol);
+    let reference_price = state
+        .propr_ws
+        .get_fresh_mark(
+            &[&preset.asset, &preset.base, &body.symbol],
+            now_ms,
+            safety_cfg.max_quote_age_ms,
+        )
+        .or_else(|| {
+            state
+                .feed_hub
+                .active_candle_close(&body.symbol, "m1")
+                .map(|(_, c)| c)
+                .filter(|p| p.is_finite() && *p > 0.0)
+        });
+    let (daily_loss_used_pct, open_risk_pct) =
+        resolve_account_risk_for_order(&state, &body.account_id);
+    let verdict = evaluate_pre_trade_safety(
+        &safety_cfg,
+        &SafetyCheckInput {
+            reduce_only,
+            close_position,
+            quote_status: freshness.status,
+            quote_age_ms: freshness.age_ms,
+            reference_price,
+            requested_price,
+            spread_bps: None,
+            open_risk_pct,
+            daily_loss_used_pct,
+            order_risk_pct: None,
+        },
+    );
+    if let SafetyVerdict::Block {
+        code,
+        status,
+        reason,
+    } = verdict
+    {
+        if reserved_idem {
+            if let Some(ref key) = idem_key {
+                if let Err(e) = release_idempotency_key(&state.main_db, key, &request_hash) {
+                    eprintln!("[propr::safety] release_idempotency_key failed (blocked): {e}");
+                }
+            }
+        }
+        let blocked_reason = format!("{code}: {reason}");
+        if let Err(e) = append_audit_log(
+            &state.main_db,
+            &AuditLogEntry {
+                idempotency_key: idem_key.as_deref(),
+                venue: "propr",
+                account_id: body.account_id.trim(),
+                symbol: body.symbol.trim(),
+                side: &body.side,
+                order_kind: &body.order_kind,
+                quantity: body.quantity,
+                requested_price,
+                filled_price: None,
+                filled_qty: Some(0.0),
+                status: "blocked",
+                rail_blocked_reason: Some(&blocked_reason),
+                response_json: None,
+                created_at_ms: now_ms,
+            },
+        ) {
+            eprintln!("[propr::safety] append_audit_log failed (blocked): {e}");
+        }
+        let http_status = StatusCode::from_u16(status).unwrap_or(StatusCode::FORBIDDEN);
+        return api_error(http_status, code, &reason);
+    }
+
     let (creds_opt, _) = load_propr_credentials(&state);
     let Some(creds) = creds_opt else {
+        if reserved_idem {
+            if let Some(ref key) = idem_key {
+                if let Err(e) = release_idempotency_key(&state.main_db, key, &request_hash) {
+                    eprintln!("[propr::safety] release_idempotency_key failed (unconfigured): {e}");
+                }
+            }
+        }
         return api_error(
             StatusCode::BAD_REQUEST,
             "PROPR_NOT_CONFIGURED",
@@ -436,14 +639,23 @@ pub async fn post_propr_orders(
         body.limit_price,
         body.mark_price,
         body.time_in_force.as_deref(),
-        body.reduce_only.unwrap_or(false),
-        body.close_position.unwrap_or(false),
+        reduce_only,
+        close_position,
         body.position_side.as_deref(),
         body.position_id.as_deref(),
         &legs,
     ) {
         Ok(b) => b,
-        Err(msg) => return api_error(StatusCode::BAD_REQUEST, "PROPR_ORDER_INVALID", &msg),
+        Err(msg) => {
+            if reserved_idem {
+                if let Some(ref key) = idem_key {
+                    if let Err(e) = release_idempotency_key(&state.main_db, key, &request_hash) {
+                        eprintln!("[propr::safety] release_idempotency_key failed (invalid): {e}");
+                    }
+                }
+            }
+            return api_error(StatusCode::BAD_REQUEST, "PROPR_ORDER_INVALID", &msg);
+        }
     };
 
     let payload = serde_json::to_value(&batch).unwrap_or_else(|_| json!({}));
@@ -453,14 +665,181 @@ pub async fn post_propr_orders(
     );
     match propr_request(&state, "POST", &path, &creds, Some(&payload)).await {
         Ok(res) => {
+            // Retain latest known account risk snapshot before clearing full propr_cache
+            let _ = resolve_account_risk_for_order(&state, &body.account_id);
             *state.propr_cache.lock() = None;
-            ok_json(json!({
+            let recon = reconcile_order_fill(body.quantity, &res);
+            let done_ms = chrono::Utc::now().timestamp_millis();
+            let resp_body = json!({
+                "ok": true,
                 "orders": res.get("data").cloned().unwrap_or_else(|| json!([])),
-                "orderGroupId": batch.order_group_id
-            }))
+                "orderGroupId": batch.order_group_id,
+                "fillStatus": recon.fill_status,
+                "filledQty": recon.filled_qty,
+                "filledPrice": recon.filled_price,
+                "remainingQty": recon.remaining_qty,
+                "discrepancy": recon.discrepancy,
+            });
+            if let Err(e) = append_audit_log(
+                &state.main_db,
+                &AuditLogEntry {
+                    idempotency_key: idem_key.as_deref(),
+                    venue: "propr",
+                    account_id: body.account_id.trim(),
+                    symbol: body.symbol.trim(),
+                    side: &body.side,
+                    order_kind: &body.order_kind,
+                    quantity: body.quantity,
+                    requested_price,
+                    filled_price: recon.filled_price,
+                    filled_qty: Some(recon.filled_qty),
+                    status: &recon.fill_status,
+                    rail_blocked_reason: recon.discrepancy.as_deref(),
+                    response_json: Some(&resp_body),
+                    created_at_ms: done_ms,
+                },
+            ) {
+                eprintln!("[propr::safety] append_audit_log failed (fill): {e}");
+            }
+            if let Some(ref key) = idem_key {
+                if let Err(e) = store_idempotency_key(
+                    &state.main_db,
+                    key,
+                    &request_hash,
+                    StatusCode::OK.as_u16(),
+                    &resp_body,
+                    done_ms,
+                    IDEMPOTENCY_TTL_MS,
+                ) {
+                    eprintln!("[propr::safety] store_idempotency_key failed (fill): {e}");
+                }
+            }
+            Json(resp_body).into_response()
         }
-        Err(err) => map_propr_err(err, "PROPR_ORDER_REJECTED", "Propr order rejected"),
+        Err(err) => {
+            let done_ms = chrono::Utc::now().timestamp_millis();
+            if let Err(e) = append_audit_log(
+                &state.main_db,
+                &AuditLogEntry {
+                    idempotency_key: idem_key.as_deref(),
+                    venue: "propr",
+                    account_id: body.account_id.trim(),
+                    symbol: body.symbol.trim(),
+                    side: &body.side,
+                    order_kind: &body.order_kind,
+                    quantity: body.quantity,
+                    requested_price,
+                    filled_price: None,
+                    filled_qty: Some(0.0),
+                    status: "venue_rejected",
+                    rail_blocked_reason: Some(&err.message),
+                    response_json: None,
+                    created_at_ms: done_ms,
+                },
+            ) {
+                eprintln!("[propr::safety] append_audit_log failed (venue_rejected): {e}");
+            }
+            if let Some(ref key) = idem_key {
+                let status_u16 = if err.status >= 400 && err.status < 500 {
+                    err.status
+                } else {
+                    StatusCode::BAD_GATEWAY.as_u16()
+                };
+                let code_str = if err.is_unauthorized() {
+                    "PROPR_UNAUTHORIZED"
+                } else {
+                    "PROPR_ORDER_REJECTED"
+                };
+                let err_json = json!({
+                    "ok": false,
+                    "success": false,
+                    "error": format!("Propr order rejected ({}): {}", err.status, err.message),
+                    "code": code_str,
+                });
+                if let Err(e) = store_idempotency_key(
+                    &state.main_db,
+                    key,
+                    &request_hash,
+                    status_u16,
+                    &err_json,
+                    done_ms,
+                    IDEMPOTENCY_TTL_MS,
+                ) {
+                    eprintln!("[propr::safety] store_idempotency_key failed (venue_rejected): {e}");
+                }
+            }
+            map_propr_err(err, "PROPR_ORDER_REJECTED", "Propr order rejected")
+        }
     }
+}
+
+pub async fn get_propr_safety(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    peer: OptionalPeerIp,
+) -> Response {
+    if !verify_lan_access_req(&headers, peer.0).authorized {
+        return forbidden_response(Some("Truy cập safety rails Propr yêu cầu localhost hoặc LAN PIN."));
+    }
+    let (config, env_kill_switch_override) = load_safety_config(&state.main_db);
+    let audit_log = list_recent_audit_logs(&state.main_db, 50).unwrap_or_default();
+    ok_json(json!({
+        "config": config,
+        "envKillSwitchOverride": env_kill_switch_override,
+        "auditLog": audit_log
+    }))
+}
+
+pub async fn put_propr_safety(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    peer: OptionalPeerIp,
+    raw_body: Bytes,
+) -> Response {
+    if !verify_lan_access_req(&headers, peer.0).authorized {
+        return forbidden_response(Some("Cập nhật safety rails Propr yêu cầu localhost hoặc LAN PIN."));
+    }
+    let Ok(cfg) = serde_json::from_slice::<SafetyConfig>(&raw_body) else {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "INVALID_BODY",
+            "Invalid JSON safety config payload",
+        );
+    };
+    if let Err(msg) = validate_safety_config(&cfg) {
+        return api_error(StatusCode::BAD_REQUEST, "VALIDATION_ERROR", &msg);
+    }
+    if let Err(err) = save_safety_config(&state.main_db, &cfg) {
+        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "SAVE_FAILED", &err);
+    }
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    let cfg_json = serde_json::to_value(&cfg).unwrap_or_else(|_| json!({}));
+    if let Err(e) = append_audit_log(
+        &state.main_db,
+        &AuditLogEntry {
+            idempotency_key: None,
+            venue: "system",
+            account_id: "global",
+            symbol: "*",
+            side: "config",
+            order_kind: "safety_config",
+            quantity: 0.0,
+            requested_price: None,
+            filled_price: None,
+            filled_qty: None,
+            status: "config_updated",
+            rail_blocked_reason: None,
+            response_json: Some(&cfg_json),
+            created_at_ms: now_ms,
+        },
+    ) {
+        eprintln!("[propr::safety] append_audit_log failed (config_updated): {e}");
+    }
+    let (effective, env_kill_switch_override) = load_safety_config(&state.main_db);
+    ok_json(json!({
+        "config": effective,
+        "envKillSwitchOverride": env_kill_switch_override
+    }))
 }
 
 pub async fn delete_propr_orders(

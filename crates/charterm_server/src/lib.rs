@@ -172,6 +172,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .delete(routes::propr::delete_propr_orders)
                 .put(routes::propr::put_propr_orders),
         )
+        .route(
+            "/api/propr/safety",
+            get(routes::propr::get_propr_safety).put(routes::propr::put_propr_safety),
+        )
         .route("/api/propr/stream", get(routes::propr::get_propr_stream))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)

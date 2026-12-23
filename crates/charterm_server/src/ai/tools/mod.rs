@@ -227,6 +227,7 @@ pub fn server_tool_definitions() -> Vec<Value> {
                     "symbolFilter": { "type": "string" },
                     "includeJournal": { "type": "boolean" },
                     "includeAudit": { "type": "boolean" },
+                    "includeDiagnostics": { "type": "boolean" },
                     "source": { "type": "string", "enum": source_enum },
                     "accountId": { "type": "string" }
                 }

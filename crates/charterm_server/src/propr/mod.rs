@@ -4,6 +4,7 @@ pub mod curl_http;
 pub mod http;
 pub mod market;
 pub mod order_builder;
+pub mod safety;
 pub mod symbol_map;
 pub mod ws_hub;
 

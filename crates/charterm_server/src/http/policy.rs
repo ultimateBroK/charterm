@@ -141,7 +141,8 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
         | "/api/mt5/shadow-counterfactuals"
         | "/api/gate/config"
         | "/api/propr/config"
-        | "/api/propr/margin-config" => {
+        | "/api/propr/margin-config"
+        | "/api/propr/safety" => {
             if is_read {
                 RouteTier::AccountRead
             } else {
@@ -423,6 +424,18 @@ mod tests {
         assert_eq!(
             classify_route(&Method::GET, "/api/propr/stream"),
             RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/propr/safety"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::HEAD, "/api/propr/safety"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::PUT, "/api/propr/safety"),
+            RouteTier::OrderWrite
         );
 
         assert_eq!(

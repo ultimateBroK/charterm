@@ -59,8 +59,8 @@ flowchart TB
 | **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`), 7 Trading sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen`/`LoadLibraryExW` for ONNX Runtime + eSpeak NG (see [`platform-setup.md`](../3-operations/platform-setup.md)). |
 | **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `crates/charterm_server/src/market/` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
 | **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `crates/charterm_server/src/market/` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation (NY 17:00 rollover bucketing). |
-| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **49 REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics` in Rust) + closed-loop signal lifecycle, execution linking, & panoramic milestone snapshot engine. |
-| **Propr.xyz Live Gateway** | `crates/charterm_server/src/propr/`, `crates/charterm_ws_bridge`, `lib/propr/` | Signed Propr REST + ULID order execution + `libcurl` WebSocket bridge + `/api/propr/*` (5 endpoints). |
+| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **50 REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics` in Rust) + closed-loop signal lifecycle, execution linking, & panoramic milestone snapshot engine. |
+| **Propr.xyz Live Gateway** | `crates/charterm_server/src/propr/`, `crates/charterm_ws_bridge`, `lib/propr/` | Signed Propr REST + ULID order execution + pre-trade safety rails & append-only audit log + `libcurl` WebSocket bridge + `/api/propr/*` (6 endpoints). |
 | **Gate.io Finance** | `crates/charterm_server/src/gate/`, `lib/gate/*`, `components/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
 | **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts`, `crates/charterm_server/src/routes/mt5_shadow.rs` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
 | **MT5, Guard & Telegram** | `crates/charterm_server/src/mt5/`, `crates/charterm_server/src/telegram/`, `crates/charterm_server/src/charts/` | Native MCP port detector (`22345–22350`), live `/api/mt5/events` SSE, strategy fingerprint, Prop Firm Reset Guard, pure-Rust SVG/PNG chart rasterizer + Telegram suite (6 endpoints). |
@@ -174,4 +174,4 @@ Typography uses `Inter Variable` + `JetBrains Mono Variable` (`Source Serif 4` f
 
 ---
 
-**Next → [12 AI Tools & 49 REST APIs](./tools-api.md)**
+**Next → [12 AI Tools & 50 REST APIs](./tools-api.md)**

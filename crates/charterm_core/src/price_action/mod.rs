@@ -7,6 +7,7 @@ mod ffi;
 mod indicators;
 mod scoring;
 mod types;
+mod validation;
 
 pub use backtest::run_pa_backtest;
 pub use candidates::evaluate_live_pa_signal;
@@ -16,6 +17,11 @@ pub use types::{
     ExecModel, PaBacktestConfig, PaBacktestResultOut, PaBacktestTradeOut, PaBar,
     PaCandidateSignalOut, PaEquityPointOut, PaGradeDistOut, PaSetupStatOut, PaSetupType,
     PaSingleSignalOut,
+};
+pub use validation::{
+    adjusted_trade_r, build_walk_forward_windows, run_strategy_validation, SessionBreakdownRow,
+    SetupValidationMetrics, StrategyValidationReport, ValidationConfig, ValidationWindowReport,
+    WalkForwardWindow, ALL_PA_SETUPS, ALL_VALIDATION_SESSIONS,
 };
 
 #[cfg(test)]

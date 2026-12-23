@@ -2,7 +2,7 @@
  * Brand presets for personal (non-commercial) product packaging.
  *
  * Chọn 1 id qua:
- *   NEXT_PUBLIC_BRAND_ID=charterm   (client + metadata)
+ *   PUBLIC_BRAND_ID=charterm        (client + metadata; fallback: NEXT_PUBLIC_BRAND_ID)
  *   DEFAULT_BRAND_ID=charterm       (server fallback)
  *
  * Xem docs/3-operations/branding-packaging.md để so sánh visual + gợi ý logo.
@@ -156,12 +156,13 @@ export function isBrandId(value: string): value is BrandId {
 }
 
 /**
- * Active brand: NEXT_PUBLIC_BRAND_ID → DEFAULT_BRAND_ID → charterm.
+ * Active brand: PUBLIC_BRAND_ID → NEXT_PUBLIC_BRAND_ID → DEFAULT_BRAND_ID → charterm.
  * Safe on both client and server (public env only).
  */
 export function getActiveBrandId(): BrandId {
   const envObj = typeof process !== "undefined" ? process.env : undefined;
-  const fromPublic = envObj?.NEXT_PUBLIC_BRAND_ID?.trim();
+  const fromPublic =
+    envObj?.PUBLIC_BRAND_ID?.trim() || envObj?.NEXT_PUBLIC_BRAND_ID?.trim();
   if (fromPublic === "chat-lab") return "charterm";
   if (fromPublic && isBrandId(fromPublic)) return fromPublic;
 

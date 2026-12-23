@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import type { DeskSeriesResponse } from "@/lib/desk";
+import type { DeskSeriesResponse, FeedFreshness } from "@/lib/desk";
 import type { Candle } from "@/lib/charts/types";
 import { sanitizeOhlcValues, toUnixSeconds, toUnixMillis } from "@/lib/forex/candle";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
@@ -328,6 +328,46 @@ export function reconcileLiveStreamCandles(params: {
   return { candles: combined, nextSameBarOverlay };
 }
 
+export function resolveEffectiveFreshness(params: {
+  rawFreshness: FeedFreshness | null;
+  isLiveConnected: boolean;
+  isMarketClosed: boolean;
+  isReplayActive?: boolean;
+}): FeedFreshness {
+  const { rawFreshness, isLiveConnected, isMarketClosed, isReplayActive = false } = params;
+  if (isReplayActive) {
+    return {
+      status: "REPLAY",
+      vendorTsMs: null,
+      serverRxMs: null,
+      ageMs: null,
+      ageBasis: "none",
+    };
+  }
+  if (isMarketClosed) {
+    if (rawFreshness?.status === "MARKET_CLOSED") {
+      return rawFreshness;
+    }
+    return {
+      status: "MARKET_CLOSED",
+      vendorTsMs: rawFreshness?.vendorTsMs ?? null,
+      serverRxMs: rawFreshness?.serverRxMs ?? null,
+      ageMs: rawFreshness?.ageMs ?? null,
+      ageBasis: rawFreshness?.ageBasis ?? "none",
+    };
+  }
+  if (!isLiveConnected || !rawFreshness) {
+    return {
+      status: "DISCONNECTED",
+      vendorTsMs: null,
+      serverRxMs: null,
+      ageMs: null,
+      ageBasis: "none",
+    };
+  }
+  return rawFreshness;
+}
+
 export function useTerminalStreamData({
   symbol,
   timeframe,
@@ -356,12 +396,40 @@ export function useTerminalStreamData({
     { refreshIntervalMs },
   );
 
+  const [freshness, setFreshness] = useState<FeedFreshness | null>(null);
+  const [uiRxLagMs, setUiRxLagMs] = useState<number | null>(null);
+  const sseFreshnessReceivedRef = useRef(false);
+
+  useEffect(() => {
+    setFreshness(null);
+    setUiRxLagMs(null);
+    sseFreshnessReceivedRef.current = false;
+  }, [symbol, timeframe, dataSource]);
+
+  useEffect(() => {
+    if (!sseFreshnessReceivedRef.current && seriesData?.freshness) {
+      setFreshness(seriesData.freshness);
+    }
+  }, [seriesData?.freshness]);
+
+  const handleStreamCandle = useCallback((candle: LiveCandle) => {
+    if (typeof candle.timestamp === "number" && Number.isFinite(candle.timestamp) && candle.timestamp > 0) {
+      const uiRxMs = Date.now();
+      setUiRxLagMs(Math.max(0, uiRxMs - toUnixMillis(candle.timestamp)));
+    }
+  }, []);
+
+  const handleStreamFreshness = useCallback((next: FeedFreshness) => {
+    sseFreshnessReceivedRef.current = true;
+    setFreshness(next);
+  }, []);
+
   const {
     liveCandle,
     batch: liveBatch,
     isConnected: isLiveConnected,
     source: liveSource,
-  } = useCandleStream(symbol, timeframe, dataSource);
+  } = useCandleStream(symbol, timeframe, dataSource, handleStreamCandle, handleStreamFreshness);
 
   const effectiveMarketSource =
     liveSource ??
@@ -659,6 +727,17 @@ export function useTerminalStreamData({
     }
   }, [liveCandle, liveSource, baseCandles, timeframe, triggerSeriesRefetch, isMarketClosed]);
 
+  const effectiveFreshness = useMemo(
+    () =>
+      resolveEffectiveFreshness({
+        rawFreshness: freshness,
+        isLiveConnected,
+        isMarketClosed,
+      }),
+    [freshness, isLiveConnected, isMarketClosed],
+  );
+  const effectiveUiRxLagMs = isLiveConnected && !isMarketClosed ? uiRxLagMs : null;
+
   return {
     candles,
     chartError,
@@ -675,6 +754,8 @@ export function useTerminalStreamData({
     marketStatusKind: marketStatus.status,
     isHolidayLiveOverride,
     isLiveFeedActive,
+    freshness: effectiveFreshness,
+    uiRxLagMs: effectiveUiRxLagMs,
     handleLoadOlderCandles,
     isLoadingOlder,
   };
