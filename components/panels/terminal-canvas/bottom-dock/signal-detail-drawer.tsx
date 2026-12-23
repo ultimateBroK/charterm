@@ -212,7 +212,9 @@ export function SignalDetailDrawer({
               <section className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {isVi ? "Ảnh chụp nến xác nhận" : "Confirmation Snapshot"}
+                    {signal.snapshotTimeframe
+                      ? `${isVi ? "Ảnh nến tại mốc tín hiệu" : "Milestone snapshot"} · ${signal.snapshotTimeframe.toUpperCase()}`
+                      : isVi ? "Ảnh chụp nến xác nhận" : "Confirmation Snapshot"}
                   </h3>
                   <span className="font-mono text-[10px] text-muted-foreground">
                     {formatEventTime(signal.confirmedBarTime)}

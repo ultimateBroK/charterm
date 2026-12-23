@@ -203,7 +203,7 @@ function ContextRailImpl({
   const [hasOpenedPropr, setHasOpenedPropr] = useState<boolean>(isProprSpace);
   const [proprLayerReady, setProprLayerReady] = useState<boolean>(isProprSpace);
   const [isSpaceTransitioning, setIsSpaceTransitioning] = useState<boolean>(false);
-  const [attachedSignal, setAttachedSignal] = useState<{ id: string; symbol: string } | null>(null);
+  const [attachedSignal, setAttachedSignal] = useState<{ id: string; symbol: string; direction: PrepareSignalOrderDetail["direction"] } | null>(null);
   const spaceSettleTimerRef = useRef<number | null>(null);
   const cockpitTabRef = useRef<HTMLButtonElement>(null);
   const proprTabRef = useRef<HTMLButtonElement>(null);
@@ -262,7 +262,7 @@ function ContextRailImpl({
     const onPrepareSignal = (e: Event) => {
       const detail = (e as CustomEvent<PrepareSignalOrderDetail>).detail;
       if (!detail?.signalId) return;
-      setAttachedSignal({ id: detail.signalId, symbol: detail.symbol.toUpperCase() });
+      setAttachedSignal({ id: detail.signalId, symbol: detail.symbol.toUpperCase(), direction: detail.direction });
       if (isProprAccount) {
         setHasOpenedPropr(true);
         handleSpaceChange("propr");
@@ -273,7 +273,7 @@ function ContextRailImpl({
   }, [isProprAccount, handleSpaceChange]);
 
   const activeAttachedSignalId =
-    attachedSignal && (!symbol || attachedSignal.symbol === symbol.toUpperCase())
+    attachedSignal && attachedSignal.symbol === symbol?.toUpperCase()
       ? attachedSignal.id
       : null;
 
@@ -617,6 +617,7 @@ function ContextRailImpl({
               onRefreshPropr={onRefreshPropr}
               active={active && isProprSpace}
               attachedSignalId={activeAttachedSignalId}
+              attachedDirection={activeAttachedSignalId ? attachedSignal?.direction : undefined}
               onSignalConsumed={handleSignalConsumed}
             />
           </div>

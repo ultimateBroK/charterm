@@ -1,6 +1,6 @@
 use crate::db::signal_repo::{
     get_signal_execution_breakdown, get_tracked_signal_by_id,
-    is_signal_execution_verified_in_events, link_execution_to_signal_in_db,
+    is_signal_execution_verified_in_events, link_execution_for_account,
     list_broker_verified_signal_ids, list_signal_state_events, list_tracked_signals,
     strip_raw_snapshot_for_view, LinkExecutionInput, ListTrackedSignalsFilter,
     EXECUTION_LINKED_VERIFIED_PREFIX,
@@ -87,7 +87,7 @@ fn verify_mt5_fill(
     signal_stance: &str,
     venue_order_id: &str,
     mt5_ticket: Option<i64>,
-) -> Result<(f64, i64), String> {
+) -> Result<(f64, i64, Option<String>), String> {
     let Some(target_side) = normalize_trade_side(signal_stance) else {
         return Err(format!(
             "Cannot verify MT5 fill with unknown signal side '{signal_stance}'"
@@ -100,6 +100,7 @@ fn verify_mt5_fill(
     };
     let target_sym = normalize_mt5_symbol(signal_symbol);
     let snap = state.mt5_worker.latest_snapshot();
+    let account = crate::db::broker_exit::mt5_key(&snap);
     if let Some(deal) = snap.history.iter().find(|h| {
         h.ticket == ticket
             && normalize_mt5_symbol(&h.symbol) == target_sym
@@ -107,7 +108,7 @@ fn verify_mt5_fill(
             && h.open_price.is_finite()
             && h.open_price > 0.0
     }) {
-        return Ok((deal.open_price, ticket));
+        return Ok((deal.open_price, ticket, account));
     }
     if let Some(pos) = snap.positions.iter().find(|p| {
         p.ticket == ticket
@@ -116,7 +117,7 @@ fn verify_mt5_fill(
             && p.open_price.is_finite()
             && p.open_price > 0.0
     }) {
-        return Ok((pos.open_price, ticket));
+        return Ok((pos.open_price, ticket, account));
     }
     Err(format!(
         "MT5 ticket #{ticket} ({target_side} {target_sym}) not found in MT5 history or open positions"
@@ -183,7 +184,7 @@ async fn verify_propr_fill(
     signal_symbol: &str,
     signal_stance: &str,
     venue_order_id: &str,
-) -> Result<f64, String> {
+) -> Result<(f64, String, String), String> {
     let (creds_opt, _) = load_propr_credentials(state);
     let Some(creds) = creds_opt else {
         return Err("Propr credentials are not configured; cannot verify fill".to_string());
@@ -271,7 +272,8 @@ async fn verify_propr_fill(
                 ));
             }
             if let Some(px) = extract_propr_verified_fill_price(&ord) {
-                return Ok(px);
+                let order = ord["orderId"].as_str().unwrap_or(venue_order_id);
+                return Ok((px, aid, order.to_owned()));
             }
             return Err(format!(
                 "Propr order '{venue_order_id}' is not confirmed filled with a fill price"
@@ -356,17 +358,22 @@ pub async fn get_desk_signal_by_id(
         let term = is_terminal_status(&rec.status);
         let mut view = strip_raw_snapshot_for_view(decorate_tracked_signal(&rec, Some(term)));
         view.verified_by_broker = is_signal_execution_verified_in_events(&events);
-        Ok(Some((view, events)))
+        // Only expose the latest typed capture on detail. Keep raw bundles off list responses.
+        let capture = crate::market::signal_snapshot::parse_snapshot_bundle(rec.snapshot_json.as_deref())
+            .and_then(|mut bundle| bundle.captures.remove(&bundle.latest_milestone))
+            .filter(|snapshot| snapshot.base_timeframe == rec.timeframe);
+        Ok(Some((view, events, capture)))
     })
     .await;
 
     match result {
-        Ok(Ok(Some((signal, events)))) => (
+        Ok(Ok(Some((signal, events, capture)))) => (
             StatusCode::OK,
             Json(json!({
                 "success": true,
                 "signal": signal,
                 "events": events,
+                "snapshot": capture,
             })),
         )
             .into_response(),
@@ -468,48 +475,50 @@ pub async fn post_link_signal_execution(
         };
 
     let should_verify = body.verify_broker.unwrap_or(true);
-    let (actual_fill_price, mt5_ticket, canonical_order_id, verified_by_broker) = if should_verify {
-        let verify_res = if norm_src == "mt5" {
-            verify_mt5_fill(
-                &state,
-                &target_signal.symbol,
-                &target_signal.stance,
-                &norm_order_id,
-                body.mt5_ticket,
-            )
-            .map(|(px, ticket)| (px, Some(ticket), format!("MT5-{ticket}")))
-        } else {
-            verify_propr_fill(
-                &state,
-                &target_signal.symbol,
-                &target_signal.stance,
-                &norm_order_id,
-            )
-            .await
-            .map(|px| (px, None, norm_order_id.clone()))
-        };
-        match verify_res {
-            Ok((px, ticket, canon_id)) => (px, ticket, canon_id, true),
-            Err(reason) => {
-                return (
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    Json(json!({
-                        "success": false,
-                        "code": "BROKER_FILL_NOT_FOUND",
-                        "error": reason,
-                    })),
+    let (actual_fill_price, mt5_ticket, canonical_order_id, verified_by_broker, account) =
+        if should_verify {
+            let verify_res = if norm_src == "mt5" {
+                verify_mt5_fill(
+                    &state,
+                    &target_signal.symbol,
+                    &target_signal.stance,
+                    &norm_order_id,
+                    body.mt5_ticket,
                 )
-                    .into_response();
+                .map(|(px, ticket, account)| (px, Some(ticket), format!("MT5-{ticket}"), account))
+            } else {
+                verify_propr_fill(
+                    &state,
+                    &target_signal.symbol,
+                    &target_signal.stance,
+                    &norm_order_id,
+                )
+                .await
+                .map(|(px, aid, order)| (px, None, order, Some(aid)))
+            };
+            match verify_res {
+                Ok((px, ticket, canon_id, account)) => (px, ticket, canon_id, true, account),
+                Err(reason) => {
+                    return (
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        Json(json!({
+                            "success": false,
+                            "code": "BROKER_FILL_NOT_FOUND",
+                            "error": reason,
+                        })),
+                    )
+                        .into_response();
+                }
             }
-        }
-    } else {
-        (
-            body.actual_fill_price,
-            body.mt5_ticket,
-            norm_order_id.clone(),
-            false,
-        )
-    };
+        } else {
+            (
+                body.actual_fill_price,
+                body.mt5_ticket,
+                norm_order_id.clone(),
+                false,
+                None,
+            )
+        };
 
     let input = LinkExecutionInput {
         execution_source: body.execution_source,
@@ -524,7 +533,7 @@ pub async fn post_link_signal_execution(
     let st = Arc::clone(&state);
     let id_c = id.clone();
     let result = tokio::task::spawn_blocking(move || {
-        let signal = link_execution_to_signal_in_db(&st.main_db, &id_c, &input)?;
+        let signal = link_execution_for_account(&st.main_db, &id_c, &input, account.as_deref())?;
         let expected_verified =
             format!("{EXECUTION_LINKED_VERIFIED_PREFIX}{norm_src}:{canonical_order_id}");
         let expected_plain = format!("execution_linked:{norm_src}:{canonical_order_id}");

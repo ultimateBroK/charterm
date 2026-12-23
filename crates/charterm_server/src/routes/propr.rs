@@ -1,5 +1,5 @@
 use crate::db::signal_repo::{
-    get_tracked_signal_by_id, link_execution_to_signal_in_db, LinkExecutionInput,
+    get_tracked_signal_by_id, link_execution_for_account, LinkExecutionInput,
 };
 use crate::http::guard::{
     api_error, encode_uri_component, forbidden_response, verify_lan_access_req, OptionalPeerIp,
@@ -12,7 +12,7 @@ use crate::propr::order_builder::{
 use crate::propr::safety::{
     append_audit_log, canonical_order_request_hash, compute_order_risk_pct,
     evaluate_pre_trade_safety, list_recent_audit_logs, load_safety_config,
-    normalize_idempotency_key, reconcile_order_fill, release_idempotency_key,
+    normalize_idempotency_key, order_stop_price, reconcile_order_fill, release_idempotency_key,
     reserve_idempotency_key, resolve_account_risk_for_order, save_safety_config,
     store_idempotency_key, validate_safety_config, AuditLogEntry, IdempotencyReservation,
     SafetyCheckInput, SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
@@ -135,6 +135,7 @@ fn extract_filled_venue_order_id(venue_response: &Value) -> Option<String> {
 fn validate_and_link_propr_fill(
     main_db: &crate::db::main_db::MainDb,
     signal_id: &str,
+    account_id: &str,
     order_symbol: &str,
     order_side: &str,
     input: &LinkExecutionInput,
@@ -158,7 +159,7 @@ fn validate_and_link_propr_fill(
             target.stance
         ));
     }
-    link_execution_to_signal_in_db(main_db, signal_id, input)
+    link_execution_for_account(main_db, signal_id, input, Some(account_id))
 }
 
 #[derive(Debug, Deserialize)]
@@ -634,14 +635,12 @@ pub async fn post_propr_orders(
             .propr_ws
             .get_fresh_spread_bps(&quote_keys, now_ms, safety_cfg.max_quote_age_ms);
     let account_risk = resolve_account_risk_for_order(&state, &body.account_id);
-    let stop_loss_price = body.conditional_legs.as_deref().and_then(|legs| {
-        legs.iter().find_map(|leg| {
-            let kind = leg.kind.trim().to_ascii_lowercase();
-            (kind == "sl" || kind == "stop_loss")
-                .then_some(leg.trigger_price)
-                .filter(|p| p.is_finite() && *p > 0.0)
-        })
-    });
+    let stop_loss_price = order_stop_price(
+        body.quantity,
+        &body.side,
+        requested_price.or(reference_price),
+        body.conditional_legs.as_deref().unwrap_or_default(),
+    );
     let order_risk_pct = compute_order_risk_pct(
         body.quantity,
         requested_price.or(reference_price),
@@ -792,11 +791,13 @@ pub async fn post_propr_orders(
                         let db_clone = Arc::clone(&state.main_db);
                         let sig_id_owned = sig_id.to_string();
                         let ord_symbol = body.symbol.clone();
+                        let ord_account = body.account_id.clone();
                         let ord_side = body.side.clone();
                         match tokio::task::spawn_blocking(move || {
                             validate_and_link_propr_fill(
                                 &db_clone,
                                 &sig_id_owned,
+                                &ord_account,
                                 &ord_symbol,
                                 &ord_side,
                                 &link_input,

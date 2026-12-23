@@ -339,7 +339,7 @@ fn event_bar_time_ms(rec: &TrackedSignalRecord) -> Option<i64> {
         .or(Some(rec.confirmed_bar_time))
 }
 
-fn build_state_event(
+pub(super) fn build_state_event(
     signal_id: &str,
     from_status: Option<&str>,
     to_status: &str,
@@ -360,7 +360,10 @@ fn build_state_event(
     }
 }
 
-fn insert_state_event_on_conn(conn: &Connection, evt: &SignalStateEvent) -> Result<(), String> {
+pub(super) fn insert_state_event_on_conn(
+    conn: &Connection,
+    evt: &SignalStateEvent,
+) -> Result<(), String> {
     let mut stmt = conn
         .prepare_cached(
             "INSERT INTO signal_state_events (
@@ -1475,14 +1478,6 @@ pub fn evaluate_live_signal_in_db(
         now_ms,
         candle_db,
     );
-    if live_ts.saturating_add(tf_ms) <= now_ms {
-        advanced.last_evaluated_bar_time = Some(
-            existing
-                .last_evaluated_bar_time
-                .unwrap_or(0)
-                .max(live_ts),
-        );
-    }
     apply_simulated_fill_separation(&mut advanced);
     let transition_evt = (existing.status != advanced.status).then(|| {
         build_state_event(
@@ -1546,6 +1541,15 @@ pub fn link_execution_to_signal_in_db(
     signal_id: &str,
     input: &LinkExecutionInput,
 ) -> Result<TrackedSignalView, String> {
+    link_execution_for_account(main_db, signal_id, input, None)
+}
+
+pub(crate) fn link_execution_for_account(
+    main_db: &MainDb,
+    signal_id: &str,
+    input: &LinkExecutionInput,
+    account: Option<&str>,
+) -> Result<TrackedSignalView, String> {
     let exec_source = input.execution_source.trim().to_ascii_lowercase();
     if exec_source != "mt5" && exec_source != "propr" {
         return Err(format!(
@@ -1580,6 +1584,14 @@ pub fn link_execution_to_signal_in_db(
             return Err("Signal not found".to_string());
         };
 
+        if let Some(account) = account.filter(|a| input.verified_by_broker && !a.is_empty()) {
+            let changed = tx.execute(
+                "UPDATE trading_signals SET execution_account_key = ?2
+                 WHERE id = ?1 AND (execution_account_key IS NULL OR execution_account_key = ?2)",
+                params![signal_id, account],
+            ).map_err(|e| e.to_string())?;
+            if changed == 0 { return Err("CONFLICT: execution account mismatch".into()); }
+        }
         if let Some(prev_order_id) = existing.execution_venue_order_id.as_deref() {
             if prev_order_id != venue_order_id {
                 return Err(format!(
@@ -1742,7 +1754,7 @@ pub fn link_execution_to_signal_in_db(
 
 pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplitStats, String> {
     let verified_ids = list_broker_verified_signal_ids(main_db)?;
-    let closed_verified_ids = list_broker_closed_verified_signal_ids(main_db)?;
+
     let rows: Vec<(
         String,
         Option<String>,
@@ -1751,11 +1763,12 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
         Option<f64>,
         String,
         Option<f64>,
+        Option<f64>,
     )> = main_db.with_conn(|conn| {
         let mut stmt = conn
             .prepare_cached(
                 "SELECT id, execution_source, simulated_fill_price, actual_fill_price,
-                        slippage_points, status, realized_rr
+                        slippage_points, status, realized_rr, broker_realized_pnl
                  FROM trading_signals",
             )
             .map_err(|e| e.to_string())?;
@@ -1769,6 +1782,7 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
                     row.get(4)?,
                     row.get(5)?,
                     row.get(6)?,
+                    row.get(7)?,
                 ))
             })
             .map_err(|e| e.to_string())?;
@@ -1787,11 +1801,10 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
     let mut shadow_closed = 0usize;
     let mut shadow_wins = 0usize;
 
-    for (id, exec_src, sim_fill, actual_fill, slippage, status, realized_rr) in rows {
+    for (id, exec_src, sim_fill, actual_fill, slippage, status, realized_rr, broker_pnl) in rows {
         let is_linked_venue = actual_fill.is_some()
             && matches!(exec_src.as_deref(), Some("mt5" | "propr"));
         let is_broker_verified = is_linked_venue && verified_ids.contains(&id);
-        let is_broker_closed = is_broker_verified && closed_verified_ids.contains(&id);
         let is_unverified_linked = is_linked_venue && !is_broker_verified;
         let is_shadow_only = !is_linked_venue
             && (exec_src.as_deref() == Some("shadow") || sim_fill.is_some());
@@ -1811,9 +1824,9 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
                     signal_wins += 1;
                 }
             }
-            if is_broker_closed && is_closed {
+            if let Some(pnl) = broker_pnl.filter(|v| v.is_finite()) {
                 live_closed += 1;
-                if is_win {
+                if pnl > 0.0 {
                     live_wins += 1;
                 }
             }
@@ -2845,5 +2858,82 @@ mod tests {
         )
         .unwrap_err();
         assert!(diff_venue_err.starts_with("CONFLICT:"), "got: {diff_venue_err}");
+    }
+    #[test]
+    fn broker_exit_is_scoped_idempotent_and_independent_of_signal_outcome() {
+        use crate::db::broker_exit::reconcile_snapshots;
+        use crate::mt5::worker::WorkerSnapshot;
+        use serde_json::json;
+        let db = MainDb::open_in_memory(&drizzle_dir()).unwrap();
+        let t = 1_736_164_800_000;
+        let sig = mk_grade_a_signal(t, 2650.0, None);
+        let record = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+            symbol: "XAUUSD",
+            timeframe: "m5",
+            signal: &sig,
+            ltf_bars: &[],
+            live_bar: None,
+            now_ms: t,
+            main_db: &db,
+            candle_db: None,
+            candle_source: Some(HistoricalCandleSource::Propr),
+        })
+        .unwrap()
+        .open_signal
+        .unwrap();
+        let input = LinkExecutionInput {
+            execution_source: "propr".into(),
+            execution_venue_order_id: "entry".into(),
+            actual_fill_price: 2650.0,
+            mt5_ticket: None,
+            source_divergence_bps: None,
+            verified_by_broker: true,
+            now_ms: t + 1,
+        };
+        link_execution_for_account(&db, &record.id, &input, Some("A")).unwrap();
+        assert!(link_execution_for_account(&db, &record.id, &input, Some("B")).is_err());
+        let mt = WorkerSnapshot::default();
+        let mut snap = json!({"selectedAccountId":"B","openPositions":[],
+            "trades":[{"type":"open","orderId":"entry","positionId":"p","asset":"xyz:GOLD","accountId":"A","side":"buy"}],
+            "closedPositions":[{"positionId":"p","asset":"xyz:GOLD","accountId":"A","status":"closed","realizedPnl":"-12"}]});
+        reconcile_snapshots(&db, &mt, Some(&snap), t + 2).unwrap();
+        assert_eq!(
+            get_signal_execution_breakdown(&db).unwrap().live_win_rate,
+            None
+        );
+        snap["selectedAccountId"] = json!("A");
+        snap["openPositions"] = json!([{"positionId":"p"}]);
+        reconcile_snapshots(&db, &mt, Some(&snap), t + 3).unwrap();
+        assert_eq!(
+            get_signal_execution_breakdown(&db).unwrap().live_win_rate,
+            None
+        );
+        snap["openPositions"] = json!([]);
+        db.with_conn(|conn| {
+            conn.execute(
+                "UPDATE trading_signals SET status='TP2_HIT' WHERE id=?1",
+                [&record.id],
+            )
+            .map_err(|e| e.to_string())
+        })
+        .unwrap();
+        for now in [t + 4, t + 5] {
+            reconcile_snapshots(&db, &mt, Some(&snap), now).unwrap();
+        }
+        let stats = get_signal_execution_breakdown(&db).unwrap();
+        assert_eq!(stats.live_win_rate, Some(0.0));
+        assert_eq!(stats.signal_win_rate, Some(100.0));
+        let events = list_signal_state_events(&db, &record.id).unwrap();
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| e
+                    .reason
+                    .as_deref()
+                    .unwrap_or("")
+                    .starts_with(EXECUTION_CLOSED_VERIFIED_PREFIX))
+                .count(),
+            1
+        );
     }
 }

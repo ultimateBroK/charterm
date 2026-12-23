@@ -46,7 +46,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
             get(|AxumQuery(q): AxumQuery<HashMap<String, String>>| async move {
                 let mut orders = vec![
                     json!({ "orderId": "ord-stale", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "type": "take_profit_market" }),
-                    json!({ "orderId": "ord-sl", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "side": "sell", "type": "stop_market", "triggerPrice": 2600.0 })
+                    json!({ "orderId": "ord-sl", "status": "open", "reduceOnly": true, "positionId": "pos-1", "asset": "xyz:GOLD", "side": "sell", "type": "stop_market", "quantity": 0.1, "triggerPrice": 2600.0 })
                 ];
                 if q.get("status").map(String::as_str) == Some("open") {
                     orders.push(json!({ "orderId": "ord-open-1", "status": "open", "reduceOnly": false, "asset": "xyz:GOLD", "type": "limit" }));
@@ -726,7 +726,7 @@ async fn propr_orders_enforce_ws_spread_and_sl_order_risk_cap_and_preserve_reduc
             "side": "sell",
             "orderKind": "stop_market",
             "reduceOnly": true,
-            "triggerPrice": 2602.0
+            "quantity": 10.0, "triggerPrice": 2602.0
         }]
     }));
     // Open SL risk: |2650 - 2602| * 10 / 10000 * 100 = 4.8% (ignores marginUsed=999.0)

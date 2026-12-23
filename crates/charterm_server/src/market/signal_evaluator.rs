@@ -1,10 +1,10 @@
 use crate::db::candle_db::{CandleBar, CandleDb, HistoricalCandleSource, QueryCandlesFilter};
 use crate::db::main_db::MainDb;
 use crate::db::signal_repo::{evaluate_live_signal_in_db, list_open_signals_for_eval};
-use crate::market::schedule::{
-    is_candle_interval_hard_closed, normalize_timeframe, timeframe_ms, to_unix_millis,
+use crate::market::schedule::{normalize_timeframe, timeframe_ms, to_unix_millis};
+use crate::market::signal_lifecycle::{
+    has_missing_open_session_bar, is_open_status, LiveBarLike, TrackedSignalRecord,
 };
-use crate::market::signal_lifecycle::{is_open_status, LiveBarLike, TrackedSignalRecord};
 use crate::state::AppState;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
@@ -21,33 +21,6 @@ pub struct SignalEvalSummary {
     pub skipped_no_new_bar: usize,
     pub skipped_gap: usize,
     pub errors: usize,
-}
-
-const MAX_GAP_PROBE_BARS: i64 = 5_000;
-
-fn has_missing_open_session_bar(
-    symbol: &str,
-    prev_bar_open_ms: i64,
-    next_bar_open_ms: i64,
-    tf_ms: i64,
-) -> bool {
-    if tf_ms <= 0 || next_bar_open_ms <= prev_bar_open_ms.saturating_add(tf_ms) {
-        return false;
-    }
-    let last_expected = next_bar_open_ms.saturating_sub(tf_ms);
-    let mut probe = prev_bar_open_ms.saturating_add(tf_ms);
-    let mut checked = 0_i64;
-    while probe <= last_expected {
-        if !is_candle_interval_hard_closed(symbol, probe, tf_ms) {
-            return true;
-        }
-        probe = probe.saturating_add(tf_ms);
-        checked += 1;
-        if checked >= MAX_GAP_PROBE_BARS {
-            return true;
-        }
-    }
-    false
 }
 
 fn parse_canonical_signal_source(raw: Option<&str>) -> Option<HistoricalCandleSource> {
@@ -212,6 +185,14 @@ fn evaluate_open_signals_closed_bars_inner(
                     now_ms,
                 ) {
                     Ok(Some(view)) => {
+                        // A rejected or missing bar must not move the in-memory cursor.
+                        if is_open_status(&view.record.status)
+                            && view.record.last_evaluated_bar_time.unwrap_or(0) < *bar_open_ms
+                        {
+                            summary.skipped_gap += 1;
+                            hit_gap = true;
+                            break;
+                        }
                         evaluated_any = true;
                         prev_evaluated_ms = *bar_open_ms;
                         summary.evaluated += 1;
@@ -282,9 +263,13 @@ pub fn spawn_signal_evaluator(state: Arc<AppState>) -> tokio::task::JoinHandle<(
                     let main_db = Arc::clone(&state.main_db);
                     let candle_db = Arc::clone(&state.candle_db);
                     let now_ms = chrono::Utc::now().timestamp_millis();
+                    let worker = Arc::clone(&state);
                     let prev_map = std::mem::take(&mut last_eval_map);
                     match tokio::task::spawn_blocking(move || {
                         let mut map = prev_map;
+                        if let Err(err) = crate::db::broker_exit::reconcile(&worker, now_ms) {
+                            eprintln!("[signal_evaluator] broker reconciliation failed: {err}");
+                        }
                         let res = evaluate_open_signals_closed_bars_inner(
                             &main_db,
                             &candle_db,

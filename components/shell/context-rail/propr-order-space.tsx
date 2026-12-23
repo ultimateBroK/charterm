@@ -63,6 +63,7 @@ import {
   useProprTpSlState,
   type ProprTpSlAssetMeta,
 } from "@/components/trading/propr-tpsl-editor";
+import { signalLinkStatus } from "@/lib/propr/signal-link";
 import { ProprMarginDialog } from "./propr-margin-dialog";
 import {
   computeOrderEstimatedBreachPrice,
@@ -85,12 +86,13 @@ export type ProprOrderSpaceProps = {
   active?: boolean;
   /** Optional tracked signal ID attached to the next opening order for broker-verified auto-linking. */
   attachedSignalId?: string | null;
+  attachedDirection?: "BUY" | "SELL";
   onSignalConsumed?: (signalId: string) => void;
 };
 
 type OrderFeedback =
   | { tone: "success"; message: string }
-  | { tone: "error"; message: string }
+  | { tone: "error" | "warning"; message: string }
   | null;
 
 function formatUsd(val: number, decimals = 2): string {
@@ -494,6 +496,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   onRefreshPropr,
   active = true,
   attachedSignalId = null,
+  attachedDirection,
   onSignalConsumed,
 }: ProprOrderSpaceProps) {
   const { locale } = useI18n();
@@ -665,6 +668,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   // Order entry state
   const [orderKind, setOrderKind] = useState<ProprUiOrderKind>("market");
   const [side, setSide] = useState<ProprOrderSide>("buy");
+  useEffect(() => {
+    if (attachedSignalId && attachedDirection) setSide(attachedDirection === "BUY" ? "buy" : "sell");
+  }, [attachedSignalId, attachedDirection]);
   const [denomination, setDenomination] = useState<SizeDenomination>("quote");
   const [amountInput, setAmountInput] = useState<string>("");
   const [limitPriceInput, setLimitPriceInput] = useState<string>("");
@@ -941,6 +947,12 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         sizing.quantityBase >= currentSymbolPosition.quantity - 1e-8,
     );
 
+    if (!reduceOnly && attachedDirection && attachedDirection !== side.toUpperCase()) {
+      setFeedback({ tone: "error", message: isVi
+        ? "Hướng lệnh khác hướng tín hiệu. Kiểm tra lại hoặc bỏ gắn tín hiệu."
+        : "Order side differs from the signal. Check the side or detach the signal." });
+      return;
+    }
     const intentSig = buildOrderIntentSignature({
       accountId: activeAccountId,
       symbol,
@@ -990,9 +1002,20 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
       }
       pendingIntentRef.current = null;
       if (attachedSignalId && !reduceOnly) {
-        onSignalConsumed?.(attachedSignalId);
+        const status = signalLinkStatus(attachedSignalId, json.signalLink);
+        if (status === "linked") {
+          onSignalConsumed?.(attachedSignalId);
+        } else {
+          setFeedback({
+            tone: "warning",
+            message: status === "pending"
+              ? isVi ? "Đã nhận lệnh, đang chờ khớp. Kiểm tra lịch sử trước khi liên kết. Đừng gửi lại lệnh."
+                : "Order accepted, awaiting fill. Check history before linking. Do not resubmit."
+              : isVi ? "Đã nhận lệnh nhưng chưa gắn được tín hiệu. Kiểm tra lịch sử và liên kết thủ công. Đừng gửi lại lệnh."
+                : "Order accepted but not linked. Check history and link manually. Do not resubmit.",
+          });
+        }
       }
-      setFeedback(null);
       setAmountInput("");
       emitProprOrdersChanged({
         kind: "orders_created",
@@ -1694,7 +1717,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           {feedback && (
             <Alert
               variant="plain"
-              tone={feedback.tone === "success" ? "success" : "destructive"}
+              tone={feedback.tone === "error" ? "destructive" : feedback.tone}
               className="text-[11px] shrink-0"
             >
               <Alert.Description className="text-[11px] leading-snug">

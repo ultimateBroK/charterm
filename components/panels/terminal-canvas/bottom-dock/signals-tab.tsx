@@ -18,6 +18,7 @@ import {
   formatWinRatePct,
   isConfirmedSignalStatus,
   isLiveLinkedSignal,
+  hasLinkedVenueExecution,
   type ExecutionSplitStats,
   type TrackedSignalView,
 } from "@/lib/desk/signals-client";
@@ -71,7 +72,7 @@ export function SignalsTab({
     const q = searchTerm.trim().toLowerCase();
     return signals.filter((sig) => {
       if (filterMode === "live" && !isLiveLinkedSignal(sig)) return false;
-      if (filterMode === "shadow" && isLiveLinkedSignal(sig)) return false;
+      if (filterMode === "shadow" && (hasLinkedVenueExecution(sig) || (sig.executionSource !== "shadow" && sig.simulatedFillPrice == null))) return false;
       if (filterMode === "confirmed" && !isConfirmedSignalStatus(sig.status)) return false;
       if (!q) return true;
       return (
@@ -358,7 +359,9 @@ export function SignalsTab({
                               ? isVi
                                 ? "Khớp thật"
                                 : "Live Fill"
-                              : isVi
+                              : hasLinkedVenueExecution(sig)
+                                ? isVi ? "Chưa xác minh" : "Unverified"
+                                : isVi
                                 ? "Mô phỏng"
                                 : "Simulated"}
                           </span>

@@ -173,6 +173,7 @@ async fn desk_signals_closed_loop_lifecycle_and_error_handling() {
     let preview_json: serde_json::Value = preview_resp.json().await.unwrap();
     assert_eq!(preview_json["success"], true);
     assert_eq!(preview_json["persisted"], false);
+    assert_eq!(preview_json["source"], "gate");
     assert!(preview_json["trackedSignalId"].is_null());
 
     let row_count = list_tracked_signals(
@@ -260,6 +261,17 @@ async fn desk_signals_closed_loop_lifecycle_and_error_handling() {
     assert!(signals_arr[0]["actualFillPrice"].is_null());
 
     // 3. GET /api/desk/signals/{id} returns ordered events (None -> PENDING -> ACTIVE).
+    let bundle = json!({
+        "version":1, "updatedAt": now_ms, "latestMilestone":"TP1_HIT",
+        "captures":{"TP1_HIT":{
+            "milestone":"TP1_HIT","capturedAt":now_ms,"baseTimeframe":"m5","timeframe":"m15",
+            "autoUpgraded":true,"holdDurationMs":300000,"milestonePrice":2675.0,"realizedRr":1.0,
+            "bars":[[confirmed_1/1000,2655.0,2660.0,2654.0,2659.0]]
+        }}
+    });
+    charterm_server::db::signal_repo::update_signal_snapshot_in_db(
+        &state.main_db, &sig_1_id, &bundle.to_string(),
+    ).unwrap();
     let detail_resp = client
         .get(format!("{base}/api/desk/signals/{sig_1_id}"))
         .send()
@@ -269,6 +281,9 @@ async fn desk_signals_closed_loop_lifecycle_and_error_handling() {
     let detail_json: serde_json::Value = detail_resp.json().await.unwrap();
     assert_eq!(detail_json["success"], true);
     assert_eq!(detail_json["signal"]["id"], sig_1_id);
+    assert!(detail_json["signal"]["snapshotJson"].is_null());
+    assert_eq!(detail_json["snapshot"]["timeframe"], "m15");
+    assert_eq!(detail_json["snapshot"]["bars"][0][4], 2659.0);
     let events = detail_json["events"].as_array().unwrap();
     assert!(events.len() >= 2, "expected PENDING and ACTIVE events, got {events:?}");
     assert!(events[0]["fromStatus"].is_null());

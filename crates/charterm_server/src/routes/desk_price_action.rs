@@ -686,6 +686,9 @@ pub(crate) async fn fetch_ltf_and_htf(
     source: Option<String>,
     bypass: bool,
 ) -> Result<(ForexSeriesData, Option<ForexSeriesData>), String> {
+    let requested_source = source
+        .as_deref()
+        .and_then(HistoricalCandleSource::parse_strict);
     let ltf_fut = fetch_forex_series_for_state(
         state,
         FetchSeriesParams {
@@ -712,7 +715,14 @@ pub(crate) async fn fetch_ltf_and_htf(
     );
     let (ltf_res, htf_res) = tokio::join!(ltf_fut, htf_fut);
     let ltf = ltf_res?;
-    Ok((ltf, htf_res.ok()))
+    let actual = HistoricalCandleSource::parse_strict(&ltf.source);
+    if requested_source.is_some() && actual != requested_source {
+        return Err("Requested candle source is unavailable".into());
+    }
+    let htf = htf_res.ok().filter(|higher| {
+        actual.is_some() && HistoricalCandleSource::parse_strict(&higher.source) == actual
+    });
+    Ok((ltf, htf))
 }
 
 async fn execute_signal(state: Arc<AppState>, args: PaExecArgs) -> Response {
@@ -886,6 +896,7 @@ async fn execute_signal(state: Arc<AppState>, args: PaExecArgs) -> Response {
         Json(json!({
             "success": true,
             "data": signal_out,
+            "source": ltf_series.source,
             "persisted": persisted,
             "trackedSignalId": tracked_signal_id,
             "sourceConflict": source_conflict,
@@ -971,7 +982,11 @@ async fn execute_backtest(state: &AppState, args: PaExecArgs) -> Response {
                     }
                 }
             }
-            let mut resp = (StatusCode::OK, Json(json!({ "success": true, "data": val }))).into_response();
+            let mut resp = (
+                StatusCode::OK,
+                Json(json!({ "success": true, "source": ltf_series.source, "data": val })),
+            )
+                .into_response();
             resp.headers_mut().insert(
                 axum::http::header::CACHE_CONTROL,
                 HeaderValue::from_static(if args.bypass {

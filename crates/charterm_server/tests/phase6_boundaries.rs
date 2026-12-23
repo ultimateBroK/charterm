@@ -268,3 +268,91 @@ fn propr_sync_must_not_return_the_gate_id_as_its_own() {
         );
     }
 }
+// Same signal fixtures as phase6_boundaries. No external connections.
+#[test]
+fn price_action_sync_must_respect_the_gap_held_by_worker() {
+    let (db, c, id) = seeded();
+    let now = T + STEP * 3;
+    let tp = tp2_bar(T + 2 * STEP);
+    c.save_candles_batch_for_source("XAUUSD", "m5", "propr", &[tp.clone()], now)
+        .unwrap();
+    evaluate_open_signals_closed_bars(&db, &c, now).unwrap();
+    let status = || get_tracked_signal_by_id(&db, &id).unwrap().unwrap().status;
+    assert_eq!(status(), "ACTIVE");
+    let mut bars: Vec<_> = (0..10)
+        .rev()
+        .map(|i| CandleBar {
+            timestamp: T - i * STEP,
+            open: 2650.,
+            high: 2654.,
+            low: 2648.,
+            close: 2650.,
+            volume: 100.,
+        })
+        .collect();
+    bars.push(tp);
+    let mut sig = mk_buy_signal("XAUUSD", "m5", T + 2 * STEP);
+    sig.executable = false;
+    sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {
+        symbol: "XAUUSD",
+        timeframe: "m5",
+        signal: &sig,
+        ltf_bars: &bars,
+        live_bar: None,
+        now_ms: now,
+        main_db: &db,
+        candle_db: Some(&c),
+        candle_source: Some(HistoricalCandleSource::Propr),
+    })
+    .unwrap();
+    let after_sync = status();
+    c.save_candles_batch_for_source("XAUUSD", "m5", "propr", &[sl_bar(T + STEP)], now)
+        .unwrap();
+    evaluate_open_signals_closed_bars(&db, &c, now).unwrap();
+    assert_eq!(
+        (after_sync, status()),
+        ("ACTIVE".to_string(), "SL_HIT".to_string())
+    );
+}
+fn risk_for_stop(qty: f64) -> Option<f64> {
+    let snapshot = serde_json::json!({
+    "selectedAccountId":"test",
+    "derivedRisk":{"dailyLossUsedPct":0.5,"equity":10000.0},
+    "derivedPositions":[{"asset":"xyz:GOLD","positionSide":"long","quantity":10.0,"entryPrice":2650.0,"marginUsed":350.0}],
+    "openOrders":[{"asset":"xyz:GOLD","side":"sell","orderType":"stop_market","reduceOnly":true,"closePosition":false,"quantity":qty,"triggerPrice":2630.0}]
+    });
+    charterm_server::propr::safety::extract_account_risk_from_cache(Some(&snapshot), "test")
+        .open_risk_pct
+}
+#[test]
+fn full_sl_coverage() {
+    assert_eq!(risk_for_stop(10.), Some(2.0));
+}
+#[test]
+fn partial_sl_must_not_be_treated_as_full_coverage() {
+    assert_eq!(risk_for_stop(1.), None);
+}
+
+#[test]
+fn new_order_should_wait_if_existing_position_is_partly_unprotected() {
+    use charterm_server::{market::freshness::FeedStatus, propr::safety::*};
+    let verdict = evaluate_pre_trade_safety(
+        &SafetyConfig::default(),
+        &SafetyCheckInput {
+            reduce_only: false,
+            close_position: false,
+            quote_status: FeedStatus::Live,
+            quote_age_ms: Some(1),
+            reference_price: Some(2650.),
+            requested_price: Some(2650.),
+            spread_bps: Some(1.0),
+            open_risk_pct: risk_for_stop(1.0),
+            order_risk_pct: Some(0.25),
+            daily_loss_used_pct: Some(0.5),
+        },
+    );
+    assert!(
+        matches!(verdict, SafetyVerdict::Block { .. }),
+        "observed {verdict:?}"
+    );
+}

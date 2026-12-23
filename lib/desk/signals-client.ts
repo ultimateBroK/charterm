@@ -54,6 +54,7 @@ export interface TrackedSignalView {
   scoreGrade?: string | null;
   notesVi?: string[];
   snapshotCandles?: CandleDatum[];
+  snapshotTimeframe?: string;
 }
 
 export interface SignalStateEvent {
@@ -223,8 +224,12 @@ export function parseSnapshotCandles(raw: unknown): CandleDatum[] {
     null;
   if (!capture || !Array.isArray(capture.bars)) return [];
 
+  return parseSnapshotBars(capture.bars);
+}
+
+function parseSnapshotBars(bars: unknown[]): CandleDatum[] {
   const candles: CandleDatum[] = [];
-  for (const entry of capture.bars) {
+  for (const entry of bars) {
     if (Array.isArray(entry) && entry.length >= 5) {
       const ts = asNullableNumber(entry[0]);
       const clean = sanitizeOhlcValues(
@@ -526,9 +531,16 @@ export function parseDeskSignalDetailPayload(payload: unknown): DeskSignalDetail
   }
   events.sort((a, b) => a.createdAtMs - b.createdAtMs);
 
+  const signal = normalizeTrackedSignal(payload.signal);
+  const snapshot = payload.snapshot;
+  if (signal && isRecord(snapshot) && snapshot.baseTimeframe === signal.timeframe &&
+      typeof snapshot.timeframe === "string" && Array.isArray(snapshot.bars)) {
+    signal.snapshotCandles = parseSnapshotBars(snapshot.bars);
+    signal.snapshotTimeframe = snapshot.timeframe;
+  }
   return {
     success: payload.success !== false,
-    signal: normalizeTrackedSignal(payload.signal),
+    signal,
     events,
     error: asNullableString(payload.error) ?? undefined,
   };

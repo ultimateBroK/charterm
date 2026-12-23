@@ -975,7 +975,56 @@ pub fn compute_order_risk_pct(
     pct.is_finite().then_some(pct.max(0.0))
 }
 
-fn resolve_position_stop_loss(position: &Value, open_orders: &[Value]) -> Option<f64> {
+// A protective stop only caps risk for its unfilled quantity. Use the
+// furthest protective level as a conservative bound for overlapping stops.
+fn covered_stop(quantity: f64, long: bool, legs: impl Iterator<Item = (f64, f64)>) -> Option<f64> {
+    let mut covered = 0.0;
+    let mut worst: Option<f64> = None;
+    for (qty, price) in legs {
+        if !qty.is_finite() || qty <= 0.0 || !price.is_finite() || price <= 0.0 {
+            return None;
+        }
+        covered += qty;
+        worst = Some(match worst {
+            None => price,
+            Some(old) if long => old.min(price),
+            Some(old) => old.max(price),
+        });
+    }
+    worst.filter(|_| covered.is_finite() && covered >= quantity * (1.0 - 1e-12))
+}
+
+pub fn order_stop_price(
+    quantity: f64,
+    side: &str,
+    entry: Option<f64>,
+    legs: &[ProprConditionalLegInput],
+) -> Option<f64> {
+    let long = side.eq_ignore_ascii_case("buy");
+    let entry = entry?;
+    let stops = legs.iter().filter(|leg| leg.kind == "sl");
+    if stops.clone().any(|leg| {
+        if long {
+            leg.trigger_price >= entry
+        } else {
+            leg.trigger_price <= entry
+        }
+    }) {
+        return None;
+    }
+    covered_stop(
+        quantity,
+        long,
+        stops.map(|leg| (leg.quantity, leg.trigger_price)),
+    )
+}
+
+fn resolve_position_stop_loss(
+    position: &Value,
+    open_orders: &[Value],
+    qty: f64,
+    unique_position: bool,
+) -> Option<f64> {
     if let Some(sl) = parse_opt_f64(&position["stopLoss"])
         .or_else(|| parse_opt_f64(&position["stopLossPrice"]))
         .filter(|v| *v > 0.0)
@@ -992,12 +1041,12 @@ fn resolve_position_stop_loss(position: &Value, open_orders: &[Value]) -> Option
         .or_else(|| position["side"].as_str())
         .map(|s| s.trim().to_ascii_lowercase());
     let expected_sl_side = match pos_side.as_deref() {
-        Some("long" | "buy") => Some("sell"),
-        Some("short" | "sell") => Some("buy"),
-        _ => None,
+        Some("long" | "buy") => "sell",
+        Some("short" | "sell") => "buy",
+        _ => return None,
     };
-
-    let mut candidate_sls: Vec<f64> = Vec::new();
+    let mut candidate_sls = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for ord in open_orders {
         let ord_asset = ord["asset"]
             .as_str()
@@ -1011,12 +1060,22 @@ fn resolve_position_stop_loss(position: &Value, open_orders: &[Value]) -> Option
         if !reduce_only {
             continue;
         }
-        if let Some(exp_side) = expected_sl_side {
-            let ord_side = ord["side"].as_str().map(|s| s.trim().to_ascii_lowercase());
-            if let Some(s) = ord_side.as_deref() {
-                if s != exp_side {
-                    continue;
-                }
+        if !ord["side"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case(expected_sl_side))
+        {
+            continue;
+        }
+        if let Some(pid) = ord["positionId"].as_str() {
+            if position["positionId"].as_str() != Some(pid) {
+                continue;
+            }
+        } else if !unique_position {
+            continue;
+        }
+        if let Some(id) = ord["orderId"].as_str() {
+            if !seen.insert(id) {
+                continue;
             }
         }
         let kind = ord["orderKind"]
@@ -1031,8 +1090,7 @@ fn resolve_position_stop_loss(position: &Value, open_orders: &[Value]) -> Option
             || kind == "stop_loss"
             || kind == "stop"
             || kind == "stop_market"
-            || kind == "stop_limit"
-            || kind.contains("stop");
+            || kind == "stop_limit";
         if !is_sl_kind {
             continue;
         }
@@ -1040,16 +1098,28 @@ fn resolve_position_stop_loss(position: &Value, open_orders: &[Value]) -> Option
             .or_else(|| parse_opt_f64(&ord["stopPrice"]))
             .filter(|v| *v > 0.0)
         {
-            candidate_sls.push(trig);
+            let remaining = if ord["closePosition"] == true {
+                qty
+            } else if let Some(left) = parse_opt_f64(&ord["remainingQuantity"]) {
+                left
+            } else {
+                let filled = parse_opt_f64(&ord["filledQuantity"])
+                    .or_else(|| parse_opt_f64(&ord["filledQty"]));
+                if ord["status"] == "partially_filled" && filled.is_none() {
+                    continue;
+                }
+                let filled = filled.unwrap_or(0.0);
+                if filled < 0.0 {
+                    continue;
+                }
+                parse_opt_f64(&ord["quantity"])? - filled
+            };
+            if remaining > 0.0 {
+                candidate_sls.push((remaining, trig));
+            }
         }
     }
-    match expected_sl_side {
-        // Long position worst-case SL is the lowest protective stop below entry.
-        Some("sell") => candidate_sls.into_iter().reduce(f64::min),
-        // Short position worst-case SL is the highest protective stop above entry.
-        Some("buy") => candidate_sls.into_iter().reduce(f64::max),
-        _ => candidate_sls.into_iter().next(),
-    }
+    covered_stop(qty, expected_sl_side == "sell", candidate_sls.into_iter())
 }
 
 pub fn extract_account_risk_from_cache(
@@ -1087,9 +1157,10 @@ pub fn extract_account_risk_from_cache(
     });
 
     let open_risk_pct = equity.and_then(|eq| {
-        let Some(arr) = positions else {
-            return Some(0.0);
-        };
+        if snap["positionsUnavailable"] == true {
+            return None;
+        }
+        let arr = positions?;
         if arr.is_empty() {
             return Some(0.0);
         }
@@ -1097,7 +1168,14 @@ pub fn extract_account_risk_from_cache(
         for pos in arr {
             let qty = parse_opt_f64(&pos["quantity"]).map(f64::abs).filter(|q| *q > 0.0)?;
             let entry = parse_opt_f64(&pos["entryPrice"]).filter(|e| *e > 0.0)?;
-            let sl = resolve_position_stop_loss(pos, open_orders)?;
+            let unique_position = arr
+                .iter()
+                .filter(|other| {
+                    other["asset"] == pos["asset"] && other["positionSide"] == pos["positionSide"]
+                })
+                .count()
+                == 1;
+            let sl = resolve_position_stop_loss(pos, open_orders, qty, unique_position)?;
             let side = pos["positionSide"]
                 .as_str()
                 .or_else(|| pos["side"].as_str())
@@ -1545,7 +1623,7 @@ mod tests {
         });
         assert!(del_err.is_err(), "DELETE on execution_audit_log must fail");
 
-        // Ensure trading_signals stays 54 cols and gate_equity_snapshots stays 13 cols
+        // Ensure trading_signals stays 57 cols and gate_equity_snapshots stays 13 cols
         let ts_cols: i64 = db
             .with_conn(|conn| {
                 conn.query_row("SELECT COUNT(*) FROM pragma_table_info('trading_signals')", [], |r| r.get(0))
@@ -1570,7 +1648,7 @@ mod tests {
                     .map_err(|e| e.to_string())
             })
             .unwrap();
-        assert_eq!(ts_cols, 55);
+        assert_eq!(ts_cols, 57);
         assert_eq!(gate_cols, 13);
         assert_eq!(audit_cols, 15);
         assert_eq!(idem_cols, 6);
@@ -1672,7 +1750,7 @@ mod tests {
                 "side": "sell",
                 "orderKind": "stop_market",
                 "reduceOnly": true,
-                "triggerPrice": 2630.0
+                "quantity": 10.0, "triggerPrice": 2630.0
             }]
         }));
 
@@ -1787,6 +1865,42 @@ mod tests {
         for variant in [moved_sl, dropped_legs, diff_tif, diff_pos_side, diff_pos_id] {
             assert_ne!(base, variant);
         }
+    }
+
+    #[test]
+    fn stop_coverage_counts_remaining_quantity_and_separates_positions() {
+        let pos = json!({"asset":"xyz:GOLD","positionSide":"long","positionId":"p"});
+        let mut orders = vec![
+            json!({"asset":"xyz:GOLD","orderType":"stop_market","reduceOnly":true,"side":"sell",
+                "positionId":"p","quantity":"7","filledQuantity":"2","triggerPrice":2640.0}),
+            json!({"asset":"xyz:GOLD","orderType":"stop_market","reduceOnly":true,"side":"sell",
+                "positionId":"other","quantity":"5","triggerPrice":2630.0}),
+        ];
+        assert_eq!(resolve_position_stop_loss(&pos, &orders, 10.0, true), None);
+        orders[1]["positionId"] = json!("p");
+        assert_eq!(
+            resolve_position_stop_loss(&pos, &orders, 10.0, true),
+            Some(2630.0)
+        );
+        let leg = |price, quantity| ProprConditionalLegInput {
+            kind: "sl".into(),
+            trigger_price: price,
+            limit_price: None,
+            quantity,
+        };
+        assert_eq!(
+            order_stop_price(10.0, "buy", Some(2650.0), &[leg(2640.0, 1.0)]),
+            None
+        );
+        assert_eq!(
+            order_stop_price(
+                10.0,
+                "sell",
+                Some(2650.0),
+                &[leg(2660.0, 4.0), leg(2670.0, 6.0)]
+            ),
+            Some(2670.0)
+        );
     }
 
     #[test]

@@ -85,6 +85,13 @@
       "when": 1798050000000,
       "tag": "0011_signal_last_evaluated_bar",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798100000000,
+      "tag": "0012_verified_exit",
+      "breakpoints": true
     }
   ]
 }

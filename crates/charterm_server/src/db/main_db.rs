@@ -400,7 +400,7 @@ mod tests {
                     .map_err(|e| e.to_string())
             })
             .unwrap();
-        assert_eq!(col_count, 55);
+        assert_eq!(col_count, 57);
 
         let events_exists: i64 = db
             .with_conn(|conn| {

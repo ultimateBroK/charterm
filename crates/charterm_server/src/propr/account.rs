@@ -665,6 +665,7 @@ pub async fn fetch_propr_snapshot(
                 .map(String::from)
         });
 
+    let mut positions_unavailable = true;
     let mut all_positions: Vec<Value> = Vec::new();
     let mut recent_orders: Vec<Value> = Vec::new();
     let mut open_orders: Vec<Value> = Vec::new();
@@ -689,6 +690,7 @@ pub async fn fetch_propr_snapshot(
         }
         if let Ok(pos) = pos_r {
             if let Some(arr) = pos["data"].as_array() {
+                positions_unavailable = false;
                 all_positions = arr.clone();
                 for p in arr {
                     if let (Some(ast), Some(mp)) = (
@@ -771,6 +773,7 @@ pub async fn fetch_propr_snapshot(
         "selectedAccount": selected_acc,
         "dailyMetrics": daily_metrics,
         "leverageLimits": lev,
+        "positionsUnavailable": positions_unavailable,
         "openPositions": open_positions,
         "closedPositions": closed_positions,
         "openOrders": open_orders,
