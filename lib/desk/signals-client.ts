@@ -357,9 +357,11 @@ export function normalizeTrackedSignal(
   const rr = asFiniteNumber(raw.rr ?? raw.rrRatio, 0);
 
   const rawSource = asString(raw.source, "shadow").toLowerCase();
+  const actualFillPrice = asNullableNumber(raw.actualFillPrice);
   const signalSource = asNullableString(raw.signalSource) ?? rawSource;
   const executionSource =
-    asNullableString(raw.executionSource) ?? (rawSource === "live" ? "mt5" : "shadow");
+    asNullableString(raw.executionSource) ??
+    (actualFillPrice !== null && rawSource === "live" ? "mt5" : "shadow");
 
   const comparableStats = isRecord(raw.comparableStats)
     ? {
@@ -387,7 +389,7 @@ export function normalizeTrackedSignal(
     signalSource,
     executionSource,
     simulatedFillPrice: asNullableNumber(raw.simulatedFillPrice),
-    actualFillPrice: asNullableNumber(raw.actualFillPrice),
+    actualFillPrice,
     mt5Ticket: asNullableInt(raw.mt5Ticket),
     entryPrice: asFiniteNumber(raw.entryPrice, 0),
     stopLoss: asFiniteNumber(raw.stopLoss, 0),

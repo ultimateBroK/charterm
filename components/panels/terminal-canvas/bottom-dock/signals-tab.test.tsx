@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SignalsTab } from "./signals-tab";
 import { SignalDetailDrawer } from "./signal-detail-drawer";
 import {
+  normalizeTrackedSignal,
   parseDeskSignalDetailPayload,
   parseDeskSignalsPayload,
   type TrackedSignalView,
@@ -213,5 +214,68 @@ describe("SignalsTab", () => {
     );
     expect(html).toContain("No confirmation snapshot stored");
     expect(html).toContain("Insufficient sample");
+  });
+
+  test("avoids nested role=button on table rows and exposes separate symbol and detail buttons", () => {
+    const html = renderToStaticMarkup(
+      <SignalsTab
+        isVi={false}
+        symbol="XAUUSD"
+        signals={[sampleSignal]}
+        executionSplit={{
+          liveLinkedCount: 0,
+          shadowOnlyCount: 1,
+          avgLiveSlippagePoints: null,
+          liveWinRate: null,
+          shadowWinRate: 0.58,
+        }}
+        loading={false}
+        error={null}
+        onSelectSignal={() => {}}
+        onSelectSymbol={() => {}}
+      />,
+    );
+    expect(html).not.toMatch(/<tr[^>]*role="button"/);
+    expect(html).toContain('data-slot="signal-open-detail"');
+    expect(html).toContain('aria-label="Inspect XAUUSD Liquidity Sweep Reversal signal"');
+  });
+
+  test("surfaces detail fetch error even when pre-populated signal is present", () => {
+    const html = renderToStaticMarkup(
+      <SignalDetailDrawer
+        open={true}
+        onOpenChange={() => {}}
+        signal={sampleSignal}
+        events={[]}
+        loading={false}
+        error="Failed to load signal detail (HTTP 500)"
+        isVi={false}
+      />,
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Failed to load signal detail (HTTP 500)");
+    expect(html).toContain("Unable to load state transition events.");
+    expect(html).not.toContain("No state transition events recorded.");
+  });
+
+  test("defaults executionSource to shadow when actualFillPrice and executionSource are null", () => {
+    const sig = normalizeTrackedSignal({
+      id: "sig_unlinked_live",
+      source: "live",
+      symbol: "XAUUSD",
+      timeframe: "m5",
+      stance: "buy",
+      setup: "trend_pullback",
+      entryPrice: 3400,
+      stopLoss: 3395,
+      takeProfit1: 3410,
+      rrRatio: 2.0,
+      scoreTotal: 8,
+      status: "PENDING",
+      executionSource: null,
+      actualFillPrice: null,
+    });
+    expect(sig).not.toBeNull();
+    expect(sig?.executionSource).toBe("shadow");
   });
 });

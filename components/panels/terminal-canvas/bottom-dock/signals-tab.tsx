@@ -274,18 +274,14 @@ export function SignalsTab({
                   return (
                     <tr
                       key={sig.id}
-                      role="button"
-                      tabIndex={0}
                       data-slot="signal-row"
                       data-signal-id={sig.id}
-                      onClick={() => onSelectSignal(sig)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onSelectSignal(sig);
-                        }
+                      onClick={(e) => {
+                        const target = e.target;
+                        if (target instanceof Element && target.closest("button")) return;
+                        onSelectSignal(sig);
                       }}
-                      className="cursor-pointer transition-colors hover:bg-muted/40 dark:hover:bg-white/[0.04] focus-visible:outline-none focus-visible:bg-muted/50"
+                      className="cursor-pointer transition-colors hover:bg-muted/40 dark:hover:bg-white/[0.04]"
                     >
                       <td className="px-2.5 py-1.5 whitespace-nowrap">
                         <button
@@ -301,14 +297,24 @@ export function SignalsTab({
                         </button>
                       </td>
                       <td className="px-2.5 py-1.5 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-slot="signal-open-detail"
+                          onClick={() => onSelectSignal(sig)}
+                          aria-label={
+                            isVi
+                              ? `Xem chi tiết tín hiệu ${sig.symbol} ${setupLabel}`
+                              : `Inspect ${sig.symbol} ${setupLabel} signal`
+                          }
+                          className="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline"
+                        >
                           <span className={cn("font-mono text-[10px] font-bold", dirClass)}>
                             {sig.direction}
                           </span>
                           <span className="text-foreground/90 max-w-[180px] truncate">
                             {setupLabel}
                           </span>
-                        </span>
+                        </button>
                       </td>
                       <td className="px-2.5 py-1.5 font-mono uppercase text-muted-foreground whitespace-nowrap">
                         {sig.timeframe}

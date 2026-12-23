@@ -117,14 +117,20 @@ export function SignalDetailDrawer({
         />
 
         <Sheet.Body className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              data-slot="signal-detail-error"
+              className="rounded-lg border border-bear/40 bg-bear/10 px-3 py-2 text-xs text-bear"
+            >
+              {error}
+            </div>
+          )}
+
           {loading && !signal ? (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
               <RefreshCwIcon className="size-3.5 animate-spin" />
               <span>{isVi ? "Đang tải chi tiết..." : "Loading signal detail..."}</span>
-            </div>
-          ) : error && !signal ? (
-            <div className="rounded-lg border border-bear/40 bg-bear/10 p-3 text-xs text-bear">
-              {error}
             </div>
           ) : signal ? (
             <>
@@ -382,6 +388,12 @@ export function SignalDetailDrawer({
                       </li>
                     ))}
                   </ol>
+                ) : error ? (
+                  <div className="rounded-lg border border-bear/35 bg-bear/5 px-3 py-2 text-[11px] text-bear">
+                    {isVi
+                      ? "Không thể tải sự kiện chuyển trạng thái."
+                      : "Unable to load state transition events."}
+                  </div>
                 ) : (
                   <div className="rounded-lg border border-dashed border-border/60 dark:border-white/[0.12] bg-card/30 px-3 py-2 text-[11px] text-muted-foreground">
                     {isVi ? "Chưa có sự kiện chuyển trạng thái." : "No state transition events recorded."}
