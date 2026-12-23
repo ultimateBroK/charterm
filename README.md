@@ -113,8 +113,8 @@ flowchart LR
         C["/chat AI Copilot<br/>Solo & Swarm"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 49 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
-        API["49 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (20) · MT5 (9) · TG (6) · Gate (4) · Propr (5)"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 50 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
+        API["50 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (20) · MT5 (9) · TG (6) · Gate (4) · Propr (6)"]
         WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / Google AI Studio"]
         AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
     end
@@ -280,7 +280,7 @@ Start with the track that matches what you need right now — or browse the full
 | **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | Core hubs, 7 presets, Vela Replay, drawings, 7 Trading sound packs & Rust neural TTS |
 | **MT5, Propr, Gate & TG** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, Propr.xyz, 6 Telegram APIs |
 | **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 12 unified tools, ICT/SMC glossary |
-| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 67 PanelUI entries, 49 REST APIs, Dual SQLite schema |
+| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 67 PanelUI entries, 50 REST APIs, Dual SQLite schema |
 | **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Platform Setup](./docs/3-operations/platform-setup.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, Linux/macOS/Windows setup & DLL/dylib overrides, 6 brand presets, Docker/PWA, docs refresh |
 
 > [!CAUTION]

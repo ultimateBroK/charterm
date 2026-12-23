@@ -313,6 +313,51 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .unwrap();
     assert_eq!(allowed_reduce.status(), StatusCode::OK);
 
+    // closePosition=true without reduceOnly=true must be rejected with 400
+    let spoof_close_resp = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 0.05, "closePosition": true, "reduceOnly": false, "positionSide": "long"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(spoof_close_resp.status(), StatusCode::BAD_REQUEST);
+
+    // Blank Idempotency-Key header falls back to body.idempotencyKey
+    let blank_hdr_1: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "   ")
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 0.05, "reduceOnly": true, "positionSide": "long",
+            "idempotencyKey": "body-fallback-key-1"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(blank_hdr_1["ok"], true);
+    let blank_hdr_2: Value = client
+        .post(format!("http://{addr}/api/propr/orders"))
+        .header("Idempotency-Key", "   ")
+        .json(&json!({
+            "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
+            "quantity": 0.05, "reduceOnly": true, "positionSide": "long",
+            "idempotencyKey": "body-fallback-key-1"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(blank_hdr_2["ok"], true);
+    assert_eq!(blank_hdr_2["replayed"], true);
+
     let safety_get: Value = client
         .get(format!("http://{addr}/api/propr/safety"))
         .send()

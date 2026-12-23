@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 
 pub const SAFETY_CONFIG_KV_KEY: &str = "execution:safety:config";
 pub const IDEMPOTENCY_TTL_MS: i64 = 24 * 60 * 60 * 1000;
+const IDEMPOTENCY_IN_PROGRESS_STATUS: i64 = 0;
 const MAX_IDEMPOTENCY_KEY_LEN: usize = 128;
 
 #[rustfmt::skip]
@@ -153,6 +154,12 @@ pub struct FillReconciliation {
     pub discrepancy: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct AccountRiskSnapshot {
+    pub daily_loss_used_pct: Option<f64>,
+    pub open_risk_pct: Option<f64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IdempotencyLookup {
     Miss,
@@ -163,6 +170,19 @@ pub enum IdempotencyLookup {
     Conflict {
         stored_hash: String,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IdempotencyReservation {
+    Reserved,
+    Replay {
+        status_code: u16,
+        response_json: Value,
+    },
+    Conflict {
+        stored_hash: String,
+    },
+    InProgress,
 }
 
 #[derive(Debug, Clone)]
@@ -305,7 +325,8 @@ pub fn canonical_order_request_hash(
 
 pub fn evaluate_pre_trade_safety(cfg: &SafetyConfig, input: &SafetyCheckInput) -> SafetyVerdict {
     // Risk-reducing exits ALWAYS bypass kill switch and opening-only rails.
-    if input.reduce_only || input.close_position {
+    // Strictly require reduce_only (close_position without reduce_only must NOT bypass).
+    if input.reduce_only {
         return SafetyVerdict::Allow;
     }
 
@@ -603,6 +624,9 @@ pub fn lookup_idempotency_key(
         return Ok(IdempotencyLookup::Miss);
     }
     if constant_time_eq(stored_hash.as_bytes(), request_hash.as_bytes()) {
+        if status_code == IDEMPOTENCY_IN_PROGRESS_STATUS {
+            return Ok(IdempotencyLookup::Miss);
+        }
         let response_json = serde_json::from_str::<Value>(&response_raw)
             .unwrap_or_else(|_| json!({ "raw": response_raw }));
         let code = u16::try_from(status_code).unwrap_or(200);
@@ -613,6 +637,100 @@ pub fn lookup_idempotency_key(
     } else {
         Ok(IdempotencyLookup::Conflict { stored_hash })
     }
+}
+
+pub fn reserve_idempotency_key(
+    db: &MainDb,
+    key: &str,
+    request_hash: &str,
+    now_ms: i64,
+    ttl_ms: i64,
+) -> Result<IdempotencyReservation, String> {
+    let safe_ttl = ttl_ms.max(1_000);
+    let expires_at_ms = now_ms.saturating_add(safe_ttl);
+    db.with_conn(|conn| {
+        conn.execute_batch("BEGIN IMMEDIATE")
+            .map_err(|e| e.to_string())?;
+        let res = (|| -> Result<IdempotencyReservation, String> {
+            {
+                let mut prune = conn
+                    .prepare_cached("DELETE FROM execution_idempotency_keys WHERE expires_at_ms <= ?1")
+                    .map_err(|e| e.to_string())?;
+                prune.execute(params![now_ms]).map_err(|e| e.to_string())?;
+            }
+            let inserted = {
+                let mut ins = conn
+                    .prepare_cached(
+                        "INSERT OR IGNORE INTO execution_idempotency_keys
+                         (key, request_hash, status_code, response_json, created_at_ms, expires_at_ms)
+                         VALUES (?1, ?2, ?3, '{}', ?4, ?5)",
+                    )
+                    .map_err(|e| e.to_string())?;
+                ins.execute(params![
+                    key,
+                    request_hash,
+                    IDEMPOTENCY_IN_PROGRESS_STATUS,
+                    now_ms,
+                    expires_at_ms
+                ])
+                .map_err(|e| e.to_string())?
+            };
+            if inserted == 1 {
+                return Ok(IdempotencyReservation::Reserved);
+            }
+            let row: Option<(String, i64, String)> = {
+                let mut sel = conn
+                    .prepare_cached(
+                        "SELECT request_hash, status_code, response_json
+                         FROM execution_idempotency_keys WHERE key = ?1",
+                    )
+                    .map_err(|e| e.to_string())?;
+                sel.query_row(params![key], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                    .optional()
+                    .map_err(|e| e.to_string())?
+            };
+            let Some((stored_hash, status_code, response_raw)) = row else {
+                return Err("Idempotency reservation vanished inside transaction".to_string());
+            };
+            if !constant_time_eq(stored_hash.as_bytes(), request_hash.as_bytes()) {
+                return Ok(IdempotencyReservation::Conflict { stored_hash });
+            }
+            if status_code == IDEMPOTENCY_IN_PROGRESS_STATUS {
+                return Ok(IdempotencyReservation::InProgress);
+            }
+            let response_json = serde_json::from_str::<Value>(&response_raw)
+                .unwrap_or_else(|_| json!({ "raw": response_raw }));
+            let code = u16::try_from(status_code).unwrap_or(200);
+            Ok(IdempotencyReservation::Replay {
+                status_code: code,
+                response_json,
+            })
+        })();
+        match res {
+            Ok(val) => {
+                conn.execute_batch("COMMIT").map_err(|e| e.to_string())?;
+                Ok(val)
+            }
+            Err(err) => {
+                let _ = conn.execute_batch("ROLLBACK");
+                Err(err)
+            }
+        }
+    })
+}
+
+pub fn release_idempotency_key(db: &MainDb, key: &str, request_hash: &str) -> Result<(), String> {
+    db.with_conn(|conn| {
+        let mut del = conn
+            .prepare_cached(
+                "DELETE FROM execution_idempotency_keys
+                 WHERE key = ?1 AND request_hash = ?2 AND status_code = ?3",
+            )
+            .map_err(|e| e.to_string())?;
+        del.execute(params![key, request_hash, IDEMPOTENCY_IN_PROGRESS_STATUS])
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
 }
 
 pub fn store_idempotency_key(
@@ -628,34 +746,68 @@ pub fn store_idempotency_key(
     let expires_at_ms = now_ms.saturating_add(safe_ttl);
     let raw_json = serde_json::to_string(response_json).map_err(|e| e.to_string())?;
     db.with_conn(|conn| {
-        let mut prune = conn
-            .prepare_cached("DELETE FROM execution_idempotency_keys WHERE expires_at_ms <= ?1")
+        conn.execute_batch("BEGIN IMMEDIATE")
             .map_err(|e| e.to_string())?;
-        prune.execute(params![now_ms]).map_err(|e| e.to_string())?;
-
-        let mut ins = conn
-            .prepare_cached(
-                "INSERT INTO execution_idempotency_keys
-                 (key, request_hash, status_code, response_json, created_at_ms, expires_at_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                 ON CONFLICT(key) DO UPDATE SET
-                   request_hash = excluded.request_hash,
-                   status_code = excluded.status_code,
-                   response_json = excluded.response_json,
-                   created_at_ms = excluded.created_at_ms,
-                   expires_at_ms = excluded.expires_at_ms",
-            )
-            .map_err(|e| e.to_string())?;
-        ins.execute(params![
-            key,
-            request_hash,
-            i64::from(status_code),
-            raw_json,
-            now_ms,
-            expires_at_ms
-        ])
-        .map_err(|e| e.to_string())?;
-        Ok(())
+        let res = (|| -> Result<(), String> {
+            {
+                let mut prune = conn
+                    .prepare_cached("DELETE FROM execution_idempotency_keys WHERE expires_at_ms <= ?1")
+                    .map_err(|e| e.to_string())?;
+                prune.execute(params![now_ms]).map_err(|e| e.to_string())?;
+            }
+            let updated = {
+                let mut upd = conn
+                    .prepare_cached(
+                        "UPDATE execution_idempotency_keys
+                         SET status_code = ?3, response_json = ?4, created_at_ms = ?5, expires_at_ms = ?6
+                         WHERE key = ?1 AND request_hash = ?2",
+                    )
+                    .map_err(|e| e.to_string())?;
+                upd.execute(params![
+                    key,
+                    request_hash,
+                    i64::from(status_code),
+                    raw_json,
+                    now_ms,
+                    expires_at_ms
+                ])
+                .map_err(|e| e.to_string())?
+            };
+            if updated == 1 {
+                return Ok(());
+            }
+            let inserted = {
+                let mut ins = conn
+                    .prepare_cached(
+                        "INSERT OR IGNORE INTO execution_idempotency_keys
+                         (key, request_hash, status_code, response_json, created_at_ms, expires_at_ms)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    )
+                    .map_err(|e| e.to_string())?;
+                ins.execute(params![
+                    key,
+                    request_hash,
+                    i64::from(status_code),
+                    raw_json,
+                    now_ms,
+                    expires_at_ms
+                ])
+                .map_err(|e| e.to_string())?
+            };
+            if inserted == 0 {
+                return Err(format!(
+                    "Idempotency key '{key}' hash mismatch: refusing to overwrite"
+                ));
+            }
+            Ok(())
+        })();
+        match res {
+            Ok(()) => conn.execute_batch("COMMIT").map_err(|e| e.to_string()),
+            Err(err) => {
+                let _ = conn.execute_batch("ROLLBACK");
+                Err(err)
+            }
+        }
     })
 }
 
@@ -773,6 +925,32 @@ pub fn extract_account_risk_from_cache(
     (daily_loss, open_risk)
 }
 
+pub fn resolve_account_risk_for_order(
+    state: &crate::state::AppState,
+    account_id: &str,
+) -> (Option<f64>, Option<f64>) {
+    let aid = account_id.trim();
+    let from_cache = {
+        let guard = state.propr_cache.lock();
+        extract_account_risk_from_cache(guard.as_ref(), aid)
+    };
+    if from_cache.0.is_some() || from_cache.1.is_some() {
+        state.propr_risk_cache.lock().insert(
+            aid.to_string(),
+            AccountRiskSnapshot {
+                daily_loss_used_pct: from_cache.0,
+                open_risk_pct: from_cache.1,
+            },
+        );
+        return from_cache;
+    }
+    let retained = state.propr_risk_cache.lock().get(aid).copied();
+    match retained {
+        Some(snap) => (snap.daily_loss_used_pct, snap.open_risk_pct),
+        None => (None, None),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -837,8 +1015,33 @@ mod tests {
 
         let mut close_in = healthy_input();
         close_in.close_position = true;
+        close_in.reduce_only = true;
         close_in.daily_loss_used_pct = Some(99.0);
         assert_eq!(evaluate_pre_trade_safety(&cfg, &close_in), SafetyVerdict::Allow);
+
+        // close_position=true with reduce_only=false MUST NOT bypass kill switch or opening-only rails
+        let mut spoof_close = healthy_input();
+        spoof_close.close_position = true;
+        spoof_close.reduce_only = false;
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &spoof_close),
+            SafetyVerdict::Block {
+                code: "KILL_SWITCH_ACTIVE",
+                status: 423,
+                ..
+            }
+        ));
+
+        let open_cfg = SafetyConfig::default();
+        spoof_close.quote_status = FeedStatus::Disconnected;
+        spoof_close.quote_age_ms = None;
+        assert!(matches!(
+            evaluate_pre_trade_safety(&open_cfg, &spoof_close),
+            SafetyVerdict::Block {
+                code: "STALE_QUOTE",
+                ..
+            }
+        ));
 
         // Env override forces kill_switch=true even when KV has killSwitch=false
         let db = test_db();
@@ -1175,5 +1378,115 @@ mod tests {
         db.kv_set(SAFETY_CONFIG_KV_KEY, "{not valid json", "2026-12-23T00:00:00Z").unwrap();
         let (cfg, _) = load_safety_config_with_env(&db, false);
         assert!(cfg.kill_switch, "corrupt safety config must fail closed with kill_switch=true");
+    }
+
+    #[test]
+    fn idempotency_reservation_prevents_race_and_refuses_hash_overwrite() {
+        let db = test_db();
+        let now = 1_798_000_000_000i64;
+        let h1 = canonical_order_request_hash("acc-1", "XAUUSD", "market", "buy", 0.1, None, false, false);
+        let h2 = canonical_order_request_hash("acc-1", "XAUUSD", "market", "buy", 0.2, None, false, false);
+
+        assert_eq!(
+            reserve_idempotency_key(&db, "res-1", &h1, now, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::Reserved
+        );
+        // Second identical request while first is in-flight sees InProgress
+        assert_eq!(
+            reserve_idempotency_key(&db, "res-1", &h1, now + 10, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::InProgress
+        );
+        // Mismatched hash sees Conflict
+        assert!(matches!(
+            reserve_idempotency_key(&db, "res-1", &h2, now + 10, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::Conflict { .. }
+        ));
+        // store_idempotency_key refuses to overwrite with mismatched hash
+        let fake_resp = json!({ "ok": true });
+        assert!(
+            store_idempotency_key(&db, "res-1", &h2, 200, &fake_resp, now + 20, IDEMPOTENCY_TTL_MS)
+                .is_err(),
+            "store_idempotency_key must refuse to overwrite mismatched request_hash"
+        );
+        // Matching hash transitions reservation to Replay
+        store_idempotency_key(&db, "res-1", &h1, 200, &fake_resp, now + 20, IDEMPOTENCY_TTL_MS).unwrap();
+        assert_eq!(
+            reserve_idempotency_key(&db, "res-1", &h1, now + 30, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::Replay {
+                status_code: 200,
+                response_json: fake_resp.clone(),
+            }
+        );
+        // release_idempotency_key does not delete finalized replay rows
+        release_idempotency_key(&db, "res-1", &h1).unwrap();
+        assert_eq!(
+            reserve_idempotency_key(&db, "res-1", &h1, now + 40, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::Replay {
+                status_code: 200,
+                response_json: fake_resp,
+            }
+        );
+        // Release works on in-flight reservation
+        assert_eq!(
+            reserve_idempotency_key(&db, "res-2", &h1, now, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::Reserved
+        );
+        release_idempotency_key(&db, "res-2", &h1).unwrap();
+        assert_eq!(
+            reserve_idempotency_key(&db, "res-2", &h1, now + 1, IDEMPOTENCY_TTL_MS).unwrap(),
+            IdempotencyReservation::Reserved
+        );
+    }
+
+    #[test]
+    fn account_risk_snapshot_survives_propr_cache_invalidation() {
+        let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let tmp = std::env::temp_dir();
+        let state = crate::state::AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            crate::db::candle_db::CandleDb::open_in_memory().unwrap(),
+            tmp.clone(),
+            tmp.clone(),
+            tmp,
+        );
+        *state.propr_cache.lock() = Some(json!({
+            "selectedAccountId": "acc-risk-1",
+            "derivedRisk": { "dailyLossUsedPct": 2.4, "equity": 10000.0 },
+            "derivedPositions": [{ "marginUsed": 350.0 }]
+        }));
+
+        let first = resolve_account_risk_for_order(&state, "acc-risk-1");
+        assert_eq!(first.0, Some(2.4));
+        assert!((first.1.unwrap() - 3.5).abs() < 1e-9);
+
+        // Simulate post-fill cache clear
+        *state.propr_cache.lock() = None;
+        let after_clear = resolve_account_risk_for_order(&state, "acc-risk-1");
+        assert_eq!(after_clear.0, Some(2.4));
+        assert!((after_clear.1.unwrap() - 3.5).abs() < 1e-9);
+
+        // Different account does not inherit another account's risk
+        assert_eq!(resolve_account_risk_for_order(&state, "other-acc"), (None, None));
+    }
+
+    #[test]
+    fn order_builder_rejects_close_position_without_reduce_only() {
+        let res = crate::propr::order_builder::build_propr_order_batch(
+            "acc-1",
+            "XAUUSD",
+            "market",
+            "sell",
+            0.05,
+            None,
+            Some(2650.0),
+            None,
+            false,
+            true,
+            Some("long"),
+            None,
+            &[],
+        );
+        assert!(res.is_err());
+        assert!(res.unwrap_err().contains("reduceOnly"));
     }
 }
