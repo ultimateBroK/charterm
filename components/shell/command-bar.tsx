@@ -424,7 +424,11 @@ export function CommandBar({
             onChange={onSettingsChange}
             open={settingsOpen}
             onOpenChange={onSettingsOpenChange}
-            modelId={process.env.NEXT_PUBLIC_DEEPSEEK_MODEL || "deepseek-flash"}
+            modelId={
+              process.env.PUBLIC_DEEPSEEK_MODEL ||
+              process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ||
+              "deepseek-flash"
+            }
             trigger={
               <Button
                 variant="ghost"

@@ -113,7 +113,7 @@ function runCheck() {
 function runBrandList() {
   section("Brand presets (personal, non-commercial)");
   console.log(
-    "  Set NEXT_PUBLIC_BRAND_ID=<id> (and optionally DEFAULT_BRAND_ID) in .env.local\n",
+    "  Set PUBLIC_BRAND_ID=<id> (fallback: NEXT_PUBLIC_BRAND_ID; optional: DEFAULT_BRAND_ID) in .env.local\n",
   );
   for (const b of listBrandPresets()) {
     const active = b.id === getActiveBrandId() ? " ← active" : "";
@@ -159,7 +159,7 @@ function runDist() {
     notes: [
       "Not for commercial redistribution without license review of deps.",
       "Forex tools are educational heuristics only.",
-      "Choose brand via NEXT_PUBLIC_BRAND_ID — see docs/3-operations/branding-packaging.md",
+      "Choose brand via PUBLIC_BRAND_ID (fallback: NEXT_PUBLIC_BRAND_ID) — see docs/3-operations/branding-packaging.md",
     ],
   };
   const out = join(DIST_META, "product.json");
