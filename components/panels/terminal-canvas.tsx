@@ -99,6 +99,7 @@ import { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timelin
 import { useTerminalIndicatorPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
 import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-position-hud";
 import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
+import { DataQualityHud } from "./terminal-canvas/data-quality-hud";
 import {
   TerminalChartDoorPortal,
   TerminalChartEmptyState,
@@ -483,6 +484,8 @@ export function TerminalCanvas({
     isMarketClosed,
     isHolidayLiveOverride,
     isLiveFeedActive,
+    freshness,
+    uiRxLagMs,
     handleLoadOlderCandles,
     isLoadingOlder,
   } = useTerminalStreamData({ symbol, timeframe, dataSource, locale: isVi ? "vi" : "en" });
@@ -1177,13 +1180,32 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div className="@[860px]/toolbar:hidden flex items-center gap-2 px-2 pb-1">
-                      <div className="min-w-0 flex-1 overflow-x-auto scrollbar-none pr-1">
+                    <div className="flex flex-wrap @[860px]/toolbar:flex-nowrap items-center justify-between gap-1.5 px-2 pb-1">
+                      <div className="@[860px]/toolbar:hidden min-w-0 flex-1 overflow-x-auto scrollbar-none pr-1">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
                         />
                       </div>
+                      <DataQualityHud
+                        symbol={symbol}
+                        feedSource={effectiveMarketSource}
+                        status={
+                          barReplay.isReplayActive
+                            ? "REPLAY"
+                            : (freshness?.status ?? "DISCONNECTED")
+                        }
+                        ageMs={freshness?.ageMs ?? null}
+                        ageBasis={freshness?.ageBasis ?? "none"}
+                        chartPrice={chartLastPrice ?? 0}
+                        brokerPrice={mt5LivePrice}
+                        decimals={decimals}
+                        barCount={candles.length}
+                        expectedMinBars={200}
+                        uiRxLagMs={uiRxLagMs}
+                        locale={isVi ? "vi" : "en"}
+                        className="shrink-0 @[860px]/toolbar:ml-auto"
+                      />
                     </div>
 
                     {hasChartAlertBanner && (

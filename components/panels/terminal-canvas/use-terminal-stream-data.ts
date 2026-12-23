@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import type { DeskSeriesResponse } from "@/lib/desk";
+import type { DeskSeriesResponse, FeedFreshness } from "@/lib/desk";
 import type { Candle } from "@/lib/charts/types";
 import { sanitizeOhlcValues, toUnixSeconds, toUnixMillis } from "@/lib/forex/candle";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
@@ -356,12 +356,40 @@ export function useTerminalStreamData({
     { refreshIntervalMs },
   );
 
+  const [freshness, setFreshness] = useState<FeedFreshness | null>(null);
+  const [uiRxLagMs, setUiRxLagMs] = useState<number | null>(null);
+  const sseFreshnessReceivedRef = useRef(false);
+
+  useEffect(() => {
+    setFreshness(null);
+    setUiRxLagMs(null);
+    sseFreshnessReceivedRef.current = false;
+  }, [symbol, timeframe, dataSource]);
+
+  useEffect(() => {
+    if (!sseFreshnessReceivedRef.current && seriesData?.freshness) {
+      setFreshness(seriesData.freshness);
+    }
+  }, [seriesData?.freshness]);
+
+  const handleStreamCandle = useCallback((candle: LiveCandle) => {
+    if (typeof candle.timestamp === "number" && Number.isFinite(candle.timestamp) && candle.timestamp > 0) {
+      const uiRxMs = Date.now();
+      setUiRxLagMs(Math.max(0, uiRxMs - toUnixMillis(candle.timestamp)));
+    }
+  }, []);
+
+  const handleStreamFreshness = useCallback((next: FeedFreshness) => {
+    sseFreshnessReceivedRef.current = true;
+    setFreshness(next);
+  }, []);
+
   const {
     liveCandle,
     batch: liveBatch,
     isConnected: isLiveConnected,
     source: liveSource,
-  } = useCandleStream(symbol, timeframe, dataSource);
+  } = useCandleStream(symbol, timeframe, dataSource, handleStreamCandle, handleStreamFreshness);
 
   const effectiveMarketSource =
     liveSource ??
@@ -675,6 +703,8 @@ export function useTerminalStreamData({
     marketStatusKind: marketStatus.status,
     isHolidayLiveOverride,
     isLiveFeedActive,
+    freshness,
+    uiRxLagMs,
     handleLoadOlderCandles,
     isLoadingOlder,
   };

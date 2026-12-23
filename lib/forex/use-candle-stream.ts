@@ -1,8 +1,41 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { FeedAgeBasis, FeedFreshness, FeedStatus } from "@/lib/desk/types";
 import { TIMEFRAME_MS, normalizeTimeframe, type LiveCandle } from "./candle-aggregator";
 import { isCandleIntervalHardClosed } from "./market-schedule";
+
+const VALID_FEED_STATUSES: ReadonlySet<string> = new Set<FeedStatus>([
+  "LIVE",
+  "DELAYED",
+  "STALE",
+  "FALLBACK",
+  "DISCONNECTED",
+  "MARKET_CLOSED",
+  "REPLAY",
+]);
+
+const VALID_AGE_BASES: ReadonlySet<string> = new Set<FeedAgeBasis>([
+  "vendor_ts",
+  "server_rx",
+  "none",
+]);
+
+function parseFeedFreshness(raw: unknown): FeedFreshness | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.status !== "string" || !VALID_FEED_STATUSES.has(obj.status)) return null;
+  if (typeof obj.ageBasis !== "string" || !VALID_AGE_BASES.has(obj.ageBasis)) return null;
+  const toNullableNum = (v: unknown): number | null =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  return {
+    status: obj.status as FeedStatus,
+    vendorTsMs: toNullableNum(obj.vendorTsMs),
+    serverRxMs: toNullableNum(obj.serverRxMs),
+    ageMs: toNullableNum(obj.ageMs),
+    ageBasis: obj.ageBasis as FeedAgeBasis,
+  };
+}
 
 export type CandleStreamState = {
   liveCandle: LiveCandle | null;
@@ -21,7 +54,8 @@ export function useCandleStream(
   symbol: string,
   timeframe: string,
   preferredSource?: string,
-  onCandle?: (candle: LiveCandle) => void
+  onCandle?: (candle: LiveCandle) => void,
+  onFreshness?: (freshness: FeedFreshness) => void
 ): CandleStreamState {
   const [state, setState] = useState<CandleStreamState>({
     liveCandle: null,
@@ -35,6 +69,8 @@ export function useCandleStream(
   const rafIdRef = useRef<number | null>(null);
   const onCandleRef = useRef(onCandle);
   onCandleRef.current = onCandle;
+  const onFreshnessRef = useRef(onFreshness);
+  onFreshnessRef.current = onFreshness;
 
   useEffect(() => {
     setState({
@@ -107,6 +143,16 @@ export function useCandleStream(
             setState((prev) => ({ ...prev, isConnected: true }));
           }
         };
+
+        es.addEventListener("freshness", (event) => {
+          if (isCancelled || !(event instanceof MessageEvent)) return;
+          try {
+            const parsed = parseFeedFreshness(JSON.parse(String(event.data)));
+            if (parsed) {
+              onFreshnessRef.current?.(parsed);
+            }
+          } catch {}
+        });
 
         es.onmessage = (event) => {
           try {

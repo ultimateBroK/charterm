@@ -108,14 +108,47 @@ impl Drop for SseConnectionGuard {
 
     let guard = sub.guard;
     let sse_guard = SseConnectionGuard::new(state.metrics.clone());
-    let initial_stream = stream::iter(
-        initial
-            .into_iter()
-            .filter_map(|c| serde_json::to_string(&c).ok())
-            .map(|json| Ok::<Event, Infallible>(Event::default().data(json))),
+    let initial_freshness = state
+        .feed_hub
+        .get_feed_freshness(&symbol, chrono::Utc::now().timestamp_millis());
+    let mut initial_events: Vec<Result<Event, Infallible>> = Vec::with_capacity(2);
+    if let Ok(json) = serde_json::to_string(&initial_freshness) {
+        initial_events.push(Ok(Event::default().event("freshness").data(json)));
+    }
+    if let Some(json) = initial.and_then(|c| serde_json::to_string(&c).ok()) {
+        initial_events.push(Ok(Event::default().data(json)));
+    }
+    let initial_stream = stream::iter(initial_events);
+
+    let mut interval = tokio::time::interval(Duration::from_secs(5));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let state_c = state.clone();
+    let sym_c = symbol.clone();
+    let freshness_stream = stream::unfold(
+        (interval, true),
+        move |(mut ticker, skip_first)| {
+            let state_c = state_c.clone();
+            let sym_c = sym_c.clone();
+            async move {
+                if skip_first {
+                    ticker.tick().await;
+                }
+                ticker.tick().await;
+                let freshness = state_c
+                    .feed_hub
+                    .get_feed_freshness(&sym_c, chrono::Utc::now().timestamp_millis());
+                let json = serde_json::to_string(&freshness).ok()?;
+                Some((
+                    Ok::<Event, Infallible>(Event::default().event("freshness").data(json)),
+                    (ticker, false),
+                ))
+            }
+        },
     );
+
+    let live_stream = stream::select(rx_stream, freshness_stream);
     let combined: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> =
-        Box::pin(initial_stream.chain(rx_stream).map(move |evt| {
+        Box::pin(initial_stream.chain(live_stream).map(move |evt| {
             let _keep_alive = (&guard, &sse_guard);
             evt
         }));
@@ -197,14 +230,23 @@ mod tests {
         let sat_ms = 1_797_076_800_000_i64;
         state.feed_hub.ingest_tick("BTCUSD", 90_000.0, sat_ms, CandleSource::GateWs);
 
-        let chunk = tokio::time::timeout(Duration::from_secs(2), stream.next())
-            .await
-            .unwrap()
-            .unwrap()
-            .unwrap();
-        let txt = String::from_utf8_lossy(&chunk);
-        assert!(txt.contains("\"symbol\":\"BTCUSD\""), "got: {}", txt);
-        assert!(txt.contains("90000"), "got: {}", txt);
+        let mut received = String::new();
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+        while tokio::time::Instant::now() < deadline {
+            match tokio::time::timeout_at(deadline, stream.next()).await {
+                Ok(Some(Ok(chunk))) => {
+                    received.push_str(&String::from_utf8_lossy(&chunk));
+                    if received.contains("event: freshness") && received.contains("\"symbol\":\"BTCUSD\"") {
+                        break;
+                    }
+                }
+                other => panic!("unexpected stream item: {:?}", other),
+            }
+        }
+        assert!(received.contains("event: freshness"), "got: {}", received);
+        assert!(received.contains("\"ageBasis\""), "got: {}", received);
+        assert!(received.contains("\"symbol\":\"BTCUSD\""), "got: {}", received);
+        assert!(received.contains("90000"), "got: {}", received);
 
         drop(stream);
         tokio::time::sleep(Duration::from_millis(80)).await;
