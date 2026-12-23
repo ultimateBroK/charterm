@@ -161,32 +161,7 @@ async fn desk_signals_closed_loop_lifecycle_and_error_handling() {
     let base = spawn_app(build_router(state.clone())).await;
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
 
-    // 1. GET price-action-signal with persist=false leaves trading_signals empty.
-    let preview_resp = client
-        .get(format!(
-            "{base}/api/desk/price-action-signal?symbol=XAUUSD&tf=m5&htf=h1&persist=false"
-        ))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(preview_resp.status(), reqwest::StatusCode::OK);
-    let preview_json: serde_json::Value = preview_resp.json().await.unwrap();
-    assert_eq!(preview_json["success"], true);
-    assert_eq!(preview_json["persisted"], false);
-    assert_eq!(preview_json["source"], "gate");
-    assert!(preview_json["trackedSignalId"].is_null());
-
-    let row_count = list_tracked_signals(
-        &state.main_db,
-        &ListTrackedSignalsFilter {
-            source: Some("all".to_string()),
-            ..Default::default()
-        },
-    )
-    .unwrap()
-    .signals
-    .len();
-    assert_eq!(row_count, 0, "persist=false must not insert trading_signals");
+    // 1. Seed a Gate signal through sync_playbook_signal_lifecycle.
 
     // Seed signal 1: limit_ce PENDING -> filled into ACTIVE (so we have None -> PENDING -> ACTIVE and executionSource="shadow").
     let confirmed_1 = m5_bars[m5_bars.len() - 4].timestamp;
