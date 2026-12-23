@@ -589,7 +589,15 @@ pub fn build_trade_diagnostic_evidence(
         };
     }
 
-    let (linked_signals, signal_query_err) = match load_linked_signals(state, &scoped_trades) {
+    let (focus_trade_refs, omitted_count) = select_focus_trades(&scoped_trades);
+    let focus_trades: Vec<Mt5HistoryTrade> = focus_trade_refs.into_iter().cloned().collect();
+    let total_scoped = scoped_trades.len();
+    let total_losses = scoped_trades
+        .iter()
+        .filter(|t| t.profit + t.swap + t.commission < 0.0)
+        .count();
+
+    let (linked_signals, signal_query_err) = match load_linked_signals(state, &focus_trades) {
         Ok(list) => (list, None),
         Err(err) => (Vec::new(), Some(err)),
     };
@@ -602,16 +610,31 @@ pub fn build_trade_diagnostic_evidence(
     }
 
     let (nearby_high_impact_events, calendar_cache_available) =
-        load_nearby_high_impact_events(state, &scoped_trades);
-    let shadow_bias_summary = load_shadow_bias_summary(state, &scoped_trades);
+        load_nearby_high_impact_events(state, &focus_trades);
+    let shadow_bias_summary = load_shadow_bias_summary(state, &focus_trades);
 
     let mut ev = summarize_diagnostic_inputs(DiagnosticInputs {
-        trades: &scoped_trades,
+        trades: &focus_trades,
         linked_signals: &linked_signals,
         state_events: &state_events,
         nearby_high_impact_events: &nearby_high_impact_events,
         shadow_bias_summary: shadow_bias_summary.as_deref(),
     });
+
+    if total_scoped > focus_trades.len() || omitted_count > 0 {
+        let detail = if omitted_count > 0 {
+            format!(
+                "Phạm vi rà soát: {total_scoped} lệnh ({total_losses} lệnh thua); chẩn đoán chi tiết {} lệnh trọng tâm ({omitted_count} lệnh ngoài giới hạn).",
+                focus_trades.len()
+            )
+        } else {
+            format!(
+                "Phạm vi rà soát: {total_scoped} lệnh ({total_losses} lệnh thua); chẩn đoán tập trung vào {} lệnh thua.",
+                focus_trades.len()
+            )
+        };
+        ev.facts.insert(0, detail);
+    }
 
     if let Some(err) = signal_query_err {
         ev.insufficient_evidence.push(format!(
@@ -939,5 +962,162 @@ mod tests {
             .insufficient_evidence
             .iter()
             .any(|m| m.contains("cache lịch kinh tế")));
+    }
+
+    #[test]
+    fn winning_and_omitted_trade_news_or_shadow_bias_never_leak_into_loss_diagnostics() {
+        let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let tmp = std::env::temp_dir();
+        let state = AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
+            tmp.clone(),
+            tmp.clone(),
+            tmp,
+        );
+
+        state
+            .main_db
+            .with_conn(|conn| {
+                conn.execute(
+                    "INSERT INTO trading_signals (
+                        id, symbol, timeframe, htf_timeframe, stance, setup, setup_name_vi, setup_name_en,
+                        execution_model, confirmed_bar_time, entry_price, entry_min, entry_max,
+                        stop_loss, active_stop_loss, take_profit_1, take_profit_2, rr_ratio,
+                        lot_size, risk_usd, risk_percent, account_balance,
+                        score_total, score_grade, scorecard_json, status,
+                        dispatched_to_telegram, dispatched_to_mt5, mt5_ticket,
+                        execution_source, execution_venue_order_id, slippage_points, source_divergence_bps,
+                        snapshot_json, created_at, source
+                    ) VALUES (
+                        'sig_win_4001', 'XAUUSD', 'm15', 'h1', 'BUY', 'trend_pullback', 'Hồi xu hướng', 'Trend Pullback',
+                        'confirmation', 1766491200000, 2650.0, 2649.0, 2651.0,
+                        2645.0, 2645.0, 2660.0, 2670.0, 2.0,
+                        0.1, 50.0, 0.5, 10000.0,
+                        5, 'B', '{\"items\":[]}', 'TP2_HIT',
+                        0, 1, 4001,
+                        'mt5', 'mt5-4001', 4.5, 9.0,
+                        '{\"version\":1}', '2026-12-23T12:00:00Z', 'live'
+                    )",
+                    [],
+                )
+                .map_err(|e| e.to_string())?;
+                Ok(())
+            })
+            .unwrap();
+
+        state.calendar_stale.lock().insert(
+            "biquote:week".to_string(),
+            CalendarUpstreamResult {
+                events: vec![CalendarEvent {
+                    title: "US NFP".to_string(),
+                    currency: "USD".to_string(),
+                    at: "2026-12-23T12:30:00Z".to_string(),
+                    impact: "high".to_string(),
+                    forecast: None,
+                    previous: None,
+                    actual: None,
+                }],
+                from: "2026-12-23".to_string(),
+                to: "2026-12-24".to_string(),
+                source: "biquote".to_string(),
+                cached: true,
+                stale: true,
+                stored_at_ms: 0,
+            },
+        );
+
+        let shadow_payload = json!({
+            "4001": {
+                "version": 2,
+                "outcome": {
+                    "verdict": "EarlyExit",
+                    "deltaPnl": -40.0
+                }
+            },
+            "4099": {
+                "version": 2,
+                "outcome": {
+                    "verdict": "Revenge",
+                    "deltaPnl": -20.0
+                }
+            }
+        });
+        state
+            .main_db
+            .kv_set(SHADOW_CACHE_KEY, &shadow_payload.to_string(), "2026-12-23T13:00:00Z")
+            .unwrap();
+
+        // Winning trade sits right inside US NFP window with low-score signal + EarlyExit shadow verdict.
+        let win_trade = Mt5HistoryTrade {
+            ticket: 4001,
+            symbol: "XAUUSD".to_string(),
+            side: "BUY".to_string(),
+            volume: 0.1,
+            open_price: 2650.0,
+            close_price: 2662.0,
+            sl: Some(2645.0),
+            tp: Some(2662.0),
+            profit: 120.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: Some("2026-12-23T12:15:00Z".to_string()),
+            close_time: "2026-12-23T12:55:00Z".to_string(),
+            comment: None,
+        };
+        // Losing trade is far from news, unlinked, and absent from Shadow Audit.
+        let loss_trade = Mt5HistoryTrade {
+            ticket: 4002,
+            symbol: "XAUUSD".to_string(),
+            side: "SELL".to_string(),
+            volume: 0.1,
+            open_price: 2650.0,
+            close_price: 2655.5,
+            sl: Some(2655.0),
+            tp: Some(2640.0),
+            profit: -55.0,
+            swap: 0.0,
+            commission: 0.0,
+            open_time: Some("2026-12-23T03:00:00Z".to_string()),
+            close_time: "2026-12-23T03:30:00Z".to_string(),
+            comment: None,
+        };
+
+        let ev = build_trade_diagnostic_evidence(&state, &[&win_trade, &loss_trade], None, 0);
+
+        assert!(ev.facts.iter().any(|f| f.contains("2 lệnh") && f.contains("1 lệnh thua")));
+        assert!(ev.facts.iter().any(|f| f.contains("#4002") && f.contains("-55.00")));
+        assert!(!ev.facts.iter().any(|f| f.contains("US NFP")));
+        assert!(!ev.facts.iter().any(|f| f.contains("EarlyExit")));
+        assert!(!ev.facts.iter().any(|f| f.contains("sig_win_4001")));
+        assert!(ev.inferences.is_empty());
+        assert_eq!(ev.matched_signal_count, 0);
+        assert_eq!(ev.missing_snapshot_count, 1);
+        assert!(ev
+            .insufficient_evidence
+            .iter()
+            .any(|m| m.contains("Shadow Audit")));
+
+        // Verify omitted losing trade beyond MAX_DETAILED_TRADES also cannot leak into facts/inferences.
+        let mut many_losses: Vec<Mt5HistoryTrade> = (4010..4020)
+            .map(|tk| Mt5HistoryTrade {
+                ticket: tk,
+                open_time: Some("2026-12-23T03:00:00Z".to_string()),
+                close_time: "2026-12-23T03:30:00Z".to_string(),
+                ..loss_trade.clone()
+            })
+            .collect();
+        many_losses.push(Mt5HistoryTrade {
+            ticket: 4099,
+            open_time: Some("2026-12-23T12:15:00Z".to_string()),
+            close_time: "2026-12-23T12:45:00Z".to_string(),
+            ..loss_trade.clone()
+        });
+        let refs: Vec<&Mt5HistoryTrade> = many_losses.iter().collect();
+        let ev_many = build_trade_diagnostic_evidence(&state, &refs, None, 0);
+        assert!(ev_many.facts.iter().any(|f| f.contains("11 lệnh") && f.contains("11 lệnh thua") && f.contains("1 lệnh ngoài giới hạn")));
+        assert!(!ev_many.facts.iter().any(|f| f.contains("US NFP")));
+        assert!(!ev_many.facts.iter().any(|f| f.contains("Revenge")));
+        assert!(ev_many.inferences.is_empty());
     }
 }
