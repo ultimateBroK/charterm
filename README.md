@@ -114,7 +114,7 @@ flowchart LR
     end
 
     subgraph Server["Prod: charterm_server (Pure-Rust Axum · 48 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
-        API["50 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (20) · MT5 (9) · TG (6) · Gate (4) · Propr (6)"]
+        API["48 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (18) · MT5 (9) · TG (6) · Gate (4) · Propr (6)"]
         WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / Google AI Studio"]
         AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
     end
